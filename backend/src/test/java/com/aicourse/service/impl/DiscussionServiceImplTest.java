@@ -81,7 +81,7 @@ class DiscussionServiceImplTest {
     }
 
     @Test
-    @DisplayName("创建讨论-成功且 XSS 转义")
+    @DisplayName("创建讨论-成功且原文入库")
     void createTopic_ok() {
         when(topicMapper.insert(any(DiscussionTopic.class))).thenReturn(1);
         DiscussionTopic t = topic(1L, "OPEN");
@@ -89,7 +89,7 @@ class DiscussionServiceImplTest {
         t.setContent("x");
         DiscussionTopic r = service.createTopic(t, 1L, "STUDENT");
         assertEquals(DiscussionTopic.STATUS_OPEN, r.getStatus());
-        assertTrue(r.getTitle().contains("&lt;"));
+        assertEquals("<b>hi</b>", r.getTitle());
     }
 
     @Test
@@ -216,8 +216,14 @@ class DiscussionServiceImplTest {
         when(postMapper.deleteById(1L)).thenReturn(1);
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
         when(topicMapper.updateById(any(DiscussionTopic.class))).thenReturn(1);
+        when(postMapper.selectCount(any())).thenReturn(2L);
         service.deletePost(1L, auth(2L, "STUDENT"));
         verify(postMapper).deleteById(1L);
+        // R-08：父删子由外键级联带走，计数必须按删除后的真实行数回写，而不是简单 -1
+        org.mockito.ArgumentCaptor<DiscussionTopic> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionTopic.class);
+        verify(topicMapper).updateById(captor.capture());
+        assertEquals(2, captor.getValue().getReplyCount());
     }
 
     @Test

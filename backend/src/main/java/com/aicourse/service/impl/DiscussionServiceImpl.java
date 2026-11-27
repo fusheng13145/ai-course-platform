@@ -18,7 +18,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -60,13 +59,8 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     public DiscussionTopic createTopic(DiscussionTopic topic, Long userId, String role) {
         log.info("创建讨论");
 
-        // XSS防护：对用户输入的标题和内容进行HTML转义
-        if (topic.getTitle() != null) {
-            topic.setTitle(HtmlUtils.htmlEscape(topic.getTitle()));
-        }
-        if (topic.getContent() != null) {
-            topic.setContent(HtmlUtils.htmlEscape(topic.getContent()));
-        }
+        // 纯文本契约：原文入库，接口原样返回，由前端文本插值（{{ }}）负责转义。
+        // 服务端再 escape 一次会让用户看到字面 &lt;，并把实体串写进库、污染关键词搜索。
         topic.setCreatorId(userId);
         topic.setCreatorRole(role);
         topic.setStatus(DiscussionTopic.STATUS_OPEN);
@@ -90,34 +84,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 .orderByDesc(DiscussionTopic::getLastReplyAt)
                 .orderByDesc(DiscussionTopic::getCreatedAt);
         List<DiscussionTopic> topics = this.list(qw);
-        // XSS输出编码
-        for (DiscussionTopic topic : topics) {
-            encodeTopicOutput(topic);
-        }
         return topics;
-    }
-
-    /**
-     * 对讨论话题列表中的标题和内容进行XSS输出编码
-     */
-    private void encodeTopicOutput(DiscussionTopic topic) {
-        if (topic == null) return;
-        if (topic.getTitle() != null) {
-            topic.setTitle(HtmlUtils.htmlEscape(topic.getTitle()));
-        }
-        if (topic.getContent() != null) {
-            topic.setContent(HtmlUtils.htmlEscape(topic.getContent()));
-        }
-    }
-
-    /**
-     * 对讨论回复内容进行XSS输出编码
-     */
-    private void encodePostOutput(DiscussionPost post) {
-        if (post == null) return;
-        if (post.getContent() != null) {
-            post.setContent(HtmlUtils.htmlEscape(post.getContent()));
-        }
     }
 
 
@@ -128,8 +95,6 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         if (topic == null) {
             throw new BusinessException("话题不存在");
         }
-        // XSS输出编码
-        encodeTopicOutput(topic);
         LambdaQueryWrapper<DiscussionPost> qw = new LambdaQueryWrapper<DiscussionPost>()
                 .eq(DiscussionPost::getTopicId, id)
                 // 内容审核（③）的读路径执行点：已隐藏的回复不进入学生/教师视角（管理员经审核页仍可见）
@@ -137,10 +102,6 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 .orderByAsc(DiscussionPost::getFloor)
                 .orderByAsc(DiscussionPost::getCreatedAt);
         List<DiscussionPost> posts = postMapper.selectList(qw);
-        // XSS输出编码：对回复内容进行转义
-        for (DiscussionPost post : posts) {
-            encodePostOutput(post);
-        }
         return new TopicDetailVO(topic, posts, posts.size());
     }
 
@@ -160,10 +121,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         post.setAuthorId(userId);
         post.setAuthorRole(role);
         post.setLikeCount(0);
-        // XSS防护：对回复内容进行HTML转义
-        if (post.getContent() != null) {
-            post.setContent(HtmlUtils.htmlEscape(post.getContent()));
-        }
+        // 纯文本契约：原文入库，前端插值负责转义（见 createTopic 注释）
         // 楼层号：按话题内现有回复的最大楼层 +1（对标超星楼层顺序）
         DiscussionPost maxFloorRec = postMapper.selectOne(new LambdaQueryWrapper<DiscussionPost>()
                 .select(DiscussionPost::getFloor)
@@ -214,6 +172,13 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         String topicTitle = topic.getTitle() != null ? topic.getTitle() : "讨论";
         for (Long mentionedId : post.getMentionUserIds()) {
             if (mentionedId == null || mentionedId.equals(userId)) continue;
+            // @ 只能触达本课程受众：被提及者必须是课程负责人/教学班主讲/已审批选课学生，
+            // 否则任意 userId 都能跨课程发通知（R-06）。
+            if (!courseAccessControl.canAccessCourse(topic.getCourseId(), mentionedId)) {
+                log.warn("@提及越界已丢弃: courseId={}, mentionerId={}, mentionedId={}",
+                        topic.getCourseId(), userId, mentionedId);
+                continue;
+            }
             Map<String, Object> eventData = new LinkedHashMap<>();
             eventData.put("recipientId", mentionedId);
             eventData.put("topicId", topic.getId());
@@ -354,8 +319,12 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         }
         postMapper.deleteById(postId);
         DiscussionTopic topic = this.getById(post.getTopicId());
-        if (topic != null && topic.getReplyCount() != null && topic.getReplyCount() > 0) {
-            topic.setReplyCount(topic.getReplyCount() - 1);
+        if (topic != null) {
+            // 父回复删除会由外键级联带走子回复，逐条 -1 会长期偏大；
+            // 以删除后的真实行数回写，保证列表数字与库一致（R-08）。
+            long remaining = postMapper.selectCount(new LambdaQueryWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getTopicId, topic.getId()));
+            topic.setReplyCount((int) remaining);
             this.updateById(topic);
         }
     }

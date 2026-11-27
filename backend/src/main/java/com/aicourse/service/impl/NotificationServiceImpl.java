@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.stream.Collectors;
-import org.springframework.web.util.HtmlUtils;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -114,8 +113,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("id", notification.getId());
-            data.put("title", HtmlUtils.htmlEscape(notification.getTitle() != null ? notification.getTitle() : ""));
-            data.put("content", HtmlUtils.htmlEscape(notification.getContent() != null ? notification.getContent() : ""));
+            data.put("title", notification.getTitle() != null ? notification.getTitle() : "");
+            data.put("content", notification.getContent() != null ? notification.getContent() : "");
             data.put("category", notification.getCategory());
             data.put("type", notification.getType());
             data.put("priority", notification.getPriority());
@@ -189,7 +188,6 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 .eq(isRead != null, Notification::getIsRead, isRead)
                 .orderByDesc(Notification::getCreatedAt);
         Page<Notification> result = this.page(pageParam, queryWrapper);
-        escapeNotificationText(result);
         return result;
     }
 
@@ -200,23 +198,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     public Page<Notification> getCourseNotifications(Long userId, Long courseId, int page, int size) {
         Page<Notification> result = baseMapper.selectCourseNotifications(
                 new Page<>(page, size), userId, courseId);
-        escapeNotificationText(result);
         return result;
-    }
-
-    /** 通知标题与正文按 XSS 输出编码；列表查询共用一处，避免两套口径分叉。 */
-    private void escapeNotificationText(Page<Notification> result) {
-        if (result.getRecords() == null) {
-            return;
-        }
-        for (Notification n : result.getRecords()) {
-            if (n.getTitle() != null) {
-                n.setTitle(HtmlUtils.htmlEscape(n.getTitle()));
-            }
-            if (n.getContent() != null) {
-                n.setContent(HtmlUtils.htmlEscape(n.getContent()));
-            }
-        }
     }
 
     /**

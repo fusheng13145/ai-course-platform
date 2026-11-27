@@ -125,7 +125,7 @@ class NotificationServiceImplTest {
     }
 
     @Test
-    @DisplayName("分页通知 - XSS 转义")
+    @DisplayName("分页通知 - 原文下发（不再服务端转义）")
     void testGetUserNotifications() {
         Notification n1 = new Notification();
         n1.setUserId(100L); n1.setIsRead(false);
@@ -136,11 +136,11 @@ class NotificationServiceImplTest {
         p.setTotal(1);
         when(notificationMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(p);
         Page<Notification> r = notificationService.getUserNotifications(100L, null, null, 1, 20);
-        assertFalse(r.getRecords().get(0).getTitle().contains("<script>"), "XSS转义应生效");
+        assertEquals("<script>alert</script>", r.getRecords().get(0).getTitle());
     }
 
     @Test
-    @DisplayName("课程维度通知 - 委托 mapper 并转义标题/正文")
+    @DisplayName("课程维度通知 - 委托 mapper，标题/正文原文返回")
     void testGetCourseNotifications() {
         Notification n = new Notification();
         n.setUserId(100L);
@@ -154,8 +154,8 @@ class NotificationServiceImplTest {
 
         Page<Notification> r = notificationService.getCourseNotifications(100L, 4178L, 1, 20);
 
-        assertFalse(r.getRecords().get(0).getTitle().contains("<script>"), "XSS转义应生效");
-        assertFalse(r.getRecords().get(0).getContent().contains("<b>"), "XSS转义应生效");
+        assertEquals("<script>alert</script>", r.getRecords().get(0).getTitle());
+        assertEquals("<b>bold</b>", r.getRecords().get(0).getContent());
         verify(notificationMapper).selectCourseNotifications(any(Page.class), eq(100L), eq(4178L));
     }
 

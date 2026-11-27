@@ -63,6 +63,7 @@ class DiscussionServiceImplCoverageTest {
         when(postMapper.deleteById(anyLong())).thenReturn(1);
         when(postMapper.selectList(any())).thenReturn(List.of());
         when(postMapper.selectOne(any())).thenReturn(null);
+        when(courseAccessControl.canAccessCourse(anyLong(), anyLong())).thenReturn(true);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -124,8 +125,8 @@ class DiscussionServiceImplCoverageTest {
         assertEquals(3, service.listTopics(1L, 2L, " ", false).size());
 
         List<DiscussionTopic> hit = service.listTopics(1L, 2L, "标题", true);
-        assertEquals("&lt;b&gt;标题&lt;/b&gt;", hit.get(2).getTitle());
-        assertEquals("&lt;i&gt;内容&lt;/i&gt;", hit.get(2).getContent());
+        assertEquals("<b>标题</b>", hit.get(2).getTitle());
+        assertEquals("<i>内容</i>", hit.get(2).getContent());
     }
 
     @Test
@@ -142,8 +143,8 @@ class DiscussionServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("讨论详情：回复内容非空时输出转义")
-    void getTopicDetail_escapesPostContent() {
+    @DisplayName("讨论详情：回复内容原文返回，不做服务端转义")
+    void getTopicDetail_returnsRawPostContent() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, DiscussionTopic.STATUS_OPEN));
         DiscussionPost content = post(2L);
         content.setContent("<b>回复</b>");
@@ -151,7 +152,7 @@ class DiscussionServiceImplCoverageTest {
 
         TopicDetailVO detail = service.getTopicDetail(1L);
 
-        assertEquals("&lt;b&gt;回复&lt;/b&gt;", detail.getPosts().get(0).getContent());
+        assertEquals("<b>回复</b>", detail.getPosts().get(0).getContent());
     }
 
     // ===================== 回复 =====================
@@ -224,6 +225,21 @@ class DiscussionServiceImplCoverageTest {
         service.reply(1L, post, 2L, "STUDENT");
 
         verify(notificationService, times(1)).onEvent(eq("DISCUSSION_MENTIONED"), anyMap());
+    }
+
+    @Test
+    @DisplayName("回复：@非本课程成员被过滤，不产生跨课程通知（R-06）")
+    void reply_mentionOutsideCourseIsFiltered() {
+        DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
+        when(topicMapper.selectById(1L)).thenReturn(topic);
+        when(courseAccessControl.canAccessCourse(1L, 3L)).thenReturn(false);
+        DiscussionPost post = new DiscussionPost();
+        post.setContent("跨课程 @");
+        post.setMentionUserIds(List.of(3L));
+
+        service.reply(1L, post, 2L, "STUDENT");
+
+        verify(notificationService, never()).onEvent(eq("DISCUSSION_MENTIONED"), anyMap());
     }
 
     @Test
@@ -360,7 +376,9 @@ class DiscussionServiceImplCoverageTest {
         service.deletePost(2L, auth(2L));
         service.deletePost(3L, auth(2L));
 
-        verify(topicMapper, times(1)).updateById(fiveReplies);
+        // 话题存在就按真实剩余行数回写（R-08），不再依赖旧计数是否 >0
+        verify(topicMapper, times(2)).updateById(any(DiscussionTopic.class));
+        assertEquals(0, fiveReplies.getReplyCount());
     }
 
     @Test

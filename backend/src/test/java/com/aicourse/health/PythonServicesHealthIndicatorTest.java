@@ -51,7 +51,7 @@ class PythonServicesHealthIndicatorTest {
                 false, "http://127.0.0.1:1", ContractPaths.KG_HEALTH,
                 false, "http://127.0.0.1:1", ContractPaths.RAG_HEALTH,
                 false, "http://127.0.0.1:1", ContractPaths.FT_HEALTH,
-                deepgraphEnabled, baseUrl, ContractPaths.DEEPGRAPH_HEALTH);
+                deepgraphEnabled, baseUrl, ContractPaths.DEEPGRAPH_HEALTH, 20L);
     }
 
     @Test
@@ -69,6 +69,27 @@ class PythonServicesHealthIndicatorTest {
                 "http://127.0.0.1:" + server.getAddress().getPort()).health();
         assertEquals(Status.UP, health.getStatus());
         assertEquals("UP", ((java.util.Map<?, ?>) health.getDetails().get("deepgraph-rag")).get("status"));
+    }
+
+    @Test
+    @DisplayName("首次连接被重置：重试一次后转 UP，冷启动不再误判红")
+    void firstAttemptBrokenThenRetryUp() throws IOException {
+        java.util.concurrent.atomic.AtomicInteger calls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext(ContractPaths.DEEPGRAPH_HEALTH, ex -> {
+            if (calls.incrementAndGet() == 1) {
+                ex.close(); // 模拟引擎端口尚未就绪/连接被重置
+                return;
+            }
+            respond(ex, 200, "{}");
+        });
+        server.start();
+
+        Health health = indicator(true, "http://127.0.0.1:" + server.getAddress().getPort()).health();
+
+        assertEquals(Status.UP, health.getStatus());
+        org.junit.jupiter.api.Assertions.assertTrue(calls.get() >= 2, "应至少重试一次");
     }
 
     @Test

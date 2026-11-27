@@ -7,8 +7,11 @@ import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,6 +27,7 @@ import java.util.Map;
 public class PythonServicesHealthIndicator implements HealthIndicator {
 
     private final RestClient restClient;
+    private final long retryDelayMs;
     private final boolean kgEnabled;
     private final String kgBaseUrl;
     private final String kgHealthPath;
@@ -49,7 +53,8 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
             @Value("${fine-tune.health-path:" + ContractPaths.FT_HEALTH + "}") String ftHealthPath,
             @Value("${deepgraph-rag.enabled:false}") boolean deepgraphEnabled,
             @Value("${deepgraph-rag.base-url:" + ContractPaths.DEEPGRAPH_DEFAULT_BASE_URL + "}") String deepgraphBaseUrl,
-            @Value("${deepgraph-rag.health-path:" + ContractPaths.DEEPGRAPH_HEALTH + "}") String deepgraphHealthPath) {
+            @Value("${deepgraph-rag.health-path:" + ContractPaths.DEEPGRAPH_HEALTH + "}") String deepgraphHealthPath,
+            @Value("${python.health.retry-delay-ms:2000}") long retryDelayMs) {
         this.kgEnabled = kgEnabled;
         this.kgBaseUrl = kgBaseUrl;
         this.kgHealthPath = kgHealthPath;
@@ -62,6 +67,7 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
         this.deepgraphEnabled = deepgraphEnabled;
         this.deepgraphBaseUrl = deepgraphBaseUrl;
         this.deepgraphHealthPath = deepgraphHealthPath;
+        this.retryDelayMs = Math.max(0, retryDelayMs);
 
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
@@ -113,18 +119,51 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
             // 避免所有 Python 服务都关闭时整体健康状态被误判为 DOWN。
             return new HealthStatus(true, false, false, detail);
         }
+        Exception lastError = null;
+        // 冷启动时引擎可能还在 import torch/faiss，端口未就绪表现为连接被拒/超时。
+        // 对这类「尚未就绪」快速重试一次；4xx/5xx 是真实故障，不重试也不掩盖。
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                restClient.get()
+                        .uri(baseUrl + healthPath)
+                        .retrieve()
+                        .toBodilessEntity();
+                detail.put("status", "UP");
+                return new HealthStatus(true, true, true, detail);
+            } catch (Exception e) {
+                lastError = e;
+                log.debug("{} 健康检查第 {} 次失败: {}", name, attempt + 1, e.getMessage());
+                if (attempt == 0 && isRetryable(e)) {
+                    sleepQuietly();
+                    continue;
+                }
+                break;
+            }
+        }
+        log.warn("{} 健康检查失败: {}", name, lastError == null ? "unknown" : lastError.getMessage());
+        detail.put("status", "DOWN");
+        detail.put("error", lastError == null ? "Unknown" : lastError.getClass().getSimpleName());
+        return new HealthStatus(false, true, true, detail);
+    }
+
+    /** 仅连接失败/读超时可重试；HTTP 4xx/5xx 是服务已应答的真实故障。 */
+    private boolean isRetryable(Exception e) {
+        if (!(e instanceof ResourceAccessException)) {
+            return false;
+        }
+        Throwable cause = e.getCause();
+        return cause instanceof ConnectException || cause instanceof SocketTimeoutException;
+    }
+
+    private void sleepQuietly() {
+        if (retryDelayMs <= 0) {
+            return;
+        }
         try {
-            restClient.get()
-                    .uri(baseUrl + healthPath)
-                    .retrieve()
-                    .toBodilessEntity();
-            detail.put("status", "UP");
-            return new HealthStatus(true, true, true, detail);
-        } catch (Exception e) {
-            log.warn("{} 健康检查失败: {}", name, e.getMessage());
-            detail.put("status", "DOWN");
-            detail.put("error", e.getClass().getSimpleName());
-            return new HealthStatus(false, true, true, detail);
+            Thread.sleep(retryDelayMs);
+        } catch (InterruptedException ie) {
+            log.debug("健康检查重试等待被中断: {}", ie.getMessage());
+            Thread.currentThread().interrupt();
         }
     }
 
