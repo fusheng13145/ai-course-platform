@@ -131,13 +131,14 @@ class AnnouncementServiceImplTest {
 
             // 提交前不扇出：此时回滚，收件箱不会出现幽灵公告通知
             verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
-                    anyString(), anyString(), anyString(), anyString(), anyString());
+                    anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
 
             org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
                     .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
             verify(notificationService).batchSendNotifications(any(), eq("开学通知"), anyString(),
-                    eq("ANNOUNCEMENT"), anyString(), anyString(), anyString(), anyString());
+                    eq("ANNOUNCEMENT"), anyString(), anyString(), anyString(), anyString(),
+                    eq("ANNOUNCEMENT:100"));
         } finally {
             org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
         }
@@ -160,7 +161,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 eq("开学通知"), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         // 去重后 = {1, 2, 3} ∪ 发布人 2 → 恰好 3 人（验收 1：扇出条数 = 去重人数）
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(1L, 2L, 3L);
     }
@@ -181,7 +182,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 anyString(), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(1L, 7L);
     }
 
@@ -204,7 +205,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 anyString(), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(5L, 9L);
     }
 
@@ -217,7 +218,7 @@ class AnnouncementServiceImplTest {
         assertThatThrownBy(() -> service.publish(3L, null, null, "  ", "c", 1L, Announcement.ROLE_TEACHER))
                 .isInstanceOf(BusinessException.class);
         verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
-                anyString(), anyString(), anyString(), anyString(), anyString());
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     @Test

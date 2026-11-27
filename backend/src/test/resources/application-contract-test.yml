@@ -114,6 +114,8 @@ spring:
         - classpath:db/migration/V34__normalize_knowledge_taxonomy.sql
         # V35（2026-11-24）：谓语全量归一 + 错位边隔离 + 原始谓语留痕
         - classpath:db/migration/V35__normalize_predicate_and_quarantine.sql
+        # V36（2026-11-28）：通知幂等键 dedupe_key + 用户唯一索引
+        - classpath:db/migration/V36__notification_dedupe_key.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

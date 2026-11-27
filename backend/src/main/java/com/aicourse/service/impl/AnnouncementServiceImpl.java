@@ -116,7 +116,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             }
             notificationService.batchSendNotifications(List.copyOf(audience),
                     title, content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
-                    "/notifications", "{\"announcementId\":" + announcementId + "}");
+                    "/notifications", "{\"announcementId\":" + announcementId + "}",
+                    "ANNOUNCEMENT:" + announcementId);
             log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
                     announcementId, courseId, teachingClassId, adminClassId, audience.size());
         } catch (RuntimeException e) {

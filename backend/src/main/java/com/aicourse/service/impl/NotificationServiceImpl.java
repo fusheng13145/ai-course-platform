@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
@@ -75,9 +77,32 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     public Notification sendNotification(Long userId, String title, String content, String category,
                                         String type, String priority, String actionUrl, String data,
                                         Long relatedId, String relatedType) {
-                                            log.info("发送通知");
+        return sendNotification(userId, title, content, category, type, priority, actionUrl, data,
+                relatedId, relatedType, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Notification sendNotification(Long userId, String title, String content, String category,
+                                         String type, String priority, String actionUrl, String data,
+                                         Long relatedId, String relatedType, String dedupeKey) {
+        log.info("发送通知");
+
+        if (userId != null && dedupeKey != null && !dedupeKey.isBlank()) {
+            Notification existing = this.getOne(new LambdaQueryWrapper<Notification>()
+                    .eq(Notification::getUserId, userId)
+                    .eq(Notification::getDedupeKey, dedupeKey)
+                    .last("LIMIT 1"), false);
+            if (existing != null) {
+                log.info("[notification] 幂等命中 userId={} key={} 跳过重复发送", userId, dedupeKey);
+                return existing;
+            }
+        }
 
         Notification notification = buildNotification(userId, title, content, category, type, priority, actionUrl, data, relatedId, relatedType);
+        if (dedupeKey != null && !dedupeKey.isBlank()) {
+            notification.setDedupeKey(dedupeKey);
+        }
         this.save(notification);
         pushRealtimeAfterCommit(List.of(notification));
         return notification;
@@ -91,12 +116,43 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     @Transactional(rollbackFor = Exception.class)
     public void batchSendNotifications(List<Long> userIds, String title, String content, String category,
                                        String type, String priority, String actionUrl, String data) {
+        batchSendNotifications(userIds, title, content, category, type, priority, actionUrl, data, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void batchSendNotifications(List<Long> userIds, String title, String content, String category,
+                                       String type, String priority, String actionUrl, String data,
+                                       String dedupeKey) {
         if (userIds == null || userIds.isEmpty()) {
             return;
         }
-        List<Notification> notifications = new ArrayList<>(userIds.size());
+        Set<Long> skipped = new LinkedHashSet<>();
+        if (dedupeKey != null && !dedupeKey.isBlank()) {
+            List<Notification> existing = this.list(new LambdaQueryWrapper<Notification>()
+                    .eq(Notification::getDedupeKey, dedupeKey)
+                    .in(Notification::getUserId, userIds));
+            for (Notification row : existing) {
+                if (row.getUserId() != null) {
+                    skipped.add(row.getUserId());
+                }
+            }
+        }
+        List<Notification> notifications = new ArrayList<>(userIds.size() - skipped.size());
         for (Long userId : userIds) {
-            notifications.add(buildNotification(userId, title, content, category, type, priority, actionUrl, data, null, null));
+            if (skipped.contains(userId)) {
+                continue;
+            }
+            Notification notification = buildNotification(userId, title, content, category, type, priority,
+                    actionUrl, data, null, null);
+            if (dedupeKey != null && !dedupeKey.isBlank()) {
+                notification.setDedupeKey(dedupeKey);
+            }
+            notifications.add(notification);
+        }
+        if (notifications.isEmpty()) {
+            log.info("[notification] 批量幂等全部命中 key={} 接收人={}", dedupeKey, userIds.size());
+            return;
         }
         this.saveBatch(notifications);
         pushRealtimeAfterCommit(notifications);
@@ -371,7 +427,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                     "/submissions/" + submissionId,
                 null,
                 submissionId,
-                    "SUBMISSION"
+                    "SUBMISSION",
+                "SUBMISSION_GRADED:" + submissionId
         );
     }
 
@@ -397,7 +454,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 "/discussion/topic/" + topicId,
                 null,
                 postId,
-                "DISCUSSION_POST"
+                "DISCUSSION_POST",
+                "DISCUSSION_REPLIED:" + postId
         );
     }
 
@@ -423,7 +481,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 "/discussion/topic/" + topicId,
                 null,
                 postId,
-                "DISCUSSION_POST"
+                "DISCUSSION_POST",
+                "DISCUSSION_MENTIONED:" + postId + ":" + recipientId
         );
     }
 

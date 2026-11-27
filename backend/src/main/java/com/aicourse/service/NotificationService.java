@@ -32,6 +32,13 @@ public interface NotificationService extends IService<Notification> {
                                  Long relatedId, String relatedType);
 
     /**
+     * 发送带幂等键的通知：同一 userId + dedupeKey 已存在时直接返回旧记录，不再落库与推送。
+     */
+    Notification sendNotification(Long userId, String title, String content, String category,
+                                 String type, String priority, String actionUrl, String data,
+                                 Long relatedId, String relatedType, String dedupeKey);
+
+    /**
      * 批量发送通知
      * @param userIds 接收通知的用户ID列表
      * @param title 通知标题
@@ -44,6 +51,13 @@ public interface NotificationService extends IService<Notification> {
      */
     void batchSendNotifications(List<Long> userIds, String title, String content, String category,
                                String type, String priority, String actionUrl, String data);
+
+    /**
+     * 批量发送带幂等键的通知：已存在 userId + dedupeKey 的接收人跳过，避免事件重放产生重复消息。
+     */
+    void batchSendNotifications(List<Long> userIds, String title, String content, String category,
+                                String type, String priority, String actionUrl, String data,
+                                String dedupeKey);
 
     /**
      * 标记单条通知为已读

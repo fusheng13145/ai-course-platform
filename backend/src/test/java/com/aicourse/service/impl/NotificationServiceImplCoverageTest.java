@@ -113,6 +113,42 @@ class NotificationServiceImplCoverageTest {
         }
     }
 
+    @Test
+    @DisplayName("幂等键：同一用户同一事件已有通知时直接复用，不再落库与推送")
+    void sendNotification_dedupeHitSkipsInsertAndPush() {
+        Notification existing = notification(5L, 100L, "旧标题", "旧内容", "A");
+        existing.setDedupeKey("SUBMISSION_GRADED:9");
+        lenient().doReturn(existing).when(service).getOne(any(), eq(false));
+
+        Notification result = service.sendNotification(100L, "新标题", "新内容", "A", "T", "LOW", "/u",
+                null, 9L, "SUBMISSION", "SUBMISSION_GRADED:9");
+
+        assertSame(existing, result);
+        verify(service, never()).save(any());
+        verify(webSocketSessionManager, never()).sendToUser(anyLong(), anyMap());
+    }
+
+    @Test
+    @DisplayName("批量幂等：已命中的接收人跳过，其余接收人仍各落一条")
+    void batchSend_dedupeSkipsOnlyExistingRecipients() {
+        Notification existing = notification(5L, 1L, "旧", "旧", "A");
+        existing.setDedupeKey("ANNOUNCEMENT:7");
+        lenient().doReturn(List.of(existing)).when(service)
+                .list(org.mockito.ArgumentMatchers.<Wrapper<Notification>>any());
+
+        service.batchSendNotifications(List.of(1L, 2L), "开学通知", "正文", "ANNOUNCEMENT",
+                "ANNOUNCEMENT", "MEDIUM", "/notifications", "{}", "ANNOUNCEMENT:7");
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<Notification>> captor =
+                org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(service).saveBatch(captor.capture());
+        assertEquals(1, captor.getValue().size());
+        assertEquals(2L, captor.getValue().get(0).getUserId());
+        assertEquals("ANNOUNCEMENT:7", captor.getValue().get(0).getDedupeKey());
+        verify(webSocketSessionManager, times(1)).sendToUser(eq(2L), anyMap());
+    }
+
     // ===================== 已读与删除 =====================
 
     @Test

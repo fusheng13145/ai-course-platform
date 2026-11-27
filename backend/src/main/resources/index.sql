@@ -1001,10 +1001,12 @@ CREATE TABLE notifications (
   data JSON NULL COMMENT '附加数据，JSON格式',
   related_id BIGINT NULL COMMENT '关联ID',
   related_type VARCHAR(50) NULL COMMENT '关联类型',
+  dedupe_key VARCHAR(160) NULL COMMENT '幂等键：业务类型:对象ID（按 user_id 唯一）',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   read_at DATETIME NULL COMMENT '阅读时间',
   PRIMARY KEY (id),
   KEY idx_notifications_user_read (user_id, is_read) COMMENT '用户-已读联合索引，用于查询用户未读通知',
+  UNIQUE KEY uk_notifications_user_dedupe (user_id, dedupe_key) COMMENT '幂等键：同一事件同一接收人唯一',
   CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知表';;
 
