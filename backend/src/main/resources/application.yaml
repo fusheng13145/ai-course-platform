@@ -277,6 +277,8 @@ cors:
 
 # ===================== AI 大模型供应商配置 =====================
 # 通过 ai.provider 切换底层大模型（deepseek / openai / qwen / ollama），业务层不感知具体供应商
+# 生成策略（云端优先 + 本地兜底）：provider=deepseek 且 Key 为空 / 401 / 403 / 402 / 429 时，
+# RoutingLLMProvider 自动回落本机 Ollama（ai.ollama.model）；网络不可达、超时、5xx、空响应不回落。
 ai:
   # 当前启用的供应商：deepseek（默认）/ openai / qwen / ollama（本地 Ollama 服务）
   provider: ${AI_PROVIDER:deepseek}
@@ -301,12 +303,12 @@ ai:
     base-url: ${QWEN_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
     model: ${QWEN_MODEL:qwen-plus}
   # ---------- 本地 Ollama（无 API Key，原生 /api/chat 协议） ----------
-  # 启用方式：AI_PROVIDER=ollama，并确保本机已 `ollama serve` 且已 `ollama pull deepseek-r1:8b`。
+  # 启用方式：AI_PROVIDER=ollama，并确保本机已 `ollama serve` 且已 `ollama pull qwen2.5:7b-instruct`。
   # 未启用时对现有 DeepSeek/OpenAI/Qwen 链路零影响；Ollama 未启动时调用以 503 结束并给出可操作文案。
   ollama:
     # Ollama 默认监听 11434；容器化部署需改为 http://host.docker.internal:11434 或宿主可达地址
     base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-    model: ${OLLAMA_MODEL:deepseek-r1:8b}
+    model: ${OLLAMA_MODEL:qwen2.5:7b-instruct}
     # 三态开关：留空=由模型模板决定是否思考；true/false=显式要求 Ollama 开启/关闭思考。
     # 无论取值如何，message.thinking / <think> 内联推理都不会进入正式答案。
     think: ${OLLAMA_THINK:}

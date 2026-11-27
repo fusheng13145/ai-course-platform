@@ -951,7 +951,7 @@ def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_v
         else:
             sink.info(
                 f"[WARN] AI_PROVIDER=ollama 但 {ollama_url} 不可达 -> 大模型调用将按 §40 返回 503；"
-                "请先运行 `ollama serve` 并 `ollama pull deepseek-r1:8b`，不阻塞启动"
+                "请先运行 `ollama serve` 并 `ollama pull qwen2.5:7b-instruct`，不阻塞启动"
             )
     else:
         key = eng.effective_api_key(env.get("DEEPSEEK_API_KEY"))

@@ -1,5 +1,6 @@
 package com.aicourse.llm;
 
+import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.service.SystemConfigService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,11 @@ import lombok.extern.slf4j.Slf4j;
  * {@code system_configs} 中 {@code ai.provider} 的当前值（缺省回退启动配置 {@code ai.provider}）动态选择，
  * 从而实现「管理员在配置页切换模型 → 立即生效、无需重启」。各底层供应商仍由
  * {@link LLMProviderConfig} 以单例方式构建并注入本类，业务层 {@code AIService} 仅依赖 {@link LLMProvider} 接口。
+ * <p>
+ * <b>云端优先 + 本地兜底</b>：当解析到的供应商是云端（当前配置口径为 DeepSeek），且失败原因是
+ * 「未配置 Key / 凭据被拒（401/403）/ 额度不足或限流（402/429）」时，自动回落本机 Ollama，
+ * 让离线演示与欠费场景仍可用；网络不可达、超时、空响应仍原样抛 503——这类失败回落只会把
+ * 一次超时变成两次等待，且会掩盖真实上游故障。
  */
 @Component
 @Slf4j
@@ -65,6 +71,30 @@ public class RoutingLLMProvider implements LLMProvider {
         };
     }
 
+    /**
+     * 是否应回落到本机 Ollama：仅「Key 缺失 / 凭据被拒 / 额度或限流」三类。
+     * 云端未配置 Ollama（无模型/地址）时不回落，避免把配置问题变成更难排查的 503。
+     */
+    private boolean shouldFallbackToOllama(LLMProvider primary, Throwable error) {
+        if (primary != deepSeek || !(error instanceof LLMUnavailableException ex)) {
+            return false;
+        }
+        LLMUnavailableException.Kind kind = ex.kind();
+        boolean quotaOrCredential = kind == LLMUnavailableException.Kind.NOT_CONFIGURED
+                || kind == LLMUnavailableException.Kind.CREDENTIAL_REJECTED
+                || kind == LLMUnavailableException.Kind.QUOTA_OR_THROTTLED;
+        if (!quotaOrCredential) {
+            return false;
+        }
+        boolean ready = ollama.isConfigured();
+        if (ready) {
+            log.warn("云端 DeepSeek 不可用（{}），回落本机 Ollama：{}", kind, ex.getMessage());
+        } else {
+            log.warn("云端 DeepSeek 不可用（{}），但本机 Ollama 未配置，保持 503", kind);
+        }
+        return ready;
+    }
+
     @Override
     public String name() {
         return "router(" + resolve().name() + ")";
@@ -72,22 +102,42 @@ public class RoutingLLMProvider implements LLMProvider {
 
     @Override
     public boolean isConfigured() {
-        return resolve().isConfigured();
+        return resolve().isConfigured() || ollama.isConfigured();
     }
 
     @Override
     public String complete(List<Map<String, String>> messages, Double temperature) {
-        return resolve().complete(messages, temperature);
+        LLMProvider primary = resolve();
+        try {
+            return primary.complete(messages, temperature);
+        } catch (LLMUnavailableException e) {
+            if (shouldFallbackToOllama(primary, e)) {
+                return ollama.complete(messages, temperature);
+            }
+            throw e;
+        }
     }
 
     @Override
     public String completeJson(List<Map<String, String>> messages, Double temperature, String jsonSchema) {
-        return resolve().completeJson(messages, temperature, jsonSchema);
+        LLMProvider primary = resolve();
+        try {
+            return primary.completeJson(messages, temperature, jsonSchema);
+        } catch (LLMUnavailableException e) {
+            if (shouldFallbackToOllama(primary, e)) {
+                return ollama.completeJson(messages, temperature, jsonSchema);
+            }
+            throw e;
+        }
     }
 
     @Override
     public Flux<String> stream(List<Map<String, String>> messages, Double temperature) {
-        return resolve().stream(messages, temperature);
+        LLMProvider primary = resolve();
+        return primary.stream(messages, temperature)
+                .onErrorResume(e -> shouldFallbackToOllama(primary, e)
+                        ? ollama.stream(messages, temperature)
+                        : Flux.error(e));
     }
 
     /**

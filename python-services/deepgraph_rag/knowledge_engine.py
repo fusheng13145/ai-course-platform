@@ -26,7 +26,7 @@ RAG 真实检索引擎（混合召回：BM25 + 向量，RRF 融合）
   DEEPSEEK_MODEL      生成模型名（默认 deepseek-chat）
   AI_PROVIDER         生成后端：deepseek（默认，等同旧行为）/ ollama（本地 Ollama）
   OLLAMA_BASE_URL     Ollama 地址（默认 http://localhost:11434）
-  OLLAMA_MODEL        Ollama 模型名（默认 deepseek-r1:8b）
+  OLLAMA_MODEL        Ollama 模型名（默认 qwen2.5:7b-instruct）
   OLLAMA_THINK        留空=模型模板决定；true/false=显式开关；思考内容不进正式答案
 """
 from __future__ import annotations
@@ -846,7 +846,7 @@ def _hyde_generate(query: str) -> Optional[str]:
             content = (resp.json()["choices"][0]["message"]["content"] or "").strip()
         else:
             payload = {
-                "model": os.getenv("OLLAMA_MODEL", "deepseek-r1:8b"),
+                "model": os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct"),
                 "stream": False,
                 "messages": [
                     {"role": "system", "content": _HYDE_PROMPT},
@@ -894,7 +894,7 @@ def generate_answer(question: str, contexts: list[dict]) -> tuple[str, str]:
             if answer:
                 return answer, "LLM"
             logger.warning("Ollama 未产出最终答案，降级为抽取式回答（model=%s）",
-                           os.getenv("OLLAMA_MODEL", "deepseek-r1:8b"))
+                           os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct"))
         except Exception as exc:
             # 与 DeepSeek 同一条降级语义：失败只留痕，不阻断契约响应。
             logger.warning("Ollama 调用失败，降级为抽取式回答：%s: %s",
@@ -913,8 +913,18 @@ def generate_answer(question: str, contexts: list[dict]) -> tuple[str, str]:
                 # 必须留痕：401（密钥失效）/超时/配额用尽/DNS 失败的处置完全不同，
                 # 若一律 `pass`，「真实 LLM 从未成功」这类故障在日志里无从定位。
                 # 降级本身不阻断契约响应（抽取式兜底照常返回）。
-                logger.warning("LLM 调用失败，降级为抽取式回答：%s: %s",
-                               type(exc).__name__, exc)
+                logger.warning("LLM 调用失败：%s: %s", type(exc).__name__, exc)
+                if should_fallback_to_ollama(exc):
+                    try:
+                        answer = _call_ollama(question, joined)
+                        if answer:
+                            logger.warning("云端生成不可用（%s），已回落本机 Ollama（model=%s）",
+                                           type(exc).__name__,
+                                           os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct"))
+                            return answer, "LLM"
+                    except Exception as exc2:
+                        logger.warning("本机 Ollama 兜底也失败：%s: %s", type(exc2).__name__, exc2)
+                logger.warning("降级为抽取式回答")
         else:
             # 未配密钥是预期内的部署形态（Java 侧 RAG_ENABLED=false 亦回退纯 LLM），
             # 记 info 而非 warning，避免与真实故障混成一类。
@@ -978,6 +988,21 @@ def llm_provider() -> str:
     return "ollama" if provider in ("ollama", "local") else "deepseek"
 
 
+def should_fallback_to_ollama(exc: Exception) -> bool:
+    """云端生成失败的哪些情况回落本机 Ollama：401/403（Key 失效）、402/429（欠费/限流）、
+    DNS/拒绝连接（离线演示常态）。超时、5xx、空内容不回落——一次等待不能再变成两次。"""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status in (401, 402, 403, 429):
+        return True
+    try:
+        import httpx
+    except Exception:  # pragma: no cover - 依赖缺失时只能按状态码判定
+        return False
+    if isinstance(exc, httpx.TimeoutException):
+        return False
+    return isinstance(exc, httpx.ConnectError)
+
+
 def ollama_chat_url() -> str:
     """Ollama 原生聊天端点（非 OpenAI 兼容路径）。"""
     base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
@@ -1009,7 +1034,7 @@ def _call_ollama(question: str, contexts: str) -> Optional[str]:
     """
     import httpx
 
-    model = os.getenv("OLLAMA_MODEL", "deepseek-r1:8b")
+    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
     payload = {
         "model": model,
         "stream": False,
@@ -1132,7 +1157,7 @@ def llm_health() -> dict:
         import httpx
 
         base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
-        model = os.getenv("OLLAMA_MODEL", "deepseek-r1:8b")
+        model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
         try:
             resp = httpx.get(base + "/api/tags", timeout=1.0,
                              trust_env=ollama_trust_env())

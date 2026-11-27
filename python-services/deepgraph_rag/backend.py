@@ -102,11 +102,35 @@ def _openai_chat(prompt: str, system_prompt: Optional[str], temperature: float) 
     return str((choices[0].get("message") or {}).get("content") or "").strip()
 
 
+def _should_fallback_to_ollama(exc: Exception) -> bool:
+    """云端失败的哪些情况回落本机 Ollama：Key 缺失 / 401-403 / 402-429（欠费与限流）/
+    连接失败（DNS 解析不了、拒绝连接——离线演示的常态）。
+
+    超时、5xx、空响应不回落：那类失败再跑一次 7B 只会把一次等待变成两次，
+    还会掩盖真实上游故障，交给调用方按 503 处理更诚实。注意 requests 的
+    ConnectTimeout 同时继承 ConnectionError 与 Timeout，必须先排除 Timeout。
+    """
+    if isinstance(exc, RuntimeError) and "配置不完整" in str(exc):
+        return True
+    if isinstance(exc, requests.exceptions.Timeout):
+        return False
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return True
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status in (401, 402, 403, 429)
+
+
 def call_llm(prompt: str, system_prompt: Optional[str] = None, temperature: float = 0.2) -> str:
-    """统一生成入口：按 `config.ai_provider()` 选通道，异常原样上抛由调用方兜底。"""
+    """统一生成入口：云端（DeepSeek 等）优先，欠费/无 Key 时回落本机 Ollama。"""
     if config.ai_provider() == "ollama":
         return _ollama_chat(prompt, system_prompt, temperature)
-    return _openai_chat(prompt, system_prompt, temperature)
+    try:
+        return _openai_chat(prompt, system_prompt, temperature)
+    except Exception as exc:
+        if _should_fallback_to_ollama(exc):
+            print(f"[deepgraph] 云端生成不可用（{type(exc).__name__}: {exc}），回落本机 Ollama {config.MODEL}")
+            return _ollama_chat(prompt, system_prompt, temperature)
+        raise
 
 
 # ---------------------------------------------------------------- 问答

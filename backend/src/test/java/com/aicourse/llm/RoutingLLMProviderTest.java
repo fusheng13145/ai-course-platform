@@ -1,6 +1,7 @@
 package com.aicourse.llm;
 
 import com.aicourse.entity.SystemConfig;
+import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.service.SystemConfigService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -72,6 +74,75 @@ class RoutingLLMProviderTest {
         stubOllamaRestClient(ollama, "ol-content");
         lenient().when(systemConfigService.getConfigValue(any())).thenThrow(new RuntimeException("db down"));
         return new RoutingLLMProvider(deepSeek, openAi, qwen, ollama, systemConfigService, "deepseek");
+    }
+
+    @Test
+    void complete_cloudQuotaOrCredentialFailureFallsBackToOllama() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.QUOTA_OR_THROTTLED, "402 欠费"));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+
+        assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+    }
+
+    @Test
+    void complete_cloudNotConfiguredFallsBackToOllama() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.NOT_CONFIGURED, "未配置 DEEPSEEK_API_KEY"));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+
+        assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+    }
+
+    @Test
+    void complete_cloudNetworkFailureDoesNotFallBack() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.UPSTREAM_UNREACHABLE, "timeout"));
+        when(ol.isConfigured()).thenReturn(true);
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+
+        assertThrows(LLMUnavailableException.class,
+                () -> p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+        verify(ol, org.mockito.Mockito.never()).complete(any(), any());
+    }
+
+    @Test
+    void complete_cloudFailureWithoutOllamaStaysError() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.QUOTA_OR_THROTTLED, "402 欠费"));
+        when(ol.isConfigured()).thenReturn(false);
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+
+        assertThrows(LLMUnavailableException.class,
+                () -> p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
     }
 
     private void stubOllamaRestClient(OllamaProvider p, String content) {

@@ -31,7 +31,7 @@ OLLAMA_API_URL = f"{OLLAMA_BASE_URL}/api/generate"
 OLLAMA_CHAT_URL = f"{OLLAMA_BASE_URL}/api/chat"
 
 # 生成模型：优先 MODEL（历史键），其次 OLLAMA_MODEL，最后给一个通用默认。
-MODEL = (os.getenv("MODEL") or os.getenv("OLLAMA_MODEL") or "qwen2.5:7b").strip()
+MODEL = (os.getenv("MODEL") or os.getenv("OLLAMA_MODEL") or "qwen2.5:7b-instruct").strip()
 
 EMBEDDINGS_MODEL = os.getenv("EMBEDDINGS_MODEL", "nomic-embed-text:latest").strip()
 CROSS_ENCODER_MODEL = os.getenv(

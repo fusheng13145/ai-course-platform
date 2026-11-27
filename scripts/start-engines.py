@@ -67,6 +67,7 @@ ORDER_HUB = ("neo4j", HUB_SERVICE)
 # hub 需要三套重依赖同装：按此顺序找现成 venv（engine_hub 一般没有，落 deepgraph_rag）
 # 注意：rag_service 已随 8002 退役删除，不再作为 venv 候选（否则会误用一个没有本次依赖的旧环境）
 HUB_VENV_CANDIDATES = ("engine_hub", "deepgraph_rag", "kg_service", "fine_tune_service")
+HUB_REQUIRED_MODULES = ("requests", "numpy", "torch", "faiss")
 PORTS[HUB_SERVICE] = HUB_PORT
 
 
@@ -338,7 +339,26 @@ def engine_env(base: dict, *, service: str, neo4j_uri=None, api_key=None, offlin
     return env
 
 
-def venv_python(service: str, *, root: Path = ROOT, exists=default_file_exists) -> str | None:
+def hub_deps_ok(python_exe: str, *, timeout: int = 60) -> bool:
+    """真跑一次 import 判定该解释器能否承载 hub 三能力。
+
+    只判 `.venv` 目录存在会误选 `kg_service\\.venv`（没有 requests/numpy/torch），
+    结果端口在听、`/health` 也 200，但 KG/DeepGraph/知识库全部 import 失败后静默降级——
+    这类假绿只能靠「导入实测」挡住。subprocess 每次多花几秒，但只在 hub 启动时跑一次。
+    """
+    code = "import " + ",".join(HUB_REQUIRED_MODULES)
+    try:
+        proc = subprocess.run(
+            [python_exe, "-c", code],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        return proc.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def venv_python(service: str, *, root: Path = ROOT, exists=default_file_exists,
+                probe_hub=None) -> str | None:
     """服务自己的 venv 解释器；不存在返回 None，由调用方回落当前解释器。
 
     为什么不能直接用 `sys.executable`：重依赖（sentence-transformers / torch / faiss）
@@ -352,10 +372,18 @@ def venv_python(service: str, *, root: Path = ROOT, exists=default_file_exists) 
     if service == HUB_SERVICE:
         # hub 没有自己的 venv 时，必须落到「三套重依赖都装齐的那个」：
         # 用系统解释器起 hub 会让 torch/faiss/jieba 全部 import 失败 -> 三能力齐降级且不报错。
+        probe = probe_hub or hub_deps_ok
+        skipped = []
         for candidate_dir in HUB_VENV_CANDIDATES:
             candidate = root / "python-services" / candidate_dir / ".venv" / parts[0] / parts[1]
-            if exists(str(candidate)):
+            if not exists(str(candidate)):
+                continue
+            if probe(str(candidate)):
                 return str(candidate)
+            skipped.append(candidate_dir)
+        if skipped:
+            print(f"[WARN] hub 候选 venv 缺依赖已跳过：{', '.join(skipped)}"
+                  f"（需要 {'/'.join(HUB_REQUIRED_MODULES)}），回落启动器解释器")
         return None
     candidate = root / "python-services" / SERVICE_DIRS[service] / ".venv" / parts[0] / parts[1]
     return str(candidate) if exists(str(candidate)) else None
@@ -692,7 +720,7 @@ def main(argv=None) -> int:
         )
     provider = env.get("AI_PROVIDER") or os.getenv("AI_PROVIDER", "deepseek")
     if provider.strip().lower() in ("ollama", "local"):
-        print(f"[INFO] 生成后端为本地 Ollama（{env.get('OLLAMA_MODEL') or 'deepseek-r1:8b'}），"
+        print(f"[INFO] 生成后端为本地 Ollama（{env.get('OLLAMA_MODEL') or 'qwen2.5:7b-instruct'}），"
               "无需 DEEPSEEK_API_KEY；Ollama 不可用时 RAG 仍按抽取式降级。")
     elif api_key is None:
         print("[WARN] DEEPSEEK_API_KEY 未配置或形如占位串 -> RAG 恒为抽取式回答（§40），不阻塞启动。")
