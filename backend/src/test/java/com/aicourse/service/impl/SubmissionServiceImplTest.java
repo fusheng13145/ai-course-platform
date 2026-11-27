@@ -92,7 +92,7 @@ class SubmissionServiceImplTest {
         SubmissionGradeComponent gradeComponent = new SubmissionGradeComponent(null, taskService,
                 notificationService, aiService, jsonSupport, writeComponent, evidenceComponent);
         SubmissionReadComponent readComponent =
-                new SubmissionReadComponent(null, plagiarismCheckService, jsonSupport);
+                new SubmissionReadComponent(null, plagiarismCheckService, jsonSupport, taskService);
         service = new SubmissionServiceImpl(writeComponent, gradeComponent, readComponent);
         ReflectionTestUtils.setField(service, "baseMapper", submissionMapper);
         // 同步 mapper 到内部组件（兼容构造器组装的真实组件初始持有 null mapper）
@@ -339,6 +339,41 @@ class SubmissionServiceImplTest {
         Submission r = service.gradeSubmission(1L, new BigDecimal("90"), "f", 2L);
         assertEquals(new BigDecimal("90"), r.getScore());
         assertEquals("GRADED", r.getStatus());
+    }
+
+    @Test
+    @DisplayName("gradeSubmission 封顶取任务满分：实体 maxScore 为空（真实库路径）仍拦超分")
+    void grade_capUsesTaskMaxScore_whenEntityFieldNull() {
+        // 真实路径复现：Submission.maxScore 是 @TableField(exist=false) 展示字段，
+        // selectById 永远不会赋值；满分必须从 tasks 表取，否则封顶恒被跳过（AC-07）。
+        submission.setMaxScore(null);
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.gradeSubmission(1L, new BigDecimal("999"), "f", 2L));
+        assertEquals(400, ex.getCode());
+    }
+
+    @Test
+    @DisplayName("gradeSubmission 百分比按任务满分计算：实体 maxScore 为空仍得 90.00")
+    void grade_percentageFromTaskMaxScore_whenEntityFieldNull() {
+        submission.setMaxScore(null);
+        submission.setIsLate(Boolean.FALSE);
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        Submission r = service.gradeSubmission(1L, new BigDecimal("90"), "f", 2L);
+        assertEquals(new BigDecimal("90.00"), r.getPercentage());
+        assertEquals(new BigDecimal("100"), r.getMaxScore());
+    }
+
+    @Test
+    @DisplayName("getSubmissionDetail 满分/百分比从任务回填：实体展示字段为空不再显示 null")
+    void detail_maxScoreAndPercentage_enrichedFromTask() {
+        submission.setMaxScore(null);
+        submission.setScore(new BigDecimal("90"));
+        submission.setStatus("GRADED");
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        Map<String, Object> detail = service.getSubmissionDetail(1L);
+        assertEquals(new BigDecimal("100"), detail.get("maxScore"));
+        assertEquals(new BigDecimal("90.00"), detail.get("percentage"));
     }
 
     // ===================== gradeSubmissionByTeacher =====================

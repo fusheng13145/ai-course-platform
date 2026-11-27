@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -56,6 +57,24 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         }
         if (Boolean.TRUE.equals(task.getIsPublished())) {
             throw new BusinessException("任务已发布");
+        }
+
+        // P0-3：发布是状态跃迁，前置条件必须在这里拦——创建/更新对标题、满分、截止均无校验，
+        // 否则空作业会直接进学生端并触发通知。
+        if (task.getTitle() == null || task.getTitle().isBlank()) {
+            throw new BusinessException("作业标题不能为空，无法发布");
+        }
+        if (task.getCourseId() == null) {
+            throw new BusinessException("作业未关联课程，无法发布");
+        }
+        if (task.getMaxScore() == null || task.getMaxScore().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("满分必须大于 0，无法发布");
+        }
+        if (task.getDueDate() == null) {
+            throw new BusinessException("截止时间不能为空，无法发布");
+        }
+        if (!task.getDueDate().isAfter(LocalDateTime.now())) {
+            throw new BusinessException("截止时间必须晚于当前时间，无法发布");
         }
 
         task.setIsPublished(true);
