@@ -19,38 +19,46 @@
       <p v-if="loadError" class="notif-empty">{{ loadError }}</p>
       <p v-else-if="!rows.length" class="notif-empty">暂无通知</p>
       <ul v-else class="notif-list">
-        <li
-          v-for="(item, index) in rows"
-          :key="index"
-          class="notif-item"
-          :class="{ 'is-unread': item.unread }"
-        >
-          <span class="notif-item-dot"></span>
-          <span class="notif-main">
-            <b>{{ item.title }}</b>
-            <small>{{ item.meta }}</small>
-          </span>
-          <time>{{ item.time }}</time>
+        <li v-for="(item, index) in rows" :key="index">
+          <button
+            type="button"
+            class="notif-item"
+            :class="{ 'is-unread': item.unread }"
+            @click="openItem(item)"
+          >
+            <span class="notif-item-dot"></span>
+            <span class="notif-main">
+              <b>{{ item.title }}</b>
+              <small>{{ item.meta }}</small>
+            </span>
+            <time>{{ item.time }}</time>
+          </button>
         </li>
       </ul>
       <button class="btn btn-ghost btn-block" @click="openCenter">打开系统消息</button>
     </aside>
   </div>
+
+  <AnnouncementDetailModal v-model:open="announcementOpen" :announcement-id="announcementId" />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from './Icon.vue'
+import AnnouncementDetailModal from './AnnouncementDetailModal.vue'
 import { useUi } from '../composables/ui'
 import { loadNotifications } from '../data/api'
-import { markAllAsRead } from '@/api/notification'
+import { markAllAsRead, markAsRead } from '@/api/notification'
 
 interface Row {
+  id: number | string
   title: string
   meta: string
   time: string
   unread: boolean
+  announcementId?: number
+  actionUrl?: string
 }
 
 const { role, notifOpen, unread, toast } = useUi()
@@ -58,6 +66,8 @@ const router = useRouter()
 const live = ref<Row[]>([])
 const loadError = ref('')
 const marking = ref(false)
+const announcementId = ref<number | null>(null)
+const announcementOpen = ref(false)
 
 const rows = computed<Row[]>(() => live.value)
 
@@ -65,10 +75,13 @@ onMounted(async () => {
   try {
     const list = await loadNotifications(true)
     live.value = list.map((item) => ({
+      id: item.id,
       title: item.title,
       meta: item.content || item.kind,
       time: item.time,
       unread: item.unread,
+      announcementId: item.announcementId,
+      actionUrl: item.actionUrl,
     }))
     unread.value = live.value.filter((item) => item.unread).length
   } catch {
@@ -90,6 +103,30 @@ async function markAllRead() {
     toast('全部已读失败，请重试', 'danger')
   } finally {
     marking.value = false
+  }
+}
+
+async function openItem(item: Row) {
+  if (item.unread) {
+    try {
+      await markAsRead(item.id)
+      item.unread = false
+      unread.value = Math.max(0, unread.value - 1)
+    } catch {
+      // 已读失败不阻断查看详情，下一次打开抽屉会回到真实未读态
+    }
+  }
+  if (item.announcementId) {
+    notifOpen.value = false
+    announcementId.value = item.announcementId
+    announcementOpen.value = true
+    return
+  }
+  notifOpen.value = false
+  if (item.actionUrl) {
+    router.push(item.actionUrl)
+  } else {
+    router.push(`/${role.value}/messages`)
   }
 }
 

@@ -118,10 +118,17 @@ public class AnnouncementController {
                 .convert(NoticeVOs.AnnouncementVO::from));
     }
 
-    /** 公告详情：非受众 403（与「不存在 404」语义分开，拆包方案 WP8 验收 2）。 */
+    /** 公告详情：受众 200，非受众 403（与「不存在 404」语义分开，拆包方案 WP8 验收 2）；管理员治理全量可读。 */
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<NoticeVOs.AnnouncementVO> detail(@PathVariable Long id, Authentication auth) {
+        if (AccessSupport.isAdmin(auth)) {
+            Announcement announcement = announcementService.getById(id);
+            if (announcement == null) {
+                throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+            }
+            return ApiResponse.success(NoticeVOs.AnnouncementVO.from(announcement));
+        }
         return ApiResponse.success(NoticeVOs.AnnouncementVO.from(
                 announcementService.getVisible(id, (Long) auth.getPrincipal())));
     }

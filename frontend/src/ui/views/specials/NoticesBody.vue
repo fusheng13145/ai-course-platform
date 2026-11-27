@@ -155,7 +155,12 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in rows" :key="String(row.id)">
+              <tr
+                v-for="row in rows"
+                :key="String(row.id)"
+                class="clickable-row"
+                @click="openAnnouncement(row.id)"
+              >
                 <td>
                   <b>{{ row.title || '—' }}</b>
                   <small class="cell-sub">{{ brief(row.content) }}</small>
@@ -191,6 +196,8 @@
     </template>
 
     <RemindersPanel v-else />
+
+    <AnnouncementDetailModal v-model:open="detailOpen" :announcement-id="detailId" />
   </section>
 </template>
 
@@ -198,6 +205,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../composables/ui'
 import RemindersPanel from './RemindersPanel.vue'
+import AnnouncementDetailModal from '../../components/AnnouncementDetailModal.vue'
 import {
   getAllAnnouncements,
   getColleges,
@@ -229,6 +237,8 @@ interface OptionRow {
 
 const { toast } = useUi()
 const activeTab = ref<'notices' | 'reminders'>('notices')
+const detailOpen = ref(false)
+const detailId = ref<number | string | null>(null)
 
 const rows = ref<NoticeRow[]>([])
 const page = ref(1)
@@ -318,6 +328,12 @@ function turnPage(next: number) {
   void loadAnnouncements()
 }
 
+function openAnnouncement(id?: number | string) {
+  if (id == null) return
+  detailId.value = id
+  detailOpen.value = true
+}
+
 async function publish() {
   const title = form.title.trim()
   const content = form.content.trim()
@@ -384,6 +400,12 @@ onMounted(() => {
 .notices-body {
   display: grid;
   gap: 14px;
+}
+.clickable-row {
+  cursor: pointer;
+}
+.clickable-row:hover td {
+  background: var(--surface-2);
 }
 .publish-grid {
   padding: 12px 16px;

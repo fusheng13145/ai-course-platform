@@ -46,6 +46,22 @@ class AnnouncementControllerTest extends ControllerTestBase {
     private AdminClassAccessControl adminClassAccessControl;
 
     @Test
+    @DisplayName("GET /announcements/{id} - ADMIN 可跨受众读详情（治理面）")
+    void detail_adminBypassesAudienceScope() throws Exception {
+        Announcement row = new Announcement();
+        row.setId(100L);
+        row.setTitle("全校治理公告");
+        row.setCourseId(3L);
+        when(announcementService.getById(100L)).thenReturn(row);
+
+        mockMvc.perform(get("/announcements/100").with(withUser(1L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("全校治理公告"));
+
+        verify(announcementService, never()).getVisible(any(), any());
+    }
+
+    @Test
     @DisplayName("GET /announcements/admin/all - ADMIN 200，分页透传")
     void listAll_admin_returns_200() throws Exception {
         Page<Announcement> page = new Page<>(1, 10);

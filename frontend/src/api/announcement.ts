@@ -15,6 +15,25 @@ export const listMyAnnouncements = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get('/announcements', { params }) as Promise<ApiEnvelope<ApiData>>
 
+/** 公告详情（受众/发布人/管理员可读；其余 403）。 */
+export interface AnnouncementDetail {
+  id?: number | string
+  courseId?: number | string | null
+  teachingClassId?: number | string | null
+  adminClassId?: number | string | null
+  title?: string
+  content?: string
+  publisherId?: number | string | null
+  publisherRole?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export const getAnnouncementDetail = (
+  id: number | string,
+): Promise<ApiEnvelope<AnnouncementDetail>> =>
+  request.get(`/announcements/${id}`) as Promise<ApiEnvelope<AnnouncementDetail>>
+
 /** 管理端按课程读取公告（管理员课程页「通知公告」页签的数据源）。 */
 export const listCourseAnnouncementsForAdmin = (
   courseId: number | string,
@@ -32,6 +51,7 @@ export const publishCourseAnnouncement = (
 
 export default {
   listMyAnnouncements,
+  getAnnouncementDetail,
   listCourseAnnouncementsForAdmin,
   publishCourseAnnouncement,
 }

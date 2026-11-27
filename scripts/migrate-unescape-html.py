@@ -88,7 +88,9 @@ def sample(env: dict[str, str], table: str, cols: tuple[str, ...], limit: int = 
 def unescape_expr(col: str) -> str:
     expr = f"`{col}`"
     for entity, raw in ENTITY_CHAIN:
-        expr = f"REPLACE({expr}, '{entity}', '{raw}')"
+        # SQL 字符串里的单引号要写成两个；否则 REPLACE(...,'&#39;',''') 直接语法错误
+        safe_raw = raw.replace("'", "''")
+        expr = f"REPLACE({expr}, '{entity}', '{safe_raw}')"
     return expr
 
 
