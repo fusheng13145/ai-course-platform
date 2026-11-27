@@ -6,7 +6,7 @@
       <div class="form-grid">
         <label class="field span-2">
           <span>课程库</span>
-          <select v-model="form.definitionId" class="input">
+          <select v-model="form.definitionId" class="input" @change="definitionTouched = true">
             <option value="__new__">新建课程定义</option>
             <option v-for="item in definitions" :key="String(item.id)" :value="String(item.id)">
               {{ item.code }} · {{ item.name }}
@@ -199,6 +199,8 @@ const definition = reactive({
   coverImage: '',
 })
 const isNewDefinition = computed(() => form.definitionId === '__new__')
+/** 用户已手动选过课程库：异步加载回来时不能再把选择改回第一个定义（会静默丢掉「新建课程定义」）。 */
+const definitionTouched = ref(false)
 const coverSrc = computed(() => safeUrl(definition.coverImage))
 const coverRejected = computed(() => Boolean(definition.coverImage) && !coverSrc.value)
 
@@ -259,7 +261,9 @@ async function load() {
       (item) => String(item.status || '').toUpperCase() === 'ACTIVE',
     )
     form.semesterId = String(active?.id ?? semesters.value[0]?.id ?? '')
-    form.definitionId = definitions.value.length ? String(definitions.value[0].id) : '__new__'
+    if (!definitionTouched.value) {
+      form.definitionId = definitions.value.length ? String(definitions.value[0].id) : '__new__'
+    }
     if (isAdmin.value) {
       teachers.value = pickList<Row>(unwrap(await commonApi.getTeachers()))
       form.teacherId = String(teachers.value[0]?.id ?? '')

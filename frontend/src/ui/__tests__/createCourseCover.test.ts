@@ -128,4 +128,23 @@ describe('建课页 · 封面地址协议白名单', () => {
     })
     wrapper.unmount()
   })
+
+  it('用户先选了「新建课程定义」，慢返回的课程库不能把选择改回第一个定义', async () => {
+    type DefsPayload = { data: { list: Array<{ id: number; code: string; name: string }> } }
+    let resolveDefs!: (value: DefsPayload) => void
+    getCourseDefinitions.mockReturnValue(
+      new Promise<DefsPayload>((resolve) => {
+        resolveDefs = resolve
+      }) as never,
+    )
+    const wrapper = mountView()
+    const field = wrapper.findAll('label.field').find((node) => node.text().includes('课程库'))!
+    await field.find('select').setValue('__new__')
+    // 异步课程库此时才回来（含一个现成定义）：不得覆盖用户已做的选择
+    resolveDefs({ data: { list: [{ id: 7, code: 'CN202', name: '计算机网络' }] } })
+    await flushPromises()
+    expect((field.find('select').element as HTMLSelectElement).value).toBe('__new__')
+    expect(wrapper.text()).toContain('课程名称')
+    wrapper.unmount()
+  })
 })
