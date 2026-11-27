@@ -96,6 +96,23 @@ class NotificationServiceImplCoverageTest {
         verify(webSocketSessionManager).sendToUser(eq(100L), anyMap());
     }
 
+    @Test
+    @DisplayName("实时推送：存在事务时推迟到提交后，回滚不推送")
+    void sendNotification_deferredUntilCommit() {
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.sendNotification(100L, "t", "c", "C", "T", "L", "/u", null, null, null);
+
+            verify(webSocketSessionManager, never()).sendToUser(anyLong(), anyMap());
+
+            org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+            verify(webSocketSessionManager).sendToUser(eq(100L), anyMap());
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
     // ===================== 已读与删除 =====================
 
     @Test

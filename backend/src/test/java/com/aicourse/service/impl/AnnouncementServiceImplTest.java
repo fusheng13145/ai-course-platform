@@ -116,6 +116,34 @@ class AnnouncementServiceImplTest {
     }
 
     @Test
+    @DisplayName("事务内发布：扇出推迟到提交后；回滚则公告与通知一起不落")
+    void publishDefersFanOutUntilCommit() {
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))
+                .thenReturn(List.of(enrollment(1L)));
+        Course course = new Course();
+        course.setId(3L);
+        course.setTeacherId(3L);
+        when(courseService.getById(3L)).thenReturn(course);
+
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.publish(3L, null, null, "开学通知", "下周开课", 2L, Announcement.ROLE_TEACHER);
+
+            // 提交前不扇出：此时回滚，收件箱不会出现幽灵公告通知
+            verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
+                    anyString(), anyString(), anyString(), anyString(), anyString());
+
+            org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+            verify(notificationService).batchSendNotifications(any(), eq("开学通知"), anyString(),
+                    eq("ANNOUNCEMENT"), anyString(), anyString(), anyString(), anyString());
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
     @DisplayName("课程公告：受众 = 选课学生 ∪ 课程教师 ∪ 发布人，去重后一次扇出")
     void publishFansOutToDeduplicatedAudience() {
         // 学生 1、2 选课；学生 1 重复出现（多选课记录）；教师 3；发布人 2

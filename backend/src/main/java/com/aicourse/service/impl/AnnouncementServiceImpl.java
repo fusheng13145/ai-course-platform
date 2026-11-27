@@ -23,6 +23,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -87,16 +89,40 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setPublisherRole(publisherRole);
         this.save(announcement);
 
-        Set<Long> audience = resolveAudience(courseId, teachingClassId, adminClassId);
-        if (publisherId != null) {
-            audience.add(publisherId);
+        // 公告先独立落库，扇出放到事务提交之后：扇出失败不会把已发布公告一起回滚。
+        Long announcementId = announcement.getId();
+        Runnable deferred = () -> fanOut(announcementId, courseId, teachingClassId, adminClassId,
+                title.trim(), content, publisherId);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deferred.run();
+                }
+            });
+        } else {
+            deferred.run();
         }
-        notificationService.batchSendNotifications(List.copyOf(audience),
-                title.trim(), content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
-                "/notifications", "{\"announcementId\":" + announcement.getId() + "}");
-        log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
-                announcement.getId(), courseId, teachingClassId, adminClassId, audience.size());
         return announcement;
+    }
+
+    /** 提交后扇出：受众解析与通知落库各自失败都不影响公告本体。 */
+    private void fanOut(Long announcementId, Long courseId, Long teachingClassId, Long adminClassId,
+                        String title, String content, Long publisherId) {
+        try {
+            Set<Long> audience = resolveAudience(courseId, teachingClassId, adminClassId);
+            if (publisherId != null) {
+                audience.add(publisherId);
+            }
+            notificationService.batchSendNotifications(List.copyOf(audience),
+                    title, content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
+                    "/notifications", "{\"announcementId\":" + announcementId + "}");
+            log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
+                    announcementId, courseId, teachingClassId, adminClassId, audience.size());
+        } catch (RuntimeException e) {
+            log.error("[announcement] id={} 扇出失败，公告已发布但通知未送达：{}",
+                    announcementId, e.getMessage(), e);
+        }
     }
 
     /** 按互斥目标解析受众 userId 集合（去重、去空）。 */

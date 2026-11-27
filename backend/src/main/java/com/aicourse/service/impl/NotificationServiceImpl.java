@@ -14,6 +14,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -77,7 +79,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
 
         Notification notification = buildNotification(userId, title, content, category, type, priority, actionUrl, data, relatedId, relatedType);
         this.save(notification);
-        pushRealtime(notification);
+        pushRealtimeAfterCommit(List.of(notification));
         return notification;
     }
 
@@ -97,9 +99,31 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             notifications.add(buildNotification(userId, title, content, category, type, priority, actionUrl, data, null, null));
         }
         this.saveBatch(notifications);
-        for (Notification n : notifications) {
-            pushRealtime(n);
+        pushRealtimeAfterCommit(notifications);
+    }
+
+    /**
+     * 事务提交后再推送实时消息。
+     * <p>
+     * 事务内提前推送会让收件人在落库提交前收到通知：一旦后续步骤回滚，
+     * 客户端已弹出的「新消息」在服务端并不存在（公告发布尤甚）。存在事务时
+     * 注册 afterCommit 回调，回滚即自然丢弃；无事务时保持同步推送。
+     */
+    private void pushRealtimeAfterCommit(List<Notification> notifications) {
+        if (notifications == null || notifications.isEmpty()) {
+            return;
         }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            List<Notification> pending = List.copyOf(notifications);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    pending.forEach(NotificationServiceImpl.this::pushRealtime);
+                }
+            });
+            return;
+        }
+        notifications.forEach(this::pushRealtime);
     }
 
     /**
