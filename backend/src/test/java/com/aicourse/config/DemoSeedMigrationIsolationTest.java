@@ -103,7 +103,9 @@ class DemoSeedMigrationIsolationTest {
             // V35（2026-11-24）：谓语全量归一 + 错位边隔离 + 原始谓语留痕 —— 结构迁移
             "V35__normalize_predicate_and_quarantine.sql",
             // V36（2026-11-28）：通知 dedupe_key + 用户唯一索引 —— 结构迁移
-            "V36__notification_dedupe_key.sql");
+            "V36__notification_dedupe_key.sql",
+            // V37（2026-11-28）：话题楼层唯一索引 —— 结构迁移
+            "V37__discussion_floor_unique.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

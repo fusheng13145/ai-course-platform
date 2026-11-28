@@ -51,8 +51,9 @@ class DiscussionServiceImplTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(service, "baseMapper", topicMapper);
-        // 注册 DiscussionPost 的 lambda 元数据，使 LambdaQueryWrapper 在无 Spring 上下文时可用
+        // 注册讨论实体 lambda 元数据，使 LambdaQueryWrapper/LambdaUpdateWrapper 在无 Spring 上下文时可用
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -93,10 +94,15 @@ class DiscussionServiceImplTest {
     }
 
     @Test
-    @DisplayName("列出讨论-成功")
+    @DisplayName("列出讨论-分页返回 records 与 total")
     void listTopics_ok() {
-        when(topicMapper.selectList(any())).thenReturn(List.of(topic(1L, "OPEN")));
-        assertEquals(1, service.listTopics(1L, null, null, null).size());
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(topic(1L, "OPEN")));
+        when(topicMapper.selectPage(any(), any())).thenReturn(page);
+        var result = service.listTopics(1L, null, null, null, 1, 20);
+        assertEquals(1, result.getRecords().size());
+        assertEquals(1, result.getTotal());
     }
 
     @Test
@@ -128,6 +134,28 @@ class DiscussionServiceImplTest {
         p.setMentionUserIds(List.of(3L));
         DiscussionPost r = service.reply(1L, p, 2L, "STUDENT");
         assertEquals(1, (int) r.getFloor());
+    }
+
+    @Test
+    @DisplayName("回复-楼层唯一索引冲突时重算并重试")
+    void reply_retriesOnFloorConflict() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost maxA = new DiscussionPost();
+        maxA.setFloor(5);
+        DiscussionPost maxB = new DiscussionPost();
+        maxB.setFloor(6);
+        when(postMapper.selectOne(any())).thenReturn(maxA, maxB);
+        when(postMapper.insert(any(DiscussionPost.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("dup floor"))
+                .thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setTopicId(1L);
+        p.setContent("retry");
+        DiscussionPost r = service.reply(1L, p, 2L, "STUDENT");
+
+        assertEquals(7, (int) r.getFloor());
+        verify(postMapper, times(2)).insert(any(DiscussionPost.class));
     }
 
     @Test

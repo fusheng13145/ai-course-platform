@@ -1258,6 +1258,7 @@ CREATE TABLE discussion_posts (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
     KEY idx_discussion_posts_topic_id (topic_id) COMMENT '话题ID索引',
+    UNIQUE KEY uk_discussion_posts_topic_floor (topic_id, floor) COMMENT '话题内楼层唯一，防并发重号',
     KEY idx_discussion_posts_author_id (author_id) COMMENT '作者ID索引',
     KEY idx_discussion_posts_parent_id (parent_id) COMMENT '父回复ID索引',
     KEY idx_discussion_posts_moderation (moderation_status) COMMENT '内容审核名单检索（V11 同步）',

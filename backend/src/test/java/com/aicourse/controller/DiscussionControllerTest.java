@@ -60,18 +60,23 @@ class DiscussionControllerTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("GET /discussion/topic/course/1 - 查询课程话题返回200，数组透传")
+    @DisplayName("GET /discussion/topic/course/1 - 查询课程话题返回200，分页信封透传")
     void listTopics_authorized_passes_security() throws Exception {
         DiscussionTopic topic = new DiscussionTopic();
         topic.setId(1L);
-        when(discussionService.listTopics(eq(1L), any(), any(), any())).thenReturn(List.of(topic));
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(topic));
+        when(discussionService.listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L)))
+                .thenReturn(page);
         mockMvc.perform(get("/discussion/topic/course/1?chapterId=1&keyword=test&essence=true")
                         .with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].id").value(1));
-        verify(discussionService).listTopics(eq(1L), any(), any(), any());
+                .andExpect(jsonPath("$.data.records").isArray())
+                .andExpect(jsonPath("$.data.records[0].id").value(1))
+                .andExpect(jsonPath("$.data.total").value(1));
+        verify(discussionService).listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L));
     }
 
     @Test

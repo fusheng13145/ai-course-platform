@@ -81,6 +81,25 @@ class NotificationControllerTest extends ControllerTestBase {
     }
 
     @Test
+    @DisplayName("GET /notifications/unread-grouped - 按分类聚合透传")
+    void getUnreadGrouped_authorized_returns_map() throws Exception {
+        when(notificationService.getUnreadGroupedByCategory(1L))
+                .thenReturn(java.util.Map.of("ANNOUNCEMENT", 2L, "DISCUSSION", 1L));
+        mockMvc.perform(get("/notifications/unread-grouped").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ANNOUNCEMENT").value(2))
+                .andExpect(jsonPath("$.data.DISCUSSION").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /notifications/unread-grouped - 未认证返回401")
+    void getUnreadGrouped_unauthorized_returns_401() throws Exception {
+        mockMvc.perform(get("/notifications/unread-grouped"))
+                .andExpect(status().isUnauthorized());
+    }
+
+
+    @Test
     @DisplayName("GET /notifications/unread-count - 返回200且未读数量透传")
     void getUnreadCount_authorized_returns_200() throws Exception {
         when(notificationService.getUnreadCount(1L)).thenReturn(5L);

@@ -22,6 +22,9 @@ export const getCourseNotificationList = (
  */
 export const getUnreadCount = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/notifications/unread-count') as Promise<ApiEnvelope<ApiData>>
+/** 按分类聚合未读数（ANNOUNCEMENT/DISCUSSION/ASSIGNMENT…）。 */
+export const getUnreadGrouped = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/notifications/unread-grouped') as Promise<ApiEnvelope<ApiData>>
 /**
  * 导出函数 markAsRead：业务逻辑处理
  */
@@ -47,6 +50,7 @@ export default {
   getNotificationList,
   getCourseNotificationList,
   getUnreadCount,
+  getUnreadGrouped,
   markAsRead,
   markAllAsRead,
   deleteNotification,

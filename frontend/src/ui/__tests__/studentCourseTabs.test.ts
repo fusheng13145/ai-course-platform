@@ -538,7 +538,7 @@ describe('学生课程 · 讨论页签', () => {
 
     const wrapper = mountDiscussion('student')
     await flushPromises()
-    expect(discussionApi.getTopics).toHaveBeenCalledWith(COURSE_ID, {})
+    expect(discussionApi.getTopics).toHaveBeenCalledWith(COURSE_ID, { page: 1, size: 20 })
     expect(wrapper.text()).toContain('如何准备期中')
 
     await findButton(wrapper, '进入话题')?.trigger('click')

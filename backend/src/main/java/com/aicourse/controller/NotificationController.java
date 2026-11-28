@@ -18,6 +18,8 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.dto.NotificationSendDTO;
 import jakarta.validation.Valid;
 
+import java.util.Map;
+
 /**
  * 消息通知接口控制器
  * 提供通知列表查询、未读数量、已读标记、删除及手动发送等API
@@ -85,6 +87,15 @@ public class NotificationController {
         Long userId = (Long) auth.getPrincipal();
         Long count = notificationService.getUnreadCount(userId);
         return ApiResponse.success(count);
+    }
+
+    /**
+     * 按分类获取当前用户未读数量（消息中心分类角标；阶段 2 暴露既有聚合能力）。
+     */
+    @GetMapping("/unread-grouped")
+    public ApiResponse<Map<String, Long>> getUnreadGrouped(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(notificationService.getUnreadGroupedByCategory(userId));
     }
 
     /**

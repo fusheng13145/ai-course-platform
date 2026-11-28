@@ -14,7 +14,10 @@ import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,9 +74,10 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     }
 
 
-    /** 查询讨论 */
+    /** 查询讨论（分页，size 上限 100，防止一次拉全表） */
     @Override
-    public List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence) {
+    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                            long page, long size) {
         LambdaQueryWrapper<DiscussionTopic> qw = new LambdaQueryWrapper<DiscussionTopic>()
                 .eq(courseId != null, DiscussionTopic::getCourseId, courseId)
                 .eq(chapterId != null, DiscussionTopic::getChapterId, chapterId)
@@ -83,8 +87,9 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 .orderByDesc(DiscussionTopic::getIsEssence)
                 .orderByDesc(DiscussionTopic::getLastReplyAt)
                 .orderByDesc(DiscussionTopic::getCreatedAt);
-        List<DiscussionTopic> topics = this.list(qw);
-        return topics;
+        long safePage = Math.max(1, page);
+        long safeSize = Math.min(100, Math.max(1, size));
+        return this.page(new Page<>(safePage, safeSize), qw);
     }
 
 
@@ -122,14 +127,6 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         post.setAuthorRole(role);
         post.setLikeCount(0);
         // 纯文本契约：原文入库，前端插值负责转义（见 createTopic 注释）
-        // 楼层号：按话题内现有回复的最大楼层 +1（对标超星楼层顺序）
-        DiscussionPost maxFloorRec = postMapper.selectOne(new LambdaQueryWrapper<DiscussionPost>()
-                .select(DiscussionPost::getFloor)
-                .eq(DiscussionPost::getTopicId, topicId)
-                .orderByDesc(DiscussionPost::getFloor)
-                .last("LIMIT 1"));
-        int floor = (maxFloorRec != null && maxFloorRec.getFloor() != null ? maxFloorRec.getFloor() : 0) + 1;
-        post.setFloor(floor);
         // @提及：落库为逗号分隔的用户ID列表，供前端渲染与通知
         if (post.getMentionUserIds() != null && !post.getMentionUserIds().isEmpty()) {
             StringBuilder sb = new StringBuilder();
@@ -142,10 +139,34 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
             }
             post.setMentions(sb.toString());
         }
-        postMapper.insert(post);
-        topic.setReplyCount((topic.getReplyCount() == null ? 0 : topic.getReplyCount()) + 1);
-        topic.setLastReplyAt(LocalDateTime.now());
-        this.updateById(topic);
+        // 楼层号：按话题内现有最大楼层 +1；并发下唯一索引冲突则重算重试（最多 5 次），
+        // 避免两个回复同时读到同一 max 而出现重号。
+        int attempts = 0;
+        while (true) {
+            DiscussionPost maxFloorRec = postMapper.selectOne(new LambdaQueryWrapper<DiscussionPost>()
+                    .select(DiscussionPost::getFloor)
+                    .eq(DiscussionPost::getTopicId, topicId)
+                    .orderByDesc(DiscussionPost::getFloor)
+                    .last("LIMIT 1"));
+            int floor = (maxFloorRec != null && maxFloorRec.getFloor() != null ? maxFloorRec.getFloor() : 0) + 1;
+            post.setFloor(floor);
+            try {
+                postMapper.insert(post);
+                break;
+            } catch (DuplicateKeyException e) {
+                attempts++;
+                if (attempts >= 5) {
+                    log.warn("楼层分配连续冲突: topicId={}, attempts={}", topicId, attempts);
+                    throw new BusinessException("楼层分配冲突，请稍后重试");
+                }
+                log.info("楼层冲突重试: topicId={}, floor={}, attempt={}", topicId, floor, attempts);
+            }
+        }
+        // 计数走原子 UPDATE：多回复并发时不会互相覆盖读到的旧值。
+        this.update(new LambdaUpdateWrapper<DiscussionTopic>()
+                .eq(DiscussionTopic::getId, topicId)
+                .setSql("reply_count = COALESCE(reply_count, 0) + 1")
+                .set(DiscussionTopic::getLastReplyAt, LocalDateTime.now()));
 
         // 修复 P1-5：回复后通知相关人——被回复者（楼中楼）与话题发起者（顶层回复）。
         try {
@@ -249,19 +270,24 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         boolean liked;
         if (existing != null) {
             postLikeMapper.deleteById(existing.getId());
-            post.setLikeCount(Math.max(0, (post.getLikeCount() == null ? 0 : post.getLikeCount()) - 1));
+            postMapper.update(null, new LambdaUpdateWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getId, postId)
+                    .setSql("like_count = GREATEST(COALESCE(like_count, 0) - 1, 0)"));
             liked = false;
         } else {
             DiscussionPostLike like = new DiscussionPostLike();
             like.setPostId(postId);
             like.setUserId(userId);
             postLikeMapper.insert(like);
-            post.setLikeCount((post.getLikeCount() == null ? 0 : post.getLikeCount()) + 1);
+            postMapper.update(null, new LambdaUpdateWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getId, postId)
+                    .setSql("like_count = COALESCE(like_count, 0) + 1"));
             liked = true;
         }
-        postMapper.updateById(post);
+        DiscussionPost latest = postMapper.selectById(postId);
+        int likeCount = latest != null && latest.getLikeCount() != null ? latest.getLikeCount() : 0;
 
-        return new LikePostVO(post.getLikeCount(), liked);
+        return new LikePostVO(likeCount, liked);
     }
 
 

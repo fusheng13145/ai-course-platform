@@ -4,6 +4,7 @@ import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.security.core.Authentication;
 
@@ -20,10 +21,18 @@ public interface DiscussionService extends IService<DiscussionTopic> {
     DiscussionTopic createTopic(DiscussionTopic topic, Long userId, String role);
 
     /**
-     * 按课程/章节/关键词列出话题（置顶优先、精华优先、按最后回复时间倒序）
+     * 按课程/章节/关键词分页列出话题（置顶优先、精华优先、按最后回复时间倒序）
      * @param essence 仅筛选精华帖（null 表示不筛选）
      */
-    List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence);
+    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                    long page, long size);
+
+    /**
+     * 兼容旧调用：默认取第 1 页 20 条。
+     */
+    default List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence) {
+        return listTopics(courseId, chapterId, keyword, essence, 1, 20).getRecords();
+    }
 
     /**
      * 话题详情：包含主题与全部回复

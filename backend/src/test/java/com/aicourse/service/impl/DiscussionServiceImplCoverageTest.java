@@ -55,6 +55,7 @@ class DiscussionServiceImplCoverageTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "baseMapper", topicMapper);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
         when(topicMapper.insert(any(DiscussionTopic.class))).thenReturn(1);
         when(topicMapper.updateById(any(DiscussionTopic.class))).thenReturn(1);
         when(topicMapper.deleteById(anyLong())).thenReturn(1);
@@ -111,14 +112,18 @@ class DiscussionServiceImplCoverageTest {
     @Test
     @DisplayName("列出讨论：四条件全关/空关键词/关键词命中，并处理 null 话题")
     void listTopics_filterBranchesAndNullOutput() {
-        when(topicMapper.selectList(any())).thenAnswer(invocation -> {
+        when(topicMapper.selectPage(any(), any())).thenAnswer(invocation -> {
             DiscussionTopic nullTitle = topic(1L, DiscussionTopic.STATUS_OPEN);
             nullTitle.setTitle(null);
             nullTitle.setContent(null);
             DiscussionTopic escaped = topic(2L, DiscussionTopic.STATUS_OPEN);
             escaped.setTitle("<b>标题</b>");
             escaped.setContent("<i>内容</i>");
-            return Arrays.asList(null, nullTitle, escaped);
+            List<DiscussionTopic> records = Arrays.asList(null, nullTitle, escaped);
+            com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                    new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, records.size());
+            page.setRecords(records);
+            return page;
         });
 
         assertEquals(3, service.listTopics(null, null, null, null).size());
@@ -323,7 +328,9 @@ class DiscussionServiceImplCoverageTest {
     void likePost_nullLikeCount() {
         DiscussionPost likedPost = post(1L);
         likedPost.setLikeCount(null);
-        when(postMapper.selectById(1L)).thenReturn(likedPost);
+        DiscussionPost afterLike = post(1L);
+        afterLike.setLikeCount(1);
+        when(postMapper.selectById(1L)).thenReturn(likedPost, afterLike);
         when(postLikeMapper.selectOne(any())).thenReturn(null);
         when(postLikeMapper.insert(any(DiscussionPostLike.class))).thenReturn(1);
 
@@ -331,7 +338,9 @@ class DiscussionServiceImplCoverageTest {
 
         DiscussionPost unlikedPost = post(2L);
         unlikedPost.setLikeCount(null);
-        when(postMapper.selectById(2L)).thenReturn(unlikedPost);
+        DiscussionPost afterUnlike = post(2L);
+        afterUnlike.setLikeCount(0);
+        when(postMapper.selectById(2L)).thenReturn(unlikedPost, afterUnlike);
         DiscussionPostLike existing = new DiscussionPostLike();
         existing.setId(9L);
         when(postLikeMapper.selectOne(any())).thenReturn(existing);

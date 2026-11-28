@@ -3,7 +3,7 @@
     <div class="course-tab-bar">
       <div>
         <h2>
-          课程讨论 <span class="chip chip-mute">{{ topics.length }} 个话题</span>
+          课程讨论 <span class="chip chip-mute">{{ topicsTotal }} 个话题</span>
         </h2>
       </div>
       <div class="course-tab-actions">
@@ -28,9 +28,9 @@
             class="input filter-search"
             type="search"
             placeholder="搜索标题…"
-            @keyup.enter="loadTopics"
+            @keyup.enter="searchTopics"
           />
-          <button class="btn btn-sm" @click="loadTopics">查询</button>
+          <button class="btn btn-sm" @click="searchTopics">查询</button>
         </div>
       </header>
 
@@ -59,6 +59,19 @@
         <b>{{ loadError ? '话题列表未能加载' : '暂无讨论话题' }}</b>
         <p>{{ loadError ? '请查看上方提示后重试。' : '点击「发起话题」开始第一个讨论。' }}</p>
       </div>
+      <footer v-if="topicsTotal > 0" class="topic-pager">
+        <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="turnPage(page - 1)">
+          上一页
+        </button>
+        <span>第 {{ page }} / {{ pageCount }} 页 · 共 {{ topicsTotal }} 个话题</span>
+        <button
+          class="btn btn-sm"
+          :disabled="page >= pageCount || loading"
+          @click="turnPage(page + 1)"
+        >
+          下一页
+        </button>
+      </footer>
     </section>
 
     <!-- 发起话题 -->
@@ -177,7 +190,7 @@ import discussionApi, {
   normalizeDiscussionTopic,
   type DiscussionLikeResult,
 } from '@/api/discussion'
-import { pickList, unwrap } from '@/utils/response'
+import { pickList, readTotal, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 
 interface Row {
@@ -218,6 +231,10 @@ const topics = ref<Row[]>([])
 const loading = ref(false)
 const loadError = ref('')
 const filter = reactive({ keyword: '' })
+const page = ref(1)
+const size = 20
+const topicsTotal = ref(0)
+const pageCount = computed(() => Math.max(1, Math.ceil(topicsTotal.value / size)))
 
 const createOpen = ref(false)
 const saving = ref(false)
@@ -269,19 +286,34 @@ async function loadTopics() {
   loading.value = true
   loadError.value = ''
   try {
-    const params: Record<string, string> = {}
+    const params: { keyword?: string; page: number; size: number } = { page: page.value, size }
     if (filter.keyword.trim()) params.keyword = filter.keyword.trim()
     const body = unwrap(await discussionApi.getTopics(props.courseId, params))
-    topics.value = pickList<Row>(body).map(
+    const rows = pickList<Row>(body).map(
       (row) => normalizeDiscussionTopic(row as DiscussionTopic) as unknown as Row,
     )
+    topics.value = rows
+    topicsTotal.value = readTotal(body, rows.length)
   } catch (error) {
     logger.error('加载话题列表失败', error)
     topics.value = []
+    topicsTotal.value = 0
     loadError.value = '话题列表加载失败，请检查网络后重试'
   } finally {
     loading.value = false
   }
+}
+
+function searchTopics() {
+  page.value = 1
+  void loadTopics()
+}
+
+function turnPage(next: number) {
+  const target = Math.min(Math.max(1, next), pageCount.value)
+  if (target === page.value) return
+  page.value = target
+  void loadTopics()
 }
 
 function openCreate() {
@@ -439,7 +471,14 @@ async function runConfirm() {
   }
 }
 
-watch(() => props.courseId, loadTopics, { immediate: true })
+watch(
+  () => props.courseId,
+  () => {
+    page.value = 1
+    void loadTopics()
+  },
+  { immediate: true },
+)
 </script>
 
 <style scoped>
@@ -460,6 +499,16 @@ watch(() => props.courseId, loadTopics, { immediate: true })
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.topic-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
 }
 .topic-item {
   display: flex;

@@ -17,6 +17,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.service.DiscussionService;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -81,15 +82,20 @@ public class DiscussionController {
         return ApiResponse.success("发布成功", DiscussionVOs.TopicVO.from(discussionService.createTopic(dto.toEntity(), userId, authorRoleOf(auth))));
     }
 
-    /** 查询某课程下的讨论话题列表，支持按章节、关键词、精华筛选 */
+    /** 分页查询某课程下的讨论话题列表，支持按章节、关键词、精华筛选 */
     @GetMapping("/topic/course/{courseId}")
-    public ApiResponse<List<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
+    public ApiResponse<Page<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
                                                          @RequestParam(required = false) Long chapterId,
                                                          @RequestParam(required = false) String keyword,
                                                          @RequestParam(required = false) Boolean essence,
+                                                         @RequestParam(defaultValue = "1") long page,
+                                                         @RequestParam(defaultValue = "20") long size,
                                                          Authentication auth) {
         assertCourseMember(courseId, auth);
-        return ApiResponse.success(DiscussionVOs.TopicVO.from(discussionService.listTopics(courseId, chapterId, keyword, essence)));
+        Page<DiscussionTopic> data = discussionService.listTopics(courseId, chapterId, keyword, essence, page, size);
+        Page<DiscussionVOs.TopicVO> result = new Page<>(data.getCurrent(), data.getSize(), data.getTotal());
+        result.setRecords(DiscussionVOs.TopicVO.from(data.getRecords()));
+        return ApiResponse.success(result);
     }
 
     /** 获取单个话题的完整详情（含回复与统计） */
