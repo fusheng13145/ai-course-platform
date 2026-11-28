@@ -250,25 +250,23 @@ class DiscussionServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("回复：楼中楼父回复 null/作者 null/作者本人/其他作者")
+    @DisplayName("回复：楼中楼父回复作者 null/作者本人/其他作者")
     void reply_parentNotificationBranches() {
         DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
         topic.setTitle("标题");
         when(topicMapper.selectById(1L)).thenReturn(topic);
 
-        DiscussionPost parentNull = null;
         DiscussionPost parentNoAuthor = post(10L);
         parentNoAuthor.setAuthorId(null);
         DiscussionPost parentSelf = post(11L);
         parentSelf.setAuthorId(2L);
         DiscussionPost parentOther = post(12L);
         parentOther.setAuthorId(3L);
-        when(postMapper.selectById(9L)).thenReturn(parentNull);
         when(postMapper.selectById(10L)).thenReturn(parentNoAuthor);
         when(postMapper.selectById(11L)).thenReturn(parentSelf);
         when(postMapper.selectById(12L)).thenReturn(parentOther);
 
-        for (long parentId : new long[]{9L, 10L, 11L, 12L}) {
+        for (long parentId : new long[]{10L, 11L, 12L}) {
             DiscussionPost reply = new DiscussionPost();
             reply.setContent("child");
             reply.setParentId(parentId);

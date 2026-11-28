@@ -83,15 +83,36 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     @Override
     public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
                                             long page, long size) {
+        return listTopics(courseId, chapterId, keyword, essence, page, size, null, null);
+    }
+
+    /**
+     * 查询讨论：关键词同时匹配标题与正文；MINE 只看自己发起，PARTICIPATED 含自己回复过的话题。
+     * 参与关系用 EXISTS 子查询，避免先查 post 再回表拼 ID 的双查询与超长 IN。
+     */
+    @Override
+    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                            long page, long size, Long viewerId, String scope) {
+        String safeKeyword = keyword == null ? null : keyword.trim();
         LambdaQueryWrapper<DiscussionTopic> qw = new LambdaQueryWrapper<DiscussionTopic>()
                 .eq(courseId != null, DiscussionTopic::getCourseId, courseId)
                 .eq(chapterId != null, DiscussionTopic::getChapterId, chapterId)
-                .like(keyword != null && !keyword.isBlank(), DiscussionTopic::getTitle, keyword)
+                .and(safeKeyword != null && !safeKeyword.isEmpty(),
+                        w -> w.like(DiscussionTopic::getTitle, safeKeyword)
+                                .or().like(DiscussionTopic::getContent, safeKeyword))
                 .eq(essence != null, DiscussionTopic::getIsEssence, essence)
                 .orderByDesc(DiscussionTopic::getIsPinned)
                 .orderByDesc(DiscussionTopic::getIsEssence)
                 .orderByDesc(DiscussionTopic::getLastReplyAt)
                 .orderByDesc(DiscussionTopic::getCreatedAt);
+        if (viewerId != null && "MINE".equalsIgnoreCase(scope)) {
+            qw.eq(DiscussionTopic::getCreatorId, viewerId);
+        } else if (viewerId != null && "PARTICIPATED".equalsIgnoreCase(scope)) {
+            qw.and(w -> w.eq(DiscussionTopic::getCreatorId, viewerId)
+                    .or()
+                    .apply("EXISTS (SELECT 1 FROM discussion_posts dp "
+                            + "WHERE dp.topic_id = discussion_topics.id AND dp.author_id = {0})", viewerId));
+        }
         long safePage = Math.max(1, page);
         long safeSize = Math.min(100, Math.max(1, size));
         return this.page(new Page<>(safePage, safeSize), qw);
@@ -131,16 +152,26 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         post.setAuthorId(userId);
         post.setAuthorRole(role);
         post.setLikeCount(0);
+        // 楼中楼父回复必须是同一话题下的真实楼层；前端传 0/负数按顶层处理，
+        // 避免脏 parentId 造成“回复了不存在的人”或跨话题串楼。
+        Long parentId = post.getParentId();
+        if (parentId != null && parentId <= 0) {
+            post.setParentId(null);
+        } else if (parentId != null) {
+            DiscussionPost parent = postMapper.selectById(parentId);
+            if (parent == null || !topicId.equals(parent.getTopicId())) {
+                throw new BusinessException("被回复的楼层不存在");
+            }
+        }
         // 纯文本契约：原文入库，前端插值负责转义（见 createTopic 注释）
-        // @提及：落库为逗号分隔的用户ID列表，供前端渲染与通知
+        // @提及：落库为逗号分隔的用户ID列表，供前端渲染与通知；同一人重复 @ 只通知一次
         if (post.getMentionUserIds() != null && !post.getMentionUserIds().isEmpty()) {
             StringBuilder sb = new StringBuilder();
-            boolean first = true;
+            java.util.Set<Long> seen = new java.util.HashSet<>();
             for (Long mentionedId : post.getMentionUserIds()) {
-                if (mentionedId == null) continue; // 跳过无效 @提及（与通知逻辑一致）
-                if (!first) sb.append(",");
+                if (mentionedId == null || !seen.add(mentionedId)) continue;
+                if (sb.length() > 0) sb.append(",");
                 sb.append(mentionedId);
-                first = false;
             }
             post.setMentions(sb.toString());
         }

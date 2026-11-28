@@ -7,6 +7,8 @@ export interface DiscussionTopicQuery {
   keyword?: string
   chapterId?: number | string
   essence?: boolean | string
+  /** ALL/MINE/PARTICIPATED；MINE=我发起，PARTICIPATED=我发起或回复过 */
+  scope?: 'ALL' | 'MINE' | 'PARTICIPATED' | string
   page?: number
   size?: number
 }
@@ -20,6 +22,7 @@ export interface CreateDiscussionTopicPayload {
 
 export interface ReplyDiscussionTopicPayload {
   content: string
+  parentId?: number | string | null
   mentionUserIds?: Array<number | string>
 }
 
@@ -49,6 +52,7 @@ export function normalizeDiscussionTopic(topic: DiscussionTopic): DiscussionTopi
     authorName: topic.authorName?.trim() || roleLabel(topic.creatorRole),
     pinned: topic.pinned ?? topic.isPinned ?? false,
     closed: topic.closed ?? topic.status === 'CLOSED',
+    essence: topic.essence ?? topic.isEssence ?? false,
     postCount: topic.postCount ?? topic.replyCount ?? 0,
   }
 }
@@ -92,6 +96,14 @@ export const pinTopic = (id: number | string, pinned: boolean): Promise<ApiEnvel
   request.post(`/discussion/topic/${id}/pin`, null, { params: { pinned } }) as Promise<
     ApiEnvelope<ApiData>
   >
+// 精华/取消精华：仅课程教师或管理员
+export const markEssence = (id: number | string, essence: boolean): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/discussion/topic/${id}/essence`, null, { params: { essence } }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+// 删除整个话题（作者/课程教师/管理员）
+export const deleteTopic = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/discussion/${id}`) as Promise<ApiEnvelope<ApiData>>
 // 删除帖子
 export const deletePost = (postId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.delete(`/discussion/post/${postId}`) as Promise<ApiEnvelope<ApiData>>
@@ -114,6 +126,8 @@ export default {
   likePost,
   closeTopic,
   pinTopic,
+  markEssence,
+  deleteTopic,
   deletePost,
   reportPost,
   // normalize 助手同为模块对外接口：默认导出须与具名导出保持一致

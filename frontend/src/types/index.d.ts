@@ -239,6 +239,7 @@ interface DiscussionTopic {
   pinned?: boolean
   closed?: boolean
   isEssence?: boolean | null
+  essence?: boolean
   postCount?: number
   replyCount?: number | null
   createdAt?: string | null
@@ -248,6 +249,7 @@ interface DiscussionTopic {
 interface DiscussionPost {
   id: number | string
   topicId?: number | string
+  parentId?: number | string | null
   authorId?: number | string
   authorRole?: string
   authorName?: string | null
@@ -257,6 +259,7 @@ interface DiscussionPost {
   liked?: boolean | null
   floor?: number
   mentions?: string | null
+  mentionUserIds?: number[] | null
   createdAt?: string | null
 }
 

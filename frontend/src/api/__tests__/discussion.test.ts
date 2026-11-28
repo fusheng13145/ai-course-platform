@@ -8,7 +8,14 @@ const requestMocks = vi.hoisted(() => ({
 
 vi.mock('@/api/request', () => ({ default: requestMocks }))
 
-import { normalizeDiscussionPost, normalizeDiscussionTopic } from '@/api/discussion'
+import discussionApi, {
+  deleteTopic,
+  getTopics,
+  markEssence,
+  normalizeDiscussionPost,
+  normalizeDiscussionTopic,
+  replyTopic,
+} from '@/api/discussion'
 
 describe('discussion API response normalization', () => {
   it('maps backend topic fields to the shared discussion view model', () => {
@@ -32,6 +39,7 @@ describe('discussion API response normalization', () => {
       closed: false,
       postCount: 4,
       isEssence: true,
+      essence: true,
     })
   })
 
@@ -67,5 +75,36 @@ describe('discussion API response normalization', () => {
     expect(topic.authorName).toBe('李老师')
     expect(topic.closed).toBe(true)
     expect(topic.pinned).toBe(false)
+  })
+
+  it('话题列表透传关键词、精华与“我参与”范围', async () => {
+    requestMocks.get.mockResolvedValue({ code: 200, data: { records: [] } })
+    await getTopics(4007, { keyword: '握手', scope: 'PARTICIPATED', essence: true, page: 1, size: 20 })
+    expect(requestMocks.get).toHaveBeenCalledWith('/discussion/topic/course/4007', {
+      params: { keyword: '握手', scope: 'PARTICIPATED', essence: true, page: 1, size: 20 },
+    })
+  })
+
+  it('回复透传父楼层与 @提及用户', async () => {
+    requestMocks.post.mockResolvedValue({ code: 200, data: { id: 92 } })
+    await replyTopic(28, { content: '补充一句', parentId: 91, mentionUserIds: [12, 15] })
+    expect(requestMocks.post).toHaveBeenCalledWith('/discussion/topic/28/reply', {
+      content: '补充一句',
+      parentId: 91,
+      mentionUserIds: [12, 15],
+    })
+  })
+
+  it('精华与删除话题走对应端点', async () => {
+    requestMocks.post.mockResolvedValue({ code: 200 })
+    requestMocks.delete.mockResolvedValue({ code: 200 })
+    await markEssence(28, true)
+    await deleteTopic(28)
+    expect(requestMocks.post).toHaveBeenCalledWith('/discussion/topic/28/essence', null, {
+      params: { essence: true },
+    })
+    expect(requestMocks.delete).toHaveBeenCalledWith('/discussion/28')
+    expect(discussionApi.markEssence).toBe(markEssence)
+    expect(discussionApi.deleteTopic).toBe(deleteTopic)
   })
 })

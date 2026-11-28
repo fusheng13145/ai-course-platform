@@ -83,17 +83,20 @@ public class DiscussionController {
         return ApiResponse.success("发布成功", DiscussionVOs.TopicVO.from(discussionService.createTopic(dto.toEntity(), userId, authorRoleOf(auth))));
     }
 
-    /** 分页查询某课程下的讨论话题列表，支持按章节、关键词、精华筛选 */
+    /** 分页查询某课程下的讨论话题列表，支持按章节、关键词、精华与“我的/我参与”筛选 */
     @GetMapping("/topic/course/{courseId}")
     public ApiResponse<Page<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
                                                          @RequestParam(required = false) Long chapterId,
                                                          @RequestParam(required = false) String keyword,
                                                          @RequestParam(required = false) Boolean essence,
+                                                         @RequestParam(required = false) String scope,
                                                          @RequestParam(defaultValue = "1") long page,
                                                          @RequestParam(defaultValue = "20") long size,
                                                          Authentication auth) {
         assertCourseMember(courseId, auth);
-        Page<DiscussionTopic> data = discussionService.listTopics(courseId, chapterId, keyword, essence, page, size);
+        Long viewerId = auth != null && auth.getPrincipal() instanceof Long id ? id : null;
+        Page<DiscussionTopic> data = discussionService.listTopics(courseId, chapterId, keyword, essence,
+                page, size, viewerId, scope);
         Page<DiscussionVOs.TopicVO> result = new Page<>(data.getCurrent(), data.getSize(), data.getTotal());
         result.setRecords(DiscussionVOs.TopicVO.from(data.getRecords()));
         return ApiResponse.success(result);

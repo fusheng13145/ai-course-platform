@@ -2,6 +2,8 @@ package com.aicourse.dto;
 
 import com.aicourse.entity.DiscussionPost;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -20,6 +22,8 @@ import java.util.List;
 public class DiscussionPostSaveDTO {
 
     @Schema(description = "回复内容；落库前做 HTML 转义")
+    @NotBlank(message = "回复内容不能为空")
+    @Size(max = 2000, message = "回复内容不能超过 2000 字")
     private String content;
 
     @Schema(description = "父回复ID（楼中楼，顶层回复留空）", example = "0")

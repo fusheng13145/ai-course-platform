@@ -27,18 +27,34 @@
             v-model="filter.keyword"
             class="input filter-search"
             type="search"
-            placeholder="搜索标题…"
+            placeholder="搜索标题或正文…"
             @keyup.enter="searchTopics"
           />
           <button class="btn btn-sm" @click="searchTopics">查询</button>
         </div>
       </header>
 
+      <div class="discussion-scope">
+        <button
+          v-for="item in scopeOptions"
+          :key="item.value"
+          class="chip chip-filter"
+          :class="{ 'is-active': scope === item.value }"
+          @click="setScope(item.value)"
+        >
+          {{ item.label }}
+        </button>
+        <button class="chip chip-filter" :class="{ 'is-active': essenceOnly }" @click="toggleEssence">
+          精华
+        </button>
+      </div>
+
       <ul v-if="topics.length" class="topic-list">
         <li v-for="(topic, index) in topics" :key="rowKey(topic, index)" class="topic-item">
           <div class="topic-main" @click="openDetail(topic)">
             <div class="topic-title-line">
               <span v-if="topic.pinned" class="chip chip-accent">置顶</span>
+              <span v-if="topic.essence" class="chip chip-essence">精华</span>
               <span v-if="topic.closed" class="chip chip-mute">已关闭</span>
               <b class="topic-title">{{ topic.title || '（无标题）' }}</b>
             </div>
@@ -114,46 +130,94 @@
         <button class="text-btn" @click="togglePin">
           {{ detail.pinned ? '取消置顶' : '置顶' }}
         </button>
+        <button v-if="canGovern" class="text-btn" @click="toggleTopicEssence">
+          {{ detail.essence ? '取消精华' : '设为精华' }}
+        </button>
         <button class="text-btn" @click="askToggleClose">
           {{ detail.closed ? '重新打开' : '关闭话题' }}
         </button>
+        <button class="text-btn danger" @click="askDeleteTopic">删除话题</button>
       </div>
-      <div v-else-if="detail.closed" class="thread-actions">
-        <span class="chip chip-mute">话题已关闭</span>
+      <div v-else-if="detail.pinned || detail.essence || detail.closed" class="thread-badges">
+        <span v-if="detail.pinned" class="chip chip-accent">置顶</span>
+        <span v-if="detail.essence" class="chip chip-essence">精华</span>
+        <span v-if="detail.closed" class="chip chip-mute">话题已关闭</span>
       </div>
       <p v-if="detail.content" class="topic-body">{{ detail.content }}</p>
 
       <div v-if="detailLoading" class="empty-state compact"><b>正在加载回复…</b></div>
-      <ul v-else-if="posts.length" class="post-list">
-        <li v-for="(post, index) in posts" :key="rowKey(post, index)" class="post-item">
+      <ul v-else-if="threadRows.length" class="post-list">
+        <li
+          v-for="item in threadRows"
+          :key="rowKey(item.post, item.post.floor ?? 0)"
+          class="post-item"
+          :class="{ 'is-nested': item.depth > 0 }"
+          :style="{ marginLeft: `${Math.min(item.depth, 3) * 18}px` }"
+        >
           <div class="post-head">
-            <b>{{ post.authorName || post.author || '匿名' }}</b>
-            <span class="post-time">{{ fmt(post.createdAt) }}</span>
+            <b>{{ item.post.authorName || item.post.author || '匿名' }}</b>
+            <span v-if="item.post.floor" class="chip chip-floor">#{{ item.post.floor }}</span>
+            <span v-if="item.depth > 0" class="post-parent">
+              回复 {{ item.parentFloor ? `#${item.parentFloor}` : '上一层' }}
+            </span>
+            <span class="post-time">{{ fmt(item.post.createdAt) }}</span>
           </div>
-          <p class="post-content">{{ post.content }}</p>
+          <p class="post-content">{{ item.post.content }}</p>
           <div class="post-foot">
-            <button class="text-btn" @click="likePost(post)">
-              {{ post.liked ? '取消点赞' : '点赞' }} {{ post.likeCount ?? 0 }}
+            <button class="text-btn" @click="likePost(item.post)">
+              {{ item.post.liked ? '取消点赞' : '点赞' }} {{ item.post.likeCount ?? 0 }}
             </button>
-            <button v-if="canDeletePost(post)" class="text-btn danger" @click="askDeletePost(post)">
+            <button v-if="!detail.closed" class="text-btn" @click="replyTo(item.post)">
+              回复
+            </button>
+            <button
+              v-if="!detail.closed && item.post.authorId && Number(item.post.authorId) !== currentUserId"
+              class="text-btn"
+              @click="toggleMention(item.post)"
+            >
+              {{ isMentioned(item.post) ? '取消提及' : '提及' }}
+            </button>
+            <button v-if="canDeletePost(item.post)" class="text-btn danger" @click="askDeletePost(item.post)">
               删除
             </button>
-            <button v-if="!isAuthor(post)" class="text-btn" @click="openReport(post)">举报</button>
+            <button v-if="!isAuthor(item.post)" class="text-btn" @click="openReport(item.post)">举报</button>
           </div>
         </li>
       </ul>
       <div v-else class="empty-state compact"><b>还没有回复</b></div>
 
+      <div v-if="replyTarget" class="reply-target">
+        <span>正在回复 #{{ replyTarget.floor ?? '—' }} {{ replyTarget.authorName || replyTarget.author || '匿名' }}</span>
+        <button class="text-btn" @click="cancelReply">取消</button>
+      </div>
       <label class="field span-2 reply-field">
-        <span>回复</span>
+        <span>回复{{ replyTarget ? '该层' : '话题' }}</span>
         <textarea
+          ref="replyBox"
           v-model="replyText"
           class="textarea"
           rows="3"
           :disabled="detail.closed"
-          :placeholder="detail.closed ? '话题已关闭，不能继续回复' : '写下你的看法'"
+          :placeholder="detail.closed ? '话题已关闭，不能继续回复' : replyPlaceholder"
         ></textarea>
       </label>
+      <details v-if="mentionCandidates.length" class="mention-picker">
+        <summary>@ 提及（选填，仅本话题参与者）</summary>
+        <div class="mention-chips">
+          <button
+            v-for="candidate in mentionCandidates"
+            :key="candidate.id"
+            class="chip chip-filter"
+            :class="{ 'is-active': selectedMentionIds.includes(candidate.id) }"
+            @click="toggleCandidate(candidate.id)"
+          >
+            {{ candidate.label }}
+          </button>
+        </div>
+      </details>
+      <p v-if="selectedMentionIds.length" class="mention-hint">
+        已选择 {{ selectedMentionIds.length }} 人，发表回复后会发送 @ 提醒
+      </p>
       <p v-if="detailError" class="form-error">{{ detailError }}</p>
       <template #footer>
         <button class="btn btn-ghost" @click="detailOpen = false">关闭</button>
@@ -202,7 +266,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
@@ -214,6 +278,7 @@ import discussionApi, {
   type DiscussionLikeResult,
 } from '@/api/discussion'
 import { pickList, readTotal, unwrap } from '@/utils/response'
+import { buildDiscussionThread } from '@/utils/discussionThread'
 import logger from '@/utils/logger'
 
 interface Row {
@@ -227,9 +292,18 @@ interface Row {
   replyCount?: number
   likeCount?: number
   pinned?: boolean
+  essence?: boolean
   closed?: boolean
   liked?: boolean
+  floor?: number
+  parentId?: number | string | null
+  mentionUserIds?: number[] | null
   [key: string]: unknown
+}
+
+interface MentionCandidate {
+  id: number
+  label: string
 }
 
 const props = withDefaults(defineProps<{ courseId: number; role?: Role }>(), {
@@ -238,22 +312,29 @@ const props = withDefaults(defineProps<{ courseId: number; role?: Role }>(), {
 const { toast } = useUi()
 const auth = useAuthStore()
 const currentUserId = computed(() => Number(auth.userId) || null)
-/** 置顶 / 关闭 / 删除：本课程教师，或话题/回复作者本人。 */
-const isTeacher = computed(() => props.role === 'teacher')
+/** 置顶 / 关闭 / 加精 / 删除他人内容：本课程教师或管理员。 */
+const canGovern = computed(() => props.role === 'teacher' || props.role === 'admin')
 function isAuthor(row: Row): boolean {
   return currentUserId.value != null && Number(row.authorId) === currentUserId.value
 }
 function canManageTopic(row: Row): boolean {
-  return isTeacher.value || isAuthor(row)
+  return canGovern.value || isAuthor(row)
 }
 function canDeletePost(post: Row): boolean {
-  return isTeacher.value || isAuthor(post)
+  return canGovern.value || isAuthor(post)
 }
 
 const topics = ref<Row[]>([])
 const loading = ref(false)
 const loadError = ref('')
 const filter = reactive({ keyword: '' })
+const scope = ref<'' | 'MINE' | 'PARTICIPATED'>('')
+const essenceOnly = ref(false)
+const scopeOptions = [
+  { value: '', label: '全部' },
+  { value: 'MINE', label: '我的话题' },
+  { value: 'PARTICIPATED', label: '我参与' },
+] as const
 const page = ref(1)
 const size = 20
 const topicsTotal = ref(0)
@@ -272,6 +353,39 @@ const posts = ref<Row[]>([])
 const currentTopicId = ref<number | string | null>(null)
 const replyText = ref('')
 const replyLoading = ref(false)
+const replyBox = ref<HTMLTextAreaElement | null>(null)
+const replyTarget = ref<Row | null>(null)
+const selectedMentionIds = ref<number[]>([])
+const replyPlaceholder = computed(() =>
+  detail.closed
+    ? '话题已关闭，不能继续回复'
+    : replyTarget.value
+      ? `回复 #${replyTarget.value.floor ?? '—'} ${replyTarget.value.authorName || replyTarget.value.author || ''}`
+      : '写下你的看法',
+)
+
+/** 后端平铺回复 → 楼中楼展示；父回复已隐藏/不存在时按顶层兜底。 */
+const threadRows = computed(() => buildDiscussionThread(posts.value))
+
+/** 提及候选：本话题楼主与已回复者。避开当前用户，后端仍会二次校验课程成员。 */
+const mentionCandidates = computed<MentionCandidate[]>(() => {
+  const seen = new Set<number>()
+  const result: MentionCandidate[] = []
+  const push = (id: unknown, name: unknown, labelPrefix: string) => {
+    const numeric = Number(id)
+    if (!Number.isFinite(numeric) || numeric === currentUserId.value || seen.has(numeric)) return
+    seen.add(numeric)
+    result.push({
+      id: numeric,
+      label: `${labelPrefix}${String(name || '匿名')}`,
+    })
+  }
+  push(detail.authorId ?? detail.creatorId, detail.authorName || detail.author, '楼主 ')
+  for (const post of posts.value) {
+    push(post.authorId, post.authorName || post.author, post.floor ? `#${post.floor} ` : '')
+  }
+  return result
+})
 
 const reportOpen = ref(false)
 const reportPostId = ref<number | string | null>(null)
@@ -315,8 +429,16 @@ async function loadTopics() {
   loading.value = true
   loadError.value = ''
   try {
-    const params: { keyword?: string; page: number; size: number } = { page: page.value, size }
+    const params: {
+      keyword?: string
+      page: number
+      size: number
+      scope?: 'MINE' | 'PARTICIPATED'
+      essence?: boolean
+    } = { page: page.value, size }
     if (filter.keyword.trim()) params.keyword = filter.keyword.trim()
+    if (scope.value) params.scope = scope.value
+    if (essenceOnly.value) params.essence = true
     const body = unwrap(await discussionApi.getTopics(props.courseId, params))
     const rows = pickList<Row>(body).map(
       (row) => normalizeDiscussionTopic(row as DiscussionTopic) as unknown as Row,
@@ -336,6 +458,17 @@ async function loadTopics() {
 function searchTopics() {
   page.value = 1
   void loadTopics()
+}
+
+function setScope(value: '' | 'MINE' | 'PARTICIPATED') {
+  if (scope.value === value) return
+  scope.value = value
+  searchTopics()
+}
+
+function toggleEssence() {
+  essenceOnly.value = !essenceOnly.value
+  searchTopics()
 }
 
 function turnPage(next: number) {
@@ -381,6 +514,8 @@ async function openDetail(topic: Row) {
   detailError.value = ''
   posts.value = []
   replyText.value = ''
+  replyTarget.value = null
+  selectedMentionIds.value = []
   detailOpen.value = true
   detailLoading.value = true
   try {
@@ -410,9 +545,13 @@ async function sendReply() {
   try {
     await discussionApi.replyTopic(currentTopicId.value as number | string, {
       content: replyText.value.trim(),
+      parentId: replyTarget.value?.id ?? null,
+      mentionUserIds: selectedMentionIds.value,
     })
     toast('回复成功', 'ok')
     replyText.value = ''
+    replyTarget.value = null
+    selectedMentionIds.value = []
     await openDetail({ id: currentTopicId.value } as Row)
   } catch (error) {
     detailError.value = '回复失败，请稍后重试'
@@ -420,6 +559,36 @@ async function sendReply() {
   } finally {
     replyLoading.value = false
   }
+}
+
+function replyTo(post: Row) {
+  replyTarget.value = post
+  replyText.value = ''
+  selectedMentionIds.value = []
+  detailError.value = ''
+  void nextTick(() => replyBox.value?.focus())
+}
+
+function cancelReply() {
+  replyTarget.value = null
+}
+
+function isMentioned(post: Row): boolean {
+  return selectedMentionIds.value.includes(Number(post.authorId))
+}
+
+function toggleCandidate(userId: number) {
+  const index = selectedMentionIds.value.indexOf(userId)
+  if (index >= 0) {
+    selectedMentionIds.value.splice(index, 1)
+  } else {
+    selectedMentionIds.value.push(userId)
+  }
+}
+
+function toggleMention(post: Row) {
+  const userId = Number(post.authorId)
+  if (Number.isFinite(userId) && userId !== currentUserId.value) toggleCandidate(userId)
 }
 
 async function likePost(post: Row) {
@@ -448,6 +617,39 @@ async function togglePin() {
     toast('置顶操作失败', 'danger')
     logger.error('置顶操作失败', error)
   }
+}
+
+async function toggleTopicEssence() {
+  if (!currentTopicId.value) return
+  try {
+    const next = !detail.essence
+    await discussionApi.markEssence(currentTopicId.value, next)
+    detail.essence = next
+    toast(next ? '已设为精华' : '已取消精华', 'ok')
+    await loadTopics()
+  } catch (error) {
+    toast('精华操作失败', 'danger')
+    logger.error('精华操作失败', error)
+  }
+}
+
+function askDeleteTopic() {
+  confirm.title = '删除话题'
+  confirm.text = '确定删除整个话题？话题下的全部回复与点赞将一并清除，且不可恢复。'
+  confirm.note = '仅话题作者、本课程教师或管理员可删除'
+  confirm.action = async () => {
+    try {
+      await discussionApi.deleteTopic(currentTopicId.value as number | string)
+      toast('话题已删除', 'ok')
+      confirm.open = false
+      detailOpen.value = false
+      await loadTopics()
+    } catch (error) {
+      toast('删除话题失败', 'danger')
+      logger.error('删除话题失败', error)
+    }
+  }
+  confirm.open = true
 }
 
 function askToggleClose() {
@@ -591,6 +793,60 @@ watch(
   line-height: 1.6;
   color: var(--ink-2);
 }
+.discussion-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-essence {
+  color: #8a6d1f;
+  background: #fff7d6;
+  border-color: #f0d27a;
+}
+.chip-floor {
+  color: var(--ink-3);
+  border-color: var(--line);
+  background: transparent;
+}
+.post-item.is-nested {
+  border-left: 2px solid var(--accent, #5b7cfa);
+  background: var(--surface-1, var(--surface-2));
+}
+.post-parent {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.reply-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.mention-picker {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.mention-picker summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.mention-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mention-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
 .topic-meta {
   display: flex;
   flex-wrap: wrap;
@@ -604,6 +860,12 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 10px;
+}
+.thread-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 10px;
 }
 .topic-body {

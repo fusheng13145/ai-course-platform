@@ -583,7 +583,11 @@ describe('学生课程 · 讨论页签', () => {
     await buttons[buttons.length - 1].trigger('click')
     await flushPromises()
 
-    expect(discussionApi.replyTopic).toHaveBeenCalledWith(1, { content: '我也想参加' })
+    expect(discussionApi.replyTopic).toHaveBeenCalledWith(1, {
+      content: '我也想参加',
+      parentId: null,
+      mentionUserIds: [],
+    })
     wrapper.unmount()
   })
 
@@ -602,7 +606,11 @@ describe('学生课程 · 讨论页签', () => {
     await buttons[buttons.length - 1].trigger('click')
     await flushPromises()
 
-    expect(discussionApi.replyTopic).toHaveBeenCalledWith(1, { content: '需要保留的回复' })
+    expect(discussionApi.replyTopic).toHaveBeenCalledWith(1, {
+      content: '需要保留的回复',
+      parentId: null,
+      mentionUserIds: [],
+    })
     expect(wrapper.find('.form-error').text()).toContain('回复失败')
     const textarea = wrapper.find('.modal-stub textarea').element as HTMLTextAreaElement
     expect(textarea.value).toBe('需要保留的回复')

@@ -110,6 +110,86 @@ class DiscussionServiceImplTest {
     }
 
     @Test
+    @DisplayName("话题搜索-关键词同时匹配标题与正文")
+    void listTopics_keywordMatchesTitleAndContent() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, " SQL ", null, 1, 20);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("title"), "标题必须参与搜索");
+        assertTrue(sql.contains("content"), "正文必须参与搜索");
+    }
+
+    @Test
+    @DisplayName("话题范围-我参与含本人发起与本人回复过的话题")
+    void listTopics_participatedUsesExists() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, null, null, 1, 20, 2L, "PARTICIPATED");
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("creator_id"), "我参与应包含本人发起的话题");
+        assertTrue(sql.contains("EXISTS") && sql.contains("discussion_posts"), "我参与应包含本人回复过的话题");
+    }
+
+    @Test
+    @DisplayName("话题范围-我的话题只按 creator_id 过滤")
+    void listTopics_mineFiltersCreator() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, null, null, 1, 20, 2L, "MINE");
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("creator_id"));
+        assertFalse(sql.contains("EXISTS"), "我的话题不应扫描回复表");
+    }
+
+    @Test
+    @DisplayName("回复-楼中楼父楼层必须存在且属于同一话题")
+    void reply_rejectsCrossTopicParent() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost parent = new DiscussionPost();
+        parent.setId(9L);
+        parent.setTopicId(2L);
+        when(postMapper.selectById(9L)).thenReturn(parent);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setParentId(9L);
+        p.setContent("cross");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.reply(1L, p, 2L, "STUDENT"));
+        assertEquals("被回复的楼层不存在", ex.getMessage());
+        verify(postMapper, never()).insert(any(DiscussionPost.class));
+    }
+
+    @Test
+    @DisplayName("回复-同话题父楼层保留 parentId 并去重 @提及")
+    void reply_keepsParentAndDeduplicatesMentions() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost parent = new DiscussionPost();
+        parent.setId(9L);
+        parent.setTopicId(1L);
+        parent.setAuthorId(3L);
+        when(postMapper.selectById(9L)).thenReturn(parent);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setParentId(9L);
+        p.setContent("nested");
+        p.setMentionUserIds(List.of(3L, 3L, 4L));
+        DiscussionPost saved = service.reply(1L, p, 2L, "STUDENT");
+
+        assertEquals(9L, saved.getParentId());
+        assertEquals("3,4", saved.getMentions());
+        verify(postMapper).insert(saved);
+    }
+
+    @Test
     @DisplayName("讨论详情-成功")
     void getTopicDetail_ok() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));

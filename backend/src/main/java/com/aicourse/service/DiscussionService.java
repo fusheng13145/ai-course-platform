@@ -28,6 +28,15 @@ public interface DiscussionService extends IService<DiscussionTopic> {
                                     long page, long size);
 
     /**
+     * 带“我的/我参与”范围与关键词全文（标题 + 正文）筛选的分页列表。
+     *
+     * @param viewerId 当前登录用户；scope 为 MINE/PARTICIPATED 时必填
+     * @param scope    ALL/MINE/PARTICIPATED；空值等同 ALL
+     */
+    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                    long page, long size, Long viewerId, String scope);
+
+    /**
      * 兼容旧调用：默认取第 1 页 20 条。
      */
     default List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence) {
