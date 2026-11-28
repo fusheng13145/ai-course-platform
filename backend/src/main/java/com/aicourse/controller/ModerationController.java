@@ -5,10 +5,12 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.ModerationActionDTO;
 import com.aicourse.dto.ModerationBanDTO;
+import com.aicourse.dto.ModerationReportActionDTO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.ModerationService;
 import com.aicourse.vo.BannedAuthorVO;
 import com.aicourse.vo.ModerationPostVO;
+import com.aicourse.vo.ModerationReportVO;
 import com.aicourse.vo.ModerationResourceVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -71,6 +73,30 @@ public class ModerationController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String keyword) {
         return ApiResponse.success(moderationService.listResources(page, size, status, keyword));
+    }
+
+    /**
+     * 讨论举报队列（阶段 2-④）。
+     *
+     * @param status PENDING / RESOLVED / DISMISSED（默认 PENDING）
+     */
+    @GetMapping("/reports")
+    @Operation(summary = "讨论举报队列", description = "按处理状态分页查询用户举报，含回复与举报人快照")
+    public ApiResponse<PagedResponse<ModerationReportVO>> listReports(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "PENDING") String status) {
+        return ApiResponse.success(moderationService.listReports(page, size, status));
+    }
+
+    /** 处置举报：HIDE/RESTORE 联动回复，DISMISS 仅忽略。 */
+    @PostMapping("/reports/{id}/action")
+    @Operation(summary = "处置讨论举报", description = "同一回复的其余待处理举报会一并结案")
+    public ApiResponse<Map<String, Object>> applyReportAction(@PathVariable Long id,
+                                                              @Valid @RequestBody ModerationReportActionDTO body,
+                                                              Authentication auth) {
+        return ApiResponse.success("举报已处理",
+                moderationService.applyReportAction(id, body.getAction(), body.getReason(), adminId(auth)));
     }
 
     /**

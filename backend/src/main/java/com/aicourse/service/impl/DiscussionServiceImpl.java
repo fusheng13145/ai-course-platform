@@ -3,10 +3,12 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostLikeMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.DiscussionService;
@@ -42,15 +44,18 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     private final DiscussionTopicMapper topicMapper;
     private final DiscussionPostMapper postMapper;
     private final DiscussionPostLikeMapper postLikeMapper;
+    private final DiscussionReportMapper reportMapper;
     private final NotificationService notificationService;
     private final CourseAccessControl courseAccessControl;
 
     public DiscussionServiceImpl(DiscussionTopicMapper topicMapper, DiscussionPostMapper postMapper,
-                                 DiscussionPostLikeMapper postLikeMapper, NotificationService notificationService,
+                                 DiscussionPostLikeMapper postLikeMapper, DiscussionReportMapper reportMapper,
+                                 NotificationService notificationService,
                                  CourseAccessControl courseAccessControl) {
         this.topicMapper = topicMapper;
         this.postMapper = postMapper;
         this.postLikeMapper = postLikeMapper;
+        this.reportMapper = reportMapper;
         this.notificationService = notificationService;
         this.courseAccessControl = courseAccessControl;
     }
@@ -238,6 +243,36 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         }
     }
 
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void reportPost(Long postId, Long reporterId, String reason) {
+        DiscussionPost post = postId == null ? null : postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException("回复不存在");
+        }
+        DiscussionTopic topic = this.getById(post.getTopicId());
+        if (topic == null) {
+            throw new BusinessException("话题不存在");
+        }
+        DiscussionReport existing = reportMapper.selectOne(new LambdaQueryWrapper<DiscussionReport>()
+                .eq(DiscussionReport::getPostId, postId)
+                .eq(DiscussionReport::getReporterId, reporterId)
+                .eq(DiscussionReport::getStatus, DiscussionReport.STATUS_PENDING)
+                .last("LIMIT 1"));
+        if (existing != null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "已举报该回复，请等待处理");
+        }
+        DiscussionReport report = new DiscussionReport();
+        report.setPostId(postId);
+        report.setTopicId(post.getTopicId());
+        report.setReporterId(reporterId);
+        report.setReason(reason == null ? null : reason.trim());
+        report.setStatus(DiscussionReport.STATUS_PENDING);
+        reportMapper.insert(report);
+        log.info("讨论举报已入队: postId={}, topicId={}, reporterId={}, reportId={}",
+                postId, post.getTopicId(), reporterId, report.getId());
+    }
 
     /**
      * 回复所属课程ID（供点赞等 postId 入口的操作做对象级 ACL）。

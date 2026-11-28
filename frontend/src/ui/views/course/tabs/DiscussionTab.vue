@@ -138,6 +138,7 @@
             <button v-if="canDeletePost(post)" class="text-btn danger" @click="askDeletePost(post)">
               删除
             </button>
+            <button v-if="!isAuthor(post)" class="text-btn" @click="openReport(post)">举报</button>
           </div>
         </li>
       </ul>
@@ -162,6 +163,28 @@
           @click="sendReply"
         >
           {{ replyLoading ? '发送中…' : '发表回复' }}
+        </button>
+      </template>
+    </Modal>
+
+    <!-- 举报回复（阶段 2-④） -->
+    <Modal v-model:open="reportOpen" title="举报回复" width="460px">
+      <p class="modal-hint">举报将进入管理员审核队列；请如实填写理由，恶意举报可能影响账号使用。</p>
+      <label class="field span-2">
+        <span>举报理由（选填，最多 500 字）</span>
+        <textarea
+          v-model="reportReason"
+          class="textarea"
+          rows="3"
+          maxlength="500"
+          placeholder="例如：人身攻击、广告引流、与课程无关"
+        ></textarea>
+      </label>
+      <p v-if="reportError" class="form-error">{{ reportError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="reportOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="reportSaving" @click="submitReport">
+          {{ reportSaving ? '提交中…' : '提交举报' }}
         </button>
       </template>
     </Modal>
@@ -249,6 +272,12 @@ const posts = ref<Row[]>([])
 const currentTopicId = ref<number | string | null>(null)
 const replyText = ref('')
 const replyLoading = ref(false)
+
+const reportOpen = ref(false)
+const reportPostId = ref<number | string | null>(null)
+const reportReason = ref('')
+const reportSaving = ref(false)
+const reportError = ref('')
 
 const confirm = reactive({
   open: false,
@@ -440,6 +469,29 @@ function askToggleClose() {
     }
   }
   confirm.open = true
+}
+
+function openReport(post: Row) {
+  reportPostId.value = post.id ?? null
+  reportReason.value = ''
+  reportError.value = ''
+  reportOpen.value = true
+}
+
+async function submitReport() {
+  if (reportPostId.value == null) return
+  reportSaving.value = true
+  reportError.value = ''
+  try {
+    const reason = reportReason.value.trim()
+    await discussionApi.reportPost(reportPostId.value, reason || undefined)
+    toast('举报已提交，等待管理员处理', 'ok')
+    reportOpen.value = false
+  } catch (error) {
+    reportError.value = error instanceof Error ? error.message : '举报提交失败'
+  } finally {
+    reportSaving.value = false
+  }
 }
 
 function askDeletePost(post: Row) {

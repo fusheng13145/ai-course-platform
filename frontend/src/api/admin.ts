@@ -80,6 +80,19 @@ export const applyModerationAction = (
 /** 经审核封禁的作者列表 */
 export const getBannedAuthors = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/admin/moderation/banned-authors') as Promise<ApiEnvelope<ApiData>>
+
+/** 讨论举报队列（params: {page,size,status=PENDING|RESOLVED|DISMISSED}） */
+export const getModerationReports = (
+  params: Record<string, unknown> = {},
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/admin/moderation/reports', { params }) as Promise<ApiEnvelope<ApiData>>
+
+/** 处置举报：HIDE / RESTORE 联动回复，DISMISS 仅忽略 */
+export const applyReportAction = (
+  id: number | string,
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/admin/moderation/reports/${id}/action`, data) as Promise<ApiEnvelope<ApiData>>
 /** 封禁作者（= 停用该账号，立即无法登录） */
 export const banAuthor = (
   userId: number | string,
@@ -321,6 +334,8 @@ export default {
   getAIUsageByScene,
   getModerationPosts,
   getModerationResources,
+  getModerationReports,
+  applyReportAction,
   applyModerationAction,
   getBannedAuthors,
   banAuthor,

@@ -51,6 +51,11 @@ public interface DiscussionService extends IService<DiscussionTopic> {
     LikePostVO likePost(Long postId, Long userId);
 
     /**
+     * 举报某条回复（阶段 2-④）：写入待审队列；同一用户对同一回复只允许一条待处理举报。
+     */
+    void reportPost(Long postId, Long reporterId, String reason);
+
+    /**
      * 取某条回复所属课程的ID（用于直链之外的对象级 ACL 判定，2026-11-06 验收批）。
      * <p>点赞、编辑等以 postId 为入口的操作原先只能判「已登录」，于是任意用户可给
      * 他人课程里的回复计数。本方法只做关系查询，不重复实现成员关系规则——

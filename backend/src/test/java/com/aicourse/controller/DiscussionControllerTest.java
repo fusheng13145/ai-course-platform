@@ -39,6 +39,34 @@ class DiscussionControllerTest extends ControllerTestBase {
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
     @Test
+    @DisplayName("POST /discussion/post/{id}/report - 课程成员提交举报返回 200")
+    void reportPost_member_200() throws Exception {
+        when(discussionService.courseIdOfPost(5L)).thenReturn(null);
+
+        mockMvc.perform(post("/discussion/post/5/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"广告引流\"}")
+                        .with(withUser(9L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        verify(discussionService).reportPost(5L, 9L, "广告引流");
+    }
+
+    @Test
+    @DisplayName("POST /discussion/post/{id}/report - 举报理由超长 400 且不落服务")
+    void reportPost_reasonTooLong_400() throws Exception {
+        String reason = "x".repeat(501);
+        mockMvc.perform(post("/discussion/post/5/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"" + reason + "\"}")
+                        .with(withUser(9L, "STUDENT")))
+                .andExpect(status().isBadRequest());
+
+        verify(discussionService, never()).reportPost(anyLong(), anyLong(), any());
+    }
+
+    @Test
     @DisplayName("POST /discussion/topic - 发布话题返回200，ID透传")
     void createTopic_authorized_passes_security() throws Exception {
         DiscussionTopic topic = new DiscussionTopic();

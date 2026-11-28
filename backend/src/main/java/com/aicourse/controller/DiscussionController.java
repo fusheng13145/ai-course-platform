@@ -9,6 +9,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.vo.DiscussionVOs;
 import com.aicourse.dto.DiscussionPostSaveDTO;
+import com.aicourse.dto.DiscussionReportDTO;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
@@ -172,6 +173,18 @@ public class DiscussionController {
                                                     @RequestParam boolean essence,
                                                     Authentication auth) {
         return ApiResponse.success("已更新", DiscussionVOs.TopicVO.from(discussionService.markEssence(id, essence, auth)));
+    }
+
+    /** 举报某条回复（阶段 2-④）：仅课程成员可举报，进入管理员待审队列。 */
+    @PostMapping("/post/{postId}/report")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
+    public ApiResponse<Void> reportPost(@PathVariable Long postId,
+                                        @Valid @RequestBody(required = false) DiscussionReportDTO dto,
+                                        Authentication auth) {
+        assertCourseMembershipOfPost(postId, auth);
+        discussionService.reportPost(postId, (Long) auth.getPrincipal(),
+                dto == null ? null : dto.getReason());
+        return ApiResponse.success("举报已提交，等待管理员处理");
     }
 
     /** 删除某条回复：作者本人、本课程教师或管理员 */

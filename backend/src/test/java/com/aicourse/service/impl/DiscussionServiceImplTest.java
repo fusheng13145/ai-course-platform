@@ -2,10 +2,12 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostLikeMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.NotificationService;
@@ -44,6 +46,7 @@ class DiscussionServiceImplTest {
     @Mock private DiscussionTopicMapper topicMapper;
     @Mock private DiscussionPostMapper postMapper;
     @Mock private DiscussionPostLikeMapper postLikeMapper;
+    @Mock private DiscussionReportMapper reportMapper;
     @Mock private NotificationService notificationService;
     @Mock private CourseAccessControl courseAccessControl;
     @InjectMocks private DiscussionServiceImpl service;
@@ -54,6 +57,7 @@ class DiscussionServiceImplTest {
         // 注册讨论实体 lambda 元数据，使 LambdaQueryWrapper/LambdaUpdateWrapper 在无 Spring 上下文时可用
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -360,5 +364,41 @@ class DiscussionServiceImplTest {
     void deleteTopic_notFound() {
         when(topicMapper.selectById(1L)).thenReturn(null);
         assertThrows(BusinessException.class, () -> service.deleteTopic(1L, auth(1L, "ADMIN")));
+    }
+
+    @Test
+    @DisplayName("举报回复-写入待处理队列并带话题冗余")
+    void reportPost_insertsPendingReport() {
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(reportMapper.selectOne(any())).thenReturn(null);
+
+        service.reportPost(5L, 9L, "  广告引流  ");
+
+        org.mockito.ArgumentCaptor<DiscussionReport> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionReport.class);
+        verify(reportMapper).insert(captor.capture());
+        DiscussionReport saved = captor.getValue();
+        assertEquals(5L, saved.getPostId());
+        assertEquals(1L, saved.getTopicId());
+        assertEquals(9L, saved.getReporterId());
+        assertEquals("广告引流", saved.getReason());
+        assertEquals(DiscussionReport.STATUS_PENDING, saved.getStatus());
+    }
+
+    @Test
+    @DisplayName("举报回复-同一用户重复待处理举报被拒绝")
+    void reportPost_rejectsDuplicatePending() {
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionReport existing = new DiscussionReport();
+        existing.setId(77L);
+        existing.setStatus(DiscussionReport.STATUS_PENDING);
+        when(reportMapper.selectOne(any())).thenReturn(existing);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.reportPost(5L, 9L, "重复举报"));
+        assertTrue(error.getMessage().contains("已举报"));
+        verify(reportMapper, never()).insert(any(DiscussionReport.class));
     }
 }

@@ -96,6 +96,13 @@ export const pinTopic = (id: number | string, pinned: boolean): Promise<ApiEnvel
 export const deletePost = (postId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.delete(`/discussion/post/${postId}`) as Promise<ApiEnvelope<ApiData>>
 
+// 举报回复：进入管理员待审队列
+export const reportPost = (
+  postId: number | string,
+  reason?: string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/discussion/post/${postId}/report`, { reason }) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -108,6 +115,7 @@ export default {
   closeTopic,
   pinTopic,
   deletePost,
+  reportPost,
   // normalize 助手同为模块对外接口：默认导出须与具名导出保持一致
   // （passthrough.test.ts 的「默认导出完整性」用例钉住该口径）。
   normalizeDiscussionTopic,

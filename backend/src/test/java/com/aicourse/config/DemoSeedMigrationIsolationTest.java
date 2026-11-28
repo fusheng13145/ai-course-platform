@@ -105,7 +105,9 @@ class DemoSeedMigrationIsolationTest {
             // V36（2026-11-28）：通知 dedupe_key + 用户唯一索引 —— 结构迁移
             "V36__notification_dedupe_key.sql",
             // V37（2026-11-28）：话题楼层唯一索引 —— 结构迁移
-            "V37__discussion_floor_unique.sql");
+            "V37__discussion_floor_unique.sql",
+            // V38（2026-11-28）：讨论举报表 —— 结构迁移
+            "V38__discussion_reports.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

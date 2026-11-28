@@ -44,4 +44,7 @@ DROP TABLE IF EXISTS announcements;
 -- V28__course_lifecycle.sql
 DROP TABLE IF EXISTS course_definitions;
 
+-- V38__discussion_reports.sql（先子后父）
+DROP TABLE IF EXISTS discussion_reports;
+
 SET FOREIGN_KEY_CHECKS = 1;

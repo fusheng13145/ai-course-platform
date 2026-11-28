@@ -118,6 +118,8 @@ spring:
         - classpath:db/migration/V36__notification_dedupe_key.sql
         # V37（2026-11-28）：话题内楼层唯一索引，配合冲突重试
         - classpath:db/migration/V37__discussion_floor_unique.sql
+        # V38（2026-11-28）：讨论举报表（用户举报 → 管理员审核队列）
+        - classpath:db/migration/V38__discussion_reports.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件
