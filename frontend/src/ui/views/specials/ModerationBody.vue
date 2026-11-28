@@ -86,7 +86,7 @@
         <p>用户可在课程讨论的回复下提交举报。</p>
       </div>
 
-      <footer v-if="total > pageSize" class="pager">
+      <footer v-if="total > PAGE_SIZE" class="pager">
         <span class="muted">共 {{ total }} 条 · 第 {{ page }}/{{ pageCount }} 页</span>
         <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="go(page - 1)">上一页</button>
         <button class="btn btn-sm" :disabled="page >= pageCount || loading" @click="go(page + 1)">下一页</button>

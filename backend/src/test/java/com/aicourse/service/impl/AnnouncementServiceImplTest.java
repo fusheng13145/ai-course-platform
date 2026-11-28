@@ -27,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,12 @@ class AnnouncementServiceImplTest {
             @Override
             public Announcement getById(Serializable id) {
                 return rows.get(id);
+            }
+
+            @Override
+            public boolean updateById(Announcement entity) {
+                rows.put(entity.getId(), entity);
+                return true;
             }
         };
     }
@@ -269,5 +276,44 @@ class AnnouncementServiceImplTest {
         Page<Announcement> result = (Page<Announcement>) service.pageVisible(1, 10, 42L);
         assertThat(result.getRecords()).isEmpty();
         assertThat(result.getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("定时发布：未来时间落 SCHEDULED 且不扇出，到点前对受众不可见")
+    void publishFutureSchedulesWithoutFanOut() {
+        Announcement saved = service.publish(3L, null, null, "定时通知", "明天见", 2L,
+                Announcement.ROLE_TEACHER, LocalDateTime.now().plusHours(2), true);
+
+        assertThat(saved.getStatus()).isEqualTo(Announcement.STATUS_SCHEDULED);
+        assertThat(saved.getPinned()).isTrue();
+        assertThat(saved.getPublishAt()).isAfter(LocalDateTime.now());
+        verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("编辑/置顶/撤回：写回标题正文、置顶排序位，撤回清理公告通知")
+    void editPinWithdrawLifecycle() {
+        Announcement row = new Announcement();
+        row.setId(7L);
+        row.setPublisherId(2L);
+        row.setStatus(Announcement.STATUS_PUBLISHED);
+        row.setPinned(false);
+        row.setTitle("旧标题");
+        row.setContent("旧正文");
+        rows.put(7L, row);
+
+        Announcement edited = service.updateContent(7L, "新标题", "新正文", 8L);
+        assertThat(edited.getTitle()).isEqualTo("新标题");
+        assertThat(edited.getUpdatedBy()).isEqualTo(8L);
+
+        Announcement pinned = service.setPinned(7L, true, 8L);
+        assertThat(pinned.getPinned()).isTrue();
+
+        Announcement withdrawn = service.withdraw(7L, 8L);
+        assertThat(withdrawn.getStatus()).isEqualTo(Announcement.STATUS_WITHDRAWN);
+        assertThat(withdrawn.getWithdrawnBy()).isEqualTo(8L);
+        assertThat(withdrawn.getWithdrawnAt()).isNotNull();
+        verify(notificationService).deleteByDedupeKey("ANNOUNCEMENT:7");
     }
 }

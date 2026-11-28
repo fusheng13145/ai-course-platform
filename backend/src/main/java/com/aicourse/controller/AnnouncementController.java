@@ -21,10 +21,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
 
 /**
  * 公告接口（B-12／P-08 WP8，V16）。
@@ -69,6 +72,26 @@ public class AnnouncementController {
 
         @NotBlank(message = "正文不能为空")
         public String content;
+
+        /** 计划发布时间；未来时间进入 SCHEDULED，到点由调度器发布。 */
+        public LocalDateTime publishAt;
+
+        /** 是否置顶（默认 false）。 */
+        public Boolean pinned;
+    }
+
+    /** 编辑请求：只改标题与正文，目标受众不可变，避免已扇出通知与公告范围漂移。 */
+    public static class UpdateRequest {
+        @NotBlank(message = "标题不能为空")
+        public String title;
+
+        @NotBlank(message = "正文不能为空")
+        public String content;
+    }
+
+    /** 置顶请求。 */
+    public static class PinRequest {
+        public Boolean pinned;
     }
 
     @PostMapping
@@ -77,9 +100,46 @@ public class AnnouncementController {
         Long userId = (Long) auth.getPrincipal();
         assertPublishAllowed(request, userId, auth);
         String role = AccessSupport.isAdmin(auth) ? Announcement.ROLE_ADMIN : guessRole(request, userId);
-        return ApiResponse.success("发布成功", NoticeVOs.AnnouncementVO.from(announcementService.publish(
-                request.courseId, request.teachingClassId, request.adminClassId,
-                request.title, request.content, userId, role)));
+        Announcement published = (request.publishAt == null && !Boolean.TRUE.equals(request.pinned))
+                ? announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
+                        request.title, request.content, userId, role)
+                : announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
+                        request.title, request.content, userId, role,
+                        request.publishAt, Boolean.TRUE.equals(request.pinned));
+        return ApiResponse.success("发布成功", NoticeVOs.AnnouncementVO.from(published));
+    }
+
+    /** 编辑公告标题/正文（发布人或管理员；已撤回不可编辑）。 */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<NoticeVOs.AnnouncementVO> update(@PathVariable Long id,
+                                                        @Valid @RequestBody UpdateRequest request,
+                                                        Authentication auth) {
+        assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
+        return ApiResponse.success("已保存", NoticeVOs.AnnouncementVO.from(
+                announcementService.updateContent(id, request.title, request.content,
+                        (Long) auth.getPrincipal())));
+    }
+
+    /** 置顶/取消置顶（发布人或管理员）。 */
+    @PostMapping("/{id}/pin")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<NoticeVOs.AnnouncementVO> pin(@PathVariable Long id,
+                                                     @RequestBody PinRequest request,
+                                                     Authentication auth) {
+        assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
+        return ApiResponse.success("置顶状态已更新", NoticeVOs.AnnouncementVO.from(
+                announcementService.setPinned(id, Boolean.TRUE.equals(request.pinned),
+                        (Long) auth.getPrincipal())));
+    }
+
+    /** 撤回公告（发布人或管理员）：受众不可见，并清理已扇出的提醒。 */
+    @PostMapping("/{id}/withdraw")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<NoticeVOs.AnnouncementVO> withdraw(@PathVariable Long id, Authentication auth) {
+        assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
+        return ApiResponse.success("公告已撤回", NoticeVOs.AnnouncementVO.from(
+                announcementService.withdraw(id, (Long) auth.getPrincipal())));
     }
 
     /** 当前用户可见的公告分页（三维度并集，按发布时间倒序）。 */
@@ -103,6 +163,7 @@ public class AnnouncementController {
                                                     @RequestParam(defaultValue = "10") long size,
                                                     @RequestParam(required = false) Long courseId,
                                                     @RequestParam(required = false) String targetType,
+                                                    @RequestParam(required = false) String status,
                                                     @RequestParam(required = false) String keyword) {
         // targetType 过滤语义：course/teachingClass/adminClass 分别要求对应目标列非空（无 SCHOOL 全校目标，受众模型只有三型）
         com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Announcement> wrapper =
@@ -111,8 +172,11 @@ public class AnnouncementController {
                         .isNotNull("course".equals(targetType), Announcement::getCourseId)
                         .isNotNull("teachingClass".equals(targetType), Announcement::getTeachingClassId)
                         .isNotNull("adminClass".equals(targetType), Announcement::getAdminClassId)
+                        .eq(status != null && !status.isBlank(), Announcement::getStatus,
+                                status == null ? null : status.trim().toUpperCase())
                         .and(keyword != null && !keyword.isBlank(),
                                 w -> w.like(Announcement::getTitle, keyword).or().like(Announcement::getContent, keyword))
+                        .orderByDesc(Announcement::getPinned)
                         .orderByDesc(Announcement::getCreatedAt);
         return ApiResponse.success(announcementService.page(new Page<>(page, size), wrapper)
                 .convert(NoticeVOs.AnnouncementVO::from));
@@ -131,6 +195,18 @@ public class AnnouncementController {
         }
         return ApiResponse.success(NoticeVOs.AnnouncementVO.from(
                 announcementService.getVisible(id, (Long) auth.getPrincipal())));
+    }
+
+    /** 公告写操作 ACL：发布人本人或管理员；公告不存在 404。 */
+    private void assertCanManageAnnouncement(Long id, Long userId, Authentication auth) {
+        Announcement announcement = announcementService.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (AccessSupport.isAdmin(auth) || userId.equals(announcement.getPublisherId())) {
+            return;
+        }
+        throw new BusinessException(ApiCode.FORBIDDEN, "只有发布人或管理员可以管理该公告");
     }
 
     private void assertPublishAllowed(PublishRequest request, Long userId, Authentication auth) {

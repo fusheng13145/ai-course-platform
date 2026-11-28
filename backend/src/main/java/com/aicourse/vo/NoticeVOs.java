@@ -72,6 +72,12 @@ public final class NoticeVOs {
         private String content;
         private Long publisherId;
         private String publisherRole;
+        private String status;
+        private Boolean pinned;
+        private LocalDateTime publishAt;
+        private Long updatedBy;
+        private LocalDateTime withdrawnAt;
+        private Long withdrawnBy;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
 
@@ -88,6 +94,12 @@ public final class NoticeVOs {
             vo.setContent(announcement.getContent());
             vo.setPublisherId(announcement.getPublisherId());
             vo.setPublisherRole(announcement.getPublisherRole());
+            vo.setStatus(announcement.getStatus());
+            vo.setPinned(announcement.getPinned());
+            vo.setPublishAt(announcement.getPublishAt());
+            vo.setUpdatedBy(announcement.getUpdatedBy());
+            vo.setWithdrawnAt(announcement.getWithdrawnAt());
+            vo.setWithdrawnBy(announcement.getWithdrawnBy());
             vo.setCreatedAt(announcement.getCreatedAt());
             vo.setUpdatedAt(announcement.getUpdatedAt());
             return vo;

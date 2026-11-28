@@ -97,6 +97,14 @@
               placeholder="公告正文；发布后按受众扇出到站内通知（去重）"
             ></textarea>
           </label>
+          <label class="field"
+            ><span>定时发布（留空立即发布）</span>
+            <input v-model="form.publishAt" class="input" type="datetime-local" />
+          </label>
+          <label class="checkbox-field">
+            <input v-model="form.pinned" type="checkbox" />
+            <span>置顶公告</span>
+          </label>
         </div>
         <p v-if="publishError" class="form-error" role="alert">{{ publishError }}</p>
         <div class="publish-actions">
@@ -139,6 +147,17 @@
               <option value="teachingClass">教学班</option>
               <option value="adminClass">行政班</option>
             </select>
+            <select
+              v-model="status"
+              class="input filter-select"
+              aria-label="按发布状态筛选"
+              @change="loadAnnouncements(true)"
+            >
+              <option value="">全部状态</option>
+              <option value="PUBLISHED">已发布</option>
+              <option value="SCHEDULED">待发布</option>
+              <option value="WITHDRAWN">已撤回</option>
+            </select>
             <button class="btn btn-sm" :disabled="loading" @click="loadAnnouncements(true)">
               {{ loading ? '查询中…' : '查询' }}
             </button>
@@ -150,8 +169,10 @@
               <tr>
                 <th>标题 / 正文摘要</th>
                 <th class="w-140">受众</th>
+                <th class="w-96">状态</th>
                 <th class="w-140">发布人</th>
                 <th class="w-140">发布时间</th>
+                <th class="w-180">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -166,8 +187,30 @@
                   <small class="cell-sub">{{ brief(row.content) }}</small>
                 </td>
                 <td>{{ audienceLabel(row) }}</td>
+                <td>
+                  <span class="chip" :class="statusChip(row.status)">{{ statusLabel(row.status) }}</span>
+                  <small v-if="row.pinned" class="cell-sub">置顶</small>
+                </td>
                 <td>{{ row.publisherRole || '—' }} #{{ row.publisherId ?? '—' }}</td>
-                <td>{{ briefTime(row.createdAt) }}</td>
+                <td>{{ briefTime(row.publishAt || row.createdAt) }}</td>
+                <td>
+                  <div class="row-actions" @click.stop>
+                    <button class="btn btn-sm btn-ghost" @click="openEdit(row)">编辑</button>
+                    <button
+                      class="btn btn-sm btn-ghost"
+                      :disabled="row.status === 'WITHDRAWN'"
+                      @click="togglePin(row)"
+                    >
+                      {{ row.pinned ? '取消置顶' : '置顶' }}
+                    </button>
+                    <button
+                      v-if="row.status !== 'WITHDRAWN'"
+                      class="btn btn-sm btn-ghost danger-text"
+                      @click="askWithdraw(row)"
+                    >
+                      撤回
+                    </button>
+                  </div>                </td>
               </tr>
             </tbody>
           </table>
@@ -198,6 +241,34 @@
     <RemindersPanel v-else />
 
     <AnnouncementDetailModal v-model:open="detailOpen" :announcement-id="detailId" />
+
+    <Modal v-model:open="editOpen" title="编辑公告" width="560px">
+      <div class="form-grid">
+        <label class="field span-2"
+          ><span>标题 *</span>
+          <input v-model="editForm.title" class="input" maxlength="200" />
+        </label>        <label class="field span-2"
+          ><span>正文 *</span>
+          <textarea v-model="editForm.content" class="input textarea" rows="6"></textarea>
+        </label>
+      </div>
+      <p v-if="editError" class="form-error">{{ editError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="editOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="savingEdit" @click="saveEdit">
+          {{ savingEdit ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
+
+    <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
+      <p class="modal-text">撤回后该公告立即从受众列表与详情消失，已扇出的站内提醒也会清理，且不可恢复。确定撤回？</p>      <template #footer>
+        <button class="btn btn-ghost" @click="withdrawOpen = false">取消</button>
+        <button class="btn btn-danger" :disabled="withdrawing" @click="doWithdraw">
+          {{ withdrawing ? '撤回中…' : '确定撤回' }}
+        </button>
+      </template>
+    </Modal>
   </section>
 </template>
 
@@ -206,6 +277,12 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../composables/ui'
 import RemindersPanel from './RemindersPanel.vue'
 import AnnouncementDetailModal from '../../components/AnnouncementDetailModal.vue'
+import Modal from '../../components/Modal.vue'
+import {
+  setAnnouncementPinned,
+  updateAnnouncement,
+  withdrawAnnouncement,
+} from '@/api/announcement'
 import {
   getAllAnnouncements,
   getColleges,
@@ -226,6 +303,10 @@ interface NoticeRow {
   adminClassId?: number | string | null
   publisherId?: number | string | null
   publisherRole?: string
+  status?: string
+  pinned?: boolean
+  publishAt?: string
+  withdrawnAt?: string
   createdAt?: string
 }
 
@@ -247,6 +328,7 @@ const total = ref(0)
 const loading = ref(false)
 const keyword = ref('')
 const targetType = ref('')
+const status = ref('')
 
 const courses = ref<OptionRow[]>([])
 const adminClasses = ref<OptionRow[]>([])
@@ -262,7 +344,19 @@ const form = reactive({
   adminClassId: null as number | string | null,
   title: '',
   content: '',
+  publishAt: '',
+  pinned: false,
 })
+
+const editOpen = ref(false)
+const editing = ref<NoticeRow | null>(null)
+const editForm = reactive({ title: '', content: '' })
+const editorError = ref('')
+const editError = editorError
+const savingEdit = ref(false)
+const withdrawOpen = ref(false)
+const withdrawTarget = ref<NoticeRow | null>(null)
+const withdrawing = ref(false)
 
 watch(
   () => form.tcCourseId,
@@ -310,6 +404,7 @@ async function loadAnnouncements(resetPage = false) {
         page: page.value,
         size: pageSize,
         targetType: targetType.value || undefined,
+        status: status.value || undefined,
         keyword: keyword.value.trim() || undefined,
       }),
     )
@@ -361,12 +456,17 @@ async function publish() {
     }
     body.adminClassId = form.adminClassId
   }
+  if (form.publishAt) body.publishAt = form.publishAt
+  if (form.pinned) body.pinned = true
   publishing.value = true
   publishError.value = ''
   try {
     await publishAnnouncement(body)
-    toast('公告已发布，已按受众扇出通知', 'ok')
-    Object.assign(form, { title: '', content: '' })
+    toast(
+      form.publishAt ? '公告已排期，到点自动发布并扇出通知' : '公告已发布，已按受众扇出通知',
+      'ok',
+    )
+    Object.assign(form, { title: '', content: '', publishAt: '', pinned: false })
     await loadAnnouncements(true)
   } catch (error) {
     publishError.value = errorText(error, '发布失败，请稍后重试')
@@ -375,8 +475,85 @@ async function publish() {
   }
 }
 
-async function loadPickers() {
+function statusLabel(value?: string): string {
+  if (value === 'SCHEDULED') return '待发布'
+  if (value === 'WITHDRAWN') return '已撤回'
+  return '已发布'
+}
+
+function statusChip(value?: string): string {
+  if (value === 'SCHEDULED') return 'chip-warn'
+  if (value === 'WITHDRAWN') return 'chip-mute'
+  return 'chip-ok'
+}
+
+function openEdit(row: NoticeRow) {
+  if (row.status === 'WITHDRAWN') {
+    toast('已撤回公告不能编辑', 'warn')
+    return
+  }
+  editing.value = row
+  editForm.title = String(row.title ?? '')
+  editForm.content = String(row.content ?? '')
+  editorError.value = ''
+  editOpen.value = true
+}
+
+async function saveEdit() {
+  if (!editing.value?.id) return
+  if (!editForm.title.trim() || !editForm.content.trim()) {
+    editorError.value = '标题与正文必填'
+    return
+  }
+  savingEdit.value = true
+  editorError.value = ''
   try {
+    await updateAnnouncement(editing.value.id, {
+      title: editForm.title.trim(),
+      content: editForm.content.trim(),
+    })
+    toast('公告已保存', 'ok')
+    editOpen.value = false
+    await loadAnnouncements()
+  } catch (error) {
+    editorError.value = errorText(error, '保存失败')
+  } finally {
+    savingEdit.value = false
+  }
+}
+
+async function togglePin(row: NoticeRow) {
+  if (!row.id) return
+  try {
+    await setAnnouncementPinned(row.id, !row.pinned)
+    toast(row.pinned ? '已取消置顶' : '已置顶', 'ok')
+    await loadAnnouncements()
+  } catch (error) {
+    toast(errorText(error, '置顶操作失败'), 'danger')
+  }
+}
+
+function askWithdraw(row: NoticeRow) {
+  withdrawTarget.value = row
+  withdrawOpen.value = true
+}
+
+async function doWithdraw() {
+  if (!withdrawTarget.value?.id) return
+  withdrawing.value = true
+  try {
+    await withdrawAnnouncement(withdrawTarget.value.id)
+    toast('公告已撤回，受众提醒已清理', 'ok')
+    withdrawOpen.value = false
+    await loadAnnouncements()
+  } catch (error) {
+    toast(errorText(error, '撤回失败'), 'danger')
+  } finally {
+    withdrawing.value = false
+  }
+}
+
+async function loadPickers() {  try {
     const [catalog, adminClassPayload] = await Promise.all([
       getCourseCatalog(),
       getOrgAdminClasses({}),
@@ -427,5 +604,17 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 0 16px 14px;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  padding-bottom: 8px;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 </style>

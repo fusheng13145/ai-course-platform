@@ -107,7 +107,9 @@ class DemoSeedMigrationIsolationTest {
             // V37（2026-11-28）：话题楼层唯一索引 —— 结构迁移
             "V37__discussion_floor_unique.sql",
             // V38（2026-11-28）：讨论举报表 —— 结构迁移
-            "V38__discussion_reports.sql");
+            "V38__discussion_reports.sql",
+            // V39（2026-11-28）：公告生命周期字段 —— 结构迁移
+            "V39__announcement_lifecycle.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

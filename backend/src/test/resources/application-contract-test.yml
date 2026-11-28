@@ -120,6 +120,8 @@ spring:
         - classpath:db/migration/V37__discussion_floor_unique.sql
         # V38（2026-11-28）：讨论举报表（用户举报 → 管理员审核队列）
         - classpath:db/migration/V38__discussion_reports.sql
+        # V39（2026-11-28）：公告生命周期（状态/置顶/定时/撤回）
+        - classpath:db/migration/V39__announcement_lifecycle.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

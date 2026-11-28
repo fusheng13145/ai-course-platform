@@ -299,6 +299,18 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         this.removeById(notificationId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int deleteByDedupeKey(String dedupeKey) {
+        if (dedupeKey == null || dedupeKey.isBlank()) {
+            return 0;
+        }
+        int removed = baseMapper.delete(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getDedupeKey, dedupeKey));
+        log.info("按幂等键清理通知: dedupeKey={}, removed={}", dedupeKey, removed);
+        return removed;
+    }
+
     /**
      * 事件驱动通知触发器
      * 根据业务事件类型自动创建并推送对应通知给相关用户

@@ -27,6 +27,16 @@
           placeholder="正文"
           aria-label="通知正文"
         ></textarea>
+        <div class="composer-schedule">
+          <label class="field"
+            ><span>定时发布（留空立即发布）</span>
+            <input v-model="form.publishAt" class="input" type="datetime-local" />
+          </label>
+          <label class="checkbox-field">
+            <input v-model="form.pinned" type="checkbox" />
+            <span>置顶公告</span>
+          </label>
+        </div>
         <div class="composer-actions">
           <span v-if="formError" class="form-error" role="alert">{{ formError }}</span>
           <button class="btn btn-primary btn-sm" :disabled="publishing" @click="publish()">
@@ -59,10 +69,18 @@
             <span class="notice-meta">
               <b class="notice-title">{{ row.title || '—' }}</b>
               <span class="notice-kind">{{ row.kind }}</span>
+              <span v-if="row.announcementPinned" class="chip chip-warn">置顶</span>
               <span class="notice-time">{{ formatTime(row.time) }}</span>
             </span>
             <span class="notice-content">{{ row.content || '—' }}</span>
           </button>
+          <div v-if="canManage(row)" class="notice-row-actions">
+            <button class="text-btn" @click="openEdit(row)">编辑</button>
+            <button class="text-btn" @click="togglePin(row)">
+              {{ row.announcementPinned ? '取消置顶' : '置顶' }}
+            </button>
+            <button class="text-btn danger" @click="askWithdraw(row)">撤回</button>
+          </div>
         </li>
       </ul>
       <div v-else-if="loading" class="empty-state compact">
@@ -85,6 +103,30 @@
         <p>{{ active.content || '—' }}</p>
       </div>
     </Modal>
+
+    <Modal v-model:open="editOpen" title="编辑公告" width="560px">
+      <div class="edit-form">
+        <input v-model="editForm.title" class="input" maxlength="200" placeholder="标题" />
+        <textarea v-model="editForm.content" class="input content-input" rows="6" placeholder="正文"></textarea>
+      </div>
+      <p v-if="editError" class="form-error">{{ editError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="editOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="savingEdit" @click="saveEdit">
+          {{ savingEdit ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
+
+    <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
+      <p class="modal-text">撤回后该公告立即从课程通知与详情消失，已扇出的站内提醒也会清理。确定撤回？</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="withdrawOpen = false">取消</button>
+        <button class="btn btn-danger" :disabled="withdrawing" @click="doWithdraw">
+          {{ withdrawing ? '撤回中…' : '确定撤回' }}
+        </button>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -97,6 +139,9 @@ import {
   listCourseAnnouncementsForAdmin,
   listMyAnnouncements,
   publishCourseAnnouncement,
+  setAnnouncementPinned,
+  updateAnnouncement,
+  withdrawAnnouncement,
 } from '@/api/announcement'
 import { markAsRead } from '@/api/notification'
 import { loadCourseNotifications, type Notification } from '../../../data/api'
@@ -117,10 +162,19 @@ const error = ref('')
 const composerOpen = ref(false)
 const publishing = ref(false)
 const formError = ref('')
-const form = reactive({ title: '', content: '' })
+const form = reactive({ title: '', content: '', publishAt: '', pinned: false })
 const active = ref<Notification | null>(null)
 const detailOpen = ref(false)
 const markingId = ref<Notification['id'] | null>(null)
+
+const editOpen = ref(false)
+const editing = ref<Notification | null>(null)
+const editForm = reactive({ title: '', content: '' })
+const editError = ref('')
+const savingEdit = ref(false)
+const withdrawOpen = ref(false)
+const withdrawTarget = ref<Notification | null>(null)
+const withdrawing = ref(false)
 
 interface AnnouncementRecord {
   id?: number | string
@@ -128,6 +182,10 @@ interface AnnouncementRecord {
   title?: string
   content?: string
   createdAt?: string
+  publisherId?: number | string | null
+  status?: string
+  pinned?: boolean
+  publishAt?: string
 }
 
 function formatTime(value?: string | null): string {
@@ -153,6 +211,10 @@ function announcementRows(list: AnnouncementRecord[]): Notification[] {
       type: 'ANNOUNCEMENT',
       category: 'ANNOUNCEMENT',
       actionUrl: '',
+      announcementPublisherId: item.publisherId ?? null,
+      announcementStatus: item.status,
+      announcementPinned: item.pinned === true,
+      publishAt: item.publishAt,
     }))
 }
 
@@ -235,19 +297,94 @@ async function publish() {
     return
   }
   publishing.value = true
+  const scheduled = Boolean(form.publishAt)
   try {
     await publishCourseAnnouncement(props.courseId, {
       title: form.title.trim(),
       content: form.content.trim(),
+      publishAt: form.publishAt || undefined,
+      pinned: form.pinned,
     })
     form.title = ''
     form.content = ''
-    toast('课程通知已发布', 'ok')
+    form.publishAt = ''
+    form.pinned = false
+    toast(scheduled ? '课程公告已排期，到点自动发布' : '课程通知已发布', 'ok')
     await load()
   } catch (e) {
     toast(errMsg(e, '发布失败，请稍后重试'), 'danger')
   } finally {
     publishing.value = false
+  }
+}
+
+function canManage(row: Notification): boolean {
+  return (
+    props.role === 'teacher' &&
+    row.announcementId != null &&
+    row.announcementStatus !== 'WITHDRAWN'
+  )
+}
+
+function openEdit(row: Notification) {
+  editing.value = row
+  editForm.title = row.title
+  editForm.content = row.content
+  editError.value = ''
+  editOpen.value = true
+}
+
+async function saveEdit() {
+  if (editing.value?.announcementId == null) return
+  if (!editForm.title.trim() || !editForm.content.trim()) {
+    editError.value = '标题与正文必填'
+    return
+  }
+  savingEdit.value = true
+  editError.value = ''
+  try {
+    await updateAnnouncement(editing.value.announcementId, {
+      title: editForm.title.trim(),
+      content: editForm.content.trim(),
+    })
+    toast('公告已保存', 'ok')
+    editOpen.value = false
+    await load()
+  } catch (e) {
+    editError.value = errMsg(e, '保存失败')
+  } finally {
+    savingEdit.value = false
+  }
+}
+
+async function togglePin(row: Notification) {
+  if (row.announcementId == null) return
+  try {
+    await setAnnouncementPinned(row.announcementId, !row.announcementPinned)
+    toast(row.announcementPinned ? '已取消置顶' : '已置顶', 'ok')
+    await load()
+  } catch (e) {
+    toast(errMsg(e, '置顶操作失败'), 'danger')
+  }
+}
+
+function askWithdraw(row: Notification) {
+  withdrawTarget.value = row
+  withdrawOpen.value = true
+}
+
+async function doWithdraw() {
+  if (withdrawTarget.value?.announcementId == null) return
+  withdrawing.value = true
+  try {
+    await withdrawAnnouncement(withdrawTarget.value.announcementId)
+    toast('公告已撤回', 'ok')
+    withdrawOpen.value = false
+    await load()
+  } catch (e) {
+    toast(errMsg(e, '撤回失败'), 'danger')
+  } finally {
+    withdrawing.value = false
   }
 }
 
@@ -306,6 +443,29 @@ onMounted(() => {
 }
 .notice-item:hover {
   border-color: var(--line-strong);
+}
+.notice-row-actions {
+  display: flex;
+  gap: 12px;
+  padding: 2px 4px 6px;
+}
+.composer-schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 9px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.edit-form {
+  display: grid;
+  gap: 12px;
 }
 .notice-item.is-unread {
   border-color: var(--line-strong);

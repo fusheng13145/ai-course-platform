@@ -17,6 +17,7 @@ import com.aicourse.service.CourseService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -69,6 +71,15 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     @Transactional(rollbackFor = Exception.class)
     public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
                                 String title, String content, Long publisherId, String publisherRole) {
+        return publish(courseId, teachingClassId, adminClassId, title, content, publisherId, publisherRole,
+                null, false);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId, String publisherRole,
+                                LocalDateTime publishAt, Boolean pinned) {
         int targets = (courseId != null ? 1 : 0) + (teachingClassId != null ? 1 : 0)
                 + (adminClassId != null ? 1 : 0);
         if (targets != 1) {
@@ -79,6 +90,9 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        boolean scheduled = publishAt != null && publishAt.isAfter(now);
+
         Announcement announcement = new Announcement();
         announcement.setCourseId(courseId);
         announcement.setTeachingClassId(teachingClassId);
@@ -87,12 +101,25 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setContent(content);
         announcement.setPublisherId(publisherId);
         announcement.setPublisherRole(publisherRole);
+        announcement.setStatus(scheduled ? Announcement.STATUS_SCHEDULED : Announcement.STATUS_PUBLISHED);
+        announcement.setPinned(Boolean.TRUE.equals(pinned));
+        announcement.setPublishAt(scheduled ? publishAt : now);
         this.save(announcement);
 
-        // 公告先独立落库，扇出放到事务提交之后：扇出失败不会把已发布公告一起回滚。
-        Long announcementId = announcement.getId();
-        Runnable deferred = () -> fanOut(announcementId, courseId, teachingClassId, adminClassId,
+        if (scheduled) {
+            log.info("[announcement] id={} 定时发布，计划时间={}", announcement.getId(), publishAt);
+            return announcement;
+        }
+        registerFanOut(announcement.getId(), courseId, teachingClassId, adminClassId,
                 title.trim(), content, publisherId);
+        return announcement;
+    }
+
+    /** 公告先独立落库，扇出放到事务提交之后：扇出失败不会把已发布公告一起回滚。 */
+    private void registerFanOut(Long announcementId, Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId) {
+        Runnable deferred = () -> fanOut(announcementId, courseId, teachingClassId, adminClassId,
+                title, content, publisherId);
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -103,7 +130,90 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         } else {
             deferred.run();
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement updateContent(Long id, String title, String content, Long actorId) {
+        if (title == null || title.isBlank() || content == null || content.isBlank()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
+        }
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告已撤回，不能编辑");
+        }
+        announcement.setTitle(title.trim());
+        announcement.setContent(content);
+        announcement.setUpdatedBy(actorId);
+        this.updateById(announcement);
         return announcement;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement setPinned(Long id, boolean pinned, Long actorId) {
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告已撤回，不能置顶");
+        }
+        announcement.setPinned(pinned);
+        announcement.setUpdatedBy(actorId);
+        this.updateById(announcement);
+        return announcement;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement withdraw(Long id, Long actorId) {
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            return announcement;
+        }
+        announcement.setStatus(Announcement.STATUS_WITHDRAWN);
+        announcement.setPinned(false);
+        announcement.setWithdrawnAt(LocalDateTime.now());
+        announcement.setWithdrawnBy(actorId);
+        this.updateById(announcement);
+        notificationService.deleteByDedupeKey("ANNOUNCEMENT:" + id);
+        return announcement;
+    }
+
+    @Override
+    public int publishDueScheduled() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Announcement> due = this.list(new LambdaQueryWrapper<Announcement>()
+                .eq(Announcement::getStatus, Announcement.STATUS_SCHEDULED)
+                .le(Announcement::getPublishAt, now)
+                .orderByAsc(Announcement::getPublishAt)
+                .last("LIMIT 20"));
+        int published = 0;
+        for (Announcement announcement : due) {
+            int claimed = baseMapper.update(null, new LambdaUpdateWrapper<Announcement>()
+                    .eq(Announcement::getId, announcement.getId())
+                    .eq(Announcement::getStatus, Announcement.STATUS_SCHEDULED)
+                    .set(Announcement::getStatus, Announcement.STATUS_PUBLISHED)
+                    .set(Announcement::getUpdatedAt, now));
+            if (claimed != 1) {
+                continue;
+            }
+            fanOut(announcement.getId(), announcement.getCourseId(), announcement.getTeachingClassId(),
+                    announcement.getAdminClassId(), announcement.getTitle(), announcement.getContent(),
+                    announcement.getPublisherId());
+            published++;
+        }
+        if (published > 0) {
+            log.info("[announcement] 定时发布完成 {} 条", published);
+        }
+        return published;
     }
 
     /** 提交后扇出：受众解析与通知落库各自失败都不影响公告本体。 */
@@ -171,6 +281,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             return new Page<>(page, size);
         }
         LambdaQueryWrapper<Announcement> wrapper = new LambdaQueryWrapper<Announcement>()
+                .eq(Announcement::getStatus, Announcement.STATUS_PUBLISHED)
                 .and(w -> {
                     if (!scope.courseIds.isEmpty()) {
                         w.or().in(Announcement::getCourseId, scope.courseIds);
@@ -182,6 +293,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
                         w.or().in(Announcement::getAdminClassId, scope.adminClassIds);
                     }
                 })
+                .orderByDesc(Announcement::getPinned)
+                .orderByDesc(Announcement::getPublishAt)
                 .orderByDesc(Announcement::getCreatedAt);
         return this.page(new Page<>(page, size), wrapper);
     }
@@ -191,6 +304,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         Announcement announcement = this.getById(id);
         if (announcement == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (announcement.getStatus() != null
+                && !Announcement.STATUS_PUBLISHED.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告已撤回或尚未发布");
         }
         AudienceScope scope = audienceScopeOf(userId);
         boolean inCourse = announcement.getCourseId() != null && scope.courseIds.contains(announcement.getCourseId());

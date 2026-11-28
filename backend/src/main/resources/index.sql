@@ -1600,10 +1600,18 @@ CREATE TABLE announcements (
   content TEXT NOT NULL COMMENT '公告正文',
   publisher_id BIGINT NOT NULL COMMENT '发布人ID',
   publisher_role VARCHAR(16) NOT NULL COMMENT '发布人角色：TEACHER/ADVISOR/ADMIN',
+  status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED' COMMENT '发布状态：PUBLISHED/SCHEDULED/WITHDRAWN',
+  pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否置顶',
+  publish_at DATETIME NULL COMMENT '生效发布时间',
+  updated_by BIGINT NULL COMMENT '最近编辑人',
+  withdrawn_at DATETIME NULL COMMENT '撤回时间',
+  withdrawn_by BIGINT NULL COMMENT '撤回操作人',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
   KEY idx_ann_course (course_id) COMMENT '课程维度列表',
   KEY idx_ann_tc (teaching_class_id) COMMENT '教学班维度列表',
-  KEY idx_ann_ac (admin_class_id) COMMENT '行政班维度列表'
+  KEY idx_ann_ac (admin_class_id) COMMENT '行政班维度列表',
+  KEY idx_announcements_status_publish_at (status, publish_at) COMMENT '定时发布与状态过滤',
+  KEY idx_announcements_pinned_created (pinned, created_at) COMMENT '置顶排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告表（WP8，扇出到 notifications）';

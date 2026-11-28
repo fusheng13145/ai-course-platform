@@ -108,6 +108,13 @@ public interface NotificationService extends IService<Notification> {
     void deleteNotification(Long notificationId, Long userId);
 
     /**
+     * 按幂等业务键批量删除通知（公告撤回时清理已扇出的站内提醒）。
+     *
+     * @return 实际删除行数
+     */
+    int deleteByDedupeKey(String dedupeKey);
+
+    /**
      * 事件驱动通知触发器
      * 根据业务事件类型自动创建并推送对应通知
      * @param eventType 事件类型（如 TASK_CREATED/EXAM_PUBLISHED/SUBMISSION_GRADED 等）
