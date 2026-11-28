@@ -51,4 +51,7 @@ DROP TABLE IF EXISTS discussion_reports;
 DROP TABLE IF EXISTS announcement_reads;
 DROP TABLE IF EXISTS announcement_attachments;
 
+-- V41__notification_preference.sql
+DROP TABLE IF EXISTS notification_preferences;
+
 SET FOREIGN_KEY_CHECKS = 1;

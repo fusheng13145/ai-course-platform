@@ -25,6 +25,22 @@ export const getUnreadCount = (): Promise<ApiEnvelope<ApiData>> =>
 /** 按分类聚合未读数（ANNOUNCEMENT/DISCUSSION/ASSIGNMENT…）。 */
 export const getUnreadGrouped = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/notifications/unread-grouped') as Promise<ApiEnvelope<ApiData>>
+
+/** 通知分类免打扰偏好（课程/公告/作业）。 */
+export interface NotificationPreferences {
+  assignmentEnabled: boolean
+  courseEnabled: boolean
+  announcementEnabled: boolean
+  updatedAt?: string
+}
+
+export const getNotificationPreferences = (): Promise<ApiEnvelope<NotificationPreferences>> =>
+  request.get('/notifications/preferences') as Promise<ApiEnvelope<NotificationPreferences>>
+
+export const updateNotificationPreferences = (
+  data: Partial<NotificationPreferences>,
+): Promise<ApiEnvelope<NotificationPreferences>> =>
+  request.put('/notifications/preferences', data) as Promise<ApiEnvelope<NotificationPreferences>>
 /**
  * 导出函数 markAsRead：业务逻辑处理
  */
@@ -51,6 +67,8 @@ export default {
   getCourseNotificationList,
   getUnreadCount,
   getUnreadGrouped,
+  getNotificationPreferences,
+  updateNotificationPreferences,
   markAsRead,
   markAllAsRead,
   deleteNotification,

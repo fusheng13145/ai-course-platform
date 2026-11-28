@@ -58,6 +58,7 @@ DROP TABLE IF EXISTS operation_logs;
 DROP TABLE IF EXISTS file_upload_sessions;
 DROP TABLE IF EXISTS system_configs;
 DROP TABLE IF EXISTS role_permissions;
+DROP TABLE IF EXISTS notification_preferences;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS video_watch_sessions;
 DROP TABLE IF EXISTS video_learning_records;
@@ -1010,6 +1011,17 @@ CREATE TABLE notifications (
   UNIQUE KEY uk_notifications_user_dedupe (user_id, dedupe_key) COMMENT '幂等键：同一事件同一接收人唯一',
   CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知表';;
+
+-- notification_preferences（阶段 2-⑦：课程/公告/作业分类免打扰，缺行视为全开）
+CREATE TABLE notification_preferences (
+  user_id BIGINT NOT NULL COMMENT '用户ID',
+  assignment_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '作业类通知',
+  course_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '课程类通知',
+  announcement_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '公告类通知',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知分类免打扰偏好';;
 
 -- role_permissions
 CREATE TABLE role_permissions (

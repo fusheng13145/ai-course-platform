@@ -2,8 +2,11 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
+import com.aicourse.entity.NotificationPreference;
+import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
+import com.aicourse.mapper.NotificationPreferenceMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -33,6 +36,7 @@ import static org.mockito.Mockito.*;
 class NotificationServiceImplTest {
 
     @Mock private NotificationMapper notificationMapper;
+    @Mock private NotificationPreferenceMapper preferenceMapper;
     @Mock private CourseEnrollmentService courseEnrollmentService;
     @Mock private WebSocketSessionManager webSocketSessionManager;
     private NotificationServiceImpl notificationService;
@@ -41,7 +45,8 @@ class NotificationServiceImplTest {
     void setUp() {
         // NotificationServiceImpl 无无参构造器，@Spy 无法直接初始化，
         // 改为在 setUp 中用 mocked 依赖手动创建 spy。
-        notificationService = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager));
+        notificationService = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager,
+                preferenceMapper));
 
         // 通过反射将 mock mapper 注入到 ServiceImpl 的 baseMapper 字段，
         // 使 selectById / selectList / selectPage 等简单委托方法可用。
@@ -208,5 +213,61 @@ class NotificationServiceImplTest {
     void testOnEvent_unknown() {
         notificationService.onEvent("UNKNOWN", Map.of());
         verify(courseEnrollmentService, never()).list(any(Wrapper.class));
+    }
+
+    @Test
+    @DisplayName("免打扰 - 单条课程通知被跳过，不落库不推送")
+    void testSingleNotification_mutedCategorySkipped() {
+        NotificationPreference preference = new NotificationPreference();
+        preference.setUserId(100L);
+        preference.setCourseEnabled(false);
+        when(preferenceMapper.selectById(100L)).thenReturn(preference);
+        clearInvocations(webSocketSessionManager);
+
+        Notification result = notificationService.sendNotification(100L, "课程更新", "内容", "COURSE",
+                "COURSE_UPDATED", "LOW", "/courses/1", null, 1L, "COURSE");
+
+        assertNull(result);
+        verify(notificationService, never()).save(any());
+        verify(webSocketSessionManager, never()).sendToUser(anyLong(), anyMap());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 批量只推送给未关闭该分类的接收人")
+    void testBatchNotification_mutedCategoryFiltered() {
+        NotificationPreference preference = new NotificationPreference();
+        preference.setUserId(1L);
+        preference.setCourseEnabled(false);
+        when(preferenceMapper.selectBatchIds(anyList())).thenReturn(List.of(preference));
+        clearInvocations(webSocketSessionManager);
+
+        notificationService.batchSendNotifications(List.of(1L, 2L), "课程更新", "内容", "COURSE",
+                "COURSE_UPDATED", "LOW", "/courses/1", null);
+
+        verify(webSocketSessionManager, times(1)).sendToUser(eq(2L), anyMap());
+        verify(webSocketSessionManager, never()).sendToUser(eq(1L), anyMap());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 无记录时默认全部开启")
+    void testPreferences_defaultsAllEnabled() {
+        NotificationPreferenceVO defaults = notificationService.getPreferences(100L);
+        assertTrue(defaults.getAssignmentEnabled());
+        assertTrue(defaults.getCourseEnabled());
+        assertTrue(defaults.getAnnouncementEnabled());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 更新偏好写入关闭项")
+    void testPreferences_updatePersists() {
+        NotificationPreferenceVO changes = new NotificationPreferenceVO();
+        changes.setAnnouncementEnabled(false);
+        when(preferenceMapper.selectById(100L)).thenReturn(null);
+
+        NotificationPreferenceVO result = notificationService.updatePreferences(100L, changes);
+
+        assertFalse(result.getAnnouncementEnabled());
+        assertTrue(result.getCourseEnabled());
+        verify(preferenceMapper).insert(any(NotificationPreference.class));
     }
 }

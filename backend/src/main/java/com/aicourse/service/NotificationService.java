@@ -1,6 +1,7 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.Notification;
+import com.aicourse.vo.NotificationPreferenceVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -128,4 +129,19 @@ public interface NotificationService extends IService<Notification> {
      * @return 按category分组的未读数量Map（如 {"ASSIGNMENT":3, "EXAM":1, "SYSTEM":5}）
      */
     Map<String, Long> getUnreadGroupedByCategory(Long userId);
+
+    /**
+     * 读取当前用户的通知分类免打扰偏好；无记录时五类均开启。
+     */
+    NotificationPreferenceVO getPreferences(Long userId);
+
+    /**
+     * 更新通知分类免打扰偏好；字段为 null 表示保持原值。
+     */
+    NotificationPreferenceVO updatePreferences(Long userId, NotificationPreferenceVO changes);
+
+    /**
+     * 判断某分类的通知对指定用户是否开启；未知分类按开启处理。
+     */
+    boolean isCategoryEnabled(Long userId, String category);
 }

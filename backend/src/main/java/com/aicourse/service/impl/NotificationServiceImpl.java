@@ -4,10 +4,13 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
+import com.aicourse.entity.NotificationPreference;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
+import com.aicourse.mapper.NotificationPreferenceMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
+import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -19,7 +22,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -38,11 +43,14 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
 
     private final CourseEnrollmentService courseEnrollmentService;
     private final WebSocketSessionManager webSocketSessionManager;
+    private final NotificationPreferenceMapper preferenceMapper;
 
     public NotificationServiceImpl(CourseEnrollmentService courseEnrollmentService,
-                                   WebSocketSessionManager webSocketSessionManager) {
+                                   WebSocketSessionManager webSocketSessionManager,
+                                   NotificationPreferenceMapper preferenceMapper) {
         this.courseEnrollmentService = courseEnrollmentService;
         this.webSocketSessionManager = webSocketSessionManager;
+        this.preferenceMapper = preferenceMapper;
     }
 
     /**
@@ -88,6 +96,11 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                                          Long relatedId, String relatedType, String dedupeKey) {
         log.info("发送通知");
 
+        if (!isCategoryEnabled(userId, category)) {
+            log.info("[notification] 分类免打扰 userId={} category={} 跳过发送", userId, category);
+            return null;
+        }
+
         if (userId != null && dedupeKey != null && !dedupeKey.isBlank()) {
             Notification existing = this.getOne(new LambdaQueryWrapper<Notification>()
                     .eq(Notification::getUserId, userId)
@@ -127,6 +140,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (userIds == null || userIds.isEmpty()) {
             return;
         }
+        Set<Long> muted = mutedRecipients(userIds, category);
         Set<Long> skipped = new LinkedHashSet<>();
         if (dedupeKey != null && !dedupeKey.isBlank()) {
             List<Notification> existing = this.list(new LambdaQueryWrapper<Notification>()
@@ -140,7 +154,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         }
         List<Notification> notifications = new ArrayList<>(userIds.size() - skipped.size());
         for (Long userId : userIds) {
-            if (skipped.contains(userId)) {
+            if (skipped.contains(userId) || muted.contains(userId)) {
                 continue;
             }
             Notification notification = buildNotification(userId, title, content, category, type, priority,
@@ -151,7 +165,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             notifications.add(notification);
         }
         if (notifications.isEmpty()) {
-            log.info("[notification] 批量幂等全部命中 key={} 接收人={}", dedupeKey, userIds.size());
+            log.info("[notification] 批量无有效接收人 key={} 接收人={} 免打扰={}", dedupeKey, userIds.size(), muted.size());
             return;
         }
         this.saveBatch(notifications);
@@ -517,5 +531,101 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 ));
 
         return grouped;
+    }
+
+    @Override
+    public NotificationPreferenceVO getPreferences(Long userId) {
+        if (userId == null) {
+            return NotificationPreferenceVO.defaults();
+        }
+        return NotificationPreferenceVO.from(preferenceMapper.selectById(userId));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public NotificationPreferenceVO updatePreferences(Long userId, NotificationPreferenceVO changes) {
+        if (userId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "缺少用户信息");
+        }
+        NotificationPreference preference = preferenceMapper.selectById(userId);
+        boolean insert = preference == null;
+        if (insert) {
+            preference = new NotificationPreference();
+            preference.setUserId(userId);
+            preference.setAssignmentEnabled(true);
+            preference.setCourseEnabled(true);
+            preference.setAnnouncementEnabled(true);
+        }
+        if (changes != null) {
+            if (changes.getAssignmentEnabled() != null) {
+                preference.setAssignmentEnabled(changes.getAssignmentEnabled());
+            }
+            if (changes.getCourseEnabled() != null) {
+                preference.setCourseEnabled(changes.getCourseEnabled());
+            }
+            if (changes.getAnnouncementEnabled() != null) {
+                preference.setAnnouncementEnabled(changes.getAnnouncementEnabled());
+            }
+        }
+        preference.setUpdatedAt(LocalDateTime.now());
+        if (insert) {
+            preferenceMapper.insert(preference);
+        } else {
+            preferenceMapper.updateById(preference);
+        }
+        return NotificationPreferenceVO.from(preference);
+    }
+
+    @Override
+    public boolean isCategoryEnabled(Long userId, String category) {
+        String key = categoryKey(category);
+        if (userId == null || key == null) {
+            return true;
+        }
+        return enabledFor(preferenceMapper.selectById(userId), key);
+    }
+
+    /** 批量查询免打扰接收人，避免逐用户查库。 */
+    private Set<Long> mutedRecipients(Collection<Long> userIds, String category) {
+        String key = categoryKey(category);
+        if (key == null || userIds == null || userIds.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> ids = userIds.stream().filter(id -> id != null).distinct().toList();
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        List<NotificationPreference> preferences = preferenceMapper.selectBatchIds(ids);
+        if (preferences == null || preferences.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> muted = new LinkedHashSet<>();
+        for (NotificationPreference preference : preferences) {
+            if (preference.getUserId() != null && !enabledFor(preference, key)) {
+                muted.add(preference.getUserId());
+            }
+        }
+        return muted;
+    }
+
+    private static boolean enabledFor(NotificationPreference preference, String key) {
+        if (preference == null) {
+            return true;
+        }
+        Boolean value = switch (key) {
+            case "COURSE" -> preference.getCourseEnabled();
+            case "ANNOUNCEMENT" -> preference.getAnnouncementEnabled();
+            case "ASSIGNMENT" -> preference.getAssignmentEnabled();
+            default -> true;
+        };
+        return value == null || value;
+    }
+
+    private static String categoryKey(String category) {
+        if (category == null || category.isBlank()) {
+            return null;
+        }
+        String key = category.trim().toUpperCase(Locale.ROOT);
+        return ("COURSE".equals(key) || "ANNOUNCEMENT".equals(key) || "ASSIGNMENT".equals(key)) ? key : null;
     }
 }

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.vo.NotificationVO;
+import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.entity.Notification;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -96,6 +97,31 @@ public class NotificationController {
     public ApiResponse<Map<String, Long>> getUnreadGrouped(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(notificationService.getUnreadGroupedByCategory(userId));
+    }
+
+    /** 读取通知分类免打扰偏好（课程/公告/作业）。 */
+    @GetMapping("/preferences")
+    public ApiResponse<NotificationPreferenceVO> getPreferences(Authentication auth) {
+        return ApiResponse.success(notificationService.getPreferences((Long) auth.getPrincipal()));
+    }
+
+    /** 更新通知分类免打扰偏好；只提交需要变更的字段。 */
+    @PutMapping("/preferences")
+    public ApiResponse<NotificationPreferenceVO> updatePreferences(
+            @RequestBody PreferenceRequest request, Authentication auth) {
+        NotificationPreferenceVO changes = new NotificationPreferenceVO();
+        changes.setAssignmentEnabled(request.assignmentEnabled);
+        changes.setCourseEnabled(request.courseEnabled);
+        changes.setAnnouncementEnabled(request.announcementEnabled);
+        return ApiResponse.success(notificationService.updatePreferences(
+                (Long) auth.getPrincipal(), changes));
+    }
+
+    /** 免打扰偏好入参：null 表示保持原值。 */
+    public static class PreferenceRequest {
+        public Boolean assignmentEnabled;
+        public Boolean courseEnabled;
+        public Boolean announcementEnabled;
     }
 
     /**
