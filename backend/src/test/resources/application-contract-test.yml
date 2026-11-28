@@ -122,6 +122,8 @@ spring:
         - classpath:db/migration/V38__discussion_reports.sql
         # V39（2026-11-28）：公告生命周期（状态/置顶/定时/撤回）
         - classpath:db/migration/V39__announcement_lifecycle.sql
+        # V40（2026-11-28）：公告附件与独立已读态
+        - classpath:db/migration/V40__announcement_attachment_read.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

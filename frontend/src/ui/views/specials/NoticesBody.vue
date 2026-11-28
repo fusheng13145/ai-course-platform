@@ -97,6 +97,10 @@
               placeholder="公告正文；发布后按受众扇出到站内通知（去重）"
             ></textarea>
           </label>
+          <label class="field span-2"
+            ><span>附件</span>
+            <AnnouncementAttachmentPicker v-model="form.attachments" />
+          </label>
           <label class="field"
             ><span>定时发布（留空立即发布）</span>
             <input v-model="form.publishAt" class="input" type="datetime-local" />
@@ -251,6 +255,10 @@
           ><span>正文 *</span>
           <textarea v-model="editForm.content" class="input textarea" rows="6"></textarea>
         </label>
+        <label class="field span-2"
+          ><span>附件</span>
+          <AnnouncementAttachmentPicker v-model="editForm.attachments" />
+        </label>
       </div>
       <p v-if="editError" class="form-error">{{ editError }}</p>
       <template #footer>
@@ -277,11 +285,13 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../composables/ui'
 import RemindersPanel from './RemindersPanel.vue'
 import AnnouncementDetailModal from '../../components/AnnouncementDetailModal.vue'
+import AnnouncementAttachmentPicker from '../../components/AnnouncementAttachmentPicker.vue'
 import Modal from '../../components/Modal.vue'
 import {
   setAnnouncementPinned,
   updateAnnouncement,
   withdrawAnnouncement,
+  type AnnouncementAttachment,
 } from '@/api/announcement'
 import {
   getAllAnnouncements,
@@ -308,6 +318,8 @@ interface NoticeRow {
   publishAt?: string
   withdrawnAt?: string
   createdAt?: string
+  read?: boolean
+  attachments?: AnnouncementAttachment[]
 }
 
 interface OptionRow {
@@ -346,11 +358,12 @@ const form = reactive({
   content: '',
   publishAt: '',
   pinned: false,
+  attachments: [] as AnnouncementAttachment[],
 })
 
 const editOpen = ref(false)
 const editing = ref<NoticeRow | null>(null)
-const editForm = reactive({ title: '', content: '' })
+const editForm = reactive({ title: '', content: '', attachments: [] as AnnouncementAttachment[] })
 const editorError = ref('')
 const editError = editorError
 const savingEdit = ref(false)
@@ -458,6 +471,7 @@ async function publish() {
   }
   if (form.publishAt) body.publishAt = form.publishAt
   if (form.pinned) body.pinned = true
+  if (form.attachments.length) body.attachments = form.attachments
   publishing.value = true
   publishError.value = ''
   try {
@@ -466,7 +480,7 @@ async function publish() {
       form.publishAt ? '公告已排期，到点自动发布并扇出通知' : '公告已发布，已按受众扇出通知',
       'ok',
     )
-    Object.assign(form, { title: '', content: '', publishAt: '', pinned: false })
+    Object.assign(form, { title: '', content: '', publishAt: '', pinned: false, attachments: [] })
     await loadAnnouncements(true)
   } catch (error) {
     publishError.value = errorText(error, '发布失败，请稍后重试')
@@ -495,6 +509,7 @@ function openEdit(row: NoticeRow) {
   editing.value = row
   editForm.title = String(row.title ?? '')
   editForm.content = String(row.content ?? '')
+  editForm.attachments = [...(row.attachments ?? [])]
   editorError.value = ''
   editOpen.value = true
 }
@@ -511,6 +526,7 @@ async function saveEdit() {
     await updateAnnouncement(editing.value.id, {
       title: editForm.title.trim(),
       content: editForm.content.trim(),
+      attachments: editForm.attachments,
     })
     toast('公告已保存', 'ok')
     editOpen.value = false

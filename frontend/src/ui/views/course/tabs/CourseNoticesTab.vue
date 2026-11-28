@@ -37,6 +37,7 @@
             <span>置顶公告</span>
           </label>
         </div>
+        <AnnouncementAttachmentPicker v-model="form.attachments" />
         <div class="composer-actions">
           <span v-if="formError" class="form-error" role="alert">{{ formError }}</span>
           <button class="btn btn-primary btn-sm" :disabled="publishing" @click="publish()">
@@ -101,6 +102,20 @@
           <time>{{ formatTime(active.time) }}</time>
         </div>
         <p>{{ active.content || '—' }}</p>
+        <div v-if="active.announcementAttachments?.length" class="notice-attachments">
+          <h4>附件（{{ active.announcementAttachments.length }}）</h4>
+          <a
+            v-for="(file, index) in active.announcementAttachments"
+            :key="`${file.fileUrl}-${index}`"
+            class="notice-file"
+            :href="downloadUrl(file.fileUrl)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{{ file.fileName || '附件' }}</span>
+            <span class="notice-file-size">{{ formatSize(file.fileSize) }}</span>
+          </a>
+        </div>
       </div>
     </Modal>
 
@@ -108,6 +123,7 @@
       <div class="edit-form">
         <input v-model="editForm.title" class="input" maxlength="200" placeholder="标题" />
         <textarea v-model="editForm.content" class="input content-input" rows="6" placeholder="正文"></textarea>
+        <AnnouncementAttachmentPicker v-model="editForm.attachments" />
       </div>
       <p v-if="editError" class="form-error">{{ editError }}</p>
       <template #footer>
@@ -134,14 +150,18 @@
 import { onMounted, reactive, ref } from 'vue'
 import Icon from '../../../components/Icon.vue'
 import Modal from '../../../components/Modal.vue'
+import AnnouncementAttachmentPicker from '../../../components/AnnouncementAttachmentPicker.vue'
 import { useUi } from '../../../composables/ui'
 import {
+  markAnnouncementRead,
   listCourseAnnouncementsForAdmin,
   listMyAnnouncements,
   publishCourseAnnouncement,
   setAnnouncementPinned,
   updateAnnouncement,
   withdrawAnnouncement,
+  type AnnouncementAttachment,
+  type AnnouncementDetail,
 } from '@/api/announcement'
 import { markAsRead } from '@/api/notification'
 import { loadCourseNotifications, type Notification } from '../../../data/api'
@@ -162,14 +182,20 @@ const error = ref('')
 const composerOpen = ref(false)
 const publishing = ref(false)
 const formError = ref('')
-const form = reactive({ title: '', content: '', publishAt: '', pinned: false })
+const form = reactive({
+  title: '',
+  content: '',
+  publishAt: '',
+  pinned: false,
+  attachments: [] as AnnouncementAttachment[],
+})
 const active = ref<Notification | null>(null)
 const detailOpen = ref(false)
 const markingId = ref<Notification['id'] | null>(null)
 
 const editOpen = ref(false)
 const editing = ref<Notification | null>(null)
-const editForm = reactive({ title: '', content: '' })
+const editForm = reactive({ title: '', content: '', attachments: [] as AnnouncementAttachment[] })
 const editError = ref('')
 const savingEdit = ref(false)
 const withdrawOpen = ref(false)
@@ -186,10 +212,25 @@ interface AnnouncementRecord {
   status?: string
   pinned?: boolean
   publishAt?: string
+  read?: boolean
+  attachments?: AnnouncementDetail['attachments']
 }
 
 function formatTime(value?: string | null): string {
   return value ? String(value).slice(0, 16).replace('T', ' ') : '—'
+}
+
+function downloadUrl(url?: string): string {
+  if (!url) return '#'
+  return url.startsWith('/uploads/') ? `/api${url}` : url
+}
+
+function formatSize(size?: number): string {
+  const value = Number(size || 0)
+  if (!value) return ''
+  if (value < 1024) return `${value}B`
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`
+  return `${(value / 1024 / 1024).toFixed(1)}MB`
 }
 
 function errMsg(e: unknown, fallback: string): string {
@@ -206,7 +247,7 @@ function announcementRows(list: AnnouncementRecord[]): Notification[] {
       title: String(item.title ?? '课程公告'),
       content: String(item.content ?? ''),
       time: String(item.createdAt ?? ''),
-      unread: false,
+      unread: props.role === 'student' && item.read === false,
       kind: '课程公告',
       type: 'ANNOUNCEMENT',
       category: 'ANNOUNCEMENT',
@@ -215,6 +256,7 @@ function announcementRows(list: AnnouncementRecord[]): Notification[] {
       announcementStatus: item.status,
       announcementPinned: item.pinned === true,
       publishAt: item.publishAt,
+      announcementAttachments: item.attachments ?? [],
     }))
 }
 
@@ -240,12 +282,31 @@ function mergeRows(notifications: Notification[], announcements: Notification[])
       .filter((row) => row.type === 'ANNOUNCEMENT')
       .map((row) => `${row.title}|${row.time}|${row.content}`),
   )
+  const announcementById = new Map<number, Notification>()
+  for (const row of announcements) {
+    if (row.announcementId != null) announcementById.set(row.announcementId, row)
+  }
+  const merged = notifications.map((row) => {
+    const latest = row.announcementId != null ? announcementById.get(row.announcementId) : undefined
+    if (!latest) return row
+    return {
+      ...row,
+      title: latest.title,
+      content: latest.content,
+      time: latest.time,
+      unread: latest.unread,
+      announcementStatus: latest.announcementStatus,
+      announcementPinned: latest.announcementPinned,
+      publishAt: latest.publishAt,
+      announcementAttachments: latest.announcementAttachments,
+    }
+  })
   const extra = announcements.filter(
     (row) =>
       (row.announcementId == null || !coveredIds.has(row.announcementId)) &&
       !coveredKeys.has(`${row.title}|${row.time}|${row.content}`),
   )
-  return [...notifications, ...extra].sort((a, b) => String(b.time).localeCompare(String(a.time)))
+  return [...merged, ...extra].sort((a, b) => String(b.time).localeCompare(String(a.time)))
 }
 
 async function load() {
@@ -273,6 +334,15 @@ async function load() {
 async function openDetail(row: Notification) {
   active.value = row
   detailOpen.value = true
+  if (row.announcementId != null) {
+    markAnnouncementRead(row.announcementId)
+      .then(() => {
+        row.unread = false
+      })
+      .catch(() => {
+        // 已读是辅助状态：失败不阻断阅读。
+      })
+  }
   if (!row.unread || typeof row.id !== 'number' || markingId.value !== null) return
   markingId.value = row.id
   try {
@@ -304,11 +374,13 @@ async function publish() {
       content: form.content.trim(),
       publishAt: form.publishAt || undefined,
       pinned: form.pinned,
+      attachments: form.attachments.length ? form.attachments : undefined,
     })
     form.title = ''
     form.content = ''
     form.publishAt = ''
     form.pinned = false
+    form.attachments = []
     toast(scheduled ? '课程公告已排期，到点自动发布' : '课程通知已发布', 'ok')
     await load()
   } catch (e) {
@@ -330,6 +402,7 @@ function openEdit(row: Notification) {
   editing.value = row
   editForm.title = row.title
   editForm.content = row.content
+  editForm.attachments = [...(row.announcementAttachments ?? [])]
   editError.value = ''
   editOpen.value = true
 }
@@ -346,6 +419,7 @@ async function saveEdit() {
     await updateAnnouncement(editing.value.announcementId, {
       title: editForm.title.trim(),
       content: editForm.content.trim(),
+      attachments: editForm.attachments,
     })
     toast('公告已保存', 'ok')
     editOpen.value = false
@@ -525,5 +599,39 @@ onMounted(() => {
   font-size: 14px;
   line-height: 1.8;
   white-space: pre-wrap;
+}
+.notice-attachments {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.notice-attachments h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.notice-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.notice-file span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-file-size {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
 }
 </style>

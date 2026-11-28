@@ -5,6 +5,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.vo.NoticeVOs;
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AdminClassAccessControl;
@@ -28,6 +29,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 公告接口（B-12／P-08 WP8，V16）。
@@ -78,6 +84,16 @@ public class AnnouncementController {
 
         /** 是否置顶（默认 false）。 */
         public Boolean pinned;
+
+        /** 附件元数据（先调用 /common/upload，最多 5 个）。 */
+        public List<AttachmentInput> attachments;
+    }
+
+    /** 附件入参：仅接受本站上传地址。 */
+    public static class AttachmentInput {
+        public String fileName;
+        public String fileUrl;
+        public Long fileSize;
     }
 
     /** 编辑请求：只改标题与正文，目标受众不可变，避免已扇出通知与公告范围漂移。 */
@@ -87,6 +103,9 @@ public class AnnouncementController {
 
         @NotBlank(message = "正文不能为空")
         public String content;
+
+        /** null=保留原附件；[]=清空；非空=整体替换。 */
+        public List<AttachmentInput> attachments;
     }
 
     /** 置顶请求。 */
@@ -100,13 +119,21 @@ public class AnnouncementController {
         Long userId = (Long) auth.getPrincipal();
         assertPublishAllowed(request, userId, auth);
         String role = AccessSupport.isAdmin(auth) ? Announcement.ROLE_ADMIN : guessRole(request, userId);
-        Announcement published = (request.publishAt == null && !Boolean.TRUE.equals(request.pinned))
-                ? announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
-                        request.title, request.content, userId, role)
-                : announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
-                        request.title, request.content, userId, role,
-                        request.publishAt, Boolean.TRUE.equals(request.pinned));
-        return ApiResponse.success("发布成功", NoticeVOs.AnnouncementVO.from(published));
+        List<AnnouncementAttachment> attachments = toAttachments(request.attachments);
+        Announcement published;
+        if (!attachments.isEmpty()) {
+            published = announcementService.publish(request.courseId, request.teachingClassId,
+                    request.adminClassId, request.title, request.content, userId, role,
+                    request.publishAt, Boolean.TRUE.equals(request.pinned), attachments);
+        } else {
+            published = (request.publishAt == null && !Boolean.TRUE.equals(request.pinned))
+                    ? announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
+                            request.title, request.content, userId, role)
+                    : announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
+                            request.title, request.content, userId, role,
+                            request.publishAt, Boolean.TRUE.equals(request.pinned));
+        }
+        return ApiResponse.success("发布成功", toVO(published, userId, true, true));
     }
 
     /** 编辑公告标题/正文（发布人或管理员；已撤回不可编辑）。 */
@@ -116,9 +143,12 @@ public class AnnouncementController {
                                                         @Valid @RequestBody UpdateRequest request,
                                                         Authentication auth) {
         assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
-        return ApiResponse.success("已保存", NoticeVOs.AnnouncementVO.from(
-                announcementService.updateContent(id, request.title, request.content,
-                        (Long) auth.getPrincipal())));
+        Long userId = (Long) auth.getPrincipal();
+        Announcement updated = request.attachments == null
+                ? announcementService.updateContent(id, request.title, request.content, userId)
+                : announcementService.updateContent(id, request.title, request.content, userId,
+                        toAttachments(request.attachments));
+        return ApiResponse.success("已保存", toVO(updated, userId, true, true));
     }
 
     /** 置顶/取消置顶（发布人或管理员）。 */
@@ -128,9 +158,9 @@ public class AnnouncementController {
                                                      @RequestBody PinRequest request,
                                                      Authentication auth) {
         assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
-        return ApiResponse.success("置顶状态已更新", NoticeVOs.AnnouncementVO.from(
+        return ApiResponse.success("置顶状态已更新", toVO(
                 announcementService.setPinned(id, Boolean.TRUE.equals(request.pinned),
-                        (Long) auth.getPrincipal())));
+                        (Long) auth.getPrincipal()), (Long) auth.getPrincipal(), true, true));
     }
 
     /** 撤回公告（发布人或管理员）：受众不可见，并清理已扇出的提醒。 */
@@ -138,8 +168,9 @@ public class AnnouncementController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public ApiResponse<NoticeVOs.AnnouncementVO> withdraw(@PathVariable Long id, Authentication auth) {
         assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
-        return ApiResponse.success("公告已撤回", NoticeVOs.AnnouncementVO.from(
-                announcementService.withdraw(id, (Long) auth.getPrincipal())));
+        return ApiResponse.success("公告已撤回", toVO(
+                announcementService.withdraw(id, (Long) auth.getPrincipal()), (Long) auth.getPrincipal(),
+                true, true));
     }
 
     /** 当前用户可见的公告分页（三维度并集，按发布时间倒序）。 */
@@ -148,8 +179,8 @@ public class AnnouncementController {
     public ApiResponse<IPage<NoticeVOs.AnnouncementVO>> list(@RequestParam(defaultValue = "1") long page,
                                                  @RequestParam(defaultValue = "10") long size,
                                                  Authentication auth) {
-        return ApiResponse.success(announcementService.pageVisible(page, size, (Long) auth.getPrincipal())
-                .convert(NoticeVOs.AnnouncementVO::from));
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(toVOPage(announcementService.pageVisible(page, size, userId), userId, true));
     }
 
     /**
@@ -178,23 +209,100 @@ public class AnnouncementController {
                                 w -> w.like(Announcement::getTitle, keyword).or().like(Announcement::getContent, keyword))
                         .orderByDesc(Announcement::getPinned)
                         .orderByDesc(Announcement::getCreatedAt);
-        return ApiResponse.success(announcementService.page(new Page<>(page, size), wrapper)
-                .convert(NoticeVOs.AnnouncementVO::from));
+        return ApiResponse.success(toVOPage(
+                announcementService.page(new Page<>(page, size), wrapper), null, false));
     }
 
     /** 公告详情：受众 200，非受众 403（与「不存在 404」语义分开，拆包方案 WP8 验收 2）；管理员治理全量可读。 */
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<NoticeVOs.AnnouncementVO> detail(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
         if (AccessSupport.isAdmin(auth)) {
             Announcement announcement = announcementService.getById(id);
             if (announcement == null) {
                 throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
             }
-            return ApiResponse.success(NoticeVOs.AnnouncementVO.from(announcement));
+            return ApiResponse.success(toVO(announcement, userId, true, true));
         }
-        return ApiResponse.success(NoticeVOs.AnnouncementVO.from(
-                announcementService.getVisible(id, (Long) auth.getPrincipal())));
+        return ApiResponse.success(toVO(announcementService.getVisible(id, userId), userId, true, true));
+    }
+
+    /** 标记公告已读（独立于站内通知已读）；非受众 403、不存在/未发布 404。 */
+    @PostMapping("/{id}/read")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<String> markRead(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        if (AccessSupport.isAdmin(auth)) {
+            if (announcementService.getById(id) == null) {
+                throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+            }
+        } else {
+            announcementService.getVisible(id, userId);
+        }
+        announcementService.markRead(id, userId);
+        return ApiResponse.success("已读");
+    }
+
+    /** 单条公告出参：按需补附件与当前用户已读态。 */
+    private NoticeVOs.AnnouncementVO toVO(Announcement announcement, Long userId,
+                                          boolean includeRead, boolean includeAttachments) {
+        NoticeVOs.AnnouncementVO vo = NoticeVOs.AnnouncementVO.from(announcement);
+        if (vo == null) {
+            return null;
+        }
+        if (includeAttachments && announcement.getId() != null) {
+            vo.setAttachments(NoticeVOs.AnnouncementAttachmentVO.from(
+                    announcementService.listAttachments(announcement.getId())));
+        }
+        if (includeRead && announcement.getId() != null) {
+            vo.setRead(announcementService.isRead(announcement.getId(), userId));
+        }
+        return vo;
+    }
+
+    /** 分页出参：批量补附件与已读态，避免逐行查询。 */
+    private IPage<NoticeVOs.AnnouncementVO> toVOPage(IPage<Announcement> sourcePage, Long userId,
+                                                     boolean includeRead) {
+        if (sourcePage == null) {
+            return null;
+        }
+        List<Announcement> records = sourcePage.getRecords();
+        List<Long> ids = records == null ? List.of()
+                : records.stream().map(Announcement::getId).filter(java.util.Objects::nonNull).toList();
+        Map<Long, List<AnnouncementAttachment>> attachmentMap =
+                announcementService.attachmentsByAnnouncementIds(ids);
+        Set<Long> readSet = includeRead ? announcementService.readIds(userId, ids) : Set.of();
+        return sourcePage.convert(announcement -> {
+            NoticeVOs.AnnouncementVO vo = NoticeVOs.AnnouncementVO.from(announcement);
+            if (vo == null) {
+                return null;
+            }
+            List<AnnouncementAttachment> attachments = attachmentMap == null
+                    ? List.of() : attachmentMap.getOrDefault(announcement.getId(), List.of());
+            vo.setAttachments(NoticeVOs.AnnouncementAttachmentVO.from(attachments));
+            vo.setRead(readSet.contains(announcement.getId()));
+            return vo;
+        });
+    }
+
+    /** 请求体附件转实体；地址合法性、数量与文件名长度由服务层统一校验。 */
+    private List<AnnouncementAttachment> toAttachments(List<AttachmentInput> inputs) {
+        if (inputs == null || inputs.isEmpty()) {
+            return List.of();
+        }
+        List<AnnouncementAttachment> attachments = new ArrayList<>();
+        for (AttachmentInput input : inputs) {
+            if (input == null) {
+                continue;
+            }
+            AnnouncementAttachment attachment = new AnnouncementAttachment();
+            attachment.setFileName(input.fileName);
+            attachment.setFileUrl(input.fileUrl);
+            attachment.setFileSize(input.fileSize);
+            attachments.add(attachment);
+        }
+        return attachments;
     }
 
     /** 公告写操作 ACL：发布人本人或管理员；公告不存在 404。 */

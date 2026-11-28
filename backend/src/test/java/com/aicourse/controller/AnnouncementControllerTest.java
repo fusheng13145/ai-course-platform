@@ -183,4 +183,40 @@ class AnnouncementControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SCHEDULED"));
     }
+
+    @Test
+    @DisplayName("POST /announcements - 带附件走 11 参重载，返回附件列表")
+    void publish_withAttachments_delegates() throws Exception {
+        Announcement published = new Announcement();
+        published.setId(102L);
+        published.setTitle("带附件");
+        when(announcementService.publish(eq(3L), eq(null), eq(null), eq("带附件"), eq("正文"),
+                eq(1L), any(), eq(null), eq(false), any()))
+                .thenReturn(published);
+        when(announcementService.listAttachments(102L)).thenReturn(List.of());
+
+        mockMvc.perform(post("/announcements").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":3,\"title\":\"带附件\",\"content\":\"正文\","
+                                + "\"attachments\":[{\"fileName\":\"a.pdf\","
+                                + "\"fileUrl\":\"/uploads/a.pdf\",\"fileSize\":10}]}")
+                        .with(withUser(1L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(102));
+        verify(announcementService).publish(eq(3L), eq(null), eq(null), eq("带附件"), eq("正文"),
+                eq(1L), any(), eq(null), eq(false), any());
+    }
+
+    @Test
+    @DisplayName("POST /announcements/{id}/read - 受众标记已读，委托 service")
+    void markRead_audience_200() throws Exception {
+        Announcement row = new Announcement();
+        row.setId(100L);
+        row.setCourseId(3L);
+        when(announcementService.getVisible(100L, 2L)).thenReturn(row);
+
+        mockMvc.perform(post("/announcements/100/read").with(withUser(2L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+        verify(announcementService).markRead(100L, 2L);
+    }
 }

@@ -1,6 +1,8 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
+import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
@@ -9,7 +11,9 @@ import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
 import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.mapper.AnnouncementAttachmentMapper;
 import com.aicourse.mapper.AnnouncementMapper;
+import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.AnnouncementService;
 import com.aicourse.service.CourseEnrollmentService;
@@ -22,14 +26,19 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -52,20 +61,28 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     private final NotificationService notificationService;
     private final TeachingClassMapper teachingClassMapper;
     private final AdminClassMapper adminClassMapper;
+    private final AnnouncementAttachmentMapper attachmentMapper;
+    private final AnnouncementReadMapper readMapper;
 
     public AnnouncementServiceImpl(CourseService courseService,
                                    CourseEnrollmentService enrollmentService,
                                    UserService userService,
                                    NotificationService notificationService,
                                    TeachingClassMapper teachingClassMapper,
-                                   AdminClassMapper adminClassMapper) {
+                                   AdminClassMapper adminClassMapper,
+                                   AnnouncementAttachmentMapper attachmentMapper,
+                                   AnnouncementReadMapper readMapper) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
         this.userService = userService;
         this.notificationService = notificationService;
         this.teachingClassMapper = teachingClassMapper;
         this.adminClassMapper = adminClassMapper;
+        this.attachmentMapper = attachmentMapper;
+        this.readMapper = readMapper;
     }
+
+    private static final int MAX_ATTACHMENTS = 5;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -80,6 +97,16 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
                                 String title, String content, Long publisherId, String publisherRole,
                                 LocalDateTime publishAt, Boolean pinned) {
+        return publish(courseId, teachingClassId, adminClassId, title, content, publisherId, publisherRole,
+                publishAt, pinned, List.of());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId, String publisherRole,
+                                LocalDateTime publishAt, Boolean pinned,
+                                List<AnnouncementAttachment> attachments) {
         int targets = (courseId != null ? 1 : 0) + (teachingClassId != null ? 1 : 0)
                 + (adminClassId != null ? 1 : 0);
         if (targets != 1) {
@@ -105,6 +132,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setPinned(Boolean.TRUE.equals(pinned));
         announcement.setPublishAt(scheduled ? publishAt : now);
         this.save(announcement);
+        saveAttachments(announcement.getId(), attachments);
 
         if (scheduled) {
             log.info("[announcement] id={} 定时发布，计划时间={}", announcement.getId(), publishAt);
@@ -135,6 +163,13 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Announcement updateContent(Long id, String title, String content, Long actorId) {
+        return updateContent(id, title, content, actorId, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement updateContent(Long id, String title, String content, Long actorId,
+                                      List<AnnouncementAttachment> attachments) {
         if (title == null || title.isBlank() || content == null || content.isBlank()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
         }
@@ -149,7 +184,133 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setContent(content);
         announcement.setUpdatedBy(actorId);
         this.updateById(announcement);
+        if (attachments != null) {
+            replaceAttachments(announcement.getId(), attachments);
+        }
         return announcement;
+    }
+
+    private void saveAttachments(Long announcementId, List<AnnouncementAttachment> attachments) {
+        if (attachments == null || attachments.isEmpty()) {
+            return;
+        }
+        replaceAttachments(announcementId, attachments);
+    }
+
+    private void replaceAttachments(Long announcementId, List<AnnouncementAttachment> attachments) {
+        List<AnnouncementAttachment> normalized = normalizeAttachments(attachments);
+        attachmentMapper.delete(new LambdaQueryWrapper<AnnouncementAttachment>()
+                .eq(AnnouncementAttachment::getAnnouncementId, announcementId));
+        LocalDateTime now = LocalDateTime.now();
+        for (int i = 0; i < normalized.size(); i++) {
+            AnnouncementAttachment attachment = normalized.get(i);
+            attachment.setId(null);
+            attachment.setAnnouncementId(announcementId);
+            attachment.setSortOrder(i);
+            attachment.setFileSize(attachment.getFileSize() == null ? 0L : attachment.getFileSize());
+            attachment.setCreatedAt(now);
+            attachmentMapper.insert(attachment);
+        }
+    }
+
+    private List<AnnouncementAttachment> normalizeAttachments(List<AnnouncementAttachment> attachments) {
+        if (attachments == null) {
+            return List.of();
+        }
+        List<AnnouncementAttachment> result = new ArrayList<>();
+        for (AnnouncementAttachment attachment : attachments) {
+            if (attachment == null || attachment.getFileName() == null || attachment.getFileName().isBlank()) {
+                continue;
+            }
+            String fileName = attachment.getFileName().trim();
+            String fileUrl = attachment.getFileUrl() == null ? "" : attachment.getFileUrl().trim();
+            if (fileName.length() > 255 || fileUrl.length() > 500) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "附件文件名或地址过长");
+            }
+            if (!fileUrl.startsWith("/uploads/") || fileUrl.contains("..")) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "附件地址必须是本站 /uploads/ 资源");
+            }
+            AnnouncementAttachment normalized = new AnnouncementAttachment();
+            normalized.setFileName(fileName);
+            normalized.setFileUrl(fileUrl);
+            normalized.setFileSize(attachment.getFileSize() == null || attachment.getFileSize() < 0
+                    ? 0L : attachment.getFileSize());
+            result.add(normalized);
+        }
+        if (result.size() > MAX_ATTACHMENTS) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "每条公告最多 " + MAX_ATTACHMENTS + " 个附件");
+        }
+        return result;
+    }
+
+    @Override
+    public List<AnnouncementAttachment> listAttachments(Long announcementId) {
+        if (announcementId == null) {
+            return List.of();
+        }
+        return attachmentMapper.selectList(new LambdaQueryWrapper<AnnouncementAttachment>()
+                .eq(AnnouncementAttachment::getAnnouncementId, announcementId)
+                .orderByAsc(AnnouncementAttachment::getSortOrder)
+                .orderByAsc(AnnouncementAttachment::getId));
+    }
+
+    @Override
+    public Map<Long, List<AnnouncementAttachment>> attachmentsByAnnouncementIds(Collection<Long> announcementIds) {
+        if (announcementIds == null || announcementIds.isEmpty()) {
+            return Map.of();
+        }
+        List<AnnouncementAttachment> attachments = attachmentMapper.selectList(
+                new LambdaQueryWrapper<AnnouncementAttachment>()
+                        .in(AnnouncementAttachment::getAnnouncementId, announcementIds)
+                        .orderByAsc(AnnouncementAttachment::getSortOrder)
+                        .orderByAsc(AnnouncementAttachment::getId));
+        Map<Long, List<AnnouncementAttachment>> grouped = new HashMap<>();
+        for (AnnouncementAttachment attachment : attachments) {
+            grouped.computeIfAbsent(attachment.getAnnouncementId(), key -> new ArrayList<>()).add(attachment);
+        }
+        return grouped;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void markRead(Long announcementId, Long userId) {
+        if (announcementId == null || userId == null || isRead(announcementId, userId)) {
+            return;
+        }
+        AnnouncementRead read = new AnnouncementRead();
+        read.setAnnouncementId(announcementId);
+        read.setUserId(userId);
+        read.setReadAt(LocalDateTime.now());
+        try {
+            readMapper.insert(read);
+        } catch (DuplicateKeyException ignored) {
+            // 并发首读：唯一索引兜底，后到请求视为已读，不报错。
+            log.debug("[announcement] 并发标记已读，忽略重复写入 announcementId={} userId={}", announcementId, userId);
+        }
+    }
+
+    @Override
+    public boolean isRead(Long announcementId, Long userId) {
+        if (announcementId == null || userId == null) {
+            return false;
+        }
+        return readMapper.selectCount(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getAnnouncementId, announcementId)
+                .eq(AnnouncementRead::getUserId, userId)) > 0;
+    }
+
+    @Override
+    public Set<Long> readIds(Long userId, Collection<Long> announcementIds) {
+        if (userId == null || announcementIds == null || announcementIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (AnnouncementRead read : readMapper.selectList(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getUserId, userId)
+                .in(AnnouncementRead::getAnnouncementId, announcementIds))) {
+            ids.add(read.getAnnouncementId());
+        }
+        return ids;
     }
 
     @Override

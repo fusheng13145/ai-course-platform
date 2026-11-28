@@ -3,12 +3,16 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
+import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.mapper.AnnouncementAttachmentMapper;
+import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
@@ -57,6 +61,8 @@ class AnnouncementServiceImplTest {
     private NotificationService notificationService;
     private TeachingClassMapper teachingClassMapper;
     private AdminClassMapper adminClassMapper;
+    private AnnouncementAttachmentMapper attachmentMapper;
+    private AnnouncementReadMapper readMapper;
     private AnnouncementServiceImpl service;
     private Map<Serializable, Announcement> rows;
 
@@ -70,6 +76,8 @@ class AnnouncementServiceImplTest {
         TableInfoHelper.initTableInfo(assistant, User.class);
         TableInfoHelper.initTableInfo(assistant, TeachingClass.class);
         TableInfoHelper.initTableInfo(assistant, AdminClass.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementAttachment.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementRead.class);
     }
 
     @BeforeEach
@@ -80,10 +88,12 @@ class AnnouncementServiceImplTest {
         notificationService = mock(NotificationService.class);
         teachingClassMapper = mock(TeachingClassMapper.class);
         adminClassMapper = mock(AdminClassMapper.class);
+        attachmentMapper = mock(AnnouncementAttachmentMapper.class);
+        readMapper = mock(AnnouncementReadMapper.class);
         rows = new HashMap<>();
         // 单测无 Spring 上下文：save/getById 改由内存承接（扇出与可见性才是被测面）
         service = new AnnouncementServiceImpl(courseService, enrollmentService, userService,
-                notificationService, teachingClassMapper, adminClassMapper) {
+                notificationService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
             @Override
             public boolean save(Announcement entity) {
                 entity.setId(100L);
@@ -315,5 +325,51 @@ class AnnouncementServiceImplTest {
         assertThat(withdrawn.getWithdrawnBy()).isEqualTo(8L);
         assertThat(withdrawn.getWithdrawnAt()).isNotNull();
         verify(notificationService).deleteByDedupeKey("ANNOUNCEMENT:7");
+    }
+
+    @Test
+    @DisplayName("发布附件：按顺序落 2 条附件，非 /uploads 地址拒绝")
+    void publishPersistsAttachments() {
+        AnnouncementAttachment first = new AnnouncementAttachment();
+        first.setFileName("课件.pdf");
+        first.setFileUrl("/uploads/lesson.pdf");
+        first.setFileSize(1024L);
+        AnnouncementAttachment second = new AnnouncementAttachment();
+        second.setFileName("说明.txt");
+        second.setFileUrl("/uploads/readme.txt");
+        second.setFileSize(10L);
+
+        Announcement saved = service.publish(3L, null, null, "带附件", "正文", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(first, second));
+
+        assertThat(saved.getStatus()).isEqualTo(Announcement.STATUS_PUBLISHED);
+        ArgumentCaptor<AnnouncementAttachment> captor = ArgumentCaptor.forClass(AnnouncementAttachment.class);
+        verify(attachmentMapper, org.mockito.Mockito.times(2)).insert(captor.capture());
+        assertThat(captor.getAllValues()).extracting(AnnouncementAttachment::getSortOrder)
+                .containsExactly(0, 1);
+        assertThat(captor.getAllValues()).extracting(AnnouncementAttachment::getAnnouncementId)
+                .containsOnly(100L);
+
+        AnnouncementAttachment bad = new AnnouncementAttachment();
+        bad.setFileName("坏链");
+        bad.setFileUrl("https://evil.example/x");
+        assertThatThrownBy(() -> service.publish(3L, null, null, "标题", "正文", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(bad)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    @DisplayName("公告已读：首读幂等写一条，批量已读按用户过滤")
+    void markReadIsIdempotentAndBatchReadable() {
+        when(readMapper.selectCount(any())).thenReturn(0L, 1L);
+        service.markRead(7L, 8L);
+        service.markRead(7L, 8L);
+        verify(readMapper, org.mockito.Mockito.times(1)).insert(any(com.aicourse.entity.AnnouncementRead.class));
+
+        com.aicourse.entity.AnnouncementRead read = new com.aicourse.entity.AnnouncementRead();
+        read.setAnnouncementId(7L);
+        read.setUserId(8L);
+        when(readMapper.selectList(any())).thenReturn(List.of(read));
+        assertThat(service.readIds(8L, List.of(7L, 9L))).containsExactly(7L);
     }
 }

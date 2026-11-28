@@ -1590,6 +1590,8 @@ ALTER TABLE submissions ADD INDEX idx_submissions_task_student (task_id, student
 ALTER TABLE questions ADD INDEX idx_questions_course_type (course_id, type);
 
 -- announcements（WP8/V16：公告表，扇出到 notifications）
+DROP TABLE IF EXISTS announcement_reads;
+DROP TABLE IF EXISTS announcement_attachments;
 DROP TABLE IF EXISTS announcements;
 CREATE TABLE announcements (
   id BIGINT NOT NULL AUTO_INCREMENT COMMENT '公告ID，主键自增',
@@ -1615,3 +1617,28 @@ CREATE TABLE announcements (
   KEY idx_announcements_status_publish_at (status, publish_at) COMMENT '定时发布与状态过滤',
   KEY idx_announcements_pinned_created (pinned, created_at) COMMENT '置顶排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告表（WP8，扇出到 notifications）';
+
+CREATE TABLE announcement_attachments (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  announcement_id BIGINT NOT NULL COMMENT '公告ID',
+  file_name VARCHAR(255) NOT NULL COMMENT '展示文件名',
+  file_url VARCHAR(500) NOT NULL COMMENT '下载地址（/uploads/**）',
+  file_size BIGINT NOT NULL DEFAULT 0 COMMENT '文件字节数',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (id),
+  KEY idx_announcement_attachments_announcement (announcement_id, sort_order) COMMENT '按公告取附件',
+  CONSTRAINT fk_announcement_attachments_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告附件';
+
+CREATE TABLE announcement_reads (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  announcement_id BIGINT NOT NULL COMMENT '公告ID',
+  user_id BIGINT NOT NULL COMMENT '阅读人',
+  read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次阅读时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_announcement_read (announcement_id, user_id) COMMENT '同一用户同一公告只记一次',
+  KEY idx_announcement_reads_user (user_id, read_at) COMMENT '用户已读列表',
+  CONSTRAINT fk_announcement_reads_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE,
+  CONSTRAINT fk_announcement_reads_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告独立已读记录';
