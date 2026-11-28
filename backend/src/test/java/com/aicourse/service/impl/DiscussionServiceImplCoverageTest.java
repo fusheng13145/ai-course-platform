@@ -213,7 +213,7 @@ class DiscussionServiceImplCoverageTest {
         post.setContent("self");
         service.reply(1L, post, 2L, "STUDENT");
 
-        verify(notificationService, never()).onEvent(anyString(), anyMap());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     @Test
@@ -229,7 +229,7 @@ class DiscussionServiceImplCoverageTest {
         post.setMentionUserIds(Arrays.asList(3L, 2L));
         service.reply(1L, post, 2L, "STUDENT");
 
-        verify(notificationService, times(1)).onEvent(eq("DISCUSSION_MENTIONED"), anyMap());
+        verify(notificationService, times(1)).publishEvent(any(), any());
     }
 
     @Test
@@ -244,7 +244,9 @@ class DiscussionServiceImplCoverageTest {
 
         service.reply(1L, post, 2L, "STUDENT");
 
-        verify(notificationService, never()).onEvent(eq("DISCUSSION_MENTIONED"), anyMap());
+        verify(notificationService, never()).publishEvent(
+                argThat(event -> event.type() == com.aicourse.event.NotificationEventType.DISCUSSION_MENTIONED),
+                any());
     }
 
     @Test
@@ -273,7 +275,7 @@ class DiscussionServiceImplCoverageTest {
             service.reply(1L, reply, 2L, "STUDENT");
         }
 
-        verify(notificationService, times(1)).onEvent(eq("DISCUSSION_REPLIED"), anyMap());
+        verify(notificationService, times(1)).publishEvent(any(), any());
     }
 
     @Test
@@ -282,7 +284,7 @@ class DiscussionServiceImplCoverageTest {
         DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
         when(topicMapper.selectById(1L)).thenReturn(topic);
         doThrow(new RuntimeException("notify down"))
-                .when(notificationService).onEvent(anyString(), anyMap());
+                .when(notificationService).publishEvent(any(), any());
 
         DiscussionPost post = new DiscussionPost();
         post.setContent("x");

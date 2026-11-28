@@ -1,7 +1,9 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.Notification;
+import com.aicourse.event.NotificationEvent;
 import com.aicourse.vo.NotificationPreferenceVO;
+import com.aicourse.vo.NotificationCursorVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -144,4 +146,19 @@ public interface NotificationService extends IService<Notification> {
      * 判断某分类的通知对指定用户是否开启；未知分类按开启处理。
      */
     boolean isCategoryEnabled(Long userId, String category);
+
+    /**
+     * 类型化事件分发入口；outbox 投递器与旧字符串通道都汇聚到这里。
+     */
+    void handleEvent(NotificationEvent event);
+
+    /**
+     * 将事件写入 outbox，由后台投递器异步处理；dedupeKey 相同的事件只入队一次。
+     */
+    void publishEvent(NotificationEvent event, String dedupeKey);
+
+    /**
+     * 离线补拉：返回 id &gt; lastId 的通知（升序）与下次游标。
+     */
+    NotificationCursorVO getSince(Long userId, Long lastId, Integer limit);
 }

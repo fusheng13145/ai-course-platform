@@ -41,6 +41,21 @@ export const updateNotificationPreferences = (
   data: Partial<NotificationPreferences>,
 ): Promise<ApiEnvelope<NotificationPreferences>> =>
   request.put('/notifications/preferences', data) as Promise<ApiEnvelope<NotificationPreferences>>
+
+/** 离线补拉：id > lastId 的通知，按 id 升序；latestId 作为下次游标。 */
+export interface NotificationCursor {
+  notifications: ApiData[]
+  latestId: number
+  hasMore: boolean
+}
+
+export const getNotificationsSince = (
+  lastId = 0,
+  limit = 50,
+): Promise<ApiEnvelope<NotificationCursor>> =>
+  request.get('/notifications/since', { params: { lastId, limit } }) as Promise<
+    ApiEnvelope<NotificationCursor>
+  >
 /**
  * 导出函数 markAsRead：业务逻辑处理
  */
@@ -69,6 +84,7 @@ export default {
   getUnreadGrouped,
   getNotificationPreferences,
   updateNotificationPreferences,
+  getNotificationsSince,
   markAsRead,
   markAllAsRead,
   deleteNotification,

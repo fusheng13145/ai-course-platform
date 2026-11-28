@@ -126,6 +126,10 @@ spring:
         - classpath:db/migration/V40__announcement_attachment_read.sql
         # V41（2026-11-28）：通知分类免打扰偏好
         - classpath:db/migration/V41__notification_preference.sql
+        # V42（2026-11-29）：通知事件 outbox
+        - classpath:db/migration/V42__notification_event_outbox.sql
+        # V43（2026-11-29）：通知未读游标与归档
+        - classpath:db/migration/V43__notification_retention_unread.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

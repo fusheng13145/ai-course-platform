@@ -62,13 +62,12 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         task.setStatus("PUBLISHED");
         this.updateById(task);
 
-        // 修复 P1-1：作业发布后自动推送通知给课程选课学生（事件驱动，铃铛不再失效）
+        // 修复 P1-1：作业发布后事件入 outbox，由后台投递器异步通知选课学生
         try {
-            Map<String, Object> eventData = new HashMap<>();
-            eventData.put("courseId", task.getCourseId());
-            eventData.put("taskId", task.getId());
-            eventData.put("taskTitle", task.getTitle());
-            notificationService.onEvent("TASK_CREATED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.TaskCreated(
+                            task.getCourseId(), task.getTitle(), task.getId()),
+                    task.getId() != null ? "TASK_CREATED:" + task.getId() : null);
         } catch (Exception e) {
             log.error("发布任务失败: {}", e.getMessage(), e);
 

@@ -1,6 +1,8 @@
 package com.aicourse.health;
 
 import com.aicourse.integration.ContractPaths;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.health.Health;
@@ -40,6 +42,8 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
     private final boolean deepgraphEnabled;
     private final String deepgraphBaseUrl;
     private final String deepgraphHealthPath;
+    private final String expectedNamespace;
+    private final ObjectMapper objectMapper;
 
     public PythonServicesHealthIndicator(
             @Value("${knowledge-graph.enabled:true}") boolean kgEnabled,
@@ -54,7 +58,9 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
             @Value("${deepgraph-rag.enabled:false}") boolean deepgraphEnabled,
             @Value("${deepgraph-rag.base-url:" + ContractPaths.DEEPGRAPH_DEFAULT_BASE_URL + "}") String deepgraphBaseUrl,
             @Value("${deepgraph-rag.health-path:" + ContractPaths.DEEPGRAPH_HEALTH + "}") String deepgraphHealthPath,
-            @Value("${python.health.retry-delay-ms:2000}") long retryDelayMs) {
+            @Value("${python.health.retry-delay-ms:2000}") long retryDelayMs,
+            @Value("${app.namespace.project:aicourse-platform}") String expectedNamespace,
+            ObjectMapper objectMapper) {
         this.kgEnabled = kgEnabled;
         this.kgBaseUrl = kgBaseUrl;
         this.kgHealthPath = kgHealthPath;
@@ -68,6 +74,8 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
         this.deepgraphBaseUrl = deepgraphBaseUrl;
         this.deepgraphHealthPath = deepgraphHealthPath;
         this.retryDelayMs = Math.max(0, retryDelayMs);
+        this.expectedNamespace = expectedNamespace == null ? "" : expectedNamespace.trim();
+        this.objectMapper = objectMapper;
 
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
@@ -124,10 +132,21 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
         // 对这类「尚未就绪」快速重试一次；4xx/5xx 是真实故障，不重试也不掩盖。
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                restClient.get()
+                String body = restClient.get()
                         .uri(baseUrl + healthPath)
                         .retrieve()
-                        .toBodilessEntity();
+                        .body(String.class);
+                JsonNode node = parseHealth(body);
+                String actualNamespace = node == null ? "" : node.path("namespace").asText("");
+                detail.put("namespace", actualNamespace.isBlank() ? "legacy/unset" : actualNamespace);
+                // 认主：引擎自报的项目标识与后端期望不一致 = 这是隔壁项目的引擎，不能复用。
+                if (!actualNamespace.isBlank() && !expectedNamespace.isBlank()
+                        && !actualNamespace.equals(expectedNamespace)) {
+                    log.warn("{} 命名空间不匹配：期望 {}，实际 {}（疑似接管到其他项目引擎）",
+                            name, expectedNamespace, actualNamespace);
+                    detail.put("status", "NAMESPACE_MISMATCH");
+                    return new HealthStatus(false, true, true, detail);
+                }
                 detail.put("status", "UP");
                 return new HealthStatus(true, true, true, detail);
             } catch (Exception e) {
@@ -144,6 +163,20 @@ public class PythonServicesHealthIndicator implements HealthIndicator {
         detail.put("status", "DOWN");
         detail.put("error", lastError == null ? "Unknown" : lastError.getClass().getSimpleName());
         return new HealthStatus(false, true, true, detail);
+    }
+
+    /** 解析健康响应；空 body / 非对象 JSON 返回 null，按 legacy 处理而不是伪造 namespace。 */
+    private JsonNode parseHealth(String body) {
+        if (body == null || body.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode node = objectMapper.readTree(body);
+            return node != null && node.isObject() ? node : null;
+        } catch (Exception e) {
+            log.debug("健康响应不是合法 JSON，按 legacy 处理: {}", e.getMessage());
+            return null;
+        }
     }
 
     /** 仅连接失败/读超时可重试；HTTP 4xx/5xx 是服务已应答的真实故障。 */

@@ -205,13 +205,10 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                         topic.getCourseId(), userId, mentionedId);
                 continue;
             }
-            Map<String, Object> eventData = new LinkedHashMap<>();
-            eventData.put("recipientId", mentionedId);
-            eventData.put("topicId", topic.getId());
-            eventData.put("topicTitle", topicTitle);
-            eventData.put("postId", post.getId());
-            eventData.put("mentionerId", userId);
-            notificationService.onEvent("DISCUSSION_MENTIONED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.DiscussionMentioned(
+                            mentionedId, topic.getId(), topicTitle, post.getId()),
+                    post.getId() != null ? "DISCUSSION_MENTIONED:" + post.getId() + ":" + mentionedId : null);
         }
     }
 
@@ -233,13 +230,10 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
 
         String topicTitle = topic.getTitle() != null ? topic.getTitle() : "讨论";
         for (Long recipientId : recipients) {
-            Map<String, Object> eventData = new LinkedHashMap<>();
-            eventData.put("recipientId", recipientId);
-            eventData.put("topicId", topic.getId());
-            eventData.put("topicTitle", topicTitle);
-            eventData.put("postId", post.getId());
-            eventData.put("replierId", userId);
-            notificationService.onEvent("DISCUSSION_REPLIED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.DiscussionReplied(
+                            recipientId, topic.getId(), topicTitle, post.getId()),
+                    post.getId() != null ? "DISCUSSION_REPLIED:" + post.getId() + ":" + recipientId : null);
         }
     }
 

@@ -113,7 +113,11 @@ class DemoSeedMigrationIsolationTest {
             // V40（2026-11-28）：公告附件与独立已读表 —— 结构迁移
             "V40__announcement_attachment_read.sql",
             // V41（2026-11-28）：通知分类免打扰偏好 —— 结构迁移
-            "V41__notification_preference.sql");
+            "V41__notification_preference.sql",
+            // V42（2026-11-29）：通知事件 outbox —— 结构迁移
+            "V42__notification_event_outbox.sql",
+            // V43（2026-11-29）：通知未读游标与归档 —— 结构迁移
+            "V43__notification_retention_unread.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

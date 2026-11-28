@@ -5,12 +5,17 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
 import com.aicourse.entity.NotificationPreference;
+import com.aicourse.entity.NotificationUnreadState;
+import com.aicourse.event.NotificationEvent;
+import com.aicourse.event.NotificationEventOutboxPublisher;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
+import com.aicourse.mapper.NotificationUnreadStateMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.vo.NotificationPreferenceVO;
+import com.aicourse.vo.NotificationCursorVO;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -44,13 +49,19 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     private final CourseEnrollmentService courseEnrollmentService;
     private final WebSocketSessionManager webSocketSessionManager;
     private final NotificationPreferenceMapper preferenceMapper;
+    private final NotificationUnreadStateMapper unreadStateMapper;
+    private final NotificationEventOutboxPublisher eventPublisher;
 
     public NotificationServiceImpl(CourseEnrollmentService courseEnrollmentService,
                                    WebSocketSessionManager webSocketSessionManager,
-                                   NotificationPreferenceMapper preferenceMapper) {
+                                   NotificationPreferenceMapper preferenceMapper,
+                                   NotificationUnreadStateMapper unreadStateMapper,
+                                   NotificationEventOutboxPublisher eventPublisher) {
         this.courseEnrollmentService = courseEnrollmentService;
         this.webSocketSessionManager = webSocketSessionManager;
         this.preferenceMapper = preferenceMapper;
+        this.unreadStateMapper = unreadStateMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -117,6 +128,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             notification.setDedupeKey(dedupeKey);
         }
         this.save(notification);
+        adjustUnread(notification.getUserId(), 1L, notification.getId());
         pushRealtimeAfterCommit(List.of(notification));
         return notification;
     }
@@ -169,6 +181,9 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             return;
         }
         this.saveBatch(notifications);
+        for (Notification notification : notifications) {
+            adjustUnread(notification.getUserId(), 1L, notification.getId());
+        }
         pushRealtimeAfterCommit(notifications);
     }
 
@@ -241,9 +256,13 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (!notification.getUserId().equals(userId)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权操作该通知");
         }
+        boolean wasUnread = !Boolean.TRUE.equals(notification.getIsRead());
         notification.setIsRead(true);
         notification.setReadAt(LocalDateTime.now());
-        this.updateById(notification);
+        boolean updated = this.updateById(notification);
+        if (updated && wasUnread) {
+            adjustUnread(userId, -1L, 0L);
+        }
     }
 
     /**
@@ -258,6 +277,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 .set(Notification::getIsRead, true)
                 .set(Notification::getReadAt, LocalDateTime.now())
                 .update();
+        ensureUnreadState(userId);
+        unreadStateMapper.resetUnread(userId);
     }
 
     /**
@@ -265,9 +286,11 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
      */
     @Override
     public Long getUnreadCount(Long userId) {
-        return this.count(new LambdaQueryWrapper<Notification>()
-                .eq(Notification::getUserId, userId)
-                .eq(Notification::getIsRead, false));
+        NotificationUnreadState state = userId == null ? null : unreadStateMapper.selectById(userId);
+        if (state != null && state.getUnreadCount() != null) {
+            return state.getUnreadCount();
+        }
+        return ensureUnreadState(userId);
     }
 
     /**
@@ -310,7 +333,11 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (!notification.getUserId().equals(userId)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权删除该通知");
         }
+        boolean wasUnread = !Boolean.TRUE.equals(notification.getIsRead());
         this.removeById(notificationId);
+        if (wasUnread) {
+            adjustUnread(userId, -1L, 0L);
+        }
     }
 
     @Override
@@ -319,58 +346,100 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (dedupeKey == null || dedupeKey.isBlank()) {
             return 0;
         }
+        List<Notification> unread = this.list(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getDedupeKey, dedupeKey)
+                .eq(Notification::getIsRead, false));
         int removed = baseMapper.delete(new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getDedupeKey, dedupeKey));
+        for (Notification row : unread) {
+            if (row.getUserId() != null) {
+                adjustUnread(row.getUserId(), -1L, 0L);
+            }
+        }
         log.info("按幂等键清理通知: dedupeKey={}, removed={}", dedupeKey, removed);
         return removed;
     }
 
+    /** 增量调整未读计数；用户/通知为空时跳过。 */
+    private void adjustUnread(Long userId, long delta, Long lastId) {
+        if (userId == null) {
+            return;
+        }
+        try {
+            unreadStateMapper.addDelta(userId, delta, lastId == null ? 0L : Math.max(lastId, 0L));
+        } catch (RuntimeException e) {
+            // 计数是派生数据：写失败不能影响通知主流程，下一次读取会走兜底初始化。
+            log.warn("[notification] 未读计数更新失败 userId={} delta={}: {}", userId, delta, e.getMessage());
+        }
+    }
+
+    /** 兼容历史用户：无计数行时按通知表初始化一次并返回初始值，之后只走增量。 */
+    private long ensureUnreadState(Long userId) {
+        if (userId == null) {
+            return 0L;
+        }
+        NotificationUnreadState existing = unreadStateMapper.selectById(userId);
+        if (existing != null) {
+            return existing.getUnreadCount() == null ? 0L : existing.getUnreadCount();
+        }
+        long count = this.count(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId)
+                .eq(Notification::getIsRead, false));
+        Notification latest = this.getOne(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId)
+                .orderByDesc(Notification::getId)
+                .last("LIMIT 1"), false);
+        long lastId = latest == null || latest.getId() == null ? 0L : latest.getId();
+        unreadStateMapper.initIfAbsent(userId, count, lastId);
+        return count;
+    }
+
     /**
-     * 事件驱动通知触发器
-     * 根据业务事件类型自动创建并推送对应通知给相关用户
+     * 兼容入口：历史生产者仍用字符串事件；统一转成类型化事件后走同一条处理链。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void onEvent(String eventType, Map<String, Object> eventData) {
-        switch (eventType) {
-            case "TASK_CREATED":
-                // 任务创建通知：给选课学生发送作业通知
-                handleTaskCreated(eventData);
-                break;
-            case "EXAM_PUBLISHED":
-                // 考试发布通知：给选课学生发送考试通知
-                handleExamPublished(eventData);
-                break;
-            case "SUBMISSION_GRADED":
-                // 作业批阅完成通知：给学生发送成绩通知
-                handleSubmissionGraded(eventData);
-                break;
-            case "DISCUSSION_REPLIED":
-                // 讨论回复通知：通知被回复者/话题发起者
-                handleDiscussionReplied(eventData);
-                break;
-            case "DISCUSSION_MENTIONED":
-                // 讨论@提及通知：通知被@的用户
-                handleDiscussionMentioned(eventData);
-                break;
-            default:
-                // 未知事件类型不做处理
-                break;
+        NotificationEvent event;
+        try {
+            event = NotificationEvent.fromPayload(eventType, eventData);
+        } catch (IllegalArgumentException e) {
+            log.warn("[notification] 忽略未知事件类型: {}", eventType);
+            return;
         }
+        handleEvent(event);
+    }
+
+    @Override
+    public void publishEvent(NotificationEvent event, String dedupeKey) {
+        eventPublisher.publish(event, dedupeKey);
     }
 
     /**
-     * 处理任务创建事件
-     * 查询课程下所有选课学生，批量发送任务创建通知（saveBatch 一次多行插入）
+     * 穷尽处理所有事件类型：新增 sealed 事件后漏写分支会编译失败，不会静默吞掉。
      */
-    private void handleTaskCreated(Map<String, Object> eventData) {
-        Long courseId = eventData.get("courseId") != null ? Long.valueOf(eventData.get("courseId").toString()) : null;
-        String taskTitle = eventData.get("taskTitle") != null ? eventData.get("taskTitle").toString() : "";
-        Long taskId = eventData.get("taskId") != null ? Long.valueOf(eventData.get("taskId").toString()) : null;
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handleEvent(NotificationEvent event) {
+        if (event == null) {
+            return;
+        }
+        switch (event) {
+            case NotificationEvent.TaskCreated e -> handleTaskCreated(e);
+            case NotificationEvent.ExamPublished e -> handleExamPublished(e);
+            case NotificationEvent.SubmissionGraded e -> handleSubmissionGraded(e);
+            case NotificationEvent.DiscussionReplied e -> handleDiscussionReplied(e);
+            case NotificationEvent.DiscussionMentioned e -> handleDiscussionMentioned(e);
+        }
+    }
+
+    private void handleTaskCreated(NotificationEvent.TaskCreated event) {
+        Long courseId = event.courseId();
+        String taskTitle = event.taskTitle();
+        Long taskId = event.taskId();
         if (courseId == null) {
             return;
         }
-        // 查询课程下的所有选课学生
         List<CourseEnrollment> enrollments = courseEnrollmentService.list(
                 new LambdaQueryWrapper<CourseEnrollment>()
                         .eq(CourseEnrollment::getCourseId, courseId)
@@ -396,14 +465,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         this.saveBatch(notifications);
     }
 
-    /**
-     * 处理考试发布事件
-     * 查询课程下所有选课学生，批量发送考试通知（saveBatch 一次多行插入）
-     */
-    private void handleExamPublished(Map<String, Object> eventData) {
-        Long courseId = eventData.get("courseId") != null ? Long.valueOf(eventData.get("courseId").toString()) : null;
-        String examTitle = eventData.get("examTitle") != null ? eventData.get("examTitle").toString() : "";
-        Long examId = eventData.get("examId") != null ? Long.valueOf(eventData.get("examId").toString()) : null;
+    private void handleExamPublished(NotificationEvent.ExamPublished event) {
+        Long courseId = event.courseId();
+        String examTitle = event.examTitle();
+        Long examId = event.examId();
         if (courseId == null) {
             return;
         }
@@ -432,14 +497,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         this.saveBatch(notifications);
     }
 
-    /**
-     * 处理作业批阅完成事件
-     * 给对应学生发送成绩通知（单收件人，单条发送即可）
-     */
-    private void handleSubmissionGraded(Map<String, Object> eventData) {
-        Long studentId = eventData.get("studentId") != null ? Long.valueOf(eventData.get("studentId").toString()) : null;
-        String taskTitle = eventData.get("taskTitle") != null ? eventData.get("taskTitle").toString() : "";
-        Long submissionId = eventData.get("submissionId") != null ? Long.valueOf(eventData.get("submissionId").toString()) : null;
+    private void handleSubmissionGraded(NotificationEvent.SubmissionGraded event) {
+        Long studentId = event.studentId();
+        String taskTitle = event.taskTitle();
+        Long submissionId = event.submissionId();
         if (studentId == null) {
             return;
         }
@@ -450,23 +511,19 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 "ASSIGNMENT",
                 "SUBMISSION_GRADED",
                 "MEDIUM",
-                    "/submissions/" + submissionId,
+                "/submissions/" + submissionId,
                 null,
                 submissionId,
-                    "SUBMISSION",
+                "SUBMISSION",
                 "SUBMISSION_GRADED:" + submissionId
         );
     }
 
-    /**
-     * 处理讨论回复事件
-     * 给被回复者（或话题发起者）发送讨论回复通知（单收件人，单条发送即可）
-     */
-    private void handleDiscussionReplied(Map<String, Object> eventData) {
-        Long recipientId = eventData.get("recipientId") != null ? Long.valueOf(eventData.get("recipientId").toString()) : null;
-        Long topicId = eventData.get("topicId") != null ? Long.valueOf(eventData.get("topicId").toString()) : null;
-        String topicTitle = eventData.get("topicTitle") != null ? eventData.get("topicTitle").toString() : "";
-        Long postId = eventData.get("postId") != null ? Long.valueOf(eventData.get("postId").toString()) : null;
+    private void handleDiscussionReplied(NotificationEvent.DiscussionReplied event) {
+        Long recipientId = event.recipientId();
+        Long topicId = event.topicId();
+        String topicTitle = event.topicTitle();
+        Long postId = event.postId();
         if (recipientId == null) {
             return;
         }
@@ -485,15 +542,11 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         );
     }
 
-    /**
-     * 处理讨论@提及事件
-     * 给被@的用户发送提及通知（单收件人，单条发送即可）
-     */
-    private void handleDiscussionMentioned(Map<String, Object> eventData) {
-        Long recipientId = eventData.get("recipientId") != null ? Long.valueOf(eventData.get("recipientId").toString()) : null;
-        Long topicId = eventData.get("topicId") != null ? Long.valueOf(eventData.get("topicId").toString()) : null;
-        String topicTitle = eventData.get("topicTitle") != null ? eventData.get("topicTitle").toString() : "";
-        Long postId = eventData.get("postId") != null ? Long.valueOf(eventData.get("postId").toString()) : null;
+    private void handleDiscussionMentioned(NotificationEvent.DiscussionMentioned event) {
+        Long recipientId = event.recipientId();
+        Long topicId = event.topicId();
+        String topicTitle = event.topicTitle();
+        Long postId = event.postId();
         if (recipientId == null) {
             return;
         }
@@ -531,6 +584,26 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 ));
 
         return grouped;
+    }
+
+    @Override
+    public NotificationCursorVO getSince(Long userId, Long lastId, Integer limit) {
+        int size = limit == null ? 50 : Math.min(Math.max(limit, 1), 200);
+        long cursor = lastId == null ? 0L : Math.max(lastId, 0L);
+        List<Notification> rows = this.list(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId)
+                .gt(Notification::getId, cursor)
+                .orderByAsc(Notification::getId)
+                .last("LIMIT " + (size + 1)));
+        boolean hasMore = rows.size() > size;
+        if (hasMore) {
+            rows = rows.subList(0, size);
+        }
+        NotificationCursorVO vo = new NotificationCursorVO();
+        vo.setNotifications(rows);
+        vo.setHasMore(hasMore);
+        vo.setLatestId(rows.isEmpty() ? cursor : rows.get(rows.size() - 1).getId());
+        return vo;
     }
 
     @Override

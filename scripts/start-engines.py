@@ -112,12 +112,14 @@ ENGINE_EXPORTS = {
     # 服务间内部认证（2026-11-10 V8 批）：kg/rag 的中间件在 INTERNAL_API_KEY 非空时校验
     # X-Internal-Key——启动器必须透传，否则 .env 配了钥匙、引擎却收不到（DR-63 同型盲区，
     # scripts/tests/test_start_engines.py 的导出名单护栏已钉住该漂移）。
-    "kg": ("INTERNAL_API_KEY", "NEO4J_USERNAME", "NEO4J_PASSWORD", "KG_BACKEND"),
+    "kg": ("INTERNAL_API_KEY", "NEO4J_USERNAME", "NEO4J_PASSWORD", "NEO4J_DATABASE",
+           "PROJECT_NAMESPACE", "KG_BACKEND"),
     # LoRA 微调（8003，2026-11-16 入编排）。键名依据 lora_service.py / lora_engine.py / ft_llm.py
     # 的 os.getenv 实读点；DR-63 同型盲区——不导出则 .env 里配了也不生效。
     # **故意不导出 FT_ENGINE_READY**：它是 CI 用的「不启动训练线程」开关，生产误配成 1
     # 会让 /start 静默不训练，属于最不该被 .env 顺带打开的一类键。
     "ft": (
+        "PROJECT_NAMESPACE",
         "FT_DATA_DIR",
         "FT_DEFAULT_BASE_MODEL",
         "FT_MODEL_MAP",
@@ -155,6 +157,8 @@ ENGINE_EXPORTS = {
         "NEO4J_URI",
         "NEO4J_USERNAME",
         "NEO4J_PASSWORD",
+        "NEO4J_DATABASE",
+        "PROJECT_NAMESPACE",
         # 课程知识图谱桥接目标（2026-11-22）：抽取三元组/层次树并入 kg_service 课程图谱
         "KG_BASE_URL",
         "DG_KG_SYNC",

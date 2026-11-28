@@ -1046,6 +1046,35 @@ def cleanup(children: dict, sink: Sink) -> None:
         subprocess.run(stop_command(proc.pid), check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def engine_namespace_conflicts(env: dict, in_use, http_json) -> list:
+    """引擎端口在听也要认主：/health 自报 namespace 与本项目不一致时返回冲突列表。
+
+    端口监听只能证明“有进程”，不能证明“是本项目的进程”。共用 8600/8501/8001/8003 时
+    接管到隔壁项目的引擎，图谱与知识库会串台，比端口冲突更隐蔽。
+    旧版本引擎没有 namespace 字段时不判冲突（滚动升级兼容），由后端健康探针标 legacy。
+    """
+    expected = (env.get("PROJECT_NAMESPACE") or "aicourse-platform").strip()
+    if not expected:
+        return []
+    targets = (
+        ("hub", HUB_PORT, "http://127.0.0.1:8600/health"),
+        ("kg", PORTS["kg"], "http://127.0.0.1:8001/api/v1/graph/health"),
+        ("deepgraph", PORTS["deepgraph"], "http://127.0.0.1:8501/api/v1/deepgraph/health"),
+        ("ft", PORTS["ft"], "http://127.0.0.1:8003/api/v1/fine-tune/health"),
+    )
+    conflicts = []
+    for name, port, url in targets:
+        if not in_use(port):
+            continue
+        body = http_json(url)
+        if not isinstance(body, dict):
+            continue
+        actual = str(body.get("namespace") or "").strip()
+        if actual and actual != expected:
+            conflicts.append((name, port, actual))
+    return conflicts
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     mode, flags, illegal = parse_args(argv)
@@ -1071,6 +1100,15 @@ def main(argv=None) -> int:
         print_status(sink, status, env, app_title, api_port_value)
         sink.close()
         return 0
+
+    conflicts = engine_namespace_conflicts(env, port_in_use, eng.http_json)
+    if conflicts:
+        detail = "，".join(f"{name}:{port} 自报 {actual}" for name, port, actual in conflicts)
+        sink.info(f"[ERROR] 引擎命名空间不匹配（本项目 {env.get('PROJECT_NAMESPACE') or 'aicourse-platform'}）："
+                  f"{detail}。请停止隔壁项目的引擎，或把本项目的 PROJECT_NAMESPACE 改成与它一致后再启动；"
+                  "不要把别人的引擎当成本项目接管。")
+        sink.close()
+        return 1
 
     # 依赖门按子命令收窄：MySQL/Redis/JDK 只有真要起后端时才必需（旧 start-frontend.bat 也不查它们）。
     # 未监听时先尝试启动本机服务，仍然失败才 fail-fast；不拉容器。

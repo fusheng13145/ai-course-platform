@@ -7,6 +7,8 @@ import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
+import com.aicourse.mapper.NotificationUnreadStateMapper;
+import com.aicourse.event.NotificationEventOutboxPublisher;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -37,6 +39,8 @@ class NotificationServiceImplTest {
 
     @Mock private NotificationMapper notificationMapper;
     @Mock private NotificationPreferenceMapper preferenceMapper;
+    @Mock private NotificationUnreadStateMapper unreadStateMapper;
+    @Mock private NotificationEventOutboxPublisher eventPublisher;
     @Mock private CourseEnrollmentService courseEnrollmentService;
     @Mock private WebSocketSessionManager webSocketSessionManager;
     private NotificationServiceImpl notificationService;
@@ -46,7 +50,7 @@ class NotificationServiceImplTest {
         // NotificationServiceImpl 无无参构造器，@Spy 无法直接初始化，
         // 改为在 setUp 中用 mocked 依赖手动创建 spy。
         notificationService = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager,
-                preferenceMapper));
+                preferenceMapper, unreadStateMapper, eventPublisher));
 
         // 通过反射将 mock mapper 注入到 ServiceImpl 的 baseMapper 字段，
         // 使 selectById / selectList / selectPage 等简单委托方法可用。
@@ -120,6 +124,64 @@ class NotificationServiceImplTest {
         verify(chain).eq(any(), eq(false));
         verify(chain).set(any(), eq(true));
         verify(chain).update();
+    }
+
+    @Test
+    @DisplayName("发送单条通知 - 未读计数 +1")
+    void testSendNotification_incrementsUnread() {
+        notificationService.sendNotification(100L, "标题", "内容", "A", "T", "LOW", "/u", null, 1L, "T");
+        verify(unreadStateMapper).addDelta(eq(100L), eq(1L), anyLong());
+    }
+
+    @Test
+    @DisplayName("标记已读 - 未读通知计数 -1，重复标记不再扣减")
+    void testMarkAsRead_decrementsUnreadOnlyOnce() {
+        Notification unread = new Notification();
+        unread.setId(1L);
+        unread.setUserId(100L);
+        unread.setIsRead(false);
+        when(notificationMapper.selectById(1L)).thenReturn(unread);
+        doReturn(true).when(notificationService).updateById(any(Notification.class));
+
+        notificationService.markAsRead(1L, 100L);
+        verify(unreadStateMapper).addDelta(100L, -1L, 0L);
+
+        clearInvocations(unreadStateMapper);
+        Notification read = new Notification();
+        read.setId(1L);
+        read.setUserId(100L);
+        read.setIsRead(true);
+        when(notificationMapper.selectById(1L)).thenReturn(read);
+        notificationService.markAsRead(1L, 100L);
+        verify(unreadStateMapper, never()).addDelta(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("全部已读 - 清零计数并推进游标")
+    void testMarkAllAsRead_resetsUnread() {
+        @SuppressWarnings("unchecked")
+        LambdaUpdateChainWrapper<Notification> chain = mock(LambdaUpdateChainWrapper.class);
+        doReturn(chain).when(notificationService).lambdaUpdate();
+        when(chain.eq(any(), any())).thenReturn(chain);
+        when(chain.set(any(), any())).thenReturn(chain);
+        when(chain.update()).thenReturn(true);
+        when(unreadStateMapper.selectById(100L)).thenReturn(new com.aicourse.entity.NotificationUnreadState());
+
+        notificationService.markAllAsRead(100L);
+
+        verify(unreadStateMapper).resetUnread(100L);
+    }
+
+    @Test
+    @DisplayName("未读数 - 优先读增量状态，避免全表 count")
+    void testGetUnreadCount_prefersState() {
+        com.aicourse.entity.NotificationUnreadState state = new com.aicourse.entity.NotificationUnreadState();
+        state.setUserId(100L);
+        state.setUnreadCount(7L);
+        when(unreadStateMapper.selectById(100L)).thenReturn(state);
+
+        assertEquals(7L, notificationService.getUnreadCount(100L));
+        verify(notificationMapper, never()).selectCount(any());
     }
 
     @Test

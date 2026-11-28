@@ -121,7 +121,8 @@ class SubGraphIn(BaseModel):
 # ---------------- 端点 ----------------
 @app.get("/api/v1/graph/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "backend": kg_store.backend_name()}
+    return {"status": "ok", "backend": kg_store.backend_name(),
+            "namespace": os.getenv("PROJECT_NAMESPACE", "aicourse-platform")}
 
 
 @app.get("/api/v1/graph/course/{course_id}")

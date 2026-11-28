@@ -8,6 +8,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.vo.NotificationVO;
 import com.aicourse.vo.NotificationPreferenceVO;
+import com.aicourse.vo.NotificationCursorVO;
 import com.aicourse.entity.Notification;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -79,6 +80,17 @@ public class NotificationController {
     }
 
     /**
+     * 离线补拉：按通知 id 游标增量返回，客户端重连后用于补齐断线期间的消息。
+     */
+    @GetMapping("/since")
+    public ApiResponse<NotificationCursorVO> getSince(
+            Authentication auth,
+            @RequestParam(defaultValue = "0") Long lastId,
+            @RequestParam(defaultValue = "50") Integer limit) {
+        return ApiResponse.success(notificationService.getSince((Long) auth.getPrincipal(), lastId, limit));
+    }
+
+    /**
      * 获取当前用户未读通知数量
      * @param auth 认证信息
      * @return 未读数量
@@ -100,8 +112,7 @@ public class NotificationController {
     }
 
     /** 读取通知分类免打扰偏好（课程/公告/作业）。 */
-    @GetMapping("/preferences")
-    public ApiResponse<NotificationPreferenceVO> getPreferences(Authentication auth) {
+    @GetMapping("/preferences")    public ApiResponse<NotificationPreferenceVO> getPreferences(Authentication auth) {
         return ApiResponse.success(notificationService.getPreferences((Long) auth.getPrincipal()));
     }
 

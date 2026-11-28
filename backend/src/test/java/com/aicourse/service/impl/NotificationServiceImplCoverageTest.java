@@ -5,6 +5,8 @@ import com.aicourse.entity.Notification;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
+import com.aicourse.mapper.NotificationUnreadStateMapper;
+import com.aicourse.event.NotificationEventOutboxPublisher;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -38,6 +40,8 @@ class NotificationServiceImplCoverageTest {
 
     @Mock private NotificationMapper notificationMapper;
     @Mock private NotificationPreferenceMapper preferenceMapper;
+    @Mock private NotificationUnreadStateMapper unreadStateMapper;
+    @Mock private NotificationEventOutboxPublisher eventPublisher;
     @Mock private CourseEnrollmentService courseEnrollmentService;
     @Mock private WebSocketSessionManager webSocketSessionManager;
     private NotificationServiceImpl service;
@@ -45,7 +49,7 @@ class NotificationServiceImplCoverageTest {
     @BeforeEach
     void setUp() {
         service = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager,
-                preferenceMapper));
+                preferenceMapper, unreadStateMapper, eventPublisher));
         ReflectionTestUtils.setField(service, "baseMapper", notificationMapper);
         lenient().doReturn(true).when(service).saveBatch(any());
         lenient().doNothing().when(webSocketSessionManager).sendToUser(anyLong(), anyMap());

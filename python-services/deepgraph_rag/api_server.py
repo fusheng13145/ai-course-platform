@@ -849,13 +849,14 @@ def health():
         pass
     neo4j_ok = False
     try:
-        with neo4j_db.driver.session() as session:
+        with neo4j_db.session() as session:
             session.run("RETURN 1")
         neo4j_ok = True
     except Exception:
         neo4j_ok = False
     return {
         "status": "ok",
+        "namespace": os.getenv("PROJECT_NAMESPACE", "aicourse-platform"),
         "engine": {
             "available": engine_available(),
             "dep_errors": engine_dep_errors(),

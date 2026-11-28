@@ -54,4 +54,11 @@ DROP TABLE IF EXISTS announcement_attachments;
 -- V41__notification_preference.sql
 DROP TABLE IF EXISTS notification_preferences;
 
+-- V42__notification_event_outbox.sql
+DROP TABLE IF EXISTS notification_event_outbox;
+
+-- V43__notification_retention_unread.sql（先子后父）
+DROP TABLE IF EXISTS notifications_archive;
+DROP TABLE IF EXISTS notification_unread_state;
+
 SET FOREIGN_KEY_CHECKS = 1;

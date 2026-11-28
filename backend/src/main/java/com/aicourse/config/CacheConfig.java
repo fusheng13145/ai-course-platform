@@ -33,11 +33,12 @@ public class CacheConfig {
      * @return 缓存管理器
      */
     @Bean
-    public CacheManager cacheManager(RedisConnectionFactory factory) {
+    public CacheManager cacheManager(RedisConnectionFactory factory, NamespaceProperties namespace) {
         // 使用带 JavaTimeModule 的 ObjectMapper，避免缓存实体（含 LocalDateTime 字段）时序列化失败
         GenericJackson2JsonRedisSerializer jsonSerializer =
                 new GenericJackson2JsonRedisSerializer(RedisObjectMapperFactory.create());
         RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
+                .computePrefixWith(cacheName -> namespace.getRedisPrefix() + cacheName + "::")
                 .entryTtl(Duration.ofMinutes(30))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(jsonSerializer))

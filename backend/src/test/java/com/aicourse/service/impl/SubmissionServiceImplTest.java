@@ -328,7 +328,7 @@ class SubmissionServiceImplTest {
         assertEquals(new BigDecimal("60"), r.getScore());
         assertNotNull(r.getPercentage());
         verify(submissionMapper).updateById(any(Submission.class));
-        verify(notificationService).onEvent(eq("SUBMISSION_GRADED"), any());
+        verify(notificationService).publishEvent(any(), any());
     }
 
     @Test
