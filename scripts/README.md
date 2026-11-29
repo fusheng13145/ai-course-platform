@@ -103,3 +103,27 @@ python -m unittest test_chapter_parser.py -v  # 在 python-services/deepgraph_ra
 ```
 
 该脚本只面向本机 loopback DeepGraph。不得用伪装成 `.docx` 的纯文本代替 Word 原件；写入前必须先完成导入前数据库与 Python 图谱备份。章标题解析会分别检查“第 1 章”和“第1章”，同一章号只采用正文跨度最大的候选，目录页标题不会被当作正文标题。
+
+### 7.2 《计算机网络》数据资产只读盘点
+
+```powershell
+# 数据库不可用或只核对教材/独立图谱资产
+python scripts/audit-computer-network-kg.py `
+  --textbook-zip "C:\path\to\source.zip" `
+  --textbook-member "source/temp/计算机网络第八版.docx" `
+  --offline `
+  --output-dir "data\kg-audit\computer-network\course-4178-offline"
+
+# 平台对账：仅允许 127.0.0.1:3307/ai_course_platform、课程 4178
+$env:MYSQL_PWD = "<从安全位置注入>"
+python scripts/audit-computer-network-kg.py `
+  --textbook-zip "C:\path\to\source.zip" `
+  --textbook-member "source/temp/计算机网络第八版.docx" `
+  --output-dir "data\kg-audit\computer-network\course-4178"
+```
+
+该工具的每条数据库查询都限制为单条 `SELECT`，不写 MySQL/Neo4j/DeepGraph，也不修改前端。输出包含 `chapter-section-knowledge-master.csv`、`quarantine-review.csv`、`teacher-review.csv`、`issues.csv` 和 `audit.json`。数据库不可达时只能使用 `--offline` 做教材与独立资产盘点，不能据此声称平台数据为空。
+
+```powershell
+python -m unittest scripts/tests/test_audit_computer_network_kg.py -v
+```
