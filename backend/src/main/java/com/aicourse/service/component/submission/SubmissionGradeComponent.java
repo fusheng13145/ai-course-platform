@@ -68,6 +68,10 @@ public class SubmissionGradeComponent {
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
         }
+        // T-02：草稿未提交，不参与批改。否则教师可给一条学生还没交的记录打分并置 GRADED。
+        if (SubmissionStatus.DRAFT.equals(submission.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "草稿尚未提交，不能批改");
+        }
 
         // P0-1：评分不得超过任务满分。GradeDTO 只能给外层护栏（0~1000），
         // 具体满分只有服务端拿得到；不在这里拦，100 分制会出现 999 分与 >100% 的百分比。

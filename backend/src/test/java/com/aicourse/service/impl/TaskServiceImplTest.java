@@ -290,12 +290,12 @@ class TaskServiceImplTest {
     }
 
     @Test
-    @DisplayName("待批阅列表 - 任务按创建人+已发布过滤，计数按 taskId+待批阅状态过滤")
+    @DisplayName("待批阅列表 - 任务按创建人+已发布过滤，聚合按 taskId+待批阅状态过滤")
     void testGetPendingGradingTasks() {
         sampleTask.setCreatorId(5L);
         sampleTask.setIsPublished(true);
         when(taskMapper.selectList(any(Wrapper.class))).thenReturn(List.of(sampleTask));
-        when(submissionService.count(any())).thenReturn(2L);
+        when(submissionService.listMaps(org.mockito.ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(List.of(Map.<String, Object>of("taskId", 1L, "cnt", 2L)));
 
         List<Task> pending = taskService.getPendingGradingTasks(5L);
 
@@ -307,14 +307,14 @@ class TaskServiceImplTest {
         assertTrue(taskParams.contains(5L), "任务查询必须限定创建人，实际参数=" + taskParams);
         assertTrue(taskParams.contains(Boolean.TRUE), "任务查询必须限定已发布，实际参数=" + taskParams);
 
-        // 「待批阅」的状态集合是这份清单的语义本身，写成 GRADED 会让清单永远为空或全是已批改
+        // T-06：改为一次聚合，状态集合与任务范围必须仍在 SQL 里
         ArgumentCaptor<Wrapper> subCap = ArgumentCaptor.forClass(Wrapper.class);
-        verify(submissionService).count(subCap.capture());
+        verify(submissionService).listMaps((Wrapper<Submission>) subCap.capture());
         Collection<Object> subParams = wrapperParams(subCap.getValue());
-        assertTrue(subParams.contains(1L), "提交计数必须限定任务，实际参数=" + subParams);
         assertTrue(subParams.contains(SubmissionStatus.SUBMITTED) && subParams.contains(SubmissionStatus.RESUBMITTED),
                 "待批阅须覆盖 SUBMITTED/RESUBMITTED，实际=" + subParams);
         assertFalse(subParams.contains(SubmissionStatus.GRADED), "已批改不应计入待批阅，实际=" + subParams);
+        assertTrue(flatten(subParams).contains(1L), "聚合必须限定任务范围，实际=" + subParams);
     }
 
     @Test
@@ -323,8 +323,20 @@ class TaskServiceImplTest {
         sampleTask.setCreatorId(5L);
         sampleTask.setIsPublished(true);
         when(taskMapper.selectList(any(Wrapper.class))).thenReturn(List.of(sampleTask));
-        when(submissionService.count(any())).thenReturn(0L);
+        when(submissionService.listMaps(org.mockito.ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(List.of());
 
         assertTrue(taskService.getPendingGradingTasks(5L).isEmpty());
+    }
+
+    private static Collection<Object> flatten(Collection<Object> values) {
+        java.util.List<Object> flat = new java.util.ArrayList<>();
+        for (Object value : values) {
+            if (value instanceof Collection<?> collection) {
+                flat.addAll(collection);
+            } else {
+                flat.add(value);
+            }
+        }
+        return flat;
     }
 }

@@ -7,19 +7,33 @@ const DESIGN_LAYER = CSS.split('/* 冻结区：')[0].split('coursera 层（v3 �
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
 const AUTH_ASIDE = readFileSync(join(__dirname, '../views/auth/AuthAside.vue'), 'utf8')
 
+// 2026-12-01 全局 UI 批：设计层换成「冷调浅蓝灰 + 语义浅底」色板（PRD 第二部分）。
+// 色板仍是白名单制：新增色值必须先落这张表，再进 app.css。
 const ALLOWED_HEX = new Set([
-  '#f7f8fa',
+  '#f3f6fb',
   '#ffffff',
-  '#1d2129',
-  '#5e6978',
-  '#667085',
-  '#d9dee4',
+  '#eef2f9',
+  '#e6ecf6',
+  '#eaf0f9',
+  '#dfe6f0',
+  '#ccd7e6',
+  '#1b2330',
+  '#5a6579',
+  '#6b7689',
   '#1a6ad8',
   '#155fc6',
+  '#1a5fc4',
   '#5b45c4',
-  '#16784f',
-  '#b54708',
-  '#eef1f4',
+  '#4d38b5',
+  '#14724a',
+  '#a9430a',
+  '#e8f0fe',
+  '#efeafd',
+  '#fdf0e4',
+  '#e6f5ee',
+  '#fdece9',
+  '#f2f6fc',
+  '#e9f1fd',
 ])
 
 export function unauthorizedHex(css: string): string[] {
@@ -36,27 +50,27 @@ describe('Coursera 视觉规范', () => {
 
   it('核心令牌精确落在指定色值、圆角与字族', () => {
     for (const token of [
-      '--bg: #f7f8fa',
+      '--bg: #f3f6fb',
       '--surface: #ffffff',
-      '--ink: #1d2129',
-      '--ink-3: #5e6978',
-      '--line: #d9dee4',
+      '--ink: #1b2330',
+      '--ink-3: #5a6579',
+      '--line: #dfe6f0',
       '--accent: #1a6ad8',
       '--violet: #5b45c4',
-      '--ok: #16784f',
-      '--warn: #b54708',
-      '--r-ctl: 4px',
-      '--r-card: 6px',
+      '--ok: #14724a',
+      '--warn: #a9430a',
+      '--r-ctl: 8px',
+      '--r-card: 10px',
       "--font-body: 'Inter'",
     ]) {
       expect(CSS).toContain(token)
     }
   })
 
-  it('非课程卡片阴影使用指定读数，装饰无渐变与模糊', () => {
-    expect(CSS).toContain('0 1px 2px rgba(17, 24, 39, 0.04)')
-    expect(CSS).toContain('0 1px 3px rgba(17, 24, 39, 0.06)')
-    expect(CSS).toContain('0 4px 12px rgba(43, 125, 233, 0.08)')
+  it('卡片阴影使用分层读数，装饰无渐变与模糊', () => {
+    expect(CSS).toContain('0 1px 2px rgba(22, 32, 52, 0.04)')
+    expect(CSS).toContain('0 2px 8px rgba(22, 32, 52, 0.04)')
+    expect(CSS).toContain('0 10px 24px rgba(22, 32, 52, 0.08)')
     expect(DESIGN_LAYER).not.toMatch(/(?:linear|radial)-gradient/)
     expect(DESIGN_LAYER).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
   })

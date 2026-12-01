@@ -536,7 +536,7 @@ const studentMetrics = computed<Metric[]>(() => {
   return [
     courseCount === null
       ? unavailable('已选课程', 'book')
-      : { label: '已选课程', value: courseCount, unit: '门', icon: 'book' },
+      : { label: '已选课程', value: courseCount, unit: '门', icon: 'book', to: '/student/courses' },
     progress === null
       ? unavailable('学习进度', 'chart')
       : {
@@ -545,6 +545,7 @@ const studentMetrics = computed<Metric[]>(() => {
           unit: '%',
           icon: 'chart',
           tone: 'ok',
+          to: '/student/courses',
         },
     todoCount === null
       ? unavailable('待办事项', 'check')
@@ -554,6 +555,7 @@ const studentMetrics = computed<Metric[]>(() => {
           unit: '项',
           icon: 'check',
           tone: 'warn',
+          to: '/student/tasks',
         },
   ]
 })
@@ -569,7 +571,7 @@ const teacherMetrics = computed<Metric[]>(() => {
   return [
     courseCount === null
       ? unavailable('我的课程', 'book')
-      : { label: '我的课程', value: courseCount, unit: '门', icon: 'book' },
+      : { label: '我的课程', value: courseCount, unit: '门', icon: 'book', to: '/teacher/courses' },
     pending === null
       ? unavailable('待批阅任务', 'check')
       : {
@@ -578,6 +580,7 @@ const teacherMetrics = computed<Metric[]>(() => {
           unit: '项',
           icon: 'check',
           tone: 'warn',
+          to: '/teacher/pending',
         },
     upcoming === null
       ? unavailable('近期考试', 'clipboard')
@@ -588,10 +591,11 @@ const teacherMetrics = computed<Metric[]>(() => {
           note: teacherPapersPartial.value ? '部分课程未加载' : undefined,
           icon: 'clipboard',
           tone: 'info',
+          to: '/teacher/exams',
         },
     students === null
       ? unavailable('学生', 'users')
-      : { label: '学生', value: students, unit: '人', icon: 'users' },
+      : { label: '学生', value: students, unit: '人', icon: 'users', to: '/teacher/analytics' },
   ]
 })
 
@@ -608,7 +612,7 @@ const adminMetrics = computed<Metric[]>(() => {
   return [
     totalUsers === null
       ? unavailable('平台用户', 'users')
-      : { label: '平台用户', value: totalUsers, unit: '人', icon: 'users' },
+      : { label: '平台用户', value: totalUsers, unit: '人', icon: 'users', to: '/admin/users' },
     totalCourses === null
       ? unavailable('课程总数', 'book')
       : {
@@ -616,6 +620,7 @@ const adminMetrics = computed<Metric[]>(() => {
           value: totalCourses,
           unit: '门',
           icon: 'book',
+          to: '/admin/courses',
         },
     pending === null
       ? unavailable('待审批课程', 'check')
@@ -625,6 +630,7 @@ const adminMetrics = computed<Metric[]>(() => {
           unit: '门',
           icon: 'check',
           tone: 'warn',
+          to: '/admin/approvals',
         },
     activeUsers === null
       ? unavailable('启用用户', 'user')
@@ -634,6 +640,7 @@ const adminMetrics = computed<Metric[]>(() => {
           unit: '人',
           icon: 'user',
           tone: 'ok',
+          to: '/admin/users',
         },
   ]
 })

@@ -257,6 +257,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 // 作业批阅完成通知：给学生发送成绩通知
                 handleSubmissionGraded(eventData);
                 break;
+            case "SUBMISSION_CREATED":
+                // T-12：学生提交/重交，通知课程教师去批阅
+                handleSubmissionCreated(eventData);
+                break;
             case "DISCUSSION_REPLIED":
                 // 讨论回复通知：通知被回复者/话题发起者
                 handleDiscussionReplied(eventData);
@@ -367,6 +371,52 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
                 submissionId,
                     "SUBMISSION"
         );
+    }
+
+    /**
+     * T-12：学生提交/重交 → 通知课程教师去批阅（单收件人）。
+     */
+    private void handleSubmissionCreated(Map<String, Object> eventData) {
+        Long teacherId = toLong(eventData.get("teacherId"));
+        Long submissionId = toLong(eventData.get("submissionId"));
+        Long courseId = toLong(eventData.get("courseId"));
+        if (teacherId == null || submissionId == null) {
+            return;
+        }
+        String taskTitle = eventData.get("taskTitle") != null ? eventData.get("taskTitle").toString() : "作业";
+        String studentName = eventData.get("studentName") != null ? eventData.get("studentName").toString() : "学生";
+        String attempt = eventData.get("attemptNumber") != null ? eventData.get("attemptNumber").toString() : "1";
+        boolean resubmitted = Boolean.TRUE.equals(eventData.get("resubmitted"));
+        String title = resubmitted ? "学生重交了作业" : "收到新作业提交";
+        String content = studentName + (resubmitted ? " 重交了《" : " 提交了《") + taskTitle
+                + "》（第 " + attempt + " 次），请及时批阅。";
+        sendNotification(
+                teacherId,
+                title,
+                content,
+                "ASSIGNMENT",
+                "SUBMISSION_CREATED",
+                "MEDIUM",
+                courseId != null ? "/teacher/courses/" + courseId + "/grading" : "/teacher/courses",
+                null,
+                submissionId,
+                "SUBMISSION"
+        );
+    }
+
+    private static Long toLong(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.valueOf(value.toString());
+        } catch (NumberFormatException e) {
+            log.debug("通知事件参数不是合法数字，按缺省处理：{}", value);
+            return null;
+        }
     }
 
     /**

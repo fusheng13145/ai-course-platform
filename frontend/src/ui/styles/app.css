@@ -108,6 +108,8 @@ body[data-app='ui'] {
   --r-bubble: 18px;
   --r-xl: 22px;
   --r-circle: 50%;
+  /* 贴边容器（移动端全屏抽屉等）显式归零，避免 .vue 里写字面量 */
+  --r-none: 0;
   --r-bar: 6px 6px 2px 2px;
   /* V3b：滚动条色阶（令牌出生地；dark 经 --ink-3 覆写自动适配） */
   --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 55%, transparent);
@@ -2202,8 +2204,8 @@ body[data-app='ui'] .modal-layer {
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(8, 12, 18, 0.58);
-  backdrop-filter: blur(5px);
+  background: rgba(16, 24, 40, 0.44);
+  backdrop-filter: blur(4px);
   overflow-y: auto;
 }
 body[data-app='ui'] .exam-modal {
@@ -6699,65 +6701,66 @@ body[data-app='ui'][data-style='record'] .option:hover {
    ============================================================ */
 /* Coursera 风格增量层：只覆盖视觉与布局，不进入课程卡片内部。 */
 body[data-style='record'][data-theme='light'] {
-  --bg: #f7f8fa;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --surface-2: #f7f8fa;
-  --surface-3: #eef1f4;
-  --ink: #1d2129;
-  --ink-2: #1d2129;
-  --ink-3: #5e6978;
-  --ink-4: #667085;
-  --line: #d9dee4;
-  --line-soft: #eef1f4;
-  --line-strong: #d9dee4;
+  --surface-2: #eef2f9;
+  --surface-3: #e6ecf6;
+  --ink: #1b2330;
+  --ink-2: #1b2330;
+  --ink-3: #5a6579;
+  --ink-4: #6b7689;
+  --line: #dfe6f0;
+  --line-soft: #eaf0f9;
+  --line-strong: #ccd7e6;
   --accent: #1a6ad8;
   --accent-strong: #155fc6;
   --accent-ink: #ffffff;
-  --accent-soft: #f7f8fa;
+  --accent-soft: #e8f0fe;
   --violet: #5b45c4;
-  --ok: #16784f;
-  --ok-soft: #f7f8fa;
-  --warn: #b54708;
-  --warn-soft: #f7f8fa;
-  --danger: #b54708;
-  --danger-soft: #f7f8fa;
+  --ok: #14724a;
+  --ok-soft: #e6f5ee;
+  --warn: #a9430a;
+  --warn-soft: #fdf0e4;
+  --danger: #a9430a;
+  --danger-soft: #fdece9;
   --info: #1a6ad8;
-  --info-soft: #f7f8fa;
+  --info-soft: #e8f0fe;
   --side-bg: #ffffff;
-  --side-ink: #1d2129;
-  --side-ink-2: #667085;
-  --side-line: #d9dee4;
-  --side-hover: #f7f8fa;
-  --side-active-bg: #f7f8fa;
+  --side-ink: #1b2330;
+  --side-ink-2: #6b7689;
+  --side-line: #dfe6f0;
+  --side-hover: #f2f6fc;
+  --side-active-bg: #e9f1fd;
   --side-active-ink: #1a6ad8;
-  --side-badge-bg: #eef1f4;
-  --side-badge-ink: #667085;
+  --side-badge-bg: #eef2f9;
+  --side-badge-ink: #6b7689;
   --brand-mark-bg: #1a6ad8;
   --font-body: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-display: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-mono: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --r-lg: 6px;
-  --r-md: 4px;
-  --r-sm: 4px;
-  --r-ctl: 4px;
+  --r-lg: 12px;
+  --r-md: 8px;
+  --r-sm: 6px;
+  --r-ctl: 8px;
   --r-xs: 4px;
-  --r-chip: 4px;
-  --r-card: 6px;
+  --r-chip: 6px;
+  --r-card: 10px;
   --r-circle: 50%;
-  --sh-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.06);
-  --sh-card-hover: 0 4px 12px rgba(43, 125, 233, 0.08);
-  --sh-pop: 0 1px 2px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --r-none: 0;
+  --sh-card: 0 1px 2px rgba(22, 32, 52, 0.04), 0 2px 8px rgba(22, 32, 52, 0.04);
+  --sh-card-hover: 0 2px 4px rgba(22, 32, 52, 0.06), 0 10px 24px rgba(22, 32, 52, 0.08);
+  --sh-pop: 0 8px 16px rgba(22, 32, 52, 0.08), 0 24px 48px rgba(22, 32, 52, 0.16);
   --focus: 0 0 0 2px #ffffff, 0 0 0 4px #1a6ad8;
-  --tone-1: #f7f8fa;
-  --tone-1-ink: #1a6ad8;
-  --tone-2: #f7f8fa;
-  --tone-2-ink: #5b45c4;
-  --tone-3: #f7f8fa;
-  --tone-3-ink: #b54708;
-  --tone-4: #f7f8fa;
-  --tone-4-ink: #16784f;
-  --tone-5: #eef1f4;
-  --tone-5-ink: #5e6978;
+  --tone-1: #e8f0fe;
+  --tone-1-ink: #1a5fc4;
+  --tone-2: #efeafd;
+  --tone-2-ink: #4d38b5;
+  --tone-3: #fdf0e4;
+  --tone-3-ink: #a9430a;
+  --tone-4: #e6f5ee;
+  --tone-4-ink: #14724a;
+  --tone-5: #eef2f9;
+  --tone-5-ink: #5a6579;
 }
 
 body[data-app='ui'] {
@@ -7594,4 +7597,119 @@ body[data-style='record'][data-theme='light'] .cf {
   body[data-app='ui'] .reader-panel {
     padding: 16px;
   }
+}
+
+/* ============================================================
+   2026-12-01 视觉层：冷调浅蓝灰 + 层次 + 可点击反馈
+   约束：不用渐变、不用 hover 位移，层次只靠底色/描边/阴影表达。
+   ============================================================ */
+
+/* 指标卡可点击（F-01/F-04）：整卡是链接，hover 只换描边与阴影 */
+body[data-app='ui'] .stat-link {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+body[data-app='ui'] .stat-link:hover {
+  border-color: var(--accent);
+  box-shadow: var(--sh-card-hover);
+}
+
+body[data-app='ui'] .stat-link:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .stat-arrow {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+body[data-app='ui'] .stat-link:hover .stat-arrow,
+body[data-app='ui'] .stat-link:focus-visible .stat-arrow {
+  opacity: 1;
+}
+
+/* 指标卡右上角装饰圆随语义色走，四张卡不再同一个蓝点 */
+body[data-app='ui'] .stat-ok::after {
+  background: var(--ok-soft);
+  opacity: 0.9;
+}
+
+body[data-app='ui'] .stat-warn::after {
+  background: var(--warn-soft);
+  opacity: 0.9;
+}
+
+body[data-app='ui'] .stat-info::after {
+  background: var(--info-soft);
+  opacity: 0.9;
+}
+
+body[data-app='ui'] .stat-danger::after {
+  background: var(--danger-soft);
+  opacity: 0.9;
+}
+
+/* 按钮第二形态：白底 + 主色描边（同屏最多两个次按钮） */
+body[data-app='ui'] .btn-secondary {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+body[data-app='ui'] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 行内柔和按钮：主色 10% 底，用于「批阅 / 查看」这类行内动作 */
+body[data-app='ui'] .btn-tonal {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+body[data-app='ui'] .btn-tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, #ffffff);
+  color: var(--accent);
+}
+
+/* 分区标题：左侧 3px 主色竖条，便于在长页面里定位区块 */
+body[data-app='ui'] .card-head h2::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 13px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: -2px;
+}
+
+/* 表格皮肤与底色统一：表头用次级面，行悬停只轻微提亮 */
+body[data-app='ui'] .table-wrap thead th {
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+body[data-app='ui'] .table-wrap tbody tr:hover td {
+  background: var(--surface-2);
 }

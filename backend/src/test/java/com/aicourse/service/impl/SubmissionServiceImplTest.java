@@ -517,18 +517,21 @@ class SubmissionServiceImplTest {
     @Test
     @DisplayName("incrementViewCount 记录不存在抛异常")
     void view_null() {
-        when(submissionMapper.selectById(anyLong())).thenReturn(null);
+        when(submissionMapper.update(isNull(), any())).thenReturn(0);
         assertThrows(BusinessException.class, () -> service.incrementViewCount(1L));
     }
 
     @Test
-    @DisplayName("incrementViewCount 正常 +1")
+    @DisplayName("incrementViewCount 原子自增（SQL 内 +1，不做读改写）")
     void view_ok() {
-        submission.setViewCount(5);
-        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        when(submissionMapper.update(isNull(), any())).thenReturn(1);
         service.incrementViewCount(1L);
-        assertEquals(6, submission.getViewCount());
-        verify(submissionMapper).updateById(any(Submission.class));
+
+        ArgumentCaptor<Wrapper> cap = ArgumentCaptor.forClass(Wrapper.class);
+        verify(submissionMapper).update(isNull(), cap.capture());
+        String sqlSet = ((com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<?>) cap.getValue()).getSqlSet();
+        assertNotNull(sqlSet, "必须走 UPDATE ... SET，而不是整行 updateById");
+        assertTrue(sqlSet.toLowerCase().contains("view_count"), "SET 子句必须自增 view_count，实际=" + sqlSet);
     }
 
     // ===================== triggerPlagiarismCheck =====================

@@ -161,13 +161,16 @@ const draftPaper = {
   updatedAt: '2026-10-27T10:00:00',
 }
 
+// 「近期考试」按结束时间是否已过过滤；写死日期会在到期后变成日期炸弹，用相对时间保持语义。
+const upcomingEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+
 const publishedPaper = {
   id: 32,
   title: '期末考试',
   courseId: 1,
   status: 'PUBLISHED',
   startTime: '2026-10-29T09:00:00',
-  endTime: '2026-12-01T10:00:00',
+  endTime: upcomingEnd,
 }
 
 beforeEach(() => {

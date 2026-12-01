@@ -7,6 +7,7 @@ import com.aicourse.dto.ActivityTargetDTO;
 import com.aicourse.dto.TaskCopyDTO;
 import com.aicourse.dto.TaskCreateDTO;
 import com.aicourse.dto.TaskSaveDTO;
+import com.aicourse.vo.PendingGradingItemVO;
 import com.aicourse.vo.TaskCompletionStatsVO;
 import com.aicourse.vo.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -192,6 +193,19 @@ public class TaskController {
     @Operation(summary = "获取待批阅任务列表", description = "返回当前教师有待批阅提交的任务列表")
     public ApiResponse<List<TaskVO>> pendingGrading(Authentication auth) {
         return ApiResponse.success(taskApplicationService.pendingGrading(auth));
+    }
+
+    /**
+     * 待批阅汇总（F-02）：按课程分组、带每任务待批份数。
+     *
+     * <p>与上面的列表口径不同：那个只给「任务」，这个给「任务 + 课程名 + 待批数」，
+     * 供前端待批阅汇总页一次渲染（避免前端 N 次 Count）。</p>
+     */
+    @GetMapping("/pending-grading/summary")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "获取待批阅汇总", description = "按课程分组返回当前教师每个任务的待批阅份数")
+    public ApiResponse<List<PendingGradingItemVO>> pendingGradingSummary(Authentication auth) {
+        return ApiResponse.success(taskApplicationService.pendingGradingSummary(auth));
     }
 
     /**

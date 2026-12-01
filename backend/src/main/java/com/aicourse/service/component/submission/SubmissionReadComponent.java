@@ -8,6 +8,7 @@ import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.PlagiarismCheckService;
 import com.aicourse.service.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -45,14 +46,13 @@ public class SubmissionReadComponent {
      * 增加查看次数
      */
     public void incrementViewCount(Long submissionId) {
-        Submission submission = submissionMapper.selectById(submissionId);
-        if (submission == null) {
+        // T-07：原子自增，避免「读-改-写整行」在并发下丢更新，也省掉一次 SELECT
+        int updated = submissionMapper.update(null, new LambdaUpdateWrapper<Submission>()
+                .eq(Submission::getId, submissionId)
+                .setSql("view_count = COALESCE(view_count, 0) + 1"));
+        if (updated == 0) {
             throw new BusinessException("提交记录不存在");
         }
-
-        int currentViewCount = submission.getViewCount() != null ? submission.getViewCount() : 0;
-        submission.setViewCount(currentViewCount + 1);
-        submissionMapper.updateById(submission);
     }
 
     /**
