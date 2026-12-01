@@ -1,6 +1,8 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.integration.ContractPaths;
+import com.alibaba.csp.sentinel.slots.block.degrade.DegradeRuleManager;
+import com.alibaba.csp.sentinel.slots.block.flow.FlowRuleManager;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphEdge;
@@ -13,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.sun.net.httpserver.HttpServer;
@@ -33,6 +36,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class DeepGraphRagServiceImplTest {
 
     private HttpServer server;
+
+    /** 清除其他 Spring 上下文测试遗留的 Sentinel 规则，避免连续 DOWNSTREAM 调用被 QPS/熔断误伤。 */
+    @BeforeEach
+    void clearSentinelRules() {
+        FlowRuleManager.loadRules(List.of());
+        DegradeRuleManager.loadRules(List.of());
+    }
 
     @AfterEach
     void tearDown() {
