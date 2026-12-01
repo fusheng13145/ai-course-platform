@@ -207,7 +207,11 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             attachment.setId(null);
             attachment.setAnnouncementId(announcementId);
             attachment.setSortOrder(i);
-            attachment.setFileSize(attachment.getFileSize() == null ? 0L : attachment.getFileSize());
+            long fileSize = 0L;
+            if (attachment.getFileSize() != null) {
+                fileSize = attachment.getFileSize();
+            }
+            attachment.setFileSize(fileSize);
             attachment.setCreatedAt(now);
             attachmentMapper.insert(attachment);
         }
@@ -233,8 +237,11 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             AnnouncementAttachment normalized = new AnnouncementAttachment();
             normalized.setFileName(fileName);
             normalized.setFileUrl(fileUrl);
-            normalized.setFileSize(attachment.getFileSize() == null || attachment.getFileSize() < 0
-                    ? 0L : attachment.getFileSize());
+            long fileSize = 0L;
+            if (attachment.getFileSize() != null && attachment.getFileSize() >= 0) {
+                fileSize = attachment.getFileSize();
+            }
+            normalized.setFileSize(fileSize);
             result.add(normalized);
         }
         if (result.size() > MAX_ATTACHMENTS) {

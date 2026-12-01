@@ -589,7 +589,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     @Override
     public NotificationCursorVO getSince(Long userId, Long lastId, Integer limit) {
         int size = limit == null ? 50 : Math.min(Math.max(limit, 1), 200);
-        long cursor = lastId == null ? 0L : Math.max(lastId, 0L);
+        long cursor = 0L;
+        if (lastId != null && lastId > 0L) {
+            cursor = lastId;
+        }
         List<Notification> rows = this.list(new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getUserId, userId)
                 .gt(Notification::getId, cursor)
@@ -602,7 +605,11 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         NotificationCursorVO vo = new NotificationCursorVO();
         vo.setNotifications(rows);
         vo.setHasMore(hasMore);
-        vo.setLatestId(rows.isEmpty() ? cursor : rows.get(rows.size() - 1).getId());
+        Long latestId = cursor;
+        if (!rows.isEmpty()) {
+            latestId = rows.get(rows.size() - 1).getId();
+        }
+        vo.setLatestId(latestId);
         return vo;
     }
 
