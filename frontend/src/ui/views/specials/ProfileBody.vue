@@ -66,24 +66,18 @@
         </span>
         <span v-else class="profile-avatar is-sm" aria-hidden="true">{{ avatarText }}</span>
         <div class="profile-avatar-copy">
-          <button
-            class="btn btn-sm"
-            type="button"
+          <FilePicker
+            compact
+            :items="[]"
+            :multiple="false"
+            accept="image/jpeg,image/png,image/webp"
+            :max-size-mb="2"
             :disabled="avatarUploading"
-            @click="avatarInput?.click()"
-          >
-            {{ avatarUploading ? '上传中…' : '更换头像' }}
-          </button>
-          <p>JPG / PNG / WebP，2 MB 以内</p>
+            :label="avatarUploading ? '上传中…' : '更换头像'"
+            hint="JPG / PNG / WebP，2 MB 以内"
+            @change="onAvatarChange"
+          />
         </div>
-        <input
-          ref="avatarInput"
-          class="profile-file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          data-field="avatar"
-          @change="onAvatarChange"
-        />
       </div>
 
       <div class="form-grid">
@@ -197,6 +191,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../components/Modal.vue'
+import FilePicker from '../../components/FilePicker.vue'
 import { useUi } from '../../composables/ui'
 import authApi from '@/api/auth'
 import commonApi from '@/api/common'
@@ -266,7 +261,6 @@ const avatarUploading = ref(false)
 const avatarBroken = ref(false)
 const avatarPreview = ref(resolveAvatar(cached.avatarUrl))
 const formAvatarPreview = ref('')
-const avatarInput = ref<HTMLInputElement | null>(null)
 const saveError = ref('')
 const passwordError = ref('')
 const loadError = ref('')
@@ -855,10 +849,6 @@ function errorMessage(error: unknown, fallback: string) {
   margin: 0;
   font-size: 12px;
   color: var(--ink-3);
-}
-
-.profile-file {
-  display: none;
 }
 
 .profile-seg {

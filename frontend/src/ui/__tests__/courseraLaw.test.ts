@@ -34,6 +34,8 @@ const ALLOWED_HEX = new Set([
   '#fdece9',
   '#f2f6fc',
   '#e9f1fd',
+  // 2026-12-01 U-03：侧栏比页面底再亮一档（PRD 第二部分「侧边栏」）
+  '#f8fafd',
 ])
 
 export function unauthorizedHex(css: string): string[] {

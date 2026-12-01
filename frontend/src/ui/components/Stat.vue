@@ -10,7 +10,7 @@
   >
     <div class="stat-top">
       <span class="stat-label">{{ metric.label }}</span>
-      <Icon :name="metric.icon || 'chart'" />
+      <span class="stat-icon"><Icon :name="metric.icon || 'chart'" /></span>
     </div>
     <div class="stat-main">
       <div class="stat-value">
@@ -23,7 +23,7 @@
   <article v-else class="stat" :class="metric.tone ? `stat-${metric.tone}` : ''">
     <div class="stat-top">
       <span class="stat-label">{{ metric.label }}</span>
-      <Icon :name="metric.icon || 'chart'" />
+      <span class="stat-icon"><Icon :name="metric.icon || 'chart'" /></span>
     </div>
     <div class="stat-main">
       <div class="stat-value">

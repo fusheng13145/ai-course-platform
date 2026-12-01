@@ -6,18 +6,17 @@
     :close-on-backdrop="!submitting"
     @update:open="onRequestOpen"
   >
-    <input
-      ref="fileInput"
-      class="file-hidden"
-      type="file"
+    <FilePicker
+      ref="pickerRef"
+      :items="pickerItems"
+      :multiple="false"
       :accept="ACCEPT"
-      aria-label="选择要上传的资源文件"
+      :max-size-mb="2048"
+      hint="PDF / Word / Excel / 图片 / 视频 / 音频，50MB 内直传，更大文件自动分片（上限 2GB）"
+      :disabled="submitting"
       @change="onPick"
+      @remove="clearPicked"
     />
-    <div class="file-row">
-      <button class="btn btn-ghost" :disabled="submitting" @click="chooseFile">选择文件</button>
-      <span class="file-name">{{ pickedFile ? pickedFile.name : '未选择文件' }}</span>
-    </div>
     <p class="upload-hint">
       支持 PDF / Word / Excel / JPG / PNG / GIF / MP4 / MP3；50MB 以内直传， 超过 50MB
       自动分片续传（单文件上限 2GB）；上传后学生可在课程资源区下载。
@@ -53,6 +52,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Modal from '../../components/Modal.vue'
+import FilePicker from '../../components/FilePicker.vue'
+import type { PickedFile } from '../../components/FilePicker.vue'
 import { useUi } from '../../composables/ui'
 import { useChunkedUpload } from '@/composables/useChunkedUpload'
 import { createResourceFromUploadSession, uploadResource } from '@/api/resource'
@@ -76,12 +77,29 @@ const { toast } = useUi()
 const chunked = useChunkedUpload()
 const uploadPercent = chunked.percentage
 
-const fileInput = ref<HTMLInputElement | null>(null)
+const pickerRef = ref<InstanceType<typeof FilePicker> | null>(null)
 const pickedFile = ref<File | null>(null)
 const description = ref('')
 const submitting = ref(false)
 const failed = ref(false)
 const formError = ref('')
+
+/** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
+const pickerItems = computed<PickedFile[]>(() => {
+  const file = pickedFile.value
+  if (!file) return []
+  const status = failed.value ? 'error' : submitting.value ? 'uploading' : 'ready'
+  return [
+    {
+      id: `${file.name}-${file.size}`,
+      name: file.name,
+      size: file.size,
+      status,
+      progress: uploadPercent.value,
+      message: failed.value ? formError.value || '上传失败，可重试' : undefined,
+    },
+  ]
+})
 
 /** 超过单文件直传上限才切片；小文件继续走原有 /resources/upload，行为不变 */
 const isChunked = computed(() => !!pickedFile.value && pickedFile.value.size > MAX_BYTES)
@@ -101,14 +119,14 @@ function reset() {
   failed.value = false
   formError.value = ''
   chunked.reset()
-  if (fileInput.value) fileInput.value.value = ''
+  pickerRef.value?.reset()
 }
 
-function chooseFile() {
-  const input = fileInput.value
-  if (!input) return
-  input.value = ''
-  input.click()
+function clearPicked() {
+  pickedFile.value = null
+  failed.value = false
+  formError.value = ''
+  pickerRef.value?.reset()
 }
 
 function onPick(event: Event) {
@@ -197,27 +215,6 @@ async function submit() {
 </script>
 
 <style scoped>
-.file-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.file-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.file-name {
-  font-size: 12px;
-  color: var(--ink-2);
-  max-width: 380px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .upload-hint {
   margin: 0 0 14px;
   font-size: 12px;

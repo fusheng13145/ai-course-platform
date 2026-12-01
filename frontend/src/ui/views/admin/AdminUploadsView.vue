@@ -51,20 +51,17 @@
             <h2>本地文件分片上传</h2>
           </div>
         </header>
-        <input
-          ref="fileInputRef"
-          type="file"
-          class="file-input"
-          aria-label="选择要分片上传的本地文件"
+        <FilePicker
+          ref="pickerRef"
+          :items="pickerItems"
+          :multiple="false"
+          :max-size-mb="2048"
+          hint="任意文件类型；超过阈值自动分片，单个上限 2GB"
+          :disabled="isUploading"
           @change="onFilePicked"
+          @remove="clearPicked"
         />
         <div class="filter-row">
-          <button class="btn" :disabled="isUploading" @click="pickFile">
-            {{ pickedFile ? '重新选择' : '选择本地文件' }}
-          </button>
-          <span class="picked">{{
-            pickedFile ? `${pickedFile.name} · ${formatUploadSize(pickedFile.size)}` : '未选择文件'
-          }}</span>
           <label class="knob">
             分片大小(MB)
             <input
@@ -257,6 +254,8 @@ import ProgressBar from '../../components/ProgressBar.vue'
 import Modal from '../../components/Modal.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
+import FilePicker from '../../components/FilePicker.vue'
+import type { PickedFile } from '../../components/FilePicker.vue'
 import ResourceLibraryPanel from '../specials/ResourceLibraryPanel.vue'
 import { useUi } from '../../composables/ui'
 import { useListFeedback } from '@/composables/useListFeedback'
@@ -378,7 +377,7 @@ function chipOf(status?: string): string {
 }
 
 /* ---- 本地分片上传入口 ---- */
-const fileInputRef = ref<HTMLInputElement | null>(null)
+const pickerRef = ref<InstanceType<typeof FilePicker> | null>(null)
 const pickedFile = ref<File | null>(null)
 const chunkSizeMb = ref(5)
 const thresholdMb = ref(5)
@@ -399,8 +398,25 @@ const {
 // 浏览器同站请求由 HttpOnly 认证 Cookie 自动携带。
 const mergedUrl = computed(() => (uploadPath.value ? `/api/uploads/${uploadPath.value}` : ''))
 
-function pickFile() {
-  fileInputRef.value?.click()
+/** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
+const pickerItems = computed<PickedFile[]>(() => {
+  const file = pickedFile.value
+  if (!file) return []
+  return [
+    {
+      id: `${file.name}-${file.size}`,
+      name: file.name,
+      size: file.size,
+      status: isUploading.value ? 'uploading' : uploadError.value ? 'error' : 'ready',
+      progress: percentage.value,
+      message: uploadError.value || undefined,
+    },
+  ]
+})
+
+function clearPicked() {
+  pickedFile.value = null
+  pickerRef.value?.reset()
 }
 
 function onFilePicked(event: Event) {
@@ -623,9 +639,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.file-input {
-  display: none;
-}
 .knob {
   display: inline-flex;
   align-items: center;
@@ -636,14 +649,6 @@ onUnmounted(() => {
 .knob .num {
   width: 72px;
   height: 30px;
-}
-.picked {
-  font-size: 12px;
-  color: var(--ink-2);
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .plan-hint {
   margin: 8px 0 0;

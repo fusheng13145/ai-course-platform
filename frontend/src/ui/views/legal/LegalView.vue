@@ -44,6 +44,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import '../../styles/app.css'
+import '../../styles/components/buttons.css'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
 import { sanitizeLegalHtml } from '@/utils/sanitize'

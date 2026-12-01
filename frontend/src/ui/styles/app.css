@@ -301,8 +301,8 @@ body[data-app='ui'] .role-switch button.is-active {
   color: var(--accent-ink);
 }
 body[data-app='ui'] .icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border: 1px solid transparent;
@@ -312,12 +312,13 @@ body[data-app='ui'] .icon-btn {
   position: relative;
 }
 body[data-app='ui'] .icon-btn:hover {
-  border-color: var(--line-strong);
+  background: var(--surface-2);
+  border-color: var(--line);
   color: var(--ink);
 }
 body[data-app='ui'] .icon-btn .icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 body[data-app='ui'] .notif-dot {
   position: absolute;
@@ -538,46 +539,7 @@ body[data-app='ui'] .mono {
 body[data-app='ui'] .av-switch a {
   text-decoration: underline;
 }
-body[data-app='ui'] .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-}
-body[data-app='ui'] .btn:hover {
-  border-color: var(--ink-4);
-}
-body[data-app='ui'] .btn:active {
-  transform: translateY(0);
-}
-body[data-app='ui'] .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-body[data-app='ui'] .btn-primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-}
-body[data-app='ui'] .btn-ghost {
-  background: transparent;
-}
-body[data-app='ui'] .btn-block {
-  width: 100%;
-}
-body[data-app='ui'] .btn .icon {
-  width: 14px;
-  height: 14px;
-}
+/* 按钮体系已迁至 styles/components/buttons.css（2026-12-01 U-02 收敛，勿在此重复定义） */
 body[data-app='ui'] .text-btn {
   display: inline-flex;
   align-items: center;
@@ -3155,40 +3117,7 @@ body[data-app='ui'] .page-head-actions {
   flex-wrap: wrap;
   flex: none;
 }
-body[data-app='ui'] .btn {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-ctl);
-  border-color: var(--line-strong);
-  font-size: 10.5px;
-  font-weight: 520;
-}
-body[data-app='ui'] .btn .icon {
-  width: 13px;
-  height: 13px;
-}
-body[data-app='ui'] .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-body[data-app='ui'] .btn-primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-}
-body[data-app='ui'] .btn-ghost {
-  background: var(--surface);
-}
-body[data-app='ui'] .btn-ghost:hover {
-  background: var(--surface-2);
-  border-color: var(--line-strong);
-}
-body[data-app='ui'] .btn-sm {
-  min-height: 28px;
-  padding: 0 9px;
-  font-size: 12px;
-  border-radius: var(--r-ctl);
-}
+/* 按钮尺寸与变体见 styles/components/buttons.css（唯一权威定义） */
 
 /* ---------------- KPI + panels ---------------- */
 
@@ -4356,7 +4285,7 @@ body[data-app='ui'] .course-toolbar-row {
   margin-bottom: 10px;
 }
 body[data-app='ui'] .course-toolbar-row .btn {
-  min-height: 30px;
+  min-height: 28px;
 }
 body[data-app='ui'] .course-overview-grid {
   display: grid;
@@ -5129,9 +5058,6 @@ body[data-style='record'] .module-head h1 {
 body[data-style='record'] .module-stats {
   gap: 8px;
 }
-body[data-style='record'] .btn {
-  border-radius: var(--r-ctl);
-}
 body[data-style='record'] .chip {
   border-radius: 4px;
 }
@@ -5411,10 +5337,6 @@ body[data-app='ui'] td {
   font-size: 12.5px;
 }
 
-body[data-app='ui'] .btn {
-  font-size: 12.5px;
-}
-
 body[data-app='ui'] .chip {
   font-size: 11px;
 }
@@ -5555,12 +5477,6 @@ body[data-app='ui'] .modal-hint {
   font-size: 10px;
   line-height: 1.7;
   color: var(--ink-3);
-}
-
-body[data-app='ui'] .btn-danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
 }
 
 body[data-app='ui'] .form-card {
@@ -6228,12 +6144,12 @@ body[data-app='ui'][data-style='record'] .search-trigger .icon {
   height: 15px;
 }
 body[data-app='ui'][data-style='record'] .icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 body[data-app='ui'][data-style='record'] .icon-btn .icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 /* ---------- 侧栏：导航密度（账户区已上移顶栏） ---------- */
@@ -6330,21 +6246,7 @@ body[data-app='ui'][data-style='record'] .stat-note {
   line-height: 1.5;
 }
 
-/* ---------- 按钮：统一 32，同一行内不换行 ---------- */
-body[data-app='ui'][data-style='record'] .btn {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12.5px;
-}
-body[data-app='ui'][data-style='record'] .btn:hover {
-  border-color: var(--ink-4);
-  background: var(--surface);
-}
-body[data-app='ui'][data-style='record'] .btn-sm {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
-}
+/* ---------- 按钮：体系见 styles/components/buttons.css ---------- */
 body[data-app='ui'][data-style='record'] .text-btn {
   min-height: 24px;
   padding: 2px 3px;
@@ -6365,8 +6267,8 @@ body[data-app='ui'][data-style='record'] .tabs {
   padding: 3px;
 }
 body[data-app='ui'][data-style='record'] .tabs button {
-  min-height: 30px;
-  padding: 6px 12px;
+  min-height: 28px;
+  padding: 4px 12px;
   font-size: 12px;
 }
 body[data-app='ui'][data-style='record'] .chip {
@@ -6580,7 +6482,7 @@ body[data-app='ui'][data-style='record'] .profile dt {
   font-size: 10px;
 }
 body[data-app='ui'][data-style='record'] .theme-switch button {
-  min-height: 32px;
+  min-height: 28px;
   padding: 6px 12px;
   font-size: 11.5px;
 }
@@ -6615,23 +6517,6 @@ body[data-app='ui'][data-style='record'] .role-switch button:not(.is-active):hov
 body[data-app='ui'][data-style='record'] .nav-item:not(.is-active):hover {
   background: transparent;
   color: var(--side-ink);
-}
-body[data-app='ui'][data-style='record'] .btn:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
-}
-body[data-app='ui'][data-style='record'] .btn-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-body[data-app='ui'][data-style='record'] .btn-ghost:hover {
-  background: transparent;
-  border-color: var(--line-strong);
-}
-body[data-app='ui'][data-style='record'] .btn-danger:hover {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
 }
 body[data-app='ui'][data-style='record'] .text-btn:not(.danger):hover {
   color: var(--ink-3);
@@ -6725,7 +6610,7 @@ body[data-style='record'][data-theme='light'] {
   --danger-soft: #fdece9;
   --info: #1a6ad8;
   --info-soft: #e8f0fe;
-  --side-bg: #ffffff;
+  --side-bg: #f8fafd;
   --side-ink: #1b2330;
   --side-ink-2: #6b7689;
   --side-line: #dfe6f0;
@@ -6745,6 +6630,7 @@ body[data-style='record'][data-theme='light'] {
   --r-xs: 4px;
   --r-chip: 6px;
   --r-card: 10px;
+  --r-pill: 999px;
   --r-circle: 50%;
   --r-none: 0;
   --sh-card: 0 1px 2px rgba(22, 32, 52, 0.04), 0 2px 8px rgba(22, 32, 52, 0.04);
@@ -6825,49 +6711,7 @@ body[data-app='ui'] .course-tab-actions {
   gap: 8px;
 }
 
-body[data-app='ui'] .btn {
-  min-height: 32px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  font-size: 14px;
-  font-weight: 600;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-body[data-app='ui'] .btn-sm {
-  min-height: 32px;
-  padding: 0 16px;
-  font-size: 14px;
-}
-
-body[data-app='ui'] .btn-primary,
-body[data-app='ui'] .btn-primary:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-body[data-app='ui'] .btn-ghost:hover:not(:disabled),
-body[data-app='ui'] .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--ink);
-  transform: none;
-}
-
-body[data-app='ui'] .btn:active,
-body[data-app='ui'] .btn-primary:active {
-  transform: none;
-}
-
-body[data-app='ui'] .icon-btn {
-  border-radius: var(--r-ctl);
-  color: var(--ink-3);
-}
+/* 按钮与图标按钮改由 styles/components/buttons.css 定义（2026-12-01 U-02） */
 
 body[data-app='ui'] .text-btn {
   min-height: 32px;
@@ -7643,53 +7487,9 @@ body[data-app='ui'] .stat-link:focus-visible .stat-arrow {
   opacity: 1;
 }
 
-/* 指标卡右上角装饰圆随语义色走，四张卡不再同一个蓝点 */
-body[data-app='ui'] .stat-ok::after {
-  background: var(--ok-soft);
-  opacity: 0.9;
-}
+/* 指标卡语义色晕染见文末「全局层次」段（.stat-* 只负责投 --stat-tint） */
 
-body[data-app='ui'] .stat-warn::after {
-  background: var(--warn-soft);
-  opacity: 0.9;
-}
-
-body[data-app='ui'] .stat-info::after {
-  background: var(--info-soft);
-  opacity: 0.9;
-}
-
-body[data-app='ui'] .stat-danger::after {
-  background: var(--danger-soft);
-  opacity: 0.9;
-}
-
-/* 按钮第二形态：白底 + 主色描边（同屏最多两个次按钮） */
-body[data-app='ui'] .btn-secondary {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 500;
-}
-
-body[data-app='ui'] .btn-secondary:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* 行内柔和按钮：主色 10% 底，用于「批阅 / 查看」这类行内动作 */
-body[data-app='ui'] .btn-tonal {
-  border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 500;
-}
-
-body[data-app='ui'] .btn-tonal:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 16%, #ffffff);
-  color: var(--accent);
-}
+/* 按钮第二形态与行内柔和按钮见 styles/components/buttons.css（U-02 收敛） */
 
 /* 分区标题：左侧 3px 主色竖条，便于在长页面里定位区块 */
 body[data-app='ui'] .card-head h2::before {
@@ -7712,4 +7512,153 @@ body[data-app='ui'] .table-wrap thead th {
 
 body[data-app='ui'] .table-wrap tbody tr:hover td {
   background: var(--surface-2);
+}
+
+/* ============================================================
+   2026-12-01 全局层次（PRD v1.0 / U-03）
+   底色、侧栏、顶栏、卡片与指标卡按「底 × 面 × 边 × 影」四级分层；
+   渐变只做 6%–8% 的语义色晕染（指标卡右上角），不做大面积铺色。
+   ============================================================ */
+
+/* ---------- 指标卡：语义色晕染 + 更大留白 ---------- */
+body[data-app='ui'] .stat {
+  --stat-tint: var(--accent);
+  position: relative;
+  padding: 18px 20px;
+  overflow: hidden;
+}
+
+body[data-app='ui'] .stat::before {
+  content: '';
+  position: absolute;
+  top: -78px;
+  right: -54px;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--stat-tint) 16%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+body[data-app='ui'] .stat-ok {
+  --stat-tint: var(--ok);
+}
+
+body[data-app='ui'] .stat-warn {
+  --stat-tint: var(--warn);
+}
+
+body[data-app='ui'] .stat-info {
+  --stat-tint: var(--info);
+}
+
+body[data-app='ui'] .stat-danger {
+  --stat-tint: var(--danger);
+}
+
+body[data-app='ui'] .stat > * {
+  position: relative;
+}
+
+/* ---------- 侧栏：比页面底再亮一档，右侧 1px 分隔；选中项左侧 3px 主色条 ---------- */
+body[data-app='ui'][data-style='record'] .sidenav {
+  background: var(--side-bg);
+  border-right: 1px solid var(--line);
+}
+
+body[data-app='ui'][data-style='record'] .nav-item.is-active::before {
+  display: block;
+  left: 0;
+  top: 50%;
+  bottom: auto;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+body[data-app='ui'][data-style='record'] .nav-item.is-active {
+  background: var(--side-active-bg);
+  color: var(--side-active-ink);
+  font-weight: 500;
+}
+
+/* ---------- 顶栏：白色半透明 + 1px 底边，搜索改胶囊 ---------- */
+body[data-app='ui'][data-style='record'] .topbar {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+
+body[data-app='ui'][data-style='record'] .search-trigger {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+body[data-app='ui'][data-style='record'] .search-trigger:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---------- 内容卡：20px 内边距，表卡不重复加粗边框 ---------- */
+body[data-app='ui'][data-style='record'] .card {
+  padding: 20px;
+}
+
+body[data-app='ui'][data-style='record'] .card.table-card,
+body[data-app='ui'][data-style='record'] .card.course-tile {
+  padding: 0;
+}
+
+/* ---------- 指标卡右上角图标：圆形浅色底，语义色随 tone 变化 ---------- */
+body[data-app='ui'] .stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill, 999px);
+  background: color-mix(in srgb, var(--stat-tint) 12%, var(--surface));
+  color: var(--stat-tint);
+  flex: none;
+}
+
+body[data-app='ui'] .stat-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+body[data-app='ui'] .stat-top {
+  align-items: center;
+}
+
+/* ---------- 课程列表斑马纹（U-04）：只做极浅交替，保持 1px 分隔主导 ---------- */
+body[data-app='ui'][data-style='record'] .course-row:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+/* ---------- 待批阅卡左侧色条（U-04） ---------- */
+body[data-app='ui'] .pending-group {
+  position: relative;
+  overflow: hidden;
+}
+
+body[data-app='ui'] .pending-group::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
 }

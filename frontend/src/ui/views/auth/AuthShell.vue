@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import '../../styles/app.css'
+import '../../styles/components/buttons.css'
 import AuthAside from './AuthAside.vue'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
