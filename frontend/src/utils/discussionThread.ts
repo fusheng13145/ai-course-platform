@@ -18,17 +18,17 @@ export interface DiscussionThreadRow<T> {
  * <p>后端按 floor 升序返回全部回复；前端不能直接平铺，否则“回复某条回复”看不出归属。
  * 父回复缺失（例如历史脏数据或已隐藏）时按顶层处理，保证消息不丢；环引用用 visited 截断。</p>
  */
-export function buildDiscussionThread<T extends DiscussionThreadSource>(posts: T[]): DiscussionThreadRow<T>[] {
+export function buildDiscussionThread<T extends DiscussionThreadSource>(
+  posts: T[],
+): DiscussionThreadRow<T>[] {
   const byId = new Map<string, T>()
   const children = new Map<string, T[]>()
   const roots: T[] = []
   for (const post of posts) {
-    const id = String(post.id)
-    if (byId.has(id)) continue
-    byId.set(id, post)
+    const key = String(post.id)
+    if (!byId.has(key)) byId.set(key, post)
   }
   for (const post of posts) {
-    const id = String(post.id)
     const parentId = post.parentId == null || post.parentId === 0 ? null : String(post.parentId)
     if (parentId && byId.has(parentId)) {
       const list = children.get(parentId) || []

@@ -50,19 +50,33 @@
                 <p class="report-content">{{ row.postContent || '回复已删除' }}</p>
                 <small class="cell-sub">
                   {{ row.postAuthorName || `用户 ${row.postAuthorId}` }}
-                  <span v-if="row.postModerationStatus === 'HIDDEN'" class="chip chip-mute">已隐藏</span>
+                  <span v-if="row.postModerationStatus === 'HIDDEN'" class="chip chip-mute"
+                    >已隐藏</span
+                  >
                 </small>
               </td>
               <td>
-                <span class="chip" :class="statusChip(row.status)">{{ statusLabel(row.status) }}</span>
-                <small v-if="row.resolution" class="cell-sub">{{ actionLabel(row.resolution) }}</small>
+                <span class="chip" :class="statusChip(row.status)">{{
+                  statusLabel(row.status)
+                }}</span>
+                <small v-if="row.resolution" class="cell-sub">{{
+                  actionLabel(row.resolution)
+                }}</small>
               </td>
               <td>
                 <div v-if="row.status === 'PENDING'" class="row-actions">
-                  <button class="btn btn-sm btn-danger" :disabled="busyId === row.id" @click="ask(row, 'HIDE')">
+                  <button
+                    class="btn btn-sm btn-danger"
+                    :disabled="busyId === row.id"
+                    @click="ask(row, 'HIDE')"
+                  >
                     隐藏
                   </button>
-                  <button class="btn btn-sm btn-ghost" :disabled="busyId === row.id" @click="ask(row, 'DISMISS')">
+                  <button
+                    class="btn btn-sm btn-ghost"
+                    :disabled="busyId === row.id"
+                    @click="ask(row, 'DISMISS')"
+                  >
                     忽略
                   </button>
                 </div>
@@ -88,8 +102,12 @@
 
       <footer v-if="total > PAGE_SIZE" class="pager">
         <span class="muted">共 {{ total }} 条 · 第 {{ page }}/{{ pageCount }} 页</span>
-        <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="go(page - 1)">上一页</button>
-        <button class="btn btn-sm" :disabled="page >= pageCount || loading" @click="go(page + 1)">下一页</button>
+        <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="go(page - 1)">
+          上一页
+        </button>
+        <button class="btn btn-sm" :disabled="page >= pageCount || loading" @click="go(page + 1)">
+          下一页
+        </button>
       </footer>
     </section>
 
@@ -97,7 +115,12 @@
       <p class="modal-text">{{ confirm.text }}</p>
       <template #footer>
         <button class="btn btn-ghost" @click="confirm.open = false">取消</button>
-        <button class="btn" :class="confirm.action === 'HIDE' ? 'btn-danger' : 'btn-primary'" :disabled="busyId !== null" @click="run()">
+        <button
+          class="btn"
+          :class="confirm.action === 'HIDE' ? 'btn-danger' : 'btn-primary'"
+          :disabled="busyId !== null"
+          @click="run()"
+        >
           确定
         </button>
       </template>

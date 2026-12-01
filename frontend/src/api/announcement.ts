@@ -87,15 +87,11 @@ export const setAnnouncementPinned = (
   request.post(`/announcements/${id}/pin`, { pinned }) as Promise<ApiEnvelope<ApiData>>
 
 /** 撤回公告；受众列表与详情立即不可见。 */
-export const withdrawAnnouncement = (
-  id: number | string,
-): Promise<ApiEnvelope<ApiData>> =>
+export const withdrawAnnouncement = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/announcements/${id}/withdraw`) as Promise<ApiEnvelope<ApiData>>
 
 /** 标记公告已读（独立于站内通知已读）。 */
-export const markAnnouncementRead = (
-  id: number | string,
-): Promise<ApiEnvelope<ApiData>> =>
+export const markAnnouncementRead = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/announcements/${id}/read`) as Promise<ApiEnvelope<ApiData>>
 
 export default {

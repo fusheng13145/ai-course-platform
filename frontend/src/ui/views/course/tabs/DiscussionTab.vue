@@ -44,7 +44,11 @@
         >
           {{ item.label }}
         </button>
-        <button class="chip chip-filter" :class="{ 'is-active': essenceOnly }" @click="toggleEssence">
+        <button
+          class="chip chip-filter"
+          :class="{ 'is-active': essenceOnly }"
+          @click="toggleEssence"
+        >
           精华
         </button>
       </div>
@@ -167,27 +171,36 @@
             <button class="text-btn" @click="likePost(item.post)">
               {{ item.post.liked ? '取消点赞' : '点赞' }} {{ item.post.likeCount ?? 0 }}
             </button>
-            <button v-if="!detail.closed" class="text-btn" @click="replyTo(item.post)">
-              回复
-            </button>
+            <button v-if="!detail.closed" class="text-btn" @click="replyTo(item.post)">回复</button>
             <button
-              v-if="!detail.closed && item.post.authorId && Number(item.post.authorId) !== currentUserId"
+              v-if="
+                !detail.closed && item.post.authorId && Number(item.post.authorId) !== currentUserId
+              "
               class="text-btn"
               @click="toggleMention(item.post)"
             >
               {{ isMentioned(item.post) ? '取消提及' : '提及' }}
             </button>
-            <button v-if="canDeletePost(item.post)" class="text-btn danger" @click="askDeletePost(item.post)">
+            <button
+              v-if="canDeletePost(item.post)"
+              class="text-btn danger"
+              @click="askDeletePost(item.post)"
+            >
               删除
             </button>
-            <button v-if="!isAuthor(item.post)" class="text-btn" @click="openReport(item.post)">举报</button>
+            <button v-if="!isAuthor(item.post)" class="text-btn" @click="openReport(item.post)">
+              举报
+            </button>
           </div>
         </li>
       </ul>
       <div v-else class="empty-state compact"><b>还没有回复</b></div>
 
       <div v-if="replyTarget" class="reply-target">
-        <span>正在回复 #{{ replyTarget.floor ?? '—' }} {{ replyTarget.authorName || replyTarget.author || '匿名' }}</span>
+        <span
+          >正在回复 #{{ replyTarget.floor ?? '—' }}
+          {{ replyTarget.authorName || replyTarget.author || '匿名' }}</span
+        >
         <button class="text-btn" @click="cancelReply">取消</button>
       </div>
       <label class="field span-2 reply-field">

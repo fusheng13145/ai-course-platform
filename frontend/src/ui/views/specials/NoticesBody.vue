@@ -192,7 +192,9 @@
                 </td>
                 <td>{{ audienceLabel(row) }}</td>
                 <td>
-                  <span class="chip" :class="statusChip(row.status)">{{ statusLabel(row.status) }}</span>
+                  <span class="chip" :class="statusChip(row.status)">{{
+                    statusLabel(row.status)
+                  }}</span>
                   <small v-if="row.pinned" class="cell-sub">置顶</small>
                 </td>
                 <td>{{ row.publisherRole || '—' }} #{{ row.publisherId ?? '—' }}</td>
@@ -214,7 +216,8 @@
                     >
                       撤回
                     </button>
-                  </div>                </td>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -251,7 +254,8 @@
         <label class="field span-2"
           ><span>标题 *</span>
           <input v-model="editForm.title" class="input" maxlength="200" />
-        </label>        <label class="field span-2"
+        </label>
+        <label class="field span-2"
           ><span>正文 *</span>
           <textarea v-model="editForm.content" class="input textarea" rows="6"></textarea>
         </label>
@@ -270,7 +274,10 @@
     </Modal>
 
     <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
-      <p class="modal-text">撤回后该公告立即从受众列表与详情消失，已扇出的站内提醒也会清理，且不可恢复。确定撤回？</p>      <template #footer>
+      <p class="modal-text">
+        撤回后该公告立即从受众列表与详情消失，已扇出的站内提醒也会清理，且不可恢复。确定撤回？
+      </p>
+      <template #footer>
         <button class="btn btn-ghost" @click="withdrawOpen = false">取消</button>
         <button class="btn btn-danger" :disabled="withdrawing" @click="doWithdraw">
           {{ withdrawing ? '撤回中…' : '确定撤回' }}
@@ -569,7 +576,8 @@ async function doWithdraw() {
   }
 }
 
-async function loadPickers() {  try {
+async function loadPickers() {
+  try {
     const [catalog, adminClassPayload] = await Promise.all([
       getCourseCatalog(),
       getOrgAdminClasses({}),

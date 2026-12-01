@@ -1,5 +1,10 @@
 <template>
-  <Modal :open="open" title="通知免打扰设置" width="460px" @update:open="emit('update:open', $event)">
+  <Modal
+    :open="open"
+    title="通知免打扰设置"
+    width="460px"
+    @update:open="emit('update:open', $event)"
+  >
     <p class="pref-hint">关闭后不再生成该类站内消息；课程、公告与作业页面仍可正常查看。</p>
     <div v-if="loading" class="pref-state">正在读取设置…</div>
     <div v-else class="pref-list">
@@ -8,12 +13,19 @@
           <b>{{ item.label }}</b>
           <small>{{ item.hint }}</small>
         </span>
-        <input v-model="form[item.key]" class="pref-switch" type="checkbox" :aria-label="item.label" />
+        <input
+          v-model="form[item.key]"
+          class="pref-switch"
+          type="checkbox"
+          :aria-label="item.label"
+        />
       </label>
     </div>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <template #footer>
-      <button class="btn btn-sm" :disabled="saving" @click="emit('update:open', false)">取消</button>
+      <button class="btn btn-sm" :disabled="saving" @click="emit('update:open', false)">
+        取消
+      </button>
       <button class="btn btn-primary btn-sm" :disabled="loading || saving" @click="save">
         {{ saving ? '保存中…' : '保存' }}
       </button>

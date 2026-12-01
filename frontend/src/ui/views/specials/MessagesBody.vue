@@ -77,10 +77,7 @@
       </div>
     </Modal>
 
-    <AnnouncementDetailModal
-      v-model:open="announcementOpen"
-      :announcement-id="announcementId"
-    />
+    <AnnouncementDetailModal v-model:open="announcementOpen" :announcement-id="announcementId" />
 
     <NotificationPreferenceModal
       v-model:open="preferenceOpen"

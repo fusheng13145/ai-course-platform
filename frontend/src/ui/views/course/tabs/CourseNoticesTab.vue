@@ -122,7 +122,12 @@
     <Modal v-model:open="editOpen" title="编辑公告" width="560px">
       <div class="edit-form">
         <input v-model="editForm.title" class="input" maxlength="200" placeholder="标题" />
-        <textarea v-model="editForm.content" class="input content-input" rows="6" placeholder="正文"></textarea>
+        <textarea
+          v-model="editForm.content"
+          class="input content-input"
+          rows="6"
+          placeholder="正文"
+        ></textarea>
         <AnnouncementAttachmentPicker v-model="editForm.attachments" />
       </div>
       <p v-if="editError" class="form-error">{{ editError }}</p>
@@ -135,7 +140,9 @@
     </Modal>
 
     <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
-      <p class="modal-text">撤回后该公告立即从课程通知与详情消失，已扇出的站内提醒也会清理。确定撤回？</p>
+      <p class="modal-text">
+        撤回后该公告立即从课程通知与详情消失，已扇出的站内提醒也会清理。确定撤回？
+      </p>
       <template #footer>
         <button class="btn btn-ghost" @click="withdrawOpen = false">取消</button>
         <button class="btn btn-danger" :disabled="withdrawing" @click="doWithdraw">
@@ -392,9 +399,7 @@ async function publish() {
 
 function canManage(row: Notification): boolean {
   return (
-    props.role === 'teacher' &&
-    row.announcementId != null &&
-    row.announcementStatus !== 'WITHDRAWN'
+    props.role === 'teacher' && row.announcementId != null && row.announcementStatus !== 'WITHDRAWN'
   )
 }
 

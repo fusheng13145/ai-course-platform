@@ -9,7 +9,10 @@
       <h2>{{ detail.title || '无标题公告' }}</h2>
       <div class="ann-meta">
         <span class="chip chip-mute">{{ audienceLabel }}</span>
-        <span>{{ detail.publisherRole || '发布人' }}<template v-if="detail.publisherId"> #{{ detail.publisherId }}</template></span>
+        <span
+          >{{ detail.publisherRole || '发布人'
+          }}<template v-if="detail.publisherId"> #{{ detail.publisherId }}</template></span
+        >
         <time>{{ formatTime(detail.createdAt) }}</time>
       </div>
       <p class="ann-content">{{ detail.content || '—' }}</p>
@@ -35,7 +38,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Modal from './Modal.vue'
-import { getAnnouncementDetail, markAnnouncementRead, type AnnouncementDetail } from '@/api/announcement'
+import {
+  getAnnouncementDetail,
+  markAnnouncementRead,
+  type AnnouncementDetail,
+} from '@/api/announcement'
 import { unwrap } from '@/utils/response'
 
 const props = defineProps<{

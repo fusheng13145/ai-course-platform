@@ -79,7 +79,13 @@ describe('discussion API response normalization', () => {
 
   it('话题列表透传关键词、精华与“我参与”范围', async () => {
     requestMocks.get.mockResolvedValue({ code: 200, data: { records: [] } })
-    await getTopics(4007, { keyword: '握手', scope: 'PARTICIPATED', essence: true, page: 1, size: 20 })
+    await getTopics(4007, {
+      keyword: '握手',
+      scope: 'PARTICIPATED',
+      essence: true,
+      page: 1,
+      size: 20,
+    })
     expect(requestMocks.get).toHaveBeenCalledWith('/discussion/topic/course/4007', {
       params: { keyword: '握手', scope: 'PARTICIPATED', essence: true, page: 1, size: 20 },
     })

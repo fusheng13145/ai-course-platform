@@ -129,7 +129,13 @@ describe('通知抽屉：真实数据、失败态与已读语义', () => {
       data: {
         latestId: 2,
         notifications: [
-          { id: 2, title: '断线期间的通知', content: '游标补拉', createdAt: '2026-10-31 11:00', isRead: false },
+          {
+            id: 2,
+            title: '断线期间的通知',
+            content: '游标补拉',
+            createdAt: '2026-10-31 11:00',
+            isRead: false,
+          },
         ],
         hasMore: false,
       },

@@ -1,7 +1,11 @@
 <template>
   <div class="ann-attachment-picker">
     <div v-if="modelValue.length" class="attach-list">
-      <div v-for="(item, index) in modelValue" :key="`${item.fileUrl}-${index}`" class="attach-item">
+      <div
+        v-for="(item, index) in modelValue"
+        :key="`${item.fileUrl}-${index}`"
+        class="attach-item"
+      >
         <span class="attach-name" :title="item.fileName">{{ item.fileName || '附件' }}</span>
         <span class="attach-size">{{ formatSize(item.fileSize) }}</span>
         <a
@@ -18,7 +22,12 @@
       </div>
     </div>
     <div class="attach-actions">
-      <button type="button" class="btn btn-sm" :disabled="disabled || uploading || full" @click="pick">
+      <button
+        type="button"
+        class="btn btn-sm"
+        :disabled="disabled || uploading || full"
+        @click="pick"
+      >
         {{ uploading ? '上传中…' : '添加附件' }}
       </button>
       <span class="attach-hint">支持文档/图片/压缩包，单个 ≤50MB，最多 {{ max }} 个</span>

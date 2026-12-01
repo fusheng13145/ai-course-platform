@@ -123,6 +123,78 @@ class DiscussionServiceImplTest {
     }
 
     @Test
+    @DisplayName("话题搜索-空白关键词与未指定范围不加过滤条件")
+    void listTopics_blankKeywordAndNoScope() {
+        when(topicMapper.selectPage(any(), any()))
+                .thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, "   ", null, 1, 20, 7L, null);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertFalse(sql.contains("title"), "空白关键词不应拼接标题条件");
+        assertFalse(sql.contains("creator_id"), "未指定范围不应拼接创建人条件");
+    }
+
+    @Test
+    @DisplayName("回复-父楼层缺失拒绝，非正数 parentId 归一为顶层")
+    void reply_parentMissingOrNonPositive() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+
+        DiscussionPost missing = new DiscussionPost();
+        missing.setParentId(99L);
+        missing.setContent("missing parent");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.reply(1L, missing, 2L, "STUDENT"));
+        assertEquals("被回复的楼层不存在", ex.getMessage());
+
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+        DiscussionPost top = new DiscussionPost();
+        top.setParentId(0L);
+        top.setContent("top");
+        DiscussionPost saved = service.reply(1L, top, 2L, "STUDENT");
+        assertNull(saved.getParentId());
+    }
+
+    @Test
+    @DisplayName("回复-@提及列表中的 null 被跳过，仅保留有效用户")
+    void reply_skipsNullMention() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("mention null");
+        p.setMentionUserIds(java.util.Arrays.asList(null, 4L));
+        DiscussionPost saved = service.reply(1L, p, 2L, "STUDENT");
+        assertEquals("4", saved.getMentions());
+    }
+
+    @Test
+    @DisplayName("回复-空 @列表不写 mentions，@自己不再重复通知")
+    void reply_emptyAndSelfMentionBranches() {
+        DiscussionTopic ownTopic = topic(1L, "OPEN");
+        ownTopic.setCreatorId(2L); // 回复人即楼主，避免顶层回复触发楼主通知，从而只验证 @ 自己跳过
+        when(topicMapper.selectById(1L)).thenReturn(ownTopic);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost empty = new DiscussionPost();
+        empty.setContent("no mention");
+        empty.setMentionUserIds(java.util.Collections.emptyList());
+        DiscussionPost savedEmpty = service.reply(1L, empty, 2L, "STUDENT");
+        assertNull(savedEmpty.getMentions());
+
+        DiscussionPost self = new DiscussionPost();
+        self.setContent("mention self");
+        self.setMentionUserIds(List.of(2L));
+        DiscussionPost savedSelf = service.reply(1L, self, 2L, "STUDENT");
+        assertEquals("2", savedSelf.getMentions());
+        verify(notificationService, never()).publishEvent(any(), any());
+    }
+
+    @Test
     @DisplayName("话题范围-我参与含本人发起与本人回复过的话题")
     void listTopics_participatedUsesExists() {
         when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
