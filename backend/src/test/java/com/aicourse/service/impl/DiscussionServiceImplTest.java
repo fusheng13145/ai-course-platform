@@ -553,4 +553,126 @@ class DiscussionServiceImplTest {
         assertTrue(error.getMessage().contains("已举报"));
         verify(reportMapper, never()).insert(any(DiscussionReport.class));
     }
+
+    @Test
+    @DisplayName("举报回复-空 postId 与不存在的回复统一拒绝")
+    void reportPost_rejectsNullAndMissingPost() {
+        assertThrows(BusinessException.class, () -> service.reportPost(null, 9L, "举报"));
+        assertThrows(BusinessException.class, () -> service.reportPost(404L, 9L, "举报"));
+        verify(reportMapper, never()).insert(any(DiscussionReport.class));
+    }
+
+    @Test
+    @DisplayName("举报回复-话题缺失拒绝，空原因按 null 入库")
+    void reportPost_rejectsMissingTopicAndAllowsNullReason() {
+        when(postMapper.selectById(6L)).thenReturn(post(6L));
+        when(topicMapper.selectById(1L)).thenReturn(null);
+        assertThrows(BusinessException.class, () -> service.reportPost(6L, 9L, "举报"));
+
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(reportMapper.selectOne(any())).thenReturn(null);
+        service.reportPost(5L, 9L, null);
+
+        org.mockito.ArgumentCaptor<DiscussionReport> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionReport.class);
+        verify(reportMapper).insert(captor.capture());
+        assertNull(captor.getValue().getReason());
+    }
+
+    @Test
+    @DisplayName("点赞-更新后回查不到最新回复时计数按 0 兜底")
+    void likePost_latestPostMissingFallsBackToZero() {
+        when(postMapper.selectById(1L)).thenReturn(post(1L), (DiscussionPost) null);
+        when(postLikeMapper.selectOne(any())).thenReturn(null);
+        when(postLikeMapper.insert(any(DiscussionPostLike.class))).thenReturn(1);
+
+        com.aicourse.vo.LikePostVO r = service.likePost(1L, 2L);
+
+        assertEquals(true, r.getLiked());
+        assertEquals(0, r.getLikeCount());
+    }
+
+    @Test
+    @DisplayName("回复-楼层冲突连续 5 次后终止并抛出业务异常")
+    void reply_givesUpAfterFiveFloorConflicts() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("dup floor"));
+
+        DiscussionPost p = new DiscussionPost();
+        p.setTopicId(1L);
+        p.setContent("always conflict");
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.reply(1L, p, 2L, "STUDENT"));
+
+        assertTrue(error.getMessage().contains("楼层分配冲突"));
+        verify(postMapper, times(5)).insert(any(DiscussionPost.class));
+    }
+
+    @Test
+    @DisplayName("@提及-落库后 id 为空时通知去重键为 null")
+    void reply_mentionNotificationWithoutPostId() {
+        DiscussionTopic ownTopic = topic(1L, "OPEN");
+        ownTopic.setCreatorId(2L);
+        when(topicMapper.selectById(1L)).thenReturn(ownTopic);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+        when(courseAccessControl.canAccessCourse(1L, 3L)).thenReturn(true);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("mention");
+        p.setMentionUserIds(List.of(3L));
+        service.reply(1L, p, 2L, "STUDENT");
+
+        verify(notificationService).publishEvent(
+                any(com.aicourse.event.NotificationEvent.class), isNull());
+    }
+
+    @Test
+    @DisplayName("回复通知-顶层回复 id 为空时通知去重键为 null")
+    void reply_topLevelNotificationWithoutPostId() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("top");
+        service.reply(1L, p, 2L, "STUDENT");
+
+        verify(notificationService).publishEvent(
+                any(com.aicourse.event.NotificationEvent.class), isNull());
+    }
+
+    @Test
+    @DisplayName("回复通知-父楼层作者为空或与回复人相同时不重复通知")
+    void reply_skipsParentWithoutAuthorOrSelf() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost parentNoAuthor = new DiscussionPost();
+        parentNoAuthor.setId(9L);
+        parentNoAuthor.setTopicId(1L);
+        when(postMapper.selectById(9L)).thenReturn(parentNoAuthor);
+
+        DiscussionPost p1 = new DiscussionPost();
+        p1.setParentId(9L);
+        p1.setContent("parent no author");
+        service.reply(1L, p1, 2L, "STUDENT");
+
+        DiscussionPost parentSelf = new DiscussionPost();
+        parentSelf.setId(10L);
+        parentSelf.setTopicId(1L);
+        parentSelf.setAuthorId(2L);
+        when(postMapper.selectById(10L)).thenReturn(parentSelf);
+
+        DiscussionPost p2 = new DiscussionPost();
+        p2.setParentId(10L);
+        p2.setContent("parent self");
+        service.reply(1L, p2, 2L, "STUDENT");
+
+        verify(notificationService, never()).publishEvent(any(), any());
+    }
 }
