@@ -322,7 +322,6 @@ async function load(resetPage = false) {
     total.value = readTotal(payload, rows.value.length)
     // 学生名目录由 loadStudentDirectory 先加载完成，这里不再写入 #id 占位，
     // 否则占位值会覆盖真实姓名（Map 非响应式，后到的姓名不会触发重渲染）。
-
   } catch (error) {
     toast(errorText(error, '选课列表加载失败'), 'danger')
   } finally {

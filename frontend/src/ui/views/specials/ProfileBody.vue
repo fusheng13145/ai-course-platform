@@ -20,106 +20,106 @@
       </nav>
 
       <section class="card profile-card" :aria-busy="profileLoading">
-      <header class="profile-hero">
-        <div class="profile-person">
-          <span v-if="avatarPreview && !avatarBroken" class="profile-avatar">
-            <img :src="avatarPreview" alt="" @error="avatarBroken = true" />
-          </span>
-          <span v-else class="profile-avatar" aria-hidden="true">{{ avatarText }}</span>
+        <header class="profile-hero">
+          <div class="profile-person">
+            <span v-if="avatarPreview && !avatarBroken" class="profile-avatar">
+              <img :src="avatarPreview" alt="" @error="avatarBroken = true" />
+            </span>
+            <span v-else class="profile-avatar" aria-hidden="true">{{ avatarText }}</span>
 
-          <div class="profile-person-main">
-            <div class="profile-name-row">
-              <b class="profile-name">{{ displayName }}</b>
-              <span class="chip chip-mute">{{ roleLabel }}</span>
+            <div class="profile-person-main">
+              <div class="profile-name-row">
+                <b class="profile-name">{{ displayName }}</b>
+                <span class="chip chip-mute">{{ roleLabel }}</span>
+              </div>
+
+              <div class="profile-uid-row">
+                <span class="profile-uid mono">UID {{ uidText || '—' }}</span>
+                <button
+                  v-if="uidText"
+                  class="profile-copy"
+                  type="button"
+                  aria-label="复制 UID"
+                  @click="copyUid"
+                >
+                  复制
+                </button>
+              </div>
+
+              <p v-if="affiliationText" class="profile-affiliation">{{ affiliationText }}</p>
             </div>
-
-            <div class="profile-uid-row">
-              <span class="profile-uid mono">UID {{ uidText || '—' }}</span>
-              <button
-                v-if="uidText"
-                class="profile-copy"
-                type="button"
-                aria-label="复制 UID"
-                @click="copyUid"
-              >
-                复制
-              </button>
-            </div>
-
-            <p v-if="affiliationText" class="profile-affiliation">{{ affiliationText }}</p>
           </div>
+
+          <div class="profile-actions">
+            <button class="btn btn-sm" type="button" @click="openPasswordModal">修改密码</button>
+            <button class="btn btn-sm btn-primary" type="button" @click="openProfileModal">
+              编辑资料
+            </button>
+          </div>
+        </header>
+
+        <div id="profile-basic" class="profile-detail">
+          <section v-for="group in fieldGroups" :key="group.title" class="profile-group">
+            <h2>{{ group.title }}</h2>
+            <dl class="profile-fields">
+              <div v-for="row in group.fields" :key="row.label" class="profile-field">
+                <dt>{{ row.label }}</dt>
+                <dd :class="{ 'is-empty': !row.value }" :title="row.value || undefined">
+                  {{ row.value || '—' }}
+                </dd>
+              </div>
+            </dl>
+          </section>
         </div>
 
-        <div class="profile-actions">
-          <button class="btn btn-sm" type="button" @click="openPasswordModal">修改密码</button>
-          <button class="btn btn-sm btn-primary" type="button" @click="openProfileModal">
-            编辑资料
-          </button>
-        </div>
-      </header>
-
-      <div id="profile-basic" class="profile-detail">
-        <section v-for="group in fieldGroups" :key="group.title" class="profile-group">
-          <h2>{{ group.title }}</h2>
-          <dl class="profile-fields">
-            <div v-for="row in group.fields" :key="row.label" class="profile-field">
-              <dt>{{ row.label }}</dt>
-              <dd :class="{ 'is-empty': !row.value }" :title="row.value || undefined">
-                {{ row.value || '—' }}
-              </dd>
+        <section v-if="isStudent" id="profile-data" class="profile-section">
+          <header class="profile-section-head">
+            <div>
+              <h2>学习数据</h2>
+              <p>成绩、任务与图谱数据的入口都在这里，读数以各自页面为准。</p>
             </div>
-          </dl>
+          </header>
+          <div class="profile-data-links">
+            <button type="button" class="profile-data-card" @click="go('/student/academic')">
+              <b>学业档案</b>
+              <small>成绩、学情报告与学习路径</small>
+              <Icon name="arrow" />
+            </button>
+            <button type="button" class="profile-data-card" @click="go('/student/tasks')">
+              <b>学习任务</b>
+              <small>跨课程待办与已完成作业</small>
+              <Icon name="arrow" />
+            </button>
+            <button type="button" class="profile-data-card" @click="go('/student/graph')">
+              <b>知识图谱</b>
+              <small>章节知识点与掌握度</small>
+              <Icon name="arrow" />
+            </button>
+          </div>
         </section>
-      </div>
 
-      <section v-if="isStudent" id="profile-data" class="profile-section">
-        <header class="profile-section-head">
-          <div>
-            <h2>学习数据</h2>
-            <p>成绩、任务与图谱数据的入口都在这里，读数以各自页面为准。</p>
-          </div>
-        </header>
-        <div class="profile-data-links">
-          <button type="button" class="profile-data-card" @click="go('/student/academic')">
-            <b>学业档案</b>
-            <small>成绩、学情报告与学习路径</small>
-            <Icon name="arrow" />
-          </button>
-          <button type="button" class="profile-data-card" @click="go('/student/tasks')">
-            <b>学习任务</b>
-            <small>跨课程待办与已完成作业</small>
-            <Icon name="arrow" />
-          </button>
-          <button type="button" class="profile-data-card" @click="go('/student/graph')">
-            <b>知识图谱</b>
-            <small>章节知识点与掌握度</small>
-            <Icon name="arrow" />
-          </button>
-        </div>
-      </section>
+        <section id="profile-security" class="profile-section">
+          <header class="profile-section-head">
+            <div>
+              <h2>账号安全</h2>
+              <p>密码修改后立即生效，其他设备需要重新登录。</p>
+            </div>
+            <button class="btn btn-sm" type="button" @click="openPasswordModal">修改密码</button>
+          </header>
+        </section>
 
-      <section id="profile-security" class="profile-section">
-        <header class="profile-section-head">
-          <div>
-            <h2>账号安全</h2>
-            <p>密码修改后立即生效，其他设备需要重新登录。</p>
-          </div>
-          <button class="btn btn-sm" type="button" @click="openPasswordModal">修改密码</button>
-        </header>
+        <section id="profile-preference" class="profile-section">
+          <header class="profile-section-head">
+            <div>
+              <h2>偏好设置</h2>
+              <p>界面主题会保存在当前浏览器，下次打开沿用。</p>
+            </div>
+            <button class="btn btn-sm" type="button" @click="toggleTheme">
+              切换为{{ currentTheme === 'dark' ? '浅色' : '深色' }}
+            </button>
+          </header>
+        </section>
       </section>
-
-      <section id="profile-preference" class="profile-section">
-        <header class="profile-section-head">
-          <div>
-            <h2>偏好设置</h2>
-            <p>界面主题会保存在当前浏览器，下次打开沿用。</p>
-          </div>
-          <button class="btn btn-sm" type="button" @click="toggleTheme">
-            切换为{{ currentTheme === 'dark' ? '浅色' : '深色' }}
-          </button>
-        </header>
-      </section>
-    </section>
     </div>
 
     <Modal v-model:open="profileOpen" title="编辑资料" width="480px" @close="closeProfileModal">
@@ -750,7 +750,9 @@ function errorMessage(error: unknown, fallback: string) {
   color: var(--ink-2);
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease-out, color 0.15s ease-out;
+  transition:
+    background 0.15s ease-out,
+    color 0.15s ease-out;
 }
 .profile-nav-item span {
   font-size: var(--fs-body);
@@ -814,7 +816,9 @@ function errorMessage(error: unknown, fallback: string) {
   background: var(--surface);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease-out, background 0.15s ease-out;
+  transition:
+    border-color 0.15s ease-out,
+    background 0.15s ease-out;
 }
 .profile-data-card b {
   grid-column: 1;

@@ -1,11 +1,6 @@
 <template>
   <header class="topbar">
-    <button
-      class="topbar-brand"
-      type="button"
-      aria-label="云枢 AI 助教首页"
-      @click="go(homePath)"
-    >
+    <button class="topbar-brand" type="button" aria-label="云枢 AI 助教首页" @click="go(homePath)">
       <BrandMark :size="34" />
       <span class="topbar-brand-word">云枢 AI 助教</span>
     </button>
@@ -129,7 +124,9 @@ const roleValue = computed(() => role.value as Role)
 const homePath = computed(() => `/${role.value}/home`)
 const profilePath = computed(() => `/${role.value}/profile`)
 const aiPath = computed(() => `/${role.value}/assistant`)
-const pageTitle = computed(() => String(route.meta.title || (route.meta.courseSpace ? '课程空间' : '工作台')))
+const pageTitle = computed(() =>
+  String(route.meta.title || (route.meta.courseSpace ? '课程空间' : '工作台')),
+)
 const sectionLabel = computed(() => {
   const groups = navGroups(roleValue.value)
   const currentPath = String(route.path || '')
@@ -143,7 +140,9 @@ const sectionLabel = computed(() => {
   )
   return hit?.label || ''
 })
-const isAssistantPage = computed(() => route.meta.pageKey === 'assistant' || route.params.tab === 'ai')
+const isAssistantPage = computed(
+  () => route.meta.pageKey === 'assistant' || route.params.tab === 'ai',
+)
 
 // AI 助手入口仍依赖课程上下文（课程内直达课程 AI 页签）
 const isCourse = computed(() => Boolean(route.meta.courseSpace))

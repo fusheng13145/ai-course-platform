@@ -26,14 +26,24 @@
         <!-- 课程内容：章节 + 资源 -->
         <div v-if="tab === 'content'" class="admin-readonly-grid">
           <div>
-            <h3>章节 <span class="chip chip-mute">{{ chapters.length }}</span></h3>
+            <h3>
+              章节 <span class="chip chip-mute">{{ chapters.length }}</span>
+            </h3>
             <div v-if="chapters.length" class="table-wrap">
               <table>
-                <thead><tr><th>#</th><th>章节</th><th>知识点</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>章节</th>
+                    <th>知识点</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr v-for="(c, i) in chapters" :key="c.id">
                     <td>{{ i + 1 }}</td>
-                    <td><b>{{ c.title }}</b></td>
+                    <td>
+                      <b>{{ c.title }}</b>
+                    </td>
                     <td>{{ c.knowledgePointCount ?? '—' }}</td>
                   </tr>
                 </tbody>
@@ -42,13 +52,23 @@
             <div v-else class="empty-state compact"><b>暂无章节</b></div>
           </div>
           <div>
-            <h3>资料 <span class="chip chip-mute">{{ resources.length }}</span></h3>
+            <h3>
+              资料 <span class="chip chip-mute">{{ resources.length }}</span>
+            </h3>
             <div v-if="resources.length" class="table-wrap">
               <table>
-                <thead><tr><th>文件</th><th>类型</th><th>大小</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>文件</th>
+                    <th>类型</th>
+                    <th>大小</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr v-for="r in resources" :key="r.id">
-                    <td><b>{{ r.fileName }}</b></td>
+                    <td>
+                      <b>{{ r.fileName }}</b>
+                    </td>
                     <td>{{ typeText(r.fileType) }}</td>
                     <td>{{ sizeText(r.fileSize) }}</td>
                   </tr>
@@ -63,11 +83,19 @@
         <template v-else-if="tab === 'bank'">
           <div v-if="questions.length" class="table-wrap">
             <table>
-              <thead><tr><th>题目</th><th>类型</th><th>难度</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>题目</th>
+                  <th>类型</th>
+                  <th>难度</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="q in questions" :key="q.id">
                   <td>{{ q.stem || q.content || '—' }}</td>
-                  <td><span class="chip chip-mute">{{ q.type || '—' }}</span></td>
+                  <td>
+                    <span class="chip chip-mute">{{ q.type || '—' }}</span>
+                  </td>
                   <td>{{ q.difficulty || '—' }}</td>
                 </tr>
               </tbody>
@@ -80,11 +108,23 @@
         <template v-else-if="tab === 'exams'">
           <div v-if="papers.length" class="table-wrap">
             <table>
-              <thead><tr><th>试卷</th><th>状态</th><th>题目</th><th>总分</th><th>时长</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>试卷</th>
+                  <th>状态</th>
+                  <th>题目</th>
+                  <th>总分</th>
+                  <th>时长</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="p in papers" :key="p.id">
-                  <td><b>{{ p.title }}</b></td>
-                  <td><span class="chip chip-mute">{{ p.status || '—' }}</span></td>
+                  <td>
+                    <b>{{ p.title }}</b>
+                  </td>
+                  <td>
+                    <span class="chip chip-mute">{{ p.status || '—' }}</span>
+                  </td>
                   <td>{{ p.questionCount ?? '—' }}</td>
                   <td>{{ p.totalScore ?? '—' }}</td>
                   <td>{{ p.duration ?? '—' }} 分钟</td>
@@ -98,15 +138,27 @@
         <!-- 成绩 -->
         <template v-else-if="tab === 'grades'">
           <div class="admin-readonly-metrics">
-            <span>成绩方案：<b>{{ policy?.name || '未设置' }}</b></span>
-            <span>成绩记录：<b>{{ grades.length }}</b></span>
+            <span
+              >成绩方案：<b>{{ policy?.name || '未设置' }}</b></span
+            >
+            <span
+              >成绩记录：<b>{{ grades.length }}</b></span
+            >
           </div>
           <div v-if="grades.length" class="table-wrap">
             <table>
-              <thead><tr><th>学生</th><th>总评</th><th>构成</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>学生</th>
+                  <th>总评</th>
+                  <th>构成</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="g in grades" :key="g.studentId">
-                  <td><b>{{ g.studentName || '学生 #' + g.studentId }}</b></td>
+                  <td>
+                    <b>{{ g.studentName || '学生 #' + g.studentId }}</b>
+                  </td>
                   <td>{{ g.total ?? g.finalScore ?? '—' }}</td>
                   <td>{{ componentsText(g.components) }}</td>
                 </tr>
@@ -119,16 +171,30 @@
         <!-- 知识图谱 -->
         <template v-else-if="tab === 'graph'">
           <div class="admin-readonly-metrics">
-            <span>知识点：<b>{{ graph.nodes.length }}</b></span>
-            <span>关系：<b>{{ graph.links.length }}</b></span>
-            <span>类型：<b>{{ categoryText }}</b></span>
+            <span
+              >知识点：<b>{{ graph.nodes.length }}</b></span
+            >
+            <span
+              >关系：<b>{{ graph.links.length }}</b></span
+            >
+            <span
+              >类型：<b>{{ categoryText }}</b></span
+            >
           </div>
           <div v-if="graph.nodes.length" class="table-wrap">
             <table>
-              <thead><tr><th>知识点</th><th>类型</th><th>难度</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>知识点</th>
+                  <th>类型</th>
+                  <th>难度</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="n in graph.nodes.slice(0, 12)" :key="n.id">
-                  <td><b>{{ n.name }}</b></td>
+                  <td>
+                    <b>{{ n.name }}</b>
+                  </td>
                   <td>{{ n.category || '—' }}</td>
                   <td>{{ n.difficultyLevel || '—' }}</td>
                 </tr>
@@ -142,12 +208,24 @@
         <template v-else-if="tab === 'classes'">
           <div v-if="classes.length" class="table-wrap">
             <table>
-              <thead><tr><th>教学班</th><th>编号</th><th>状态</th><th>容量</th><th>学生</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>教学班</th>
+                  <th>编号</th>
+                  <th>状态</th>
+                  <th>容量</th>
+                  <th>学生</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="c in classes" :key="c.id">
-                  <td><b>{{ c.name || '教学班 #' + c.id }}</b></td>
+                  <td>
+                    <b>{{ c.name || '教学班 #' + c.id }}</b>
+                  </td>
                   <td>{{ c.code || '—' }}</td>
-                  <td><span class="chip chip-mute">{{ c.status || '—' }}</span></td>
+                  <td>
+                    <span class="chip chip-mute">{{ c.status || '—' }}</span>
+                  </td>
                   <td>{{ c.capacity ?? '—' }}</td>
                   <td>{{ c.memberCount ?? '—' }}</td>
                 </tr>
@@ -160,10 +238,18 @@
         <!-- AI 用量 -->
         <template v-else-if="tab === 'aiUsage'">
           <div class="admin-readonly-metrics">
-            <span>近 {{ aiUsage?.rangeDays || 30 }} 天调用：<b>{{ courseUsage?.calls ?? 0 }}</b></span>
-            <span>Token：<b>{{ courseUsage?.tokens ?? 0 }}</b></span>
-            <span>平均耗时：<b>{{ courseUsage?.avgDurationMs ?? '—' }} ms</b></span>
-            <span>成功率：<b>{{ percent(courseUsage?.successRate) }}</b></span>
+            <span
+              >近 {{ aiUsage?.rangeDays || 30 }} 天调用：<b>{{ courseUsage?.calls ?? 0 }}</b></span
+            >
+            <span
+              >Token：<b>{{ courseUsage?.tokens ?? 0 }}</b></span
+            >
+            <span
+              >平均耗时：<b>{{ courseUsage?.avgDurationMs ?? '—' }} ms</b></span
+            >
+            <span
+              >成功率：<b>{{ percent(courseUsage?.successRate) }}</b></span
+            >
           </div>
           <p class="muted">{{ aiUsage?.collectionNote || '仅统计埋点上线后的调用记录。' }}</p>
         </template>
@@ -183,18 +269,71 @@ import { getQuestionList } from '@/api/question'
 import { listByCourse } from '@/api/exam'
 import { getCourseReport, getGradePolicy } from '@/api/grade'
 import { getRelationGraphData } from '@/api/knowledge'
-import { getAIUsageByCourse, getTeachingClassMembers, getTeachingClassesByCourse } from '@/api/admin'
+import {
+  getAIUsageByCourse,
+  getTeachingClassMembers,
+  getTeachingClassesByCourse,
+} from '@/api/admin'
 import { pickList, unwrap } from '@/utils/response'
 
-interface ChapterRow { id: number | string; title?: string; knowledgePointCount?: number }
-interface ResourceRow { id: number | string; fileName?: string; fileType?: string; fileSize?: number }
-interface QuestionRow { id: number | string; stem?: string; content?: string; type?: string; difficulty?: string }
-interface PaperRow { id: number | string; title?: string; status?: string; questionCount?: number; totalScore?: number; duration?: number }
-interface GradeRow { studentId: number | string; studentName?: string; total?: number; finalScore?: number; components?: Array<{ name?: string; score?: number }> }
-interface GraphNode { id: number | string; name?: string; category?: string; difficultyLevel?: string }
-interface GraphLink { source?: unknown; target?: unknown }
-interface AiUsageCourse { courseId?: number | string; calls?: number; tokens?: number; avgDurationMs?: number; successRate?: number }
-interface ClassRow { id: number | string; name?: string; code?: string; status?: string; capacity?: number; memberCount?: number }
+interface ChapterRow {
+  id: number | string
+  title?: string
+  knowledgePointCount?: number
+}
+interface ResourceRow {
+  id: number | string
+  fileName?: string
+  fileType?: string
+  fileSize?: number
+}
+interface QuestionRow {
+  id: number | string
+  stem?: string
+  content?: string
+  type?: string
+  difficulty?: string
+}
+interface PaperRow {
+  id: number | string
+  title?: string
+  status?: string
+  questionCount?: number
+  totalScore?: number
+  duration?: number
+}
+interface GradeRow {
+  studentId: number | string
+  studentName?: string
+  total?: number
+  finalScore?: number
+  components?: Array<{ name?: string; score?: number }>
+}
+interface GraphNode {
+  id: number | string
+  name?: string
+  category?: string
+  difficultyLevel?: string
+}
+interface GraphLink {
+  source?: unknown
+  target?: unknown
+}
+interface AiUsageCourse {
+  courseId?: number | string
+  calls?: number
+  tokens?: number
+  avgDurationMs?: number
+  successRate?: number
+}
+interface ClassRow {
+  id: number | string
+  name?: string
+  code?: string
+  status?: string
+  capacity?: number
+  memberCount?: number
+}
 
 const props = defineProps<{ tab: string }>()
 const route = useRoute()
@@ -218,7 +357,11 @@ const papers = ref<PaperRow[]>([])
 const grades = ref<GradeRow[]>([])
 const policy = ref<{ name?: string } | null>(null)
 const graph = ref<{ nodes: GraphNode[]; links: GraphLink[] }>({ nodes: [], links: [] })
-const aiUsage = ref<{ rangeDays?: number; collectionNote?: string; courses?: AiUsageCourse[] } | null>(null)
+const aiUsage = ref<{
+  rangeDays?: number
+  collectionNote?: string
+  courses?: AiUsageCourse[]
+} | null>(null)
 const classes = ref<ClassRow[]>([])
 
 const loading = ref(false)
@@ -229,11 +372,13 @@ const courseUsage = computed(() =>
 )
 
 const countText = computed(() => {
-  if (props.tab === 'content') return `${chapters.value.length} 章 · ${resources.value.length} 份资料`
+  if (props.tab === 'content')
+    return `${chapters.value.length} 章 · ${resources.value.length} 份资料`
   if (props.tab === 'bank') return `${questions.value.length} 题`
   if (props.tab === 'exams') return `${papers.value.length} 份试卷`
   if (props.tab === 'grades') return `${grades.value.length} 条`
-  if (props.tab === 'graph') return `${graph.value.nodes.length} 点 · ${graph.value.links.length} 边`
+  if (props.tab === 'graph')
+    return `${graph.value.nodes.length} 点 · ${graph.value.links.length} 边`
   if (props.tab === 'classes') return `${classes.value.length} 个教学班`
   return ''
 })
@@ -307,10 +452,14 @@ async function load() {
     } else if (props.tab === 'classes') {
       const res = await getTeachingClassesByCourse(courseId.value)
       const rows = pickList<ClassRow>(unwrap(res))
-      classes.value = await Promise.all(rows.map(async (row) => {
-        const members = await getTeachingClassMembers(row.id).then((r) => pickList(unwrap(r))).catch(() => [])
-        return { ...row, memberCount: members.length }
-      }))
+      classes.value = await Promise.all(
+        rows.map(async (row) => {
+          const members = await getTeachingClassMembers(row.id)
+            .then((r) => pickList(unwrap(r)))
+            .catch(() => [])
+          return { ...row, memberCount: members.length }
+        }),
+      )
     }
   } catch (e) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
@@ -342,4 +491,3 @@ watch(() => props.tab, load)
   font-size: 12px;
 }
 </style>
-

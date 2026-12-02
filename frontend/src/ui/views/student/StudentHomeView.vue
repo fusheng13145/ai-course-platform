@@ -11,7 +11,11 @@
           <Icon name="sparkle" />
           问 AI 助教
         </button>
-        <button class="btn btn-primary" :disabled="!focusCourse" @click="openCourse(focusCourse?.id)">
+        <button
+          class="btn btn-primary"
+          :disabled="!focusCourse"
+          @click="openCourse(focusCourse?.id)"
+        >
           继续学习
           <Icon name="arrow" />
         </button>
@@ -96,7 +100,11 @@
                 <span class="sh-course-progress">{{ course.progress }}%</span>
               </span>
               <strong>{{ course.name }}</strong>
-              <small>{{ course.teacher || [course.code, course.semester].filter(Boolean).join(' · ') || '课程进行中' }}</small>
+              <small>{{
+                course.teacher ||
+                [course.code, course.semester].filter(Boolean).join(' · ') ||
+                '课程进行中'
+              }}</small>
               <span class="sh-progress" aria-hidden="true">
                 <i :style="{ width: course.progress + '%' }"></i>
               </span>
@@ -170,12 +178,23 @@
             <button class="text-btn" @click="goGraph">查看图谱</button>
           </header>
           <div class="sh-ring-row">
-            <div class="sh-ring" :style="{ '--p': masteryPercent + '%' }" role="img" :aria-label="`知识点覆盖率 ${masteryPercent}%`">
+            <div
+              class="sh-ring"
+              :style="{ '--p': masteryPercent + '%' }"
+              role="img"
+              :aria-label="`知识点覆盖率 ${masteryPercent}%`"
+            >
               <span>{{ masteryAvailable ? masteryPercent + '%' : '—' }}</span>
             </div>
             <div class="sh-ring-copy">
               <strong>{{ masteryAvailable ? masteryPercent + '%' : '暂无数据' }}</strong>
-              <p>{{ masteryAvailable ? '已掌握知识点占已评估图谱的比例。' : '进入课程图谱并完成练习后，这里会显示覆盖率。' }}</p>
+              <p>
+                {{
+                  masteryAvailable
+                    ? '已掌握知识点占已评估图谱的比例。'
+                    : '进入课程图谱并完成练习后，这里会显示覆盖率。'
+                }}
+              </p>
             </div>
           </div>
         </section>
@@ -309,9 +328,7 @@ const learningStats = computed<Dict>(() => {
 const totalMinutes = computed(() => num(learningStats.value.totalDuration) ?? 0)
 const learningDays = computed(() => num(learningStats.value.learningDays) ?? 0)
 
-const courseCards = computed(() =>
-  [...courses.value].sort((a, b) => b.progress - a.progress),
-)
+const courseCards = computed(() => [...courses.value].sort((a, b) => b.progress - a.progress))
 const focusCourse = computed(() => {
   if (!courseCards.value.length) return null
   return [...courseCards.value].sort((a, b) => a.progress - b.progress)[0] || null
@@ -398,9 +415,7 @@ const queueRows = computed<QueueItem[]>(() => {
       to: `/student/courses/${num(row.courseId) ?? 0}/overview`,
     })),
   ]
-  return rows
-    .sort((a, b) => a.sortAt - b.sortAt)
-    .slice(0, 5)
+  return rows.sort((a, b) => a.sortAt - b.sortAt).slice(0, 5)
 })
 
 const recentSessions = computed(() => sessions.value.slice(0, 3))
@@ -946,10 +961,7 @@ onMounted(loadAll)
   display: grid;
   place-items: center;
   border-radius: var(--r-circle);
-  background: conic-gradient(
-    var(--graph) var(--p),
-    var(--surface-3) 0
-  );
+  background: conic-gradient(var(--graph) var(--p), var(--surface-3) 0);
   position: relative;
 }
 .sh-ring::before {

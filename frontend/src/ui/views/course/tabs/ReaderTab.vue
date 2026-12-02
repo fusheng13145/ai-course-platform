@@ -31,7 +31,11 @@
     <article class="card reader-panel">
       <div class="reader-head-row">
         <nav class="breadcrumb-line">课程 / {{ activeChapter?.title || '章节' }}</nav>
-        <button class="btn btn-sm btn-ghost reader-focus-btn" type="button" @click="focusMode = !focusMode">
+        <button
+          class="btn btn-sm btn-ghost reader-focus-btn"
+          type="button"
+          @click="focusMode = !focusMode"
+        >
           {{ focusMode ? '退出专注' : '专注模式' }}
         </button>
       </div>

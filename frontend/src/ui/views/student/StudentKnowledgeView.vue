@@ -4,7 +4,11 @@
       <template #actions>
         <label v-if="courses.length" class="sk-course-select">
           <span class="sr-only">选择课程</span>
-          <select class="input" :value="activeCourseId" @change="switchCourse(($event.target as HTMLSelectElement).value)">
+          <select
+            class="input"
+            :value="activeCourseId"
+            @change="switchCourse(($event.target as HTMLSelectElement).value)"
+          >
             <option v-for="course in courses" :key="course.id" :value="course.id">
               {{ course.name }}
             </option>
@@ -80,7 +84,9 @@ const loading = ref(true)
 const selectedId = ref(0)
 
 const activeCourseId = computed(() => selectedId.value || 0)
-const activeCourse = computed(() => courses.value.find((course) => course.id === activeCourseId.value))
+const activeCourse = computed(() =>
+  courses.value.find((course) => course.id === activeCourseId.value),
+)
 
 function pickCourseId(): number {
   const fromQuery = Number(route.query.courseId)
@@ -111,13 +117,16 @@ async function load() {
   }
 }
 
-watch(() => route.query.courseId, () => {
-  if (loading.value) return
-  const id = Number(route.query.courseId)
-  if (id && courses.value.some((course) => course.id === id) && id !== selectedId.value) {
-    selectedId.value = id
-  }
-})
+watch(
+  () => route.query.courseId,
+  () => {
+    if (loading.value) return
+    const id = Number(route.query.courseId)
+    if (id && courses.value.some((course) => course.id === id) && id !== selectedId.value) {
+      selectedId.value = id
+    }
+  },
+)
 
 onMounted(load)
 </script>

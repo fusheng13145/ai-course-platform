@@ -2,7 +2,12 @@
   <section class="sa" :class="{ 'is-narrow': narrow, 'is-history-open': historyOpen }">
     <header class="sa-top">
       <div class="sa-top-left">
-        <button class="sa-icon-btn" :aria-label="historyOpen ? '收起对话历史' : '展开对话历史'" :aria-expanded="historyOpen" @click="historyOpen = !historyOpen">
+        <button
+          class="sa-icon-btn"
+          :aria-label="historyOpen ? '收起对话历史' : '展开对话历史'"
+          :aria-expanded="historyOpen"
+          @click="historyOpen = !historyOpen"
+        >
           <Icon name="menu" />
         </button>
         <div class="sa-title">
@@ -13,7 +18,11 @@
       <div class="sa-top-actions">
         <label class="sa-scope">
           <span class="sr-only">选择问答范围</span>
-          <select class="input" :value="scopeId" @change="changeScope(($event.target as HTMLSelectElement).value)">
+          <select
+            class="input"
+            :value="scopeId"
+            @change="changeScope(($event.target as HTMLSelectElement).value)"
+          >
             <option value="0">通用问答</option>
             <option v-for="course in courses" :key="course.id" :value="course.id">
               {{ course.name }}
@@ -42,15 +51,18 @@
             @click="openSession(session)"
           >
             <strong>{{ session.title }}</strong>
-            <small>
-              {{ session.courseLabel }} · {{ session.time }}
-            </small>
+            <small> {{ session.courseLabel }} · {{ session.time }} </small>
           </button>
           <div v-if="!sessions.length" class="sa-side-empty">还没有历史对话</div>
         </div>
       </aside>
 
-      <button v-if="narrow && historyOpen" class="sa-scrim" aria-label="关闭对话历史" @click="historyOpen = false"></button>
+      <button
+        v-if="narrow && historyOpen"
+        class="sa-scrim"
+        aria-label="关闭对话历史"
+        @click="historyOpen = false"
+      ></button>
 
       <main class="sa-main">
         <div ref="streamRef" class="sa-stream" @scroll="onScroll">
@@ -63,34 +75,54 @@
             <span class="sa-welcome-mark" aria-hidden="true"><Icon name="sparkle" /></span>
             <h1>从课程知识图谱出发提问</h1>
             <p v-if="scopedCourse">
-              当前范围是《{{ scopedCourse.name }}》。回答会优先检索这门课程的章节、知识点与资料，并在下方标注出处。
+              当前范围是《{{
+                scopedCourse.name
+              }}》。回答会优先检索这门课程的章节、知识点与资料，并在下方标注出处。
             </p>
             <p v-else>
               当前是通用问答，不读取课程私密资料。选择一门课程后，可以围绕章节和知识点获得更具体的回答。
             </p>
             <div class="sa-suggestions">
-              <button v-for="item in suggestions" :key="item" class="sa-suggestion" @click="send(item)">
+              <button
+                v-for="item in suggestions"
+                :key="item"
+                class="sa-suggestion"
+                @click="send(item)"
+              >
                 <Icon name="message" />
                 <span>{{ item }}</span>
               </button>
             </div>
             <div v-if="courses.length" class="sa-scope-hint">
               <span>试试从课程开始</span>
-              <button v-for="course in courses.slice(0, 4)" :key="course.id" class="sa-course-chip" @click="changeScope(String(course.id))">
+              <button
+                v-for="course in courses.slice(0, 4)"
+                :key="course.id"
+                class="sa-course-chip"
+                @click="changeScope(String(course.id))"
+              >
                 {{ course.name }}
               </button>
             </div>
           </div>
 
           <div v-else class="sa-turns">
-            <article v-for="(message, index) in messages" :key="index" :class="['sa-turn', `sa-turn-${message.role}`]">
-              <span v-if="message.role === 'ai'" class="sa-avatar ai" aria-hidden="true"><Icon name="sparkle" /></span>
+            <article
+              v-for="(message, index) in messages"
+              :key="index"
+              :class="['sa-turn', `sa-turn-${message.role}`]"
+            >
+              <span v-if="message.role === 'ai'" class="sa-avatar ai" aria-hidden="true"
+                ><Icon name="sparkle"
+              /></span>
               <div class="sa-bubble">
                 <p v-if="message.content" class="sa-text">
-                  {{ message.role === 'ai' ? cleanText(message.content) : message.content }}<span v-if="message.streaming" class="sa-caret"></span>
+                  {{ message.role === 'ai' ? cleanText(message.content) : message.content
+                  }}<span v-if="message.streaming" class="sa-caret"></span>
                 </p>
                 <div v-if="message.streaming && !message.content" class="sa-thinking">
-                  <span class="sa-dot"></span><span class="sa-dot"></span><span class="sa-dot"></span>
+                  <span class="sa-dot"></span><span class="sa-dot"></span
+                  ><span class="sa-dot"></span>
                   <span>{{ scopeId ? '正在思考并调用知识图谱…' : '正在思考…' }}</span>
                 </div>
                 <div v-if="message.failed" class="sa-fail">
@@ -109,7 +141,9 @@
                   </button>
                 </div>
               </div>
-              <span v-if="message.role === 'user'" class="sa-avatar user" aria-hidden="true">{{ userInitial }}</span>
+              <span v-if="message.role === 'user'" class="sa-avatar user" aria-hidden="true">{{
+                userInitial
+              }}</span>
             </article>
           </div>
         </div>
@@ -126,7 +160,9 @@
               rows="1"
               maxlength="2000"
               aria-label="向 AI 助教提问"
-              :placeholder="scopeId ? '围绕当前课程提问，Shift + Enter 换行…' : '输入问题，Shift + Enter 换行…'"
+              :placeholder="
+                scopeId ? '围绕当前课程提问，Shift + Enter 换行…' : '输入问题，Shift + Enter 换行…'
+              "
               @input="autosize"
               @keydown="onKeydown"
             ></textarea>
@@ -149,9 +185,18 @@
           </header>
           <div v-if="scopedCourse" class="sa-graph-card">
             <dl>
-              <div><dt>知识点</dt><dd>{{ overview.totalPoints ?? '—' }}</dd></div>
-              <div><dt>关系</dt><dd>{{ overview.totalRelations ?? '—' }}</dd></div>
-              <div><dt>覆盖率</dt><dd>{{ coverageText }}</dd></div>
+              <div>
+                <dt>知识点</dt>
+                <dd>{{ overview.totalPoints ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>关系</dt>
+                <dd>{{ overview.totalRelations ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>覆盖率</dt>
+                <dd>{{ coverageText }}</dd>
+              </div>
             </dl>
             <button class="btn btn-ghost btn-sm" @click="goGraph">打开知识图谱</button>
           </div>
@@ -236,7 +281,11 @@ const sending = ref(false)
 const historyOpen = ref(true)
 const narrow = ref(false)
 const atBottom = ref(true)
-const overview = ref<{ totalPoints: number | null; totalRelations: number | null; coverageRate: number | null }>({
+const overview = ref<{
+  totalPoints: number | null
+  totalRelations: number | null
+  coverageRate: number | null
+}>({
   totalPoints: null,
   totalRelations: null,
   coverageRate: null,
@@ -245,10 +294,14 @@ let streamController: AbortController | null = null
 let loadSeq = 0
 let narrowMedia: MediaQueryList | null = null
 
-const scopedCourse = computed(() => courses.value.find((course) => course.id === scopeId.value) || null)
+const scopedCourse = computed(
+  () => courses.value.find((course) => course.id === scopeId.value) || null,
+)
 const scopeLabel = computed(() => scopedCourse.value?.name || '通用问答')
 const userInitial = computed(() => (auth.userName || '我').trim().slice(0, 1) || '我')
-const canSend = computed(() => Boolean(input.value.trim()) && !sending.value && !sessionLoading.value)
+const canSend = computed(
+  () => Boolean(input.value.trim()) && !sending.value && !sessionLoading.value,
+)
 const coverageText = computed(() => {
   const rate = overview.value.coverageRate
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
@@ -350,7 +403,8 @@ async function loadOverview() {
   overview.value = { totalPoints: null, totalRelations: null, coverageRate: null }
   if (!scopeId.value) return
   try {
-    const body = (unwrap(unwrap(await knowledgeApi.getKnowledgeOverview(scopeId.value))) || {}) as Dict
+    const body = (unwrap(unwrap(await knowledgeApi.getKnowledgeOverview(scopeId.value))) ||
+      {}) as Dict
     const n = (value: unknown): number | null => {
       const parsed = Number(value)
       return Number.isFinite(parsed) ? parsed : null
@@ -608,12 +662,17 @@ function syncNarrow(event?: MediaQueryList | MediaQueryListEvent) {
   else historyOpen.value = true
 }
 
-watch(messages, () => {
-  if (activeId.value) ensureSession()
-}, { deep: true })
+watch(
+  messages,
+  () => {
+    if (activeId.value) ensureSession()
+  },
+  { deep: true },
+)
 
 onMounted(async () => {
-  narrowMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null
+  narrowMedia =
+    typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null
   syncNarrow()
   narrowMedia?.addEventListener('change', syncNarrow)
   await loadCourses()

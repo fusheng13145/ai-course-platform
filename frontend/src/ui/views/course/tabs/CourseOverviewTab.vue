@@ -59,13 +59,9 @@
           <button class="text-btn" @click="goTab('grading')">全部 <Icon name="arrow" /></button>
         </header>
         <div v-if="summary?.pending" class="overview-pending">
-          <div class="overview-pending-count">
-            {{ summary.pending }}<small>份</small>
-          </div>
+          <div class="overview-pending-count">{{ summary.pending }}<small>份</small></div>
           <p>作业与考试等待批阅</p>
-          <button class="text-btn" @click="goTab('grading')">
-            开始批阅 <Icon name="arrow" />
-          </button>
+          <button class="text-btn" @click="goTab('grading')">开始批阅 <Icon name="arrow" /></button>
         </div>
         <div v-else class="empty-state compact">
           <b>暂无待批阅内容</b>

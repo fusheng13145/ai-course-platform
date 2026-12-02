@@ -73,4 +73,3 @@ describe('视觉纪律：静态即完整', () => {
     expect(block).toMatch(/transform:\s*none\s*!important/)
   })
 })
-

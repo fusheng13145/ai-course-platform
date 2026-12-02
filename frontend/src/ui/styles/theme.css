@@ -81,7 +81,9 @@ body[data-app='ui'] {
   --brand-mark-bg: #17181c;
 
   /* 字体 */
-  --font-body: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-body:
+    'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', sans-serif;
   --font-display: var(--font-body);
   --font-mono: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
   --fs-title: 26px;

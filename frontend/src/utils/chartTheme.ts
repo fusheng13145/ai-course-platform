@@ -6,7 +6,8 @@ function resolveTheme() {
   const t = document.documentElement.getAttribute('data-theme')
   if (t === 'dark') return 'dark'
   if (t === 'light') return 'light'
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  return typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light'
 }
@@ -122,4 +123,3 @@ export function emitThemeChange() {
   window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT))
   listeners.forEach((cb) => cb())
 }
-

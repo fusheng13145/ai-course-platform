@@ -65,10 +65,10 @@ describe('V6 视觉规范', () => {
       '--r-card: 8px',
       '--nav-w: 232px',
       '--header-h: 58px',
-      "--font-body: 'Segoe UI Variable Text'",
     ]) {
       expect(THEME).toContain(token)
     }
+    expect(THEME).toMatch(/--font-body:\s*'Segoe UI Variable Text'/)
   })
 
   it('V6 设计层不含装饰渐变与模糊，入场动效尊重减弱设置', () => {
@@ -114,11 +114,7 @@ describe('V6 视觉规范', () => {
   })
 
   it('认证页布局覆盖带 .auth 作用域，不看 CSS 注入顺序', () => {
-    for (const selector of [
-      '.auth .av-card {',
-      '.auth .av-card-wide {',
-      '.auth .av-form-head {',
-    ]) {
+    for (const selector of ['.auth .av-card {', '.auth .av-card-wide {', '.auth .av-form-head {']) {
       expect(V5, `${selector} 缺少 .auth 作用域`).toContain(selector)
     }
     expect(V5, '仍存在未加 .auth 的 .av-main 规则').not.toMatch(/\n\.av-main\s*\{/)

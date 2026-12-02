@@ -93,7 +93,9 @@ describe('导航与路由一致性', () => {
     const ids = navGroups('teacher')
       .map((group) => group.items.map((item) => item.id))
       .flat()
-    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'inbox', 'advising', 'messages']))
+    expect(ids).toEqual(
+      expect.arrayContaining(['home', 'courses', 'inbox', 'advising', 'messages']),
+    )
     for (const exposed of [
       'bank',
       'exams',

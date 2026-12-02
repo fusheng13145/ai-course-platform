@@ -546,7 +546,9 @@ onMounted(load)
   background: var(--surface);
   color: var(--ink-2);
   text-align: left;
-  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+  transition:
+    border-color 0.15s var(--ease),
+    background 0.15s var(--ease);
 }
 .course-chip:hover {
   border-color: var(--line-strong);

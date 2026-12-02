@@ -92,7 +92,11 @@
     </div>
 
     <footer v-if="role" class="rail-footer">
-      <button class="rail-user" :title="`${displayName} · ${roleLabel}`" @click="go(`/${role}/profile`)">
+      <button
+        class="rail-user"
+        :title="`${displayName} · ${roleLabel}`"
+        @click="go(`/${role}/profile`)"
+      >
         <span class="rail-avatar">{{ avatar }}</span>
         <span v-if="!sidebarCollapsed" class="rail-user-copy">
           <strong>{{ displayName }}</strong>
@@ -113,7 +117,17 @@ import { getCourses, type CourseCard } from '../data/api'
 
 const route = useRoute()
 const router = useRouter()
-const { auth, role, unread, courseContext, mobileNavOpen, sidebarCollapsed, avatar, displayName, roleLabel } = useUi()
+const {
+  auth,
+  role,
+  unread,
+  courseContext,
+  mobileNavOpen,
+  sidebarCollapsed,
+  avatar,
+  displayName,
+  roleLabel,
+} = useUi()
 
 const courses = ref<CourseCard[]>([])
 const isCourse = computed(() => Boolean(route.meta.courseSpace))

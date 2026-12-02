@@ -1073,11 +1073,26 @@ body[data-app='ui'] .cf-pad {
   color: var(--tone-ink, var(--tone-1-ink));
   border-bottom: 0;
 }
-body[data-app='ui'] .cf[data-tone='1'] { --tone: var(--tone-1); --tone-ink: var(--tone-1-ink); }
-body[data-app='ui'] .cf[data-tone='2'] { --tone: var(--tone-2); --tone-ink: var(--tone-2-ink); }
-body[data-app='ui'] .cf[data-tone='3'] { --tone: var(--tone-3); --tone-ink: var(--tone-3-ink); }
-body[data-app='ui'] .cf[data-tone='4'] { --tone: var(--tone-4); --tone-ink: var(--tone-4-ink); }
-body[data-app='ui'] .cf[data-tone='5'] { --tone: var(--tone-5); --tone-ink: var(--tone-5-ink); }
+body[data-app='ui'] .cf[data-tone='1'] {
+  --tone: var(--tone-1);
+  --tone-ink: var(--tone-1-ink);
+}
+body[data-app='ui'] .cf[data-tone='2'] {
+  --tone: var(--tone-2);
+  --tone-ink: var(--tone-2-ink);
+}
+body[data-app='ui'] .cf[data-tone='3'] {
+  --tone: var(--tone-3);
+  --tone-ink: var(--tone-3-ink);
+}
+body[data-app='ui'] .cf[data-tone='4'] {
+  --tone: var(--tone-4);
+  --tone-ink: var(--tone-4-ink);
+}
+body[data-app='ui'] .cf[data-tone='5'] {
+  --tone: var(--tone-5);
+  --tone-ink: var(--tone-5-ink);
+}
 body[data-app='ui'] .cf:hover,
 body[data-app='ui'] .cf:focus-within {
   border-color: color-mix(in srgb, var(--tone-ink, var(--accent)) 32%, var(--line));
@@ -1143,7 +1158,6 @@ body[data-app='ui'] .cf:focus-within {
     font-size: 26px;
   }
 }
-
 
 /* ============ 登录页精修 ============ */
 body[data-app='ui'] .auth .av-card,

@@ -150,9 +150,7 @@
       </div>
       <div v-if="filteredCompletedRows.length > completedLimit" class="tasks-more">
         <span>已显示 {{ visibleCompletedCount }} / {{ filteredCompletedRows.length }} 项</span>
-        <button class="btn btn-ghost btn-sm" @click="completedLimit += 10">
-          再显示 10 项
-        </button>
+        <button class="btn btn-ghost btn-sm" @click="completedLimit += 10">再显示 10 项</button>
       </div>
     </section>
   </section>
@@ -229,7 +227,9 @@ const filteredCompletedRows = computed(() =>
     ? completedRows.value
     : completedRows.value.filter((row) => row.kind === kindFilter.value),
 )
-const visibleCompletedRows = computed(() => filteredCompletedRows.value.slice(0, completedLimit.value))
+const visibleCompletedRows = computed(() =>
+  filteredCompletedRows.value.slice(0, completedLimit.value),
+)
 const visibleCompletedCount = computed(() => visibleCompletedRows.value.length)
 const completedFilteredCount = computed(
   () => filteredCompletedRows.value.filter((row) => !row.returned).length,
@@ -335,7 +335,9 @@ function isOverdue(value: unknown): boolean {
 
 /** 后端 tasks.task_type 只有 assignment / quiz / project；缺失或未知值落到 other，不臆造类型。 */
 function normalizeKind(value: unknown): TaskKind {
-  const text = String(value ?? '').trim().toLowerCase()
+  const text = String(value ?? '')
+    .trim()
+    .toLowerCase()
   if (text === 'assignment' || text === 'quiz' || text === 'project') return text
   return 'other'
 }
@@ -585,7 +587,9 @@ onMounted(load)
   background: var(--accent);
   opacity: 0;
   transform: scaleX(0.4);
-  transition: opacity 0.15s ease-out, transform 0.2s ease-out;
+  transition:
+    opacity 0.15s ease-out,
+    transform 0.2s ease-out;
 }
 .task-tab em {
   min-width: 18px;
