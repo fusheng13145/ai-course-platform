@@ -39,6 +39,34 @@ class DiscussionControllerTest extends ControllerTestBase {
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
     @Test
+    @DisplayName("POST /discussion/post/{id}/report - 课程成员提交举报返回 200")
+    void reportPost_member_200() throws Exception {
+        when(discussionService.courseIdOfPost(5L)).thenReturn(null);
+
+        mockMvc.perform(post("/discussion/post/5/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"广告引流\"}")
+                        .with(withUser(9L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        verify(discussionService).reportPost(5L, 9L, "广告引流");
+    }
+
+    @Test
+    @DisplayName("POST /discussion/post/{id}/report - 举报理由超长 400 且不落服务")
+    void reportPost_reasonTooLong_400() throws Exception {
+        String reason = "x".repeat(501);
+        mockMvc.perform(post("/discussion/post/5/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"" + reason + "\"}")
+                        .with(withUser(9L, "STUDENT")))
+                .andExpect(status().isBadRequest());
+
+        verify(discussionService, never()).reportPost(anyLong(), anyLong(), any());
+    }
+
+    @Test
     @DisplayName("POST /discussion/topic - 发布话题返回200，ID透传")
     void createTopic_authorized_passes_security() throws Exception {
         DiscussionTopic topic = new DiscussionTopic();
@@ -60,18 +88,24 @@ class DiscussionControllerTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("GET /discussion/topic/course/1 - 查询课程话题返回200，数组透传")
+    @DisplayName("GET /discussion/topic/course/1 - 查询课程话题返回200，分页信封透传")
     void listTopics_authorized_passes_security() throws Exception {
         DiscussionTopic topic = new DiscussionTopic();
         topic.setId(1L);
-        when(discussionService.listTopics(eq(1L), any(), any(), any())).thenReturn(List.of(topic));
-        mockMvc.perform(get("/discussion/topic/course/1?chapterId=1&keyword=test&essence=true")
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(topic));
+        when(discussionService.listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L), eq(1L), any()))
+                .thenReturn(page);
+        mockMvc.perform(get("/discussion/topic/course/1?chapterId=1&keyword=test&essence=true&scope=PARTICIPATED")
                         .with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data[0].id").value(1));
-        verify(discussionService).listTopics(eq(1L), any(), any(), any());
+                .andExpect(jsonPath("$.data.records").isArray())
+                .andExpect(jsonPath("$.data.records[0].id").value(1))
+                .andExpect(jsonPath("$.data.total").value(1));
+        verify(discussionService).listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L), eq(1L),
+                eq("PARTICIPATED"));
     }
 
     @Test
@@ -107,12 +141,23 @@ class DiscussionControllerTest extends ControllerTestBase {
     }
 
     @Test
+    @DisplayName("POST /discussion/topic/1/reply - 空回复内容返回400")
+    void reply_blankContent_returns400() throws Exception {
+        mockMvc.perform(post("/discussion/topic/1/reply").contentType(MediaType.APPLICATION_JSON).content("{}")
+                        .with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("回复内容不能为空"));
+        verify(discussionService, never()).reply(any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("POST /discussion/topic/1/reply - 回复话题返回200，ID透传")
     void reply_authorized_passes_security() throws Exception {
         DiscussionPost post = new DiscussionPost();
         post.setId(1L);
         when(discussionService.reply(eq(1L), any(), eq(1L), any())).thenReturn(post);
-        mockMvc.perform(post("/discussion/topic/1/reply").contentType(MediaType.APPLICATION_JSON).content("{}")
+        mockMvc.perform(post("/discussion/topic/1/reply").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"回复内容\",\"parentId\":0,\"mentionUserIds\":[2]}")
                         .with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))

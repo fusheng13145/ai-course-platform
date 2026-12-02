@@ -67,9 +67,12 @@ class FakeDriver:
         self.sessions_opened = 0
         self.sessions_closed = 0
         self.closed = False
+        self.database = None
         self._respond = respond
 
-    def session(self) -> FakeSession:
+    def session(self, database=None) -> FakeSession:
+        # 真实驱动支持按项目分库；替身记录库名，测试可分库断言。
+        self.database = database
         return FakeSession(self)
 
     def close(self) -> None:

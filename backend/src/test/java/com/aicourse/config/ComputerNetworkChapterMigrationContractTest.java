@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * V36 的单课数据修复契约。
+ * V44 的单课数据修复契约。
  *
  * <p>该迁移处理真实课程 4178 的教材章映射，必须同时满足三项机械约束：
  * 只改该课、不删除历史语义关系、重复执行不新增重复行。</p>
@@ -19,7 +19,7 @@ import org.springframework.core.io.ClassPathResource;
 class ComputerNetworkChapterMigrationContractTest {
 
     private static final String MIGRATION =
-            "db/migration/V36__unify_computer_network_textbook_chapters.sql";
+            "db/migration/V44__unify_computer_network_textbook_chapters.sql";
 
     @Test
     @DisplayName("只作用于 4178，且保留教材第 4 章路由子层和第 8、9 章承接章")

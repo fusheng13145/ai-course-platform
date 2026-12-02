@@ -164,6 +164,11 @@
       </section>
     </template>
 
+    <!-- ============ 内容审核（讨论举报） ============ -->
+    <template v-else-if="tab === 'moderation'">
+      <ModerationBody />
+    </template>
+
     <!-- ============ 登录日志 ============ -->
     <template v-else>
       <div v-if="loginError" class="callout" role="alert">
@@ -292,6 +297,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Icon from '../../components/Icon.vue'
 import Stat from '../../components/Stat.vue'
+import ModerationBody from './ModerationBody.vue'
 import { useUi } from '../../composables/ui'
 import { useListFeedback } from '@/composables/useListFeedback'
 import { getOperationLogs, getOperationLogStatistics } from '@/api/operationLog'
@@ -300,7 +306,7 @@ import { pickList, readTotal, unwrap } from '@/utils/response'
 import { formatDateTime } from '@/utils/datetime'
 import type { Metric } from '../../nav'
 
-type TabId = 'operation' | 'login'
+type TabId = 'operation' | 'login' | 'moderation'
 
 interface OpLogRow {
   id?: number | string
@@ -350,6 +356,7 @@ interface LoginStats {
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'operation', label: '操作日志' },
   { id: 'login', label: '登录日志' },
+  { id: 'moderation', label: '内容审核' },
 ]
 
 const OP_PAGE_SIZE = 15
@@ -626,6 +633,7 @@ const loadedTabs = new Set<TabId>()
 function switchTab(next: TabId) {
   if (tab.value === next) return
   tab.value = next
+  if (next === 'moderation') return
   if (loadedTabs.has(next)) return
   loadedTabs.add(next)
   if (next === 'login') void loadLogin()

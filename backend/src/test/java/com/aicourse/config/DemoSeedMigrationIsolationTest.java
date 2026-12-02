@@ -102,8 +102,24 @@ class DemoSeedMigrationIsolationTest {
             "V34__normalize_knowledge_taxonomy.sql",
             // V35（2026-11-24）：谓语全量归一 + 错位边隔离 + 原始谓语留痕 —— 结构迁移
             "V35__normalize_predicate_and_quarantine.sql",
-            // V36（2026-11-30）：4178 计算机网络统一为教材 9 章主纲 —— 纯 DML，无演示数据
-            "V36__unify_computer_network_textbook_chapters.sql");
+            // V36（2026-11-28）：通知 dedupe_key + 用户唯一索引 —— 结构迁移
+            "V36__notification_dedupe_key.sql",
+            // V37（2026-11-28）：话题楼层唯一索引 —— 结构迁移
+            "V37__discussion_floor_unique.sql",
+            // V38（2026-11-28）：讨论举报表 —— 结构迁移
+            "V38__discussion_reports.sql",
+            // V39（2026-11-28）：公告生命周期字段 —— 结构迁移
+            "V39__announcement_lifecycle.sql",
+            // V40（2026-11-28）：公告附件与独立已读表 —— 结构迁移
+            "V40__announcement_attachment_read.sql",
+            // V41（2026-11-28）：通知分类免打扰偏好 —— 结构迁移
+            "V41__notification_preference.sql",
+            // V42（2026-11-29）：通知事件 outbox —— 结构迁移
+            "V42__notification_event_outbox.sql",
+            // V43（2026-11-29）：通知未读游标与归档 —— 结构迁移
+            "V43__notification_retention_unread.sql",
+            // V44（2026-11-30）：4178 计算机网络统一为教材 9 章主纲 —— 纯 DML，无演示数据
+            "V44__unify_computer_network_textbook_chapters.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

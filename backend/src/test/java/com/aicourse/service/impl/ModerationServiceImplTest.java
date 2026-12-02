@@ -2,16 +2,21 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.DiscussionPost;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.BannedAuthorVO;
 import com.aicourse.vo.ModerationPostVO;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +49,8 @@ class ModerationServiceImplTest {
     @Mock
     private DiscussionPostMapper discussionPostMapper;
     @Mock
+    private DiscussionReportMapper discussionReportMapper;
+    @Mock
     private ResourceMapper resourceMapper;
     @Mock
     private UserService userService;
@@ -56,8 +63,9 @@ class ModerationServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new ModerationServiceImpl(discussionPostMapper, resourceMapper, userService,
-                operationLogService, fileStorageService);
+        service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
+                userService, operationLogService, fileStorageService);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
     private DiscussionPost post(Long id, Long authorId) {
@@ -304,5 +312,59 @@ class ModerationServiceImplTest {
         assertEquals(1, list.size());
         assertEquals(7L, list.get(0).getUserId());
         assertEquals("刷屏", list.get(0).getBanReason());
+    }
+
+    private DiscussionReport report(Long id, String status) {
+        DiscussionReport r = new DiscussionReport();
+        r.setId(id);
+        r.setPostId(5L);
+        r.setTopicId(11L);
+        r.setReporterId(9L);
+        r.setReason("广告引流");
+        r.setStatus(status);
+        return r;
+    }
+
+    @Test
+    @DisplayName("举报处置-忽略仅结案，不改回复内容")
+    void applyReportAction_dismiss() {
+        when(discussionReportMapper.selectById(9L)).thenReturn(report(9L, DiscussionReport.STATUS_PENDING));
+        when(discussionReportMapper.update(any(), any())).thenReturn(1);
+
+        Map<String, Object> data = service.applyReportAction(9L, "DISMISS", null, 1L);
+
+        assertEquals(DiscussionReport.STATUS_DISMISSED, data.get("reportStatus"));
+        verify(discussionPostMapper, never()).updateById(any(DiscussionPost.class));
+        verify(discussionReportMapper).update(any(DiscussionReport.class), any());
+    }
+
+    @Test
+    @DisplayName("举报处置-隐藏联动回复状态，并把同帖待处理举报一并结案")
+    void applyReportAction_hidePost() {
+        when(discussionReportMapper.selectById(9L)).thenReturn(report(9L, DiscussionReport.STATUS_PENDING));
+        when(discussionPostMapper.selectById(5L)).thenReturn(post(5L, 2L));
+        when(discussionPostMapper.updateById(any(DiscussionPost.class))).thenReturn(1);
+        when(discussionReportMapper.update(any(), any())).thenReturn(1);
+
+        Map<String, Object> data = service.applyReportAction(9L, "HIDE", "广告", 1L);
+
+        assertEquals(DiscussionReport.STATUS_RESOLVED, data.get("reportStatus"));
+        ArgumentCaptor<DiscussionPost> captor = ArgumentCaptor.forClass(DiscussionPost.class);
+        verify(discussionPostMapper).updateById(captor.capture());
+        assertEquals(DiscussionPost.MODERATION_HIDDEN, captor.getValue().getModerationStatus());
+        assertEquals("广告", captor.getValue().getModerationReason());
+        verify(discussionReportMapper).update(any(DiscussionReport.class), any());
+    }
+
+    @Test
+    @DisplayName("举报处置-已处理记录拒绝重复操作")
+    void applyReportAction_rejectsAlreadyHandled() {
+        when(discussionReportMapper.selectById(9L)).thenReturn(report(9L, DiscussionReport.STATUS_RESOLVED));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.applyReportAction(9L, "HIDE", null, 1L));
+
+        assertTrue(error.getMessage().contains("已处理"));
+        verify(discussionPostMapper, never()).selectById(anyLong());
     }
 }

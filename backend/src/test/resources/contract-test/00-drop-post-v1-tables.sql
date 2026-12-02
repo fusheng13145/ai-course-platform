@@ -44,4 +44,21 @@ DROP TABLE IF EXISTS announcements;
 -- V28__course_lifecycle.sql
 DROP TABLE IF EXISTS course_definitions;
 
+-- V38__discussion_reports.sql（先子后父）
+DROP TABLE IF EXISTS discussion_reports;
+
+-- V40__announcement_attachment_read.sql（先子后父）
+DROP TABLE IF EXISTS announcement_reads;
+DROP TABLE IF EXISTS announcement_attachments;
+
+-- V41__notification_preference.sql
+DROP TABLE IF EXISTS notification_preferences;
+
+-- V42__notification_event_outbox.sql
+DROP TABLE IF EXISTS notification_event_outbox;
+
+-- V43__notification_retention_unread.sql（先子后父）
+DROP TABLE IF EXISTS notifications_archive;
+DROP TABLE IF EXISTS notification_unread_state;
+
 SET FOREIGN_KEY_CHECKS = 1;

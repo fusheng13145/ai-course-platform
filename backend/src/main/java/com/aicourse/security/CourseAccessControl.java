@@ -75,6 +75,23 @@ public class CourseAccessControl {
         }
     }
 
+    /**
+     * 是否属于课程受众（课程负责人 / 教学班主讲 / 已审批选课学生）。
+     * 用于「@提及必须在本课程范围内」，避免跨课程骚扰；管理员不在此列（管理员不是讨论受众）。
+     */
+    public boolean canAccessCourse(Long courseId, Long userId) {
+        if (courseId == null || userId == null) {
+            return false;
+        }
+        Course course = courseService.getById(courseId);
+        if (course == null) {
+            return false;
+        }
+        return userId.equals(course.getTeacherId())
+                || enrollmentService.hasApprovedEnrollment(userId, courseId)
+                || isCourseSectionLead(courseId, userId);
+    }
+
     public void assertCanReadTask(Task task, Authentication auth) {
         if (task == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "任务不存在");

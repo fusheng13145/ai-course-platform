@@ -189,6 +189,7 @@ def health():
         "base_url": ft_llm.ollama_base_url(), "model": ft_llm.ollama_model(),
         "available": None, "note": "provider=engine，未探测"}
     return {"status": "ok", "engine": f"lora-{lora_engine.ENGINE_VERSION}",
+            "namespace": os.getenv("PROJECT_NAMESPACE", "aicourse-platform"),
             "engine_available": lora_engine.engine_available(),
             "deps_missing": lora_engine.dep_errors(),
             "device": lora_engine.device(),

@@ -1,6 +1,9 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.Notification;
+import com.aicourse.event.NotificationEvent;
+import com.aicourse.vo.NotificationPreferenceVO;
+import com.aicourse.vo.NotificationCursorVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -32,6 +35,13 @@ public interface NotificationService extends IService<Notification> {
                                  Long relatedId, String relatedType);
 
     /**
+     * 发送带幂等键的通知：同一 userId + dedupeKey 已存在时直接返回旧记录，不再落库与推送。
+     */
+    Notification sendNotification(Long userId, String title, String content, String category,
+                                 String type, String priority, String actionUrl, String data,
+                                 Long relatedId, String relatedType, String dedupeKey);
+
+    /**
      * 批量发送通知
      * @param userIds 接收通知的用户ID列表
      * @param title 通知标题
@@ -44,6 +54,13 @@ public interface NotificationService extends IService<Notification> {
      */
     void batchSendNotifications(List<Long> userIds, String title, String content, String category,
                                String type, String priority, String actionUrl, String data);
+
+    /**
+     * 批量发送带幂等键的通知：已存在 userId + dedupeKey 的接收人跳过，避免事件重放产生重复消息。
+     */
+    void batchSendNotifications(List<Long> userIds, String title, String content, String category,
+                                String type, String priority, String actionUrl, String data,
+                                String dedupeKey);
 
     /**
      * 标记单条通知为已读
@@ -94,6 +111,13 @@ public interface NotificationService extends IService<Notification> {
     void deleteNotification(Long notificationId, Long userId);
 
     /**
+     * 按幂等业务键批量删除通知（公告撤回时清理已扇出的站内提醒）。
+     *
+     * @return 实际删除行数
+     */
+    int deleteByDedupeKey(String dedupeKey);
+
+    /**
      * 事件驱动通知触发器
      * 根据业务事件类型自动创建并推送对应通知
      * @param eventType 事件类型（如 TASK_CREATED/EXAM_PUBLISHED/SUBMISSION_GRADED 等）
@@ -107,4 +131,34 @@ public interface NotificationService extends IService<Notification> {
      * @return 按category分组的未读数量Map（如 {"ASSIGNMENT":3, "EXAM":1, "SYSTEM":5}）
      */
     Map<String, Long> getUnreadGroupedByCategory(Long userId);
+
+    /**
+     * 读取当前用户的通知分类免打扰偏好；无记录时五类均开启。
+     */
+    NotificationPreferenceVO getPreferences(Long userId);
+
+    /**
+     * 更新通知分类免打扰偏好；字段为 null 表示保持原值。
+     */
+    NotificationPreferenceVO updatePreferences(Long userId, NotificationPreferenceVO changes);
+
+    /**
+     * 判断某分类的通知对指定用户是否开启；未知分类按开启处理。
+     */
+    boolean isCategoryEnabled(Long userId, String category);
+
+    /**
+     * 类型化事件分发入口；outbox 投递器与旧字符串通道都汇聚到这里。
+     */
+    void handleEvent(NotificationEvent event);
+
+    /**
+     * 将事件写入 outbox，由后台投递器异步处理；dedupeKey 相同的事件只入队一次。
+     */
+    void publishEvent(NotificationEvent event, String dedupeKey);
+
+    /**
+     * 离线补拉：返回 id &gt; lastId 的通知（升序）与下次游标。
+     */
+    NotificationCursorVO getSince(Long userId, Long lastId, Integer limit);
 }

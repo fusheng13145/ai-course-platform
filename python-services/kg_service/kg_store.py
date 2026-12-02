@@ -213,18 +213,24 @@ class Neo4jStore:
     """真实图数据库后端。仅使用 :Kp 节点与 :RELATES 关系，与库内其他演示图隔离。"""
     name = "neo4j"
 
-    def __init__(self, uri: str, username: str, password: str) -> None:
+    def __init__(self, uri: str, username: str, password: str,
+                 database: Optional[str] = None) -> None:
         if _GraphDatabase is None:
             raise RuntimeError("neo4j 驱动未安装：pip install neo4j")
+        self._database = (database or os.getenv("NEO4J_DATABASE") or "neo4j").strip() or "neo4j"
         self._drv = _GraphDatabase.driver(uri, auth=(username, password))
-        with self._drv.session() as s:
+        with self._session() as s:
             s.run("CREATE INDEX kp_id IF NOT EXISTS FOR (n:Kp) ON (n.id)")
             s.run("CREATE INDEX kp_course IF NOT EXISTS FOR (n:Kp) ON (n.course_id)")
         self._id_lock = threading.Lock()
 
+    def _session(self):
+        """统一带上项目库名；社区版只有默认库 neo4j。"""
+        return self._drv.session(database=self._database)
+
     def reset(self) -> None:
         # 仅清理本服务自己的数据，不触碰库内其他图
-        with self._drv.session() as s:
+        with self._session() as s:
             s.run("MATCH (n:Kp) DETACH DELETE n")
 
     def close(self) -> None:
@@ -239,7 +245,7 @@ class Neo4jStore:
     def create_node(self, course_id: int, name: str, content: str, type_: str,
                     node_id: Optional[int] = None) -> dict:
         with _LOCK, self._id_lock:
-            with self._drv.session() as s:
+            with self._session() as s:
                 if node_id is None:
                     node_id = s.run(
                         "MATCH (n:Kp) RETURN coalesce(max(n.id), 0) + 1 AS nid").single()["nid"]
@@ -255,21 +261,21 @@ class Neo4jStore:
                 return dict(node)
 
     def get_node(self, node_id: int) -> Optional[dict]:
-        with self._drv.session() as s:
+        with self._session() as s:
             rec = s.run("MATCH (n:Kp {id: $id}) RETURN n.id AS id, n.name AS name, n.type AS type,"
                         " n.content AS content, n.course_id AS course_id, n.created_at AS created_at",
                         id=node_id).single()
         return self._row_to_node(rec) if rec else None
 
     def delete_node(self, node_id: int) -> bool:
-        with self._drv.session() as s:
+        with self._session() as s:
             res = s.run("MATCH (n:Kp {id: $id}) DETACH DELETE n RETURN count(n) AS c",
                         id=node_id).single()
         return (res["c"] if res else 0) > 0
 
     def create_relation(self, source_id: int, target_id: int, relation_type: str) -> dict:
         with _LOCK:
-            with self._drv.session() as s:
+            with self._session() as s:
                 rid = s.run("MATCH ()-[r:RELATES]->() RETURN coalesce(max(r.id), 0) + 1 AS rid").single()["rid"]
                 s.run("""
                     MATCH (a:Kp {id: $s}), (b:Kp {id: $t})
@@ -280,14 +286,14 @@ class Neo4jStore:
                     "relation_type": relation_type}
 
     def delete_relation(self, relation_id: int) -> bool:
-        with self._drv.session() as s:
+        with self._session() as s:
             res = s.run("MATCH ()-[r:RELATES {id: $id}]->() DELETE r RETURN count(r) AS c",
                         id=relation_id).single()
         return (res["c"] if res else 0) > 0
 
     def relations_of(self, node_id: int, depth: int) -> List[dict]:
         d = max(1, min(int(depth or 1), 6))
-        with self._drv.session() as s:
+        with self._session() as s:
             recs = s.run(f"""
                 MATCH path = (a:Kp {{id: $id}})-[:RELATES*1..{d}]->(b:Kp)
                 WITH b, relationships(path)[0].relation_type AS rt,
@@ -300,7 +306,7 @@ class Neo4jStore:
                      "depth": rec["depth"]} for rec in recs]
 
     def course_nodes(self, course_id: int) -> List[dict]:
-        with self._drv.session() as s:
+        with self._session() as s:
             recs = s.run("MATCH (n:Kp {course_id: $cid}) RETURN n.id AS id, n.name AS name,"
                          " n.type AS type, n.content AS content, n.course_id AS course_id,"
                          " n.created_at AS created_at ORDER BY n.id", cid=course_id)
@@ -320,7 +326,7 @@ class Neo4jStore:
             "content": n.get("content") or "",
             "course_id": int(n.get("course_id") or course_id),
         } for n in nodes]
-        with _LOCK, self._id_lock, self._drv.session() as s:
+        with _LOCK, self._id_lock, self._session() as s:
             tx = s.begin_transaction()
             tx.run("""
                 UNWIND $nodes AS n
@@ -357,7 +363,7 @@ class Neo4jStore:
         """课程节点出发的边（与基线语义一致：source_id ∈ 课程节点集合）。"""
         if not ids:
             return []
-        with self._drv.session() as s:
+        with self._session() as s:
             recs = s.run("""
                 MATCH (a:Kp)-[r:RELATES]->(b:Kp)
                 WHERE a.id IN $ids
@@ -369,7 +375,7 @@ class Neo4jStore:
 
     def path_plan(self, source_id: int, target_id: int, max_hops: int) -> dict:
         hops = max(1, min(int(max_hops or 2), 10))
-        with self._drv.session() as s:
+        with self._session() as s:
             rec = s.run(f"""
                 MATCH (a:Kp {{id: $s}}), (b:Kp {{id: $t}})
                 MATCH p = shortestPath((a)-[:RELATES*..{hops}]-(b))

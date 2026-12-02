@@ -68,14 +68,16 @@ class DiscussionAccessControlTest extends ControllerTestBase {
 
         verify(courseAccessControl).assertCanReadCourse(eq(4060L), any());
         verify(discussionService, org.mockito.Mockito.never())
-                .listTopics(anyLong(), any(), any(), any());
+                .listTopics(anyLong(), any(), any(), any(), anyLong(), anyLong(), any(), any());
     }
 
     @Test
     @DisplayName("已选课学生读本课程内容：放行并落到服务层")
     void enrolledStudentCanListOwnCourseTopics() throws Exception {
         doNothing().when(courseAccessControl).assertCanReadCourse(anyLong(), any());
-        doReturn(List.of()).when(discussionService).listTopics(anyLong(), any(), any(), any());
+        doReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 0))
+                .when(discussionService).listTopics(anyLong(), any(), any(), any(), anyLong(), anyLong(),
+                        any(), any());
 
         mockMvc.perform(withUser(get("/discussion/topic/course/4007"), 5001L, "STUDENT"))
                 .andExpect(status().isOk())

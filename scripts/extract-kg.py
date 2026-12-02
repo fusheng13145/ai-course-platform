@@ -8,7 +8,7 @@ KG 抽取驱动：课程语料 -> IPA 知识点候选 ->（可选）写 MySQL �
 
     数据来源：`scripts/rag_corpus.json`（RAG 语料的版本控制权威副本，课程 4178 十篇）
     章节来源：MySQL `course_chapters`（章节 id 用于候选点归属）
-    模型调用：Ollama `/api/generate`（默认 deepseek-r1:8b）；DeepSeek 需自付额度，
+    模型调用：Ollama `/api/generate`（默认 qwen2.5:7b-instruct）；DeepSeek 需自付额度，
               402 期间不要用它跑抽取
 
 用法（仓库根执行）：
@@ -48,7 +48,7 @@ import ipa  # noqa: E402  （必须在 sys.path 注入之后）
 
 DB = os.getenv("DB_NAME", "ai_course_platform")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "deepseek-r1:8b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
 
 
 def load_env() -> dict:

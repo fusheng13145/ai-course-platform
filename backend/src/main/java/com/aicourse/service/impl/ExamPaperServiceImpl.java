@@ -270,11 +270,10 @@ public class ExamPaperServiceImpl extends ServiceImpl<ExamPaperMapper, ExamPaper
         this.updateById(examPaper);
         // 修复 P1-1：考试发布后自动推送通知给课程选课学生
         try {
-            Map<String, Object> eventData = new HashMap<>();
-            eventData.put("courseId", examPaper.getCourseId());
-            eventData.put("examId", examPaper.getId());
-            eventData.put("examTitle", examPaper.getTitle());
-            notificationService.onEvent("EXAM_PUBLISHED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.ExamPublished(
+                            examPaper.getCourseId(), examPaper.getTitle(), examPaper.getId()),
+                    examPaper.getId() != null ? "EXAM_PUBLISHED:" + examPaper.getId() : null);
         } catch (Exception e) {
             log.warn("考试发布通知推送失败: examPaperId={}", examPaper.getId(), e);
         }

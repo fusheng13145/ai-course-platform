@@ -38,6 +38,10 @@ public class MinioFileStorageServiceImpl implements FileStorageService {
     @Value("${minio.bucket:aicourse-uploads}")
     private String bucket;
 
+    /** 项目级对象前缀：多项目共用一个 bucket 时隔离对象名；历史无前缀对象读取自动回退。 */
+    @Value("${app.namespace.object-prefix:aicourse-platform/}")
+    private String objectPrefix;
+
     /** 历史本地根：仅用于 MinIO 未命中时的只读兼容，不参与新上传。 */
     @Value("${file.upload-dir:}")
     private String uploadDir;
@@ -50,17 +54,19 @@ public class MinioFileStorageServiceImpl implements FileStorageService {
     /** 上传对象存储文件存储 */
     @Override
     public String upload(String objectName, InputStream inputStream, String contentType, long size) {
+        String physicalName = physicalName(objectName);
         try {
             minioClient.putObject(PutObjectArgs.builder()
                     .bucket(bucket)
-                    .object(objectName)
+                    .object(physicalName)
                     .stream(inputStream, size, -1)
                     .contentType(contentType)
                     .build());
-            log.info("MinIO 文件上传成功: {}", objectName);
+            log.info("MinIO 文件上传成功: {}（逻辑名={}）", physicalName, objectName);
+            // 落库仍是逻辑名：URL 不携带命名空间，迁移项目前缀时无需改历史数据。
             return objectName;
         } catch (Exception e) {
-            log.error("MinIO 文件上传失败: {} - {}", objectName, e.getMessage());
+            log.error("MinIO 文件上传失败: {} - {}", physicalName, e.getMessage());
             throw new BusinessException(ApiCode.INTERNAL_SERVER_ERROR, "MinIO 文件上传失败", e);
         }
     }
@@ -69,14 +75,27 @@ public class MinioFileStorageServiceImpl implements FileStorageService {
     /** 下载对象存储文件存储 */
     @Override
     public InputStream download(String objectName) {
+        String physicalName = physicalName(objectName);
         try {
             return minioClient.getObject(GetObjectArgs.builder()
                     .bucket(bucket)
-                    .object(objectName)
+                    .object(physicalName)
                     .build());
         } catch (Exception e) {
-            log.error("MinIO 文件下载失败: {} - {}", objectName, e.getMessage());
-            throw new BusinessException(ApiCode.INTERNAL_SERVER_ERROR, "MinIO 文件下载失败", e);
+            // 兼容命名空间引入前上传的对象：物理名找不到时回退原始对象名。
+            if (physicalName.equals(objectName)) {
+                log.error("MinIO 文件下载失败: {} - {}", physicalName, e.getMessage());
+                throw new BusinessException(ApiCode.INTERNAL_SERVER_ERROR, "MinIO 文件下载失败", e);
+            }
+            try {
+                return minioClient.getObject(GetObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(objectName)
+                        .build());
+            } catch (Exception legacyFailure) {
+                log.error("MinIO 文件下载失败: {} / {} - {}", physicalName, objectName, legacyFailure.getMessage());
+                throw new BusinessException(ApiCode.INTERNAL_SERVER_ERROR, "MinIO 文件下载失败", e);
+            }
         }
     }
 
@@ -84,17 +103,34 @@ public class MinioFileStorageServiceImpl implements FileStorageService {
     /** 删除对象存储文件存储 */
     @Override
     public boolean delete(String objectName) {
+        String physicalName = physicalName(objectName);
         try {
             minioClient.removeObject(RemoveObjectArgs.builder()
                     .bucket(bucket)
-                    .object(objectName)
+                    .object(physicalName)
                     .build());
-            log.info("MinIO 文件删除成功: {}", objectName);
+            // 命名空间引入前上传的同名对象也一并清理，避免删除后遗留孤儿文件。
+            if (!physicalName.equals(objectName)) {
+                minioClient.removeObject(RemoveObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(objectName)
+                        .build());
+            }
+            log.info("MinIO 文件删除成功: {}", physicalName);
             return true;
         } catch (Exception e) {
-            log.error("MinIO 文件删除失败: {} - {}", objectName, e.getMessage());
+            log.error("MinIO 文件删除失败: {} - {}", physicalName, e.getMessage());
             return false;
         }
+    }
+
+    /** 逻辑对象名 → 项目命名空间下的物理对象名；已带前缀时不重复拼接。 */
+    private String physicalName(String objectName) {
+        if (objectName == null || objectPrefix == null || objectPrefix.isBlank()
+                || objectName.startsWith(objectPrefix)) {
+            return objectName;
+        }
+        return objectPrefix + objectName;
     }
 
     /**

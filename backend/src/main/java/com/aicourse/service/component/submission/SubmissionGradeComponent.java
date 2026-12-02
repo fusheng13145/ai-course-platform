@@ -106,11 +106,10 @@ public class SubmissionGradeComponent {
         // 修复 P1-1：作业批阅完成后自动通知学生（铃铛不再失效）
         try {
             Task task = taskService.getById(submission.getTaskId());
-            Map<String, Object> eventData = new HashMap<>();
-            eventData.put("studentId", submission.getStudentId());
-            eventData.put("submissionId", submission.getId());
-            eventData.put("taskTitle", task != null ? task.getTitle() : "");
-            notificationService.onEvent("SUBMISSION_GRADED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.SubmissionGraded(
+                            submission.getStudentId(), task != null ? task.getTitle() : "", submission.getId()),
+                    submission.getId() != null ? "SUBMISSION_GRADED:" + submission.getId() : null);
         } catch (RuntimeException e) {
             log.warn("作业批阅通知学生失败: submissionId={}", submissionId, e);
             // 通知失败不影响批阅主流程

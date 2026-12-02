@@ -9,6 +9,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.vo.DiscussionVOs;
 import com.aicourse.dto.DiscussionPostSaveDTO;
+import com.aicourse.dto.DiscussionReportDTO;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
@@ -17,6 +18,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.service.DiscussionService;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -81,15 +83,23 @@ public class DiscussionController {
         return ApiResponse.success("发布成功", DiscussionVOs.TopicVO.from(discussionService.createTopic(dto.toEntity(), userId, authorRoleOf(auth))));
     }
 
-    /** 查询某课程下的讨论话题列表，支持按章节、关键词、精华筛选 */
+    /** 分页查询某课程下的讨论话题列表，支持按章节、关键词、精华与“我的/我参与”筛选 */
     @GetMapping("/topic/course/{courseId}")
-    public ApiResponse<List<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
+    public ApiResponse<Page<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
                                                          @RequestParam(required = false) Long chapterId,
                                                          @RequestParam(required = false) String keyword,
                                                          @RequestParam(required = false) Boolean essence,
+                                                         @RequestParam(required = false) String scope,
+                                                         @RequestParam(defaultValue = "1") long page,
+                                                         @RequestParam(defaultValue = "20") long size,
                                                          Authentication auth) {
         assertCourseMember(courseId, auth);
-        return ApiResponse.success(DiscussionVOs.TopicVO.from(discussionService.listTopics(courseId, chapterId, keyword, essence)));
+        Long viewerId = auth != null && auth.getPrincipal() instanceof Long id ? id : null;
+        Page<DiscussionTopic> data = discussionService.listTopics(courseId, chapterId, keyword, essence,
+                page, size, viewerId, scope);
+        Page<DiscussionVOs.TopicVO> result = new Page<>(data.getCurrent(), data.getSize(), data.getTotal());
+        result.setRecords(DiscussionVOs.TopicVO.from(data.getRecords()));
+        return ApiResponse.success(result);
     }
 
     /** 获取单个话题的完整详情（含回复与统计） */
@@ -166,6 +176,18 @@ public class DiscussionController {
                                                     @RequestParam boolean essence,
                                                     Authentication auth) {
         return ApiResponse.success("已更新", DiscussionVOs.TopicVO.from(discussionService.markEssence(id, essence, auth)));
+    }
+
+    /** 举报某条回复（阶段 2-④）：仅课程成员可举报，进入管理员待审队列。 */
+    @PostMapping("/post/{postId}/report")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
+    public ApiResponse<Void> reportPost(@PathVariable Long postId,
+                                        @Valid @RequestBody(required = false) DiscussionReportDTO dto,
+                                        Authentication auth) {
+        assertCourseMembershipOfPost(postId, auth);
+        discussionService.reportPost(postId, (Long) auth.getPrincipal(),
+                dto == null ? null : dto.getReason());
+        return ApiResponse.success("举报已提交，等待管理员处理");
     }
 
     /** 删除某条回复：作者本人、本课程教师或管理员 */

@@ -803,3 +803,21 @@ def test_wrapper_bat_holds_no_decision_logic():
     assert "netstat" not in text
     assert "choice" not in text
     assert "mvnw" not in text and "vite" not in text
+
+def test_engine_namespace_conflicts_detects_foreign_engine():
+    """端口在听不等于本项目：/health 自报其他 namespace 必须报冲突，缺字段才视为旧版本放行。"""
+    mod = _load_module()
+    env = {"PROJECT_NAMESPACE": "aicourse-platform"}
+    bodies = {
+        "http://127.0.0.1:8600/health": {"namespace": "other-project"},
+        "http://127.0.0.1:8001/api/v1/graph/health": {"namespace": "aicourse-platform"},
+    }
+
+    def in_use(port):
+        return port in (8600, 8001)
+
+    conflicts = mod.engine_namespace_conflicts(env, in_use, bodies.get)
+    assert conflicts == [("hub", 8600, "other-project")]
+
+    # 旧引擎没有 namespace：不能误伤滚动升级
+    assert mod.engine_namespace_conflicts(env, in_use, lambda url: {"status": "ok"}) == []

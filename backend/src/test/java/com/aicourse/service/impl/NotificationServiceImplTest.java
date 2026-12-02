@@ -2,8 +2,13 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
+import com.aicourse.entity.NotificationPreference;
+import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
+import com.aicourse.mapper.NotificationPreferenceMapper;
+import com.aicourse.mapper.NotificationUnreadStateMapper;
+import com.aicourse.event.NotificationEventOutboxPublisher;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -33,6 +38,9 @@ import static org.mockito.Mockito.*;
 class NotificationServiceImplTest {
 
     @Mock private NotificationMapper notificationMapper;
+    @Mock private NotificationPreferenceMapper preferenceMapper;
+    @Mock private NotificationUnreadStateMapper unreadStateMapper;
+    @Mock private NotificationEventOutboxPublisher eventPublisher;
     @Mock private CourseEnrollmentService courseEnrollmentService;
     @Mock private WebSocketSessionManager webSocketSessionManager;
     private NotificationServiceImpl notificationService;
@@ -41,7 +49,8 @@ class NotificationServiceImplTest {
     void setUp() {
         // NotificationServiceImpl 无无参构造器，@Spy 无法直接初始化，
         // 改为在 setUp 中用 mocked 依赖手动创建 spy。
-        notificationService = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager));
+        notificationService = spy(new NotificationServiceImpl(courseEnrollmentService, webSocketSessionManager,
+                preferenceMapper, unreadStateMapper, eventPublisher));
 
         // 通过反射将 mock mapper 注入到 ServiceImpl 的 baseMapper 字段，
         // 使 selectById / selectList / selectPage 等简单委托方法可用。
@@ -118,6 +127,64 @@ class NotificationServiceImplTest {
     }
 
     @Test
+    @DisplayName("发送单条通知 - 未读计数 +1")
+    void testSendNotification_incrementsUnread() {
+        notificationService.sendNotification(100L, "标题", "内容", "A", "T", "LOW", "/u", null, 1L, "T");
+        verify(unreadStateMapper).addDelta(eq(100L), eq(1L), anyLong());
+    }
+
+    @Test
+    @DisplayName("标记已读 - 未读通知计数 -1，重复标记不再扣减")
+    void testMarkAsRead_decrementsUnreadOnlyOnce() {
+        Notification unread = new Notification();
+        unread.setId(1L);
+        unread.setUserId(100L);
+        unread.setIsRead(false);
+        when(notificationMapper.selectById(1L)).thenReturn(unread);
+        doReturn(true).when(notificationService).updateById(any(Notification.class));
+
+        notificationService.markAsRead(1L, 100L);
+        verify(unreadStateMapper).addDelta(100L, -1L, 0L);
+
+        clearInvocations(unreadStateMapper);
+        Notification read = new Notification();
+        read.setId(1L);
+        read.setUserId(100L);
+        read.setIsRead(true);
+        when(notificationMapper.selectById(1L)).thenReturn(read);
+        notificationService.markAsRead(1L, 100L);
+        verify(unreadStateMapper, never()).addDelta(anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("全部已读 - 清零计数并推进游标")
+    void testMarkAllAsRead_resetsUnread() {
+        @SuppressWarnings("unchecked")
+        LambdaUpdateChainWrapper<Notification> chain = mock(LambdaUpdateChainWrapper.class);
+        doReturn(chain).when(notificationService).lambdaUpdate();
+        when(chain.eq(any(), any())).thenReturn(chain);
+        when(chain.set(any(), any())).thenReturn(chain);
+        when(chain.update()).thenReturn(true);
+        when(unreadStateMapper.selectById(100L)).thenReturn(new com.aicourse.entity.NotificationUnreadState());
+
+        notificationService.markAllAsRead(100L);
+
+        verify(unreadStateMapper).resetUnread(100L);
+    }
+
+    @Test
+    @DisplayName("未读数 - 优先读增量状态，避免全表 count")
+    void testGetUnreadCount_prefersState() {
+        com.aicourse.entity.NotificationUnreadState state = new com.aicourse.entity.NotificationUnreadState();
+        state.setUserId(100L);
+        state.setUnreadCount(7L);
+        when(unreadStateMapper.selectById(100L)).thenReturn(state);
+
+        assertEquals(7L, notificationService.getUnreadCount(100L));
+        verify(notificationMapper, never()).selectCount(any());
+    }
+
+    @Test
     @DisplayName("获取未读数 - 调用 count")
     void testGetUnreadCount() {
         when(notificationMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
@@ -125,7 +192,7 @@ class NotificationServiceImplTest {
     }
 
     @Test
-    @DisplayName("分页通知 - XSS 转义")
+    @DisplayName("分页通知 - 原文下发（不再服务端转义）")
     void testGetUserNotifications() {
         Notification n1 = new Notification();
         n1.setUserId(100L); n1.setIsRead(false);
@@ -136,11 +203,11 @@ class NotificationServiceImplTest {
         p.setTotal(1);
         when(notificationMapper.selectPage(any(Page.class), any(Wrapper.class))).thenReturn(p);
         Page<Notification> r = notificationService.getUserNotifications(100L, null, null, 1, 20);
-        assertFalse(r.getRecords().get(0).getTitle().contains("<script>"), "XSS转义应生效");
+        assertEquals("<script>alert</script>", r.getRecords().get(0).getTitle());
     }
 
     @Test
-    @DisplayName("课程维度通知 - 委托 mapper 并转义标题/正文")
+    @DisplayName("课程维度通知 - 委托 mapper，标题/正文原文返回")
     void testGetCourseNotifications() {
         Notification n = new Notification();
         n.setUserId(100L);
@@ -154,8 +221,8 @@ class NotificationServiceImplTest {
 
         Page<Notification> r = notificationService.getCourseNotifications(100L, 4178L, 1, 20);
 
-        assertFalse(r.getRecords().get(0).getTitle().contains("<script>"), "XSS转义应生效");
-        assertFalse(r.getRecords().get(0).getContent().contains("<b>"), "XSS转义应生效");
+        assertEquals("<script>alert</script>", r.getRecords().get(0).getTitle());
+        assertEquals("<b>bold</b>", r.getRecords().get(0).getContent());
         verify(notificationMapper).selectCourseNotifications(any(Page.class), eq(100L), eq(4178L));
     }
 
@@ -208,5 +275,61 @@ class NotificationServiceImplTest {
     void testOnEvent_unknown() {
         notificationService.onEvent("UNKNOWN", Map.of());
         verify(courseEnrollmentService, never()).list(any(Wrapper.class));
+    }
+
+    @Test
+    @DisplayName("免打扰 - 单条课程通知被跳过，不落库不推送")
+    void testSingleNotification_mutedCategorySkipped() {
+        NotificationPreference preference = new NotificationPreference();
+        preference.setUserId(100L);
+        preference.setCourseEnabled(false);
+        when(preferenceMapper.selectById(100L)).thenReturn(preference);
+        clearInvocations(webSocketSessionManager);
+
+        Notification result = notificationService.sendNotification(100L, "课程更新", "内容", "COURSE",
+                "COURSE_UPDATED", "LOW", "/courses/1", null, 1L, "COURSE");
+
+        assertNull(result);
+        verify(notificationService, never()).save(any());
+        verify(webSocketSessionManager, never()).sendToUser(anyLong(), anyMap());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 批量只推送给未关闭该分类的接收人")
+    void testBatchNotification_mutedCategoryFiltered() {
+        NotificationPreference preference = new NotificationPreference();
+        preference.setUserId(1L);
+        preference.setCourseEnabled(false);
+        when(preferenceMapper.selectBatchIds(anyList())).thenReturn(List.of(preference));
+        clearInvocations(webSocketSessionManager);
+
+        notificationService.batchSendNotifications(List.of(1L, 2L), "课程更新", "内容", "COURSE",
+                "COURSE_UPDATED", "LOW", "/courses/1", null);
+
+        verify(webSocketSessionManager, times(1)).sendToUser(eq(2L), anyMap());
+        verify(webSocketSessionManager, never()).sendToUser(eq(1L), anyMap());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 无记录时默认全部开启")
+    void testPreferences_defaultsAllEnabled() {
+        NotificationPreferenceVO defaults = notificationService.getPreferences(100L);
+        assertTrue(defaults.getAssignmentEnabled());
+        assertTrue(defaults.getCourseEnabled());
+        assertTrue(defaults.getAnnouncementEnabled());
+    }
+
+    @Test
+    @DisplayName("免打扰 - 更新偏好写入关闭项")
+    void testPreferences_updatePersists() {
+        NotificationPreferenceVO changes = new NotificationPreferenceVO();
+        changes.setAnnouncementEnabled(false);
+        when(preferenceMapper.selectById(100L)).thenReturn(null);
+
+        NotificationPreferenceVO result = notificationService.updatePreferences(100L, changes);
+
+        assertFalse(result.getAnnouncementEnabled());
+        assertTrue(result.getCourseEnabled());
+        verify(preferenceMapper).insert(any(NotificationPreference.class));
     }
 }

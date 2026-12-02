@@ -15,6 +15,9 @@
         </div>
         <div class="filter-row message-tools">
           <span v-if="unreadCount" class="chip chip-warn">{{ unreadCount }} 条未读</span>
+          <button class="btn btn-sm" :disabled="loading" @click="preferenceOpen = true">
+            免打扰设置
+          </button>
           <button
             class="btn btn-sm mark-all-btn"
             :disabled="!unreadCount || allMarking || loading"
@@ -58,7 +61,12 @@
       </div>
     </section>
 
-    <Modal :open="detailOpen" title="系统消息" width="560px" @update:open="detailOpen = $event">
+    <Modal
+      :open="detailOpen && !announcementId"
+      title="系统消息"
+      width="560px"
+      @update:open="detailOpen = $event"
+    >
       <div v-if="active" class="message-detail">
         <h3>{{ active.title }}</h3>
         <div class="message-detail-meta">
@@ -68,6 +76,13 @@
         <p>{{ active.content || '—' }}</p>
       </div>
     </Modal>
+
+    <AnnouncementDetailModal v-model:open="announcementOpen" :announcement-id="announcementId" />
+
+    <NotificationPreferenceModal
+      v-model:open="preferenceOpen"
+      @saved="toast('免打扰设置已保存', 'ok')"
+    />
   </section>
 </template>
 
@@ -75,6 +90,8 @@
 import { computed, onMounted, ref } from 'vue'
 import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
+import AnnouncementDetailModal from '../../components/AnnouncementDetailModal.vue'
+import NotificationPreferenceModal from '../../components/NotificationPreferenceModal.vue'
 import { useUi } from '../../composables/ui'
 import { loadNotifications, type Notification } from '../../data/api'
 import { markAllAsRead, markAsRead } from '@/api/notification'
@@ -88,6 +105,9 @@ const markingId = ref<Notification['id'] | null>(null)
 const allMarking = ref(false)
 const active = ref<Notification | null>(null)
 const detailOpen = ref(false)
+const announcementId = ref<number | string | null>(null)
+const announcementOpen = ref(false)
+const preferenceOpen = ref(false)
 
 const unreadCount = computed(() => rows.value.filter((row) => row.unread).length)
 
@@ -124,7 +144,13 @@ async function markRead(item: Notification, quiet = false) {
 
 async function openDetail(item: Notification) {
   active.value = item
-  detailOpen.value = true
+  // 公告类通知只带摘要/链接，必须回到公告详情读取全文；其余通知继续用轻量弹窗。
+  if (item.announcementId) {
+    announcementId.value = item.announcementId
+    announcementOpen.value = true
+  } else {
+    detailOpen.value = true
+  }
   await markRead(item, true)
 }
 

@@ -88,6 +88,15 @@
         <Bug pattern="NP_NULL_ON_SOME_PATH,NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE,NP_NULL_ON_SOME_PATH_EXCEPTION"/>
     </Match>
 
+    <!-- ========== Redis key 序列化器空值约定 ==========
+         Spring Data Redis 的 RedisSerializer#serialize 约定：null 入参返回 null，
+         由 RedisTemplate 判定“无 key”，不能改成零长度数组（否则会写出空字符串 key）。
+         SpotBugs 的 PZLA 规则属通用集合/数组建议，此处按框架契约保留 null。 -->
+    <Match>
+        <Class name="com.aicourse.config.NamespaceStringRedisSerializer"/>
+        <Bug pattern="PZLA_PREFER_ZERO_LENGTH_ARRAYS"/>
+    </Match>
+
     <!-- ========== 易混淆命名 ==========
          同名字段与参数、相似类名属既有命名约定。 -->
     <Match>

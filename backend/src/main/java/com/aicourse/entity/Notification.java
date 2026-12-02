@@ -81,6 +81,11 @@ public class Notification {
     private String relatedType;
 
     /**
+     * 幂等键：同一业务事件对同一接收人只落一条（唯一索引 user_id + dedupe_key）
+     */
+    private String dedupeKey;
+
+    /**
      * 消息创建时间（自动填充）
      */
     @TableField(fill = FieldFill.INSERT)

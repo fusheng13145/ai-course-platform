@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.vo.NotificationVO;
+import com.aicourse.vo.NotificationPreferenceVO;
+import com.aicourse.vo.NotificationCursorVO;
 import com.aicourse.entity.Notification;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.NotificationSendDTO;
 import jakarta.validation.Valid;
+
+import java.util.Map;
 
 /**
  * 消息通知接口控制器
@@ -76,6 +80,17 @@ public class NotificationController {
     }
 
     /**
+     * 离线补拉：按通知 id 游标增量返回，客户端重连后用于补齐断线期间的消息。
+     */
+    @GetMapping("/since")
+    public ApiResponse<NotificationCursorVO> getSince(
+            Authentication auth,
+            @RequestParam(defaultValue = "0") Long lastId,
+            @RequestParam(defaultValue = "50") Integer limit) {
+        return ApiResponse.success(notificationService.getSince((Long) auth.getPrincipal(), lastId, limit));
+    }
+
+    /**
      * 获取当前用户未读通知数量
      * @param auth 认证信息
      * @return 未读数量
@@ -85,6 +100,39 @@ public class NotificationController {
         Long userId = (Long) auth.getPrincipal();
         Long count = notificationService.getUnreadCount(userId);
         return ApiResponse.success(count);
+    }
+
+    /**
+     * 按分类获取当前用户未读数量（消息中心分类角标；阶段 2 暴露既有聚合能力）。
+     */
+    @GetMapping("/unread-grouped")
+    public ApiResponse<Map<String, Long>> getUnreadGrouped(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(notificationService.getUnreadGroupedByCategory(userId));
+    }
+
+    /** 读取通知分类免打扰偏好（课程/公告/作业）。 */
+    @GetMapping("/preferences")    public ApiResponse<NotificationPreferenceVO> getPreferences(Authentication auth) {
+        return ApiResponse.success(notificationService.getPreferences((Long) auth.getPrincipal()));
+    }
+
+    /** 更新通知分类免打扰偏好；只提交需要变更的字段。 */
+    @PutMapping("/preferences")
+    public ApiResponse<NotificationPreferenceVO> updatePreferences(
+            @RequestBody PreferenceRequest request, Authentication auth) {
+        NotificationPreferenceVO changes = new NotificationPreferenceVO();
+        changes.setAssignmentEnabled(request.assignmentEnabled);
+        changes.setCourseEnabled(request.courseEnabled);
+        changes.setAnnouncementEnabled(request.announcementEnabled);
+        return ApiResponse.success(notificationService.updatePreferences(
+                (Long) auth.getPrincipal(), changes));
+    }
+
+    /** 免打扰偏好入参：null 表示保持原值。 */
+    public static class PreferenceRequest {
+        public Boolean assignmentEnabled;
+        public Boolean courseEnabled;
+        public Boolean announcementEnabled;
     }
 
     /**

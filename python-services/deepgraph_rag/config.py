@@ -31,7 +31,7 @@ OLLAMA_API_URL = f"{OLLAMA_BASE_URL}/api/generate"
 OLLAMA_CHAT_URL = f"{OLLAMA_BASE_URL}/api/chat"
 
 # 生成模型：优先 MODEL（历史键），其次 OLLAMA_MODEL，最后给一个通用默认。
-MODEL = (os.getenv("MODEL") or os.getenv("OLLAMA_MODEL") or "qwen2.5:7b").strip()
+MODEL = (os.getenv("MODEL") or os.getenv("OLLAMA_MODEL") or "qwen2.5:7b-instruct").strip()
 
 EMBEDDINGS_MODEL = os.getenv("EMBEDDINGS_MODEL", "nomic-embed-text:latest").strip()
 CROSS_ENCODER_MODEL = os.getenv(
@@ -46,6 +46,8 @@ NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687").strip()
 NEO4J_USERNAME = os.getenv("NEO4J_USERNAME", "neo4j").strip()
 # 刻意不给默认值：缺省即空串，由 neo4j_configured() 明确报告"未配置"。
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
+# 多项目共用同一 Neo4j 实例时按项目分库；社区版只有默认库，默认值保持 "neo4j"。
+NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "neo4j").strip() or "neo4j"
 
 # ---------------------------------------------------------------- OpenAI 兼容侧
 DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").rstrip("/")

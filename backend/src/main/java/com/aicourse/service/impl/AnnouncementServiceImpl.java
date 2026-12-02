@@ -1,6 +1,8 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
+import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
@@ -9,7 +11,9 @@ import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
 import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.mapper.AnnouncementAttachmentMapper;
 import com.aicourse.mapper.AnnouncementMapper;
+import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.AnnouncementService;
 import com.aicourse.service.CourseEnrollmentService;
@@ -17,15 +21,24 @@ import com.aicourse.service.CourseService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -48,25 +61,52 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     private final NotificationService notificationService;
     private final TeachingClassMapper teachingClassMapper;
     private final AdminClassMapper adminClassMapper;
+    private final AnnouncementAttachmentMapper attachmentMapper;
+    private final AnnouncementReadMapper readMapper;
 
     public AnnouncementServiceImpl(CourseService courseService,
                                    CourseEnrollmentService enrollmentService,
                                    UserService userService,
                                    NotificationService notificationService,
                                    TeachingClassMapper teachingClassMapper,
-                                   AdminClassMapper adminClassMapper) {
+                                   AdminClassMapper adminClassMapper,
+                                   AnnouncementAttachmentMapper attachmentMapper,
+                                   AnnouncementReadMapper readMapper) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
         this.userService = userService;
         this.notificationService = notificationService;
         this.teachingClassMapper = teachingClassMapper;
         this.adminClassMapper = adminClassMapper;
+        this.attachmentMapper = attachmentMapper;
+        this.readMapper = readMapper;
     }
+
+    private static final int MAX_ATTACHMENTS = 5;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
                                 String title, String content, Long publisherId, String publisherRole) {
+        return publish(courseId, teachingClassId, adminClassId, title, content, publisherId, publisherRole,
+                null, false);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId, String publisherRole,
+                                LocalDateTime publishAt, Boolean pinned) {
+        return publish(courseId, teachingClassId, adminClassId, title, content, publisherId, publisherRole,
+                publishAt, pinned, List.of());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId, String publisherRole,
+                                LocalDateTime publishAt, Boolean pinned,
+                                List<AnnouncementAttachment> attachments) {
         int targets = (courseId != null ? 1 : 0) + (teachingClassId != null ? 1 : 0)
                 + (adminClassId != null ? 1 : 0);
         if (targets != 1) {
@@ -77,6 +117,9 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+        boolean scheduled = publishAt != null && publishAt.isAfter(now);
+
         Announcement announcement = new Announcement();
         announcement.setCourseId(courseId);
         announcement.setTeachingClassId(teachingClassId);
@@ -85,18 +128,280 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setContent(content);
         announcement.setPublisherId(publisherId);
         announcement.setPublisherRole(publisherRole);
+        announcement.setStatus(scheduled ? Announcement.STATUS_SCHEDULED : Announcement.STATUS_PUBLISHED);
+        announcement.setPinned(Boolean.TRUE.equals(pinned));
+        announcement.setPublishAt(scheduled ? publishAt : now);
         this.save(announcement);
+        saveAttachments(announcement.getId(), attachments);
 
-        Set<Long> audience = resolveAudience(courseId, teachingClassId, adminClassId);
-        if (publisherId != null) {
-            audience.add(publisherId);
+        if (scheduled) {
+            log.info("[announcement] id={} 定时发布，计划时间={}", announcement.getId(), publishAt);
+            return announcement;
         }
-        notificationService.batchSendNotifications(List.copyOf(audience),
-                title.trim(), content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
-                "/notifications", "{\"announcementId\":" + announcement.getId() + "}");
-        log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
-                announcement.getId(), courseId, teachingClassId, adminClassId, audience.size());
+        registerFanOut(announcement.getId(), courseId, teachingClassId, adminClassId,
+                title.trim(), content, publisherId);
         return announcement;
+    }
+
+    /** 公告先独立落库，扇出放到事务提交之后：扇出失败不会把已发布公告一起回滚。 */
+    private void registerFanOut(Long announcementId, Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId) {
+        Runnable deferred = () -> fanOut(announcementId, courseId, teachingClassId, adminClassId,
+                title, content, publisherId);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deferred.run();
+                }
+            });
+        } else {
+            deferred.run();
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement updateContent(Long id, String title, String content, Long actorId) {
+        return updateContent(id, title, content, actorId, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement updateContent(Long id, String title, String content, Long actorId,
+                                      List<AnnouncementAttachment> attachments) {
+        if (title == null || title.isBlank() || content == null || content.isBlank()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
+        }
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告已撤回，不能编辑");
+        }
+        announcement.setTitle(title.trim());
+        announcement.setContent(content);
+        announcement.setUpdatedBy(actorId);
+        this.updateById(announcement);
+        if (attachments != null) {
+            replaceAttachments(announcement.getId(), attachments);
+        }
+        return announcement;
+    }
+
+    private void saveAttachments(Long announcementId, List<AnnouncementAttachment> attachments) {
+        if (attachments == null || attachments.isEmpty()) {
+            return;
+        }
+        replaceAttachments(announcementId, attachments);
+    }
+
+    private void replaceAttachments(Long announcementId, List<AnnouncementAttachment> attachments) {
+        List<AnnouncementAttachment> normalized = normalizeAttachments(attachments);
+        attachmentMapper.delete(new LambdaQueryWrapper<AnnouncementAttachment>()
+                .eq(AnnouncementAttachment::getAnnouncementId, announcementId));
+        LocalDateTime now = LocalDateTime.now();
+        for (int i = 0; i < normalized.size(); i++) {
+            AnnouncementAttachment attachment = normalized.get(i);
+            attachment.setId(null);
+            attachment.setAnnouncementId(announcementId);
+            attachment.setSortOrder(i);
+            long fileSize = 0L;
+            if (attachment.getFileSize() != null) {
+                fileSize = attachment.getFileSize();
+            }
+            attachment.setFileSize(fileSize);
+            attachment.setCreatedAt(now);
+            attachmentMapper.insert(attachment);
+        }
+    }
+
+    private List<AnnouncementAttachment> normalizeAttachments(List<AnnouncementAttachment> attachments) {
+        if (attachments == null) {
+            return List.of();
+        }
+        List<AnnouncementAttachment> result = new ArrayList<>();
+        for (AnnouncementAttachment attachment : attachments) {
+            if (attachment == null || attachment.getFileName() == null || attachment.getFileName().isBlank()) {
+                continue;
+            }
+            String fileName = attachment.getFileName().trim();
+            String fileUrl = attachment.getFileUrl() == null ? "" : attachment.getFileUrl().trim();
+            if (fileName.length() > 255 || fileUrl.length() > 500) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "附件文件名或地址过长");
+            }
+            if (!fileUrl.startsWith("/uploads/") || fileUrl.contains("..")) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "附件地址必须是本站 /uploads/ 资源");
+            }
+            AnnouncementAttachment normalized = new AnnouncementAttachment();
+            normalized.setFileName(fileName);
+            normalized.setFileUrl(fileUrl);
+            long fileSize = 0L;
+            if (attachment.getFileSize() != null && attachment.getFileSize() >= 0) {
+                fileSize = attachment.getFileSize();
+            }
+            normalized.setFileSize(fileSize);
+            result.add(normalized);
+        }
+        if (result.size() > MAX_ATTACHMENTS) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "每条公告最多 " + MAX_ATTACHMENTS + " 个附件");
+        }
+        return result;
+    }
+
+    @Override
+    public List<AnnouncementAttachment> listAttachments(Long announcementId) {
+        if (announcementId == null) {
+            return List.of();
+        }
+        return attachmentMapper.selectList(new LambdaQueryWrapper<AnnouncementAttachment>()
+                .eq(AnnouncementAttachment::getAnnouncementId, announcementId)
+                .orderByAsc(AnnouncementAttachment::getSortOrder)
+                .orderByAsc(AnnouncementAttachment::getId));
+    }
+
+    @Override
+    public Map<Long, List<AnnouncementAttachment>> attachmentsByAnnouncementIds(Collection<Long> announcementIds) {
+        if (announcementIds == null || announcementIds.isEmpty()) {
+            return Map.of();
+        }
+        List<AnnouncementAttachment> attachments = attachmentMapper.selectList(
+                new LambdaQueryWrapper<AnnouncementAttachment>()
+                        .in(AnnouncementAttachment::getAnnouncementId, announcementIds)
+                        .orderByAsc(AnnouncementAttachment::getSortOrder)
+                        .orderByAsc(AnnouncementAttachment::getId));
+        Map<Long, List<AnnouncementAttachment>> grouped = new HashMap<>();
+        for (AnnouncementAttachment attachment : attachments) {
+            grouped.computeIfAbsent(attachment.getAnnouncementId(), key -> new ArrayList<>()).add(attachment);
+        }
+        return grouped;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void markRead(Long announcementId, Long userId) {
+        if (announcementId == null || userId == null || isRead(announcementId, userId)) {
+            return;
+        }
+        AnnouncementRead read = new AnnouncementRead();
+        read.setAnnouncementId(announcementId);
+        read.setUserId(userId);
+        read.setReadAt(LocalDateTime.now());
+        try {
+            readMapper.insert(read);
+        } catch (DuplicateKeyException ignored) {
+            // 并发首读：唯一索引兜底，后到请求视为已读，不报错。
+            log.debug("[announcement] 并发标记已读，忽略重复写入 announcementId={} userId={}", announcementId, userId);
+        }
+    }
+
+    @Override
+    public boolean isRead(Long announcementId, Long userId) {
+        if (announcementId == null || userId == null) {
+            return false;
+        }
+        return readMapper.selectCount(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getAnnouncementId, announcementId)
+                .eq(AnnouncementRead::getUserId, userId)) > 0;
+    }
+
+    @Override
+    public Set<Long> readIds(Long userId, Collection<Long> announcementIds) {
+        if (userId == null || announcementIds == null || announcementIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (AnnouncementRead read : readMapper.selectList(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getUserId, userId)
+                .in(AnnouncementRead::getAnnouncementId, announcementIds))) {
+            ids.add(read.getAnnouncementId());
+        }
+        return ids;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement setPinned(Long id, boolean pinned, Long actorId) {
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告已撤回，不能置顶");
+        }
+        announcement.setPinned(pinned);
+        announcement.setUpdatedBy(actorId);
+        this.updateById(announcement);
+        return announcement;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement withdraw(Long id, Long actorId) {
+        Announcement announcement = this.getById(id);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
+            return announcement;
+        }
+        announcement.setStatus(Announcement.STATUS_WITHDRAWN);
+        announcement.setPinned(false);
+        announcement.setWithdrawnAt(LocalDateTime.now());
+        announcement.setWithdrawnBy(actorId);
+        this.updateById(announcement);
+        notificationService.deleteByDedupeKey("ANNOUNCEMENT:" + id);
+        return announcement;
+    }
+
+    @Override
+    public int publishDueScheduled() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Announcement> due = this.list(new LambdaQueryWrapper<Announcement>()
+                .eq(Announcement::getStatus, Announcement.STATUS_SCHEDULED)
+                .le(Announcement::getPublishAt, now)
+                .orderByAsc(Announcement::getPublishAt)
+                .last("LIMIT 20"));
+        int published = 0;
+        for (Announcement announcement : due) {
+            int claimed = baseMapper.update(null, new LambdaUpdateWrapper<Announcement>()
+                    .eq(Announcement::getId, announcement.getId())
+                    .eq(Announcement::getStatus, Announcement.STATUS_SCHEDULED)
+                    .set(Announcement::getStatus, Announcement.STATUS_PUBLISHED)
+                    .set(Announcement::getUpdatedAt, now));
+            if (claimed != 1) {
+                continue;
+            }
+            fanOut(announcement.getId(), announcement.getCourseId(), announcement.getTeachingClassId(),
+                    announcement.getAdminClassId(), announcement.getTitle(), announcement.getContent(),
+                    announcement.getPublisherId());
+            published++;
+        }
+        if (published > 0) {
+            log.info("[announcement] 定时发布完成 {} 条", published);
+        }
+        return published;
+    }
+
+    /** 提交后扇出：受众解析与通知落库各自失败都不影响公告本体。 */
+    private void fanOut(Long announcementId, Long courseId, Long teachingClassId, Long adminClassId,
+                        String title, String content, Long publisherId) {
+        try {
+            Set<Long> audience = resolveAudience(courseId, teachingClassId, adminClassId);
+            if (publisherId != null) {
+                audience.add(publisherId);
+            }
+            notificationService.batchSendNotifications(List.copyOf(audience),
+                    title, content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
+                    "/notifications", "{\"announcementId\":" + announcementId + "}",
+                    "ANNOUNCEMENT:" + announcementId);
+            log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
+                    announcementId, courseId, teachingClassId, adminClassId, audience.size());
+        } catch (RuntimeException e) {
+            log.error("[announcement] id={} 扇出失败，公告已发布但通知未送达：{}",
+                    announcementId, e.getMessage(), e);
+        }
     }
 
     /** 按互斥目标解析受众 userId 集合（去重、去空）。 */
@@ -144,6 +449,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             return new Page<>(page, size);
         }
         LambdaQueryWrapper<Announcement> wrapper = new LambdaQueryWrapper<Announcement>()
+                .eq(Announcement::getStatus, Announcement.STATUS_PUBLISHED)
                 .and(w -> {
                     if (!scope.courseIds.isEmpty()) {
                         w.or().in(Announcement::getCourseId, scope.courseIds);
@@ -155,6 +461,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
                         w.or().in(Announcement::getAdminClassId, scope.adminClassIds);
                     }
                 })
+                .orderByDesc(Announcement::getPinned)
+                .orderByDesc(Announcement::getPublishAt)
                 .orderByDesc(Announcement::getCreatedAt);
         return this.page(new Page<>(page, size), wrapper);
     }
@@ -164,6 +472,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         Announcement announcement = this.getById(id);
         if (announcement == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (announcement.getStatus() != null
+                && !Announcement.STATUS_PUBLISHED.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告已撤回或尚未发布");
         }
         AudienceScope scope = audienceScopeOf(userId);
         boolean inCourse = announcement.getCourseId() != null && scope.courseIds.contains(announcement.getCourseId());

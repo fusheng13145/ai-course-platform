@@ -6,7 +6,7 @@
 - `engine`（默认）：`lora_engine.infer` —— 基座 + LoRA adapter 的真实推理（`mode=ENGINE`）。
   现有 adapter 打在 Qwen2.5-0.5B 上，换基座会维度不匹配，只能重新训练；因此这是
   「微调结果」的唯一真实载体，不可被替换。
-- `ollama`：本机 Ollama（默认 `deepseek-r1:8b`，与 RAG 共用 `OLLAMA_*` 配置），
+- `ollama`：本机 Ollama（默认 `qwen2.5:7b-instruct`，与 RAG 共用 `OLLAMA_*` 配置），
   `mode=OLLAMA`。用于「要更好的输出质量」但不要求 LoRA 权重的场景。
 
 任何非法取值都不静默回落：`/health` 如实报告 `provider`，`/infer` 返回
@@ -44,7 +44,7 @@ def ollama_base_url() -> str:
 
 def ollama_model() -> str:
     return (os.getenv("FT_OLLAMA_MODEL") or os.getenv("OLLAMA_MODEL")
-            or "deepseek-r1:8b").strip()
+            or "qwen2.5:7b-instruct").strip()
 
 
 def _timeout() -> float:

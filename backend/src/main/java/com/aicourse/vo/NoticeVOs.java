@@ -61,6 +61,34 @@ public final class NoticeVOs {
         }
     }
 
+    /** 公告附件出参。 */
+    @Data
+    public static class AnnouncementAttachmentVO {
+        private Long id;
+        private String fileName;
+        private String fileUrl;
+        private Long fileSize;
+        private Integer sortOrder;
+
+        public static AnnouncementAttachmentVO from(com.aicourse.entity.AnnouncementAttachment attachment) {
+            if (attachment == null) {
+                return null;
+            }
+            AnnouncementAttachmentVO vo = new AnnouncementAttachmentVO();
+            vo.setId(attachment.getId());
+            vo.setFileName(attachment.getFileName());
+            vo.setFileUrl(attachment.getFileUrl());
+            vo.setFileSize(attachment.getFileSize());
+            vo.setSortOrder(attachment.getSortOrder());
+            return vo;
+        }
+
+        public static List<AnnouncementAttachmentVO> from(
+                List<com.aicourse.entity.AnnouncementAttachment> attachments) {
+            return attachments == null ? List.of() : attachments.stream().map(AnnouncementAttachmentVO::from).toList();
+        }
+    }
+
     /** 公告出参。 */
     @Data
     public static class AnnouncementVO {
@@ -72,8 +100,20 @@ public final class NoticeVOs {
         private String content;
         private Long publisherId;
         private String publisherRole;
+        private String status;
+        private Boolean pinned;
+        private LocalDateTime publishAt;
+        private Long updatedBy;
+        private LocalDateTime withdrawnAt;
+        private Long withdrawnBy;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+
+        /** 当前查看者是否已读（详情/可见列表按用户填充；管理端全量列表恒 false）。 */
+        private Boolean read;
+
+        /** 公告附件（按 sortOrder 升序）。 */
+        private List<AnnouncementAttachmentVO> attachments;
 
         public static AnnouncementVO from(Announcement announcement) {
             if (announcement == null) {
@@ -88,6 +128,12 @@ public final class NoticeVOs {
             vo.setContent(announcement.getContent());
             vo.setPublisherId(announcement.getPublisherId());
             vo.setPublisherRole(announcement.getPublisherRole());
+            vo.setStatus(announcement.getStatus());
+            vo.setPinned(announcement.getPinned());
+            vo.setPublishAt(announcement.getPublishAt());
+            vo.setUpdatedBy(announcement.getUpdatedBy());
+            vo.setWithdrawnAt(announcement.getWithdrawnAt());
+            vo.setWithdrawnBy(announcement.getWithdrawnBy());
             vo.setCreatedAt(announcement.getCreatedAt());
             vo.setUpdatedAt(announcement.getUpdatedAt());
             return vo;

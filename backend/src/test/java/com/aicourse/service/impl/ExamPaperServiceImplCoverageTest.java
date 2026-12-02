@@ -77,7 +77,7 @@ class ExamPaperServiceImplCoverageTest {
         when(examQuestionService.save(any(ExamQuestion.class))).thenReturn(true);
         when(examQuestionService.saveBatch(anyCollection())).thenReturn(true);
         when(questionService.list(any(Wrapper.class))).thenReturn(new ArrayList<>());
-        doNothing().when(notificationService).onEvent(anyString(), any());
+        doNothing().when(notificationService).publishEvent(any(), any());
     }
 
     private Question q(Long id, String type, BigDecimal score, String kp) {

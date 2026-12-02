@@ -15,6 +15,42 @@ export const listMyAnnouncements = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get('/announcements', { params }) as Promise<ApiEnvelope<ApiData>>
 
+/** 公告附件：先经 /common/upload 上传，再随公告发布/编辑提交。 */
+export interface AnnouncementAttachment {
+  id?: number | string
+  fileName?: string
+  fileUrl?: string
+  fileSize?: number
+  sortOrder?: number
+}
+
+/** 公告详情（受众/发布人/管理员可读；其余 403）。 */
+export interface AnnouncementDetail {
+  id?: number | string
+  courseId?: number | string | null
+  teachingClassId?: number | string | null
+  adminClassId?: number | string | null
+  title?: string
+  content?: string
+  publisherId?: number | string | null
+  publisherRole?: string
+  status?: 'PUBLISHED' | 'SCHEDULED' | 'WITHDRAWN' | string
+  pinned?: boolean
+  publishAt?: string
+  updatedBy?: number | string | null
+  withdrawnAt?: string
+  withdrawnBy?: number | string | null
+  createdAt?: string
+  updatedAt?: string
+  read?: boolean
+  attachments?: AnnouncementAttachment[]
+}
+
+export const getAnnouncementDetail = (
+  id: number | string,
+): Promise<ApiEnvelope<AnnouncementDetail>> =>
+  request.get(`/announcements/${id}`) as Promise<ApiEnvelope<AnnouncementDetail>>
+
 /** 管理端按课程读取公告（管理员课程页「通知公告」页签的数据源）。 */
 export const listCourseAnnouncementsForAdmin = (
   courseId: number | string,
@@ -26,12 +62,45 @@ export const listCourseAnnouncementsForAdmin = (
 /** 教师向课程发布公告（扇出为站内通知；权限：课程管理.assertCanManageCourse）。 */
 export const publishCourseAnnouncement = (
   courseId: number | string,
-  data: { title: string; content: string },
+  data: {
+    title: string
+    content: string
+    publishAt?: string
+    pinned?: boolean
+    attachments?: AnnouncementAttachment[]
+  },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/announcements', { courseId, ...data }) as Promise<ApiEnvelope<ApiData>>
 
+/** 编辑公告标题/正文（发布人或管理员）。 */
+export const updateAnnouncement = (
+  id: number | string,
+  data: { title: string; content: string; attachments?: AnnouncementAttachment[] },
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/announcements/${id}`, data) as Promise<ApiEnvelope<ApiData>>
+
+/** 置顶 / 取消置顶。 */
+export const setAnnouncementPinned = (
+  id: number | string,
+  pinned: boolean,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/announcements/${id}/pin`, { pinned }) as Promise<ApiEnvelope<ApiData>>
+
+/** 撤回公告；受众列表与详情立即不可见。 */
+export const withdrawAnnouncement = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/announcements/${id}/withdraw`) as Promise<ApiEnvelope<ApiData>>
+
+/** 标记公告已读（独立于站内通知已读）。 */
+export const markAnnouncementRead = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/announcements/${id}/read`) as Promise<ApiEnvelope<ApiData>>
+
 export default {
   listMyAnnouncements,
+  getAnnouncementDetail,
   listCourseAnnouncementsForAdmin,
   publishCourseAnnouncement,
+  updateAnnouncement,
+  setAnnouncementPinned,
+  withdrawAnnouncement,
+  markAnnouncementRead,
 }
