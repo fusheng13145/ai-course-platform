@@ -1,7 +1,14 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 公告服务（B-12／P-08 WP8，V16）。
@@ -24,6 +31,56 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
      */
     Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
                          String title, String content, Long publisherId, String publisherRole);
+
+    /**
+     * 发布公告（支持置顶与定时）：publishAt 在未来则落 SCHEDULED，不扇出；
+     * 到点由 {@link #publishDueScheduled()} 转为 PUBLISHED 并扇出。
+     */
+    Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                         String title, String content, Long publisherId, String publisherRole,
+                         LocalDateTime publishAt, Boolean pinned);
+
+    /** 发布公告并保存附件（附件已由 /common/upload 落盘，最多 5 个）。 */
+    Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                         String title, String content, Long publisherId, String publisherRole,
+                         LocalDateTime publishAt, Boolean pinned,
+                         List<AnnouncementAttachment> attachments);
+
+    /** 编辑公告标题/正文（已撤回不可编辑），并记录更新人。 */
+    Announcement updateContent(Long id, String title, String content, Long actorId);
+
+    /**
+     * 编辑公告标题/正文；attachments 为 null 时保留原附件，非 null 时整体替换（空列表即清空）。
+     */
+    Announcement updateContent(Long id, String title, String content, Long actorId,
+                               List<AnnouncementAttachment> attachments);
+
+    /** 按公告读取附件，按 sortOrder 升序。 */
+    List<AnnouncementAttachment> listAttachments(Long announcementId);
+
+    /** 批量读取附件，避免列表页 N+1。 */
+    Map<Long, List<AnnouncementAttachment>> attachmentsByAnnouncementIds(Collection<Long> announcementIds);
+
+    /** 标记公告已读（幂等；调用方负责先做可见性校验）。 */
+    void markRead(Long announcementId, Long userId);
+
+    /** 当前用户是否已读该公告。 */
+    boolean isRead(Long announcementId, Long userId);
+
+    /** 批量查询当前用户已读的公告 id。 */
+    Set<Long> readIds(Long userId, Collection<Long> announcementIds);
+
+    /** 设置/取消置顶。 */
+    Announcement setPinned(Long id, boolean pinned, Long actorId);
+
+    /** 撤回公告：非管理员不可见，并清理对应站内通知。 */
+    Announcement withdraw(Long id, Long actorId);
+
+    /**
+     * 将到点的 SCHEDULED 公告原子转为 PUBLISHED 并扇出；返回本轮成功发布条数。
+     * 调度器每分钟调用，多实例下由条件更新保证同一条只被一个实例领取。
+     */
+    int publishDueScheduled();
 
     /**
      * 当前用户可见的公告分页（本人课程 / 教学班 / 行政班三个目标维度的并集）。

@@ -4,6 +4,7 @@ import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.security.core.Authentication;
 
@@ -20,10 +21,27 @@ public interface DiscussionService extends IService<DiscussionTopic> {
     DiscussionTopic createTopic(DiscussionTopic topic, Long userId, String role);
 
     /**
-     * 按课程/章节/关键词列出话题（置顶优先、精华优先、按最后回复时间倒序）
+     * 按课程/章节/关键词分页列出话题（置顶优先、精华优先、按最后回复时间倒序）
      * @param essence 仅筛选精华帖（null 表示不筛选）
      */
-    List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence);
+    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                    long page, long size);
+
+    /**
+     * 带“我的/我参与”范围与关键词全文（标题 + 正文）筛选的分页列表。
+     *
+     * @param viewerId 当前登录用户；scope 为 MINE/PARTICIPATED 时必填
+     * @param scope    ALL/MINE/PARTICIPATED；空值等同 ALL
+     */
+    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                    long page, long size, Long viewerId, String scope);
+
+    /**
+     * 兼容旧调用：默认取第 1 页 20 条。
+     */
+    default List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence) {
+        return listTopics(courseId, chapterId, keyword, essence, 1, 20).getRecords();
+    }
 
     /**
      * 话题详情：包含主题与全部回复
@@ -40,6 +58,11 @@ public interface DiscussionService extends IService<DiscussionTopic> {
      * @return 含 likeCount（最新点赞数）与 liked（当前用户是否已赞）的 Map
      */
     LikePostVO likePost(Long postId, Long userId);
+
+    /**
+     * 举报某条回复（阶段 2-④）：写入待审队列；同一用户对同一回复只允许一条待处理举报。
+     */
+    void reportPost(Long postId, Long reporterId, String reason);
 
     /**
      * 取某条回复所属课程的ID（用于直链之外的对象级 ACL 判定，2026-11-06 验收批）。

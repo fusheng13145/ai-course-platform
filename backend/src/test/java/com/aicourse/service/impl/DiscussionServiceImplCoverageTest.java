@@ -55,6 +55,7 @@ class DiscussionServiceImplCoverageTest {
     void setUp() {
         ReflectionTestUtils.setField(service, "baseMapper", topicMapper);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
         when(topicMapper.insert(any(DiscussionTopic.class))).thenReturn(1);
         when(topicMapper.updateById(any(DiscussionTopic.class))).thenReturn(1);
         when(topicMapper.deleteById(anyLong())).thenReturn(1);
@@ -63,6 +64,7 @@ class DiscussionServiceImplCoverageTest {
         when(postMapper.deleteById(anyLong())).thenReturn(1);
         when(postMapper.selectList(any())).thenReturn(List.of());
         when(postMapper.selectOne(any())).thenReturn(null);
+        when(courseAccessControl.canAccessCourse(anyLong(), anyLong())).thenReturn(true);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -110,22 +112,26 @@ class DiscussionServiceImplCoverageTest {
     @Test
     @DisplayName("列出讨论：四条件全关/空关键词/关键词命中，并处理 null 话题")
     void listTopics_filterBranchesAndNullOutput() {
-        when(topicMapper.selectList(any())).thenAnswer(invocation -> {
+        when(topicMapper.selectPage(any(), any())).thenAnswer(invocation -> {
             DiscussionTopic nullTitle = topic(1L, DiscussionTopic.STATUS_OPEN);
             nullTitle.setTitle(null);
             nullTitle.setContent(null);
             DiscussionTopic escaped = topic(2L, DiscussionTopic.STATUS_OPEN);
             escaped.setTitle("<b>标题</b>");
             escaped.setContent("<i>内容</i>");
-            return Arrays.asList(null, nullTitle, escaped);
+            List<DiscussionTopic> records = Arrays.asList(null, nullTitle, escaped);
+            com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                    new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, records.size());
+            page.setRecords(records);
+            return page;
         });
 
         assertEquals(3, service.listTopics(null, null, null, null).size());
         assertEquals(3, service.listTopics(1L, 2L, " ", false).size());
 
         List<DiscussionTopic> hit = service.listTopics(1L, 2L, "标题", true);
-        assertEquals("&lt;b&gt;标题&lt;/b&gt;", hit.get(2).getTitle());
-        assertEquals("&lt;i&gt;内容&lt;/i&gt;", hit.get(2).getContent());
+        assertEquals("<b>标题</b>", hit.get(2).getTitle());
+        assertEquals("<i>内容</i>", hit.get(2).getContent());
     }
 
     @Test
@@ -142,8 +148,8 @@ class DiscussionServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("讨论详情：回复内容非空时输出转义")
-    void getTopicDetail_escapesPostContent() {
+    @DisplayName("讨论详情：回复内容原文返回，不做服务端转义")
+    void getTopicDetail_returnsRawPostContent() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, DiscussionTopic.STATUS_OPEN));
         DiscussionPost content = post(2L);
         content.setContent("<b>回复</b>");
@@ -151,7 +157,7 @@ class DiscussionServiceImplCoverageTest {
 
         TopicDetailVO detail = service.getTopicDetail(1L);
 
-        assertEquals("&lt;b&gt;回复&lt;/b&gt;", detail.getPosts().get(0).getContent());
+        assertEquals("<b>回复</b>", detail.getPosts().get(0).getContent());
     }
 
     // ===================== 回复 =====================
@@ -207,7 +213,7 @@ class DiscussionServiceImplCoverageTest {
         post.setContent("self");
         service.reply(1L, post, 2L, "STUDENT");
 
-        verify(notificationService, never()).onEvent(anyString(), anyMap());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     @Test
@@ -223,36 +229,51 @@ class DiscussionServiceImplCoverageTest {
         post.setMentionUserIds(Arrays.asList(3L, 2L));
         service.reply(1L, post, 2L, "STUDENT");
 
-        verify(notificationService, times(1)).onEvent(eq("DISCUSSION_MENTIONED"), anyMap());
+        verify(notificationService, times(1)).publishEvent(any(), any());
     }
 
     @Test
-    @DisplayName("回复：楼中楼父回复 null/作者 null/作者本人/其他作者")
+    @DisplayName("回复：@非本课程成员被过滤，不产生跨课程通知（R-06）")
+    void reply_mentionOutsideCourseIsFiltered() {
+        DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
+        when(topicMapper.selectById(1L)).thenReturn(topic);
+        when(courseAccessControl.canAccessCourse(1L, 3L)).thenReturn(false);
+        DiscussionPost post = new DiscussionPost();
+        post.setContent("跨课程 @");
+        post.setMentionUserIds(List.of(3L));
+
+        service.reply(1L, post, 2L, "STUDENT");
+
+        verify(notificationService, never()).publishEvent(
+                argThat(event -> event.type() == com.aicourse.event.NotificationEventType.DISCUSSION_MENTIONED),
+                any());
+    }
+
+    @Test
+    @DisplayName("回复：楼中楼父回复作者 null/作者本人/其他作者")
     void reply_parentNotificationBranches() {
         DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
         topic.setTitle("标题");
         when(topicMapper.selectById(1L)).thenReturn(topic);
 
-        DiscussionPost parentNull = null;
         DiscussionPost parentNoAuthor = post(10L);
         parentNoAuthor.setAuthorId(null);
         DiscussionPost parentSelf = post(11L);
         parentSelf.setAuthorId(2L);
         DiscussionPost parentOther = post(12L);
         parentOther.setAuthorId(3L);
-        when(postMapper.selectById(9L)).thenReturn(parentNull);
         when(postMapper.selectById(10L)).thenReturn(parentNoAuthor);
         when(postMapper.selectById(11L)).thenReturn(parentSelf);
         when(postMapper.selectById(12L)).thenReturn(parentOther);
 
-        for (long parentId : new long[]{9L, 10L, 11L, 12L}) {
+        for (long parentId : new long[]{10L, 11L, 12L}) {
             DiscussionPost reply = new DiscussionPost();
             reply.setContent("child");
             reply.setParentId(parentId);
             service.reply(1L, reply, 2L, "STUDENT");
         }
 
-        verify(notificationService, times(1)).onEvent(eq("DISCUSSION_REPLIED"), anyMap());
+        verify(notificationService, times(1)).publishEvent(any(), any());
     }
 
     @Test
@@ -261,7 +282,7 @@ class DiscussionServiceImplCoverageTest {
         DiscussionTopic topic = topic(1L, DiscussionTopic.STATUS_OPEN);
         when(topicMapper.selectById(1L)).thenReturn(topic);
         doThrow(new RuntimeException("notify down"))
-                .when(notificationService).onEvent(anyString(), anyMap());
+                .when(notificationService).publishEvent(any(), any());
 
         DiscussionPost post = new DiscussionPost();
         post.setContent("x");
@@ -307,7 +328,9 @@ class DiscussionServiceImplCoverageTest {
     void likePost_nullLikeCount() {
         DiscussionPost likedPost = post(1L);
         likedPost.setLikeCount(null);
-        when(postMapper.selectById(1L)).thenReturn(likedPost);
+        DiscussionPost afterLike = post(1L);
+        afterLike.setLikeCount(1);
+        when(postMapper.selectById(1L)).thenReturn(likedPost, afterLike);
         when(postLikeMapper.selectOne(any())).thenReturn(null);
         when(postLikeMapper.insert(any(DiscussionPostLike.class))).thenReturn(1);
 
@@ -315,7 +338,9 @@ class DiscussionServiceImplCoverageTest {
 
         DiscussionPost unlikedPost = post(2L);
         unlikedPost.setLikeCount(null);
-        when(postMapper.selectById(2L)).thenReturn(unlikedPost);
+        DiscussionPost afterUnlike = post(2L);
+        afterUnlike.setLikeCount(0);
+        when(postMapper.selectById(2L)).thenReturn(unlikedPost, afterUnlike);
         DiscussionPostLike existing = new DiscussionPostLike();
         existing.setId(9L);
         when(postLikeMapper.selectOne(any())).thenReturn(existing);
@@ -360,7 +385,9 @@ class DiscussionServiceImplCoverageTest {
         service.deletePost(2L, auth(2L));
         service.deletePost(3L, auth(2L));
 
-        verify(topicMapper, times(1)).updateById(fiveReplies);
+        // 话题存在就按真实剩余行数回写（R-08），不再依赖旧计数是否 >0
+        verify(topicMapper, times(2)).updateById(any(DiscussionTopic.class));
+        assertEquals(0, fiveReplies.getReplyCount());
     }
 
     @Test

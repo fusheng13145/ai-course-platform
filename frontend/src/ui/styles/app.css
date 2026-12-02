@@ -2162,6 +2162,20 @@ body[data-app='ui'] .notif-item {
 body[data-app='ui'] .notif-item.is-unread {
   opacity: 1;
 }
+/* 抽屉条目改为按钮后保留原列表观感，并给出可点击反馈 */
+body[data-app='ui'] button.notif-item {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+body[data-app='ui'] button.notif-item:hover {
+  background: var(--surface-2);
+}
 body[data-app='ui'] .notif-item-dot {
   width: 5px;
   height: 5px;

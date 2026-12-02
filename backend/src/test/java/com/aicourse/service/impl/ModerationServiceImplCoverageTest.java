@@ -5,6 +5,7 @@ import com.aicourse.entity.Resource;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.OperationLogService;
@@ -36,6 +37,7 @@ import static org.mockito.Mockito.*;
 class ModerationServiceImplCoverageTest {
 
     @Mock private DiscussionPostMapper discussionPostMapper;
+    @Mock private DiscussionReportMapper discussionReportMapper;
     @Mock private ResourceMapper resourceMapper;
     @Mock private UserService userService;
     @Mock private OperationLogService operationLogService;
@@ -45,8 +47,8 @@ class ModerationServiceImplCoverageTest {
 
     @BeforeEach
     void setUp() {
-        service = new ModerationServiceImpl(discussionPostMapper, resourceMapper, userService,
-                operationLogService, fileStorageService);
+        service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
+                userService, operationLogService, fileStorageService);
     }
 
     private DiscussionPost post(Long id, Long authorId, String content) {

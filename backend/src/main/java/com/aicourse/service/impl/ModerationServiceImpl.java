@@ -4,10 +4,12 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.entity.DiscussionPost;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.service.ModerationService;
@@ -16,6 +18,7 @@ import com.aicourse.service.UserService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.vo.BannedAuthorVO;
 import com.aicourse.vo.ModerationPostVO;
+import com.aicourse.vo.ModerationReportVO;
 import com.aicourse.vo.ModerationResourceVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -53,6 +56,7 @@ public class ModerationServiceImpl implements ModerationService {
     private static final String ACTION_HIDE = "HIDE";
     private static final String ACTION_RESTORE = "RESTORE";
     private static final String ACTION_DELETE = "DELETE";
+    private static final String ACTION_DISMISS = "DISMISS";
 
     private static final int MAX_PAGE_SIZE = 200;
     private static final int MIN_PAGE_SIZE = 1;
@@ -60,17 +64,20 @@ public class ModerationServiceImpl implements ModerationService {
     private static final ObjectMapper SNAPSHOT_MAPPER = new ObjectMapper();
 
     private final DiscussionPostMapper discussionPostMapper;
+    private final DiscussionReportMapper discussionReportMapper;
     private final ResourceMapper resourceMapper;
     private final UserService userService;
     private final OperationLogService operationLogService;
     private final FileStorageService fileStorageService;
 
     public ModerationServiceImpl(DiscussionPostMapper discussionPostMapper,
+                                 DiscussionReportMapper discussionReportMapper,
                                  ResourceMapper resourceMapper,
                                  UserService userService,
                                  OperationLogService operationLogService,
                                  FileStorageService fileStorageService) {
         this.discussionPostMapper = discussionPostMapper;
+        this.discussionReportMapper = discussionReportMapper;
         this.resourceMapper = resourceMapper;
         this.userService = userService;
         this.operationLogService = operationLogService;
@@ -148,6 +155,99 @@ public class ModerationServiceImpl implements ModerationService {
             list.add(vo);
         }
         return PagedResponse.of(list, result.getTotal(), result.getCurrent(), result.getSize());
+    }
+
+    @Override
+    public PagedResponse<ModerationReportVO> listReports(int page, int size, String status) {
+        Page<DiscussionReport> pager = new Page<>(Math.max(page, 1), clampSize(size));
+        LambdaQueryWrapper<DiscussionReport> qw = new LambdaQueryWrapper<>();
+        if (status != null && !status.isBlank()) {
+            qw.eq(DiscussionReport::getStatus, status.trim().toUpperCase());
+        }
+        qw.orderByDesc(DiscussionReport::getCreatedAt);
+        IPage<DiscussionReport> result = discussionReportMapper.selectPage(pager, qw);
+
+        List<Long> reportPosts = result.getRecords().stream().map(DiscussionReport::getPostId).toList();
+        List<DiscussionPost> posts = reportPosts.isEmpty()
+                ? List.of()
+                : discussionPostMapper.selectBatchIds(reportPosts);
+        Map<Long, DiscussionPost> postMap = posts.stream()
+                .collect(Collectors.toMap(DiscussionPost::getId, Function.identity(), (a, b) -> a));
+
+        List<Long> userIds = new ArrayList<>();
+        result.getRecords().forEach(r -> userIds.add(r.getReporterId()));
+        posts.forEach(p -> userIds.add(p.getAuthorId()));
+        Map<Long, User> users = loadUsers(userIds);
+
+        List<ModerationReportVO> list = new ArrayList<>(result.getRecords().size());
+        for (DiscussionReport report : result.getRecords()) {
+            ModerationReportVO vo = new ModerationReportVO();
+            vo.setId(report.getId());
+            vo.setPostId(report.getPostId());
+            vo.setTopicId(report.getTopicId());
+            vo.setReporterId(report.getReporterId());
+            User reporter = users.get(report.getReporterId());
+            vo.setReporterName(reporter != null ? reporter.getFullName() : null);
+            vo.setReason(report.getReason());
+            vo.setStatus(report.getStatus());
+            vo.setResolution(report.getResolution());
+            vo.setCreatedAt(report.getCreatedAt());
+            vo.setHandledAt(report.getHandledAt());
+            vo.setHandledBy(report.getHandledBy());
+            DiscussionPost post = postMap.get(report.getPostId());
+            if (post != null) {
+                vo.setPostContent(post.getContent());
+                vo.setPostAuthorId(post.getAuthorId());
+                User author = users.get(post.getAuthorId());
+                vo.setPostAuthorName(author != null ? author.getFullName() : null);
+                vo.setPostModerationStatus(post.getModerationStatus());
+            }
+            list.add(vo);
+        }
+        return PagedResponse.of(list, result.getTotal(), result.getCurrent(), result.getSize());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> applyReportAction(Long reportId, String action, String reason, Long adminId) {
+        DiscussionReport report = reportId == null ? null : discussionReportMapper.selectById(reportId);
+        if (report == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "举报记录不存在：" + reportId);
+        }
+        if (!DiscussionReport.STATUS_PENDING.equals(report.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "该举报已处理，无需重复操作");
+        }
+        String normalized = safe(action).toUpperCase();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("reportId", reportId);
+        data.put("postId", report.getPostId());
+        data.put("action", normalized);
+
+        if (ACTION_DISMISS.equals(normalized)) {
+            closeReports(report.getPostId(), DiscussionReport.STATUS_DISMISSED, ACTION_DISMISS, adminId);
+            data.put("reportStatus", DiscussionReport.STATUS_DISMISSED);
+            return data;
+        }
+        if (!ACTION_HIDE.equals(normalized) && !ACTION_RESTORE.equals(normalized)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "举报处置仅支持 HIDE / RESTORE / DISMISS");
+        }
+        // 复用既有回复处置：写审核字段、读路径过滤并留操作日志；举报不连带封禁作者，封禁走独立入口。
+        applyPostAction(report.getPostId(), normalized, reason, false, adminId);
+        closeReports(report.getPostId(), DiscussionReport.STATUS_RESOLVED, normalized, adminId);
+        data.put("reportStatus", DiscussionReport.STATUS_RESOLVED);
+        return data;
+    }
+
+    /** 同一回复的所有待处理举报一并结案，避免队列残留已处置对象。 */
+    private void closeReports(Long postId, String status, String resolution, Long adminId) {
+        DiscussionReport patch = new DiscussionReport();
+        patch.setStatus(status);
+        patch.setResolution(resolution);
+        patch.setHandledBy(adminId);
+        patch.setHandledAt(LocalDateTime.now());
+        discussionReportMapper.update(patch, new LambdaQueryWrapper<DiscussionReport>()
+                .eq(DiscussionReport::getPostId, postId)
+                .eq(DiscussionReport::getStatus, DiscussionReport.STATUS_PENDING));
     }
 
     // ===================== 处置 =====================

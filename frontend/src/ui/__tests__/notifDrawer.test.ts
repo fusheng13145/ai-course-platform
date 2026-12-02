@@ -9,7 +9,12 @@ const ui = vi.hoisted(() => ({
 }))
 
 const dataApi = vi.hoisted(() => ({ loadNotifications: vi.fn() }))
-const notificationApi = vi.hoisted(() => ({ markAllAsRead: vi.fn() }))
+const notificationApi = vi.hoisted(() => ({
+  markAllAsRead: vi.fn(),
+  markAsRead: vi.fn(),
+  getNotificationsSince: vi.fn(),
+}))
+const ws = vi.hoisted(() => ({ on: vi.fn(() => () => {}) }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
 
 vi.mock('../composables/ui', async () => {
@@ -28,6 +33,7 @@ vi.mock('../composables/ui', async () => {
 })
 vi.mock('../data/api', () => dataApi)
 vi.mock('@/api/notification', () => notificationApi)
+vi.mock('@/utils/websocket', () => ws)
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: router.push }) }))
 
 import NotifDrawer from '../components/NotifDrawer.vue'
@@ -58,6 +64,10 @@ beforeEach(() => {
   ui.unread.value = 0
   ui.role.value = 'student'
   notificationApi.markAllAsRead.mockResolvedValue({})
+  notificationApi.markAsRead.mockResolvedValue({})
+  notificationApi.getNotificationsSince.mockResolvedValue({
+    data: { latestId: 0, notifications: [], hasMore: false },
+  })
 })
 
 describe('通知抽屉：真实数据、失败态与已读语义', () => {
@@ -110,6 +120,38 @@ describe('通知抽屉：真实数据、失败态与已读语义', () => {
     expect(wrapper.findAll('.notif-item.is-unread')).toHaveLength(1)
     expect(ui.unread.value).toBe(1)
     expect(ui.toast).toHaveBeenCalledWith('全部已读失败，请重试', 'danger')
+    wrapper.unmount()
+  })
+
+  it('抽屉重新打开时按 lastId 补拉断线期间漏掉的通知', async () => {
+    dataApi.loadNotifications.mockResolvedValue([oneUnread])
+    notificationApi.getNotificationsSince.mockResolvedValue({
+      data: {
+        latestId: 2,
+        notifications: [
+          {
+            id: 2,
+            title: '断线期间的通知',
+            content: '游标补拉',
+            createdAt: '2026-10-31 11:00',
+            isRead: false,
+          },
+        ],
+        hasMore: false,
+      },
+    })
+    const wrapper = mountDrawer()
+    await settle()
+
+    ui.notifOpen.value = false
+    await settle()
+    ui.notifOpen.value = true
+    await settle()
+
+    expect(notificationApi.getNotificationsSince).toHaveBeenCalledWith(1, 50)
+    expect(wrapper.findAll('.notif-item')).toHaveLength(2)
+    expect(wrapper.text()).toContain('断线期间的通知')
+    expect(ui.unread.value).toBe(2)
     wrapper.unmount()
   })
 })

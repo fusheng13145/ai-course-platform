@@ -22,6 +22,40 @@ export const getCourseNotificationList = (
  */
 export const getUnreadCount = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/notifications/unread-count') as Promise<ApiEnvelope<ApiData>>
+/** 按分类聚合未读数（ANNOUNCEMENT/DISCUSSION/ASSIGNMENT…）。 */
+export const getUnreadGrouped = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/notifications/unread-grouped') as Promise<ApiEnvelope<ApiData>>
+
+/** 通知分类免打扰偏好（课程/公告/作业）。 */
+export interface NotificationPreferences {
+  assignmentEnabled: boolean
+  courseEnabled: boolean
+  announcementEnabled: boolean
+  updatedAt?: string
+}
+
+export const getNotificationPreferences = (): Promise<ApiEnvelope<NotificationPreferences>> =>
+  request.get('/notifications/preferences') as Promise<ApiEnvelope<NotificationPreferences>>
+
+export const updateNotificationPreferences = (
+  data: Partial<NotificationPreferences>,
+): Promise<ApiEnvelope<NotificationPreferences>> =>
+  request.put('/notifications/preferences', data) as Promise<ApiEnvelope<NotificationPreferences>>
+
+/** 离线补拉：id > lastId 的通知，按 id 升序；latestId 作为下次游标。 */
+export interface NotificationCursor {
+  notifications: ApiData[]
+  latestId: number
+  hasMore: boolean
+}
+
+export const getNotificationsSince = (
+  lastId = 0,
+  limit = 50,
+): Promise<ApiEnvelope<NotificationCursor>> =>
+  request.get('/notifications/since', { params: { lastId, limit } }) as Promise<
+    ApiEnvelope<NotificationCursor>
+  >
 /**
  * 导出函数 markAsRead：业务逻辑处理
  */
@@ -47,6 +81,10 @@ export default {
   getNotificationList,
   getCourseNotificationList,
   getUnreadCount,
+  getUnreadGrouped,
+  getNotificationPreferences,
+  updateNotificationPreferences,
+  getNotificationsSince,
   markAsRead,
   markAllAsRead,
   deleteNotification,

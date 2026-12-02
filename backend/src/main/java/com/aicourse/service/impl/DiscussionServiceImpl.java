@@ -3,10 +3,12 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostLikeMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.DiscussionService;
@@ -14,11 +16,13 @@ import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -40,15 +44,18 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     private final DiscussionTopicMapper topicMapper;
     private final DiscussionPostMapper postMapper;
     private final DiscussionPostLikeMapper postLikeMapper;
+    private final DiscussionReportMapper reportMapper;
     private final NotificationService notificationService;
     private final CourseAccessControl courseAccessControl;
 
     public DiscussionServiceImpl(DiscussionTopicMapper topicMapper, DiscussionPostMapper postMapper,
-                                 DiscussionPostLikeMapper postLikeMapper, NotificationService notificationService,
+                                 DiscussionPostLikeMapper postLikeMapper, DiscussionReportMapper reportMapper,
+                                 NotificationService notificationService,
                                  CourseAccessControl courseAccessControl) {
         this.topicMapper = topicMapper;
         this.postMapper = postMapper;
         this.postLikeMapper = postLikeMapper;
+        this.reportMapper = reportMapper;
         this.notificationService = notificationService;
         this.courseAccessControl = courseAccessControl;
     }
@@ -60,13 +67,8 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     public DiscussionTopic createTopic(DiscussionTopic topic, Long userId, String role) {
         log.info("创建讨论");
 
-        // XSS防护：对用户输入的标题和内容进行HTML转义
-        if (topic.getTitle() != null) {
-            topic.setTitle(HtmlUtils.htmlEscape(topic.getTitle()));
-        }
-        if (topic.getContent() != null) {
-            topic.setContent(HtmlUtils.htmlEscape(topic.getContent()));
-        }
+        // 纯文本契约：原文入库，接口原样返回，由前端文本插值（{{ }}）负责转义。
+        // 服务端再 escape 一次会让用户看到字面 &lt;，并把实体串写进库、污染关键词搜索。
         topic.setCreatorId(userId);
         topic.setCreatorRole(role);
         topic.setStatus(DiscussionTopic.STATUS_OPEN);
@@ -77,47 +79,43 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     }
 
 
-    /** 查询讨论 */
+    /** 查询讨论（分页，size 上限 100，防止一次拉全表） */
     @Override
-    public List<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence) {
+    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                            long page, long size) {
+        return listTopics(courseId, chapterId, keyword, essence, page, size, null, null);
+    }
+
+    /**
+     * 查询讨论：关键词同时匹配标题与正文；MINE 只看自己发起，PARTICIPATED 含自己回复过的话题。
+     * 参与关系用 EXISTS 子查询，避免先查 post 再回表拼 ID 的双查询与超长 IN。
+     */
+    @Override
+    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                            long page, long size, Long viewerId, String scope) {
+        String safeKeyword = keyword == null ? null : keyword.trim();
         LambdaQueryWrapper<DiscussionTopic> qw = new LambdaQueryWrapper<DiscussionTopic>()
                 .eq(courseId != null, DiscussionTopic::getCourseId, courseId)
                 .eq(chapterId != null, DiscussionTopic::getChapterId, chapterId)
-                .like(keyword != null && !keyword.isBlank(), DiscussionTopic::getTitle, keyword)
+                .and(safeKeyword != null && !safeKeyword.isEmpty(),
+                        w -> w.like(DiscussionTopic::getTitle, safeKeyword)
+                                .or().like(DiscussionTopic::getContent, safeKeyword))
                 .eq(essence != null, DiscussionTopic::getIsEssence, essence)
                 .orderByDesc(DiscussionTopic::getIsPinned)
                 .orderByDesc(DiscussionTopic::getIsEssence)
                 .orderByDesc(DiscussionTopic::getLastReplyAt)
                 .orderByDesc(DiscussionTopic::getCreatedAt);
-        List<DiscussionTopic> topics = this.list(qw);
-        // XSS输出编码
-        for (DiscussionTopic topic : topics) {
-            encodeTopicOutput(topic);
+        if (viewerId != null && "MINE".equalsIgnoreCase(scope)) {
+            qw.eq(DiscussionTopic::getCreatorId, viewerId);
+        } else if (viewerId != null && "PARTICIPATED".equalsIgnoreCase(scope)) {
+            qw.and(w -> w.eq(DiscussionTopic::getCreatorId, viewerId)
+                    .or()
+                    .apply("EXISTS (SELECT 1 FROM discussion_posts dp "
+                            + "WHERE dp.topic_id = discussion_topics.id AND dp.author_id = {0})", viewerId));
         }
-        return topics;
-    }
-
-    /**
-     * 对讨论话题列表中的标题和内容进行XSS输出编码
-     */
-    private void encodeTopicOutput(DiscussionTopic topic) {
-        if (topic == null) return;
-        if (topic.getTitle() != null) {
-            topic.setTitle(HtmlUtils.htmlEscape(topic.getTitle()));
-        }
-        if (topic.getContent() != null) {
-            topic.setContent(HtmlUtils.htmlEscape(topic.getContent()));
-        }
-    }
-
-    /**
-     * 对讨论回复内容进行XSS输出编码
-     */
-    private void encodePostOutput(DiscussionPost post) {
-        if (post == null) return;
-        if (post.getContent() != null) {
-            post.setContent(HtmlUtils.htmlEscape(post.getContent()));
-        }
+        long safePage = Math.max(1, page);
+        long safeSize = Math.min(100, Math.max(1, size));
+        return this.page(new Page<>(safePage, safeSize), qw);
     }
 
 
@@ -128,8 +126,6 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         if (topic == null) {
             throw new BusinessException("话题不存在");
         }
-        // XSS输出编码
-        encodeTopicOutput(topic);
         LambdaQueryWrapper<DiscussionPost> qw = new LambdaQueryWrapper<DiscussionPost>()
                 .eq(DiscussionPost::getTopicId, id)
                 // 内容审核（③）的读路径执行点：已隐藏的回复不进入学生/教师视角（管理员经审核页仍可见）
@@ -137,10 +133,6 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 .orderByAsc(DiscussionPost::getFloor)
                 .orderByAsc(DiscussionPost::getCreatedAt);
         List<DiscussionPost> posts = postMapper.selectList(qw);
-        // XSS输出编码：对回复内容进行转义
-        for (DiscussionPost post : posts) {
-            encodePostOutput(post);
-        }
         return new TopicDetailVO(topic, posts, posts.size());
     }
 
@@ -160,34 +152,57 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         post.setAuthorId(userId);
         post.setAuthorRole(role);
         post.setLikeCount(0);
-        // XSS防护：对回复内容进行HTML转义
-        if (post.getContent() != null) {
-            post.setContent(HtmlUtils.htmlEscape(post.getContent()));
+        // 楼中楼父回复必须是同一话题下的真实楼层；前端传 0/负数按顶层处理，
+        // 避免脏 parentId 造成“回复了不存在的人”或跨话题串楼。
+        Long parentId = post.getParentId();
+        if (parentId != null && parentId <= 0) {
+            post.setParentId(null);
+        } else if (parentId != null) {
+            DiscussionPost parent = postMapper.selectById(parentId);
+            if (parent == null || !topicId.equals(parent.getTopicId())) {
+                throw new BusinessException("被回复的楼层不存在");
+            }
         }
-        // 楼层号：按话题内现有回复的最大楼层 +1（对标超星楼层顺序）
-        DiscussionPost maxFloorRec = postMapper.selectOne(new LambdaQueryWrapper<DiscussionPost>()
-                .select(DiscussionPost::getFloor)
-                .eq(DiscussionPost::getTopicId, topicId)
-                .orderByDesc(DiscussionPost::getFloor)
-                .last("LIMIT 1"));
-        int floor = (maxFloorRec != null && maxFloorRec.getFloor() != null ? maxFloorRec.getFloor() : 0) + 1;
-        post.setFloor(floor);
-        // @提及：落库为逗号分隔的用户ID列表，供前端渲染与通知
+        // 纯文本契约：原文入库，前端插值负责转义（见 createTopic 注释）
+        // @提及：落库为逗号分隔的用户ID列表，供前端渲染与通知；同一人重复 @ 只通知一次
         if (post.getMentionUserIds() != null && !post.getMentionUserIds().isEmpty()) {
             StringBuilder sb = new StringBuilder();
-            boolean first = true;
+            java.util.Set<Long> seen = new java.util.HashSet<>();
             for (Long mentionedId : post.getMentionUserIds()) {
-                if (mentionedId == null) continue; // 跳过无效 @提及（与通知逻辑一致）
-                if (!first) sb.append(",");
+                if (mentionedId == null || !seen.add(mentionedId)) continue;
+                if (sb.length() > 0) sb.append(",");
                 sb.append(mentionedId);
-                first = false;
             }
             post.setMentions(sb.toString());
         }
-        postMapper.insert(post);
-        topic.setReplyCount((topic.getReplyCount() == null ? 0 : topic.getReplyCount()) + 1);
-        topic.setLastReplyAt(LocalDateTime.now());
-        this.updateById(topic);
+        // 楼层号：按话题内现有最大楼层 +1；并发下唯一索引冲突则重算重试（最多 5 次），
+        // 避免两个回复同时读到同一 max 而出现重号。
+        int attempts = 0;
+        while (true) {
+            DiscussionPost maxFloorRec = postMapper.selectOne(new LambdaQueryWrapper<DiscussionPost>()
+                    .select(DiscussionPost::getFloor)
+                    .eq(DiscussionPost::getTopicId, topicId)
+                    .orderByDesc(DiscussionPost::getFloor)
+                    .last("LIMIT 1"));
+            int floor = (maxFloorRec != null && maxFloorRec.getFloor() != null ? maxFloorRec.getFloor() : 0) + 1;
+            post.setFloor(floor);
+            try {
+                postMapper.insert(post);
+                break;
+            } catch (DuplicateKeyException e) {
+                attempts++;
+                if (attempts >= 5) {
+                    log.warn("楼层分配连续冲突: topicId={}, attempts={}", topicId, attempts);
+                    throw new BusinessException("楼层分配冲突，请稍后重试");
+                }
+                log.info("楼层冲突重试: topicId={}, floor={}, attempt={}", topicId, floor, attempts);
+            }
+        }
+        // 计数走原子 UPDATE：多回复并发时不会互相覆盖读到的旧值。
+        this.update(new LambdaUpdateWrapper<DiscussionTopic>()
+                .eq(DiscussionTopic::getId, topicId)
+                .setSql("reply_count = COALESCE(reply_count, 0) + 1")
+                .set(DiscussionTopic::getLastReplyAt, LocalDateTime.now()));
 
         // 修复 P1-5：回复后通知相关人——被回复者（楼中楼）与话题发起者（顶层回复）。
         try {
@@ -214,13 +229,17 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         String topicTitle = topic.getTitle() != null ? topic.getTitle() : "讨论";
         for (Long mentionedId : post.getMentionUserIds()) {
             if (mentionedId == null || mentionedId.equals(userId)) continue;
-            Map<String, Object> eventData = new LinkedHashMap<>();
-            eventData.put("recipientId", mentionedId);
-            eventData.put("topicId", topic.getId());
-            eventData.put("topicTitle", topicTitle);
-            eventData.put("postId", post.getId());
-            eventData.put("mentionerId", userId);
-            notificationService.onEvent("DISCUSSION_MENTIONED", eventData);
+            // @ 只能触达本课程受众：被提及者必须是课程负责人/教学班主讲/已审批选课学生，
+            // 否则任意 userId 都能跨课程发通知（R-06）。
+            if (!courseAccessControl.canAccessCourse(topic.getCourseId(), mentionedId)) {
+                log.warn("@提及越界已丢弃: courseId={}, mentionerId={}, mentionedId={}",
+                        topic.getCourseId(), userId, mentionedId);
+                continue;
+            }
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.DiscussionMentioned(
+                            mentionedId, topic.getId(), topicTitle, post.getId()),
+                    post.getId() != null ? "DISCUSSION_MENTIONED:" + post.getId() + ":" + mentionedId : null);
         }
     }
 
@@ -242,16 +261,43 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
 
         String topicTitle = topic.getTitle() != null ? topic.getTitle() : "讨论";
         for (Long recipientId : recipients) {
-            Map<String, Object> eventData = new LinkedHashMap<>();
-            eventData.put("recipientId", recipientId);
-            eventData.put("topicId", topic.getId());
-            eventData.put("topicTitle", topicTitle);
-            eventData.put("postId", post.getId());
-            eventData.put("replierId", userId);
-            notificationService.onEvent("DISCUSSION_REPLIED", eventData);
+            notificationService.publishEvent(
+                    new com.aicourse.event.NotificationEvent.DiscussionReplied(
+                            recipientId, topic.getId(), topicTitle, post.getId()),
+                    post.getId() != null ? "DISCUSSION_REPLIED:" + post.getId() + ":" + recipientId : null);
         }
     }
 
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void reportPost(Long postId, Long reporterId, String reason) {
+        DiscussionPost post = postId == null ? null : postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException("回复不存在");
+        }
+        DiscussionTopic topic = this.getById(post.getTopicId());
+        if (topic == null) {
+            throw new BusinessException("话题不存在");
+        }
+        DiscussionReport existing = reportMapper.selectOne(new LambdaQueryWrapper<DiscussionReport>()
+                .eq(DiscussionReport::getPostId, postId)
+                .eq(DiscussionReport::getReporterId, reporterId)
+                .eq(DiscussionReport::getStatus, DiscussionReport.STATUS_PENDING)
+                .last("LIMIT 1"));
+        if (existing != null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "已举报该回复，请等待处理");
+        }
+        DiscussionReport report = new DiscussionReport();
+        report.setPostId(postId);
+        report.setTopicId(post.getTopicId());
+        report.setReporterId(reporterId);
+        report.setReason(reason == null ? null : reason.trim());
+        report.setStatus(DiscussionReport.STATUS_PENDING);
+        reportMapper.insert(report);
+        log.info("讨论举报已入队: postId={}, topicId={}, reporterId={}, reportId={}",
+                postId, post.getTopicId(), reporterId, report.getId());
+    }
 
     /**
      * 回复所属课程ID（供点赞等 postId 入口的操作做对象级 ACL）。
@@ -284,19 +330,24 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         boolean liked;
         if (existing != null) {
             postLikeMapper.deleteById(existing.getId());
-            post.setLikeCount(Math.max(0, (post.getLikeCount() == null ? 0 : post.getLikeCount()) - 1));
+            postMapper.update(null, new LambdaUpdateWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getId, postId)
+                    .setSql("like_count = GREATEST(COALESCE(like_count, 0) - 1, 0)"));
             liked = false;
         } else {
             DiscussionPostLike like = new DiscussionPostLike();
             like.setPostId(postId);
             like.setUserId(userId);
             postLikeMapper.insert(like);
-            post.setLikeCount((post.getLikeCount() == null ? 0 : post.getLikeCount()) + 1);
+            postMapper.update(null, new LambdaUpdateWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getId, postId)
+                    .setSql("like_count = COALESCE(like_count, 0) + 1"));
             liked = true;
         }
-        postMapper.updateById(post);
+        DiscussionPost latest = postMapper.selectById(postId);
+        int likeCount = latest != null && latest.getLikeCount() != null ? latest.getLikeCount() : 0;
 
-        return new LikePostVO(post.getLikeCount(), liked);
+        return new LikePostVO(likeCount, liked);
     }
 
 
@@ -354,8 +405,12 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         }
         postMapper.deleteById(postId);
         DiscussionTopic topic = this.getById(post.getTopicId());
-        if (topic != null && topic.getReplyCount() != null && topic.getReplyCount() > 0) {
-            topic.setReplyCount(topic.getReplyCount() - 1);
+        if (topic != null) {
+            // 父回复删除会由外键级联带走子回复，逐条 -1 会长期偏大；
+            // 以删除后的真实行数回写，保证列表数字与库一致（R-08）。
+            long remaining = postMapper.selectCount(new LambdaQueryWrapper<DiscussionPost>()
+                    .eq(DiscussionPost::getTopicId, topic.getId()));
+            topic.setReplyCount((int) remaining);
             this.updateById(topic);
         }
     }

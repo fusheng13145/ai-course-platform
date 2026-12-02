@@ -143,6 +143,19 @@ class MinioFileStorageServiceImplTest {
     }
 
     @Test
+    void uploadWithNamespacePrefix_returnsLogicalNameButWritesPhysicalName() throws Exception {
+        ReflectionTestUtils.setField(service, "objectPrefix", "aicourse-platform/");
+        String name = service.upload("o1", new ByteArrayInputStream("x".getBytes()), "text/plain", 1);
+        // 落库仍是逻辑名：换项目前缀不需要迁移历史 URL
+        assertEquals("o1", name);
+
+        ArgumentCaptor<PutObjectArgs> cap = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient).putObject(cap.capture());
+        assertEquals("aicourse-platform/o1", cap.getValue().object(),
+                "共用 bucket 时必须写入项目命名空间前缀，避免覆盖隔壁项目同名对象");
+    }
+
+    @Test
     void downloadByUrl_fallsBackToHistoricalLocalFile() throws Exception {
         Path legacy = tempRoot.resolve("resources/1/legacy.txt");
         Files.createDirectories(legacy.getParent());

@@ -44,6 +44,7 @@ DROP TABLE IF EXISTS grade_items;
 DROP TABLE IF EXISTS grade_policies;
 DROP TABLE IF EXISTS proctor_events;
 DROP TABLE IF EXISTS proctor_sessions;
+DROP TABLE IF EXISTS discussion_reports;
 DROP TABLE IF EXISTS discussion_post_likes;
 DROP TABLE IF EXISTS discussion_posts;
 DROP TABLE IF EXISTS discussion_topics;
@@ -57,6 +58,10 @@ DROP TABLE IF EXISTS operation_logs;
 DROP TABLE IF EXISTS file_upload_sessions;
 DROP TABLE IF EXISTS system_configs;
 DROP TABLE IF EXISTS role_permissions;
+DROP TABLE IF EXISTS notifications_archive;
+DROP TABLE IF EXISTS notification_unread_state;
+DROP TABLE IF EXISTS notification_event_outbox;
+DROP TABLE IF EXISTS notification_preferences;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS video_watch_sessions;
 DROP TABLE IF EXISTS video_learning_records;
@@ -1001,12 +1006,75 @@ CREATE TABLE notifications (
   data JSON NULL COMMENT '附加数据，JSON格式',
   related_id BIGINT NULL COMMENT '关联ID',
   related_type VARCHAR(50) NULL COMMENT '关联类型',
+  dedupe_key VARCHAR(160) NULL COMMENT '幂等键：业务类型:对象ID（按 user_id 唯一）',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   read_at DATETIME NULL COMMENT '阅读时间',
   PRIMARY KEY (id),
   KEY idx_notifications_user_read (user_id, is_read) COMMENT '用户-已读联合索引，用于查询用户未读通知',
+  KEY idx_notifications_created_at (created_at) COMMENT '归档保留策略扫描索引',
+  UNIQUE KEY uk_notifications_user_dedupe (user_id, dedupe_key) COMMENT '幂等键：同一事件同一接收人唯一',
   CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知表';;
+
+-- notification_preferences（阶段 2-⑦：课程/公告/作业分类免打扰，缺行视为全开）
+CREATE TABLE notification_preferences (
+  user_id BIGINT NOT NULL COMMENT '用户ID',
+  assignment_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '作业类通知',
+  course_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '课程类通知',
+  announcement_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '公告类通知',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知分类免打扰偏好';;
+
+-- notification_event_outbox（阶段 3-①：业务事务入队、后台投递、退避重试与死信）
+CREATE TABLE notification_event_outbox (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  event_type VARCHAR(64) NOT NULL COMMENT '事件类型',
+  payload TEXT NOT NULL COMMENT '事件载荷 JSON',
+  dedupe_key VARCHAR(128) NULL COMMENT '幂等键',
+  status VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/SENT/DEAD',
+  attempts INT NOT NULL DEFAULT 0 COMMENT '已尝试次数',
+  next_attempt_at DATETIME NULL COMMENT '下次投递时间',
+  last_error VARCHAR(1000) NULL COMMENT '最近失败原因',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_outbox_type_dedupe (event_type, dedupe_key),
+  KEY idx_outbox_status_next (status, next_attempt_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知事件 outbox';;
+
+-- notification_unread_state（阶段 3-③：未读计数与增量游标）
+CREATE TABLE notification_unread_state (
+  user_id BIGINT NOT NULL COMMENT '用户ID',
+  unread_count BIGINT NOT NULL DEFAULT 0 COMMENT '未读数量',
+  last_notification_id BIGINT NOT NULL DEFAULT 0 COMMENT '已见最大通知ID',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_notification_unread_state_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户通知未读计数与游标';;
+
+-- notifications_archive（阶段 3-③：90天前通知归档）
+CREATE TABLE notifications_archive (
+  id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  content TEXT NULL,
+  category VARCHAR(50) NOT NULL,
+  type VARCHAR(50) NOT NULL,
+  is_read TINYINT(1) NOT NULL,
+  priority VARCHAR(20) NOT NULL,
+  action_url VARCHAR(500) NULL,
+  data JSON NULL,
+  related_id BIGINT NULL,
+  related_type VARCHAR(50) NULL,
+  dedupe_key VARCHAR(160) NULL,
+  created_at DATETIME NOT NULL,
+  read_at DATETIME NULL,
+  archived_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_archive_user_time (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知归档表';;
 
 -- role_permissions
 CREATE TABLE role_permissions (
@@ -1256,6 +1324,7 @@ CREATE TABLE discussion_posts (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
     KEY idx_discussion_posts_topic_id (topic_id) COMMENT '话题ID索引',
+    UNIQUE KEY uk_discussion_posts_topic_floor (topic_id, floor) COMMENT '话题内楼层唯一，防并发重号',
     KEY idx_discussion_posts_author_id (author_id) COMMENT '作者ID索引',
     KEY idx_discussion_posts_parent_id (parent_id) COMMENT '父回复ID索引',
     KEY idx_discussion_posts_moderation (moderation_status) COMMENT '内容审核名单检索（V11 同步）',
@@ -1263,6 +1332,24 @@ CREATE TABLE discussion_posts (
     CONSTRAINT fk_discussion_posts_parent FOREIGN KEY (parent_id) REFERENCES discussion_posts(id) ON DELETE CASCADE,
     CONSTRAINT fk_discussion_posts_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程讨论回复表';;
+
+-- discussion_reports
+CREATE TABLE discussion_reports (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '举报ID',
+    post_id BIGINT NOT NULL COMMENT '被举报回复ID',
+    topic_id BIGINT NULL COMMENT '所属话题ID（冗余便于展示）',
+    reporter_id BIGINT NOT NULL COMMENT '举报人ID',
+    reason VARCHAR(500) NULL COMMENT '举报理由',
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING-待处理；RESOLVED-已处置；DISMISSED-已忽略',
+    handled_by BIGINT NULL COMMENT '处理管理员ID',
+    handled_at DATETIME NULL COMMENT '处理时间',
+    resolution VARCHAR(16) NULL COMMENT '处置结果：HIDE/RESTORE/DISMISS',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '举报时间',
+    PRIMARY KEY (id),
+    KEY idx_discussion_reports_status (status, created_at) COMMENT '审核队列按状态与时间',
+    KEY idx_discussion_reports_post (post_id) COMMENT '同帖举报聚合',
+    CONSTRAINT fk_discussion_reports_post FOREIGN KEY (post_id) REFERENCES discussion_posts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='讨论举报表';;
 
 -- discussion_post_likes
 CREATE TABLE discussion_post_likes (
@@ -1568,6 +1655,8 @@ ALTER TABLE submissions ADD INDEX idx_submissions_task_student (task_id, student
 ALTER TABLE questions ADD INDEX idx_questions_course_type (course_id, type);
 
 -- announcements（WP8/V16：公告表，扇出到 notifications）
+DROP TABLE IF EXISTS announcement_reads;
+DROP TABLE IF EXISTS announcement_attachments;
 DROP TABLE IF EXISTS announcements;
 CREATE TABLE announcements (
   id BIGINT NOT NULL AUTO_INCREMENT COMMENT '公告ID，主键自增',
@@ -1578,10 +1667,43 @@ CREATE TABLE announcements (
   content TEXT NOT NULL COMMENT '公告正文',
   publisher_id BIGINT NOT NULL COMMENT '发布人ID',
   publisher_role VARCHAR(16) NOT NULL COMMENT '发布人角色：TEACHER/ADVISOR/ADMIN',
+  status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED' COMMENT '发布状态：PUBLISHED/SCHEDULED/WITHDRAWN',
+  pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否置顶',
+  publish_at DATETIME NULL COMMENT '生效发布时间',
+  updated_by BIGINT NULL COMMENT '最近编辑人',
+  withdrawn_at DATETIME NULL COMMENT '撤回时间',
+  withdrawn_by BIGINT NULL COMMENT '撤回操作人',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
   KEY idx_ann_course (course_id) COMMENT '课程维度列表',
   KEY idx_ann_tc (teaching_class_id) COMMENT '教学班维度列表',
-  KEY idx_ann_ac (admin_class_id) COMMENT '行政班维度列表'
+  KEY idx_ann_ac (admin_class_id) COMMENT '行政班维度列表',
+  KEY idx_announcements_status_publish_at (status, publish_at) COMMENT '定时发布与状态过滤',
+  KEY idx_announcements_pinned_created (pinned, created_at) COMMENT '置顶排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告表（WP8，扇出到 notifications）';
+
+CREATE TABLE announcement_attachments (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  announcement_id BIGINT NOT NULL COMMENT '公告ID',
+  file_name VARCHAR(255) NOT NULL COMMENT '展示文件名',
+  file_url VARCHAR(500) NOT NULL COMMENT '下载地址（/uploads/**）',
+  file_size BIGINT NOT NULL DEFAULT 0 COMMENT '文件字节数',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (id),
+  KEY idx_announcement_attachments_announcement (announcement_id, sort_order) COMMENT '按公告取附件',
+  CONSTRAINT fk_announcement_attachments_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告附件';
+
+CREATE TABLE announcement_reads (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  announcement_id BIGINT NOT NULL COMMENT '公告ID',
+  user_id BIGINT NOT NULL COMMENT '阅读人',
+  read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次阅读时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_announcement_read (announcement_id, user_id) COMMENT '同一用户同一公告只记一次',
+  KEY idx_announcement_reads_user (user_id, read_at) COMMENT '用户已读列表',
+  CONSTRAINT fk_announcement_reads_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE,
+  CONSTRAINT fk_announcement_reads_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告独立已读记录';

@@ -88,7 +88,7 @@ class ExamPaperServiceImplTest {
         when(examQuestionService.save(any(ExamQuestion.class))).thenReturn(true);
         when(questionService.getById(anyLong())).thenReturn(null);
         when(questionService.list(any(Wrapper.class))).thenReturn(new ArrayList<>());
-        doNothing().when(notificationService).onEvent(anyString(), any());
+        doNothing().when(notificationService).publishEvent(any(), any());
     }
 
     private Question q(Long id, String type, BigDecimal score, String kp) {
@@ -141,7 +141,7 @@ class ExamPaperServiceImplTest {
         paper.setStatus("DRAFT");
         service.publishExamPaper(1L);
         verify(examPaperMapper).updateById(any(ExamPaper.class));
-        verify(notificationService).onEvent(eq("EXAM_PUBLISHED"), any());
+        verify(notificationService).publishEvent(any(), any());
     }
 
     @Test
@@ -163,7 +163,7 @@ class ExamPaperServiceImplTest {
     void publish_pendingReview_rejected() {
         paper.setStatus("PENDING_REVIEW");
         assertThrows(BusinessException.class, () -> service.publishExamPaper(1L));
-        verify(notificationService, never()).onEvent(anyString(), any());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     // ===================== 审核流 =====================
@@ -174,7 +174,7 @@ class ExamPaperServiceImplTest {
         paper.setStatus("DRAFT");
         service.submitExamPaperForReview(1L);
         verify(examPaperMapper).updateById(any(ExamPaper.class));
-        verify(notificationService, never()).onEvent(anyString(), any());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     @Test
@@ -191,7 +191,7 @@ class ExamPaperServiceImplTest {
     void approve_ok() {
         paper.setStatus("PENDING_REVIEW");
         service.approveExamPaper(1L);
-        verify(notificationService).onEvent(eq("EXAM_PUBLISHED"), any());
+        verify(notificationService).publishEvent(any(), any());
     }
 
     @Test
@@ -230,7 +230,7 @@ class ExamPaperServiceImplTest {
         verify(examPaperMapper).updateById(captor.capture());
         assertEquals("ARCHIVED", captor.getValue().getStatus());
         verify(examPaperMapper, never()).deleteById(anyLong());
-        verify(notificationService, never()).onEvent(eq("EXAM_ARCHIVED"), any());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     @Test

@@ -3,12 +3,16 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
+import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.mapper.AnnouncementAttachmentMapper;
+import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
@@ -27,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +61,8 @@ class AnnouncementServiceImplTest {
     private NotificationService notificationService;
     private TeachingClassMapper teachingClassMapper;
     private AdminClassMapper adminClassMapper;
+    private AnnouncementAttachmentMapper attachmentMapper;
+    private AnnouncementReadMapper readMapper;
     private AnnouncementServiceImpl service;
     private Map<Serializable, Announcement> rows;
 
@@ -69,6 +76,8 @@ class AnnouncementServiceImplTest {
         TableInfoHelper.initTableInfo(assistant, User.class);
         TableInfoHelper.initTableInfo(assistant, TeachingClass.class);
         TableInfoHelper.initTableInfo(assistant, AdminClass.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementAttachment.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementRead.class);
     }
 
     @BeforeEach
@@ -79,10 +88,12 @@ class AnnouncementServiceImplTest {
         notificationService = mock(NotificationService.class);
         teachingClassMapper = mock(TeachingClassMapper.class);
         adminClassMapper = mock(AdminClassMapper.class);
+        attachmentMapper = mock(AnnouncementAttachmentMapper.class);
+        readMapper = mock(AnnouncementReadMapper.class);
         rows = new HashMap<>();
         // 单测无 Spring 上下文：save/getById 改由内存承接（扇出与可见性才是被测面）
         service = new AnnouncementServiceImpl(courseService, enrollmentService, userService,
-                notificationService, teachingClassMapper, adminClassMapper) {
+                notificationService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
             @Override
             public boolean save(Announcement entity) {
                 entity.setId(100L);
@@ -93,6 +104,12 @@ class AnnouncementServiceImplTest {
             @Override
             public Announcement getById(Serializable id) {
                 return rows.get(id);
+            }
+
+            @Override
+            public boolean updateById(Announcement entity) {
+                rows.put(entity.getId(), entity);
+                return true;
             }
         };
     }
@@ -116,6 +133,35 @@ class AnnouncementServiceImplTest {
     }
 
     @Test
+    @DisplayName("事务内发布：扇出推迟到提交后；回滚则公告与通知一起不落")
+    void publishDefersFanOutUntilCommit() {
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))
+                .thenReturn(List.of(enrollment(1L)));
+        Course course = new Course();
+        course.setId(3L);
+        course.setTeacherId(3L);
+        when(courseService.getById(3L)).thenReturn(course);
+
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.publish(3L, null, null, "开学通知", "下周开课", 2L, Announcement.ROLE_TEACHER);
+
+            // 提交前不扇出：此时回滚，收件箱不会出现幽灵公告通知
+            verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
+                    anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
+
+            org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+            verify(notificationService).batchSendNotifications(any(), eq("开学通知"), anyString(),
+                    eq("ANNOUNCEMENT"), anyString(), anyString(), anyString(), anyString(),
+                    eq("ANNOUNCEMENT:100"));
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
     @DisplayName("课程公告：受众 = 选课学生 ∪ 课程教师 ∪ 发布人，去重后一次扇出")
     void publishFansOutToDeduplicatedAudience() {
         // 学生 1、2 选课；学生 1 重复出现（多选课记录）；教师 3；发布人 2
@@ -132,7 +178,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 eq("开学通知"), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         // 去重后 = {1, 2, 3} ∪ 发布人 2 → 恰好 3 人（验收 1：扇出条数 = 去重人数）
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(1L, 2L, 3L);
     }
@@ -153,7 +199,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 anyString(), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(1L, 7L);
     }
 
@@ -176,7 +222,7 @@ class AnnouncementServiceImplTest {
         ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(notificationService).batchSendNotifications(idsCaptor.capture(),
                 anyString(), anyString(), eq("ANNOUNCEMENT"), anyString(), anyString(),
-                anyString(), anyString());
+                anyString(), anyString(), anyString());
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(5L, 9L);
     }
 
@@ -189,7 +235,7 @@ class AnnouncementServiceImplTest {
         assertThatThrownBy(() -> service.publish(3L, null, null, "  ", "c", 1L, Announcement.ROLE_TEACHER))
                 .isInstanceOf(BusinessException.class);
         verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
-                anyString(), anyString(), anyString(), anyString(), anyString());
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -240,5 +286,90 @@ class AnnouncementServiceImplTest {
         Page<Announcement> result = (Page<Announcement>) service.pageVisible(1, 10, 42L);
         assertThat(result.getRecords()).isEmpty();
         assertThat(result.getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("定时发布：未来时间落 SCHEDULED 且不扇出，到点前对受众不可见")
+    void publishFutureSchedulesWithoutFanOut() {
+        Announcement saved = service.publish(3L, null, null, "定时通知", "明天见", 2L,
+                Announcement.ROLE_TEACHER, LocalDateTime.now().plusHours(2), true);
+
+        assertThat(saved.getStatus()).isEqualTo(Announcement.STATUS_SCHEDULED);
+        assertThat(saved.getPinned()).isTrue();
+        assertThat(saved.getPublishAt()).isAfter(LocalDateTime.now());
+        verify(notificationService, never()).batchSendNotifications(any(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("编辑/置顶/撤回：写回标题正文、置顶排序位，撤回清理公告通知")
+    void editPinWithdrawLifecycle() {
+        Announcement row = new Announcement();
+        row.setId(7L);
+        row.setPublisherId(2L);
+        row.setStatus(Announcement.STATUS_PUBLISHED);
+        row.setPinned(false);
+        row.setTitle("旧标题");
+        row.setContent("旧正文");
+        rows.put(7L, row);
+
+        Announcement edited = service.updateContent(7L, "新标题", "新正文", 8L);
+        assertThat(edited.getTitle()).isEqualTo("新标题");
+        assertThat(edited.getUpdatedBy()).isEqualTo(8L);
+
+        Announcement pinned = service.setPinned(7L, true, 8L);
+        assertThat(pinned.getPinned()).isTrue();
+
+        Announcement withdrawn = service.withdraw(7L, 8L);
+        assertThat(withdrawn.getStatus()).isEqualTo(Announcement.STATUS_WITHDRAWN);
+        assertThat(withdrawn.getWithdrawnBy()).isEqualTo(8L);
+        assertThat(withdrawn.getWithdrawnAt()).isNotNull();
+        verify(notificationService).deleteByDedupeKey("ANNOUNCEMENT:7");
+    }
+
+    @Test
+    @DisplayName("发布附件：按顺序落 2 条附件，非 /uploads 地址拒绝")
+    void publishPersistsAttachments() {
+        AnnouncementAttachment first = new AnnouncementAttachment();
+        first.setFileName("课件.pdf");
+        first.setFileUrl("/uploads/lesson.pdf");
+        first.setFileSize(1024L);
+        AnnouncementAttachment second = new AnnouncementAttachment();
+        second.setFileName("说明.txt");
+        second.setFileUrl("/uploads/readme.txt");
+        second.setFileSize(10L);
+
+        Announcement saved = service.publish(3L, null, null, "带附件", "正文", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(first, second));
+
+        assertThat(saved.getStatus()).isEqualTo(Announcement.STATUS_PUBLISHED);
+        ArgumentCaptor<AnnouncementAttachment> captor = ArgumentCaptor.forClass(AnnouncementAttachment.class);
+        verify(attachmentMapper, org.mockito.Mockito.times(2)).insert(captor.capture());
+        assertThat(captor.getAllValues()).extracting(AnnouncementAttachment::getSortOrder)
+                .containsExactly(0, 1);
+        assertThat(captor.getAllValues()).extracting(AnnouncementAttachment::getAnnouncementId)
+                .containsOnly(100L);
+
+        AnnouncementAttachment bad = new AnnouncementAttachment();
+        bad.setFileName("坏链");
+        bad.setFileUrl("https://evil.example/x");
+        assertThatThrownBy(() -> service.publish(3L, null, null, "标题", "正文", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(bad)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    @DisplayName("公告已读：首读幂等写一条，批量已读按用户过滤")
+    void markReadIsIdempotentAndBatchReadable() {
+        when(readMapper.selectCount(any())).thenReturn(0L, 1L);
+        service.markRead(7L, 8L);
+        service.markRead(7L, 8L);
+        verify(readMapper, org.mockito.Mockito.times(1)).insert(any(com.aicourse.entity.AnnouncementRead.class));
+
+        com.aicourse.entity.AnnouncementRead read = new com.aicourse.entity.AnnouncementRead();
+        read.setAnnouncementId(7L);
+        read.setUserId(8L);
+        when(readMapper.selectList(any())).thenReturn(List.of(read));
+        assertThat(service.readIds(8L, List.of(7L, 9L))).containsExactly(7L);
     }
 }

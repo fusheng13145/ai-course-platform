@@ -1,6 +1,9 @@
 package com.aicourse.integration.deepgraph;
 
 import com.aicourse.integration.ContractPaths;
+import com.alibaba.csp.sentinel.slots.block.degrade.DegradeRuleManager;
+import com.alibaba.csp.sentinel.slots.block.flow.FlowRuleManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,6 +56,17 @@ class HttpDeepGraphRagProviderBoostTest {
     private ClientHttpRequest mockRequest;
     @Mock
     private ClientHttpResponse mockResponse;
+
+    /**
+     * 隔离 Spring 上下文测试遗留的 Sentinel 全局规则：本类在毫秒级连续发起多次
+     * deepgraph:http 调用，若继承了 QPS=10 的规则会被误判为限流而降级，
+     * 导致 mockRequest.execute() 零调用。
+     */
+    @BeforeEach
+    void clearSentinelRules() {
+        FlowRuleManager.loadRules(List.of());
+        DegradeRuleManager.loadRules(List.of());
+    }
 
     private HttpDeepGraphRagProvider buildProvider(int maxRetries) {
         return new HttpDeepGraphRagProvider(BASE, 5, 60, maxRetries, ContractPaths.DEEPGRAPH_HEALTH);

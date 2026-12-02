@@ -114,6 +114,22 @@ spring:
         - classpath:db/migration/V34__normalize_knowledge_taxonomy.sql
         # V35（2026-11-24）：谓语全量归一 + 错位边隔离 + 原始谓语留痕
         - classpath:db/migration/V35__normalize_predicate_and_quarantine.sql
+        # V36（2026-11-28）：通知幂等键 dedupe_key + 用户唯一索引
+        - classpath:db/migration/V36__notification_dedupe_key.sql
+        # V37（2026-11-28）：话题内楼层唯一索引，配合冲突重试
+        - classpath:db/migration/V37__discussion_floor_unique.sql
+        # V38（2026-11-28）：讨论举报表（用户举报 → 管理员审核队列）
+        - classpath:db/migration/V38__discussion_reports.sql
+        # V39（2026-11-28）：公告生命周期（状态/置顶/定时/撤回）
+        - classpath:db/migration/V39__announcement_lifecycle.sql
+        # V40（2026-11-28）：公告附件与独立已读态
+        - classpath:db/migration/V40__announcement_attachment_read.sql
+        # V41（2026-11-28）：通知分类免打扰偏好
+        - classpath:db/migration/V41__notification_preference.sql
+        # V42（2026-11-29）：通知事件 outbox
+        - classpath:db/migration/V42__notification_event_outbox.sql
+        # V43（2026-11-29）：通知未读游标与归档
+        - classpath:db/migration/V43__notification_retention_unread.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

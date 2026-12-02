@@ -3,6 +3,7 @@ package com.aicourse.service;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.vo.BannedAuthorVO;
 import com.aicourse.vo.ModerationPostVO;
+import com.aicourse.vo.ModerationReportVO;
 import com.aicourse.vo.ModerationResourceVO;
 
 import java.util.List;
@@ -28,6 +29,15 @@ public interface ModerationService {
 
     /** 教学资源列表（同上；"平台全部资源"口径）。 */
     PagedResponse<ModerationResourceVO> listResources(int page, int size, String status, String keyword);
+
+    /** 讨论举报队列（阶段 2-④）：按状态分页，返回举报理由与回复快照。 */
+    PagedResponse<ModerationReportVO> listReports(int page, int size, String status);
+
+    /**
+     * 处置举报：HIDE/RESTORE 联动隐藏或恢复被举报回复，DISMISS 仅标记忽略。
+     * 同一回复的其余待处理举报一并结案。
+     */
+    Map<String, Object> applyReportAction(Long reportId, String action, String reason, Long adminId);
 
     /** 对讨论回复执行处置（HIDE / RESTORE / DELETE），可选同时封禁作者。 */
     Map<String, Object> applyPostAction(Long postId, String action, String reason, boolean banAuthor, Long adminId);

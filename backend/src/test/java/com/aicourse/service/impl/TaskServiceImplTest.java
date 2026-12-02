@@ -86,19 +86,19 @@ class TaskServiceImplTest {
     @DisplayName("发布任务 - 成功发布并触发通知，事件载荷带齐课程/任务标识")
     void testPublishTask_success() {
         when(taskMapper.selectById(1L)).thenReturn(sampleTask);
-        doThrow(new RuntimeException("通知不可用")).when(notificationService).onEvent(anyString(), anyMap());
+        doThrow(new RuntimeException("通知不可用")).when(notificationService).publishEvent(any(), any());
 
         Task result = taskService.publishTask(1L);
 
         assertTrue(result.getIsPublished());
         assertEquals("PUBLISHED", result.getStatus());
         // 验证通知事件被触发（即使失败也不阻塞发布）
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
-        verify(notificationService).onEvent(eq("TASK_CREATED"), eventCap.capture());
+        ArgumentCaptor<com.aicourse.event.NotificationEvent> eventCap =
+                ArgumentCaptor.forClass(com.aicourse.event.NotificationEvent.class);
+        verify(notificationService).publishEvent(eventCap.capture(), eq("TASK_CREATED:1"));
         // 事件名之外的载荷是通知能否落到正确课程/任务的唯一依据：
         // courseId 丢失 -> 铃铛不知道该通知哪些选课学生；taskId/taskTitle 丢失 -> 点击无法跳转、文案为空
-        Map<String, Object> payload = eventCap.getValue();
+        Map<String, Object> payload = eventCap.getValue().payload();
         assertEquals(10L, payload.get("courseId"), "事件载荷必须带课程ID，实际=" + payload);
         assertEquals(1L, payload.get("taskId"), "事件载荷必须带任务ID，实际=" + payload);
         assertEquals("第一次作业", payload.get("taskTitle"), "事件载荷必须带任务标题，实际=" + payload);
@@ -109,7 +109,7 @@ class TaskServiceImplTest {
     void testPublishTask_notFound() {
         when(taskMapper.selectById(99L)).thenReturn(null);
         assertThrows(BusinessException.class, () -> taskService.publishTask(99L));
-        verify(notificationService, never()).onEvent(anyString(), anyMap());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     @Test
@@ -118,7 +118,7 @@ class TaskServiceImplTest {
         sampleTask.setIsPublished(true);
         when(taskMapper.selectById(1L)).thenReturn(sampleTask);
         assertThrows(BusinessException.class, () -> taskService.publishTask(1L));
-        verify(notificationService, never()).onEvent(anyString(), anyMap());
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 
     // ===================== 延长截止日期 =====================

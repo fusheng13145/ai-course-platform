@@ -353,6 +353,25 @@ def test_engine_python_is_the_shared_decision_both_launchers_use():
     assert eng.engine_python("deepgraph") == (eng.venv_python("deepgraph") or sys.executable)
 
 
+def test_hub_venv_skips_candidates_without_heavy_deps(tmp_path):
+    """回归：只判目录存在会选中 `kg_service\\.venv`（缺 requests/numpy/torch），
+    hub 起来后 KG/DeepGraph/知识库全部 import 失败、端口却正常——静默降级。
+    这里用探测函数模拟「第一个候选缺依赖、第二个齐全」。"""
+    sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
+    for name in ("kg_service", "fine_tune_service"):
+        exe = tmp_path.joinpath("python-services", name, ".venv", *sub)
+        exe.parent.mkdir(parents=True)
+        exe.write_text("", encoding="utf-8")
+
+    def probe(path):
+        return "fine_tune_service" in path
+
+    chosen = eng.venv_python("hub", root=tmp_path, probe_hub=probe)
+    assert chosen and "fine_tune_service" in chosen
+    # 全部候选都缺依赖 -> None，让调用方回落启动器解释器而不是带病启动
+    assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: False) is None
+
+
 def test_wait_until_succeeds_on_later_attempt_and_times_out_otherwise():
     slept = []
     stamps = iter([0.0, 1.0, 2.0])

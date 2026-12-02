@@ -181,6 +181,13 @@ export interface Notification {
   actionUrl: string
   /** 公告类通知对应的公告 id；用于课程通知页与公告列表去重。 */
   announcementId?: number
+  /** 课程公告生命周期快照（仅公告来源行有值）。 */
+  announcementPublisherId?: number | string | null
+  announcementStatus?: string
+  announcementPinned?: boolean
+  /** 公告附件快照；仅公告来源行有值。 */
+  announcementAttachments?: import('@/api/announcement').AnnouncementAttachment[]
+  publishAt?: string
 }
 
 const TYPE_LABELS: Record<string, string> = {

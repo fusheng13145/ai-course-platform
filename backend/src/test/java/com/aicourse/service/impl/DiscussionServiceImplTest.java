@@ -2,10 +2,12 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostLikeMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.NotificationService;
@@ -44,6 +46,7 @@ class DiscussionServiceImplTest {
     @Mock private DiscussionTopicMapper topicMapper;
     @Mock private DiscussionPostMapper postMapper;
     @Mock private DiscussionPostLikeMapper postLikeMapper;
+    @Mock private DiscussionReportMapper reportMapper;
     @Mock private NotificationService notificationService;
     @Mock private CourseAccessControl courseAccessControl;
     @InjectMocks private DiscussionServiceImpl service;
@@ -51,8 +54,10 @@ class DiscussionServiceImplTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(service, "baseMapper", topicMapper);
-        // 注册 DiscussionPost 的 lambda 元数据，使 LambdaQueryWrapper 在无 Spring 上下文时可用
+        // 注册讨论实体 lambda 元数据，使 LambdaQueryWrapper/LambdaUpdateWrapper 在无 Spring 上下文时可用
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -81,7 +86,7 @@ class DiscussionServiceImplTest {
     }
 
     @Test
-    @DisplayName("创建讨论-成功且 XSS 转义")
+    @DisplayName("创建讨论-成功且原文入库")
     void createTopic_ok() {
         when(topicMapper.insert(any(DiscussionTopic.class))).thenReturn(1);
         DiscussionTopic t = topic(1L, "OPEN");
@@ -89,14 +94,171 @@ class DiscussionServiceImplTest {
         t.setContent("x");
         DiscussionTopic r = service.createTopic(t, 1L, "STUDENT");
         assertEquals(DiscussionTopic.STATUS_OPEN, r.getStatus());
-        assertTrue(r.getTitle().contains("&lt;"));
+        assertEquals("<b>hi</b>", r.getTitle());
     }
 
     @Test
-    @DisplayName("列出讨论-成功")
+    @DisplayName("列出讨论-分页返回 records 与 total")
     void listTopics_ok() {
-        when(topicMapper.selectList(any())).thenReturn(List.of(topic(1L, "OPEN")));
-        assertEquals(1, service.listTopics(1L, null, null, null).size());
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(topic(1L, "OPEN")));
+        when(topicMapper.selectPage(any(), any())).thenReturn(page);
+        var result = service.listTopics(1L, null, null, null, 1, 20);
+        assertEquals(1, result.getRecords().size());
+        assertEquals(1, result.getTotal());
+    }
+
+    @Test
+    @DisplayName("话题搜索-关键词同时匹配标题与正文")
+    void listTopics_keywordMatchesTitleAndContent() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, " SQL ", null, 1, 20);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("title"), "标题必须参与搜索");
+        assertTrue(sql.contains("content"), "正文必须参与搜索");
+    }
+
+    @Test
+    @DisplayName("话题搜索-空白关键词与未指定范围不加过滤条件")
+    void listTopics_blankKeywordAndNoScope() {
+        when(topicMapper.selectPage(any(), any()))
+                .thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, "   ", null, 1, 20, 7L, null);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertFalse(sql.contains("title"), "空白关键词不应拼接标题条件");
+        assertFalse(sql.contains("creator_id"), "未指定范围不应拼接创建人条件");
+    }
+
+    @Test
+    @DisplayName("回复-父楼层缺失拒绝，非正数 parentId 归一为顶层")
+    void reply_parentMissingOrNonPositive() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+
+        DiscussionPost missing = new DiscussionPost();
+        missing.setParentId(99L);
+        missing.setContent("missing parent");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.reply(1L, missing, 2L, "STUDENT"));
+        assertEquals("被回复的楼层不存在", ex.getMessage());
+
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+        DiscussionPost top = new DiscussionPost();
+        top.setParentId(0L);
+        top.setContent("top");
+        DiscussionPost saved = service.reply(1L, top, 2L, "STUDENT");
+        assertNull(saved.getParentId());
+    }
+
+    @Test
+    @DisplayName("回复-@提及列表中的 null 被跳过，仅保留有效用户")
+    void reply_skipsNullMention() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("mention null");
+        p.setMentionUserIds(java.util.Arrays.asList(null, 4L));
+        DiscussionPost saved = service.reply(1L, p, 2L, "STUDENT");
+        assertEquals("4", saved.getMentions());
+    }
+
+    @Test
+    @DisplayName("回复-空 @列表不写 mentions，@自己不再重复通知")
+    void reply_emptyAndSelfMentionBranches() {
+        DiscussionTopic ownTopic = topic(1L, "OPEN");
+        ownTopic.setCreatorId(2L); // 回复人即楼主，避免顶层回复触发楼主通知，从而只验证 @ 自己跳过
+        when(topicMapper.selectById(1L)).thenReturn(ownTopic);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost empty = new DiscussionPost();
+        empty.setContent("no mention");
+        empty.setMentionUserIds(java.util.Collections.emptyList());
+        DiscussionPost savedEmpty = service.reply(1L, empty, 2L, "STUDENT");
+        assertNull(savedEmpty.getMentions());
+
+        DiscussionPost self = new DiscussionPost();
+        self.setContent("mention self");
+        self.setMentionUserIds(List.of(2L));
+        DiscussionPost savedSelf = service.reply(1L, self, 2L, "STUDENT");
+        assertEquals("2", savedSelf.getMentions());
+        verify(notificationService, never()).publishEvent(any(), any());
+    }
+
+    @Test
+    @DisplayName("话题范围-我参与含本人发起与本人回复过的话题")
+    void listTopics_participatedUsesExists() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, null, null, 1, 20, 2L, "PARTICIPATED");
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("creator_id"), "我参与应包含本人发起的话题");
+        assertTrue(sql.contains("EXISTS") && sql.contains("discussion_posts"), "我参与应包含本人回复过的话题");
+    }
+
+    @Test
+    @DisplayName("话题范围-我的话题只按 creator_id 过滤")
+    void listTopics_mineFiltersCreator() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(1L, null, null, null, 1, 20, 2L, "MINE");
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("creator_id"));
+        assertFalse(sql.contains("EXISTS"), "我的话题不应扫描回复表");
+    }
+
+    @Test
+    @DisplayName("回复-楼中楼父楼层必须存在且属于同一话题")
+    void reply_rejectsCrossTopicParent() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost parent = new DiscussionPost();
+        parent.setId(9L);
+        parent.setTopicId(2L);
+        when(postMapper.selectById(9L)).thenReturn(parent);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setParentId(9L);
+        p.setContent("cross");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.reply(1L, p, 2L, "STUDENT"));
+        assertEquals("被回复的楼层不存在", ex.getMessage());
+        verify(postMapper, never()).insert(any(DiscussionPost.class));
+    }
+
+    @Test
+    @DisplayName("回复-同话题父楼层保留 parentId 并去重 @提及")
+    void reply_keepsParentAndDeduplicatesMentions() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost parent = new DiscussionPost();
+        parent.setId(9L);
+        parent.setTopicId(1L);
+        parent.setAuthorId(3L);
+        when(postMapper.selectById(9L)).thenReturn(parent);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setParentId(9L);
+        p.setContent("nested");
+        p.setMentionUserIds(List.of(3L, 3L, 4L));
+        DiscussionPost saved = service.reply(1L, p, 2L, "STUDENT");
+
+        assertEquals(9L, saved.getParentId());
+        assertEquals("3,4", saved.getMentions());
+        verify(postMapper).insert(saved);
     }
 
     @Test
@@ -128,6 +290,28 @@ class DiscussionServiceImplTest {
         p.setMentionUserIds(List.of(3L));
         DiscussionPost r = service.reply(1L, p, 2L, "STUDENT");
         assertEquals(1, (int) r.getFloor());
+    }
+
+    @Test
+    @DisplayName("回复-楼层唯一索引冲突时重算并重试")
+    void reply_retriesOnFloorConflict() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionPost maxA = new DiscussionPost();
+        maxA.setFloor(5);
+        DiscussionPost maxB = new DiscussionPost();
+        maxB.setFloor(6);
+        when(postMapper.selectOne(any())).thenReturn(maxA, maxB);
+        when(postMapper.insert(any(DiscussionPost.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("dup floor"))
+                .thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setTopicId(1L);
+        p.setContent("retry");
+        DiscussionPost r = service.reply(1L, p, 2L, "STUDENT");
+
+        assertEquals(7, (int) r.getFloor());
+        verify(postMapper, times(2)).insert(any(DiscussionPost.class));
     }
 
     @Test
@@ -216,8 +400,14 @@ class DiscussionServiceImplTest {
         when(postMapper.deleteById(1L)).thenReturn(1);
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
         when(topicMapper.updateById(any(DiscussionTopic.class))).thenReturn(1);
+        when(postMapper.selectCount(any())).thenReturn(2L);
         service.deletePost(1L, auth(2L, "STUDENT"));
         verify(postMapper).deleteById(1L);
+        // R-08：父删子由外键级联带走，计数必须按删除后的真实行数回写，而不是简单 -1
+        org.mockito.ArgumentCaptor<DiscussionTopic> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionTopic.class);
+        verify(topicMapper).updateById(captor.capture());
+        assertEquals(2, captor.getValue().getReplyCount());
     }
 
     @Test
@@ -326,5 +516,163 @@ class DiscussionServiceImplTest {
     void deleteTopic_notFound() {
         when(topicMapper.selectById(1L)).thenReturn(null);
         assertThrows(BusinessException.class, () -> service.deleteTopic(1L, auth(1L, "ADMIN")));
+    }
+
+    @Test
+    @DisplayName("举报回复-写入待处理队列并带话题冗余")
+    void reportPost_insertsPendingReport() {
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(reportMapper.selectOne(any())).thenReturn(null);
+
+        service.reportPost(5L, 9L, "  广告引流  ");
+
+        org.mockito.ArgumentCaptor<DiscussionReport> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionReport.class);
+        verify(reportMapper).insert(captor.capture());
+        DiscussionReport saved = captor.getValue();
+        assertEquals(5L, saved.getPostId());
+        assertEquals(1L, saved.getTopicId());
+        assertEquals(9L, saved.getReporterId());
+        assertEquals("广告引流", saved.getReason());
+        assertEquals(DiscussionReport.STATUS_PENDING, saved.getStatus());
+    }
+
+    @Test
+    @DisplayName("举报回复-同一用户重复待处理举报被拒绝")
+    void reportPost_rejectsDuplicatePending() {
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        DiscussionReport existing = new DiscussionReport();
+        existing.setId(77L);
+        existing.setStatus(DiscussionReport.STATUS_PENDING);
+        when(reportMapper.selectOne(any())).thenReturn(existing);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.reportPost(5L, 9L, "重复举报"));
+        assertTrue(error.getMessage().contains("已举报"));
+        verify(reportMapper, never()).insert(any(DiscussionReport.class));
+    }
+
+    @Test
+    @DisplayName("举报回复-空 postId 与不存在的回复统一拒绝")
+    void reportPost_rejectsNullAndMissingPost() {
+        assertThrows(BusinessException.class, () -> service.reportPost(null, 9L, "举报"));
+        assertThrows(BusinessException.class, () -> service.reportPost(404L, 9L, "举报"));
+        verify(reportMapper, never()).insert(any(DiscussionReport.class));
+    }
+
+    @Test
+    @DisplayName("举报回复-话题缺失拒绝，空原因按 null 入库")
+    void reportPost_rejectsMissingTopicAndAllowsNullReason() {
+        when(postMapper.selectById(6L)).thenReturn(post(6L));
+        when(topicMapper.selectById(1L)).thenReturn(null);
+        assertThrows(BusinessException.class, () -> service.reportPost(6L, 9L, "举报"));
+
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(reportMapper.selectOne(any())).thenReturn(null);
+        service.reportPost(5L, 9L, null);
+
+        org.mockito.ArgumentCaptor<DiscussionReport> captor =
+                org.mockito.ArgumentCaptor.forClass(DiscussionReport.class);
+        verify(reportMapper).insert(captor.capture());
+        assertNull(captor.getValue().getReason());
+    }
+
+    @Test
+    @DisplayName("点赞-更新后回查不到最新回复时计数按 0 兜底")
+    void likePost_latestPostMissingFallsBackToZero() {
+        when(postMapper.selectById(1L)).thenReturn(post(1L), (DiscussionPost) null);
+        when(postLikeMapper.selectOne(any())).thenReturn(null);
+        when(postLikeMapper.insert(any(DiscussionPostLike.class))).thenReturn(1);
+
+        com.aicourse.vo.LikePostVO r = service.likePost(1L, 2L);
+
+        assertEquals(true, r.getLiked());
+        assertEquals(0, r.getLikeCount());
+    }
+
+    @Test
+    @DisplayName("回复-楼层冲突连续 5 次后终止并抛出业务异常")
+    void reply_givesUpAfterFiveFloorConflicts() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class)))
+                .thenThrow(new org.springframework.dao.DuplicateKeyException("dup floor"));
+
+        DiscussionPost p = new DiscussionPost();
+        p.setTopicId(1L);
+        p.setContent("always conflict");
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.reply(1L, p, 2L, "STUDENT"));
+
+        assertTrue(error.getMessage().contains("楼层分配冲突"));
+        verify(postMapper, times(5)).insert(any(DiscussionPost.class));
+    }
+
+    @Test
+    @DisplayName("@提及-落库后 id 为空时通知去重键为 null")
+    void reply_mentionNotificationWithoutPostId() {
+        DiscussionTopic ownTopic = topic(1L, "OPEN");
+        ownTopic.setCreatorId(2L);
+        when(topicMapper.selectById(1L)).thenReturn(ownTopic);
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+        when(courseAccessControl.canAccessCourse(1L, 3L)).thenReturn(true);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("mention");
+        p.setMentionUserIds(List.of(3L));
+        service.reply(1L, p, 2L, "STUDENT");
+
+        verify(notificationService).publishEvent(
+                any(com.aicourse.event.NotificationEvent.class), isNull());
+    }
+
+    @Test
+    @DisplayName("回复通知-顶层回复 id 为空时通知去重键为 null")
+    void reply_topLevelNotificationWithoutPostId() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.selectOne(any())).thenReturn(null);
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost p = new DiscussionPost();
+        p.setContent("top");
+        service.reply(1L, p, 2L, "STUDENT");
+
+        verify(notificationService).publishEvent(
+                any(com.aicourse.event.NotificationEvent.class), isNull());
+    }
+
+    @Test
+    @DisplayName("回复通知-父楼层作者为空或与回复人相同时不重复通知")
+    void reply_skipsParentWithoutAuthorOrSelf() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        when(postMapper.insert(any(DiscussionPost.class))).thenReturn(1);
+
+        DiscussionPost parentNoAuthor = new DiscussionPost();
+        parentNoAuthor.setId(9L);
+        parentNoAuthor.setTopicId(1L);
+        when(postMapper.selectById(9L)).thenReturn(parentNoAuthor);
+
+        DiscussionPost p1 = new DiscussionPost();
+        p1.setParentId(9L);
+        p1.setContent("parent no author");
+        service.reply(1L, p1, 2L, "STUDENT");
+
+        DiscussionPost parentSelf = new DiscussionPost();
+        parentSelf.setId(10L);
+        parentSelf.setTopicId(1L);
+        parentSelf.setAuthorId(2L);
+        when(postMapper.selectById(10L)).thenReturn(parentSelf);
+
+        DiscussionPost p2 = new DiscussionPost();
+        p2.setParentId(10L);
+        p2.setContent("parent self");
+        service.reply(1L, p2, 2L, "STUDENT");
+
+        verify(notificationService, never()).publishEvent(any(), any());
     }
 }

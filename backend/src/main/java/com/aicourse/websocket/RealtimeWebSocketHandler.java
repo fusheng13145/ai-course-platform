@@ -52,6 +52,7 @@ public class RealtimeWebSocketHandler extends TextWebSocketHandler implements Su
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         try {
+            sessionManager.touch(session);
             JsonNode node = objectMapper.readTree(message.getPayload());
             String type = node.path("type").asText("");
             if ("ping".equals(type)) {

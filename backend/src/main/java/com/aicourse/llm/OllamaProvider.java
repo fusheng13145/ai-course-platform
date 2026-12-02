@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * 本地 Ollama 供应商（默认 {@code deepseek-r1:8b}）。
+ * 本地 Ollama 供应商（默认 {@code qwen2.5:7b-instruct}）。
  *
  * <p>与 DeepSeek / OpenAI / Qwen 不同，Ollama 使用原生 {@code POST /api/chat} 协议且<b>无需 API Key</b>，
  * 因此无法复用 {@link OpenAiCompatibleProvider}（后者以「Key 非空」作为可用性判据，且固定打
@@ -68,7 +68,7 @@ public class OllamaProvider implements LLMProvider {
 
     public OllamaProvider(
             @Value("${ai.ollama.base-url:http://localhost:11434}") String baseUrl,
-            @Value("${ai.ollama.model:deepseek-r1:8b}") String model,
+            @Value("${ai.ollama.model:qwen2.5:7b-instruct}") String model,
             @Value("${ai.ollama.think:}") String think,
             @Value("${ai.connect-timeout:5}") int connectTimeout,
             @Value("${ai.read-timeout:60}") int readTimeout,

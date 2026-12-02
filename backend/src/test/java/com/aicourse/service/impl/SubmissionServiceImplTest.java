@@ -328,7 +328,7 @@ class SubmissionServiceImplTest {
         assertEquals(new BigDecimal("60"), r.getScore());
         assertNotNull(r.getPercentage());
         verify(submissionMapper).updateById(any(Submission.class));
-        verify(notificationService).onEvent(eq("SUBMISSION_GRADED"), any());
+        verify(notificationService).publishEvent(any(), any());
     }
 
     @Test
@@ -615,5 +615,21 @@ class SubmissionServiceImplTest {
         Map<String, Object> r = service.getSubmissionDetail(1L);
         assertEquals(1L, r.get("id"));
         assertNotNull(r.get("plagiarismInfo"));
+    }
+
+    @Test
+    @DisplayName("按日聚合：空/null 任务列表直接返回空，不查库")
+    void dailySubmissions_blankTaskIds() {
+        assertTrue(service.dailySubmissionsByTasks(null, LocalDateTime.now()).isEmpty());
+        assertTrue(service.dailySubmissionsByTasks(List.of(), LocalDateTime.now()).isEmpty());
+        verify(submissionMapper, never()).selectDailySubmissionsByTasks(any(), any());
+    }
+
+    @Test
+    @DisplayName("按日聚合：非空任务列表委托 mapper")
+    void dailySubmissions_delegates() {
+        List<Map<String, Object>> rows = List.of(Map.of("day", "2026-12-01", "cnt", 2));
+        when(submissionMapper.selectDailySubmissionsByTasks(any(), any())).thenReturn(rows);
+        assertEquals(rows, service.dailySubmissionsByTasks(List.of(1L, 2L), LocalDateTime.now()));
     }
 }

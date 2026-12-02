@@ -3,12 +3,16 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Announcement;
+import com.aicourse.entity.AnnouncementAttachment;
+import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.mapper.AnnouncementAttachmentMapper;
+import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
@@ -46,6 +50,8 @@ class AnnouncementServiceImplCoverageTest {
     private NotificationService notificationService;
     private TeachingClassMapper teachingClassMapper;
     private AdminClassMapper adminClassMapper;
+    private AnnouncementAttachmentMapper attachmentMapper;
+    private AnnouncementReadMapper readMapper;
     private AnnouncementServiceImpl service;
     private Map<Serializable, Announcement> rows;
 
@@ -59,6 +65,8 @@ class AnnouncementServiceImplCoverageTest {
         TableInfoHelper.initTableInfo(assistant, User.class);
         TableInfoHelper.initTableInfo(assistant, TeachingClass.class);
         TableInfoHelper.initTableInfo(assistant, AdminClass.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementAttachment.class);
+        TableInfoHelper.initTableInfo(assistant, AnnouncementRead.class);
     }
 
     @BeforeEach
@@ -69,9 +77,11 @@ class AnnouncementServiceImplCoverageTest {
         notificationService = mock(NotificationService.class);
         teachingClassMapper = mock(TeachingClassMapper.class);
         adminClassMapper = mock(AdminClassMapper.class);
+        attachmentMapper = mock(AnnouncementAttachmentMapper.class);
+        readMapper = mock(AnnouncementReadMapper.class);
         rows = new HashMap<>();
         service = new AnnouncementServiceImpl(courseService, enrollmentService, userService,
-                notificationService, teachingClassMapper, adminClassMapper) {
+                notificationService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
             @Override
             public boolean save(Announcement entity) {
                 entity.setId(200L);

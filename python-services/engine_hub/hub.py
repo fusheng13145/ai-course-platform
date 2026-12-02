@@ -116,6 +116,7 @@ def _hub_health() -> Dict[str, Any]:
     return {
         "code": 200,
         "mode": "ENGINE_HUB",
+        "namespace": os.getenv("PROJECT_NAMESPACE", "aicourse-platform"),
         "status": "ok" if all_ready else "degraded",
         "port": DEFAULT_PORT,
         "services": services,

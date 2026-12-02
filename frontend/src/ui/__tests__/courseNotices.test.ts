@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({
   listMyAnnouncements: vi.fn(),
   listCourseAnnouncementsForAdmin: vi.fn(),
   publishCourseAnnouncement: vi.fn(),
+  markAnnouncementRead: vi.fn(),
   markAsRead: vi.fn(),
   loadCourseNotifications: vi.fn(),
 }))
@@ -13,6 +14,7 @@ vi.mock('@/api/announcement', () => ({
   listMyAnnouncements: api.listMyAnnouncements,
   listCourseAnnouncementsForAdmin: api.listCourseAnnouncementsForAdmin,
   publishCourseAnnouncement: api.publishCourseAnnouncement,
+  markAnnouncementRead: api.markAnnouncementRead,
 }))
 vi.mock('@/api/notification', () => ({ markAsRead: api.markAsRead }))
 const toast = vi.hoisted(() => vi.fn())
@@ -65,6 +67,7 @@ beforeEach(() => {
   api.listCourseAnnouncementsForAdmin.mockResolvedValue(envelope([announcement]))
   api.loadCourseNotifications.mockResolvedValue([])
   api.markAsRead.mockResolvedValue({ data: {} })
+  api.markAnnouncementRead.mockResolvedValue({ data: {} })
 })
 
 describe('课程通知公告', () => {
@@ -111,5 +114,46 @@ describe('课程通知公告', () => {
     const wrapper = await mountBody()
 
     expect(wrapper.findAll('.notice-item')).toHaveLength(1)
+  })
+
+  it('重复通知行以公告最新内容与附件为准，打开详情标记公告已读', async () => {
+    api.listMyAnnouncements.mockResolvedValue(
+      envelope([
+        {
+          ...announcement,
+          title: '期中考试说明（更新）',
+          content: '闭卷，覆盖前五章；可带一张 A4 笔记。',
+          read: false,
+          attachments: [
+            { fileName: '考试范围.pdf', fileUrl: '/uploads/scope.pdf', fileSize: 2048 },
+          ],
+        },
+      ]),
+    )
+    api.loadCourseNotifications.mockResolvedValue([
+      {
+        ...notice,
+        id: 2,
+        title: '旧标题',
+        content: announcement.content,
+        time: announcement.createdAt,
+        type: 'ANNOUNCEMENT',
+        category: 'ANNOUNCEMENT',
+        announcementId: 7,
+        unread: true,
+      },
+    ])
+    const wrapper = await mountBody()
+
+    expect(wrapper.findAll('.notice-item')).toHaveLength(1)
+    expect(wrapper.text()).toContain('期中考试说明（更新）')
+    expect(wrapper.text()).not.toContain('旧标题')
+
+    await wrapper.find('.notice-item').trigger('click')
+    await flushPromises()
+
+    expect(api.markAnnouncementRead).toHaveBeenCalledWith(7)
+    expect(wrapper.find('.notice-detail').text()).toContain('可带一张 A4 笔记')
+    expect(wrapper.find('.notice-detail').text()).toContain('考试范围.pdf')
   })
 })

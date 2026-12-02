@@ -47,6 +47,22 @@ public class Announcement {
     /** 发布人角色（TEACHER / ADVISOR / ADMIN） */
     private String publisherRole;
 
+    /** 发布状态：PUBLISHED-已发布；SCHEDULED-待定时发布；WITHDRAWN-已撤回。 */
+    private String status;
+
+    /** 是否置顶：置顶公告在可见列表与治理列表中优先展示。 */
+    private Boolean pinned;
+
+    /** 生效的发布时间（立即发布=创建时间；定时发布=计划时间）。 */
+    private LocalDateTime publishAt;
+
+    /** 最近一次内容编辑人（发布人/管理员）。 */
+    private Long updatedBy;
+
+    /** 撤回时间与操作人；撤回后非管理员不可见。 */
+    private LocalDateTime withdrawnAt;
+    private Long withdrawnBy;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
@@ -57,4 +73,8 @@ public class Announcement {
     public static final String ROLE_TEACHER = "TEACHER";
     public static final String ROLE_ADVISOR = "ADVISOR";
     public static final String ROLE_ADMIN = "ADMIN";
+
+    public static final String STATUS_PUBLISHED = "PUBLISHED";
+    public static final String STATUS_SCHEDULED = "SCHEDULED";
+    public static final String STATUS_WITHDRAWN = "WITHDRAWN";
 }

@@ -161,13 +161,17 @@ const draftPaper = {
   updatedAt: '2026-10-27T10:00:00',
 }
 
+const upcomingStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)
+const upcomingEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)
+
 const publishedPaper = {
   id: 32,
   title: '期末考试',
   courseId: 1,
   status: 'PUBLISHED',
-  startTime: '2026-10-29T09:00:00',
-  endTime: '2026-12-01T10:00:00',
+  // 动态未来时间：避免固定日期到期后“近期考试”变为 0 场（2026-12-01 曾因此红灯）
+  startTime: upcomingStart,
+  endTime: upcomingEnd,
 }
 
 beforeEach(() => {

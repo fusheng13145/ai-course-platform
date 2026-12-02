@@ -55,9 +55,13 @@ class Neo4jHandler:
             finally:
                 self._driver = None
 
+    def session(self) -> Any:
+        """统一在这里带上项目库名；社区版默认库为 neo4j。"""
+        return self.driver.session(database=config.NEO4J_DATABASE)
+
     def available(self) -> bool:
         try:
-            with self.driver.session() as session:
+            with self.session() as session:
                 session.run("RETURN 1").consume()
             return True
         except Exception:
@@ -92,7 +96,7 @@ class Neo4jHandler:
             "MERGE (a)-[r:RELATED {label: e.label, source_doc: $source}]->(b) "
             "SET r.graph_type = $graph_type"
         )
-        with self.driver.session() as session:
+        with self.session() as session:
             session.run(query, edges=edges, source=source_doc, graph_type=graph_type).consume()
         return len(edges)
 
@@ -105,7 +109,7 @@ class Neo4jHandler:
             "WHERE n.source_doc = $source OR n.source_doc STARTS WITH ($source + '_') "
             "DETACH DELETE n"
         )
-        with self.driver.session() as session:
+        with self.session() as session:
             summary = session.run(query, source=source_doc).consume()
         return int(getattr(summary.counters, "nodes_deleted", 0) or 0)
 
@@ -122,7 +126,7 @@ class Neo4jHandler:
             "LIMIT $limit"
         )
         try:
-            with self.driver.session() as session:
+            with self.session() as session:
                 records = list(
                     session.run(query, names=names, source=source_doc, limit=_MAX_CONTEXT_LINES)
                 )
@@ -152,7 +156,7 @@ class Neo4jHandler:
         depth = max(1, min(int(max_depth or 3), 6))
         records: List[Any] = []
         try:
-            with self.driver.session() as session:
+            with self.session() as session:
                 if search_all_sources or not source_doc:
                     query = (
                         f"MATCH path=(pre:Concept)-[:RELATED*1..{depth}]->(t:Concept {{name: $target}}) "

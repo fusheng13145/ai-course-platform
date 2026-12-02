@@ -4,6 +4,7 @@ import com.aicourse.common.PagedResponse;
 import com.aicourse.service.ModerationService;
 import com.aicourse.vo.BannedAuthorVO;
 import com.aicourse.vo.ModerationPostVO;
+import com.aicourse.vo.ModerationReportVO;
 import com.aicourse.vo.ModerationResourceVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -45,6 +47,48 @@ class ModerationControllerTest extends ControllerTestBase {
         vo.setAuthorName("学生甲");
         vo.setModerationStatus("NORMAL");
         return PagedResponse.of(List.of(vo), 1, 1, 20);
+    }
+
+    @Test
+    @DisplayName("GET /admin/moderation/reports - ADMIN 返回待审队列")
+    void listReports_admin_200() throws Exception {
+        ModerationReportVO vo = new ModerationReportVO();
+        vo.setId(9L);
+        vo.setReporterName("学生乙");
+        vo.setReason("广告");
+        when(moderationService.listReports(eq(1), eq(20), eq("PENDING")))
+                .thenReturn(PagedResponse.of(List.of(vo), 1, 1, 20));
+
+        mockMvc.perform(get("/admin/moderation/reports").with(withUser(1L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].reporterName").value("学生乙"))
+                .andExpect(jsonPath("$.data.list[0].reason").value("广告"));
+    }
+
+    @Test
+    @DisplayName("POST /admin/moderation/reports/{id}/action - DISMISS 透传")
+    void applyReportAction_dismiss_200() throws Exception {
+        when(moderationService.applyReportAction(eq(9L), eq("DISMISS"), isNull(), eq(1L)))
+                .thenReturn(Map.of("reportStatus", "DISMISSED"));
+
+        mockMvc.perform(post("/admin/moderation/reports/9/action")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"DISMISS\"}")
+                        .with(withUser(1L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reportStatus").value("DISMISSED"));
+    }
+
+    @Test
+    @DisplayName("POST /admin/moderation/reports/{id}/action - DELETE 非法动作 400")
+    void applyReportAction_delete_400() throws Exception {
+        mockMvc.perform(post("/admin/moderation/reports/9/action")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"DELETE\"}")
+                        .with(withUser(1L, "ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verify(moderationService, never()).applyReportAction(anyLong(), any(), any(), anyLong());
     }
 
     @Test

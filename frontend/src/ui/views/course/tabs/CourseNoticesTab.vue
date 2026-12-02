@@ -27,6 +27,17 @@
           placeholder="正文"
           aria-label="通知正文"
         ></textarea>
+        <div class="composer-schedule">
+          <label class="field"
+            ><span>定时发布（留空立即发布）</span>
+            <input v-model="form.publishAt" class="input" type="datetime-local" />
+          </label>
+          <label class="checkbox-field">
+            <input v-model="form.pinned" type="checkbox" />
+            <span>置顶公告</span>
+          </label>
+        </div>
+        <AnnouncementAttachmentPicker v-model="form.attachments" />
         <div class="composer-actions">
           <span v-if="formError" class="form-error" role="alert">{{ formError }}</span>
           <button class="btn btn-primary btn-sm" :disabled="publishing" @click="publish()">
@@ -59,10 +70,18 @@
             <span class="notice-meta">
               <b class="notice-title">{{ row.title || '—' }}</b>
               <span class="notice-kind">{{ row.kind }}</span>
+              <span v-if="row.announcementPinned" class="chip chip-warn">置顶</span>
               <span class="notice-time">{{ formatTime(row.time) }}</span>
             </span>
             <span class="notice-content">{{ row.content || '—' }}</span>
           </button>
+          <div v-if="canManage(row)" class="notice-row-actions">
+            <button class="text-btn" @click="openEdit(row)">编辑</button>
+            <button class="text-btn" @click="togglePin(row)">
+              {{ row.announcementPinned ? '取消置顶' : '置顶' }}
+            </button>
+            <button class="text-btn danger" @click="askWithdraw(row)">撤回</button>
+          </div>
         </li>
       </ul>
       <div v-else-if="loading" class="empty-state compact">
@@ -83,7 +102,53 @@
           <time>{{ formatTime(active.time) }}</time>
         </div>
         <p>{{ active.content || '—' }}</p>
+        <div v-if="active.announcementAttachments?.length" class="notice-attachments">
+          <h4>附件（{{ active.announcementAttachments.length }}）</h4>
+          <a
+            v-for="(file, index) in active.announcementAttachments"
+            :key="`${file.fileUrl}-${index}`"
+            class="notice-file"
+            :href="downloadUrl(file.fileUrl)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{{ file.fileName || '附件' }}</span>
+            <span class="notice-file-size">{{ formatSize(file.fileSize) }}</span>
+          </a>
+        </div>
       </div>
+    </Modal>
+
+    <Modal v-model:open="editOpen" title="编辑公告" width="560px">
+      <div class="edit-form">
+        <input v-model="editForm.title" class="input" maxlength="200" placeholder="标题" />
+        <textarea
+          v-model="editForm.content"
+          class="input content-input"
+          rows="6"
+          placeholder="正文"
+        ></textarea>
+        <AnnouncementAttachmentPicker v-model="editForm.attachments" />
+      </div>
+      <p v-if="editError" class="form-error">{{ editError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="editOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="savingEdit" @click="saveEdit">
+          {{ savingEdit ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
+
+    <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
+      <p class="modal-text">
+        撤回后该公告立即从课程通知与详情消失，已扇出的站内提醒也会清理。确定撤回？
+      </p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="withdrawOpen = false">取消</button>
+        <button class="btn btn-danger" :disabled="withdrawing" @click="doWithdraw">
+          {{ withdrawing ? '撤回中…' : '确定撤回' }}
+        </button>
+      </template>
     </Modal>
   </div>
 </template>
@@ -92,11 +157,18 @@
 import { onMounted, reactive, ref } from 'vue'
 import Icon from '../../../components/Icon.vue'
 import Modal from '../../../components/Modal.vue'
+import AnnouncementAttachmentPicker from '../../../components/AnnouncementAttachmentPicker.vue'
 import { useUi } from '../../../composables/ui'
 import {
+  markAnnouncementRead,
   listCourseAnnouncementsForAdmin,
   listMyAnnouncements,
   publishCourseAnnouncement,
+  setAnnouncementPinned,
+  updateAnnouncement,
+  withdrawAnnouncement,
+  type AnnouncementAttachment,
+  type AnnouncementDetail,
 } from '@/api/announcement'
 import { markAsRead } from '@/api/notification'
 import { loadCourseNotifications, type Notification } from '../../../data/api'
@@ -117,10 +189,25 @@ const error = ref('')
 const composerOpen = ref(false)
 const publishing = ref(false)
 const formError = ref('')
-const form = reactive({ title: '', content: '' })
+const form = reactive({
+  title: '',
+  content: '',
+  publishAt: '',
+  pinned: false,
+  attachments: [] as AnnouncementAttachment[],
+})
 const active = ref<Notification | null>(null)
 const detailOpen = ref(false)
 const markingId = ref<Notification['id'] | null>(null)
+
+const editOpen = ref(false)
+const editing = ref<Notification | null>(null)
+const editForm = reactive({ title: '', content: '', attachments: [] as AnnouncementAttachment[] })
+const editError = ref('')
+const savingEdit = ref(false)
+const withdrawOpen = ref(false)
+const withdrawTarget = ref<Notification | null>(null)
+const withdrawing = ref(false)
 
 interface AnnouncementRecord {
   id?: number | string
@@ -128,10 +215,29 @@ interface AnnouncementRecord {
   title?: string
   content?: string
   createdAt?: string
+  publisherId?: number | string | null
+  status?: string
+  pinned?: boolean
+  publishAt?: string
+  read?: boolean
+  attachments?: AnnouncementDetail['attachments']
 }
 
 function formatTime(value?: string | null): string {
   return value ? String(value).slice(0, 16).replace('T', ' ') : '—'
+}
+
+function downloadUrl(url?: string): string {
+  if (!url) return '#'
+  return url.startsWith('/uploads/') ? `/api${url}` : url
+}
+
+function formatSize(size?: number): string {
+  const value = Number(size || 0)
+  if (!value) return ''
+  if (value < 1024) return `${value}B`
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`
+  return `${(value / 1024 / 1024).toFixed(1)}MB`
 }
 
 function errMsg(e: unknown, fallback: string): string {
@@ -148,11 +254,16 @@ function announcementRows(list: AnnouncementRecord[]): Notification[] {
       title: String(item.title ?? '课程公告'),
       content: String(item.content ?? ''),
       time: String(item.createdAt ?? ''),
-      unread: false,
+      unread: props.role === 'student' && item.read === false,
       kind: '课程公告',
       type: 'ANNOUNCEMENT',
       category: 'ANNOUNCEMENT',
       actionUrl: '',
+      announcementPublisherId: item.publisherId ?? null,
+      announcementStatus: item.status,
+      announcementPinned: item.pinned === true,
+      publishAt: item.publishAt,
+      announcementAttachments: item.attachments ?? [],
     }))
 }
 
@@ -178,12 +289,31 @@ function mergeRows(notifications: Notification[], announcements: Notification[])
       .filter((row) => row.type === 'ANNOUNCEMENT')
       .map((row) => `${row.title}|${row.time}|${row.content}`),
   )
+  const announcementById = new Map<number, Notification>()
+  for (const row of announcements) {
+    if (row.announcementId != null) announcementById.set(row.announcementId, row)
+  }
+  const merged = notifications.map((row) => {
+    const latest = row.announcementId != null ? announcementById.get(row.announcementId) : undefined
+    if (!latest) return row
+    return {
+      ...row,
+      title: latest.title,
+      content: latest.content,
+      time: latest.time,
+      unread: latest.unread,
+      announcementStatus: latest.announcementStatus,
+      announcementPinned: latest.announcementPinned,
+      publishAt: latest.publishAt,
+      announcementAttachments: latest.announcementAttachments,
+    }
+  })
   const extra = announcements.filter(
     (row) =>
       (row.announcementId == null || !coveredIds.has(row.announcementId)) &&
       !coveredKeys.has(`${row.title}|${row.time}|${row.content}`),
   )
-  return [...notifications, ...extra].sort((a, b) => String(b.time).localeCompare(String(a.time)))
+  return [...merged, ...extra].sort((a, b) => String(b.time).localeCompare(String(a.time)))
 }
 
 async function load() {
@@ -211,6 +341,15 @@ async function load() {
 async function openDetail(row: Notification) {
   active.value = row
   detailOpen.value = true
+  if (row.announcementId != null) {
+    markAnnouncementRead(row.announcementId)
+      .then(() => {
+        row.unread = false
+      })
+      .catch(() => {
+        // 已读是辅助状态：失败不阻断阅读。
+      })
+  }
   if (!row.unread || typeof row.id !== 'number' || markingId.value !== null) return
   markingId.value = row.id
   try {
@@ -235,19 +374,96 @@ async function publish() {
     return
   }
   publishing.value = true
+  const scheduled = Boolean(form.publishAt)
   try {
     await publishCourseAnnouncement(props.courseId, {
       title: form.title.trim(),
       content: form.content.trim(),
+      publishAt: form.publishAt || undefined,
+      pinned: form.pinned,
+      attachments: form.attachments.length ? form.attachments : undefined,
     })
     form.title = ''
     form.content = ''
-    toast('课程通知已发布', 'ok')
+    form.publishAt = ''
+    form.pinned = false
+    form.attachments = []
+    toast(scheduled ? '课程公告已排期，到点自动发布' : '课程通知已发布', 'ok')
     await load()
   } catch (e) {
     toast(errMsg(e, '发布失败，请稍后重试'), 'danger')
   } finally {
     publishing.value = false
+  }
+}
+
+function canManage(row: Notification): boolean {
+  return (
+    props.role === 'teacher' && row.announcementId != null && row.announcementStatus !== 'WITHDRAWN'
+  )
+}
+
+function openEdit(row: Notification) {
+  editing.value = row
+  editForm.title = row.title
+  editForm.content = row.content
+  editForm.attachments = [...(row.announcementAttachments ?? [])]
+  editError.value = ''
+  editOpen.value = true
+}
+
+async function saveEdit() {
+  if (editing.value?.announcementId == null) return
+  if (!editForm.title.trim() || !editForm.content.trim()) {
+    editError.value = '标题与正文必填'
+    return
+  }
+  savingEdit.value = true
+  editError.value = ''
+  try {
+    await updateAnnouncement(editing.value.announcementId, {
+      title: editForm.title.trim(),
+      content: editForm.content.trim(),
+      attachments: editForm.attachments,
+    })
+    toast('公告已保存', 'ok')
+    editOpen.value = false
+    await load()
+  } catch (e) {
+    editError.value = errMsg(e, '保存失败')
+  } finally {
+    savingEdit.value = false
+  }
+}
+
+async function togglePin(row: Notification) {
+  if (row.announcementId == null) return
+  try {
+    await setAnnouncementPinned(row.announcementId, !row.announcementPinned)
+    toast(row.announcementPinned ? '已取消置顶' : '已置顶', 'ok')
+    await load()
+  } catch (e) {
+    toast(errMsg(e, '置顶操作失败'), 'danger')
+  }
+}
+
+function askWithdraw(row: Notification) {
+  withdrawTarget.value = row
+  withdrawOpen.value = true
+}
+
+async function doWithdraw() {
+  if (withdrawTarget.value?.announcementId == null) return
+  withdrawing.value = true
+  try {
+    await withdrawAnnouncement(withdrawTarget.value.announcementId)
+    toast('公告已撤回', 'ok')
+    withdrawOpen.value = false
+    await load()
+  } catch (e) {
+    toast(errMsg(e, '撤回失败'), 'danger')
+  } finally {
+    withdrawing.value = false
   }
 }
 
@@ -307,6 +523,29 @@ onMounted(() => {
 .notice-item:hover {
   border-color: var(--line-strong);
 }
+.notice-row-actions {
+  display: flex;
+  gap: 12px;
+  padding: 2px 4px 6px;
+}
+.composer-schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 9px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.edit-form {
+  display: grid;
+  gap: 12px;
+}
 .notice-item.is-unread {
   border-color: var(--line-strong);
   background: var(--surface-2);
@@ -365,5 +604,39 @@ onMounted(() => {
   font-size: 14px;
   line-height: 1.8;
   white-space: pre-wrap;
+}
+.notice-attachments {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.notice-attachments h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.notice-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.notice-file span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-file-size {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
 }
 </style>

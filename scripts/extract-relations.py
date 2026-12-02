@@ -28,7 +28,7 @@ sys.path.insert(0, str(KG_DIR))
 import irem  # noqa: E402
 
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "deepseek-r1:8b")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b-instruct")
 MYSQL_CLI = os.environ.get("MYSQL_CLI") or r"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"
 
 
