@@ -13,6 +13,8 @@ public final class SubmissionStatus {
     private SubmissionStatus() {
     }
 
+    /** 草稿（未正式提交，不计次数、不参与统计与批改） */
+    public static final String DRAFT = "DRAFT";
     /** 已提交（待批改） */
     public static final String SUBMITTED = "SUBMITTED";
     /** 已批改 */

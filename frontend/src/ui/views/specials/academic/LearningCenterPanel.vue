@@ -311,7 +311,7 @@ onMounted(() => {
 }
 .lc-cell.is-l3 {
   background: color-mix(in srgb, var(--accent) 52%, transparent);
-  color: var(--on-brand);
+  color: var(--on-solid);
 }
 table td.num,
 table th.num {

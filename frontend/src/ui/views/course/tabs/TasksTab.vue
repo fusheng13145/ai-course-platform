@@ -139,25 +139,19 @@
               :disabled="studentSubmitting"
             ></textarea>
           </label>
-          <label class="field span-2">
+          <div class="field span-2">
             <span>附件（可选）</span>
-            <input
-              type="file"
-              multiple
-              class="input"
+            <FilePicker
+              :items="studentAttachmentItems"
+              :multiple="true"
+              :max-count="10"
+              :max-size-mb="50"
               :disabled="studentUploading || studentSubmitting"
+              hint="PDF / Word / 图片等，单个 ≤50MB，最多 10 个"
               @change="onStudentFileChange"
+              @remove="removeStudentAttachmentItem"
             />
-          </label>
-          <div v-if="studentForm.fileUrls.length" class="uploaded-list">
-            <span v-for="(url, index) in studentForm.fileUrls" :key="url" class="chip chip-mute">
-              附件 {{ index + 1 }}
-              <button type="button" class="text-btn" @click="removeStudentAttachment(url)">
-                移除
-              </button>
-            </span>
           </div>
-          <p v-if="studentUploading" class="detail-body">附件上传中…</p>
           <p v-if="studentFormError" class="form-error">{{ studentFormError }}</p>
         </div>
         <p v-else class="detail-body detail-hint">{{ submitBlockedHint }}</p>
@@ -383,6 +377,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
+import FilePicker from '../../../components/FilePicker.vue'
+import type { PickedFile } from '../../../components/FilePicker.vue'
 import { useUi } from '../../../composables/ui'
 import type { Role } from '../../../nav'
 import taskApi from '@/api/task'
@@ -712,6 +708,26 @@ function openStudentDetail(row: StudentAssignmentRow) {
   window.open(href, '_blank', 'noopener,noreferrer')
 }
 
+interface AttachmentMeta {
+  id: string
+  name: string
+  size: number
+  status: 'uploading' | 'done' | 'error'
+  url?: string
+  message?: string
+}
+
+const studentAttachmentMeta = ref<AttachmentMeta[]>([])
+const studentAttachmentItems = computed<PickedFile[]>(() =>
+  studentAttachmentMeta.value.map((item) => ({
+    id: item.id,
+    name: item.name,
+    size: item.size,
+    status: item.status,
+    message: item.message,
+  })),
+)
+
 async function onStudentFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const files = input.files ? Array.from(input.files) : []
@@ -721,10 +737,30 @@ async function onStudentFileChange(event: Event) {
   studentFormError.value = ''
   try {
     for (const file of files) {
-      const res = await commonApi.uploadFile(file)
-      const data = unwrap<Record<string, string> | string>(res)
-      const url = typeof data === 'string' ? data : String(data?.url || data?.fileUrl || '')
-      if (url) studentForm.fileUrls.push(url)
+      const meta: AttachmentMeta = {
+        id: `${file.name}-${file.size}-${Date.now()}`,
+        name: file.name,
+        size: file.size,
+        status: 'uploading',
+      }
+      studentAttachmentMeta.value.push(meta)
+      try {
+        const res = await commonApi.uploadFile(file)
+        const data = unwrap<Record<string, string> | string>(res)
+        const url = typeof data === 'string' ? data : String(data?.url || data?.fileUrl || '')
+        if (url) {
+          studentForm.fileUrls.push(url)
+          meta.url = url
+          meta.status = 'done'
+        } else {
+          meta.status = 'error'
+          meta.message = '服务端未返回文件地址'
+        }
+      } catch (error) {
+        meta.status = 'error'
+        meta.message = '上传失败，可移除后重试'
+        throw error
+      }
     }
   } catch (error) {
     logger.error('附件上传失败', error)
@@ -736,6 +772,13 @@ async function onStudentFileChange(event: Event) {
 
 function removeStudentAttachment(url: string) {
   studentForm.fileUrls = studentForm.fileUrls.filter((item) => item !== url)
+  studentAttachmentMeta.value = studentAttachmentMeta.value.filter((item) => item.url !== url)
+}
+
+function removeStudentAttachmentItem(item: PickedFile) {
+  const meta = studentAttachmentMeta.value.find((entry) => entry.id === item.id)
+  studentAttachmentMeta.value = studentAttachmentMeta.value.filter((entry) => entry.id !== item.id)
+  if (meta?.url) removeStudentAttachment(meta.url)
 }
 
 /** 提交成功后立刻用响应（或本地兜底）落定已提交态，不等待列表/详情刷新 */
@@ -1204,10 +1247,5 @@ watch(
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
-}
-.uploaded-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 </style>

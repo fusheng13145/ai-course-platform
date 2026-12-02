@@ -1,4 +1,6 @@
 import '@/bootstrap/apiHostEp'
+// 全局主题令牌必须先于任何组件样式载入，保证全站只有一套色板/圆角/间距来源
+import './ui/styles/theme.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 

@@ -1,9 +1,15 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="modal-layer modal-layer" @click.self="closeOnBackdrop && close()">
+    <div
+      v-if="open"
+      class="modal-layer"
+      :class="{ 'is-mobile-full': mobileFull }"
+      @click.self="closeOnBackdrop && close()"
+    >
       <section
         ref="panel"
         class="modal-panel"
+        :class="{ 'is-mobile-full': mobileFull }"
         tabindex="-1"
         :style="{ '--modal-w': width }"
         role="dialog"
@@ -11,14 +17,16 @@
         :aria-label="title"
       >
         <header class="modal-head">
-          <div>
-            <h2>{{ title }}</h2>
+          <div class="modal-head-main">
+            <slot name="head">
+              <h2>{{ title }}</h2>
+            </slot>
           </div>
           <button class="icon-btn" aria-label="关闭" @click="close">
             <Icon name="x" />
           </button>
         </header>
-        <div class="modal-body">
+        <div class="modal-body" :class="{ 'is-flush': bodyFlush }">
           <slot />
         </div>
         <footer v-if="$slots.footer" class="modal-foot">
@@ -45,8 +53,12 @@ const props = withDefaults(
     title: string
     width?: string
     closeOnBackdrop?: boolean
+    /** 内容区自带布局（如左右分栏）时置 true，去掉内边距并禁用整体滚动。 */
+    bodyFlush?: boolean
+    /** 窄屏（<768px）铺满为全屏抽屉，供内容型弹层使用。 */
+    mobileFull?: boolean
   }>(),
-  { width: '720px', closeOnBackdrop: true },
+  { width: '720px', closeOnBackdrop: true, bodyFlush: false, mobileFull: false },
 )
 
 const emit = defineEmits<{ (event: 'update:open', value: boolean): void; (event: 'close'): void }>()
@@ -129,20 +141,30 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: flex-start;
   gap: 14px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.modal-head-main {
+  min-width: 0;
 }
 .modal-head h2 {
-  margin: 4px 0 0;
-  font-family: 'Noto Serif SC', Georgia, serif;
-  font-size: 19px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 .modal-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 20px;
+}
+.modal-body.is-flush {
+  overflow: hidden;
+  padding: 0;
 }
 .modal-foot {
   display: flex;
@@ -152,5 +174,20 @@ onBeforeUnmount(() => {
   padding: 14px 20px;
   border-top: 1px solid var(--line);
   background: var(--surface-2);
+}
+
+/* 窄屏全屏抽屉：内容型弹层（如左右分栏的批阅）在手机上占满视口 */
+@media (max-width: 767px) {
+  .modal-layer.is-mobile-full {
+    padding: 0;
+  }
+  .modal-panel.is-mobile-full {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: var(--r-none, 0);
+  }
 }
 </style>

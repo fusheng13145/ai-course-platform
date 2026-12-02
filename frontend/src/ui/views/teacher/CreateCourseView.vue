@@ -61,19 +61,17 @@
           </label>
           <div class="field span-2">
             <span>封面图片</span>
-            <input
-              ref="fileInput"
-              class="file-hidden"
-              type="file"
+            <FilePicker
+              ref="pickerRef"
+              :items="coverItems"
+              :multiple="false"
               accept="image/*"
+              :max-size-mb="2"
+              :disabled="uploading"
+              hint="JPG / PNG / WebP，建议 16:9，单个 ≤2MB"
               @change="handleCover"
+              @remove="clearCover"
             />
-            <div class="cover-row">
-              <button class="btn btn-ghost" type="button" @click="pickCover">
-                {{ uploading ? '上传中…' : '选择图片' }}
-              </button>
-              <span class="cover-name">{{ fileName || '未选择文件' }}</span>
-            </div>
             <span v-if="uploadError" class="form-error">{{ uploadError }}</span>
             <span v-if="coverRejected" class="form-error">封面地址协议不受支持</span>
             <img v-if="coverSrc" :src="coverSrc" class="cover-img" alt="课程封面" />
@@ -138,6 +136,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHead from '../../components/PageHead.vue'
+import FilePicker from '../../components/FilePicker.vue'
+import type { PickedFile } from '../../components/FilePicker.vue'
 import { useUi } from '../../composables/ui'
 import { createCourse, createCourseDefinition, getCourseDefinitions } from '@/api/course'
 import commonApi from '@/api/common'
@@ -178,7 +178,8 @@ const uploading = ref(false)
 const uploadError = ref('')
 const formError = ref('')
 const fileName = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
+const pickerRef = ref<InstanceType<typeof FilePicker> | null>(null)
+const coverFile = ref<File | null>(null)
 
 const form = reactive({
   definitionId: '__new__',
@@ -205,16 +206,33 @@ const coverSrc = computed(() => safeUrl(definition.coverImage))
 const coverRejected = computed(() => Boolean(definition.coverImage) && !coverSrc.value)
 
 function errMsg(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-  return message || fallback
+  const res = (error as { response?: { data?: { message?: string }; status?: number } })?.response
+  const message = res?.data?.message
+  if (message) return message
+  if (res?.status === 409) return '该课程在本学期已存在开课任务，请更换课程或学期'
+  return fallback
 }
 
-function pickCover() {
-  const input = fileInput.value
-  if (!input) return
-  input.value = ''
-  input.click()
-}
+const coverItems = computed<PickedFile[]>(() => {
+  const file = coverFile.value
+  if (!file) return []
+  const status = uploading.value
+    ? 'uploading'
+    : uploadError.value
+      ? 'error'
+      : definition.coverImage
+        ? 'done'
+        : 'ready'
+  return [
+    {
+      id: `${file.name}-${file.size}`,
+      name: file.name,
+      size: file.size,
+      status,
+      message: uploadError.value || undefined,
+    },
+  ]
+})
 
 async function handleCover(event: Event) {
   const input = event.target as HTMLInputElement
@@ -222,14 +240,17 @@ async function handleCover(event: Event) {
   if (!file) return
   uploadError.value = ''
   fileName.value = file.name
+  coverFile.value = file
   if (!file.type.startsWith('image/')) {
     uploadError.value = '只能上传图片文件'
     fileName.value = ''
+    coverFile.value = null
     return
   }
   if (file.size / 1024 / 1024 >= 2) {
     uploadError.value = '图片大小不能超过 2 MB'
     fileName.value = ''
+    coverFile.value = null
     return
   }
   uploading.value = true
@@ -247,6 +268,14 @@ async function handleCover(event: Event) {
     uploading.value = false
     input.value = ''
   }
+}
+
+function clearCover() {
+  coverFile.value = null
+  fileName.value = ''
+  uploadError.value = ''
+  definition.coverImage = ''
+  pickerRef.value?.reset()
 }
 
 async function load() {
@@ -336,27 +365,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.file-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.cover-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-}
-.cover-name {
-  font-size: 12px;
-  color: var(--ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 320px;
-}
 .cover-img {
   width: 148px;
   height: 148px;

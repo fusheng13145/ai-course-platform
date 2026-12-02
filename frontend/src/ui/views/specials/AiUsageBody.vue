@@ -600,11 +600,11 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .scope-note {
   margin: 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 14px;
 }
 .bar-chart {
@@ -634,11 +634,11 @@ onMounted(() => {
 }
 .bar-col .bar-val {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .bar-col .bar-label {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
   writing-mode: vertical-rl;
   height: 34px;
 }

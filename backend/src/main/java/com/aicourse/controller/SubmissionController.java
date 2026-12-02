@@ -76,6 +76,7 @@ public class SubmissionController {
      * @return 提交记录
      */
     @PostMapping
+    @PreAuthorize("hasRole('STUDENT')")
     public ApiResponse<SubmissionVO> submit(@Valid @RequestBody SubmissionCreateDTO body,
                                           Authentication auth) {
         Submission submission = submissionApplicationService.submit(body, auth);
@@ -87,6 +88,7 @@ public class SubmissionController {
      * 正式提交时由 SubmissionWriteComponent 复用该行转正（attempt_number 沿用草稿预占号）。</p>
      */
     @PostMapping("/draft")
+    @PreAuthorize("hasRole('STUDENT')")
     public ApiResponse<SubmissionVO> saveDraft(@Valid @RequestBody SubmissionCreateDTO body,
                                              Authentication auth) {
         Submission draft = submissionApplicationService.saveDraft(body, auth);
@@ -135,8 +137,7 @@ public class SubmissionController {
      */
     @GetMapping("/{id}")
     public ApiResponse<SubmissionVO> getById(@PathVariable Long id, Authentication auth) {
-        accessControl.assertReadable(id, auth);
-        return ApiResponse.success(SubmissionVO.from(submissionService.getById(id)));
+        return ApiResponse.success(submissionApplicationService.detail(id, auth));
     }
 
     /**

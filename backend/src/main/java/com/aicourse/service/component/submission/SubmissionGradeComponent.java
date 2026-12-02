@@ -23,9 +23,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 提交评分组件：教师评分 / 教师端批改 / AI 智能评分 / 逾期扣分重算。
@@ -68,6 +66,25 @@ public class SubmissionGradeComponent {
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
         }
+        // T-02：草稿未提交，不参与批改。否则教师可给一条学生还没交的记录打分并置 GRADED。
+        if (SubmissionStatus.DRAFT.equals(submission.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "草稿尚未提交，不能批改");
+        }
+
+        // P0-1：评分不得超过任务满分。GradeDTO 只能给外层护栏（0~1000），
+        // 具体满分只有服务端拿得到；不在这里拦，100 分制会出现 999 分与 >100% 的百分比。
+        // 注意：Submission.maxScore 是 @TableField(exist=false) 的展示字段，selectById 永不赋值；
+        // 满分的唯一权威来源是 tasks.max_score，必须经 taskService 取，否则真实路径封顶恒被跳过。
+        Task task = taskService.getById(submission.getTaskId());
+        BigDecimal maxScore = task != null && task.getMaxScore() != null
+                ? task.getMaxScore() : submission.getMaxScore();
+        if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+                && score.compareTo(maxScore) > 0) {
+            throw new BusinessException(ApiCode.BAD_REQUEST,
+                    "分数不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
+        }
+        // 回填展示字段（不落库），使批改响应 VO 携带满分与百分比
+        submission.setMaxScore(maxScore);
 
         // 计算实际得分（扣除逾期扣分）
         BigDecimal finalScore = score;
@@ -85,9 +102,9 @@ public class SubmissionGradeComponent {
         submission.setGradedAt(LocalDateTime.now());
         submission.setStatus(SubmissionStatus.GRADED);
 
-        // 计算百分比
-        if (submission.getMaxScore() != null && submission.getMaxScore().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal percentage = finalScore.divide(submission.getMaxScore(), 4, RoundingMode.HALF_UP)
+        // 计算百分比（用已解析的任务满分；percentage 同为展示字段，不落库）
+        if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal percentage = finalScore.divide(maxScore, 4, RoundingMode.HALF_UP)
                     .multiply(new BigDecimal("100"))
                     .setScale(2, RoundingMode.HALF_UP);
             submission.setPercentage(percentage);
@@ -105,7 +122,6 @@ public class SubmissionGradeComponent {
 
         // 修复 P1-1：作业批阅完成后自动通知学生（铃铛不再失效）
         try {
-            Task task = taskService.getById(submission.getTaskId());
             notificationService.publishEvent(
                     new com.aicourse.event.NotificationEvent.SubmissionGraded(
                             submission.getStudentId(), task != null ? task.getTitle() : "", submission.getId()),

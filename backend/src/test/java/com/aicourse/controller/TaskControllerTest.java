@@ -46,6 +46,8 @@ class TaskControllerTest extends ControllerTestBase {
     private ActivityVisibilityGuard activityVisibilityGuard;
     @MockitoBean
     private ActivityTargetService activityTargetService;
+    @MockitoBean
+    private com.aicourse.service.CourseService courseService;
 
     @BeforeEach
     void defaultAccessControl() {
@@ -414,6 +416,24 @@ class TaskControllerTest extends ControllerTestBase {
     void completionStats_unauthorized_returns_401() throws Exception {
         mockMvc.perform(get("/tasks/1/completion-stats"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET /tasks/pending-grading/summary - 教师返回200，按课程汇总透传")
+    void pendingGradingSummary_authorized_returns_200() throws Exception {
+        when(taskService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(java.util.List.<com.aicourse.entity.Task>of());
+        mockMvc.perform(get("/tasks/pending-grading/summary").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").isArray());
+    }
+
+    @Test
+    @DisplayName("GET /tasks/pending-grading/summary - 学生返回403")
+    void pendingGradingSummary_student_forbidden_403() throws Exception {
+        mockMvc.perform(get("/tasks/pending-grading/summary").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

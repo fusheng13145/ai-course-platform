@@ -1,39 +1,92 @@
 <template>
-  <aside class="av-brief" aria-label="平台结构">
-    <div class="av-brief-head">
-      <h2>平台结构</h2>
+  <aside class="av-brief" aria-label="课程、知识图谱与学习反馈">
+    <div class="av-console">
+      <span class="av-console-state"><i aria-hidden="true"></i>身份入口</span>
+      <span class="av-console-clock">{{ clock }}</span>
     </div>
 
-    <div class="av-brief-grid">
-      <article v-for="item in modules" :key="item.title" class="av-brief-tile">
-        <div class="av-brief-tile-top">
-          <NumberBadge :value="item.no" />
-          <Icon :name="item.icon" cls="av-brief-icon" />
+    <div class="av-brief-stage">
+      <div class="av-brief-hero">
+        <div class="av-visual" aria-hidden="true">
+          <svg class="av-curve" viewBox="0 0 440 400" preserveAspectRatio="none">
+            <path
+              d="M170 -20C200 10 225 35 250 60C285 120 315 190 350 260C370 300 330 340 295 380"
+            />
+          </svg>
+          <span class="av-node av-node-a" :class="{ 'is-lit': activeNode === 'a' }">
+            <Icon name="book" /><b>课程</b>
+          </span>
+          <span class="av-node av-node-b" :class="{ 'is-lit': activeNode === 'b' }">
+            <Icon name="graph" /><b>知识图谱</b>
+          </span>
+          <span class="av-node av-node-c" :class="{ 'is-lit': activeNode === 'c' }">
+            <Icon name="target" /><b>学习反馈</b>
+          </span>
         </div>
-        <b>{{ item.title }}</b>
-        <small>{{ item.note }}</small>
-      </article>
-    </div>
 
-    <div class="av-brief-roles">
-      <h3>账号角色</h3>
-      <div v-for="role in roles" :key="role.name" class="av-role-row">
-        <span class="av-role-tag">{{ role.name }}</span>
-        <span>{{ role.scope }}</span>
+        <div class="av-brief-copy">
+          <h2>课程、图谱与反馈，<br />在同一条工作线上</h2>
+          <ul class="av-points">
+            <li>课程内容统一管理</li>
+            <li>学习数据实时反馈</li>
+            <li>教学过程协同追踪</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="av-brief-lower">
+        <div class="av-mod-grid" role="group" aria-label="平台模块">
+          <button
+            v-for="(item, index) in modules"
+            :key="item.key"
+            class="av-mod"
+            :class="{ 'is-active': activeModule === item.key }"
+            :aria-pressed="activeModule === item.key"
+            @mouseenter="activeModule = item.key"
+            @focus="activeModule = item.key"
+            @click="activeModule = item.key"
+          >
+            <span class="av-mod-top">
+              <Icon :name="item.icon" />
+              <b>{{ item.label }}</b>
+              <em>{{ String(index + 1).padStart(2, '0') }}</em>
+            </span>
+            <span class="av-mod-detail">{{ item.detail }}</span>
+          </button>
+        </div>
+
+        <div class="av-role-grid" aria-label="账号角色">
+          <div v-for="role in roles" :key="role.name" class="av-role">
+            <b>{{ role.name }}</b>
+            <span>{{ role.scope }}</span>
+          </div>
+        </div>
+
+        <div class="av-signal">
+          <span class="av-signal-label">索引</span>
+          <TickerBar :items="signalItems" label="平台模块索引" :duration="26" />
+        </div>
       </div>
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '../../components/Icon.vue'
-import NumberBadge from '../../components/NumberBadge.vue'
+import TickerBar from '../../components/TickerBar.vue'
 
 const modules = [
-  { no: 1, icon: 'book', title: '课程与章节', note: '课程 · 章节 · 资料' },
-  { no: 2, icon: 'clipboard', title: '作业与考试', note: '提交 · 批阅 · 成绩' },
-  { no: 3, icon: 'graph', title: '知识图谱', note: '知识点 · 关系 · 路径' },
-  { no: 4, icon: 'sparkle', title: 'AI 助教', note: '知识库 · 问答 · 诊断' },
+  { key: 'course', label: '课程与章节', detail: '课程 · 章节 · 资料', icon: 'book', node: 'a' },
+  {
+    key: 'assessment',
+    label: '作业与考试',
+    detail: '提交 · 批阅 · 成绩',
+    icon: 'clipboard',
+    node: 'c',
+  },
+  { key: 'graph', label: '知识图谱', detail: '知识点 · 关系 · 路径', icon: 'graph', node: 'b' },
+  { key: 'ai', label: 'AI 助手', detail: '知识库 · 问答 · 诊断', icon: 'sparkle', node: 'c' },
 ]
 
 const roles = [
@@ -41,142 +94,204 @@ const roles = [
   { name: '教师', scope: '教学班 · 批阅 · 成绩' },
   { name: '管理员', scope: '课程治理 · 权限 · 审计' },
 ]
+
+const signalItems = [
+  '课程 · 章节 · 资料',
+  '作业 · 考试 · 评分',
+  '图谱 · 路径 · 诊断',
+  '知识库 · 问答 · 检索',
+  '教学班 · 学生 · 通知',
+]
+
+const activeModule = ref('course')
+const activeNode = computed(
+  () => modules.find((item) => item.key === activeModule.value)?.node || 'a',
+)
+
+const now = ref(new Date())
+const clock = computed(() =>
+  now.value.toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }),
+)
+let timer: number | undefined
+
+onMounted(() => {
+  timer = window.setInterval(() => {
+    now.value = new Date()
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (timer) window.clearInterval(timer)
+})
 </script>
 
 <style scoped>
-.av-brief {
-  position: relative;
-  height: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 32px;
-  border-left: 1px solid var(--line-soft);
-  overflow: hidden;
-}
-
-.av-brief::after {
-  content: '';
-  position: absolute;
-  top: 32px;
-  right: 32px;
-  width: 4px;
-  height: 4px;
-  border-radius: var(--r-ctl);
-  background: var(--violet);
-  opacity: 0.12;
-  box-shadow:
-    8px 0 var(--violet),
-    16px 0 var(--violet),
-    24px 0 var(--violet),
-    0 8px var(--violet),
-    8px 8px var(--violet),
-    16px 8px var(--violet),
-    24px 8px var(--violet),
-    0 16px var(--violet),
-    8px 16px var(--violet),
-    16px 16px var(--violet),
-    24px 16px var(--violet);
-}
-
-.av-brief-head {
-  position: relative;
-  z-index: 1;
-}
-
-.av-brief-head h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--ink);
-}
-
-.av-brief-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.av-brief-tile {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--r-card);
-  background: var(--bg);
-}
-
-.av-brief-tile-top {
+.av-console {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line-soft);
 }
-
-.av-brief-icon {
-  width: 18px;
-  height: 18px;
-  color: var(--ink-3);
-}
-
-.av-brief-tile b {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink);
-}
-
-.av-brief-tile small {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-3);
-}
-
-.av-brief-roles {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.av-brief-roles h3 {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--ink-3);
-}
-
-.av-role-row {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line-soft);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-3);
-}
-
-.av-role-tag {
+.av-console-state {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.av-console-state i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-circle);
+  background: var(--accent);
+}
+.av-console-clock {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.av-brief-stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.av-brief-hero {
+  position: relative;
+  min-height: 232px;
+  flex: 1 1 auto;
+}
+.av-brief-lower {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+}
+.av-mod-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.av-mod {
+  display: flex;
+  min-width: 0;
+  height: 58px;
+  flex-direction: column;
   justify-content: center;
-  padding: 4px 8px;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
   border-radius: var(--r-ctl);
-  background: var(--surface-3);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.av-mod:hover,
+.av-mod:focus-visible,
+.av-mod.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+.av-mod-top {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+.av-mod-top .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--accent);
+}
+.av-mod-top b {
+  overflow: hidden;
   color: var(--ink);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-@media (max-width: 980px) {
-  .av-brief {
-    display: none;
+.av-mod-top em {
+  margin-left: auto;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-style: normal;
+}
+.av-mod-detail {
+  overflow: hidden;
+  padding-left: 21px;
+  color: var(--ink-4);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-role-grid {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+  background: var(--line-soft);
+}
+.av-role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--surface);
+}
+.av-role b {
+  flex: none;
+  min-width: 34px;
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.av-role span {
+  overflow: hidden;
+  color: var(--ink-4);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-signal {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+.av-signal-label {
+  flex: none;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.07em;
+}
+.av-signal :deep(.ticker) {
+  min-width: 0;
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-mod {
+    transition-duration: 0.01ms;
   }
 }
 </style>

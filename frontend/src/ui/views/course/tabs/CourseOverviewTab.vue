@@ -58,8 +58,13 @@
           </div>
           <button class="text-btn" @click="goTab('grading')">全部 <Icon name="arrow" /></button>
         </header>
-        <div class="empty-state compact">
-          <b>{{ queueTitle }}</b>
+        <div v-if="summary?.pending" class="overview-pending">
+          <div class="overview-pending-count">{{ summary.pending }}<small>份</small></div>
+          <p>作业与考试等待批阅</p>
+          <button class="text-btn" @click="goTab('grading')">开始批阅 <Icon name="arrow" /></button>
+        </div>
+        <div v-else class="empty-state compact">
+          <b>暂无待批阅内容</b>
         </div>
       </section>
 
@@ -265,11 +270,6 @@ const chapterRemaining = computed(() =>
   Math.max(0, chapterRows.value.length - chapterPreview.value.length),
 )
 
-const queueTitle = computed(() => {
-  if (summary.value?.pending != null) return `待批阅 ${summary.value.pending} 份`
-  return '待批阅读数暂不可用'
-})
-
 const metrics = computed<Metric[]>(() => {
   if (props.role === 'teacher') {
     return [
@@ -387,6 +387,36 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 </script>
 
 <style scoped>
+.overview-pending {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+}
+.overview-pending-count {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.overview-pending-count small {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-4);
+}
+.overview-pending p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.overview-pending .text-btn {
+  margin-left: auto;
+}
 .course-overview-grid {
   margin-bottom: 0;
 }

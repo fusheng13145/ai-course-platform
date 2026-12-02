@@ -17,7 +17,10 @@ import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.UserService;
+import com.aicourse.vo.SubmissionVO;
 import com.aicourse.vo.UnsubmittedStudentVO;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +49,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -99,7 +104,36 @@ class SubmissionApplicationServiceTest {
 
         assertEquals(77L, result.getId());
         verify(accessControl).assertCanSubmitTask(9L, auth);
-        verify(submissionService, org.mockito.Mockito.times(1)).aiGradeSubmission(77L);
+        verify(submissionService, times(1)).aiGradeSubmission(77L);
+    }
+
+    @Test
+    @DisplayName("提交：通知课程教师收到新提交；通知通道异常不得让学生重交")
+    void submit_notifiesTeacherAndSurvivesNotificationFailure() {
+        Task task = taskWith(9L, 3L, "作业一", null);
+        task.setCreatorId(2L);
+        when(accessControl.assertCanSubmitTask(9L, auth)).thenReturn(task);
+        Submission saved = submissionWithId(88L);
+        saved.setAttemptNumber(1);
+        when(submissionService.submitAssignment(9L, 7L, "答案", List.of())).thenReturn(saved);
+        when(userService.getById(7L)).thenReturn(user(7L, "stu"));
+
+        Submission result = service.submit(createBody(9L, "答案", List.of()), auth);
+
+        assertEquals(88L, result.getId());
+        ArgumentCaptor<Map<String, Object>> event = ArgumentCaptor.forClass(Map.class);
+        verify(notificationService).onEvent(eq("SUBMISSION_CREATED"), event.capture());
+        assertEquals(88L, event.getValue().get("submissionId"));
+        assertEquals(9L, event.getValue().get("taskId"));
+        assertEquals(3L, event.getValue().get("courseId"));
+        assertEquals(2L, event.getValue().get("teacherId"));
+        assertEquals("姓名-stu", event.getValue().get("studentName"));
+
+        // 通道异常：提交本身仍然成功（不允许因消息失败回滚）
+        SubmissionCreateDTO second = createBody(9L, "答案二", List.of());
+        when(submissionService.submitAssignment(9L, 7L, "答案二", List.of())).thenReturn(submissionWithId(89L));
+        doThrow(new IllegalStateException("通知通道超时")).when(notificationService).onEvent(eq("SUBMISSION_CREATED"), any());
+        assertEquals(89L, service.submit(second, auth).getId());
     }
 
     @Test
@@ -218,6 +252,50 @@ class SubmissionApplicationServiceTest {
         verify(accessControl).assertReadable(15L, auth);
     }
 
+    // ------------------------------------------------ 提交人身份回填（批改页不再显示「学生 #id」）
+
+    @Test
+    @DisplayName("详情：按 studentId 回填姓名与学号，批改页不再显示「学生 #id」")
+    void detail_enrichesStudentIdentity() {
+        Submission stored = submissionWithId(31L);
+        stored.setStudentId(4L);
+        stored.setTaskId(9L);
+        when(submissionService.getById(31L)).thenReturn(stored);
+        when(userService.listByIds(any())).thenReturn(List.of(user(4L, "stu")));
+
+        SubmissionVO vo = service.detail(31L, auth);
+
+        assertEquals(31L, vo.getId());
+        assertEquals("姓名-stu", vo.getStudentName());
+        assertEquals("SN-4", vo.getStudentNo());
+        verify(accessControl).assertReadable(31L, auth);
+        verify(userService, times(1)).listByIds(any());
+    }
+
+    @Test
+    @DisplayName("列表：一次 listByIds 批量回填；用户缺失时保持 null 不抛错")
+    void listByTask_enrichesInBatch() {
+        Submission withUser = submissionWithId(41L);
+        withUser.setTaskId(9L);
+        withUser.setStudentId(4L);
+        Submission orphan = submissionWithId(42L);
+        orphan.setTaskId(9L);
+        orphan.setStudentId(5L);
+        Page<Submission> page = new Page<>(1, 10);
+        page.setRecords(List.of(withUser, orphan));
+        page.setTotal(2);
+        when(submissionService.page(ArgumentMatchers.<Page<Submission>>any(),
+                ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(page);
+        when(userService.listByIds(any())).thenReturn(List.of(user(4L, "stu")));
+
+        List<SubmissionVO> rows = service.listByTask(9L, 1, 10, auth).getList();
+
+        assertEquals(2, rows.size());
+        assertEquals("姓名-stu", rows.get(0).getStudentName());
+        assertEquals(null, rows.get(1).getStudentName(), "取不到用户时保持 null，由前端回落");
+        verify(userService, times(1)).listByIds(any());
+    }
+
     // ------------------------------------------------ 未提交名单与催交
 
     @Test
@@ -225,13 +303,13 @@ class SubmissionApplicationServiceTest {
     void unsubmittedStudents_filtersAndSorts() {
         Task task = taskWith(20L, 3L, "作业一", null);
         when(taskService.getById(20L)).thenReturn(task);
-        when(enrollmentService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<CourseEnrollment>>any())).thenReturn(List.of(
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any())).thenReturn(List.of(
                 enrollment(101L),
                 enrollment(102L)));
         Submission submitted = new Submission();
         submitted.setTaskId(20L);
         submitted.setStudentId(101L);
-        when(submissionService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<Submission>>any())).thenReturn(List.of(submitted));
+        when(submissionService.list(ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(List.of(submitted));
         when(userService.listByIds(any())).thenReturn(List.of(user(102L, "zhao"), user(105L, "null-guard")));
 
         List<UnsubmittedStudentVO> rows = service.unsubmittedStudents(20L, auth);
@@ -247,8 +325,8 @@ class SubmissionApplicationServiceTest {
     void remindUnsubmitted_noStudents_sendsNothing() {
         Task task = taskWith(20L, 3L, "作业一", null);
         when(taskService.getById(20L)).thenReturn(task);
-        when(enrollmentService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<CourseEnrollment>>any())).thenReturn(List.of());
-        when(submissionService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<Submission>>any())).thenReturn(List.of());
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any())).thenReturn(List.of());
+        when(submissionService.list(ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(List.of());
 
         SubmissionApplicationService.ReminderOutcome outcome = service.remindUnsubmitted(20L, auth);
 
@@ -263,8 +341,8 @@ class SubmissionApplicationServiceTest {
     void remindUnsubmitted_sendsBatchNotification() {
         Task task = taskWith(20L, 3L, "作业一", LocalDateTime.of(2026, 12, 1, 10, 0));
         when(taskService.getById(20L)).thenReturn(task);
-        when(enrollmentService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<CourseEnrollment>>any())).thenReturn(List.of(enrollment(101L)));
-        when(submissionService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<Submission>>any())).thenReturn(List.of());
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any())).thenReturn(List.of(enrollment(101L)));
+        when(submissionService.list(ArgumentMatchers.<Wrapper<Submission>>any())).thenReturn(List.of());
         when(userService.listByIds(any())).thenReturn(List.of(user(101L, "zhao")));
 
         SubmissionApplicationService.ReminderOutcome outcome = service.remindUnsubmitted(20L, auth);
@@ -286,7 +364,7 @@ class SubmissionApplicationServiceTest {
                 () -> service.unsubmittedStudents(404L, auth));
 
         assertEquals(ApiCode.NOT_FOUND, ex.getCode());
-        verify(enrollmentService, never()).list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<CourseEnrollment>>any());
+        verify(enrollmentService, never()).list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any());
     }
 
     @Test

@@ -469,10 +469,7 @@ function roleLabel(role?: string): string {
 
 function roleChip(role?: string): string {
   const key = String(role || '').toUpperCase()
-  if (key === 'ADMIN') return 'chip-danger'
-  if (key === 'TEACHER') return 'chip-info'
-  if (key === 'STUDENT') return 'chip-ok'
-  return 'chip-mute'
+  return key ? 'chip-mute' : 'chip-mute'
 }
 
 function activeOf(row: UserRow): boolean {

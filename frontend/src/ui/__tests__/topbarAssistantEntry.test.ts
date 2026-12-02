@@ -46,6 +46,16 @@ function mountTopbar() {
 }
 
 describe('topbar AI entry', () => {
+  it('左上角使用项目真实 Logo，而不是文字占位块', () => {
+    ui.role.value = 'student'
+    const wrapper = mountTopbar()
+    const brand = wrapper.find('.topbar-brand')
+    expect(brand.exists()).toBe(true)
+    expect(brand.text()).toContain('云枢')
+    expect(brand.find('img').attributes('src')).toContain('brand-mark')
+    wrapper.unmount()
+  })
+
   it('学生不显示已判下线的全局 AI 助手入口', () => {
     ui.role.value = 'student'
     const wrapper = mountTopbar()

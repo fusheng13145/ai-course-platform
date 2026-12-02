@@ -593,7 +593,7 @@ onMounted(async () => {
 .scope-note {
   margin: 0;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .class-tools {
   width: auto;
@@ -621,7 +621,7 @@ onMounted(async () => {
   margin-top: 10px;
 }
 .retrieval-item {
-  border: 1px solid var(--line, #e5e7eb);
+  border: 1px solid var(--line, var(--line));
   border-radius: var(--r-card);
   padding: 10px 12px;
 }
@@ -633,7 +633,7 @@ onMounted(async () => {
 }
 .retrieval-item p {
   margin: 6px 0 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -642,7 +642,7 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

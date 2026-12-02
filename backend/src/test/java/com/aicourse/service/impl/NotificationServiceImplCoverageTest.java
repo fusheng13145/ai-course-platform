@@ -2,10 +2,12 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
+import com.aicourse.entity.NotificationUnreadState;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
 import com.aicourse.mapper.NotificationUnreadStateMapper;
+import com.aicourse.event.NotificationEvent;
 import com.aicourse.event.NotificationEventOutboxPublisher;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
@@ -21,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -301,5 +304,226 @@ class NotificationServiceImplCoverageTest {
 
         assertEquals(1L, grouped.get("OTHER"));
         assertEquals(2L, grouped.get("ASSIGNMENT"));
+    }
+
+    // ===================== 学生提交/重交通知教师 =====================
+
+    @Test
+    @DisplayName("学生提交：完整事件按首次提交文案通知教师")
+    void submissionCreated_firstSubmission() {
+        doReturn(null).when(service).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+
+        service.onEvent("SUBMISSION_CREATED", Map.of(
+                "teacherId", 200L,
+                "courseId", 10L,
+                "taskTitle", "作业一",
+                "submissionId", 99L,
+                "studentName", "张三",
+                "attemptNumber", "2",
+                "resubmitted", false));
+
+        verify(service).sendNotification(eq(200L), eq("收到新作业提交"),
+                eq("张三 提交了《作业一》（第 2 次），请及时批阅。"), eq("ASSIGNMENT"),
+                eq("SUBMISSION_CREATED"), eq("MEDIUM"), eq("/teacher/courses/10/grading"),
+                isNull(), eq(99L), eq("SUBMISSION"), isNull());
+    }
+
+    @Test
+    @DisplayName("学生重交：标题/姓名/次数缺省时取默认文案，无课程走课程列表")
+    void submissionCreated_resubmitDefaultsAndNoCourse() {
+        doReturn(null).when(service).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+
+        service.onEvent("SUBMISSION_CREATED", Map.of(
+                "teacherId", 200L,
+                "submissionId", 99L,
+                "taskTitle", " ",
+                "studentName", "",
+                "attemptNumber", "",
+                "resubmitted", "true"));
+
+        verify(service).sendNotification(eq(200L), eq("学生重交了作业"),
+                eq("学生 重交了《作业》（第 1 次），请及时批阅。"), eq("ASSIGNMENT"),
+                eq("SUBMISSION_CREATED"), eq("MEDIUM"), eq("/teacher/courses"),
+                isNull(), eq(99L), eq("SUBMISSION"), isNull());
+    }
+
+    @Test
+    @DisplayName("学生提交：teacherId 或 submissionId 缺失时不通知")
+    void submissionCreated_missingRequiredIds() {
+        service.onEvent("SUBMISSION_CREATED", Map.of("submissionId", 99L));
+        service.onEvent("SUBMISSION_CREATED", Map.of("teacherId", 200L));
+
+        verify(service, never()).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("学生提交：字段为 null 时全部取默认并保留首次提交文案")
+    void submissionCreated_nullFieldsUseDefaults() {
+        doReturn(null).when(service).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+        Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("teacherId", 200L);
+        payload.put("submissionId", 99L);
+        payload.put("taskTitle", null);
+        payload.put("studentName", null);
+        payload.put("attemptNumber", null);
+        payload.put("resubmitted", null);
+
+        service.onEvent("SUBMISSION_CREATED", payload);
+
+        verify(service).sendNotification(eq(200L), eq("收到新作业提交"),
+                eq("学生 提交了《作业》（第 1 次），请及时批阅。"), eq("ASSIGNMENT"),
+                eq("SUBMISSION_CREATED"), eq("MEDIUM"), eq("/teacher/courses"),
+                isNull(), eq(99L), eq("SUBMISSION"), isNull());
+    }
+
+    @Test
+    @DisplayName("类型化事件：直接传入学生提交事件时 null 字段同样取默认")
+    void submissionCreated_typedEventNullFields() {
+        doReturn(null).when(service).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+
+        service.handleEvent(new NotificationEvent.SubmissionCreated(
+                200L, null, null, 99L, null, null, null));
+
+        verify(service).sendNotification(eq(200L), eq("收到新作业提交"),
+                eq("学生 提交了《作业》（第 1 次），请及时批阅。"), eq("ASSIGNMENT"),
+                eq("SUBMISSION_CREATED"), eq("MEDIUM"), eq("/teacher/courses"),
+                isNull(), eq(99L), eq("SUBMISSION"), isNull());
+    }
+
+    @Test
+    @DisplayName("类型化事件：null 事件与未知事件类型均安全忽略")
+    void handleEvent_nullAndUnknown() {
+        service.handleEvent(null);
+        service.onEvent("UNKNOWN_EVENT", Map.of());
+
+        verify(service, never()).sendNotification(anyLong(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("未读计数：缺用户返回 0；有计数行直接返回；计数为空回退 0")
+    void getUnreadCount_nullUserAndExistingState() {
+        assertEquals(0L, service.getUnreadCount(null));
+
+        NotificationUnreadState counted = new NotificationUnreadState();
+        counted.setUserId(100L);
+        counted.setUnreadCount(5L);
+        when(unreadStateMapper.selectById(100L)).thenReturn(counted);
+        assertEquals(5L, service.getUnreadCount(100L));
+
+        NotificationUnreadState emptyCount = new NotificationUnreadState();
+        emptyCount.setUserId(100L);
+        emptyCount.setUnreadCount(null);
+        when(unreadStateMapper.selectById(100L)).thenReturn(emptyCount);
+        assertEquals(0L, service.getUnreadCount(100L));
+    }
+
+    @Test
+    @DisplayName("未读计数：无计数行时按未读通知初始化，无历史通知游标记为 0")
+    void getUnreadCount_initializesFromNotifications() {
+        when(unreadStateMapper.selectById(100L)).thenReturn(null);
+        lenient().doReturn(3L).when(service).count(any(Wrapper.class));
+        lenient().doReturn(null).when(service).getOne(any(Wrapper.class), eq(false));
+
+        assertEquals(3L, service.getUnreadCount(100L));
+        verify(unreadStateMapper).initIfAbsent(100L, 3L, 0L);
+    }
+
+    @Test
+    @DisplayName("偏好读取：缺失用户直接返回全开默认值，不查库")
+    void getPreferences_nullUserDefaults() {
+        com.aicourse.vo.NotificationPreferenceVO vo = service.getPreferences(null);
+
+        assertTrue(vo.getAssignmentEnabled());
+        assertTrue(vo.getCourseEnabled());
+        assertTrue(vo.getAnnouncementEnabled());
+        verify(preferenceMapper, never()).selectById(any());
+    }
+
+    // ===================== 离线补拉 / 幂等清理 / 偏好 =====================
+
+    @Test
+    @DisplayName("离线补拉：limit 越界被收敛，hasMore 时截断并返回末条游标")
+    void getSince_clampsLimitAndTruncates() {
+        List<Notification> rows = new ArrayList<>();
+        for (long id = 1; id <= 201; id++) {
+            rows.add(notification(id, 100L, "t", "c", "A"));
+        }
+        lenient().doReturn(rows).when(service).list(any(Wrapper.class));
+
+        com.aicourse.vo.NotificationCursorVO result = service.getSince(100L, null, 1000);
+
+        assertEquals(200, result.getNotifications().size());
+        assertTrue(result.getHasMore());
+        assertEquals(200L, result.getLatestId());
+    }
+
+    @Test
+    @DisplayName("离线补拉：空结果保留原游标；limit 为空走默认、非正数收敛为 1")
+    void getSince_emptyAndBoundaries() {
+        lenient().doReturn(List.of()).when(service).list(any(Wrapper.class));
+
+        com.aicourse.vo.NotificationCursorVO empty = service.getSince(100L, 7L, null);
+        assertEquals(7L, empty.getLatestId());
+        assertFalse(empty.getHasMore());
+        assertTrue(empty.getNotifications().isEmpty());
+
+        lenient().doReturn(List.of(notification(1L, 100L, "t", "c", "A")))
+                .when(service).list(any(Wrapper.class));
+        com.aicourse.vo.NotificationCursorVO one = service.getSince(100L, 0L, 0);
+        assertEquals(1L, one.getLatestId());
+        assertFalse(one.getHasMore());
+    }
+
+    @Test
+    @DisplayName("按幂等键清理：空键直接 0；未读行回退未读计数")
+    void deleteByDedupeKey_blankAndUnreadRollback() {
+        assertEquals(0, service.deleteByDedupeKey(null));
+        assertEquals(0, service.deleteByDedupeKey(" "));
+
+        Notification unread = notification(1L, 100L, "t", "c", "A");
+        unread.setDedupeKey("ANNOUNCEMENT:7");
+        Notification noUser = notification(2L, null, "t", "c", "A");
+        noUser.setDedupeKey("ANNOUNCEMENT:7");
+        lenient().doReturn(List.of(unread, noUser)).when(service).list(any(Wrapper.class));
+        when(notificationMapper.delete(any(Wrapper.class))).thenReturn(2);
+
+        assertEquals(2, service.deleteByDedupeKey("ANNOUNCEMENT:7"));
+        verify(unreadStateMapper).addDelta(eq(100L), eq(-1L), eq(0L));
+    }
+
+    @Test
+    @DisplayName("偏好更新：缺用户报错；缺行插入默认；existing 行按变更覆盖")
+    void updatePreferences_insertAndUpdate() {
+        assertThrows(BusinessException.class, () -> service.updatePreferences(null, null));
+
+        when(preferenceMapper.selectById(100L)).thenReturn(null);
+        com.aicourse.vo.NotificationPreferenceVO inserted = service.updatePreferences(100L, null);
+        assertTrue(inserted.getAssignmentEnabled());
+        assertTrue(inserted.getCourseEnabled());
+        assertTrue(inserted.getAnnouncementEnabled());
+        verify(preferenceMapper).insert(any(com.aicourse.entity.NotificationPreference.class));
+
+        com.aicourse.entity.NotificationPreference existing = new com.aicourse.entity.NotificationPreference();
+        existing.setUserId(100L);
+        existing.setAssignmentEnabled(true);
+        existing.setCourseEnabled(true);
+        existing.setAnnouncementEnabled(true);
+        when(preferenceMapper.selectById(100L)).thenReturn(existing);
+        com.aicourse.vo.NotificationPreferenceVO changes = new com.aicourse.vo.NotificationPreferenceVO();
+        changes.setAssignmentEnabled(false);
+        changes.setCourseEnabled(null);
+        changes.setAnnouncementEnabled(false);
+
+        com.aicourse.vo.NotificationPreferenceVO updated = service.updatePreferences(100L, changes);
+        assertFalse(updated.getAssignmentEnabled());
+        assertTrue(updated.getCourseEnabled());
+        assertFalse(updated.getAnnouncementEnabled());
+        verify(preferenceMapper).updateById(existing);
     }
 }

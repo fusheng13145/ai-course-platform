@@ -657,11 +657,11 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .scope-note {
   margin: 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 14px;
 }
 .filter-input {

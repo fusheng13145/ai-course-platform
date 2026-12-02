@@ -1,14 +1,18 @@
 package com.aicourse.security;
 
+import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
+import com.aicourse.entity.TaskTeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.TaskMapper;
+import com.aicourse.mapper.TaskTeachingClassMapper;
 import com.aicourse.service.SubmissionService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
@@ -39,15 +43,21 @@ public class SubmissionAccessControl {
     private final TaskMapper taskMapper;
     private final CourseMapper courseMapper;
     private final CourseAccessControl courseAccessControl;
+    private final ActivityVisibilityGuard activityVisibilityGuard;
+    private final TaskTeachingClassMapper taskTeachingClassMapper;
 
     public SubmissionAccessControl(SubmissionService submissionService,
                                    TaskMapper taskMapper,
                                    CourseMapper courseMapper,
-                                   CourseAccessControl courseAccessControl) {
+                                   CourseAccessControl courseAccessControl,
+                                   ActivityVisibilityGuard activityVisibilityGuard,
+                                   TaskTeachingClassMapper taskTeachingClassMapper) {
         this.submissionService = submissionService;
         this.taskMapper = taskMapper;
         this.courseMapper = courseMapper;
         this.courseAccessControl = courseAccessControl;
+        this.activityVisibilityGuard = activityVisibilityGuard;
+        this.taskTeachingClassMapper = taskTeachingClassMapper;
     }
 
     /**
@@ -114,7 +124,34 @@ public class SubmissionAccessControl {
             throw new BusinessException(ApiCode.NOT_FOUND, "作业任务不存在");
         }
         courseAccessControl.assertCanReadTask(task, auth);
+        // P0-4：列表/详情已按目标教学班过滤，提交不能绕过同一口径。
+        // 只对学生生效——教师/管理员的可提交性已由 assertCanReadTask 的课程归属拦住。
+        if (RoleConstants.STUDENT.equals(roleOf(auth))) {
+            assertStudentClassScope(task, auth);
+        }
         return task;
+    }
+
+    /**
+     * 学生提交前的目标教学班校验（P0-4）。
+     *
+     * <p>存量兼容：任务声明 {@code CLASSES} 却一条目标行都没有时，按 {@code COURSE} 放行并告警——
+     * 这类任务本身配置不完整，直接 403 会把历史作业变成「谁都提交不了」；只有配置了目标行才严格执行。</p>
+     */
+    private void assertStudentClassScope(Task task, Authentication auth) {
+        boolean classScope = ActivityVisibility.CLASSES.equals(
+                ActivityVisibility.normalizeOrNull(task.getVisibility()));
+        if (!classScope) {
+            return;
+        }
+        Long targetCount = taskTeachingClassMapper.selectCount(
+                new LambdaQueryWrapper<TaskTeachingClass>()
+                        .eq(TaskTeachingClass::getTaskId, task.getId()));
+        if (targetCount == null || targetCount == 0) {
+            log.warn("[SubmissionAccess] 任务声明 CLASSES 但无目标教学班，按 COURSE 放行：taskId={}", task.getId());
+            return;
+        }
+        activityVisibilityGuard.assertVisibleTask(task, auth);
     }
 
     // ===================== 内部工具 =====================

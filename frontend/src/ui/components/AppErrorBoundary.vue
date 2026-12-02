@@ -96,20 +96,20 @@ defineExpose({ captureError })
   height: 48px;
   line-height: 48px;
   border-radius: var(--r-circle);
-  background: var(--danger, #b3261e);
-  color: var(--surface, #ffffff);
+  background: var(--danger);
+  color: var(--on-solid);
   font-size: 24px;
   font-weight: 700;
   margin: 0 auto 12px;
 }
 
 .error-content h3 {
-  color: var(--ink, #17181a);
+  color: var(--ink);
   margin-bottom: 8px;
 }
 
 .error-content p {
-  color: var(--ink-3, #8a8d90);
+  color: var(--ink-3);
   font-size: 13px;
   margin-bottom: 16px;
 }
@@ -130,7 +130,7 @@ defineExpose({ captureError })
 
 .error-details pre {
   font-size: 11px;
-  color: var(--ink-3, #8a8d90);
+  color: var(--ink-3);
   white-space: pre-wrap;
   word-break: break-all;
   max-height: 150px;
@@ -139,30 +139,30 @@ defineExpose({ captureError })
 
 .eb-btn {
   padding: 6px 14px;
-  border: 1px solid var(--line-strong, #c9c7bd);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-card);
-  background: var(--surface, #fff);
-  color: var(--ink-2, #4d5054);
+  background: var(--surface);
+  color: var(--ink-2);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .eb-btn:hover {
-  border-color: var(--accent, #cf3f2f);
-  color: var(--accent, #cf3f2f);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .eb-btn-primary {
-  background: var(--accent, #cf3f2f);
-  border-color: var(--accent, #cf3f2f);
-  color: var(--accent-ink, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 .eb-btn-primary:hover {
-  color: var(--accent-ink, #fff);
+  color: var(--accent-ink);
   opacity: 0.92;
 }
 .eb-btn-link {
   border-color: transparent;
   background: transparent;
-  color: var(--ink-3, #8a8d90);
+  color: var(--ink-3);
 }
 </style>

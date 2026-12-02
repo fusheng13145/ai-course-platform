@@ -614,3 +614,9 @@ info:
 logging:
   level:
     com.aicourse: ${LOG_LEVEL_COM_AICOURSE:INFO}
+
+# 作业截止提醒（T-13）：只提醒未提交的在册学生，按天去重
+task:
+  reminder:
+    enabled: ${TASK_REMINDER_ENABLED:true}
+    window-hours: ${TASK_REMINDER_WINDOW_HOURS:24}

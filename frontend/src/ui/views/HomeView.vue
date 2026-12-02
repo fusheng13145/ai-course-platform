@@ -1,139 +1,207 @@
 <template>
-  <section class="module">
-    <PageHead :title="def.title">
-      <template #actions>
-        <button class="btn btn-ghost" @click="secondaryAction">{{ secondary.label }}</button>
-        <button class="btn btn-primary" @click="primaryAction">
-          {{ primary.label }}
-          <Icon name="arrow" />
-        </button>
-      </template>
-    </PageHead>
+  <section class="module hv">
+    <header class="hv-head">
+      <div class="hv-context">
+        <span class="hv-role">{{ roleLabel }}</span>
+        <span class="hv-dot" aria-hidden="true"></span>
+        <span>{{ todayLabel }}</span>
+      </div>
+      <div class="hv-head-main">
+        <div class="hv-copy">
+          <h1>{{ greeting }}，{{ displayName }}</h1>
+          <p>{{ heroLine }}</p>
+        </div>
+        <div class="hv-actions">
+          <button class="btn btn-ghost" @click="secondaryAction">{{ secondary.label }}</button>
+          <button class="btn btn-primary" @click="primaryAction">
+            {{ primary.label }}
+            <Icon name="arrow" />
+          </button>
+        </div>
+      </div>
+      <dl class="hv-stats" aria-label="今日关键指标">
+        <div
+          v-for="(metric, index) in stats"
+          :key="metric.label"
+          class="hv-stat"
+          :data-tone="index + 1"
+        >
+          <dt>
+            <span>{{ metric.label }}</span>
+            <Icon :name="metric.icon || 'chart'" />
+          </dt>
+          <dd>
+            {{ metric.value }}<i v-if="metric.unit">{{ metric.unit }}</i>
+          </dd>
+          <small v-if="metric.note" class="hv-stat-note">{{ metric.note }}</small>
+        </div>
+      </dl>
+    </header>
 
-    <div class="stat-grid kpi-grid">
-      <Stat v-for="metric in stats" :key="metric.label" :metric="metric" :role="role" />
-    </div>
-
-    <div class="dash-grid">
-      <section class="card card-courses">
-        <header class="card-head">
+    <div class="hv-grid">
+      <section class="hv-panel hv-courses" :class="{ 'is-tall': role === 'teacher' }">
+        <header class="hv-panel-head">
           <div>
             <h2>{{ courseTitle }}</h2>
           </div>
-          <button class="text-btn" @click="goCourses">全部 <Icon name="arrow" /></button>
+          <button class="text-btn" @click="goCourses">全部课程 <Icon name="arrow" /></button>
         </header>
 
-        <div v-if="courseLoading" class="empty-state compact">
-          <b>正在加载课程…</b>
-        </div>
+        <div v-if="courseLoading" class="empty-state compact"><b>正在加载课程…</b></div>
         <div v-else-if="courseError" class="callout danger" role="alert">
           <span>课程</span>
           <p>{{ courseError }}</p>
           <button class="btn btn-sm" @click="loadHome">重试</button>
         </div>
-        <div v-else-if="courses.length" class="course-list">
+        <div v-else-if="courses.length" class="hv-course-grid">
           <button
-            v-for="course in courses"
+            v-for="(course, index) in courses"
             :key="course.id"
-            class="course-row"
+            class="hv-course"
+            :class="{ 'is-odd-last': index === courses.length - 1 && courses.length % 2 === 1 }"
+            :data-tone="index + 1"
             @click="openCourse(course.id)"
           >
-            <span class="course-cover" :data-tone="course.tone">{{ course.short }}</span>
-            <span class="course-info">
-              <span class="course-name">{{ course.name }}</span>
-              <span class="course-meta">{{ courseMeta(course) }}</span>
-              <span v-if="role !== 'admin' && course.progress !== null" class="course-bar">
-                <i :style="{ '--p': `${course.progress}%` }"></i>
+            <span class="hv-course-top">
+              <span class="hv-course-mark" aria-hidden="true"></span>
+              <span
+                v-if="role === 'admin' && approvalView(course).text !== '已通过'"
+                class="chip"
+                :class="approvalView(course).cls"
+              >
+                {{ approvalView(course).text }}
+              </span>
+              <span v-else-if="role !== 'admin'" class="hv-course-pct">
+                {{ course.progress === null ? '--' : course.progress + '%' }}
               </span>
             </span>
-            <span v-if="role === 'admin'" class="chip" :class="approvalView(course).cls">
-              {{ approvalView(course).text }}
-            </span>
-            <span v-else class="course-progress">
-              {{ course.progress === null ? '--' : `${course.progress}%` }}
+            <strong class="hv-course-name">{{ course.name }}</strong>
+            <span v-if="courseMeta(course)" class="hv-course-meta">{{ courseMeta(course) }}</span>
+            <span v-if="role !== 'admin' && course.progress !== null" class="hv-course-bar">
+              <i :style="{ '--p': course.progress + '%' }"></i>
             </span>
           </button>
+          <button
+            v-if="courses.length % 3"
+            class="hv-course hv-course-all"
+            :style="{ gridColumn: `span ${3 - (courses.length % 3)}` }"
+            @click="goCourses"
+          >
+            <span class="hv-all-count">{{ courses.length }}</span>
+            <span class="hv-all-copy">
+              <b>门课程</b>
+              <small>查看全部</small>
+            </span>
+            <Icon name="arrow" />
+          </button>
         </div>
-        <div v-else class="empty-state compact">
-          <b>暂无课程</b>
+        <div v-else class="empty-state compact"><b>暂无课程</b></div>
+
+        <div v-if="role === 'teacher' && chartHasData" class="hv-course-progress">
+          <header class="hv-progress-head">
+            <h3>课程进度</h3>
+            <span>%</span>
+          </header>
+          <ul class="hv-meters" role="img" :aria-label="chartLabel">
+            <li v-for="bar in chartBars" :key="bar.label">
+              <span class="hv-meter-label">{{ bar.label }}</span>
+              <span class="hv-meter-track">
+                <i :style="{ width: Math.round((bar.value / chartMax) * 100) + '%' }"></i>
+              </span>
+              <span class="hv-meter-value">{{ bar.display }}</span>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <section class="card card-queue">
-        <header class="card-head">
+      <section class="hv-panel hv-queue">
+        <header class="hv-panel-head">
           <div>
             <h2>{{ queueTitle }}</h2>
           </div>
           <button class="text-btn" @click="goQueue">
-            {{ role === 'admin' ? '进入审批' : '查看全部' }}
-            <Icon name="arrow" />
+            {{ role === 'admin' ? '进入审批' : '查看全部' }} <Icon name="arrow" />
           </button>
         </header>
 
-        <div v-if="queueLoading" class="empty-state compact">
-          <b>正在加载待办…</b>
-        </div>
+        <div v-if="queueLoading" class="empty-state compact"><b>正在加载待办…</b></div>
         <div v-else-if="queueError" class="callout danger" role="alert">
           <span>待办</span>
           <p>{{ queueError }}</p>
           <button class="btn btn-sm" @click="loadHome">重试</button>
         </div>
-        <template v-else-if="queueRows.length">
-          <ul class="queue-list">
-            <li v-for="item in queueRows" :key="item.key" class="queue-item">
-              <span v-if="role === 'teacher'" class="queue-avatar">{{ item.avatar }}</span>
-              <span v-else class="risk-dot" :class="`tone-${item.tone}`"></span>
-              <span class="queue-main">
-                <b>{{ item.title }}</b>
-                <small>{{ item.meta }}</small>
-              </span>
-              <span class="chip" :class="`chip-${item.tone}`">{{ item.chip }}</span>
-              <button v-if="item.to" class="text-btn" @click="go(item.to)">
-                {{ item.action }}
-              </button>
-            </li>
-          </ul>
-        </template>
+        <ol v-else-if="queueRows.length" class="hv-queue-list">
+          <li v-for="item in queueRows" :key="item.key" class="hv-task">
+            <span class="hv-task-body">
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.meta }}</small>
+            </span>
+            <span class="chip" :class="'chip-' + item.tone">{{ item.chip }}</span>
+            <button
+              v-if="item.to"
+              class="hv-task-go"
+              :aria-label="item.action"
+              @click.stop="go(item.to)"
+            >
+              <Icon name="arrow" />
+            </button>
+          </li>
+        </ol>
+        <div v-else-if="role === 'admin'" class="hv-empty-note">
+          <b>审批队列已清空</b>
+          <small>当前没有待审课程。可到课程目录复核已通过课程的开课信息与教学班。</small>
+          <button class="text-btn" @click="go('/admin/courses')">
+            复核课程目录 <Icon name="arrow" />
+          </button>
+        </div>
         <div v-else class="empty-state compact">
           <b>{{ queueEmptyTitle }}</b>
         </div>
-
-        <div class="card-foot">
+        <footer class="hv-panel-foot">
           <span class="mono">{{ queueCountLabel }}</span>
           <span v-if="queueTruncated">{{ queueTruncated }}</span>
-        </div>
+        </footer>
       </section>
 
-      <section class="card card-chart">
-        <header class="card-head">
+      <section
+        v-if="role !== 'teacher'"
+        class="hv-panel hv-chart"
+        :class="{ 'is-wide': !showAiCard }"
+      >
+        <header class="hv-panel-head">
           <div>
             <h2>{{ chartTitle }}</h2>
           </div>
-          <span class="chart-unit">{{ chartUnit }}</span>
+          <span class="hv-unit">{{ chartUnit }}</span>
         </header>
-
         <div v-if="courseLoading" class="empty-state compact"><b>正在加载图表…</b></div>
         <div v-else-if="courseError" class="callout danger" role="alert">
           <span>图表</span>
           <p>{{ courseError }}</p>
           <button class="btn btn-sm" @click="loadHome">重试</button>
         </div>
-        <div v-else-if="chartHasData" class="bar-chart" role="img" :aria-label="chartLabel">
-          <div v-for="bar in chartBars" :key="bar.label" class="bar-col">
-            <span class="bar-val">{{ bar.display }}</span>
-            <span class="bar-track">
-              <i class="bar" :style="{ '--v': `${Math.round((bar.value / chartMax) * 100)}%` }"></i>
+        <ul v-else-if="chartHasData" class="hv-meters" role="img" :aria-label="chartLabel">
+          <li v-for="bar in chartBars" :key="bar.label">
+            <span class="hv-meter-label">{{ bar.label }}</span>
+            <span class="hv-meter-track">
+              <i :style="{ width: Math.round((bar.value / chartMax) * 100) + '%' }"></i>
             </span>
-            <span class="bar-axis">{{ bar.label }}</span>
-          </div>
-        </div>
-        <div v-else class="empty-state compact">
-          <b>暂无数据</b>
-        </div>
+            <span class="hv-meter-value">{{ bar.display }}</span>
+          </li>
+        </ul>
+        <div v-else class="empty-state compact"><b>暂无数据</b></div>
       </section>
 
-      <section class="card card-weak">
-        <header class="card-head">
+      <section
+        v-if="role === 'teacher' ? courseLoading || weakRows.length || Boolean(courseError) : true"
+        class="hv-panel hv-weak"
+        :class="{
+          'is-wide': !showAiCard && role !== 'teacher',
+          'is-full': role === 'teacher',
+          'is-risk': role === 'student',
+        }"
+      >
+        <header class="hv-panel-head">
           <div>
             <h2>{{ weakTitle }}</h2>
           </div>
@@ -146,18 +214,12 @@
           </button>
           <Icon v-else name="chart" />
         </header>
-
         <div v-if="courseLoading" class="empty-state compact"><b>正在加载…</b></div>
-        <ul v-else-if="weakRows.length" class="weak-list">
-          <li
-            v-for="item in weakRows"
-            :key="item.label"
-            class="weak-item"
-            :class="`tone-${item.tone}`"
-          >
-            <span>{{ item.label }}</span>
+        <ul v-else-if="weakRows.length" class="hv-weak-list">
+          <li v-for="item in weakRows" :key="item.label" :data-tone="item.tone">
+            <span class="hv-weak-label">{{ item.label }}</span>
             <b>{{ item.value }}</b>
-            <span class="weak-bar"><i :style="{ '--p': `${item.pct}%` }"></i></span>
+            <span class="hv-weak-bar"><i :style="{ '--p': item.pct + '%' }"></i></span>
           </li>
         </ul>
         <div v-else-if="courseError" class="callout danger" role="alert">
@@ -165,48 +227,70 @@
           <p>{{ courseError }}</p>
           <button class="btn btn-sm" @click="loadHome">重试</button>
         </div>
-        <div v-else class="empty-state compact">
-          <b>暂无记录</b>
-        </div>
+        <div v-else class="empty-state compact"><b>暂无记录</b></div>
       </section>
 
-      <section v-if="showAiCard" class="card card-ai">
-        <header class="card-head">
-          <div>
-            <h2>{{ aiTitle }}</h2>
-          </div>
-          <button class="text-btn" @click="aiAction">
-            {{ aiActionLabel }} <Icon name="arrow" />
-          </button>
-        </header>
-        <p class="ai-quote">{{ aiSummary }}</p>
+      <section v-if="showAiCard" class="hv-panel hv-ai" :class="{ 'is-full': role === 'teacher' }">
+        <span class="hv-ai-mark" aria-hidden="true"><Icon name="sparkle" /></span>
+
+        <h2>{{ aiTitle }}</h2>
+        <p>{{ aiSummary }}</p>
+        <button class="text-btn hv-ai-action" @click="aiAction">
+          {{ aiActionLabel }} <Icon name="arrow" />
+        </button>
       </section>
 
-      <section class="card card-feed">
-        <header class="card-head">
+      <section class="hv-panel hv-feed">
+        <header class="hv-panel-head">
           <div>
             <h2>最近通知</h2>
           </div>
           <span class="chip" :class="feedChipClass">{{ feedChip }}</span>
         </header>
-
         <div v-if="feedLoading" class="empty-state compact"><b>正在加载通知…</b></div>
         <div v-else-if="feedError" class="callout danger" role="alert">
           <span>通知</span>
           <p>{{ feedError }}</p>
           <button class="btn btn-sm" @click="loadHome">重试</button>
         </div>
-        <ul v-else-if="feedRows.length" class="feed-list">
-          <li v-for="item in feedRows" :key="item.key" class="feed-item">
-            <span class="feed-dot" :class="`tone-${item.tone}`"></span>
-            <span class="feed-main">
-              <b>{{ item.title }}</b>
-            </span>
+        <ul v-else-if="feedRows.length" class="hv-feed-list">
+          <li v-for="item in feedRows" :key="item.key">
+            <span class="hv-feed-dot" :data-tone="item.tone"></span>
+            <span class="hv-feed-title">{{ item.title }}</span>
             <time>{{ item.time }}</time>
           </li>
         </ul>
-        <div v-else class="empty-state compact">
-          <b>暂无通知</b>
+        <div v-else-if="role === 'admin'" class="hv-empty-note">
+          <b>最近没有新通知</b>
+          <small>平台公告与课程变更会出现在这里；需要触达时可直接发布通知。</small>
+          <button class="text-btn" @click="go('/admin/notices')">
+            发布通知 <Icon name="arrow" />
+          </button>
+        </div>
+        <div v-else class="empty-state compact"><b>暂无通知</b></div>
+      </section>
+
+      <section v-if="role === 'admin'" class="hv-panel hv-shortcuts">
+        <header class="hv-panel-head">
+          <div>
+            <h2>治理快捷入口</h2>
+          </div>
+          <span class="hv-unit">常用操作</span>
+        </header>
+        <div class="hv-shortcut-grid">
+          <button
+            v-for="shortcut in adminShortcuts"
+            :key="shortcut.path"
+            class="hv-shortcut"
+            @click="go(shortcut.path)"
+          >
+            <span class="hv-shortcut-icon"><Icon :name="shortcut.icon" /></span>
+            <span class="hv-shortcut-copy">
+              <b>{{ shortcut.label }}</b>
+              <small>{{ shortcut.scope }}</small>
+            </span>
+            <Icon name="arrow" />
+          </button>
         </div>
       </section>
     </div>
@@ -280,8 +364,33 @@ interface FeedRow {
 }
 
 const router = useRouter()
-const { role } = useUi()
+const { role, displayName, roleLabel } = useUi()
+const adminShortcuts = [
+  { path: '/admin/approvals', label: '课程审批', scope: '处理待审与驳回', icon: 'check' },
+  { path: '/admin/courses', label: '课程目录', scope: '查看全部开课', icon: 'book' },
+  { path: '/admin/users', label: '用户与账号', scope: '角色、状态与检索', icon: 'users' },
+  { path: '/admin/teaching-classes', label: '教学班', scope: '班级与授课关系', icon: 'layers' },
+  { path: '/admin/supervision', label: '教学运行', scope: '开课与运行状态', icon: 'chart' },
+  { path: '/admin/system', label: '系统设置', scope: '平台参数与策略', icon: 'settings' },
+]
 const def = computed(() => pageDef(role.value as Role, 'home'))
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了'
+  if (hour < 12) return '早上好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+})
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(
+    new Date(),
+  ),
+)
+const heroLine = computed(() => {
+  if (role.value === 'teacher') return '把待批作业、课程进度和待发通知放在同一条工作线上。'
+  if (role.value === 'student') return '课程、任务与练习集中呈现，先处理离截止最近的一件事。'
+  return '审批、课程运行与内容治理，是今天需要盯住的三个抓手。'
+})
 
 const studentData = ref<Dict | null>(null)
 const teacherDashboard = ref<Dict | null>(null)
@@ -479,7 +588,7 @@ const studentQueueRows = computed<QueueRow[]>(() => {
 
 const queueRows = computed<QueueRow[]>(() => {
   if (role.value === 'teacher') {
-    return (teacherPending.value ?? []).slice(0, 8).map((row) => {
+    return (teacherPending.value ?? []).slice(0, 7).map((row) => {
       const courseId = num(row.courseId)
       return {
         key: `grading-${str(row.id)}`,
@@ -496,7 +605,7 @@ const queueRows = computed<QueueRow[]>(() => {
     })
   }
   if (role.value === 'admin') {
-    return adminPendingCourses.value.slice(0, 8).map((row) => {
+    return adminPendingCourses.value.slice(0, 7).map((row) => {
       const id = num(row.id ?? row.courseId) ?? 0
       return {
         key: `approval-${id}`,
@@ -510,7 +619,7 @@ const queueRows = computed<QueueRow[]>(() => {
       }
     })
   }
-  return studentQueueRows.value.slice(0, 8)
+  return studentQueueRows.value.slice(0, 7)
 })
 
 const queueTotal = computed(() => {
@@ -520,7 +629,7 @@ const queueTotal = computed(() => {
 })
 
 const queueTruncated = computed(() =>
-  queueTotal.value > 8 ? `共 ${queueTotal.value} 条，显示前 8 条。` : '',
+  queueTotal.value > 7 ? `共 ${queueTotal.value} 条，显示前 7 条。` : '',
 )
 
 const studentMetrics = computed<Metric[]>(() => {
@@ -536,7 +645,7 @@ const studentMetrics = computed<Metric[]>(() => {
   return [
     courseCount === null
       ? unavailable('已选课程', 'book')
-      : { label: '已选课程', value: courseCount, unit: '门', icon: 'book' },
+      : { label: '已选课程', value: courseCount, unit: '门', icon: 'book', to: '/student/courses' },
     progress === null
       ? unavailable('学习进度', 'chart')
       : {
@@ -545,6 +654,7 @@ const studentMetrics = computed<Metric[]>(() => {
           unit: '%',
           icon: 'chart',
           tone: 'ok',
+          to: '/student/courses',
         },
     todoCount === null
       ? unavailable('待办事项', 'check')
@@ -554,6 +664,7 @@ const studentMetrics = computed<Metric[]>(() => {
           unit: '项',
           icon: 'check',
           tone: 'warn',
+          to: '/student/tasks',
         },
   ]
 })
@@ -569,7 +680,7 @@ const teacherMetrics = computed<Metric[]>(() => {
   return [
     courseCount === null
       ? unavailable('我的课程', 'book')
-      : { label: '我的课程', value: courseCount, unit: '门', icon: 'book' },
+      : { label: '我的课程', value: courseCount, unit: '门', icon: 'book', to: '/teacher/courses' },
     pending === null
       ? unavailable('待批阅任务', 'check')
       : {
@@ -578,6 +689,7 @@ const teacherMetrics = computed<Metric[]>(() => {
           unit: '项',
           icon: 'check',
           tone: 'warn',
+          to: '/teacher/pending',
         },
     upcoming === null
       ? unavailable('近期考试', 'clipboard')
@@ -588,10 +700,11 @@ const teacherMetrics = computed<Metric[]>(() => {
           note: teacherPapersPartial.value ? '部分课程未加载' : undefined,
           icon: 'clipboard',
           tone: 'info',
+          to: '/teacher/exams',
         },
     students === null
       ? unavailable('学生', 'users')
-      : { label: '学生', value: students, unit: '人', icon: 'users' },
+      : { label: '学生', value: students, unit: '人', icon: 'users', to: '/teacher/analytics' },
   ]
 })
 
@@ -608,7 +721,7 @@ const adminMetrics = computed<Metric[]>(() => {
   return [
     totalUsers === null
       ? unavailable('平台用户', 'users')
-      : { label: '平台用户', value: totalUsers, unit: '人', icon: 'users' },
+      : { label: '平台用户', value: totalUsers, unit: '人', icon: 'users', to: '/admin/users' },
     totalCourses === null
       ? unavailable('课程总数', 'book')
       : {
@@ -616,6 +729,7 @@ const adminMetrics = computed<Metric[]>(() => {
           value: totalCourses,
           unit: '门',
           icon: 'book',
+          to: '/admin/courses',
         },
     pending === null
       ? unavailable('待审批课程', 'check')
@@ -625,6 +739,7 @@ const adminMetrics = computed<Metric[]>(() => {
           unit: '门',
           icon: 'check',
           tone: 'warn',
+          to: '/admin/approvals',
         },
     activeUsers === null
       ? unavailable('启用用户', 'user')
@@ -634,6 +749,7 @@ const adminMetrics = computed<Metric[]>(() => {
           unit: '人',
           icon: 'user',
           tone: 'ok',
+          to: '/admin/users',
         },
   ]
 })
@@ -668,7 +784,7 @@ const chartBars = computed<ChartBar[]>(() => {
     .filter((course) => course.progress !== null)
     .slice(0, 8)
     .map((course) => ({
-      label: course.short,
+      label: course.name,
       value: course.progress as number,
       display: `${course.progress}%`,
     }))
@@ -733,9 +849,9 @@ const weakRows = computed<WeakRow[]>(() => {
       }))
   }
   return courses.value
-    .filter((course) => course.progress !== null)
+    .filter((course) => course.progress !== null && (course.progress as number) < 60)
     .sort((a, b) => (a.progress as number) - (b.progress as number))
-    .slice(0, 5)
+    .slice(0, 4)
     .map((course) => {
       const progress = course.progress as number
       return {
@@ -809,7 +925,7 @@ const feedChip = computed(() => {
 const feedChipClass = computed(() => {
   if (feedError.value) return 'chip-danger'
   if (feedLoading.value || unreadCount.value === 0) return 'chip-mute'
-  return 'chip-warn'
+  return 'chip-mute'
 })
 
 const primary = computed(() => {
@@ -846,7 +962,7 @@ function courseMeta(course: HomeCourse): string {
         .join(' · ') || '本人负责'
     )
   }
-  return course.code || '在修课程'
+  return course.code
 }
 
 function go(path: string | null) {
@@ -1054,3 +1170,671 @@ async function loadHome() {
 
 onMounted(loadHome)
 </script>
+
+<style scoped>
+.hv {
+  --hv-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hv-gap);
+}
+
+.hv-head {
+  padding: 2px 0 0;
+}
+.hv-context {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-4);
+}
+.hv-role {
+  color: var(--ink-2);
+}
+.hv-dot {
+  width: 2px;
+  height: 2px;
+  border-radius: var(--r-circle);
+  background: var(--ink-4);
+}
+.hv-head-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 7px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.hv-copy h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hv-copy p {
+  max-width: 500px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.hv-actions {
+  display: flex;
+  gap: 7px;
+  flex: none;
+  padding-top: 3px;
+}
+.hv-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  border: 0;
+}
+.hv-stat {
+  min-width: 0;
+  padding: 13px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.hv-stat:first-child {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.hv-stat-note {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--ink-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-stat dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.hv-stat dt :deep(.icon) {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-4);
+}
+.hv-stat dd {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.hv-stat dd i {
+  margin-left: 2px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-4);
+}
+
+.hv-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--hv-gap);
+}
+.hv-panel {
+  align-self: start;
+  position: relative;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: none;
+}
+.hv-courses {
+  grid-column: span 7;
+}
+.hv-courses.is-tall {
+  align-self: stretch;
+}
+.hv-queue {
+  grid-column: span 5;
+}
+.hv-queue {
+  display: flex;
+  flex-direction: column;
+  max-height: 520px;
+}
+.hv-chart {
+  grid-column: span 5;
+}
+.hv-chart.is-wide {
+  grid-column: span 7;
+}
+.hv-weak {
+  grid-column: span 4;
+}
+.hv-weak.is-wide {
+  grid-column: span 5;
+}
+.hv-weak.is-full {
+  grid-column: span 12;
+}
+.hv-ai {
+  grid-column: span 3;
+}
+.hv-ai.is-full {
+  grid-column: span 12;
+}
+.hv-feed {
+  grid-column: span 12;
+}
+
+.hv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hv-panel-head h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hv-unit {
+  font-size: 10px;
+  color: var(--ink-4);
+}
+
+.hv-course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hv-course {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.hv-course:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.hv-course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hv-course-mark {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--r-xs);
+  background: var(--accent);
+}
+.hv-course-pct {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-4);
+}
+.hv-course-name {
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-course-meta {
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--ink-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-course-bar {
+  height: 3px;
+  margin-top: 5px;
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.hv-course-bar i {
+  display: block;
+  height: 100%;
+  width: var(--p);
+  border-radius: var(--r-bar);
+  background: var(--accent);
+}
+.hv-course-all {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  min-height: 92px;
+  border-color: var(--line-soft);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  text-align: left;
+}
+.hv-all-count {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.hv-all-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hv-all-copy b {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.hv-all-copy small {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink-4);
+}
+.hv-course-all:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.hv-course-all :deep(.icon) {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  color: var(--ink-4);
+}
+
+.hv-queue-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hv-task {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.hv-task:first-child {
+  border-top: 0;
+}
+.hv-task-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.hv-task-body strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-task-body small {
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--ink-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-task-go {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.hv-task-go:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.hv-task-go :deep(.icon) {
+  width: 12px;
+  height: 12px;
+}
+.hv-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 9.5px;
+  color: var(--ink-4);
+}
+
+.hv-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+.hv-meters li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  min-height: 17px;
+}
+.hv-meter-label {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-meter-track {
+  height: 3px;
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.hv-meter-track i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-bar);
+  background: var(--accent);
+  transition: width 0.55s var(--ease);
+}
+.hv-meter-value {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.hv-weak-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hv-weak-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  align-items: center;
+}
+.hv-weak-label {
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-weak-list b {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.hv-weak-bar {
+  grid-column: span 2;
+  height: 2px;
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.hv-weak-bar i {
+  display: block;
+  width: var(--p);
+  height: 100%;
+  border-radius: var(--r-bar);
+  background: var(--accent);
+}
+.hv-weak.is-risk .hv-weak-bar i {
+  background: var(--accent-2);
+}
+
+.hv-course-progress {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.hv-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.hv-progress-head h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.hv-progress-head span {
+  font-size: 10px;
+  color: var(--ink-4);
+}
+
+.hv-ai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.hv-ai-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 3px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.hv-ai-mark :deep(.icon) {
+  width: 14px;
+  height: 14px;
+}
+.hv-ai h2 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hv-ai p {
+  flex: 1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.hv-ai-action {
+  margin-top: 4px;
+}
+
+.hv-feed-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hv-feed-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.hv-feed-list li:first-child {
+  border-top: 0;
+}
+.hv-feed-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: var(--r-circle);
+  background: var(--ink-4);
+}
+.hv-feed-dot[data-tone='2'] {
+  background: var(--accent-2);
+}
+.hv-feed-dot[data-tone='3'] {
+  background: var(--ok);
+}
+.hv-feed-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hv-feed-list time {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-4);
+}
+
+@media (max-width: 1180px) {
+  .hv-courses,
+  .hv-queue,
+  .hv-chart,
+  .hv-weak,
+  .hv-ai {
+    grid-column: span 6;
+  }
+  .hv-weak.is-full {
+    grid-column: span 12;
+  }
+  .hv-ai {
+    grid-column: span 12;
+  }
+}
+@media (max-width: 760px) {
+  .hv-head {
+    padding-top: 0;
+  }
+  .hv-head-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+  .hv-actions {
+    width: 100%;
+    padding-top: 0;
+  }
+  .hv-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .hv-copy h1 {
+    font-size: 23px;
+  }
+  .hv-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hv-stats:not(:has(.hv-stat:nth-child(4))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hv-stat {
+    border: 1px solid var(--line);
+    padding: 12px 13px 13px;
+  }
+  .hv-stat:first-child {
+    padding-left: 13px;
+  }
+  .hv-stat:nth-child(-n + 2) {
+    border-top: 1px solid var(--line);
+  }
+  .hv-stats:not(:has(.hv-stat:nth-child(4))) .hv-stat {
+    border-top: 1px solid var(--line);
+  }
+  .hv-stats:not(:has(.hv-stat:nth-child(4))) .hv-stat:nth-child(3) {
+    border-left: 1px solid var(--line);
+  }
+  .hv-stat:nth-child(odd) {
+    border-left: 1px solid var(--line);
+  }
+  .hv-courses,
+  .hv-queue,
+  .hv-chart,
+  .hv-weak,
+  .hv-ai,
+  .hv-feed {
+    grid-column: span 12;
+  }
+  .hv-chart.is-wide,
+  .hv-weak.is-wide {
+    grid-column: span 12;
+  }
+  .hv-course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hv-course.is-odd-last {
+    grid-column: span 2;
+  }
+  .hv-course-all {
+    grid-column: span 2 !important;
+  }
+  .hv-queue {
+    max-height: 420px;
+  }
+}
+</style>

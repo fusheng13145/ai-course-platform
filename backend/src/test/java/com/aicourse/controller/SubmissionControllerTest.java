@@ -169,14 +169,14 @@ class SubmissionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /submissions/1 - 查询提交详情返回200，ID透传")
     void getById_authorized_passes_security() throws Exception {
-        Submission s = new Submission();
-        s.setId(1L);
-        when(submissionService.getById(eq(1L))).thenReturn(s);
+        com.aicourse.vo.SubmissionVO vo = new com.aicourse.vo.SubmissionVO();
+        vo.setId(1L);
+        when(submissionApplicationService.detail(eq(1L), any())).thenReturn(vo);
         mockMvc.perform(get("/submissions/1").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.id").value(1));
-        verify(submissionService).getById(eq(1L));
+        verify(submissionApplicationService).detail(eq(1L), any());
     }
 
     @Test

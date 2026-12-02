@@ -6,6 +6,7 @@ import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.TaskMapper;
+import com.aicourse.mapper.TaskTeachingClassMapper;
 import com.aicourse.service.SubmissionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +42,10 @@ class SubmissionAccessControlTest {
     private CourseMapper courseMapper;
     @Mock
     private CourseAccessControl courseAccessControl;
+    @Mock
+    private ActivityVisibilityGuard activityVisibilityGuard;
+    @Mock
+    private TaskTeachingClassMapper taskTeachingClassMapper;
 
     @InjectMocks
     private SubmissionAccessControl accessControl;
@@ -176,5 +182,32 @@ class SubmissionAccessControlTest {
     void submitTask_notFound_rejected() {
         assertThrows(BusinessException.class,
                 () -> accessControl.assertCanSubmitTask(999L, auth(10L, "STUDENT")));
+    }
+
+    @Test
+    void submitTask_classScopeWithoutTargets_degradesToCourse() {
+        // 存量兼容：声明 CLASSES 却无目标行，按 COURSE 放行，避免历史作业直接不可提交
+        Task task = task(7L);
+        task.setId(5L);
+        task.setVisibility("CLASSES");
+        when(taskMapper.selectById(5L)).thenReturn(task);
+        when(taskTeachingClassMapper.selectCount(any())).thenReturn(0L);
+
+        assertDoesNotThrow(() -> accessControl.assertCanSubmitTask(5L, auth(10L, "STUDENT")));
+    }
+
+    @Test
+    void submitTask_classScopeOutsideTargetClass_rejected() {
+        // P0-4：列表隐藏的非目标班学生，直接打提交接口也必须 403
+        Task task = task(7L);
+        task.setId(5L);
+        task.setVisibility("CLASSES");
+        when(taskMapper.selectById(5L)).thenReturn(task);
+        when(taskTeachingClassMapper.selectCount(any())).thenReturn(1L);
+        doThrow(new BusinessException("该任务未对你所在的教学班开放"))
+                .when(activityVisibilityGuard).assertVisibleTask(any(Task.class), any(Authentication.class));
+
+        assertThrows(BusinessException.class,
+                () -> accessControl.assertCanSubmitTask(5L, auth(10L, "STUDENT")));
     }
 }

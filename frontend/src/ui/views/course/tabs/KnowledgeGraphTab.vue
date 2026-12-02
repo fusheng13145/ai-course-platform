@@ -709,6 +709,7 @@ import {
 } from '../../../composables/knowledgeGraphView'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
+import { getGraphPalette } from '@/utils/chartTheme'
 import logger from '@/utils/logger'
 import type { Metric } from '../../../nav'
 
@@ -1539,12 +1540,7 @@ watch(
   { immediate: true },
 )
 
-const TREE_COLORS = {
-  root: '#4a90d9',
-  depth1: '#42b983',
-  depth2: '#f5b041',
-  deeper: '#b2b8be',
-}
+const TREE_COLORS = getGraphPalette()
 
 function findTreeChapter(
   node: KnowledgeHierarchyNode,
@@ -1698,8 +1694,8 @@ function buildTreeOption(
           ? TREE_COLORS.depth1
           : TREE_COLORS.depth2
         : node.category === 'SKILL'
-          ? '#27ae60'
-          : '#7c8a96'
+          ? TREE_COLORS.skill
+          : TREE_COLORS.subText
     return {
       id: node.id,
       name: node.name,
@@ -1717,13 +1713,13 @@ function buildTreeOption(
             : undefined,
         fontSize: isRoot ? 13 : isChapter ? (hasDenseLabels ? 10.5 : 12) : hasDenseLabels ? 9 : 10.5,
         fontWeight: isRoot ? 700 : isChapter ? 600 : 400,
-        color: isRoot ? '#ffffff' : isChapter ? '#2c3e50' : '#5d6a75',
+        color: isRoot ? '#ffffff' : isChapter ? TREE_COLORS.label : TREE_COLORS.subText,
         width: isRoot ? undefined : isChapter ? (hasDenseLabels ? 130 : 150) : hasDenseLabels ? 92 : 130,
         overflow: isRoot ? undefined : 'break',
         lineHeight: isRoot ? undefined : hasDenseLabels ? 11 : isChapter ? 16 : 14,
         rotate: 0,
       },
-      lineStyle: { color: isRoot ? '#7aa7ca' : isChapter ? '#79bea1' : '#c3cbd2' },
+      lineStyle: { color: TREE_COLORS.line },
       symbolSize: isRoot
         ? 54
         : isTopChapter
@@ -1821,7 +1817,7 @@ const chapterGraphOption = computed(() => {
         name: nodeDisplayName(chapterNode),
       category: 0,
       symbolSize: 18,
-      itemStyle: { color: '#e74c3c' },
+      itemStyle: { color: TREE_COLORS.chapter },
       label: { fontWeight: 600, fontSize: 13 },
     },
     ...childChapters.map((n) => ({
@@ -1839,7 +1835,7 @@ const chapterGraphOption = computed(() => {
         name: nodeDisplayName(n),
         category: 1,
         symbolSize: 18,
-        itemStyle: { color: '#3498db' },
+        itemStyle: { color: TREE_COLORS.entity },
       })),
   ]
   const linksIn = links.value
@@ -1866,16 +1862,16 @@ const chapterGraphOption = computed(() => {
         links: linksIn,
         categories: [{ name: '当前章节' }, { name: '知识点' }, { name: '下一层章节' }],
         force: { repulsion: 220, edgeLength: 90, gravity: 0.08 },
-        label: { show: true, fontSize: 11, color: '#2c3e50' },
+        label: { show: true, fontSize: 11, color: TREE_COLORS.label },
         edgeLabel: {
           show: true,
           fontSize: 9,
-          color: '#8a8a8a',
+          color: TREE_COLORS.subText,
           formatter: '{c}',
         },
         edgeSymbol: ['none', 'arrow'],
         edgeSymbolSize: 7,
-        lineStyle: { color: '#b2b8be', width: 1.1, curveness: 0.08 },
+        lineStyle: { color: TREE_COLORS.line, width: 1.1, curveness: 0.08 },
         emphasis: { focus: 'adjacency', lineStyle: { width: 2.2 } },
       },
     ],
@@ -2988,7 +2984,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface);
-  color: var(--ink-1);
+  color: var(--ink);
   font: inherit;
   font-size: 12px;
 }
@@ -3026,7 +3022,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line-strong);
   border-radius: var(--r-ctl);
   background: var(--surface);
-  box-shadow: var(--shadow-2, 0 8px 24px rgb(0 0 0 / 12%));
+  box-shadow: var(--sh-pop);
 }
 .kg-search-results button {
   display: flex;
@@ -3038,7 +3034,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
-  color: var(--ink-1);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
@@ -3122,7 +3118,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
 .kg-zoom-btn:hover:not(:disabled),
 .kg-zoom-reset:hover:not(:disabled) {
   background: var(--surface-2);
-  color: var(--ink-1);
+  color: var(--ink);
 }
 .kg-zoom-btn:disabled,
 .kg-zoom-reset:disabled {
@@ -3167,7 +3163,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface-2);
-  color: var(--ink-1);
+  color: var(--ink);
 }
 .kg-svg line {
   stroke: var(--line-strong, var(--line));
@@ -3209,15 +3205,15 @@ watch(() => props.courseId, loadAll, { immediate: true })
     transform 0.18s ease,
     filter 0.18s ease;
 }
-/* 分层径向：章节骨架（橙）/教材抽取实体（蓝）/技能（绿） */
+/* 分层径向：章节骨架（主色）/教材抽取实体（浅主色）/技能（绿） */
 .kg-node--chapter circle {
-  fill: #f5b041;
-  stroke: #b95c00;
+  fill: var(--accent-soft);
+  stroke: var(--accent-strong);
 }
 .kg-node--chapter text {
   font-size: 12px;
   font-weight: 600;
-  fill: #8a4a00;
+  fill: var(--accent-strong);
 }
 .kg-node--concept circle {
   stroke: var(--accent);
@@ -3227,16 +3223,16 @@ watch(() => props.courseId, loadAll, { immediate: true })
   fill: var(--ink-3);
 }
 .kg-node--skill circle {
-  fill: var(--ok-soft, #e8f7ee);
-  stroke: var(--ok, #27ae60);
+  fill: var(--ok-soft);
+  stroke: var(--ok);
 }
 .kg-node--skill text {
   font-size: 10px;
-  fill: var(--ok, #27ae60);
+  fill: var(--ok);
 }
-/* 章节骨架边（包含章节）：暖黄色实线；先修关系：青色长点划线并带方向箭头。 */
+/* 章节骨架边（包含章节）：主色框架线；先修关系：青色长点划线并带方向箭头。 */
 .kg-svg line.is-chapter-frame {
-  stroke: #e6b973;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
 }
 /* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
@@ -3252,7 +3248,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 45%, transparent));
 }
 .kg-svg line.kg-label-leader {
-  stroke: #d9a24d;
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
   stroke-width: 0.8;
   stroke-dasharray: 2 3;
   stroke-opacity: 0.65;
@@ -3267,16 +3263,16 @@ watch(() => props.courseId, loadAll, { immediate: true })
   vertical-align: middle;
 }
 .kg-dot--chapter {
-  background: #f5b041;
-  border: 1px solid #b95c00;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-strong);
 }
 .kg-dot--concept {
   background: var(--surface-3);
   border: 1.4px solid var(--accent);
 }
 .kg-dot--skill {
-  background: var(--ok-soft, #e8f7ee);
-  border: 1.4px solid var(--ok, #27ae60);
+  background: var(--ok-soft);
+  border: 1.4px solid var(--ok);
 }
 .kg-node text {
   font-size: 12px;
@@ -3325,7 +3321,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 30%, transparent));
 }
 .kg-node.is-neighbor text {
-  fill: var(--ink-1);
+  fill: var(--ink);
 }
 .kg-node.is-hover-dim {
   opacity: 0.12;
@@ -3426,7 +3422,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   fill: #168b9c;
 }
 .legend-line line.is-chapter-frame {
-  stroke: #e6b973;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
 }
 .kg-chapter-index {
