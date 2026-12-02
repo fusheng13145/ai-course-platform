@@ -138,6 +138,25 @@
           <div v-else class="empty-state compact"><b>本课程暂无图谱数据</b></div>
         </template>
 
+        <!-- 教学班 -->
+        <template v-else-if="tab === 'classes'">
+          <div v-if="classes.length" class="table-wrap">
+            <table>
+              <thead><tr><th>教学班</th><th>编号</th><th>状态</th><th>容量</th><th>学生</th></tr></thead>
+              <tbody>
+                <tr v-for="c in classes" :key="c.id">
+                  <td><b>{{ c.name || '教学班 #' + c.id }}</b></td>
+                  <td>{{ c.code || '—' }}</td>
+                  <td><span class="chip chip-mute">{{ c.status || '—' }}</span></td>
+                  <td>{{ c.capacity ?? '—' }}</td>
+                  <td>{{ c.memberCount ?? '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="empty-state compact"><b>本课程暂无教学班</b></div>
+        </template>
+
         <!-- AI 用量 -->
         <template v-else-if="tab === 'aiUsage'">
           <div class="admin-readonly-metrics">
@@ -164,7 +183,7 @@ import { getQuestionList } from '@/api/question'
 import { listByCourse } from '@/api/exam'
 import { getCourseReport, getGradePolicy } from '@/api/grade'
 import { getRelationGraphData } from '@/api/knowledge'
-import { getAIUsageByCourse } from '@/api/admin'
+import { getAIUsageByCourse, getTeachingClassMembers, getTeachingClassesByCourse } from '@/api/admin'
 import { pickList, unwrap } from '@/utils/response'
 
 interface ChapterRow { id: number | string; title?: string; knowledgePointCount?: number }
@@ -175,6 +194,7 @@ interface GradeRow { studentId: number | string; studentName?: string; total?: n
 interface GraphNode { id: number | string; name?: string; category?: string; difficultyLevel?: string }
 interface GraphLink { source?: unknown; target?: unknown }
 interface AiUsageCourse { courseId?: number | string; calls?: number; tokens?: number; avgDurationMs?: number; successRate?: number }
+interface ClassRow { id: number | string; name?: string; code?: string; status?: string; capacity?: number; memberCount?: number }
 
 const props = defineProps<{ tab: string }>()
 const route = useRoute()
@@ -187,6 +207,7 @@ const LABELS: Record<string, string> = {
   grades: '成绩',
   graph: '知识图谱',
   aiUsage: 'AI 用量',
+  classes: '教学班',
 }
 const label = computed(() => LABELS[props.tab] || '课程治理')
 
@@ -198,6 +219,7 @@ const grades = ref<GradeRow[]>([])
 const policy = ref<{ name?: string } | null>(null)
 const graph = ref<{ nodes: GraphNode[]; links: GraphLink[] }>({ nodes: [], links: [] })
 const aiUsage = ref<{ rangeDays?: number; collectionNote?: string; courses?: AiUsageCourse[] } | null>(null)
+const classes = ref<ClassRow[]>([])
 
 const loading = ref(false)
 const error = ref('')
@@ -212,6 +234,7 @@ const countText = computed(() => {
   if (props.tab === 'exams') return `${papers.value.length} 份试卷`
   if (props.tab === 'grades') return `${grades.value.length} 条`
   if (props.tab === 'graph') return `${graph.value.nodes.length} 点 · ${graph.value.links.length} 边`
+  if (props.tab === 'classes') return `${classes.value.length} 个教学班`
   return ''
 })
 
@@ -281,6 +304,13 @@ async function load() {
     } else if (props.tab === 'aiUsage') {
       const res = await getAIUsageByCourse({ courseId: courseId.value })
       aiUsage.value = unwrap(res) as typeof aiUsage.value
+    } else if (props.tab === 'classes') {
+      const res = await getTeachingClassesByCourse(courseId.value)
+      const rows = pickList<ClassRow>(unwrap(res))
+      classes.value = await Promise.all(rows.map(async (row) => {
+        const members = await getTeachingClassMembers(row.id).then((r) => pickList(unwrap(r))).catch(() => [])
+        return { ...row, memberCount: members.length }
+      }))
     }
   } catch (e) {
     const err = e as { response?: { data?: { message?: string } }; message?: string }
