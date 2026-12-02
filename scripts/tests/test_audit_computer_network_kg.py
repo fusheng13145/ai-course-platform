@@ -33,7 +33,7 @@ def _database_fixture():
     chapters = [
         {
             "id": 10,
-            "course_id": 4178,
+            "course_id": 4007,
             "parent_id": 0,
             "title": "第1章 概述",
             "order_index": 1,
@@ -45,7 +45,7 @@ def _database_fixture():
             "id": 1,
             "name": "A",
             "description": "知识点 A",
-            "course_id": 4178,
+            "course_id": 4007,
             "parent_id": 0,
             "point_type": "CONCEPT",
             "order_index": 1,
@@ -54,7 +54,7 @@ def _database_fixture():
             "id": 2,
             "name": "B",
             "description": "知识点 B",
-            "course_id": 4178,
+            "course_id": 4007,
             "parent_id": 1,
             "point_type": "CONCEPT",
             "order_index": 2,
@@ -63,7 +63,7 @@ def _database_fixture():
             "id": 3,
             "name": "C",
             "description": "知识点 C",
-            "course_id": 4178,
+            "course_id": 4007,
             "parent_id": 3,
             "point_type": "CONCEPT",
             "order_index": 3,
@@ -72,7 +72,7 @@ def _database_fixture():
             "id": 4,
             "name": "D",
             "description": "知识点 D",
-            "course_id": 4178,
+            "course_id": 4007,
             "parent_id": 999,
             "point_type": "CONCEPT",
             "order_index": 4,
@@ -85,8 +85,8 @@ def _database_fixture():
             "target_id": 2,
             "source_name": "A",
             "target_name": "B",
-            "source_course_id": 4178,
-            "target_course_id": 4178,
+            "source_course_id": 4007,
+            "target_course_id": 4007,
             "relation_type": "PREREQUISITE",
             "raw_relation_type": "依赖",
             "is_quarantined": False,
@@ -99,7 +99,7 @@ def _database_fixture():
             "source_name": "A",
             "target_name": "B",
             "source_course_id": 1,
-            "target_course_id": 4178,
+            "target_course_id": 4007,
             "relation_type": "RELATED",
             "raw_relation_type": "关联",
             "is_quarantined": False,
@@ -111,8 +111,8 @@ def _database_fixture():
             "target_id": 2,
             "source_name": "A",
             "target_name": "B",
-            "source_course_id": 4178,
-            "target_course_id": 4178,
+            "source_course_id": 4007,
+            "target_course_id": 4007,
             "relation_type": "RELATED",
             "raw_relation_type": "包含",
             "is_quarantined": True,
@@ -124,16 +124,16 @@ def _database_fixture():
             "id": 200,
             "chapter_id": 10,
             "chapter_title": "第1章 概述",
-            "chapter_course_id": 4178,
+            "chapter_course_id": 4007,
             "knowledge_point_id": 1,
             "knowledge_point_name": "A",
-            "knowledge_point_course_id": 4178,
+            "knowledge_point_course_id": 4007,
         }
     ]
     return {
         "status": "audited",
         "metadata": {"port": 3307, "database": "ai_course_platform"},
-        "course": {"id": 4178, "name": "计算机网络"},
+        "course": {"id": 4007, "name": "计算机网络（A班）"},
         "chapters": chapters,
         "points": points,
         "relations": relations,
@@ -143,14 +143,15 @@ def _database_fixture():
 
 class DatabaseGateTest(unittest.TestCase):
     def test_target_gate_accepts_only_the_fixed_audit_endpoint(self):
-        audit.validate_database_target("127.0.0.1", 3307, "ai_course_platform", 4178)
-        audit.validate_database_target("localhost", 3307, "ai_course_platform", 4178)
-        audit.validate_database_target("::1", 3307, "ai_course_platform", 4178)
+        audit.validate_database_target("127.0.0.1", 3307, "ai_course_platform", 4007)
+        audit.validate_database_target("localhost", 3307, "ai_course_platform", 4007)
+        audit.validate_database_target("::1", 3307, "ai_course_platform", 4007)
 
         rejected = [
-            ("192.168.1.8", 3307, "ai_course_platform", 4178),
-            ("127.0.0.1", 3306, "ai_course_platform", 4178),
-            ("127.0.0.1", 3307, "other_database", 4178),
+            ("192.168.1.8", 3307, "ai_course_platform", 4007),
+            ("127.0.0.1", 3306, "ai_course_platform", 4007),
+            ("127.0.0.1", 3307, "other_database", 4007),
+            ("127.0.0.1", 3307, "ai_course_platform", 4178),
             ("127.0.0.1", 3307, "ai_course_platform", 1),
         ]
         for target in rejected:
@@ -214,6 +215,16 @@ class TextbookAndHierarchyTest(unittest.TestCase):
         self.assertEqual(audit.chapter_number("12章 扩展章"), 12)
         self.assertIsNone(audit.chapter_number("概 述"))
 
+    def test_explicit_chapter_number_does_not_treat_section_as_chapter(self):
+        self.assertEqual(audit.explicit_chapter_number("第1章：概述"), 1)
+        self.assertEqual(audit.explicit_chapter_number("Chapter 9 无线网络"), 9)
+        self.assertEqual(audit.explicit_chapter_number("12章 扩展章"), 12)
+        self.assertIsNone(audit.explicit_chapter_number("1.1 计算机网络概述"))
+        self.assertNotIn(
+            "CHAPTER_ASSOCIATION_WITH_DIRECT_CHAPTER_EDGE",
+            audit.STRUCTURAL_REVIEW_CLASSIFICATIONS,
+        )
+
     def test_section_parser_prefers_numeric_headings_and_ignores_units(self):
         body = "\n".join(
             [
@@ -259,6 +270,265 @@ class TextbookAndHierarchyTest(unittest.TestCase):
             audit.find_section_headings(body, 9)[0]["section_title"],
             "蜂窝移动通信网",
         )
+
+    def test_point_evidence_handles_compatibility_characters_that_expand(self):
+        chapters = [
+            {
+                "chapter_number": 1,
+                "chapter_title": "概述",
+                "absolute_start": 0,
+                "sections": [
+                    {
+                        "section_label": "1.1",
+                        "section_title": "网络",
+                        "absolute_start": 0,
+                        "absolute_end": 40,
+                    }
+                ],
+                "_body": "The ofﬁce network connects hosts.",
+            }
+        ]
+        evidence = audit.point_evidence("office", chapters)
+        self.assertEqual(evidence["evidence_status"], "DIRECT_NAME_MATCH")
+        self.assertIn("ofﬁce", evidence["snippet"])
+        self.assertEqual(evidence["absolute_offset"], 4)
+
+    def test_point_evidence_attribution_separates_alias_title_and_missing(self):
+        chapters = [
+            {
+                "chapter_number": 1,
+                "chapter_title": "概述",
+                "absolute_start": 0,
+                "sections": [
+                    {
+                        "section_label": "1.1",
+                        "section_title": "概述",
+                        "absolute_start": 0,
+                        "absolute_end": 200,
+                    }
+                ],
+                "_body": "概述\nGPON采用通用封装方法GEM承载多业务。",
+            }
+        ]
+        alias_point = {"name": "GEM(通用封装方法)", "point_type": "CONCEPT"}
+        alias_direct = audit.point_evidence(alias_point["name"], chapters)
+        alias = audit.point_evidence_attribution(alias_point, alias_direct, chapters)
+        self.assertEqual(alias["evidence_attribution"], "ALIAS_SUPPORTED")
+
+        chapter_point = {"name": "第1章 网络概述与体系结构", "point_type": "CHAPTER"}
+        chapter_direct = audit.point_evidence(chapter_point["name"], chapters)
+        title = audit.point_evidence_attribution(chapter_point, chapter_direct, chapters)
+        self.assertEqual(title["evidence_attribution"], "TITLE_DIFFERENCE")
+
+        missing_point = {"name": "完全不存在的人工节点", "point_type": "MODULE"}
+        missing_direct = audit.point_evidence(missing_point["name"], chapters)
+        missing = audit.point_evidence_attribution(
+            missing_point, missing_direct, chapters
+        )
+        self.assertEqual(missing["evidence_attribution"], "MISSING_EVIDENCE")
+
+    def test_relation_evidence_rejects_templates_and_accepts_narrative(self):
+        self.assertFalse(
+            audit.relation_evidence_present({"description": "模块主线知识。"})
+        )
+        self.assertFalse(
+            audit.relation_evidence_present(
+                {"description": "掌握「分层模型」是学习「以太网」的前提"}
+            )
+        )
+        self.assertTrue(
+            audit.relation_evidence_present(
+                {"description": "正文说明建立虚电路后才能发送分组。"}
+            )
+        )
+
+    def test_confirmed_chapter_mapping_overrides_automatic_title_mismatch(self):
+        mappings = [
+            {
+                "textbook_chapter_number": 5,
+                "mapping_status": "UNMAPPED",
+                "mapping_score": 0.4,
+                "platform_chapter_id": None,
+                "platform_chapter_title": "",
+                "requires_teacher_confirmation": True,
+            }
+        ]
+        platform = [
+            {"id": 60, "title": "第6章 传输层"},
+        ]
+        rows = audit.apply_confirmed_chapter_mapping(mappings, platform)
+        self.assertEqual(rows[0]["mapping_status"], "CURRICULUM_CONFIRMED")
+        self.assertEqual(rows[0]["platform_chapter_id"], "60")
+        self.assertFalse(rows[0]["requires_teacher_confirmation"])
+        self.assertEqual(rows[0]["automatic_mapping_status"], "UNMAPPED")
+
+    def test_relation_review_covers_all_semantic_edges(self):
+        chapters = [
+            {
+                "_body": "正文说明A是学习B的基础。",
+                "chapter_number": 1,
+                "chapter_title": "概述",
+            }
+        ]
+        relations = [
+            {
+                "id": 1,
+                "source_id": 10,
+                "target_id": 11,
+                "source_name": "A",
+                "target_name": "B",
+                "relation_type": "PREREQUISITE",
+                "description": "正文说明A是学习B的基础。",
+                "is_quarantined": False,
+            },
+            {
+                "id": 2,
+                "source_id": 10,
+                "target_id": 11,
+                "source_name": "A",
+                "target_name": "B",
+                "relation_type": "RELATED",
+                "description": "同一主题簇，建议对照学习。",
+                "is_quarantined": False,
+            },
+            {
+                "id": 3,
+                "source_id": 10,
+                "target_id": 12,
+                "source_name": "A",
+                "target_name": "C",
+                "relation_type": "CONTAINS",
+                "description": "",
+                "is_quarantined": False,
+            },
+        ]
+        rows = audit.build_relation_review_rows(relations, chapters)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(
+            {row["relation_type"] for row in rows},
+            {"PREREQUISITE", "RELATED"},
+        )
+        self.assertTrue(any(row["semantic_status"] == "DUPLICATE" for row in rows))
+
+    def test_known_high_risk_overrides_match_case_insensitive_names(self):
+        cases = [
+            ("HTTP 与 DNS", "对称与非对称加密", "UNSUPPORTED"),
+            ("移动 IP 与切换机制", "CDN 内容分发原理", "UNSUPPORTED"),
+            ("TCP连接", "移动站", "WRONG_DIRECTION"),
+            ("服务", "CA", "WRONG_ENDPOINT"),
+            ("转发", "AS", "WRONG_ENDPOINT"),
+        ]
+        relations = [
+            {
+                "id": index,
+                "source_id": 100 + index,
+                "target_id": 200 + index,
+                "source_name": source_name,
+                "target_name": target_name,
+                "relation_type": "PREREQUISITE",
+                "description": "",
+                "is_quarantined": False,
+            }
+            for index, (source_name, target_name, _) in enumerate(cases, start=1)
+        ]
+        rows = audit.build_relation_review_rows(
+            relations,
+            [{"_body": "", "chapter_number": 1, "chapter_title": "概述"}],
+        )
+        by_pair = {
+            (row["source_name"], row["target_name"]): row for row in rows
+        }
+        for source_name, target_name, expected_status in cases:
+            with self.subTest(source_name=source_name, target_name=target_name):
+                row = by_pair[(source_name, target_name)]
+                self.assertEqual(row["semantic_status"], expected_status)
+                self.assertEqual(row["review_priority"], "P0")
+
+    def test_structural_classification_distinguishes_chapter_memberships(self):
+        points = [
+            {"id": 1, "name": "模块", "parent_id": 0},
+            {"id": 10, "name": "第1章", "parent_id": 0},
+            {"id": 20, "name": "1.1 节", "parent_id": 0},
+            {"id": 30, "name": "第1章：概述", "parent_id": 0},
+            {"id": 11, "name": "节点A", "parent_id": 1},
+            {"id": 12, "name": "节点B", "parent_id": 10},
+            {"id": 13, "name": "节点C", "parent_id": 1},
+            {"id": 14, "name": "节点D", "parent_id": 1},
+        ]
+        relations = [
+            {
+                "source_id": 11,
+                "target_id": 1,
+                "relation_type": "CONTAINS_CHAPTER",
+                "is_quarantined": False,
+            },
+            {
+                "source_id": 12,
+                "target_id": 20,
+                "relation_type": "BELONGS_TO",
+                "is_quarantined": False,
+            },
+            {
+                "source_id": 13,
+                "target_id": 30,
+                "relation_type": "BELONGS_TO",
+                "is_quarantined": False,
+            },
+        ]
+        links = [
+            {
+                "knowledge_point_id": 12,
+                "chapter_id": 10,
+                "chapter_title": "第1章",
+            },
+            {
+                "knowledge_point_id": 13,
+                "chapter_id": 10,
+                "chapter_title": "第1章 概述",
+            },
+            {
+                "knowledge_point_id": 14,
+                "chapter_id": 10,
+                "chapter_title": "第1章",
+            },
+        ]
+        rows = audit.build_structure_parent_rows(points, relations, links)
+        by_node = {row["node_id"]: row for row in rows}
+        self.assertEqual(
+            by_node[11]["classification"], "DIRECT_PARENT_AS_CHAPTER_EDGE"
+        )
+        self.assertEqual(
+            by_node[12]["classification"], "FLATTENED_PARENT_WITH_CHAPTER_EDGE"
+        )
+        self.assertEqual(
+            by_node[13]["classification"],
+            "CHAPTER_ASSOCIATION_WITH_DIRECT_CHAPTER_EDGE",
+        )
+        self.assertEqual(by_node[13]["all_belongs_to_parent_ids"], "30")
+        self.assertEqual(by_node[13]["linked_chapter_ids"], "10")
+        self.assertEqual(by_node[13]["belongs_to_parent_chapter_numbers"], "1")
+        self.assertEqual(by_node[13]["linked_chapter_numbers"], "1")
+        self.assertEqual(
+            by_node[14]["classification"], "CHAPTER_ASSOCIATION_ONLY"
+        )
+        self.assertNotIn(
+            "PARENT_EDGE_MISSING",
+            {row["classification"] for row in rows},
+        )
+
+    def test_semantic_risks_keep_gate_open(self):
+        payload = {
+            "issues": [],
+            "summary": {
+                "semantic_relation_status_counts": {
+                    "WRONG_ENDPOINT": 1,
+                    "CURRICULUM_SAFE": 5,
+                }
+            },
+        }
+        gate = audit.build_gate(payload, "audited")
+        self.assertEqual(gate["status"], "TEACHER_SEMANTIC_REVIEW_REQUIRED")
+        self.assertFalse(gate["ready_for_formal_import"])
 
     def test_hierarchy_reports_cycle_missing_parent_and_cross_course_relation(self):
         textbook_chapters = [
@@ -320,9 +590,9 @@ class TextbookAndHierarchyTest(unittest.TestCase):
             },
         ]
         platform = [
-            {"id": 10, "course_id": 4178, "parent_id": 0, "title": "第1章 概述", "depth": 0},
-            {"id": 20, "course_id": 4178, "parent_id": 0, "title": "第2章 物理层", "depth": 0},
-            {"id": 21, "course_id": 4178, "parent_id": 0, "title": "第2章 物理层", "depth": 0},
+            {"id": 10, "course_id": 4007, "parent_id": 0, "title": "第1章 概述", "depth": 0},
+            {"id": 20, "course_id": 4007, "parent_id": 0, "title": "第2章 物理层", "depth": 0},
+            {"id": 21, "course_id": 4007, "parent_id": 0, "title": "第2章 物理层", "depth": 0},
         ]
         mappings, selected = audit.build_chapter_mapping(textbook, platform)
         self.assertEqual(mappings[0]["mapping_status"], "EXACT_TITLE")
@@ -358,6 +628,58 @@ class ReportTest(unittest.TestCase):
             self.assertEqual(rows[0]["title_or_endpoint"], "MAC")
             self.assertIn("teacher_decision", rows[0])
             self.assertIn("teacher_comment", rows[0])
+
+    def test_report_writes_only_priority_semantic_risks_to_teacher_csv(self):
+        payload = {
+            "generated_at": "test",
+            "mode": "test",
+            "textbook": {},
+            "textbook_chapters": [],
+            "standalone_assets": {},
+            "database": {},
+            "master_rows": [],
+            "points_with_depth": [],
+            "relations": [],
+            "teacher_review_rows": [],
+            "structure_parent_rows": [],
+            "quarantined_relations": [],
+            "issues": [],
+            "chapter_mappings": [],
+            "relation_review_rows": [
+                {
+                    "review_priority": "P0",
+                    "semantic_status": "UNSUPPORTED",
+                    "proposed_action": "QUARANTINE",
+                    "source_name": "A",
+                    "target_name": "B",
+                    "relation_type": "PREREQUISITE",
+                    "teacher_decision": "",
+                    "teacher_comment": "",
+                },
+                {
+                    "review_priority": "P2",
+                    "semantic_status": "CURRICULUM_PLAUSIBLE",
+                    "proposed_action": "KEEP",
+                    "source_name": "C",
+                    "target_name": "D",
+                    "relation_type": "RELATED",
+                    "teacher_decision": "",
+                    "teacher_comment": "",
+                },
+            ],
+            "summary": {
+                "semantic_relation_review_count": 2,
+                "semantic_relation_risk_count": 1,
+            },
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            paths = audit.write_report_bundle(Path(temp_dir), payload)
+            risk_path = Path(paths["semantic_risks_csv"])
+            with risk_path.open("r", encoding="utf-8-sig", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["review_priority"], "P0")
+            self.assertEqual(rows[0]["source_name"], "A")
 
 
 if __name__ == "__main__":

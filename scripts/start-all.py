@@ -478,13 +478,17 @@ def backend_env(base: dict, dotenv: dict, *, redis_open: bool, kg_up: bool, rag_
 
     env = dict(base)
     env.update(dotenv)
-    env["SPRING_DATASOURCE_URL"] = (
+    # 本机原生开发库可用 SPRING_DATASOURCE_URL 指定独立实例（例如 3307），
+    # 未配置时保持既有 3306 默认值。
+    env["SPRING_DATASOURCE_URL"] = dotenv.get("SPRING_DATASOURCE_URL") or (
         "jdbc:mysql://localhost:3306/ai_course_platform?useSSL=false"
         "&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
         "&characterEncoding=utf8&useUnicode=true"
     )
-    env["SPRING_DATASOURCE_PASSWORD"] = dotenv["MYSQL_ROOT_PASSWORD"]
-    # 最小权限：应用号走 aicourse_app，不用 root（本机 MySQL 已建该号，口令复用 MYSQL_ROOT_PASSWORD）
+    # 最小权限：应用号走 aicourse_app，不用 root；支持独立应用账号口令。
+    env["SPRING_DATASOURCE_PASSWORD"] = (
+        dotenv.get("MYSQL_APP_PASSWORD") or dotenv["MYSQL_ROOT_PASSWORD"]
+    )
     env["SPRING_DATASOURCE_USERNAME"] = "aicourse_app"
     env["SPRING_DATA_REDIS_HOST"] = "localhost"
     env["SPRING_DATA_REDIS_PORT"] = str(CACHE_PORT)

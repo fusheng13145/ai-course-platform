@@ -40,6 +40,17 @@ def load_env() -> dict:
             if line and not line.startswith("#") and "=" in line:
                 k, _, v = line.partition("=")
                 env[k.strip()] = v.strip()
+    # 原生开发实例可能使用独立端口或空口令；显式进程环境优先于 .env，
+    # 便于在不复制、不打印凭据的情况下覆盖默认部署配置。
+    for key in (
+        "MYSQL_HOST",
+        "MYSQL_PORT",
+        "MYSQL_ROOT_PASSWORD",
+        "MYSQL_USER",
+        "DB_NAME",
+    ):
+        if key in os.environ:
+            env[key] = os.environ[key]
     return env
 
 
@@ -47,8 +58,25 @@ def mysql_query(sql: str, env: dict) -> list[list[str]]:
     e = dict(os.environ)
     e["MYSQL_PWD"] = env.get("MYSQL_ROOT_PASSWORD", "")
     user = env.get("MYSQL_USER", "root")
+    host = env.get("MYSQL_HOST", "127.0.0.1")
+    port = env.get("MYSQL_PORT", "3306")
     out = subprocess.run(
-        ["mysql", "-u", user, "--default-character-set=utf8mb4", "-N", "-B", "-e", sql, DB],
+        [
+            "mysql",
+            "--protocol=TCP",
+            "--host",
+            host,
+            "--port",
+            port,
+            "-u",
+            user,
+            "--default-character-set=utf8mb4",
+            "-N",
+            "-B",
+            "-e",
+            sql,
+            DB,
+        ],
         capture_output=True, text=True, encoding="utf-8", errors="replace", env=e)
     if out.returncode != 0:
         sys.exit(f"mysql 查询失败: {out.stderr.strip()[:300]}")

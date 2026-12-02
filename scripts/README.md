@@ -112,14 +112,21 @@ python scripts/audit-computer-network-kg.py `
   --textbook-zip "C:\path\to\source.zip" `
   --textbook-member "source/temp/计算机网络第八版.docx" `
   --offline `
-  --output-dir "data\kg-audit\computer-network\course-4178-offline"
+  --output-dir "data\kg-audit\computer-network\course-4007-offline"
 
-# 平台对账：仅允许 127.0.0.1:3307/ai_course_platform、课程 4178
+# 平台对账：仅允许 127.0.0.1:3307/ai_course_platform、课程 4007
 $env:MYSQL_PWD = "<从安全位置注入>"
 python scripts/audit-computer-network-kg.py `
   --textbook-zip "C:\path\to\source.zip" `
   --textbook-member "source/temp/计算机网络第八版.docx" `
-  --output-dir "data\kg-audit\computer-network\course-4178"
+  --output-dir "data\kg-audit\computer-network\course-4007"
+
+# 仅限已锁定的本机 3307 空口令开发实例；不会读取其他项目 .env
+python scripts/audit-computer-network-kg.py `
+  --textbook-zip "C:\path\to\source.zip" `
+  --textbook-member "source/temp/计算机网络第八版.docx" `
+  --allow-local-empty-password `
+  --output-dir "data\kg-audit\computer-network\course-4007"
 ```
 
 该工具的每条数据库查询都限制为单条 `SELECT`，不写 MySQL/Neo4j/DeepGraph，也不修改前端。输出包含 `chapter-section-knowledge-master.csv`、`quarantine-review.csv`、`teacher-review.csv`、`issues.csv` 和 `audit.json`。数据库不可达时只能使用 `--offline` 做教材与独立资产盘点，不能据此声称平台数据为空。
