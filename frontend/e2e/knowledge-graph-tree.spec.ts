@@ -224,10 +224,7 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
   await resetZoom.click()
   await expect(viewport).toHaveAttribute('transform', 'translate(0 0) scale(1)')
 
-  await page
-    .locator('.kg-segmented')
-    .getByRole('button', { name: '全部', exact: true })
-    .click()
+  await page.locator('.kg-segmented').getByRole('button', { name: '全部', exact: true }).click()
 
   const labelCollisions = await graph.evaluate((root) => {
     const labels = Array.from(root.querySelectorAll('.kg-node text')).map((element) => {
@@ -334,10 +331,7 @@ test('全景：标签可点击，悬停聚焦邻居并平滑进入节点', async
   const unrelated = graph.locator('.kg-node').filter({ hasText: '归并排序' }).first()
   const label = concept.locator('text')
 
-  await page
-    .locator('.kg-segmented')
-    .getByRole('button', { name: '全部', exact: true })
-    .click()
+  await page.locator('.kg-segmented').getByRole('button', { name: '全部', exact: true }).click()
   await expect(label).toBeVisible()
   await label.hover()
   await expect(concept).toHaveClass(/is-hovered/)
@@ -345,19 +339,13 @@ test('全景：标签可点击，悬停聚焦邻居并平滑进入节点', async
   await expect(unrelated).toHaveClass(/is-hover-dim/)
   await expect(graph.locator('line.is-hover-link')).toHaveCount(2)
   await expect
-    .poll(() =>
-      concept
-        .locator('circle')
-        .evaluate((circle) => getComputedStyle(circle).transform),
-    )
+    .poll(() => concept.locator('circle').evaluate((circle) => getComputedStyle(circle).transform))
     .not.toBe('none')
 
   const originalTransform = await viewport.getAttribute('transform')
   await label.click()
   await expect(concept).toHaveClass(/is-selected/)
-  await expect
-    .poll(async () => viewport.getAttribute('transform'))
-    .not.toBe(originalTransform)
+  await expect.poll(async () => viewport.getAttribute('transform')).not.toBe(originalTransform)
 })
 
 test('层次树：路由模块透明折叠，4.6 等节直接挂在第4章下', async ({ page }, testInfo) => {
