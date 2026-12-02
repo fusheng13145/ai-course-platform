@@ -53,8 +53,11 @@ test('课程图谱：点数/边数与接口一致，点节点能看到它的直�
   const kg = page.locator('.kg')
   await expect(kg).toBeVisible({ timeout: 25000 })
 
-  // ① 概览口径：标题上的「N 点 · M 边」必须等于接口读到的规模
-  await expect(kg).toContainText(`${nodes.length} 点 · ${links.length} 边`, { timeout: 25000 })
+  // ① 概览口径：无章节结构的课程自动回退「全部」，显示数与接口总量一致
+  await expect(kg).toContainText(
+    `显示 ${nodes.length} / ${nodes.length} 点 · ${links.length} / ${links.length} 边`,
+    { timeout: 25000 },
+  )
 
   // ② 图上真的画了这么多点
   const drawn = kg.locator('.kg-node')

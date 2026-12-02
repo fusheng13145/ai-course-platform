@@ -91,6 +91,7 @@ body[data-app='ui'] {
   --fs-meta: 12px;
 
   /* 圆角：收窄，接近编排工具 */
+  --r-none: 0px;
   --r-card: 8px;
   --r-ctl: 6px;
   --r-chip: 3px;

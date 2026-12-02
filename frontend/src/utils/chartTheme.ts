@@ -98,6 +98,7 @@ export function getGraphPalette() {
     deeper: d ? 'rgba(255,255,255,0.16)' : '#cbd2da',
     chapter: d ? '#87a3ff' : '#2e5c9a',
     entity: d ? '#77a1f5' : '#3c6389',
+    skill: d ? '#63c59f' : '#197a5b',
     label: d ? '#eef1f6' : '#1c2128',
     subText: d ? '#b7bec9' : '#6a7380',
     line: d ? 'rgba(255,255,255,0.16)' : '#cbd2da',
