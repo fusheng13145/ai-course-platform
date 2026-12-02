@@ -23,9 +23,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 提交评分组件：教师评分 / 教师端批改 / AI 智能评分 / 逾期扣分重算。
@@ -124,7 +122,6 @@ public class SubmissionGradeComponent {
 
         // 修复 P1-1：作业批阅完成后自动通知学生（铃铛不再失效）
         try {
-            Task task = taskService.getById(submission.getTaskId());
             notificationService.publishEvent(
                     new com.aicourse.event.NotificationEvent.SubmissionGraded(
                             submission.getStudentId(), task != null ? task.getTitle() : "", submission.getId()),
