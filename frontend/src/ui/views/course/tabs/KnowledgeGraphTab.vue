@@ -2895,7 +2895,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   max-height: none;
   padding: 18px;
   overflow: auto;
-  border-radius: 0;
+  border-radius: var(--r-none);
   background: var(--surface);
 }
 .kg-graph-card:fullscreen .card-head,
