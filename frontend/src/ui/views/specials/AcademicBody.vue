@@ -251,6 +251,7 @@ const STATUS_LABEL: Record<string, string> = {
   RETURNED: '已退回',
   STARTED: '进行中',
   PENDING: '待批改',
+  AUTO_SUBMITTED: '自动提交',
 }
 const STATUS_CHIP: Record<string, string> = {
   SUBMITTED: 'chip-info',
@@ -532,36 +533,45 @@ onMounted(load)
 .course-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .course-chip {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 132px;
-  padding: 8px 12px;
+  gap: 1px;
+  min-width: 124px;
+  padding: 7px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
+  border-radius: var(--r-ctl);
   background: var(--surface);
   color: var(--ink-2);
   text-align: left;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.course-chip:hover {
+  border-color: var(--line-strong);
+}
+.course-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 .course-chip b {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  color: var(--ink);
 }
 .course-chip small {
   font-family: var(--font-mono);
   font-size: 9px;
-  color: var(--ink-3);
+  color: var(--ink-4);
 }
 .course-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .course-chip.is-active small {
-  color: var(--accent-strong);
+  color: var(--ink-2);
 }
 .t-course {
   color: var(--ink-2);

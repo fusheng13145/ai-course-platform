@@ -40,7 +40,37 @@
       <div class="table-tools"></div>
     </div>
 
-    <div v-if="filtered.length" class="course-grid">
+    <div v-if="role === 'student'" class="course-filters" aria-label="课程筛选与排序">
+      <label class="course-filter search">
+        <Icon name="search" />
+        <input v-model="keyword" type="search" placeholder="搜索课程名或课程编号" aria-label="搜索课程" />
+      </label>
+      <label class="course-filter">
+        <span class="sr-only">学期筛选</span>
+        <select v-model="semester" class="input">
+          <option value="">全部学期</option>
+          <option v-for="item in semesters" :key="item" :value="item">{{ item }}</option>
+        </select>
+      </label>
+      <label class="course-filter">
+        <span class="sr-only">课程排序</span>
+        <select v-model="sort" class="input">
+          <option value="progress-desc">进度从高到低</option>
+          <option value="progress-asc">进度从低到高</option>
+          <option value="name">按课程名称</option>
+        </select>
+      </label>
+      <div class="course-view-switch" role="group" aria-label="视图切换">
+        <button :class="{ 'is-active': viewMode === 'grid' }" aria-label="网格视图" @click="viewMode = 'grid'">
+          <Icon name="dashboard" />
+        </button>
+        <button :class="{ 'is-active': viewMode === 'list' }" aria-label="列表视图" @click="viewMode = 'list'">
+          <Icon name="layers" />
+        </button>
+      </div>
+    </div>
+
+    <div v-if="filtered.length" class="course-grid" :class="{ 'is-list': viewMode === 'list' }">
       <CourseFolderCard
         v-for="course in filtered"
         :key="course.id"
@@ -50,6 +80,18 @@
         @open="open"
         @drop="askDrop"
       />
+      <button v-if="viewMode === 'grid'" class="course-add-card" @click="onPrimary">
+        <span class="course-add-mark" aria-hidden="true">+</span>
+        <b>{{ primaryLabel }}</b>
+        <small>{{
+          role === 'student'
+            ? joinable.length
+              ? `${joinable.length} 门课程可选，加入后进入课程空间`
+              : '暂无可加入课程，可联系教师确认开课'
+            : '建立新的课程空间，配置学期、教师与教学班'
+        }}</small>
+        <em>{{ role === 'student' ? '浏览课程目录' : '进入开课流程' }} →</em>
+      </button>
     </div>
 
     <div v-else class="card empty-state">
@@ -323,6 +365,10 @@ const router = useRouter()
 const { role, toast } = useUi()
 const courses = ref<CourseCard[]>([])
 const filter = ref<'all' | 'active' | 'done'>('all')
+const keyword = ref('')
+const semester = ref('')
+const sort = ref<'progress-desc' | 'progress-asc' | 'name'>('progress-desc')
+const viewMode = ref<'grid' | 'list'>('grid')
 // 学生「加入课程」：从课程目录里挑一门未选课程，走真实选课写口（非演示动作）。
 const selectedCourseId = ref<number | ''>('')
 const joinable = ref<CourseCard[]>([])
@@ -384,12 +430,35 @@ const def = computed(() => pageDef(role.value as Role, 'courses'))
 const primaryLabel = computed(() => (role.value === 'student' ? '加入课程' : '新建开课任务'))
 const doneCount = computed(() => courses.value.filter((course) => course.progress >= 100).length)
 const activeCount = computed(() => courses.value.length - doneCount.value)
+const semesters = computed(() =>
+  [...new Set(courses.value.map((course) => course.semester).filter(Boolean))].sort(),
+)
 const filtered = computed(() => {
-  if (filter.value === 'done') return courses.value.filter((course) => course.progress >= 100)
-  if (filter.value === 'active') return courses.value.filter((course) => course.progress < 100)
-  return courses.value
+  let rows =
+    filter.value === 'done'
+      ? courses.value.filter((course) => course.progress >= 100)
+      : filter.value === 'active'
+        ? courses.value.filter((course) => course.progress < 100)
+        : [...courses.value]
+  const text = keyword.value.trim().toLowerCase()
+  if (text) {
+    rows = rows.filter((course) =>
+      `${course.name}${course.code}${course.teacher}`.toLowerCase().includes(text),
+    )
+  }
+  if (semester.value) {
+    rows = rows.filter((course) => course.semester === semester.value)
+  }
+  if (sort.value === 'progress-asc') rows.sort((a, b) => a.progress - b.progress)
+  else if (sort.value === 'name') rows.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+  else rows.sort((a, b) => b.progress - a.progress)
+  return rows
 })
-const emptyTitle = computed(() => (filter.value === 'done' ? '暂无已完成课程' : '暂无课程'))
+const emptyTitle = computed(() => {
+  if (keyword.value.trim() || semester.value) return '没有匹配的课程'
+  if (filter.value === 'done') return '暂无已完成课程'
+  return '暂无课程'
+})
 
 /**
  * 课程卡在新标签页打开：列表页状态（筛选、滚动位置）不被覆盖，
@@ -690,5 +759,104 @@ onMounted(async () => {
 .drop-check input {
   width: 16px;
   height: 16px;
+}
+.course-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.course-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+}
+.course-filter.search {
+  flex: 1 1 220px;
+  max-width: 360px;
+  color: var(--ink-3);
+}
+.course-filter.search .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.course-filter.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-meta);
+  outline: none;
+}
+.course-filter.search input::placeholder {
+  color: var(--ink-4);
+}
+.course-filter select {
+  min-width: 122px;
+  height: 30px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-meta);
+  outline: none;
+}
+.course-view-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
+.course-view-switch button {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.course-view-switch button.is-active {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.course-view-switch .icon {
+  width: 14px;
+  height: 14px;
+}
+.course-grid.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .course-filter.search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .course-filter {
+    flex: 1 1 140px;
+  }
+  .course-view-switch {
+    margin-left: 0;
+  }
 }
 </style>

@@ -2,7 +2,7 @@
   <AuthShell>
     <template #form>
       <header class="av-form-head">
-        <h2>登录</h2>
+        <h2>用户登录</h2>
         <router-link class="av-head-link" to="/register">创建账号</router-link>
       </header>
 

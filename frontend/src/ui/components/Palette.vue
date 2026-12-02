@@ -221,8 +221,11 @@ function serverRoute(type: string, id?: number | string | null): string | null {
       const courseId = Number(route.params.id)
       return courseId ? `/teacher/courses/${courseId}/knowledge` : '/teacher/courses'
     }
-    // 学生没有独立知识点页，落到自己的课程列表
-    if (current === 'student') return '/student/courses'
+    // 学生端有独立知识图谱页；带当前课程时直接落到对应课程图谱
+    if (current === 'student') {
+      const courseId = Number(route.params.id) || Number(route.query.courseId)
+      return courseId ? `/student/graph?courseId=${courseId}` : '/student/graph'
+    }
     return null
   }
   if (type === 'note') {

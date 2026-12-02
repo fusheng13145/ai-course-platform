@@ -120,6 +120,33 @@ body[data-app='ui'] .brand-mark {
   font-size: 14px;
   flex: none;
 }
+/* 项目真实 Logo：docs/assets/logo.png 的透明品牌标；不再使用文字占位块 */
+body[data-app='ui'] .brand-mark--logo {
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+}
+body[data-app='ui'] .brand-mark--logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 品牌标按主题换色：浅色底用深墨标，暗色底用反白标，避免深色方块与底色打架 */
+body[data-app='ui'] .brand-mark--logo img.brand-mark-on-dark {
+  display: none;
+}
+body[data-app='ui'][data-theme='dark'] .brand-mark--logo img.brand-mark-on-dark {
+  display: block;
+}
+body[data-app='ui'][data-theme='dark'] .brand-mark--logo img.brand-mark-on-light {
+  display: none;
+}
+body[data-app='ui'][data-theme='dark'] .brand-mark--logo {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
 body[data-app='ui'] .brand-text {
   display: flex;
   flex-direction: column;
@@ -2424,8 +2451,6 @@ body[data-app='ui'] .nav-scrim {
 body[data-app='ui'] {
   /* 布局层：仅保留布局尺寸；颜色/圆角/阴影/字体一律走 theme.css 单源，
      原 #202631 深侧栏令牌是被皮肤压住的死值，随令牌合并删除。 */
-  --header-h: 56px;
-  --nav-w: 252px;
 }
 body[data-app='ui'] .shell {
   grid-template-areas: 'header header' 'nav main';
@@ -5039,16 +5064,9 @@ body[data-app='ui'] .form-foot {
   color: inherit;
 }
 
-.av-brand .brand-mark {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-ctl);
-  background: var(--brand-mark-bg);
-  color: var(--on-solid);
-  font-weight: 600;
-  font-size: 14px;
+.av-brand .brand-mark--logo {
+  background: transparent;
+  border-radius: 0;
 }
 
 .av-brand-text {

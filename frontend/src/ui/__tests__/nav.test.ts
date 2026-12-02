@@ -89,26 +89,24 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
   })
 
-  it('教师侧栏只保留工作台/我的课程/系统消息，课程能力全部落到课程页签', () => {
+  it('教师侧栏保留教学任务与班级入口，并暴露题库、考试与学情工具', () => {
     const ids = navGroups('teacher')
       .map((group) => group.items.map((item) => item.id))
       .flat()
-    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'messages']))
-    for (const retired of [
+    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'inbox', 'advising', 'messages']))
+    for (const exposed of [
       'bank',
       'exams',
       'grades',
       'interaction',
       'knowledge',
-      'inbox',
       'analytics',
       'resources',
-      'advising',
-      'advisingProfile',
-      'advisingAlerts',
-      'advisingNotices',
     ]) {
-      expect(ids, `教师侧栏仍保留课程/班级入口 ${retired}`).not.toContain(retired)
+      expect(ids, `V5 教师侧栏缺少全局能力入口 ${exposed}`).toContain(exposed)
+    }
+    for (const nested of ['advisingProfile', 'advisingAlerts', 'advisingNotices']) {
+      expect(ids, `教师侧栏不应重复展开班级子页 ${nested}`).not.toContain(nested)
     }
   })
 
@@ -121,13 +119,17 @@ describe('导航与路由一致性', () => {
     ).toBe(true)
   })
 
-  it('学生侧栏只保留学业档案等全局入口，考试归入课程页签', () => {
+  it('学生侧栏保留学习任务、知识图谱、AI 助教与考试入口', () => {
     const ids = navGroups('student')
       .map((group) => group.items.map((item) => item.id))
       .flat()
-    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'academic', 'messages']))
-    expect(ids).not.toContain('tasks')
-    expect(ids).not.toContain('exams')
+    expect(ids).toEqual(
+      expect.arrayContaining(['home', 'courses', 'academic', 'messages', 'profile']),
+    )
+    expect(ids).toContain('tasks')
+    expect(ids).toContain('graph')
+    expect(ids).toContain('assistant')
+    expect(ids).toContain('exams')
     expect(courseTabs('student').map((tab) => tab.id)).toContain('exams')
     expect(pageDef('student', 'messages').title).toBe('系统消息')
   })

@@ -66,10 +66,46 @@
       <div v-else-if="loading" class="empty-state compact">
         <b>正在加载审批队列…</b>
       </div>
-      <div v-else class="empty-state compact">
-        <span class="e-ico"><Icon name="check" /></span>
-        <b>{{ emptyDescription() }}</b>
+      <div v-else class="approvals-empty">
+        <div class="approvals-empty-copy">
+          <span class="e-ico"><Icon name="check" /></span>
+          <b>{{ emptyDescription() }}</b>
+          <p>新提交的课程会进入本队列。通过前先核对课程简介、章节结构与开课学期，避免重复开课。</p>
+          <div class="approvals-empty-actions">
+            <router-link class="btn btn-sm btn-ghost" to="/admin/courses">查看课程目录</router-link>
+            <button class="btn btn-sm btn-primary" :disabled="loading" @click="loadCourses()">刷新队列</button>
+          </div>
+        </div>
+        <ul v-if="approved.length" class="approvals-recent" aria-label="最近通过的课程">
+          <li v-for="row in approved.slice(0, 5)" :key="String(row.id ?? row.code)">
+            <span class="chip chip-ok">已通过</span>
+            <b>{{ row.name || '未命名课程' }}</b>
+            <small>{{ row.code || '—' }} · {{ row.semester || '未设置学期' }}</small>
+          </li>
+        </ul>
       </div>
+    </section>
+
+    <section
+      v-if="!loading && !listError && !pending.length"
+      class="approvals-guide"
+      aria-label="审批口径"
+    >
+      <article>
+        <span>01</span>
+        <b>材料完整性</b>
+        <p>课程简介、学分与教学班计划需可用于开课，不留下占位内容。</p>
+      </article>
+      <article>
+        <span>02</span>
+        <b>课程唯一性</b>
+        <p>同一学期同一编号只保留一门课程，重复提交应驳回并说明原因。</p>
+      </article>
+      <article>
+        <span>03</span>
+        <b>教学归属</b>
+        <p>确认授课教师、学院与学期匹配后再通过，避免后续调课返工。</p>
+      </article>
     </section>
 
     <Modal v-model:open="approveOpen" title="通过课程审批" width="460px" :close-on-backdrop="false">
@@ -161,6 +197,10 @@ const { loading, listError, run, emptyDescription } = useListFeedback({
 
 const pending = computed(() =>
   courses.value.filter((row) => normalize(row.approvalStatus) === 'PENDING'),
+)
+
+const approved = computed(() =>
+  courses.value.filter((row) => normalize(row.approvalStatus) === 'APPROVED'),
 )
 
 const metrics = computed<Metric[]>(() => [
@@ -301,5 +341,129 @@ onMounted(() => {
 .approvals-body {
   display: grid;
   gap: 14px;
+}
+
+.approvals-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 18px;
+  padding: 18px;
+}
+
+.approvals-empty-copy {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 7px;
+  padding: 4px 4px 4px 0;
+}
+
+.approvals-empty-copy b {
+  font-size: 15px;
+}
+
+.approvals-empty-copy p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.approvals-empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.approvals-recent {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  list-style: none;
+}
+
+.approvals-recent li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: center;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.approvals-recent li:last-child {
+  border-bottom: 0;
+}
+
+.approvals-recent b {
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approvals-recent small {
+  grid-column: 2;
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+
+.approvals-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.approvals-guide article {
+  padding: 16px;
+  border-right: 1px solid var(--line);
+}
+
+.approvals-guide article:last-child {
+  border-right: 0;
+}
+
+.approvals-guide span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.approvals-guide b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.approvals-guide p {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 960px) {
+  .approvals-empty,
+  .approvals-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .approvals-guide article {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .approvals-guide article:last-child {
+    border-bottom: 0;
+  }
 }
 </style>

@@ -4,29 +4,50 @@
     <p>正在返回课程概览…</p>
   </div>
   <template v-else>
-    <header class="course-head">
-      <div class="course-head-main">
-        <div class="course-title-line">
-          <h1>{{ detail?.name || courseLabel }}</h1>
-          <span class="chip" :class="statusChip.cls">{{ statusChip.text }}</span>
-        </div>
-        <div v-if="courseMetaItems.length" class="course-head-meta">
-          <span v-for="item in courseMetaItems" :key="item">{{ item }}</span>
-        </div>
-      </div>
-      <div class="course-mobile-tabs">
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          :class="{ 'is-active': currentTab === tab.id }"
-          @click="goTab(tab.id)"
-        >
-          {{ tab.label }}
+    <header class="course-head course-hero">
+      <div class="course-hero-top">
+        <button class="course-back" @click="backToCourses">
+          <Icon name="chevron" />
+          <span>课程库</span>
         </button>
+        <span v-if="statusVisible" class="chip course-status">{{ statusChip.text }}</span>
+      </div>
+      <div class="course-title-line">
+        <div class="course-head-main">
+          <h1>{{ detail?.name || courseLabel }}</h1>
+          <div v-if="courseMetaItems.length" class="course-head-meta">
+            <span v-for="item in courseMetaItems" :key="item">{{ item }}</span>
+          </div>
+        </div>
       </div>
     </header>
 
-    <div class="course-body">
+    <div class="course-workspace">
+      <aside class="course-dock" aria-label="课程功能导航">
+        <div class="course-dock-head">
+          <span>课程功能</span>
+          <em>{{ tabs.length }}</em>
+        </div>
+        <nav class="course-tab-rail" aria-label="课程功能页签">
+          <section v-for="section in tabSections" :key="section.label" class="course-tab-group">
+            <h2>{{ section.label }}</h2>
+            <button
+              v-for="tab in section.items"
+              :key="tab.id"
+              class="course-tab"
+              :class="{ 'is-active': currentTab === tab.id }"
+              :aria-current="currentTab === tab.id ? 'page' : undefined"
+              @click="goTab(tab.id)"
+            >
+              <Icon :name="tab.icon || 'dashboard'" />
+              <span>{{ tab.label }}</span>
+              <em v-if="tab.badge">{{ tab.badge }}</em>
+            </button>
+          </section>
+        </nav>
+      </aside>
+
+      <div class="course-body">
       <CourseOverviewTab
         v-if="currentTab === 'overview'"
         :course-id="courseId"
@@ -115,6 +136,7 @@
         :role="role"
       />
       <TabUnavailable v-else />
+      </div>
     </div>
   </template>
 </template>
@@ -145,9 +167,10 @@ import KnowledgeGraphTab from './tabs/KnowledgeGraphTab.vue'
 import AiCenterTab from './tabs/AiCenterTab.vue'
 import StudentExamPanel from '../exam/StudentExamPanel.vue'
 import StudentPracticeTab from './tabs/StudentPracticeTab.vue'
-import { courseTabs, type Role } from '../../nav'
+import { courseTabSections, courseTabs, type Role } from '../../nav'
+import Icon from '../../components/Icon.vue'
 import { useUi } from '../../composables/ui'
-import { loadCourse, getCourses, type CourseDetail } from '../../data/api'
+import { loadCourse, getCourses, getCourseCatalog, type CourseDetail } from '../../data/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -165,6 +188,7 @@ const currentTab = computed(() => {
   return LEGACY_TAB_TARGETS[raw]?.tab || raw
 })
 const tabs = computed(() => courseTabs(role.value as Role))
+const tabSections = computed(() => courseTabSections(role.value as Role))
 const validTab = computed(() => tabs.value.some((tab) => tab.id === currentTab.value))
 
 // 管理员在这些页签没有任何接口数据面；渲染示例读数会让学生/教师读数被误当成平台事实。
@@ -180,7 +204,6 @@ const courseLabel = computed(
     courseContext.name ||
     `课程 #${courseId.value}`,
 )
-
 const courseRecord = computed(() => detail.value)
 interface CourseLike {
   name?: string
@@ -205,10 +228,12 @@ const statusChip = computed(() => {
   if (detail.value?.completedAt) return { text: '已结课', cls: 'chip-mute' }
   const status = String(detail.value?.approvalStatus || detail.value?.status || '')
   if (status === 'APPROVED' || status === '已通过') return { text: '已通过', cls: 'chip-ok' }
+  if (status === 'ACTIVE' || status === '进行中') return { text: '进行中', cls: 'chip-mute' }
   if (status === 'PENDING' || status === '待审批') return { text: '待审批', cls: 'chip-warn' }
   if (status === 'REJECTED' || status === '已驳回') return { text: '已驳回', cls: 'chip-danger' }
   return { text: status || '课程', cls: 'chip-info' }
 })
+const statusVisible = computed(() => !['已通过', '进行中'].includes(statusChip.value.text))
 
 const courseMetaItems = computed(() => {
   const data = detail.value
@@ -225,12 +250,32 @@ function goTab(tab: string) {
   router.push(`/${role.value}/courses/${courseId.value}/${tab}`)
 }
 
+function backToCourses() {
+  router.push(`/${role.value}/courses`)
+}
+
 async function load() {
   if (!courseId.value) return
   detail.value = await loadCourse(role.value as Role, courseId.value)
   if (!detail.value) {
     const rows = await getCourses(role.value as Role)
-    fallbackName.value = rows.find((row) => row.id === courseId.value)?.name || ''
+    const card = rows.find((row) => row.id === courseId.value)
+    if (card) {
+      fallbackName.value = card.name || ''
+      detail.value = {
+        id: card.id,
+        name: card.name,
+        code: card.code,
+        teacher: card.teacher,
+        semester: card.semester,
+        credits: null,
+        status: card.status,
+        approvalStatus: '',
+        category: '',
+        description: '',
+        completedAt: null,
+      }
+    }
   }
   setCourseContext({
     id: courseId.value,
@@ -284,6 +329,6 @@ watch(
       router.replace(`/${role.value}/courses/${courseId.value}/overview`)
     }
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
 </script>

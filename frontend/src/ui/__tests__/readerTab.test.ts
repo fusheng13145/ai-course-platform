@@ -259,7 +259,7 @@ describe('学生阅读列 · 正文净化与目录键盘可达', () => {
 
     // F-4 前这里是 <a href="javascript:void(0)">：位点清单与伪协议都不该再出现
     expect(wrapper.findAll('.toc-panel a')).toHaveLength(0)
-    const items = wrapper.findAll('.toc-panel button')
+    const items = wrapper.findAll('.toc-panel .toc-link')
     expect(items).toHaveLength(2)
     for (const item of items) {
       expect(item.attributes('type')).toBe('button')

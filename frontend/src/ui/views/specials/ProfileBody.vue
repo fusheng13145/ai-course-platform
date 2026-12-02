@@ -5,7 +5,21 @@
       <button class="btn btn-sm" type="button" @click="loadProfile">重新加载</button>
     </div>
 
-    <section class="card profile-card" :aria-busy="profileLoading">
+    <div class="profile-shell">
+      <nav class="profile-nav" aria-label="个人设置">
+        <button
+          v-for="item in profileSections"
+          :key="item.id"
+          class="profile-nav-item"
+          type="button"
+          @click="scrollToSection(item.id)"
+        >
+          <span>{{ item.label }}</span>
+          <small>{{ item.hint }}</small>
+        </button>
+      </nav>
+
+      <section class="card profile-card" :aria-busy="profileLoading">
       <header class="profile-hero">
         <div class="profile-person">
           <span v-if="avatarPreview && !avatarBroken" class="profile-avatar">
@@ -44,7 +58,7 @@
         </div>
       </header>
 
-      <div class="profile-detail">
+      <div id="profile-basic" class="profile-detail">
         <section v-for="group in fieldGroups" :key="group.title" class="profile-group">
           <h2>{{ group.title }}</h2>
           <dl class="profile-fields">
@@ -57,7 +71,56 @@
           </dl>
         </section>
       </div>
+
+      <section v-if="isStudent" id="profile-data" class="profile-section">
+        <header class="profile-section-head">
+          <div>
+            <h2>学习数据</h2>
+            <p>成绩、任务与图谱数据的入口都在这里，读数以各自页面为准。</p>
+          </div>
+        </header>
+        <div class="profile-data-links">
+          <button type="button" class="profile-data-card" @click="go('/student/academic')">
+            <b>学业档案</b>
+            <small>成绩、学情报告与学习路径</small>
+            <Icon name="arrow" />
+          </button>
+          <button type="button" class="profile-data-card" @click="go('/student/tasks')">
+            <b>学习任务</b>
+            <small>跨课程待办与已完成作业</small>
+            <Icon name="arrow" />
+          </button>
+          <button type="button" class="profile-data-card" @click="go('/student/graph')">
+            <b>知识图谱</b>
+            <small>章节知识点与掌握度</small>
+            <Icon name="arrow" />
+          </button>
+        </div>
+      </section>
+
+      <section id="profile-security" class="profile-section">
+        <header class="profile-section-head">
+          <div>
+            <h2>账号安全</h2>
+            <p>密码修改后立即生效，其他设备需要重新登录。</p>
+          </div>
+          <button class="btn btn-sm" type="button" @click="openPasswordModal">修改密码</button>
+        </header>
+      </section>
+
+      <section id="profile-preference" class="profile-section">
+        <header class="profile-section-head">
+          <div>
+            <h2>偏好设置</h2>
+            <p>界面主题会保存在当前浏览器，下次打开沿用。</p>
+          </div>
+          <button class="btn btn-sm" type="button" @click="toggleTheme">
+            切换为{{ currentTheme === 'dark' ? '浅色' : '深色' }}
+          </button>
+        </header>
+      </section>
     </section>
+    </div>
 
     <Modal v-model:open="profileOpen" title="编辑资料" width="480px" @close="closeProfileModal">
       <div class="profile-avatar-row">
@@ -197,6 +260,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../components/Modal.vue'
+import Icon from '../../components/Icon.vue'
 import { useUi } from '../../composables/ui'
 import authApi from '@/api/auth'
 import commonApi from '@/api/common'
@@ -246,6 +310,36 @@ const ui = useUi()
 const router = useRouter()
 const { toast } = ui
 
+const PROFILE_SECTIONS = [
+  { id: 'profile-basic', label: '基本信息', hint: '身份与联系方式' },
+  { id: 'profile-data', label: '学习数据', hint: '成绩、任务与图谱' },
+  { id: 'profile-security', label: '账号安全', hint: '密码与登录' },
+  { id: 'profile-preference', label: '偏好设置', hint: '界面主题' },
+] as const
+
+const currentTheme = computed(() => {
+  const raw = (ui as { theme?: unknown }).theme
+  const value =
+    raw !== null && typeof raw === 'object' && 'value' in (raw as Record<string, unknown>)
+      ? (raw as { value: unknown }).value
+      : raw
+  return value === 'dark' ? 'dark' : 'light'
+})
+
+function toggleTheme() {
+  const setTheme = (ui as { toggleTheme?: () => void }).toggleTheme
+  if (typeof setTheme === 'function') setTheme()
+}
+
+function go(path: string) {
+  router.push(path)
+}
+
+function scrollToSection(id: string) {
+  if (typeof document === 'undefined') return
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const cached = ((ui.auth?.user as ProfileUser | null) ?? {}) as ProfileUser
 const profile = ref<ProfileUser>({ ...cached })
 const form = reactive({
@@ -294,6 +388,9 @@ const roleKey = computed<'student' | 'teacher' | 'admin'>(() => {
 })
 const isStudent = computed(() => roleKey.value === 'student')
 const isTeacher = computed(() => roleKey.value === 'teacher')
+const profileSections = computed(() =>
+  PROFILE_SECTIONS.filter((item) => item.id !== 'profile-data' || isStudent.value),
+)
 
 const currentUserId = computed<number | string | null>(
   () => profile.value.id ?? ui.auth?.userId ?? cached.id ?? null,
@@ -632,6 +729,140 @@ function errorMessage(error: unknown, fallback: string) {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.profile-shell {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.profile-nav {
+  position: sticky;
+  top: 76px;
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+.profile-nav-item {
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease-out, color 0.15s ease-out;
+}
+.profile-nav-item span {
+  font-size: var(--fs-body);
+  font-weight: 550;
+}
+.profile-nav-item small {
+  color: var(--ink-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.profile-nav-item:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.profile-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#profile-basic,
+#profile-data,
+#profile-security,
+#profile-preference {
+  scroll-margin-top: 76px;
+}
+.profile-section {
+  padding: 20px 26px 22px;
+  border-top: 1px solid var(--line);
+}
+.profile-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile-section-head h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.profile-section-head p {
+  margin: 5px 0 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.profile-data-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.profile-data-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, background 0.15s ease-out;
+}
+.profile-data-card b {
+  grid-column: 1;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 550;
+}
+.profile-data-card small {
+  grid-column: 1;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.profile-data-card svg {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: var(--ink-3);
+}
+.profile-data-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+@media (max-width: 900px) {
+  .profile-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-nav {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .profile-section {
+    padding: 18px 16px 20px;
+  }
+  .profile-section-head {
+    flex-direction: column;
+  }
+  .profile-data-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .profile-error {

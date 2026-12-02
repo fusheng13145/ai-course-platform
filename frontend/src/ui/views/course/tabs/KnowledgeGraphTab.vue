@@ -1,6 +1,6 @@
 <template>
   <section class="kg">
-    <div class="course-tab-bar">
+    <div v-if="!embedded" class="course-tab-bar">
       <div>
         <h2>知识图谱</h2>
       </div>
@@ -40,6 +40,7 @@
               全景
             </button>
             <button
+              v-if="chapterOptions.length"
               class="btn btn-ghost"
               :class="{ 'is-active': activeView === 'tree' }"
               @click="activeView = 'tree'"
@@ -47,6 +48,7 @@
               层次树
             </button>
             <button
+              v-if="chapterOptions.length"
               class="btn btn-ghost"
               :class="{ 'is-active': activeView === 'chapter' }"
               @click="activeView = 'chapter'"
@@ -54,7 +56,7 @@
               章节图谱
             </button>
             <button
-              v-if="activeView === 'panorama'"
+              v-if="activeView === 'panorama' || activeView === 'chapter'"
               class="btn btn-ghost"
               @click="showAllLabels = !showAllLabels"
             >
@@ -451,7 +453,12 @@ const CATEGORY_TEXT: Record<string, string> = {
 }
 
 // 学生复用同一张图：只读、隐藏引擎写入面板，并在选中节点时叠加「我的掌握度」
-const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
+const props = defineProps<{
+  courseId: number
+  mode?: 'teacher' | 'student'
+  /** 独立知识图谱页复用同一个画布时，隐藏课程页内的重复标题栏 */
+  embedded?: boolean
+}>()
 const isStudent = computed(() => props.mode === 'student')
 const auth = useAuthStore()
 const { toast } = useUi()
@@ -676,6 +683,19 @@ const layoutNodes = computed<LayoutNode[]>(() => {
   const looseOthers = list.filter(
     (n) => !skeleton.chapterIds.has(String(n.id)) && !skeleton.memberChapter.has(String(n.id)),
   )
+  // 无章节骨架的小图不铺满整个画布：收成一圈可读的星座布局，
+  // 避免 8~16 个节点被推到画布边缘、核心内容缩成远处小点。
+  if (!roots.length && list.length <= 24) {
+    const ring = list.length <= 12 ? Math.min(300, 180 + list.length * 12) : 300
+    list.forEach((node, index) => {
+      const angle = -Math.PI / 2 + (Math.PI * 2 * index) / Math.max(1, list.length)
+      positions.set(String(node.id), {
+        x: CX + ring * Math.cos(angle),
+        y: CY + ring * 0.78 * Math.sin(angle),
+        angle,
+      })
+    })
+  }
   const gap = Math.PI * 2 * 0.012
   const usable = Math.PI * 2 - gap * Math.max(0, roots.length - 1) - (looseOthers.length ? gap : 0)
   let cursor = -Math.PI / 2
@@ -687,39 +707,42 @@ const layoutNodes = computed<LayoutNode[]>(() => {
   }
 
   // 无归属散点：最外环均分
-  looseOthers.forEach((node, index) => {
-    const angle = (Math.PI * 2 * index) / Math.max(1, looseOthers.length)
-    positions.set(String(node.id), {
-      x: CX + R_MAX * 0.985 * Math.cos(angle),
-      y: CY + R_MAX * 0.985 * Math.sin(angle),
-      angle,
+  if (roots.length) {
+    looseOthers.forEach((node, index) => {
+      const angle = (Math.PI * 2 * index) / Math.max(1, looseOthers.length)
+      positions.set(String(node.id), {
+        x: CX + R_MAX * 0.985 * Math.cos(angle),
+        y: CY + R_MAX * 0.985 * Math.sin(angle),
+        angle,
+      })
     })
-  })
+  }
 
   return list.flatMap((node) => {
     const pos = positions.get(String(node.id))
     if (!pos) return []
-    const r = 6 + Math.min(20, skeleton.degree.get(String(node.id)) ?? 0) * 0.4
+    const r = 12 + Math.min(22, skeleton.degree.get(String(node.id)) ?? 0) * 0.6
     const cos = Math.cos(pos.angle)
     const sin = Math.sin(pos.angle)
     let lx = pos.x
     let ly = pos.y
     let anchor: 'start' | 'end' | 'middle' = 'middle'
     if (cos > 0.35) {
-      lx = pos.x + 13
-      ly = pos.y + 4
+      lx = pos.x + 17
+      ly = pos.y + 6
       anchor = 'start'
     } else if (cos < -0.35) {
-      lx = pos.x - 13
-      ly = pos.y + 4
+      lx = pos.x - 17
+      ly = pos.y + 6
       anchor = 'end'
     } else if (sin < 0) {
-      ly = pos.y - r - 8
+      ly = pos.y - r - 10
     } else {
-      ly = pos.y + r + 14
+      ly = pos.y + r + 18
     }
     const showLabel =
       showAllLabels.value ||
+      list.length <= 16 ||
       (pos.root ?? false) ||
       (skeleton.degree.get(String(node.id)) ?? 0) >= 10
     return [{ ...node, x: pos.x, y: pos.y, r, lx, ly, anchor, showLabel }]
@@ -757,6 +780,7 @@ watch(
   (options) => {
     if (!options.length) {
       selectedChapterId.value = ''
+      if (activeView.value !== 'panorama') activeView.value = 'panorama'
       return
     }
     if (!options.some((option) => option.id === selectedChapterId.value)) {
@@ -856,24 +880,37 @@ const chapterGraphOption = computed(() => {
   }
   const inChapter = (id: string) =>
     memberIds.has(String(id)) || String(id) === selectedChapterId.value
+  const memberNodes = nodes.value.filter((n) => memberIds.has(String(n.id)))
+  /** 默认只给本章最重要的 3 个实体挂短标签，其余靠 hover/tooltip，避免 53 个标签糊成一团 */
+  const leadingIds = new Set(
+    [...memberNodes]
+      .sort((a, b) => (b.importance ?? 3) - (a.importance ?? 3))
+      .slice(0, 3)
+      .map((n) => String(n.id)),
+  )
+  const shortChapter = chapterNode.name?.split(/[|｜]/).pop()?.trim() || '本章'
   const data = [
     {
       id: selectedChapterId.value,
-      name: chapterNode.name ?? '',
+      name: shortChapter,
       category: 0,
       symbolSize: 42,
       itemStyle: { color: TREE_COLORS.chapter },
-      label: { fontWeight: 600, fontSize: 13 },
+      label: { show: true, position: 'bottom', fontWeight: 600, fontSize: 12 },
     },
-    ...nodes.value
-      .filter((n) => memberIds.has(String(n.id)))
-      .map((n) => ({
-        id: String(n.id),
-        name: n.name ?? '',
-        category: 1,
-        symbolSize: 12 + Math.min(18, (n.importance ?? 3) * 2),
-        itemStyle: { color: TREE_COLORS.entity },
-      })),
+    ...memberNodes.map((n) => ({
+      id: String(n.id),
+      name: n.name ?? '',
+      category: 1,
+      symbolSize: 12 + Math.min(18, (n.importance ?? 3) * 2),
+      itemStyle: { color: TREE_COLORS.entity },
+      label: {
+        show: showAllLabels.value || leadingIds.has(String(n.id)),
+        position: 'right',
+        distance: 4,
+        fontSize: 10,
+      },
+    })),
   ]
   const linksIn = links.value
     .filter((link) => inChapter(String(link.source)) && inChapter(String(link.target)))
@@ -899,9 +936,9 @@ const chapterGraphOption = computed(() => {
         links: linksIn,
         categories: [{ name: '章节' }, { name: '实体' }],
         force: { repulsion: 220, edgeLength: 90, gravity: 0.08 },
-        label: { show: true, fontSize: 11, color: TREE_COLORS.label },
+        label: { show: false, fontSize: 11, color: TREE_COLORS.label },
         edgeLabel: {
-          show: true,
+          show: showAllLabels.value,
           fontSize: 9,
           color: TREE_COLORS.subText,
           formatter: '{c}',
@@ -1397,10 +1434,20 @@ watch(() => props.courseId, loadAll, { immediate: true })
   width: 100%;
   height: auto;
   display: block;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  background-color: #fbfcfe;
+  background-image: radial-gradient(circle, #e7eaf0 0.8px, transparent 0.8px);
+  background-size: 20px 20px;
 }
 .kg-echarts {
   width: 100%;
   height: 560px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  background-color: #fbfcfe;
+  background-image: radial-gradient(circle, #e7eaf0 0.8px, transparent 0.8px);
+  background-size: 20px 20px;
 }
 .kg-echarts.is-loading {
   opacity: 0.5;
@@ -1458,7 +1505,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   stroke: var(--accent-strong);
 }
 .kg-node--chapter text {
-  font-size: 12px;
+  font-size: 20px;
   font-weight: 600;
   fill: var(--accent-strong);
 }
@@ -1466,15 +1513,15 @@ watch(() => props.courseId, loadAll, { immediate: true })
   stroke: var(--accent);
 }
 .kg-node--concept text {
-  font-size: 9.5px;
-  fill: var(--ink-3);
+  font-size: 17px;
+  fill: var(--ink-2);
 }
 .kg-node--skill circle {
   fill: var(--ok-soft);
   stroke: var(--ok);
 }
 .kg-node--skill text {
-  font-size: 10px;
+  font-size: 17px;
   fill: var(--ok);
 }
 /* 章节骨架边（包含章节）：更醒目的框架线 */
@@ -1506,7 +1553,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   stroke-width: 2.4;
 }
 .kg-node text {
-  font-size: 12px;
+  font-size: 17px;
   fill: var(--ink-2);
   pointer-events: none;
 }
@@ -1678,5 +1725,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   }
 }
 </style>
+
+
 
 

@@ -7,6 +7,9 @@ import { ROLE_HOME } from './types'
 
 const Shell = () => import('./Shell.vue')
 const HomeView = () => import('./views/HomeView.vue')
+const StudentHomeView = () => import('./views/student/StudentHomeView.vue')
+const StudentKnowledgeView = () => import('./views/student/StudentKnowledgeView.vue')
+const StudentAssistantView = () => import('./views/student/StudentAssistantView.vue')
 const LoginView = () => import('./views/auth/LoginView.vue')
 const RegisterView = () => import('./views/auth/RegisterView.vue')
 const ForgotPasswordView = () => import('./views/auth/ForgotPasswordView.vue')
@@ -117,23 +120,24 @@ export const routes: RouteRecordRaw[] = [
     children: [
       {
         path: 'student/home',
-        component: HomeView,
-        meta: { role: 'STUDENT', pageKey: 'home', title: '工作台' },
+        component: StudentHomeView,
+        meta: { role: 'STUDENT', pageKey: 'home', title: '学习首页' },
       },
       {
         path: 'student/courses',
         component: CoursesView,
-        meta: { role: 'STUDENT', pageKey: 'courses', title: '我的课程' },
+        meta: { role: 'STUDENT', pageKey: 'courses', title: '课程中心' },
       },
       {
         path: 'student/courses/:id/:tab?',
         component: CourseView,
         meta: { role: 'STUDENT', courseSpace: true, title: '课程空间' },
       },
+      page('student/tasks', 'STUDENT', 'tasks', '学习任务'),
       {
-        path: 'student/tasks',
-        redirect: '/student/courses',
-        meta: { role: 'STUDENT', pageKey: 'tasks', title: '学习任务' },
+        path: 'student/graph',
+        component: StudentKnowledgeView,
+        meta: { role: 'STUDENT', pageKey: 'graph', title: '知识图谱' },
       },
       page('student/academic', 'STUDENT', 'academic', '学业档案'),
       {
@@ -143,7 +147,11 @@ export const routes: RouteRecordRaw[] = [
       },
       page('student/messages', 'STUDENT', 'messages', '系统消息'),
       page('student/profile', 'STUDENT', 'profile', '个人中心'),
-      page('student/assistant', 'STUDENT', 'assistant', 'AI 助手'),
+      {
+        path: 'student/assistant',
+        component: StudentAssistantView,
+        meta: { role: 'STUDENT', pageKey: 'assistant', title: 'AI 助教' },
+      },
 
       {
         path: 'teacher/home',

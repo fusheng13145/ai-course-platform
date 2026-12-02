@@ -3,7 +3,7 @@
   <div class="err">
     <header class="ev-top">
       <a class="ev-brand" href="/" aria-label="云枢 AI 助教">
-        <span class="brand-mark">枢</span>
+        <BrandMark :size="30" />
         <span class="ev-brand-text">
           <b>云枢 AI 助教</b>
         </span>
@@ -53,6 +53,7 @@ import { setProbeSilence } from '@/api/request'
 import '../../styles/app.css'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
+import BrandMark from '../../components/BrandMark.vue'
 import { useUi } from '../../composables/ui'
 import { useRoot } from '../../composables/useRoot'
 import { ROLE_HOME, type Role } from '../../types'
@@ -193,16 +194,8 @@ onBeforeUnmount(() => {
   color: inherit;
   text-decoration: none;
 }
-.ev-brand .brand-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-sm);
-  background: var(--brand-mark-bg);
-  color: var(--on-solid);
-  font-family: var(--font-display);
-  font-weight: 700;
+.ev-brand .brand-mark--logo {
+  background: transparent;
   font-size: 16px;
 }
 .ev-brand-text {

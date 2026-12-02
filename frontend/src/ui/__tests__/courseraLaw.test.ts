@@ -2,9 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+/**
+ * 纯白工作台视觉规范守卫。
+ *
+ * 白色画布、深空蓝主操作、低饱和课程色；
+ * 信息结构用分组索引、账本式指标与课程色脊支撑，不靠装饰和大字号。
+ * 这里钉住令牌、设计层、认证双栏与课程上下文，防止改版回退成彩色铺底。
+ */
 const CSS = readFileSync(join(__dirname, '../styles/app.css'), 'utf8')
 const THEME = readFileSync(join(__dirname, '../styles/theme.css'), 'utf8')
-const DESIGN_LAYER = CSS.split('统一视觉层 —')[1]
+const V6 = readFileSync(join(__dirname, '../styles/v6.css'), 'utf8')
+const V5 = readFileSync(join(__dirname, '../styles/v5.css'), 'utf8')
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
 const AUTH_ASIDE = readFileSync(join(__dirname, '../views/auth/AuthAside.vue'), 'utf8')
 
@@ -33,86 +41,89 @@ export function unauthorizedHex(css: string): string[] {
   return [...new Set(values.filter((value) => !ALLOWED_HEX.has(value.toLowerCase())))]
 }
 
-describe('Coursera 视觉规范', () => {
-  it('设计层只使用批准的色板，并保留阴性对照', () => {
-    expect(DESIGN_LAYER.length, '未读到设计层').toBeGreaterThan(1000)
-    expect(unauthorizedHex(DESIGN_LAYER)).toEqual([])
+describe('V6 视觉规范', () => {
+  it('设计层旧色板保持收敛，并保留阴性对照', () => {
+    const designLayer = CSS.split('统一视觉层 —')[1]
+    expect(designLayer.length, '未读到设计层').toBeGreaterThan(1000)
+    expect(unauthorizedHex(designLayer)).toEqual([])
     expect(unauthorizedHex('.x { color: #123456; }')).toEqual(['#123456'])
   })
 
-  it('核心令牌精确落在指定色值、圆角与字族', () => {
+  it('纯白工作台令牌：白色画布、深空蓝主操作与低饱和课程色', () => {
     for (const token of [
-      '--bg: #f7f8fa',
+      '--bg: #ffffff',
       '--surface: #ffffff',
-      '--ink: #1c2128',
-      '--ink-3: #6a7380',
-      '--line: #dfe3e8',
-      '--accent: #2e5c9a',
-      '--ok: #2f6b55',
-      '--warn: #8a5d24',
+      '--surface-2: #f7f8fa',
+      '--ink: #17181c',
+      '--ink-2: #4a4f58',
+      '--line: #e6e8ec',
+      '--accent: #2f55d4',
+      '--accent-2: #d96b55',
+      '--tone-1: #edf1fe',
+      '--tone-2: #fbeee9',
       '--r-ctl: 6px',
       '--r-card: 8px',
-      "--font-body: 'Segoe UI'",
+      '--nav-w: 232px',
+      '--header-h: 58px',
+      "--font-body: 'Segoe UI Variable Text'",
     ]) {
       expect(THEME).toContain(token)
     }
   })
 
-  it('非课程卡片阴影使用指定读数，装饰无渐变与模糊', () => {
-    expect(THEME).toContain('--sh-card-hover: 0 2px 8px rgba(28, 33, 40, 0.06)')
-    expect(THEME).toContain('--sh-pop: 0 16px 48px rgba(20, 26, 34, 0.16)')
-    expect(DESIGN_LAYER).not.toMatch(/(?:linear|radial)-gradient/)
-    expect(DESIGN_LAYER).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
+  it('V6 设计层不含装饰渐变与模糊，入场动效尊重减弱设置', () => {
+    expect(V6).not.toMatch(/(?:linear|radial)-gradient/)
+    expect(V6).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
+    expect(V6).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
   it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
     expect(THEME.match(/--accent:/g)?.length).toBeGreaterThanOrEqual(2)
-    expect(THEME).toContain('--tone-1: var(--accent-soft)')
+    expect(THEME).toContain('--tone-1: #edf1fe')
+    expect(THEME).toContain('--tone-2: #fbeee9')
     expect(CSS).not.toContain('--accent: #4f46e5')
     expect(CSS).not.toContain("--font-body: 'Geist'")
     expect(CSS).not.toContain('--violet')
     expect(CSS).not.toMatch(/--tone-2:/)
   })
 
-  it('高密度布局收敛卡片内边距，并让工作台左右列纵向互补', () => {
-    expect(CSS).toContain("body[data-app='ui'] .card")
-    expect(CSS).toContain('padding: var(--space-4)')
-    expect(CSS).toContain('margin-bottom: var(--space-4)')
-    expect(CSS).toContain("body[data-app='ui'] .course-head-meta")
-    expect(CSS).toMatch(/\.card-courses\s*\{\s*grid-column: 1 \/ span 7;\s*grid-row: 1 \/ span 2;/)
-    expect(CSS).toMatch(/\.card-chart\s*\{\s*grid-column: 8 \/ -1;\s*grid-row: 2;/)
+  it('工作台用分组索引、账本指标与课程上下文组织信息', () => {
+    expect(V6).toContain("body[data-app='ui'] .main-inner")
+    expect(V6).toContain('max-width: 1480px')
+    expect(V6).toContain("body[data-app='ui'] .nav-group-label em")
+    expect(V6).toContain("body[data-app='ui'] .hv-stats")
+    expect(V6).toContain("body[data-app='ui'] .hv-stat")
+    expect(V6).toContain("body[data-app='ui'] .hv-shortcut-grid")
+    expect(V6).toContain("body[data-app='ui'] .course-dock")
+    expect(V6).toContain("body[data-app='ui'] .course-add-card")
   })
 
-  it('认证页用表单 + 平台结构双栏填满容器，并在窄屏收回单列', () => {
+  it('认证页用白色能力栏 + 表单填满容器，并保留课程—图谱—反馈曲线', () => {
     expect(AUTH_SHELL).toContain("import AuthAside from './AuthAside.vue'")
     expect(AUTH_SHELL).toContain('<AuthAside />')
-    expect(AUTH_ASIDE).toContain('NumberBadge')
-    expect(AUTH_ASIDE.match(/title: '/g)).toHaveLength(4)
-    expect(AUTH_ASIDE.match(/name: '/g)).toHaveLength(3)
-    expect(CSS).toContain('grid-template-columns: minmax(0, 520px) minmax(0, 1fr);')
-    expect(CSS).toContain('grid-template-columns: minmax(0, 640px) minmax(0, 1fr);')
-    expect(CSS).toMatch(
-      /@media \(max-width: 980px\)[\s\S]*max-width: 560px;[\s\S]*max-width: 620px;/,
-    )
-    expect(CSS).not.toContain('av-context')
+    expect(AUTH_SHELL).toContain("import '../../styles/v6.css'")
+    expect(AUTH_ASIDE).toContain('av-curve')
+    expect(AUTH_ASIDE).toContain('av-node')
+    expect(AUTH_ASIDE).toContain('av-points')
+    expect(AUTH_ASIDE.match(/<li>/g)).toHaveLength(3)
+    expect(AUTH_ASIDE).not.toContain('NumberBadge')
+    expect(V6).toContain('grid-template-columns: minmax(0, 40%) minmax(0, 1fr);')
+    expect(V6).toContain("body[data-app='ui'] .av-curve path")
+    expect(V6).not.toContain('av-context')
+    expect(V5).not.toContain('av-context')
   })
 
   it('认证页布局覆盖带 .auth 作用域，不看 CSS 注入顺序', () => {
     for (const selector of [
-      '.auth .av-main {',
-      '.auth .av-card,',
+      '.auth .av-card {',
       '.auth .av-card-wide {',
-      '.auth .av-panel {',
-      '.auth .av-form {',
-      '.auth .av-submit {',
+      '.auth .av-form-head {',
     ]) {
-      expect(CSS, `${selector} 缺少 .auth 作用域`).toContain(selector)
+      expect(V5, `${selector} 缺少 .auth 作用域`).toContain(selector)
     }
-    expect(CSS, '仍存在未加 .auth 的 .av-main 规则').not.toMatch(/\n\.av-main\s*\{/)
-    expect(CSS, '仍存在未加 .auth 的 .av-card 规则').not.toMatch(/\n\.av-card\s*\{/)
-    expect(CSS, '仍存在未加 .auth 的 .av-panel 规则').not.toMatch(/\n\.av-panel\s*\{/)
+    expect(V5, '仍存在未加 .auth 的 .av-main 规则').not.toMatch(/\n\.av-main\s*\{/)
+    expect(V5, '仍存在未加 .auth 的 .av-card 规则').not.toMatch(/\n\.av-card\s*\{/)
     expect(/\n\.av-main\s*\{/.test('\n.av-main {')).toBe(true)
     expect(/\n\.av-card\s*\{/.test('\n.av-card {')).toBe(true)
   })
 })
-

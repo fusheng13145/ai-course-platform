@@ -11,6 +11,20 @@
       <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" :role="role" />
     </div>
 
+    <nav class="task-tabs" aria-label="任务分类">
+      <button
+        v-for="tab in kindTabs"
+        :key="tab.kind"
+        class="task-tab"
+        :class="{ 'is-active': kindFilter === tab.kind }"
+        :aria-pressed="kindFilter === tab.kind"
+        @click="setKindFilter(tab.kind)"
+      >
+        <span>{{ tab.label }}</span>
+        <em>{{ kindCounts[tab.kind] }}</em>
+      </button>
+    </nav>
+
     <div v-if="notices.length" class="callout" role="status">
       <span>INFO / 数据</span>
       <p v-for="notice in notices" :key="notice">{{ notice }}</p>
@@ -20,7 +34,7 @@
       <header class="card-head">
         <div>
           <h2>
-            待完成 <span class="chip chip-warn">{{ pendingRows.length }} 项</span>
+            待完成 <span class="chip chip-warn">{{ visiblePendingRows.length }} 项</span>
           </h2>
         </div>
       </header>
@@ -33,9 +47,9 @@
       <div v-else-if="loading && !pendingRows.length" class="empty-state compact">
         <b>正在加载待办任务…</b>
       </div>
-      <div v-else-if="!pendingRows.length" class="empty-state compact">
+      <div v-else-if="!visiblePendingRows.length" class="empty-state compact">
         <span class="e-ico"><Icon name="check" /></span>
-        <b>暂无待办任务</b>
+        <b>{{ pendingRows.length ? '该分类暂无待办任务' : '暂无待办任务' }}</b>
       </div>
       <div v-else class="table-wrap">
         <table>
@@ -49,7 +63,7 @@
           </thead>
           <tbody>
             <tr
-              v-for="row in pendingRows"
+              v-for="row in visiblePendingRows"
               :key="row.key"
               :class="{ 'row-link': row.courseId != null }"
               :tabindex="row.courseId != null ? 0 : undefined"
@@ -61,6 +75,7 @@
             >
               <td class="t-course">{{ row.courseName }}</td>
               <td>
+                <span class="task-kind">{{ kindLabel(row.kind) }}</span>
                 <b class="t-title">{{ row.title }}</b>
               </td>
               <td>{{ row.dueDate }}</td>
@@ -77,7 +92,7 @@
       <header class="card-head">
         <div>
           <h2>
-            已完成 <span class="chip chip-ok">{{ completedRows.length }} 项</span>
+            已完成 <span class="chip chip-ok">{{ completedFilteredCount }} 项</span>
           </h2>
         </div>
       </header>
@@ -90,9 +105,9 @@
       <div v-else-if="loading && !completedRows.length" class="empty-state compact">
         <b>正在加载已完成作业…</b>
       </div>
-      <div v-else-if="!completedRows.length" class="empty-state compact">
+      <div v-else-if="!filteredCompletedRows.length" class="empty-state compact">
         <span class="e-ico"><Icon name="award" /></span>
-        <b>暂无已完成作业</b>
+        <b>{{ completedRows.length ? '该分类暂无已完成任务' : '暂无已完成作业' }}</b>
       </div>
       <div v-else class="table-wrap">
         <table>
@@ -108,7 +123,7 @@
           </thead>
           <tbody>
             <tr
-              v-for="row in completedRows"
+              v-for="row in visibleCompletedRows"
               :key="row.key"
               :class="{ 'row-link': row.courseId != null }"
               :tabindex="row.courseId != null ? 0 : undefined"
@@ -120,6 +135,7 @@
             >
               <td class="t-course">{{ row.courseName }}</td>
               <td>
+                <span class="task-kind">{{ kindLabel(row.kind) }}</span>
                 <b class="t-title">{{ row.title }}</b>
               </td>
               <td>{{ row.dueDate }}</td>
@@ -131,6 +147,12 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="filteredCompletedRows.length > completedLimit" class="tasks-more">
+        <span>已显示 {{ visibleCompletedCount }} / {{ filteredCompletedRows.length }} 项</span>
+        <button class="btn btn-ghost btn-sm" @click="completedLimit += 10">
+          再显示 10 项
+        </button>
       </div>
     </section>
   </section>
@@ -150,6 +172,22 @@ import { pickList, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 
 type RawRow = Record<string, unknown>
+type TaskKind = 'all' | 'assignment' | 'quiz' | 'project' | 'other'
+
+const KIND_TABS: Array<{ kind: TaskKind; label: string }> = [
+  { kind: 'all', label: '全部' },
+  { kind: 'assignment', label: '作业' },
+  { kind: 'quiz', label: '测验' },
+  { kind: 'project', label: '项目' },
+]
+
+const KIND_LABELS: Record<TaskKind, string> = {
+  all: '全部',
+  assignment: '作业',
+  quiz: '测验',
+  project: '项目',
+  other: '其他',
+}
 
 interface TaskRow {
   key: string
@@ -163,6 +201,7 @@ interface TaskRow {
   score: string
   submittedAt: string
   returned: boolean
+  kind: TaskKind
 }
 
 const router = useRouter()
@@ -170,12 +209,42 @@ const { role } = useUi()
 
 const pendingRows = ref<TaskRow[]>([])
 const completedRows = ref<TaskRow[]>([])
+const completedLimit = ref(10)
 const pendingError = ref('')
 const completedError = ref('')
 const notices = ref<string[]>([])
 const courseNames = ref<Record<string, string>>({})
 const loading = ref(false)
 const loaded = ref(false)
+const kindFilter = ref<TaskKind>('all')
+const kindTabs = KIND_TABS
+
+const visiblePendingRows = computed(() =>
+  kindFilter.value === 'all'
+    ? pendingRows.value
+    : pendingRows.value.filter((row) => row.kind === kindFilter.value),
+)
+const filteredCompletedRows = computed(() =>
+  kindFilter.value === 'all'
+    ? completedRows.value
+    : completedRows.value.filter((row) => row.kind === kindFilter.value),
+)
+const visibleCompletedRows = computed(() => filteredCompletedRows.value.slice(0, completedLimit.value))
+const visibleCompletedCount = computed(() => visibleCompletedRows.value.length)
+const completedFilteredCount = computed(
+  () => filteredCompletedRows.value.filter((row) => !row.returned).length,
+)
+const kindCounts = computed<Record<TaskKind, number>>(() => {
+  const counts: Record<TaskKind, number> = {
+    all: pendingRows.value.length + completedRows.value.length,
+    assignment: 0,
+    quiz: 0,
+    project: 0,
+    other: 0,
+  }
+  for (const row of [...pendingRows.value, ...completedRows.value]) counts[row.kind] += 1
+  return counts
+})
 
 const COMPLETED_STATUS: Record<string, { label: string; chip: string }> = {
   SUBMITTED: { label: '已提交待批改', chip: 'chip-info' },
@@ -264,6 +333,22 @@ function isOverdue(value: unknown): boolean {
   return Number.isFinite(time) && time < Date.now()
 }
 
+/** 后端 tasks.task_type 只有 assignment / quiz / project；缺失或未知值落到 other，不臆造类型。 */
+function normalizeKind(value: unknown): TaskKind {
+  const text = String(value ?? '').trim().toLowerCase()
+  if (text === 'assignment' || text === 'quiz' || text === 'project') return text
+  return 'other'
+}
+
+function kindLabel(kind: TaskKind): string {
+  return KIND_LABELS[kind]
+}
+
+function setKindFilter(kind: TaskKind) {
+  kindFilter.value = kind
+  completedLimit.value = 10
+}
+
 function courseNameOf(courseId: number | null): string {
   if (courseId == null) return '—'
   return courseNames.value[String(courseId)] || `课程 #${courseId}`
@@ -296,6 +381,7 @@ function toPendingRow(raw: RawRow, index: number): TaskRow {
     score: '—',
     submittedAt: '—',
     returned: false,
+    kind: normalizeKind(raw.taskType ?? raw.type),
   }
 }
 
@@ -362,6 +448,7 @@ function toCompletedRow(sub: RawRow, tasks: Record<string, RawRow>, index: numbe
     score: score == null ? '—' : maxScore == null ? String(score) : `${score} / ${maxScore}`,
     submittedAt: fmtTime(sub.submittedAt),
     returned: status === 'RETURNED',
+    kind: normalizeKind(task?.taskType ?? task?.type),
   }
 }
 
@@ -384,6 +471,7 @@ async function load() {
   pendingError.value = ''
   completedError.value = ''
   notices.value = []
+  completedLimit.value = 10
 
   const [pendingRes, completedRes, courseRes] = await Promise.allSettled([
     studentApi.getPendingAssignments(),
@@ -441,15 +529,106 @@ onMounted(load)
 
 <style scoped>
 .tasks-body {
+  position: relative;
   display: grid;
   gap: 14px;
 }
 .tasks-toolbar {
+  position: absolute;
+  top: -54px;
+  right: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+.tasks-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+}
+.task-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+.task-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: color 0.15s ease-out;
+}
+.task-tab::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 2px;
+  border-radius: var(--r-bar);
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.15s ease-out, transform 0.2s ease-out;
+}
+.task-tab em {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-circle);
+  background: var(--surface-3);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-style: normal;
+  line-height: 18px;
+  text-align: center;
+}
+.task-tab:hover {
+  color: var(--ink);
+}
+.task-tab.is-active {
+  color: var(--ink);
+  font-weight: 550;
+}
+.task-tab.is-active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.task-tab.is-active em {
+  background: var(--accent-soft, var(--surface-2));
+  color: var(--accent);
+}
+.task-kind {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  line-height: 16px;
+  vertical-align: 1px;
+}
+@media (max-width: 760px) {
+  .tasks-toolbar {
+    position: static;
+    justify-content: flex-end;
+  }
 }
 .tasks-note {
   margin: 0;

@@ -85,8 +85,8 @@ async function setRole(role: 'student' | 'teacher' | 'admin') {
 
 function statValues(wrapper: VueWrapper): Record<string, string> {
   const values: Record<string, string> = {}
-  wrapper.findAll('.stat').forEach((stat) => {
-    values[stat.find('.stat-label').text()] = stat.find('.stat-value').text().replace(/\s+/g, '')
+  wrapper.findAll('.hv-stat').forEach((stat) => {
+    values[stat.find('dt').text()] = stat.find('dd').text().replace(/\s+/g, '')
   })
   return values
 }
@@ -209,11 +209,11 @@ describe('首页按角色取真实读数', () => {
     expect(values['近期考试']).toBe('1场')
     expect(values['学生']).toBe('48人')
 
-    expect(wrapper.find('.card-courses').text()).toContain('计算机网络')
-    expect(wrapper.find('.card-courses').text()).toContain('数据结构')
-    expect(wrapper.find('.card-queue').text()).toContain('网络层作业')
-    expect(wrapper.find('.card-queue').text()).toContain('待批阅')
-    expect(wrapper.find('.page-head').text()).not.toContain('接口数据')
+    expect(wrapper.find('.hv-courses').text()).toContain('计算机网络')
+    expect(wrapper.find('.hv-courses').text()).toContain('数据结构')
+    expect(wrapper.find('.hv-queue').text()).toContain('网络层作业')
+    expect(wrapper.find('.hv-queue').text()).toContain('待批阅')
+    expect(wrapper.text()).not.toContain('接口数据')
     expect(wrapper.text()).not.toContain('示例数据')
     expect(wrapper.text()).not.toContain('慢启动')
     // ⑯：AI 教学总览走独立端点，主仪表盘不再同步返回 aiOverview
@@ -250,11 +250,11 @@ describe('首页按角色取真实读数', () => {
     // v2 起学生 KPI 收敛为三卡：未读通知不再占 KPI 位（读数在铃铛角标与通知卡），
     // 这里反向钉住，防止 KPI 悄悄回涨成四卡。
     expect(values['未读通知']).toBeUndefined()
-    expect(wrapper.find('.stat-grid').findAll('.stat').length).toBe(3)
+    expect(wrapper.find('.hv-stats').findAll('.hv-stat').length).toBe(3)
 
-    expect(wrapper.find('.card-courses').text()).toContain('计算机网络')
-    expect(wrapper.find('.card-queue').text()).toContain('子网划分作业')
-    expect(wrapper.find('.card-queue').text()).toContain('期中测验')
+    expect(wrapper.find('.hv-courses').text()).toContain('计算机网络')
+    expect(wrapper.find('.hv-queue').text()).toContain('子网划分作业')
+    expect(wrapper.find('.hv-queue').text()).toContain('期中测验')
     expect(wrapper.text()).not.toContain('示例数据')
   })
 
@@ -297,10 +297,10 @@ describe('首页按角色取真实读数', () => {
     expect(values['待审批课程']).toBe('1门')
     expect(values['启用用户']).toBe('900人')
 
-    expect(wrapper.find('.card-courses').text()).toContain('计算机网络')
-    expect(wrapper.find('.card-courses').text()).toContain('待审批')
-    expect(wrapper.find('.card-queue').text()).toContain('数据结构')
-    expect(wrapper.find('.card-chart').text()).toContain('审批状态分布')
+    expect(wrapper.find('.hv-courses').text()).toContain('计算机网络')
+    expect(wrapper.find('.hv-courses').text()).toContain('待审批')
+    expect(wrapper.find('.hv-queue').text()).toContain('数据结构')
+    expect(wrapper.find('.hv-chart').text()).toContain('审批状态分布')
     expect(wrapper.text()).not.toContain('示例数据')
   })
 
@@ -318,7 +318,7 @@ describe('首页按角色取真实读数', () => {
     expect(values['待批阅任务']).toBe('--')
     expect(values['近期考试']).toBe('--')
     expect(values['学生']).toBe('--')
-    expect(wrapper.findAll('.stat-note').map((note) => note.text())).toEqual([
+    expect(wrapper.findAll('.hv-stat-note').map((note) => note.text())).toEqual([
       '暂不可用',
       '暂不可用',
       '暂不可用',
