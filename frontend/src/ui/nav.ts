@@ -19,6 +19,7 @@ const PATHS: Record<Role, Record<string, string>> = {
   teacher: {
     home: '/teacher/home',
     courses: '/teacher/courses',
+    pending: '/teacher/pending',
     bank: '/teacher/bank',
     exams: '/teacher/exams',
     grades: '/teacher/grades',
@@ -174,6 +175,8 @@ export interface Metric {
   note?: string
   tone?: string
   icon?: string
+  /** 有值即渲染为可点击卡片（F-01/F-04）：鼠标、键盘与读屏都能进入对应页面。 */
+  to?: string
 }
 
 export type Cell = string | { text?: string; chip?: string } | null
@@ -236,6 +239,9 @@ const TEACHER_PAGES: Record<string, PageDef> = {
   },
   createCourse: {
     title: '创建课程',
+  },
+  pending: {
+    title: '待批阅',
   },
   bank: {
     title: '题库管理',

@@ -13,6 +13,7 @@ public sealed interface NotificationEvent
         permits NotificationEvent.TaskCreated,
                 NotificationEvent.ExamPublished,
                 NotificationEvent.SubmissionGraded,
+                NotificationEvent.SubmissionCreated,
                 NotificationEvent.DiscussionReplied,
                 NotificationEvent.DiscussionMentioned {
 
@@ -69,6 +70,33 @@ public sealed interface NotificationEvent
         }
     }
 
+    record SubmissionCreated(
+            Long teacherId,
+            Long courseId,
+            String taskTitle,
+            Long submissionId,
+            String studentName,
+            String attemptNumber,
+            Boolean resubmitted) implements NotificationEvent {
+        @Override
+        public NotificationEventType type() {
+            return NotificationEventType.SUBMISSION_CREATED;
+        }
+
+        @Override
+        public Map<String, Object> payload() {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("teacherId", teacherId);
+            data.put("courseId", courseId);
+            data.put("taskTitle", taskTitle);
+            data.put("submissionId", submissionId);
+            data.put("studentName", studentName);
+            data.put("attemptNumber", attemptNumber);
+            data.put("resubmitted", resubmitted);
+            return data;
+        }
+    }
+
     record DiscussionReplied(Long recipientId, Long topicId, String topicTitle, Long postId)
             implements NotificationEvent {
         @Override
@@ -119,6 +147,14 @@ public sealed interface NotificationEvent
                     asString(safe.get("examTitle")), asLong(safe.get("examId")));
             case SUBMISSION_GRADED -> new SubmissionGraded(asLong(safe.get("studentId")),
                     asString(safe.get("taskTitle")), asLong(safe.get("submissionId")));
+            case SUBMISSION_CREATED -> new SubmissionCreated(
+                    asLong(safe.get("teacherId")),
+                    asLong(safe.get("courseId")),
+                    asString(safe.get("taskTitle")),
+                    asLong(safe.get("submissionId")),
+                    asString(safe.get("studentName")),
+                    asString(safe.get("attemptNumber")),
+                    asBoolean(safe.get("resubmitted")));
             case DISCUSSION_REPLIED -> new DiscussionReplied(asLong(safe.get("recipientId")),
                     asLong(safe.get("topicId")), asString(safe.get("topicTitle")), asLong(safe.get("postId")));
             case DISCUSSION_MENTIONED -> new DiscussionMentioned(asLong(safe.get("recipientId")),
@@ -139,5 +175,12 @@ public sealed interface NotificationEvent
 
     private static String asString(Object value) {
         return value == null ? "" : value.toString();
+    }
+
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        return value == null ? null : Boolean.parseBoolean(value.toString());
     }
 }

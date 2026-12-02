@@ -1,6 +1,7 @@
 package com.aicourse.application.submission;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.AssignmentSubmitDTO;
 import com.aicourse.dto.GradeDTO;
 import com.aicourse.dto.SubmissionCreateDTO;
@@ -32,8 +33,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -109,7 +112,7 @@ public class SubmissionApplicationService {
      * 我的提交记录（按 studentId 归属过滤，创建时间倒序）。
      */
     public PagedResponse<SubmissionVO> mySubmissions(Long studentId, long page, long size) {
-        Page<Submission> result = submissionService.page(Page.of(page, size),
+        Page<Submission> result = submissionService.page(Page.of(page, clampPageSize(size)),
                 new LambdaQueryWrapper<Submission>()
                         .eq(Submission::getStudentId, studentId)
                         .orderByDesc(Submission::getCreatedAt));
@@ -127,37 +130,61 @@ public class SubmissionApplicationService {
         if (RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
             queryWrapper.eq(Submission::getStudentId, (Long) auth.getPrincipal());
         }
-        PagedResponse<SubmissionVO> result = PageSupport.toPage(
-                submissionService.page(Page.of(page, size), queryWrapper), SubmissionVO::from);
-        fillStudentNames(result.getList());
-        return result;
+        PagedResponse<SubmissionVO> response = PageSupport.toPage(
+                submissionService.page(Page.of(page, clampPageSize(size)), queryWrapper), SubmissionVO::from);
+        enrichStudentIdentity(response.getList());
+        return response;
     }
 
-    /** 批量回填学生姓名：一次 IN 查询，避免逐行 N+1；查不到时保留 null，由前端回退 #id。 */
-    private void fillStudentNames(List<SubmissionVO> list) {
-        if (list == null || list.isEmpty()) {
+    /**
+     * 提交详情：授权 + 出参回填提交人姓名/学号。
+     *
+     * <p>此前控制器直接 {@code SubmissionVO.from(service.getById(id))}，批改页只能显示「学生 #4」。</p>
+     */
+    public SubmissionVO detail(Long id, Authentication auth) {
+        accessControl.assertReadable(id, auth);
+        SubmissionVO vo = SubmissionVO.from(submissionService.getById(id));
+        enrichStudentIdentity(Collections.singletonList(vo));
+        return vo;
+    }
+
+    /**
+     * 批量回填提交人身份：一次 {@code listByIds}，不做逐条查询。
+     *
+     * <p>取不到用户时保持 null，由前端回落「学生 #id」——不抛错，避免一条脏数据打挂整页批改列表。</p>
+     */
+    private void enrichStudentIdentity(List<SubmissionVO> submissions) {
+        if (submissions == null || submissions.isEmpty()) {
             return;
         }
-        Set<Long> studentIds = list.stream()
-                .map(SubmissionVO::getStudentId)
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toSet());
+        Set<Long> studentIds = new LinkedHashSet<>();
+        for (SubmissionVO vo : submissions) {
+            if (vo != null && vo.getStudentId() != null) {
+                studentIds.add(vo.getStudentId());
+            }
+        }
         if (studentIds.isEmpty()) {
             return;
         }
-        java.util.Map<Long, String> names = userService.listByIds(studentIds).stream()
-                .filter(user -> user.getId() != null)
-                .collect(Collectors.toMap(
-                        User::getId,
-                        user -> user.getFullName() == null || user.getFullName().isBlank()
-                                ? user.getUsername()
-                                : user.getFullName(),
-                        (left, right) -> left));
-        for (SubmissionVO vo : list) {
-            if (vo.getStudentId() != null) {
-                vo.setStudentName(names.get(vo.getStudentId()));
+        Map<Long, User> students = new HashMap<>();
+        for (User user : userService.listByIds(studentIds)) {
+            students.put(user.getId(), user);
+        }
+        for (SubmissionVO vo : submissions) {
+            if (vo != null && vo.getStudentId() != null) {
+                vo.withStudent(students.get(vo.getStudentId()));
             }
         }
+    }
+
+    /**
+     * T-11：提交列表单页上限 100 条。全局 maxLimit 为 1000，一次拉 1000 条带全文的提交代价过高。
+     */
+    private static long clampPageSize(long size) {
+        if (size <= 0) {
+            return 10;
+        }
+        return Math.min(size, 100);
     }
 
     public Submission submit(SubmissionCreateDTO body, Authentication auth) {
@@ -184,7 +211,12 @@ public class SubmissionApplicationService {
     /** 重新提交（仅提交者本人或任教教师，读权限断言）。 */
     public Submission resubmit(Long submissionId, SubmissionResubmitDTO body, Authentication auth) {
         accessControl.assertReadable(submissionId, auth);
-        return submissionService.resubmit(submissionId, body.getContent(), body.getFileUrls());
+        Submission submission = submissionService.resubmit(submissionId, body.getContent(), body.getFileUrls());
+        Task task = taskService.getById(submission.getTaskId());
+        notifyTeacherOfSubmission(task, submission, submission.getStudentId(), true);
+        // T-14：重交同样触发 AI 预批，保证教师看到的建议与最新作答一致
+        triggerAiPreGrade(submission.getId());
+        return submission;
     }
 
     /** 教师评分（管理权限断言）。 */
@@ -245,13 +277,53 @@ public class SubmissionApplicationService {
 
     /** 提交动作序列：授权 → 领域写入 → 异步预批改。 */
     private Submission doSubmit(Long taskId, String content, List<String> fileUrls, Authentication auth) {
+        // T-04：提交只能由学生发起——教师/管理员调用会以自己 userId 落一条「学生提交」脏行
+        if (!RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "仅学生可提交作业");
+        }
+        // T-09：空提交无意义（纯空白文本视为空）
+        boolean noContent = content == null || content.isBlank();
+        boolean noFiles = fileUrls == null || fileUrls.isEmpty();
+        if (noContent && noFiles) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请填写作答内容或上传附件");
+        }
         Long studentId = principalId(auth);
         // 对象级校验：任务存在（404）+ 发布态/选课/授课关系（403）。
         // 服务层仍保留发布/截止/次数/逾期策略，职责不重叠。
-        accessControl.assertCanSubmitTask(taskId, auth);
+        Task task = accessControl.assertCanSubmitTask(taskId, auth);
         Submission submission = submissionService.submitAssignment(taskId, studentId, content, fileUrls);
+        // T-12：通知课程教师有新提交；T-14 同源，预批改仍走异步
+        notifyTeacherOfSubmission(task, submission, studentId, false);
         triggerAiPreGrade(submission.getId());
         return submission;
+    }
+
+    /**
+     * T-12：学生提交/重交后通知课程教师（单条落库 + 实时推送）。
+     * <p>通知失败只记 warn——提交已成功，不能因为消息通道异常让学生重交。</p>
+     */
+    private void notifyTeacherOfSubmission(Task task, Submission submission, Long studentId, boolean resubmitted) {
+        try {
+            if (task == null || task.getCreatorId() == null || submission == null) {
+                return;
+            }
+            User student = userService.getById(studentId);
+            String studentName = student != null && student.getFullName() != null && !student.getFullName().isBlank()
+                    ? student.getFullName() : "学生";
+            Map<String, Object> eventData = new HashMap<>();
+            eventData.put("taskId", task.getId());
+            eventData.put("taskTitle", task.getTitle());
+            eventData.put("courseId", task.getCourseId());
+            eventData.put("teacherId", task.getCreatorId());
+            eventData.put("studentName", studentName);
+            eventData.put("submissionId", submission.getId());
+            eventData.put("attemptNumber", submission.getAttemptNumber());
+            eventData.put("resubmitted", resubmitted);
+            notificationService.onEvent("SUBMISSION_CREATED", eventData);
+        } catch (RuntimeException e) {
+            log.warn("作业提交通知教师失败（不影响提交）: submissionId={}",
+                    submission != null ? submission.getId() : null, e);
+        }
     }
 
     /**
@@ -301,7 +373,7 @@ public class SubmissionApplicationService {
         List<Submission> submitted = submissionService.list(
                 new LambdaQueryWrapper<Submission>()
                         .eq(Submission::getTaskId, task.getId())
-                        .ne(Submission::getStatus, "DRAFT"));
+                        .ne(Submission::getStatus, SubmissionStatus.DRAFT));
         Set<Long> submittedIds = submitted.stream()
                 .map(Submission::getStudentId)
                 .filter(java.util.Objects::nonNull)

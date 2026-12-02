@@ -59,6 +59,8 @@ class TaskApplicationServiceTest {
     private CourseAccessControl courseAccessControl;
     private ActivityVisibilityGuard activityVisibilityGuard;
     private ActivityTargetService activityTargetService;
+    private com.aicourse.service.SubmissionService submissionService;
+    private com.aicourse.service.CourseService courseService;
 
     private TaskApplicationService service;
     private Authentication teacher;
@@ -69,8 +71,10 @@ class TaskApplicationServiceTest {
         courseAccessControl = mock(CourseAccessControl.class);
         activityVisibilityGuard = mock(ActivityVisibilityGuard.class);
         activityTargetService = mock(ActivityTargetService.class);
+        submissionService = mock(com.aicourse.service.SubmissionService.class);
+        courseService = mock(com.aicourse.service.CourseService.class);
         service = new TaskApplicationService(taskService, courseAccessControl,
-                activityVisibilityGuard, activityTargetService);
+                activityVisibilityGuard, activityTargetService, submissionService, courseService);
         teacher = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Task.class);
@@ -291,6 +295,52 @@ class TaskApplicationServiceTest {
 
         assertEquals(1, service.pendingGrading(teacher).size());
         verify(taskService, times(1)).getPendingGradingTasks(7L);
+    }
+
+    @Test
+    @DisplayName("待批阅汇总：无已发布任务时不出查询，直接空列表")
+    void pendingGradingSummary_noPublishedTasks() {
+        when(taskService.list(ArgumentMatchers.<Wrapper<Task>>any())).thenReturn(List.of());
+
+        assertTrue(service.pendingGradingSummary(teacher).isEmpty());
+        verify(submissionService, never()).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any());
+        verify(courseService, never()).listByIds(any());
+    }
+
+    @Test
+    @DisplayName("待批阅汇总：只统计有待批的任务，带课程名并按课程名排序")
+    void pendingGradingSummary_groupsByCourseWithNames() {
+        Task python = task(1L, 3L);
+        python.setTitle("第 5 周作业");
+        Task math = task(2L, 9L);
+        math.setTitle("线性代数作业");
+        Task zero = task(3L, 3L);
+        zero.setTitle("已批完的作业");
+        when(taskService.list(ArgumentMatchers.<Wrapper<Task>>any())).thenReturn(List.of(python, zero, math));
+        java.util.Map<String, Object> rowMath = new java.util.HashMap<>();
+        rowMath.put("taskId", 2L);
+        rowMath.put("cnt", 3L);
+        java.util.Map<String, Object> rowPython = new java.util.HashMap<>();
+        rowPython.put("taskId", 1L);
+        rowPython.put("cnt", 1L);
+        when(submissionService.listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any()))
+                .thenReturn(List.of(rowMath, rowPython));
+        com.aicourse.entity.Course pythonCourse = new com.aicourse.entity.Course();
+        pythonCourse.setId(3L);
+        pythonCourse.setName("Python 程序设计");
+        com.aicourse.entity.Course mathCourse = new com.aicourse.entity.Course();
+        mathCourse.setId(9L);
+        mathCourse.setName("线性代数");
+        when(courseService.listByIds(any())).thenReturn(List.of(pythonCourse, mathCourse));
+
+        List<com.aicourse.vo.PendingGradingItemVO> items = service.pendingGradingSummary(teacher);
+
+        assertEquals(2, items.size(), "待批数为 0 的任务不应出现");
+        assertEquals("Python 程序设计", items.get(0).getCourseName());
+        assertEquals(1L, items.get(0).getPendingCount().longValue());
+        assertEquals("线性代数", items.get(1).getCourseName());
+        assertEquals(3L, items.get(1).getPendingCount().longValue());
+        verify(submissionService, times(1)).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any());
     }
 
     // ------------------------------------------------ helpers

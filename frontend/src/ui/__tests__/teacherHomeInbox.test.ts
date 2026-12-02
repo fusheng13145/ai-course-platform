@@ -162,6 +162,7 @@ const draftPaper = {
 }
 
 const upcomingStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)
+// 「近期考试」按结束时间是否已过过滤；写死日期会变成日期炸弹，用相对时间保持语义。
 const upcomingEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)
 
 const publishedPaper = {

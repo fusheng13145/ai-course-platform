@@ -49,6 +49,8 @@
 
 <script setup lang="ts">
 import '../../styles/app.css'
+// 按钮体系在 app.css 之后注入，再由 redesign/v5/v6 设计层做最终视觉收口
+import '../../styles/components/buttons.css'
 import '../../styles/redesign.css'
 import '../../styles/v5.css'
 import '../../styles/v6.css'

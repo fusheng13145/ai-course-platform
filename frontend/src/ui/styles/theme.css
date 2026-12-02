@@ -103,6 +103,7 @@ body[data-app='ui'] {
   --r-xl: 8px;
   --r-circle: 50%;
   --r-bar: 999px;
+  --r-pill: 999px;
 
   /* 间距 */
   --space-1: 4px;

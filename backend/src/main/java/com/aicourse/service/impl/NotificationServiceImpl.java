@@ -428,6 +428,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             case NotificationEvent.TaskCreated e -> handleTaskCreated(e);
             case NotificationEvent.ExamPublished e -> handleExamPublished(e);
             case NotificationEvent.SubmissionGraded e -> handleSubmissionGraded(e);
+            case NotificationEvent.SubmissionCreated e -> handleSubmissionCreated(e);
             case NotificationEvent.DiscussionReplied e -> handleDiscussionReplied(e);
             case NotificationEvent.DiscussionMentioned e -> handleDiscussionMentioned(e);
         }
@@ -463,6 +464,41 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             ));
         }
         this.saveBatch(notifications);
+    }
+
+    /**
+     * T-12：学生提交/重交作业 → 一次性通知课程教师及时批阅。
+     *
+     * <p>重交沿用同一条提交记录，故不写去重键，保证每次重交都能再次提醒教师。</p>
+     */
+    private void handleSubmissionCreated(NotificationEvent.SubmissionCreated event) {
+        Long teacherId = event.teacherId();
+        Long submissionId = event.submissionId();
+        Long courseId = event.courseId();
+        if (teacherId == null || submissionId == null) {
+            return;
+        }
+        String taskTitle = event.taskTitle() == null || event.taskTitle().isBlank()
+                ? "作业" : event.taskTitle();
+        String studentName = event.studentName() == null || event.studentName().isBlank()
+                ? "学生" : event.studentName();
+        String attempt = event.attemptNumber() == null || event.attemptNumber().isBlank()
+                ? "1" : event.attemptNumber();
+        boolean resubmitted = Boolean.TRUE.equals(event.resubmitted());
+        sendNotification(
+                teacherId,
+                resubmitted ? "学生重交了作业" : "收到新作业提交",
+                studentName + (resubmitted ? " 重交了《" : " 提交了《") + taskTitle
+                        + "》（第 " + attempt + " 次），请及时批阅。",
+                "ASSIGNMENT",
+                "SUBMISSION_CREATED",
+                "MEDIUM",
+                courseId != null ? "/teacher/courses/" + courseId + "/grading" : "/teacher/courses",
+                null,
+                submissionId,
+                "SUBMISSION",
+                null
+        );
     }
 
     private void handleExamPublished(NotificationEvent.ExamPublished event) {

@@ -21,6 +21,9 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import './styles/app.css'
+// 按钮体系（2026-12-01 U-02）：必须在 app.css 之后注入，覆盖旧 .btn 定义；
+// 随后再由 redesign/v5/v6 设计层做最终视觉收口。
+import './styles/components/buttons.css'
 import './styles/redesign.css'
 import './styles/v5.css'
 import './styles/v6.css'

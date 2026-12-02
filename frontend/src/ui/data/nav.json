@@ -77,6 +77,11 @@
             "icon": "book"
           },
           {
+            "id": "pending",
+            "label": "待批阅",
+            "icon": "check"
+          },
+          {
             "id": "inbox",
             "label": "教学任务",
             "icon": "check"

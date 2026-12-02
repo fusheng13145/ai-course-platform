@@ -39,6 +39,8 @@ const AdminUploadsView = () => import('./views/admin/AdminUploadsView.vue')
 const CoursesView = () => import('./views/CoursesView.vue')
 const CourseView = () => import('./views/course/CourseView.vue')
 const CreateCourseView = () => import('./views/teacher/CreateCourseView.vue')
+const PendingGradingView = () => import('./views/teacher/PendingGradingView.vue')
+const AnalyticsView = () => import('./views/teacher/AnalyticsView.vue')
 
 const page = (
   path: string,
@@ -174,6 +176,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { role: 'TEACHER', courseSpace: true, title: '课程空间' },
       },
       {
+        // 待批阅汇总页（F-02）：工作台「待批阅任务」卡的落地页，按课程分组后直达批阅页。
+        path: 'teacher/pending',
+        component: PendingGradingView,
+        meta: { role: 'TEACHER', pageKey: 'pending', title: '待批阅' },
+      },
+      {
         path: 'teacher/bank',
         redirect: '/teacher/courses',
         meta: { role: 'TEACHER', pageKey: 'bank', title: '题库管理' },
@@ -206,8 +214,9 @@ export const routes: RouteRecordRaw[] = [
       },
       page('teacher/inbox', 'TEACHER', 'inbox', '教学任务'),
       {
+        // 学情分析（F-03）：人数口径与首页同源，均为 /teacher/dashboard 的聚合读数
         path: 'teacher/analytics',
-        redirect: '/teacher/courses',
+        component: AnalyticsView,
         meta: { role: 'TEACHER', pageKey: 'analytics', title: '学情分析' },
       },
       {

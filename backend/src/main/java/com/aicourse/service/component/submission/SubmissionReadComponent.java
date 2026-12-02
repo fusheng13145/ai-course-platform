@@ -2,13 +2,19 @@ package com.aicourse.service.component.submission;
 
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.Submission;
+import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.PlagiarismCheckService;
+import com.aicourse.service.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,27 +30,29 @@ public class SubmissionReadComponent {
     private final SubmissionMapper submissionMapper;
     private final PlagiarismCheckService plagiarismCheckService;
     private final SubmissionJsonComponent jsonSupport;
+    private final TaskService taskService;
 
     public SubmissionReadComponent(SubmissionMapper submissionMapper,
                                    PlagiarismCheckService plagiarismCheckService,
-                                   SubmissionJsonComponent jsonSupport) {
+                                   SubmissionJsonComponent jsonSupport,
+                                   @Lazy TaskService taskService) {
         this.submissionMapper = submissionMapper;
         this.plagiarismCheckService = plagiarismCheckService;
         this.jsonSupport = jsonSupport;
+        this.taskService = taskService;
     }
 
     /**
      * 增加查看次数
      */
     public void incrementViewCount(Long submissionId) {
-        Submission submission = submissionMapper.selectById(submissionId);
-        if (submission == null) {
+        // T-07：原子自增，避免「读-改-写整行」在并发下丢更新，也省掉一次 SELECT
+        int updated = submissionMapper.update(null, new LambdaUpdateWrapper<Submission>()
+                .eq(Submission::getId, submissionId)
+                .setSql("view_count = COALESCE(view_count, 0) + 1"));
+        if (updated == 0) {
             throw new BusinessException("提交记录不存在");
         }
-
-        int currentViewCount = submission.getViewCount() != null ? submission.getViewCount() : 0;
-        submission.setViewCount(currentViewCount + 1);
-        submissionMapper.updateById(submission);
     }
 
     /**
@@ -164,8 +172,25 @@ public class SubmissionReadComponent {
         detail.put("studentId", submission.getStudentId());
         detail.put("status", submission.getStatus());
         detail.put("score", submission.getScore());
-        detail.put("maxScore", submission.getMaxScore());
-        detail.put("percentage", submission.getPercentage());
+        // maxScore/percentage 是 @TableField(exist=false) 展示字段，selectById 永不赋值；
+        // 满分从 tasks 表取（唯一权威来源），百分比按已落库得分实时推导，任务已删时回退实体值。
+        BigDecimal maxScore = submission.getMaxScore();
+        try {
+            Task task = taskService.getById(submission.getTaskId());
+            if (task != null && task.getMaxScore() != null) {
+                maxScore = task.getMaxScore();
+            }
+        } catch (RuntimeException e) {
+            log.warn("详情取任务满分失败，回退实体展示值: taskId={}", submission.getTaskId(), e);
+        }
+        detail.put("maxScore", maxScore);
+        BigDecimal percentage = submission.getPercentage();
+        if (submission.getScore() != null && maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0) {
+            percentage = submission.getScore().divide(maxScore, 4, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"))
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+        detail.put("percentage", percentage);
         detail.put("feedback", submission.getFeedback());
         detail.put("aiFeedback", submission.getAiFeedback());
         detail.put("submittedAt", submission.getSubmittedAt());

@@ -52,6 +52,11 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     private com.aicourse.service.UserService userService;
     @MockitoBean
     private com.aicourse.service.NotificationService notificationService;
+    // P0-4：SubmissionAccessControl 新增目标班行与可见性守卫两个依赖，Web 切片需显式 mock 以满足装配。
+    @MockitoBean
+    private com.aicourse.mapper.TaskTeachingClassMapper taskTeachingClassMapper;
+    @MockitoBean
+    private com.aicourse.security.ActivityVisibilityGuard activityVisibilityGuard;
 
 
     private Submission submission(Long id, Long studentId, Long taskId) {
