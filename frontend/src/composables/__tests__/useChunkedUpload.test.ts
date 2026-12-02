@@ -326,6 +326,19 @@ describe('断点续传以磁盘真值驱动（验收线③）', () => {
     ).rejects.toThrow('缺少分片')
     expect(error.value).toContain('缺少分片')
   })
+
+  it('HTTP 失败时优先展示服务端 message，而不是 axios 英文文案', async () => {
+    api.mergeChunks.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 400'), {
+        response: { data: { message: '文件内容与扩展名不符，已拒绝合并上传' } },
+      }),
+    )
+    const { upload, error } = useChunkedUpload()
+    await expect(
+      upload(makeFile('lecture.pdf', 5 * KB), { chunkThreshold: 2 * KB, chunkSize: 2 * KB }),
+    ).rejects.toThrow('status code 400')
+    expect(error.value).toBe('文件内容与扩展名不符，已拒绝合并上传')
+  })
 })
 
 describe('进度以服务端返回的会话为准', () => {

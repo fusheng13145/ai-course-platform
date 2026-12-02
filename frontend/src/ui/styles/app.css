@@ -7662,3 +7662,60 @@ body[data-app='ui'] .pending-group::before {
   border-radius: 0 2px 2px 0;
   background: var(--accent);
 }
+
+/* ============================================================
+   2026-12-02 深色主题对齐（与 U-03 同一套层次语言）
+   ------------------------------------------------------------
+   浅色层：冷灰底 + 纯白卡 + 极浅阴影 + 1px 线；
+   深色层：深蓝灰底 + 抬升一级的卡面 + 低对比描边 + 压暗阴影。
+   不引入发光与渐变，避免与「无辉光」视觉纪律冲突。
+   ============================================================ */
+body[data-app='ui'][data-style='record'][data-theme='dark'] {
+  --bg: #0e1117;
+  --surface: #151a22;
+  --surface-2: #1a212b;
+  --surface-3: #222b38;
+  --ink: #e9eef6;
+  --ink-2: #b4bfcf;
+  --ink-3: #8e9aac;
+  --ink-4: #76839a;
+  --line: #242d3a;
+  --line-soft: #1e2632;
+  --line-strong: #354154;
+  --accent: #7aa2ff;
+  --accent-strong: #9cbbff;
+  --accent-ink: #0b1220;
+  --accent-soft: #1b2742;
+  --ok: #4fd1a5;
+  --ok-soft: #12261f;
+  --warn: #f0b45f;
+  --warn-soft: #2b2113;
+  --danger: #ff8f99;
+  --danger-soft: #2c171b;
+  --info: #8fb3ff;
+  --info-soft: #16203a;
+  --side-bg: #111620;
+  --side-ink: #d5dce8;
+  --side-ink-2: #8b96a8;
+  --side-line: #202936;
+  --side-hover: #1a2130;
+  --side-active-bg: #1d2a45;
+  --side-active-ink: #a9c2ff;
+  --side-badge-bg: #1c2432;
+  --side-badge-ink: #a7b2c4;
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
+  --sh-card-hover: 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 28px rgba(0, 0, 0, 0.38);
+  --sh-pop: 0 10px 24px rgba(0, 0, 0, 0.55), 0 32px 64px rgba(0, 0, 0, 0.5);
+}
+
+body[data-app='ui'][data-style='record'][data-theme='dark'] .stat::before {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--stat-tint) 24%, transparent) 0%,
+    transparent 72%
+  );
+}
+
+body[data-app='ui'][data-style='record'][data-theme='dark'] .modal-layer {
+  background: rgba(5, 8, 13, 0.62);
+}

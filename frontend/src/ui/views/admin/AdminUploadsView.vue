@@ -90,20 +90,19 @@
             data-testid="upload-start"
             @click="startUpload"
           >
-            {{ uploadStatus === 'FAILED' ? '按磁盘真值续传' : '开始上传' }}
+            {{ startButtonLabel }}
           </button>
           <button v-if="isUploading" class="btn btn-danger" @click="cancelUploadFlow">
             取消本次上传
           </button>
         </div>
         <div class="upload-state">
-          <ProgressBar :value="percentage" label="上传进度" />
+          <ProgressBar v-if="uploadStatus !== 'FAILED'" :value="percentage" label="上传进度" />
           <p class="plan-hint">
             计划 {{ totalChunks }} 片 · 服务端已落盘 {{ uploadedChunks }} 片
             <template v-if="sessionId">· 会话 {{ sessionId }}</template>
           </p>
         </div>
-        <p v-if="uploadError" class="form-error">{{ uploadError }}</p>
         <p v-if="mergedUrl" class="result-line" data-testid="upload-result">
           合并完成，直链：<a :href="mergedUrl" target="_blank" rel="noopener">{{ mergedUrl }}</a>
         </p>
@@ -398,6 +397,22 @@ const {
 // 浏览器同站请求由 HttpOnly 认证 Cookie 自动携带。
 const mergedUrl = computed(() => (uploadPath.value ? `/api/uploads/${uploadPath.value}` : ''))
 
+/** 服务端硬拒绝（内容与扩展名不符、类型不允许等）后不再提供「续传」入口。 */
+const uploadRejected = ref(false)
+
+/** 取服务端可读文案；HTTP 失败时 axios 自带的是英文，不能直接上屏。 */
+function uploadMessage(err: unknown): string {
+  const client = err as { response?: { data?: { message?: unknown } } } | null
+  const serverMessage = client?.response?.data?.message
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return serverMessage.trim()
+  return err instanceof Error ? err.message : String(err)
+}
+
+const startButtonLabel = computed(() => {
+  if (uploadRejected.value) return '重新上传'
+  return uploadStatus.value === 'FAILED' ? '按磁盘真值续传' : '开始上传'
+})
+
 /** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
 const pickerItems = computed<PickedFile[]>(() => {
   const file = pickedFile.value
@@ -427,6 +442,7 @@ function onFilePicked(event: Event) {
 async function startUpload() {
   const file = pickedFile.value
   if (!file) return
+  uploadRejected.value = false
   try {
     await upload(file, {
       chunkSize: chunkSizeMb.value * MB,
@@ -434,10 +450,15 @@ async function startUpload() {
     })
     notify.success(`会话 ${sessionId.value} 已合并完成`)
     await refreshList()
-  } catch {
-    // 服务端原因（缺片、摘要不符、类型不允许）已由 request.ts 拦截器提示，
-    // 这里只给动作口径：可原地点「按磁盘真值续传」，不必重头再传一遍。
-    notify.error('上传未完成，可点「按磁盘真值续传」补齐缺失分片')
+  } catch (err) {
+    // 服务端原因（缺片、摘要不符、内容与扩展名不符）已由 request.ts 拦截器提示。
+    // 硬拒绝时不再劝「续传」——分片已被回收，续传必然失败；可续传的（网络中断、
+    // 缺片）才保留这条动作口径。
+    const message = uploadMessage(err)
+    uploadRejected.value = /拒绝|不符|不允许|非法/.test(message)
+    if (!uploadRejected.value) {
+      notify.error('上传未完成，可点「按磁盘真值续传」补齐缺失分片')
+    }
   }
 }
 
