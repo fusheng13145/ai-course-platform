@@ -61,6 +61,9 @@ backend/lqwtest/
 *~
 frontend/coverage/
 
+# 本机测试工具编译缓存（Playwright 等）
+.tmp/
+
 # WorkBuddy 项目数据（记忆/任务，勿入库）
 .workbuddy/
 # WorkBuddy 过程性工作区（调试脚本、探针、构建输出，可随时清空）

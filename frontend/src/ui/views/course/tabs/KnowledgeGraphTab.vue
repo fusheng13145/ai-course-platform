@@ -23,12 +23,28 @@
 
     <div class="kg-grid">
       <!-- ==================== 关系图 ==================== -->
-      <section class="card">
+      <section
+        ref="graphCardEl"
+        class="card kg-graph-card"
+        :class="{ 'is-tree-fullscreen': isGraphFullscreen && activeView === 'tree' }"
+      >
         <header class="card-head">
           <div>
             <h2>
               关系图
-              <span class="chip chip-mute">{{ nodes.length }} 点 · {{ links.length }} 边</span>
+              <span v-if="activeView === 'tree' && treeHierarchy" class="chip chip-mute">
+                {{ treeHierarchy.chapterCount }} 章 ·
+                {{ treeHierarchy.sectionCount }} 节 ·
+                {{ treeHierarchy.attachedPointCount }} 个已挂接知识点
+                <template v-if="expandedTreeChapterIds.size">
+                  · 已展开 {{ expandedTreeChapterIds.size }} 个分支
+                </template>
+                <template v-if="isDenseTree"> · 密集模式，节点名称自动换行 </template>
+              </span>
+              <span v-else class="chip chip-mute">
+                显示 {{ visibleNodes.length }} / {{ nodes.length }} 点 · {{ visibleLinks.length }} /
+                {{ links.length }} 边
+              </span>
             </h2>
           </div>
           <div class="kg-view-switch">
@@ -47,26 +63,180 @@
               层次树
             </button>
             <button
+              v-if="activeView === 'tree'"
+              class="btn btn-ghost"
+              type="button"
+              :disabled="!expandedTreeChapterIds.size"
+              @click="collapseAllTreeChapters"
+            >
+              全部收起
+            </button>
+            <button
+              v-if="activeView === 'tree'"
+              class="btn btn-ghost"
+              type="button"
+              :disabled="!canExpandAllTreeChapters"
+              @click="expandAllTreeChapters"
+            >
+              全部展开
+            </button>
+            <button
               class="btn btn-ghost"
               :class="{ 'is-active': activeView === 'chapter' }"
-              @click="activeView = 'chapter'"
+              @click="openChapterGraph"
             >
               章节图谱
             </button>
             <button
-              v-if="activeView === 'panorama'"
-              class="btn btn-ghost"
-              @click="showAllLabels = !showAllLabels"
+              class="btn btn-ghost kg-fullscreen-btn"
+              type="button"
+              :aria-label="isGraphFullscreen ? '退出关系图全屏' : '全屏观看关系图'"
+              :aria-pressed="isGraphFullscreen"
+              @click="toggleGraphFullscreen"
             >
-              {{ showAllLabels ? '精简标签' : '显示全部标签' }}
+              {{ isGraphFullscreen ? '退出全屏' : '全屏观看' }}
             </button>
           </div>
         </header>
+
+        <div class="kg-controls" aria-label="图谱显示控制">
+          <div class="kg-control-group">
+            <span class="kg-control-label">显示</span>
+            <div class="kg-segmented" role="group" aria-label="显示层级">
+              <button
+                v-for="level in DISPLAY_LEVELS"
+                :key="level"
+                class="btn btn-ghost"
+                :class="{ 'is-active': effectiveDisplayLevel === level }"
+                :aria-pressed="effectiveDisplayLevel === level"
+                :disabled="!hasChapterStructure && level !== 'all'"
+                @click="setDisplayLevel(level)"
+              >
+                {{ DISPLAY_LEVEL_LABELS[level] }}
+              </button>
+            </div>
+          </div>
+
+          <label class="kg-control-field">
+            <span class="kg-control-label">关系</span>
+            <select
+              v-model="relationFilter"
+              class="kg-select"
+              aria-label="关系类型"
+              @change="onRelationFilterChange"
+            >
+              <option v-for="filter in RELATION_FILTERS" :key="filter" :value="filter">
+                {{ RELATION_FILTER_LABELS[filter] }}
+              </option>
+            </select>
+          </label>
+
+          <label class="kg-control-field">
+            <span class="kg-control-label">章节</span>
+            <select
+              :value="focusedChapterId"
+              class="kg-select"
+              aria-label="聚焦章节"
+              @change="onFocusChapterChange"
+            >
+              <option value="">全部章节</option>
+              <option v-for="option in chapterOptions" :key="`focus-${option.id}`" :value="option.id">
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+
+          <div class="kg-search" role="search">
+            <label class="kg-search-field">
+              <span class="kg-control-label">查找</span>
+              <input
+                v-model="searchQuery"
+                class="kg-search-input"
+                type="search"
+                placeholder="输入知识点名称"
+                autocomplete="off"
+                aria-label="查找知识点"
+                @input="onSearchInput"
+              />
+            </label>
+            <button
+              v-if="searchQuery"
+              class="text-btn kg-search-clear"
+              type="button"
+              aria-label="清除搜索"
+              @click="searchQuery = ''"
+            >
+              清除
+            </button>
+            <ul v-if="searchQuery.trim()" class="kg-search-results" aria-label="搜索结果">
+              <li v-if="!searchResults.length" class="kg-search-empty">没有匹配的知识点</li>
+              <li v-for="node in searchResults" :key="`search-${node.id}`">
+                <button type="button" @click="chooseSearchResult(node.id)">
+                  <span>{{ node.name || `知识点 #${node.id}` }}</span>
+                  <small>{{ categoryText(node.category) }}</small>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            v-if="hasActiveGraphScope"
+            class="btn btn-ghost kg-reset"
+            type="button"
+            @click="resetGraphScope"
+          >
+            重置筛选
+          </button>
+        </div>
+
+        <div class="kg-scope-row">
+          <span>{{ scopeText }}</span>
+          <button
+            v-if="selectedNode && String(selectedNode.category).toUpperCase() === 'CHAPTER'"
+            class="text-btn"
+            type="button"
+            @click="focusChapter(selectedNode.id)"
+          >
+            聚焦本章
+          </button>
+          <button
+            v-if="
+              activeView === 'panorama' &&
+              panoramaViewBackStack.length
+            "
+            class="text-btn"
+            type="button"
+            @click="goBackPanoramaView"
+          >
+            ← 返回上一页
+          </button>
+          <button
+            v-if="canReturnPanoramaOverview"
+            class="text-btn"
+            type="button"
+            @click="returnToPanoramaOverview"
+          >
+            返回全景
+          </button>
+        </div>
+
         <div v-if="activeView === 'chapter'" class="kg-chapter-picker">
+          <button
+            class="btn btn-ghost"
+            type="button"
+            :disabled="!canGoBackChapterGraph"
+            @click="goBackChapterGraph"
+          >
+            ← 返回上一层
+          </button>
           <label>选择章节：</label>
-          <select v-model="selectedChapterId" class="kg-chapter-select">
+          <select
+            :value="selectedChapterId"
+            class="kg-chapter-select"
+            @change="onChapterGraphSelect"
+          >
             <option v-for="option in chapterOptions" :key="option.id" :value="option.id">
-              {{ option.name }}（{{ option.members }} 实体）
+              {{ option.label }}（{{ option.members }} 实体）
             </option>
           </select>
         </div>
@@ -74,54 +244,136 @@
           v-show="activeView !== 'panorama'"
           ref="echartsEl"
           class="kg-echarts"
-          :class="{ 'is-loading': echartsLoading }"
+          :class="{
+            'is-loading': echartsLoading,
+            'is-tree': activeView === 'tree',
+            'is-chapter': activeView === 'chapter',
+          }"
         ></div>
-        <svg
+        <div
           v-if="activeView === 'panorama' && layoutNodes.length"
-          class="kg-svg"
-          :viewBox="`0 0 ${SVG_W} ${SVG_H}`"
-          role="img"
+          class="kg-panorama-stage"
         >
-          <line
-            v-for="(link, index) in layoutLinks"
-            :key="`l${index}`"
-            :x1="link.x1"
-            :y1="link.y1"
-            :x2="link.x2"
-            :y2="link.y2"
-            :class="{
-              'is-related': isRelatedLink(link),
-              'is-chapter-frame': link.relationType === '包含章节',
-              'is-dim':
-                (selectedId !== null && !link.touchesSelected) || (hasPath && !isPathLink(link)),
-              'is-path': hasPath && isPathLink(link),
-            }"
-          />
-          <g
-            v-for="node in layoutNodes"
-            :key="`n${node.id}`"
-            :class="[
-              'kg-node',
-              'kg-node--' + String(node.category ?? 'CONCEPT').toLowerCase(),
-              {
-                'is-selected': node.id === selectedId,
-                'is-path': inPath(node.id),
-                'is-dim': hasPath && !inPath(node.id),
-              },
-            ]"
-            @click="select(node.id)"
+          <svg
+            class="kg-svg"
+            :class="{ 'is-panning': panoramaIsPanning }"
+            :viewBox="`0 0 ${SVG_W} ${SVG_H}`"
+            role="img"
+            aria-label="全景知识图谱，可使用鼠标滚轮缩放"
+            @wheel.prevent="onPanoramaWheel"
+            @pointerdown="onPanoramaPointerDown"
+            @pointermove="onPanoramaPointerMove"
+            @pointerup="onPanoramaPointerUp"
+            @pointercancel="onPanoramaPointerUp"
           >
-            <circle :cx="node.x" :cy="node.y" :r="node.r" />
-            <title>{{ node.name }}</title>
-            <text
-              v-if="node.showLabel"
-              :x="node.lx"
-              :y="node.ly"
-              :text-anchor="node.anchor"
-              >{{ node.name }}</text
+            <defs>
+              <marker
+                id="kg-prerequisite-arrow"
+                markerWidth="8"
+                markerHeight="8"
+                refX="8"
+                refY="4"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path class="kg-prerequisite-arrow-head" d="M0 0 L8 4 L0 8 Z" />
+              </marker>
+            </defs>
+            <g class="kg-panorama-viewport" :transform="panoramaViewportTransform">
+              <line
+                v-for="(link, index) in layoutLinks"
+                :key="`l${index}`"
+                :x1="link.x1"
+                :y1="link.y1"
+                :x2="isPrerequisiteLink(link) ? link.arrowX : link.x2"
+                :y2="isPrerequisiteLink(link) ? link.arrowY : link.y2"
+                :marker-end="
+                  isPrerequisiteLink(link) ? 'url(#kg-prerequisite-arrow)' : undefined
+                "
+                :class="{
+                  'is-related': isRelatedLink(link),
+                  'is-prerequisite': isPrerequisiteLink(link),
+                  'is-chapter-frame': link.relationType === '包含章节',
+                  'is-hover-link': isPanoramaHoverLink(link),
+                  'is-dim':
+                    activePanoramaHoverId !== null
+                      ? !isPanoramaHoverLink(link)
+                      : (selectedId !== null && !link.touchesSelected) ||
+                        (hasPath && !isPathLink(link)),
+                  'is-path': hasPath && isPathLink(link),
+                }"
+              />
+              <g
+                v-for="node in layoutNodes"
+                :key="`n${node.id}`"
+                :class="[
+                  'kg-node',
+                  'kg-node--' + String(node.category ?? 'CONCEPT').toLowerCase(),
+                  {
+                    'is-selected': node.id === selectedId,
+                    'is-path': inPath(node.id),
+                    'is-dim': hasPath && !inPath(node.id),
+                    'is-hovered':
+                      activePanoramaHoverId !== null &&
+                      String(node.id) === activePanoramaHoverId,
+                    'is-neighbor': isPanoramaHoverNeighbor(node.id),
+                    'is-hover-dim': isPanoramaHoverDim(node.id),
+                  },
+                ]"
+                @mouseenter="setPanoramaHoveredNode(node.id)"
+                @mouseleave="clearPanoramaHoveredNode(node.id)"
+                @click="onPanoramaNodeClick(node.id)"
+              >
+                <line
+                  v-if="node.showLabel && node.labelLeader"
+                  class="kg-label-leader"
+                  :x1="node.x"
+                  :y1="node.y"
+                  :x2="node.lx"
+                  :y2="node.ly"
+                />
+                <circle :cx="node.x" :cy="node.y" :r="node.r" />
+                <title>{{ node.labelText }}</title>
+                <text
+                  :x="node.lx"
+                  :y="node.ly"
+                  :text-anchor="node.anchor"
+                  >{{ node.labelText }}</text
+                >
+              </g>
+            </g>
+          </svg>
+          <div class="kg-zoom-controls" role="group" aria-label="全景图缩放">
+            <button
+              class="kg-zoom-btn"
+              type="button"
+              aria-label="缩小全景图"
+              :disabled="panoramaViewport.scale <= PANORAMA_MIN_SCALE"
+              @click="zoomPanoramaBy(0.8)"
             >
-          </g>
-        </svg>
+              −
+            </button>
+            <button
+              class="kg-zoom-reset"
+              type="button"
+              aria-label="重置全景缩放"
+              :disabled="!panoramaCanReset"
+              @click="resetPanoramaViewport"
+            >
+              {{ panoramaZoomLabel }}
+            </button>
+            <button
+              class="kg-zoom-btn"
+              type="button"
+              aria-label="放大全景图"
+              :disabled="panoramaViewport.scale >= PANORAMA_MAX_SCALE"
+              @click="zoomPanoramaBy(1.25)"
+            >
+              +
+            </button>
+            <span class="kg-zoom-hint">滚轮缩放 · 拖拽移动</span>
+          </div>
+        </div>
         <div
           v-else-if="activeView === 'panorama' && graphLoading"
           class="empty-state compact"
@@ -130,7 +382,17 @@
         </div>
         <div v-else-if="activeView === 'panorama'" class="empty-state compact">
           <span class="e-ico"><Icon name="graph" /></span>
-          <b>{{ graphError ? '图谱数据未能加载' : '该课程还没有知识关系' }}</b>
+          <b v-if="graphError">图谱数据未能加载</b>
+          <b v-else-if="nodes.length">当前筛选没有可显示的节点或关系</b>
+          <b v-else>该课程还没有知识关系</b>
+          <button
+            v-if="nodes.length && !graphError"
+            class="btn btn-ghost"
+            type="button"
+            @click="resetGraphScope"
+          >
+            重置筛选
+          </button>
         </div>
         <footer v-if="selectedNode" class="card-foot">
           <span>{{ selectedNode.name }} · {{ categoryText(selectedNode.category) }}</span>
@@ -152,8 +414,27 @@
           </header>
           <div class="legend">
             <div class="legend-row">
-              <svg viewBox="0 0 64 10" class="legend-line">
-                <line x1="2" y1="5" x2="62" y2="5" />
+              <svg viewBox="0 0 64 10" class="legend-line legend-prerequisite">
+                <defs>
+                  <marker
+                    id="kg-legend-prerequisite-arrow"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="8"
+                    refY="4"
+                    orient="auto"
+                    markerUnits="userSpaceOnUse"
+                  >
+                    <path class="kg-prerequisite-arrow-head" d="M0 0 L8 4 L0 8 Z" />
+                  </marker>
+                </defs>
+                <line
+                  x1="2"
+                  y1="5"
+                  x2="58"
+                  y2="5"
+                  marker-end="url(#kg-legend-prerequisite-arrow)"
+                />
               </svg>
               <span>前置依赖（先修 → 后继）</span>
             </div>
@@ -182,6 +463,37 @@
               <span>技能</span>
             </div>
           </div>
+          <div v-if="chapterOptions.length" class="kg-chapter-index">
+            <h3>章节目录</h3>
+            <ul>
+              <li v-for="option in chapterOptions" :key="`index-${option.id}`">
+                <button
+                  type="button"
+                  :data-depth="option.depth"
+                  :title="option.path"
+                  :aria-label="`${option.label}，${option.members} 个直接挂接知识点`"
+                  :style="{ paddingLeft: `${8 + Math.max(0, option.depth - 1) * 14}px` }"
+                  :class="{
+                    'is-active':
+                      activeView === 'chapter'
+                        ? selectedChapterId === String(option.id)
+                        : focusedChapterId === String(option.id),
+                    'is-expanded':
+                      activeView === 'tree' && isTreeChapterExpanded(option.id),
+                  }"
+                  :aria-expanded="
+                    activeView === 'tree'
+                      ? isTreeChapterExpanded(option.id)
+                      : undefined
+                  "
+                  @click="onChapterIndexClick(option.id)"
+                >
+                  <span>{{ option.name }}</span>
+                  <small>{{ option.members }} 点</small>
+                </button>
+              </li>
+            </ul>
+          </div>
         </template>
 
         <!-- 选中：节点详情 + 先修/后继分组 -->
@@ -190,7 +502,17 @@
             <div>
               <h2 class="kg-detail-name">{{ selectedNode.name }}</h2>
             </div>
-            <button class="text-btn" @click="select(null)">取消选中</button>
+            <div class="kg-detail-actions">
+              <button
+                v-if="activeView === 'chapter' && selectedNodeBackStack.length"
+                class="text-btn"
+                type="button"
+                @click="goBackSelectedNode"
+              >
+                返回上一层
+              </button>
+              <button class="text-btn" @click="select(null)">取消选中</button>
+            </div>
           </header>
 
           <div class="kg-chips">
@@ -368,11 +690,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
+import {
+  buildChapterOptions,
+  buildKnowledgeHierarchy,
+  buildVisibleGraph,
+  DISPLAY_LEVEL_LABELS,
+  relationKindOf,
+  RELATION_FILTER_LABELS,
+  type KnowledgeHierarchy,
+  type KnowledgeHierarchyNode,
+  type KnowledgeGraphDisplayLevel,
+  type KnowledgeGraphRelationFilter,
+} from '../../../composables/knowledgeGraphView'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
@@ -390,6 +724,7 @@ interface KgLink {
   source: number | string
   target: number | string
   relationType?: string
+  type?: string
 }
 
 interface LayoutNode extends KgNode {
@@ -399,7 +734,9 @@ interface LayoutNode extends KgNode {
   lx: number
   ly: number
   anchor: 'start' | 'end' | 'middle'
+  labelText: string
   showLabel: boolean
+  labelLeader: boolean
 }
 
 interface LayoutLink extends KgLink {
@@ -407,6 +744,8 @@ interface LayoutLink extends KgLink {
   y1: number
   x2: number
   y2: number
+  arrowX: number
+  arrowY: number
   touchesSelected: boolean
 }
 
@@ -437,6 +776,36 @@ const SVG_W = 900
 const SVG_H = 640
 const CX = SVG_W / 2
 const CY = SVG_H / 2
+const PANORAMA_NODE_RADIUS = 8
+const PANORAMA_MIN_SCALE = 0.65
+const PANORAMA_MAX_SCALE = 3.5
+const PANORAMA_FOCUS_SCALE = 1.18
+const panoramaViewport = reactive({ scale: 1, x: 0, y: 0 })
+const panoramaIsPanning = ref(false)
+let panoramaDrag:
+  | {
+      pointerId: number
+      startClientX: number
+      startClientY: number
+      startLocalX: number
+      startLocalY: number
+      startX: number
+      startY: number
+      moved: boolean
+    }
+  | null = null
+let panoramaSuppressClickUntil = 0
+let panoramaViewportAnimationFrame: number | null = null
+const panoramaViewportTransform = computed(
+  () => `translate(${panoramaViewport.x} ${panoramaViewport.y}) scale(${panoramaViewport.scale})`,
+)
+const panoramaZoomLabel = computed(() => `${Math.round(panoramaViewport.scale * 100)}%`)
+const panoramaCanReset = computed(
+  () =>
+    Math.abs(panoramaViewport.scale - 1) > 0.001 ||
+    Math.abs(panoramaViewport.x) > 0.1 ||
+    Math.abs(panoramaViewport.y) > 0.1,
+)
 const MODE_TEXT: Record<string, string> = {
   ENGINE: '引擎计算',
   LOCAL: '本地兜底',
@@ -469,13 +838,42 @@ const links = ref<KgLink[]>([])
 const graphLoading = ref(false)
 const graphError = ref('')
 const selectedId = ref<number | string | null>(null)
-/** 标签密度开关：默认只标注章节骨架与高度数节点，避免 500+ 节点标签互相遮挡 */
-const showAllLabels = ref(false)
+const panoramaHoveredId = ref<number | string | null>(null)
+const displayLevel = ref<KnowledgeGraphDisplayLevel>('core')
+const relationFilter = ref<KnowledgeGraphRelationFilter>('all')
+const searchQuery = ref('')
+const focusedChapterId = ref('')
+interface PanoramaViewSnapshot {
+  selectedId: number | string | null
+  focusedChapterId: string
+  displayLevel: KnowledgeGraphDisplayLevel
+  relationFilter: KnowledgeGraphRelationFilter
+}
+/** 全景浏览历史：节点点击和章节聚焦都作为可返回的浏览步骤。 */
+const panoramaViewBackStack = ref<PanoramaViewSnapshot[]>([])
 /** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与已验收 DeepGraph 原型同款） */
 const activeView = ref<'panorama' | 'tree' | 'chapter'>('panorama')
+const graphCardEl = ref<HTMLElement | null>(null)
+const isGraphFullscreen = ref(false)
 const echartsEl = ref<HTMLDivElement | null>(null)
 const echartsLoading = ref(false)
 const selectedChapterId = ref('')
+const chapterGraphEntryView = ref<'panorama' | 'tree'>('panorama')
+const chapterGraphBackStack = ref<string[]>([])
+const selectedNodeBackStack = ref<(number | string | null)[]>([])
+/** 层次树只同步 ECharts 的展开态用于目录和计数，不驱动整图重绘。 */
+const expandedTreeChapterIds = ref<Set<string>>(new Set())
+/** 全屏重排时用于恢复 ECharts 已展开的章节，不参与响应式依赖。 */
+const currentTreeExpandedIds = new Set<string>()
+
+const DISPLAY_LEVELS: KnowledgeGraphDisplayLevel[] = ['chapter', 'core', 'all']
+const RELATION_FILTERS: KnowledgeGraphRelationFilter[] = [
+  'all',
+  'learning',
+  'prerequisite',
+  'related',
+  'structure',
+]
 
 const pathSource = ref(0)
 const pathTarget = ref(0)
@@ -530,12 +928,141 @@ const metrics = computed<Metric[]>(() => [
 ])
 
 /**
+ * UI 骨架的唯一展示入口：保留完整接口数据，按当前交互状态裁剪出可见节点/边。
+ * 所有图谱视图和统计文案都读取这一份结果，避免筛选后视图口径不一致。
+ */
+const graphView = computed(() =>
+  buildVisibleGraph<KgNode, KgLink>({
+    nodes: nodes.value,
+    links: links.value,
+    displayLevel: displayLevel.value,
+    relationFilter: relationFilter.value,
+    focusedChapterId: focusedChapterId.value,
+    selectedId: selectedId.value,
+    query: searchQuery.value,
+    pinnedIds:
+      pathResult.value?.found && Array.isArray(pathResult.value.path)
+        ? pathResult.value.path
+            .map((step) => step.id)
+            .filter((id): id is number | string => id !== undefined && id !== null)
+        : [],
+  }),
+)
+const visibleNodes = computed(() => graphView.value.nodes)
+const visibleLinks = computed(() => graphView.value.links)
+/** 指针离开或数据切换后，旧 ID 不能继续淡化整张图。 */
+const activePanoramaHoverId = computed<string | null>(() => {
+  const id = panoramaHoveredId.value
+  if (id === null) return null
+  const key = String(id)
+  return visibleNodes.value.some((node) => String(node.id) === key) ? key : null
+})
+const panoramaHoverNeighborIds = computed<Set<string>>(() => {
+  const id = activePanoramaHoverId.value
+  if (id === null) return new Set()
+  const neighbors = new Set<string>()
+  for (const link of visibleLinks.value) {
+    const source = String(link.source)
+    const target = String(link.target)
+    if (source === id) neighbors.add(target)
+    if (target === id) neighbors.add(source)
+  }
+  return neighbors
+})
+
+function setPanoramaHoveredNode(id: number | string) {
+  panoramaHoveredId.value = id
+}
+
+function clearPanoramaHoveredNode(id: number | string) {
+  if (String(panoramaHoveredId.value) === String(id)) panoramaHoveredId.value = null
+}
+
+function isPanoramaHoverNeighbor(id: unknown): boolean {
+  return panoramaHoverNeighborIds.value.has(String(id))
+}
+
+function isPanoramaHoverDim(id: unknown): boolean {
+  const hovered = activePanoramaHoverId.value
+  if (hovered === null) return false
+  const key = String(id)
+  return key !== hovered && !panoramaHoverNeighborIds.value.has(key)
+}
+
+function isPanoramaHoverLink(link: KgLink): boolean {
+  const hovered = activePanoramaHoverId.value
+  return (
+    hovered !== null &&
+    (String(link.source) === hovered || String(link.target) === hovered)
+  )
+}
+const effectiveDisplayLevel = computed(() => graphView.value.effectiveLevel)
+const hasChapterStructure = computed(() => graphView.value.hasChapterStructure)
+const searchResults = computed(() => {
+  const keyword = searchQuery.value.trim().toLocaleLowerCase()
+  if (!keyword) return []
+  return nodes.value
+    .filter((node) => String(node.name ?? '').toLocaleLowerCase().includes(keyword))
+    .slice(0, 8)
+})
+const focusedChapter = computed(
+  () =>
+    nodes.value.find((node) => String(node.id) === focusedChapterId.value) ?? null,
+)
+const canReturnPanoramaOverview = computed(
+  () =>
+    activeView.value === 'panorama' &&
+    (Boolean(focusedChapterId.value) || selectedId.value !== null),
+)
+const scopeText = computed(() => {
+  const current = nodes.value.find((node) => String(node.id) === String(selectedId.value))
+  if (searchQuery.value.trim()) {
+    return searchResults.value.length
+      ? `搜索“${searchQuery.value.trim()}”：显示命中点、直接邻居与章节位置`
+      : `没有找到“${searchQuery.value.trim()}”`
+  }
+  if (current) {
+    return `已聚焦「${current.name ?? '未知节点'}」：仅显示直接关系`
+  }
+  if (activeView.value === 'tree' && treeHierarchy.value) {
+    const unassigned = treeHierarchy.value.unassignedPointCount
+    return `层次树 · 点击章节或节展开/收起 · 点击知识点查看详情${unassigned ? ` · ${unassigned} 个点尚未挂接章节` : ''}`
+  }
+  if (activeView.value === 'chapter') {
+    const chapter = nodes.value.find(
+      (node) => String(node.id) === selectedChapterId.value,
+    )
+    const childCount = chapterOptions.value.filter(
+      (option) =>
+        option.parentId !== undefined &&
+        String(option.parentId) === selectedChapterId.value,
+    ).length
+    return `章节图谱 · 当前「${chapter?.name ?? '未命名章节'}」${childCount ? ` · 可下钻 ${childCount} 个子章节` : ''} · 点击知识点查看详情`
+  }
+  if (focusedChapter.value) {
+    return `已聚焦「${focusedChapter.value.name ?? '未命名章节'}」`
+  }
+  if (!hasChapterStructure.value) {
+    return '当前课程没有章节结构，已自动显示全部节点'
+  }
+  return `${DISPLAY_LEVEL_LABELS[effectiveDisplayLevel.value]}视图 · 从章节骨架逐步展开知识点`
+})
+const hasActiveGraphScope = computed(
+  () =>
+    Boolean(searchQuery.value.trim()) ||
+    Boolean(focusedChapterId.value) ||
+    selectedId.value !== null ||
+    displayLevel.value !== 'core' ||
+    relationFilter.value !== 'all',
+)
+
+/**
  * 章节骨架与归属（layoutNodes / chapterOptions / treeOption / chapterGraphOption
  * 四处视图共用的唯一事实来源，消除各视图重复实现导致的口径漂移）：
  * - parentOf/childrenOf/roots/depthOf：包含章节骨架（source=子章节 → target=父章节）；
  * - memberChapter：属于归属（source=实体 → target=章节）；
  * - chapterWeight：子树权重 = 1 + 子章节子树权重 + 直接挂靠实体数（记忆化）；
- * - degree：全图度数（节点大小与标签密度用）。
+ * - degree：全图度数（默认标签密度用）。
  */
 const chapterSkeleton = computed(() => {
   const chapterIds = new Set(
@@ -606,15 +1133,236 @@ const chapterSkeleton = computed(() => {
   return { chapterIds, parentOf, childrenOf, roots, depthOf, memberChapter, chapterWeight, degree }
 })
 
+function nodeDisplayName(node: KgNode): string {
+  const name = String(node.name ?? '').trim()
+  if (name) return name
+  const category = String(node.category ?? '').toUpperCase()
+  const fallback =
+    category === 'CHAPTER'
+      ? '未命名章节'
+      : category === 'SKILL'
+        ? '未命名技能'
+        : category === 'SUMMARY'
+          ? '未命名小结'
+          : '未命名知识点'
+  return `${fallback} #${String(node.id)}`
+}
+
+interface PanoramaLabelCandidate {
+  lx: number
+  ly: number
+  anchor: LayoutNode['anchor']
+}
+
+interface PanoramaLabelRect {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/** 使用偏保守的字体宽度估算，给中文和拉丁字符分别留出安全间距。 */
+function estimatePanoramaLabelWidth(text: string): number {
+  let width = 0
+  for (const character of text) {
+    width += /[\u2e80-\u9fff\uff00-\uffef]/.test(character) ? 12 : 7
+  }
+  return width + 8
+}
+
+function panoramaLabelRect(
+  node: LayoutNode,
+  candidate: PanoramaLabelCandidate,
+  padding = 2,
+): PanoramaLabelRect {
+  const width = estimatePanoramaLabelWidth(node.labelText)
+  const left =
+    candidate.anchor === 'start'
+      ? candidate.lx
+      : candidate.anchor === 'end'
+        ? candidate.lx - width
+        : candidate.lx - width / 2
+  return {
+    left: left - padding,
+    right: left + width + padding,
+    top: candidate.ly - 12 - padding,
+    bottom: candidate.ly + 4 + padding,
+  }
+}
+
+function panoramaRectsOverlap(a: PanoramaLabelRect, b: PanoramaLabelRect, gap = 3): boolean {
+  return !(
+    a.right + gap <= b.left ||
+    b.right + gap <= a.left ||
+    a.bottom + gap <= b.top ||
+    b.bottom + gap <= a.top
+  )
+}
+
+function panoramaRectHitsNode(rect: PanoramaLabelRect, node: LayoutNode, gap = 4): boolean {
+  return !(
+    rect.right + gap <= node.x - node.r ||
+    node.x + node.r + gap <= rect.left ||
+    rect.bottom + gap <= node.y - node.r ||
+    node.y + node.r + gap <= rect.top
+  )
+}
+
+function panoramaLabelCandidates(node: LayoutNode): PanoramaLabelCandidate[] {
+  const candidates: PanoramaLabelCandidate[] = [
+    { lx: node.lx, ly: node.ly, anchor: node.anchor },
+  ]
+  const horizontalDistances = [14, 24, 36, 50, 68, 88]
+  const verticalOffsets = [4, -10, 18, -24, 32, -38]
+  for (const distance of horizontalDistances) {
+    for (const offset of verticalOffsets) {
+      candidates.push({
+        lx: node.x + distance,
+        ly: node.y + offset,
+        anchor: 'start',
+      })
+      candidates.push({
+        lx: node.x - distance,
+        ly: node.y + offset,
+        anchor: 'end',
+      })
+    }
+  }
+  for (const distance of [0, 12, 24, 38, 54, 72]) {
+    candidates.push({
+      lx: node.x,
+      ly: node.y - node.r - 8 - distance,
+      anchor: 'middle',
+    })
+    candidates.push({
+      lx: node.x,
+      ly: node.y + node.r + 14 + distance,
+      anchor: 'middle',
+    })
+  }
+  for (const distance of [18, 30, 44, 60, 80, 105]) {
+    for (let index = 0; index < 12; index += 1) {
+      const angle = (Math.PI * 2 * index) / 12
+      const cos = Math.cos(angle)
+      candidates.push({
+        lx: node.x + cos * distance,
+        ly: node.y + Math.sin(angle) * distance + 4,
+        anchor: cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle',
+      })
+    }
+  }
+  const seen = new Set<string>()
+  return candidates.filter((candidate) => {
+    const key = `${Math.round(candidate.lx)}:${Math.round(candidate.ly)}:${candidate.anchor}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/**
+ * 全景标签全局避让：
+ * 1. 章节和重要实体优先选位；
+ * 2. 每个标签依次尝试离开节点、上下左右错位和外扩位置；
+ * 3. 同时避开所有节点圆和已放置标签，移动后保留引线说明归属。
+ */
+function avoidPanoramaLabelCollisions(draft: LayoutNode[]): LayoutNode[] {
+  const ordered = [...draft].sort((a, b) => {
+    const aChapter = String(a.category ?? '').toUpperCase() === 'CHAPTER' ? 1 : 0
+    const bChapter = String(b.category ?? '').toUpperCase() === 'CHAPTER' ? 1 : 0
+    if (aChapter !== bChapter) return bChapter - aChapter
+    return Number(b.importance ?? 0) - Number(a.importance ?? 0)
+  })
+  const placed = new Map<string, LayoutNode>()
+  const occupied: PanoramaLabelRect[] = []
+
+  for (const node of ordered) {
+    let best:
+      | {
+          candidate: PanoramaLabelCandidate
+          score: number
+        }
+      | undefined
+    for (const [index, candidate] of panoramaLabelCandidates(node).entries()) {
+      const rect = panoramaLabelRect(node, candidate)
+      const nodeHits = draft.reduce(
+        (total, other) => total + (panoramaRectHitsNode(rect, other) ? 1 : 0),
+        0,
+      )
+      const labelHits = occupied.reduce(
+        (total, other) => total + (panoramaRectsOverlap(rect, other) ? 1 : 0),
+        0,
+      )
+      const overflow =
+        Math.max(0, 6 - rect.left) +
+        Math.max(0, rect.right - (SVG_W - 6)) +
+        Math.max(0, 6 - rect.top) +
+        Math.max(0, rect.bottom - (SVG_H - 6))
+      const score = nodeHits * 10000 + labelHits * 2000 + overflow * 50 + index
+      if (!best || score < best.score) best = { candidate, score }
+      if (nodeHits === 0 && labelHits === 0 && overflow === 0) break
+    }
+    const candidate = best?.candidate ?? {
+      lx: node.lx,
+      ly: node.ly,
+      anchor: node.anchor,
+    }
+    const moved = Math.hypot(candidate.lx - node.lx, candidate.ly - node.ly) > 1
+    const placedNode = {
+      ...node,
+      ...candidate,
+      labelLeader: node.labelLeader || moved,
+    }
+    occupied.push(panoramaLabelRect(placedNode, candidate))
+    placed.set(String(node.id), placedNode)
+  }
+
+  return draft.map((node) => placed.get(String(node.id)) ?? node)
+}
+
 /**
  * 全景视图：分层径向布局（内环章节骨架、外环教材抽取实体）。
  * 骨架/归属/权重/度数全部来自共享 computed chapterSkeleton（唯一事实来源）。
  */
 const layoutNodes = computed<LayoutNode[]>(() => {
-  const list = nodes.value
+  const list = visibleNodes.value
   if (!list.length) return []
   const skeleton = chapterSkeleton.value
   const R_MAX = Math.min(CX, CY) - 60
+  const visibleIds = new Set(list.map((node) => String(node.id)))
+  const visibleChapterIds = new Set(
+    list
+      .filter((node) => String(node.category ?? '').toUpperCase() === 'CHAPTER')
+      .map((node) => String(node.id)),
+  )
+  const visibleChildrenOf = new Map<string, string[]>()
+  for (const chapterId of visibleChapterIds) {
+    const parent = skeleton.parentOf.get(chapterId)
+    if (!parent || !visibleChapterIds.has(parent)) continue
+    if (!visibleChildrenOf.has(parent)) visibleChildrenOf.set(parent, [])
+    visibleChildrenOf.get(parent)!.push(chapterId)
+  }
+  const visibleMemberChapter = new Map(
+    [...skeleton.memberChapter].filter(
+      ([entityId, chapterId]) => visibleIds.has(entityId) && visibleChapterIds.has(chapterId),
+    ),
+  )
+  const visibleChapterWeight = new Map<string, number>()
+  const computeVisibleWeight = (id: string, seen: Set<string>): number => {
+    const known = visibleChapterWeight.get(id)
+    if (known !== undefined) return known
+    if (seen.has(id)) return 1
+    seen.add(id)
+    let weight = 1
+    for (const [, chapterId] of visibleMemberChapter) {
+      if (chapterId === id) weight += 1
+    }
+    for (const child of visibleChildrenOf.get(id) ?? []) {
+      weight += computeVisibleWeight(child, seen)
+    }
+    visibleChapterWeight.set(id, weight)
+    return weight
+  }
 
   // 稳定散列：知识点 id 均以同一数字开头，旧实现只看首字符导致抖动全部同值失效
   const idHash = (id: string) => [...id].reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
@@ -624,7 +1372,7 @@ const layoutNodes = computed<LayoutNode[]>(() => {
   const placeChapter = (id: string, startAngle: number, endAngle: number, depth: number) => {
     const mid = (startAngle + endAngle) / 2
     const ring =
-      R_MAX * [0, 0.34, 0.6, 0.8][Math.min(depth, 3)] +
+      R_MAX * [0, 0.6, 0.72, 0.82, 0.9][Math.min(depth, 4)] +
       ((idHash(id) % 9) - 4) * (R_MAX * 0.006)
     positions.set(id, {
       x: CX + ring * Math.cos(mid),
@@ -633,24 +1381,27 @@ const layoutNodes = computed<LayoutNode[]>(() => {
       root: depth === 1,
     })
     // 子章节按权重瓜分扇区内带
-    const children = skeleton.childrenOf.get(id) ?? []
+    const children = visibleChildrenOf.get(id) ?? []
     let cursor = startAngle
     const totalChildWeight = children.reduce(
-      (sum, c) => sum + (skeleton.chapterWeight.get(c) ?? 1),
+      (sum, c) => sum + computeVisibleWeight(c, new Set()),
       0,
     )
     for (const child of children) {
       const span =
-        ((endAngle - startAngle) * (skeleton.chapterWeight.get(child) ?? 1)) /
+        ((endAngle - startAngle) * computeVisibleWeight(child, new Set())) /
         Math.max(1, totalChildWeight)
       placeChapter(child, cursor, cursor + span, depth + 1)
       cursor += span
     }
     // 直接挂在本章的实体：扇区内按子环错开（每 20 个一圈），避免全部堆在同一圆上
-    const members = [...skeleton.memberChapter.entries()]
+    const members = [...visibleMemberChapter.entries()]
       .filter(([, cid]) => cid === id)
       .map(([eid]) => eid)
-    const memberRingBase = Math.min(R_MAX * 0.94, ring + R_MAX * 0.1)
+    const memberRingBase = Math.min(
+      R_MAX * 0.94,
+      ring + R_MAX * (depth === 1 ? 0.26 : 0.1),
+    )
     const inner = Math.min(startAngle, endAngle)
     const outer = Math.max(startAngle, endAngle)
     members.forEach((eid, index) => {
@@ -669,9 +1420,13 @@ const layoutNodes = computed<LayoutNode[]>(() => {
     })
   }
 
-  // 根章扇区占比 ∝ 子树权重（章节 + 实体），保证同章内容视觉聚合
-  const roots = skeleton.roots
-  const totalRootWeight = roots.reduce((sum, r) => sum + (skeleton.chapterWeight.get(r) ?? 1), 0)
+  // 根章扇区占比 ∝ 子树权重（章节 + 实体），保证同章内容视觉聚合。
+  // 使用平方根压缩极大/极小章节的差距，给暂时没有核心实体的章节保留可读角度。
+  const roots = skeleton.roots.filter((root) => visibleChapterIds.has(root))
+  const totalRootWeight = roots.reduce(
+    (sum, root) => sum + Math.sqrt(computeVisibleWeight(root, new Set())),
+    0,
+  )
   const looseOthers = list.filter(
     (n) => !skeleton.chapterIds.has(String(n.id)) && !skeleton.memberChapter.has(String(n.id)),
   )
@@ -679,7 +1434,7 @@ const layoutNodes = computed<LayoutNode[]>(() => {
   const usable = Math.PI * 2 - gap * Math.max(0, roots.length - 1) - (looseOthers.length ? gap : 0)
   let cursor = -Math.PI / 2
   for (const root of roots) {
-    const weight = skeleton.chapterWeight.get(root) ?? 1
+    const weight = Math.sqrt(computeVisibleWeight(root, new Set()))
     const span = (usable * weight) / Math.max(1, totalRootWeight)
     placeChapter(root, cursor, cursor + span, 1)
     cursor += span + gap
@@ -695,16 +1450,24 @@ const layoutNodes = computed<LayoutNode[]>(() => {
     })
   })
 
-  return list.flatMap((node) => {
+  const draft = list.flatMap<LayoutNode>((node) => {
     const pos = positions.get(String(node.id))
     if (!pos) return []
-    const r = 6 + Math.min(20, skeleton.degree.get(String(node.id)) ?? 0) * 0.4
+    const r = PANORAMA_NODE_RADIUS
     const cos = Math.cos(pos.angle)
     const sin = Math.sin(pos.angle)
     let lx = pos.x
     let ly = pos.y
     let anchor: 'start' | 'end' | 'middle' = 'middle'
-    if (cos > 0.35) {
+    const isChapterNode = String(node.category ?? '').toUpperCase() === 'CHAPTER'
+    if (isChapterNode) {
+      // 章节名较长：始终沿圆环左右两侧向外展开。旧逻辑在圆环上下方把
+      // 多个章节名居中压到同一行，第 7—9 章尤其容易叠在一起。
+      const pointsRight = cos >= 0
+      anchor = pointsRight ? 'start' : 'end'
+      lx = pos.x + (pointsRight ? 13 : -13)
+      ly = pos.y + 4
+    } else if (cos > 0.35) {
       lx = pos.x + 13
       ly = pos.y + 4
       anchor = 'start'
@@ -717,38 +1480,48 @@ const layoutNodes = computed<LayoutNode[]>(() => {
     } else {
       ly = pos.y + r + 14
     }
-    const showLabel =
-      showAllLabels.value ||
-      (pos.root ?? false) ||
-      (skeleton.degree.get(String(node.id)) ?? 0) >= 10
-    return [{ ...node, x: pos.x, y: pos.y, r, lx, ly, anchor, showLabel }]
+    const labelText = nodeDisplayName(node)
+    return [
+      {
+        ...node,
+        x: pos.x,
+        y: pos.y,
+        r,
+        lx,
+        ly,
+        anchor,
+        labelText,
+        showLabel: true,
+        labelLeader: false,
+      },
+    ]
   })
+
+  return avoidPanoramaLabelCollisions(draft)
 })
 
-/** 章节下拉选项（层次树/章节图谱共用的选择器），按章号排序 */
+const treeHierarchy = computed(() =>
+  buildKnowledgeHierarchy({
+    nodes: nodes.value,
+    links: links.value,
+    rootName: '课程知识树',
+  }),
+)
+
+/** 章节下拉选项（层次树/章节图谱共用），沿用树的前序与父子层级。 */
 const chapterOptions = computed(() => {
   const memberCount = new Map<string, number>()
-  for (const [, chapterId] of chapterSkeleton.value.memberChapter) {
-    memberCount.set(chapterId, (memberCount.get(chapterId) ?? 0) + 1)
+  const hierarchy = treeHierarchy.value
+  const collectCounts = (node: KnowledgeHierarchyNode) => {
+    if (node.id !== undefined && node.category === 'CHAPTER') {
+      memberCount.set(String(node.id), node.memberCount)
+    }
+    for (const child of node.children ?? []) collectCounts(child)
   }
-  const out = nodes.value
-    .filter((n) => String(n.category ?? '') === 'CHAPTER')
-    .map((n) => ({
-      id: String(n.id),
-      name: n.name ?? '',
-      members: memberCount.get(String(n.id)) ?? 0,
-    }))
-  const order = (name: string): number => {
-    const match = name.match(/第\s*(\d+)\s*章/)
-    return match ? Number(match[1]) : 999
-  }
-  return out.sort((a, b) => {
-    const oa = order(a.name)
-    const ob = order(b.name)
-    if (oa !== ob) return oa - ob
-    return a.name.localeCompare(b.name, 'zh-Hans-CN')
-  })
+  if (hierarchy) collectCounts(hierarchy.root)
+  return hierarchy ? buildChapterOptions(hierarchy.root, memberCount) : []
 })
+const canGoBackChapterGraph = computed(() => activeView.value === 'chapter')
 
 /** 默认选中实体最多的章节 */
 watch(
@@ -760,7 +1533,7 @@ watch(
     }
     if (!options.some((option) => option.id === selectedChapterId.value)) {
       const best = [...options].sort((a, b) => b.members - a.members)[0]
-      selectedChapterId.value = best.id
+      selectedChapterId.value = String(best.id)
     }
   },
   { immediate: true },
@@ -773,109 +1546,299 @@ const TREE_COLORS = {
   deeper: '#b2b8be',
 }
 
-/** 层次树视图：教材大纲骨架 radial tree（同已验收 DeepGraph 原型的层次知识图谱） */
-const treeOption = computed(() => {
-  const skeleton = chapterSkeleton.value
-  if (!skeleton.chapterIds.size) return null
-  const nameOf = (id: string) =>
-    nodes.value.find((n) => String(n.id) === id)?.name ?? id
-  const toTreeNode = (id: string, depth: number, seen: Set<string>): Record<string, unknown> => {
-    const children = (skeleton.childrenOf.get(id) ?? [])
-      .filter((child) => !seen.has(child))
-      .map((child) => toTreeNode(child, depth + 1, new Set([...seen, child])))
+function findTreeChapter(
+  node: KnowledgeHierarchyNode,
+  chapterId: string,
+): KnowledgeHierarchyNode | null {
+  if (String(node.id) === chapterId) return node
+  for (const child of node.children ?? []) {
+    const found = findTreeChapter(child, chapterId)
+    if (found) return found
+  }
+  return null
+}
+
+interface TreeChartNode {
+  id?: number | string
+  name: string
+  category: KnowledgeHierarchyNode['category']
+  memberCount: number
+  collapsed?: boolean
+  children?: TreeChartNode[]
+  [key: string]: unknown
+}
+
+function collectExpandableTreeChapterIds(
+  hierarchy: KnowledgeHierarchyNode | null,
+): Set<string> {
+  const ids = new Set<string>()
+  if (!hierarchy) return ids
+  const visit = (node: KnowledgeHierarchyNode) => {
+    if (
+      node.category === 'CHAPTER' &&
+      node.id !== undefined &&
+      Boolean(node.children?.length)
+    ) {
+      ids.add(String(node.id))
+    }
+    for (const child of node.children ?? []) visit(child)
+  }
+  visit(hierarchy)
+  return ids
+}
+
+function countVisibleTreeNodes(
+  hierarchy: KnowledgeHierarchyNode | null,
+  expandedChapterIds: ReadonlySet<string>,
+): { total: number; leaves: number; chapters: number } {
+  if (!hierarchy) return { total: 0, leaves: 0, chapters: 0 }
+  let total = 0
+  let leaves = 0
+  let chapters = 0
+
+  const visit = (node: KnowledgeHierarchyNode) => {
+    total += 1
+    if (node.category === 'CHAPTER') chapters += 1
+    const children = node.children ?? []
+    if (!children.length) {
+      if (!['ROOT', 'CHAPTER'].includes(node.category)) leaves += 1
+      return
+    }
+    const branchOpen =
+      node.category === 'ROOT' ||
+      node.category !== 'CHAPTER' ||
+      expandedChapterIds.has(String(node.id))
+    if (!branchOpen) return
+    for (const child of children) visit(child)
+  }
+
+  visit(hierarchy)
+  return { total, leaves, chapters }
+}
+
+const expandableTreeChapterIds = computed(() =>
+  collectExpandableTreeChapterIds(treeHierarchy.value?.root ?? null),
+)
+const canExpandAllTreeChapters = computed(() =>
+  [...expandableTreeChapterIds.value].some(
+    (chapterId) => !expandedTreeChapterIds.value.has(chapterId),
+  ),
+)
+const treeExpansionStats = computed(() =>
+  countVisibleTreeNodes(treeHierarchy.value?.root ?? null, expandedTreeChapterIds.value),
+)
+const isDenseTree = computed(() => treeExpansionStats.value.leaves > 60)
+
+/**
+ * ECharts 的树数据按前序写入 SeriesData，option.data 中的真实根节点就是
+ * dataIndex 0。这里按同一份前序结构建立索引，供原生展开事件与侧栏互控。
+ */
+const treeNodeIndex = computed(() => {
+  const byDataIndex = new Map<number, KnowledgeHierarchyNode>()
+  const dataIndexById = new Map<string, number>()
+  const hierarchy = treeHierarchy.value?.root
+  if (!hierarchy) return { byDataIndex, dataIndexById }
+
+  let dataIndex = 0
+  const visit = (node: KnowledgeHierarchyNode) => {
+    if (node.id !== undefined) dataIndexById.set(String(node.id), dataIndex)
+    byDataIndex.set(dataIndex, node)
+    dataIndex += 1
+    for (const child of node.children ?? []) visit(child)
+  }
+  visit(hierarchy)
+  return { byDataIndex, dataIndexById }
+})
+
+watch(
+  [activeView, treeHierarchy],
+  () => {
+    // 进入层次树或切换到新课程时，统一从全部收起的骨架开始。
+    currentTreeExpandedIds.clear()
+    expandedTreeChapterIds.value = new Set()
+  },
+  { immediate: true },
+)
+
+/** 层次树视图：教材章节为可展开分支，已挂接知识点作为叶子节点。 */
+function buildTreeOption(
+  hierarchy: KnowledgeHierarchy | null,
+  expandedChapterIds: ReadonlySet<string> = new Set(),
+  graphFullscreen = false,
+) {
+  if (!hierarchy) return null
+  const visibleTreeStats = countVisibleTreeNodes(hierarchy.root, expandedChapterIds)
+  const hasDenseLabels = visibleTreeStats.leaves > 60 || visibleTreeStats.total > 180
+  // 径向树的外圈长度有限。知识点超过 60 个后按数量逐级缩小圆点，
+  // 让每个圆形仍能独立显示；节点名称始终保留，密集时只缩小字号并允许换行。
+  const leafSymbolSize = visibleTreeStats.leaves <= 60
+    ? 18
+    : Math.max(4, Math.min(12, Math.floor(1100 / visibleTreeStats.leaves)))
+  const branchSymbolSize =
+    visibleTreeStats.chapters <= 24
+      ? 18
+      : Math.max(6, Math.min(16, Math.floor(900 / visibleTreeStats.chapters)))
+  const toTreeNode = (node: KnowledgeHierarchyNode, depth: number): TreeChartNode => {
+    const isRoot = node.category === 'ROOT'
+    const isChapter = node.category === 'CHAPTER'
+    const isTopChapter = isChapter && depth === 1
+    const chapterPrefix = isChapter ? node.name.match(/^第\s*\d+\s*章/)?.[0] ?? '' : ''
+    const chapterTitle = isChapter
+      ? node.name.slice(chapterPrefix?.length ?? 0).trim()
+      : ''
+    const chapterLabel = isChapter
+      ? chapterPrefix
+        ? `${chapterPrefix}\n${chapterTitle}`
+        : node.name
+      : undefined
+    const color = isRoot
+      ? TREE_COLORS.root
+      : isChapter
+        ? depth === 1
+          ? TREE_COLORS.depth1
+          : TREE_COLORS.depth2
+        : node.category === 'SKILL'
+          ? '#27ae60'
+          : '#7c8a96'
     return {
-      name: nameOf(id),
-      itemStyle: {
-        color:
-          depth <= 0
-            ? TREE_COLORS.root
-            : depth === 1
-              ? TREE_COLORS.depth1
-              : depth === 2
-                ? TREE_COLORS.depth2
-                : TREE_COLORS.deeper,
+      id: node.id,
+      name: node.name,
+      category: node.category,
+      memberCount: node.memberCount,
+      itemStyle: { color },
+      label: {
+        // 文字是层次树的核心信息，任何密度下都不隐藏、不截断。
+        show: true,
+        position: isRoot ? 'inside' : 'bottom',
+        formatter: isRoot
+          ? '课程\n知识树'
+          : isChapter
+            ? chapterLabel
+            : undefined,
+        fontSize: isRoot ? 13 : isChapter ? (hasDenseLabels ? 10.5 : 12) : hasDenseLabels ? 9 : 10.5,
+        fontWeight: isRoot ? 700 : isChapter ? 600 : 400,
+        color: isRoot ? '#ffffff' : isChapter ? '#2c3e50' : '#5d6a75',
+        width: isRoot ? undefined : isChapter ? (hasDenseLabels ? 130 : 150) : hasDenseLabels ? 92 : 130,
+        overflow: isRoot ? undefined : 'break',
+        lineHeight: isRoot ? undefined : hasDenseLabels ? 11 : isChapter ? 16 : 14,
+        rotate: 0,
       },
-      lineStyle: { color: nodeColorFallback(Math.max(0, depth - 1)) },
-      label: { fontSize: depth <= 1 ? 13 : 11 },
-      symbolSize: depth <= 1 ? 22 : depth === 2 ? 13 : 9,
-      children,
+      lineStyle: { color: isRoot ? '#7aa7ca' : isChapter ? '#79bea1' : '#c3cbd2' },
+      symbolSize: isRoot
+        ? 54
+        : isTopChapter
+          ? 18
+          : isChapter
+            ? branchSymbolSize
+            : leafSymbolSize,
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: isChapter ? 12 : 11,
+        },
+      },
+      collapsed:
+        node.category === 'ROOT'
+          ? false
+          : isChapter && node.children?.length
+            ? !expandedChapterIds.has(String(node.id))
+            : undefined,
+      children: node.children?.map((child) => toTreeNode(child, depth + 1)),
     }
   }
-  // 单一根（教材大纲根节点）直接作为树根的子层，避免多包一层合成的根
-  const rootChildren =
-    skeleton.roots.length === 1
-      ? (skeleton.childrenOf.get(skeleton.roots[0]) ?? []).map((id) =>
-          toTreeNode(id, 1, new Set()),
-        )
-      : skeleton.roots.map((id) => toTreeNode(id, 1, new Set()))
   return {
     tooltip: { trigger: 'item', triggerOn: 'mousemove' },
     series: [
       {
         type: 'tree',
-        data: [
-          {
-            name: '计算机网络 · 教材图谱',
-            itemStyle: { color: TREE_COLORS.root },
-            symbolSize: 26,
-            label: { fontSize: 14, fontWeight: 600 },
-            children: rootChildren,
-          },
-        ],
+        data: [toTreeNode(hierarchy.root, 0)],
         layout: 'radial',
         roam: true,
-        top: '8%',
-        left: '8%',
-        bottom: '8%',
-        right: '8%',
+        // 径向树已按画布自动铺满，不再额外放大。缩放只改变节点间距，
+        // 节点圆形始终保持固定屏幕尺寸，避免全屏时外圈被裁切或相互遮挡。
+        zoom: 1,
+        top: graphFullscreen ? '10%' : '12%',
+        left: graphFullscreen ? '8%' : '10%',
+        bottom: graphFullscreen ? '13%' : '12%',
+        right: graphFullscreen ? '8%' : '10%',
         symbol: 'circle',
+        nodeScaleRatio: 0,
         expandAndCollapse: true,
-        initialTreeDepth: 3,
-        animationDuration: 400,
-        lineStyle: { width: 1.2, color: '#b2b8be', curveness: 0 },
+        initialTreeDepth: 0,
+        animationDuration: 350,
+        lineStyle: { width: 1.15, color: '#b8c3cb', curveness: 0.12 },
+        emphasis: { focus: 'none' },
+        // 展开后即使标签很密，也让 ECharts 显示每一条名称，不自动做隐藏消歧。
+        labelLayout: { hideOverlap: false },
       },
     ],
   }
-})
-
-function nodeColorFallback(depth: number): string {
-  return depth <= 0
-    ? TREE_COLORS.root
-    : depth === 1
-      ? TREE_COLORS.depth1
-      : depth === 2
-        ? TREE_COLORS.depth2
-        : TREE_COLORS.deeper
 }
+
+const treeOption = computed(() =>
+  buildTreeOption(treeHierarchy.value, currentTreeExpandedIds, isGraphFullscreen.value),
+)
 
 /** 章节图谱视图：所选章节的实体子图（force graph，边带关系标签） */
 const chapterGraphOption = computed(() => {
   if (!selectedChapterId.value) return null
   const skeleton = chapterSkeleton.value
+  // 章节图谱是独立的章节下钻视图，必须从课程完整图谱取数。
+  // 不能复用全景的 visibleNodes，否则默认“核心”层只会留下少数节点，
+  // 切换到其他章节时会因章节节点被筛掉而显示空白。
   const chapterNode = nodes.value.find((n) => String(n.id) === selectedChapterId.value)
   if (!chapterNode) return null
+  // 子章节必须直接出现在当前图中，画布上的点击才有“下一层”可去。
+  // 使用层次树展开后的父级关系，可同时覆盖教材章、节及透明模块下的子节点。
+  const childChapters = chapterOptions.value
+    .filter(
+      (option) =>
+        option.parentId !== undefined &&
+        String(option.parentId) === selectedChapterId.value,
+    )
+    .flatMap((option) => {
+      const node = nodes.value.find((item) => String(item.id) === String(option.id))
+      return node ? [node] : []
+    })
+  const childChapterIds = new Set(childChapters.map((node) => String(node.id)))
   const memberIds = new Set<string>()
   for (const [entityId, chapterId] of skeleton.memberChapter) {
-    if (chapterId === selectedChapterId.value) memberIds.add(entityId)
+    if (
+      chapterId === selectedChapterId.value &&
+      !skeleton.chapterIds.has(String(entityId)) &&
+      !childChapterIds.has(String(entityId))
+    ) {
+      memberIds.add(entityId)
+    }
   }
   const inChapter = (id: string) =>
-    memberIds.has(String(id)) || String(id) === selectedChapterId.value
+    memberIds.has(String(id)) ||
+    childChapterIds.has(String(id)) ||
+    String(id) === selectedChapterId.value
   const data = [
     {
       id: selectedChapterId.value,
-      name: chapterNode.name ?? '',
+        name: nodeDisplayName(chapterNode),
       category: 0,
-      symbolSize: 42,
+      symbolSize: 18,
       itemStyle: { color: '#e74c3c' },
       label: { fontWeight: 600, fontSize: 13 },
     },
+    ...childChapters.map((n) => ({
+      id: String(n.id),
+      name: nodeDisplayName(n),
+      category: 2,
+      symbolSize: 18,
+      itemStyle: { color: '#f39c12' },
+      label: { fontWeight: 600, fontSize: 11 },
+    })),
     ...nodes.value
       .filter((n) => memberIds.has(String(n.id)))
       .map((n) => ({
         id: String(n.id),
-        name: n.name ?? '',
+        name: nodeDisplayName(n),
         category: 1,
-        symbolSize: 12 + Math.min(18, (n.importance ?? 3) * 2),
+        symbolSize: 18,
         itemStyle: { color: '#3498db' },
       })),
   ]
@@ -901,7 +1864,7 @@ const chapterGraphOption = computed(() => {
         draggable: true,
         data,
         links: linksIn,
-        categories: [{ name: '章节' }, { name: '实体' }],
+        categories: [{ name: '当前章节' }, { name: '知识点' }, { name: '下一层章节' }],
         force: { repulsion: 220, edgeLength: 90, gravity: 0.08 },
         label: { show: true, fontSize: 11, color: '#2c3e50' },
         edgeLabel: {
@@ -919,25 +1882,109 @@ const chapterGraphOption = computed(() => {
   }
 })
 
+const activeEchartsOption = computed(() =>
+  activeView.value === 'tree' ? treeOption.value : chapterGraphOption.value,
+)
+
 let echartsModule: Record<string, unknown> | null = null
-let chartInstance: {
+interface EchartsEventParams {
+  dataIndex?: number
+  data?: { id?: string | number; category?: string }
+}
+
+interface EchartsInstance {
   setOption: (option: unknown, opts?: { notMerge?: boolean }) => void
   resize: () => void
   dispose: () => void
-  on: (event: string, handler: (params: { data?: { id?: string | number } }) => void) => void
+  dispatchAction?: (payload: { type: string; dataIndex?: number }) => void
+  on: (event: string, handler: (params: EchartsEventParams) => void) => void
+}
+
+let chartInstance: {
+  setOption: EchartsInstance['setOption']
+  resize: EchartsInstance['resize']
+  dispose: EchartsInstance['dispose']
+  dispatchAction?: EchartsInstance['dispatchAction']
+  on: EchartsInstance['on']
 } | null = null
+
+function exposeChartForDevTools() {
+  if (!import.meta.env.DEV || !echartsEl.value) return
+  const host = echartsEl.value as HTMLDivElement & {
+    __knowledgeGraphChart?: NonNullable<typeof chartInstance>
+  }
+  host.__knowledgeGraphChart = chartInstance ?? undefined
+}
+
+function resizeGraphCanvas() {
+  requestAnimationFrame(() => {
+    chartInstance?.resize()
+    // 全屏切换会改变卡片与标题区的最终高度，第二帧再对齐一次容器尺寸。
+    requestAnimationFrame(() => chartInstance?.resize())
+  })
+}
+
+function syncGraphFullscreenState() {
+  isGraphFullscreen.value = document.fullscreenElement === graphCardEl.value
+  resizeGraphCanvas()
+}
+
+async function toggleGraphFullscreen() {
+  const card = graphCardEl.value
+  if (!card) return
+
+  try {
+    if (document.fullscreenElement === card) {
+      await document.exitFullscreen()
+    } else {
+      await card.requestFullscreen()
+    }
+  } catch (error) {
+    logger.error('关系图全屏切换失败', error)
+    toast('无法进入全屏，请检查浏览器全屏权限后重试', 'info')
+  }
+}
+
+function onTreeExpandAndCollapse(params: EchartsEventParams) {
+  if (activeView.value !== 'tree' || params.dataIndex === undefined) return
+  const node = treeNodeIndex.value.byDataIndex.get(params.dataIndex)
+  if (node?.category !== 'CHAPTER' || !node.children?.length || node.id === undefined) return
+
+  const id = String(node.id)
+  const previousDense = isDenseTree.value
+  const next = new Set(expandedTreeChapterIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  currentTreeExpandedIds.clear()
+  for (const expandedId of next) currentTreeExpandedIds.add(expandedId)
+  expandedTreeChapterIds.value = next
+
+  // 原生展开不重绘整棵树。只有跨入/退出密集阈值时才重建一次，
+  // 以同步圆点尺寸和标签密度，同时保留当前展开集合。
+  if (previousDense !== isDenseTree.value) {
+    requestAnimationFrame(() => {
+      const option = buildTreeOption(
+        treeHierarchy.value,
+        currentTreeExpandedIds,
+        isGraphFullscreen.value,
+      )
+      if (option) chartInstance?.setOption(option, { notMerge: true })
+    })
+  }
+}
 
 async function renderEchartsView() {
   if (activeView.value === 'panorama' || !echartsEl.value) {
     chartInstance?.dispose()
     chartInstance = null
+    exposeChartForDevTools()
     return
   }
-  const option =
-    activeView.value === 'tree' ? treeOption.value : chapterGraphOption.value
+  const option = activeEchartsOption.value
   if (!option) {
     chartInstance?.dispose()
     chartInstance = null
+    exposeChartForDevTools()
     return
   }
   echartsLoading.value = true
@@ -962,21 +2009,36 @@ async function renderEchartsView() {
       echartsModule = echarts as unknown as Record<string, unknown>
     }
     const echarts = echartsModule as unknown as {
-      init: (el: HTMLElement) => {
-        setOption: (option: unknown, opts?: { notMerge?: boolean }) => void
-        resize: () => void
-        dispose: () => void
-        on: (event: string, handler: (params: { data?: { id?: string | number } }) => void) => void
-      }
+      init: (el: HTMLElement) => EchartsInstance
     }
     if (!chartInstance) {
       chartInstance = echarts.init(echartsEl.value)
+      exposeChartForDevTools()
       chartInstance.on('click', (params) => {
         const id = params?.data?.id
-        if (id !== undefined) select(id)
+        if (id === undefined) return
+        if (activeView.value === 'chapter') {
+          const clickedNode = nodes.value.find((node) => String(node.id) === String(id))
+          if (
+            String(clickedNode?.category ?? '').toUpperCase() === 'CHAPTER' &&
+            String(id) !== selectedChapterId.value
+          ) {
+            navigateChapterGraph(id)
+            return
+          }
+        }
+        if (
+          activeView.value === 'tree' &&
+          ['CHAPTER', 'ROOT'].includes(String(params.data?.category ?? ''))
+        ) {
+          return
+        }
+        select(id)
       })
+      chartInstance.on('treeExpandAndCollapse', onTreeExpandAndCollapse)
     }
     chartInstance.setOption(option, { notMerge: true })
+    chartInstance.dispatchAction?.({ type: 'downplay' })
     chartInstance.resize()
     requestAnimationFrame(() => chartInstance?.resize())
   } catch (error) {
@@ -987,13 +2049,23 @@ async function renderEchartsView() {
 }
 
 watch(
-  [activeView, treeOption, chapterGraphOption, selectedChapterId],
+  [activeView, activeEchartsOption],
   () => {
     void renderEchartsView()
   },
   { flush: 'post' },
 )
+onMounted(() => {
+  document.addEventListener('fullscreenchange', syncGraphFullscreenState)
+})
 onBeforeUnmount(() => {
+  cancelPanoramaViewportAnimation()
+  document.removeEventListener('fullscreenchange', syncGraphFullscreenState)
+  if (document.fullscreenElement === graphCardEl.value) {
+    void document.exitFullscreen().catch((error) => {
+      logger.error('离开页面时退出关系图全屏失败', error)
+    })
+  }
   chartInstance?.dispose()
   chartInstance = null
 })
@@ -1037,15 +2109,193 @@ function isPathLink(link: KgLink): boolean {
 }
 
 function isRelatedLink(link: KgLink): boolean {
-  return link.relationType === 'RELATED'
+  return relationKindOf(link) === 'related'
+}
+
+function isPrerequisiteLink(link: KgLink): boolean {
+  return relationKindOf(link) === 'prerequisite'
+}
+
+function setPanoramaZoom(nextScale: number, anchorX = CX, anchorY = CY) {
+  const scale = Math.min(PANORAMA_MAX_SCALE, Math.max(PANORAMA_MIN_SCALE, nextScale))
+  if (Math.abs(scale - panoramaViewport.scale) < 0.001) return
+  const ratio = scale / panoramaViewport.scale
+  panoramaViewport.x = anchorX - (anchorX - panoramaViewport.x) * ratio
+  panoramaViewport.y = anchorY - (anchorY - panoramaViewport.y) * ratio
+  panoramaViewport.scale = scale
+}
+
+function zoomPanoramaBy(factor: number) {
+  cancelPanoramaViewportAnimation()
+  setPanoramaZoom(panoramaViewport.scale * factor)
+}
+
+function resetPanoramaViewport() {
+  cancelPanoramaViewportAnimation()
+  panoramaViewport.scale = 1
+  panoramaViewport.x = 0
+  panoramaViewport.y = 0
+  panoramaDrag = null
+  panoramaIsPanning.value = false
+  panoramaSuppressClickUntil = 0
+}
+
+function cancelPanoramaViewportAnimation() {
+  if (panoramaViewportAnimationFrame === null) return
+  cancelAnimationFrame(panoramaViewportAnimationFrame)
+  panoramaViewportAnimationFrame = null
+}
+
+function animatePanoramaViewportTo(
+  targetScale: number,
+  targetX: number,
+  targetY: number,
+  duration = 320,
+) {
+  cancelPanoramaViewportAnimation()
+  const fromScale = panoramaViewport.scale
+  const fromX = panoramaViewport.x
+  const fromY = panoramaViewport.y
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+  if (reduceMotion || duration <= 0) {
+    panoramaViewport.scale = targetScale
+    panoramaViewport.x = targetX
+    panoramaViewport.y = targetY
+    return
+  }
+
+  const startedAt = performance.now()
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - startedAt) / duration)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    panoramaViewport.scale = fromScale + (targetScale - fromScale) * eased
+    panoramaViewport.x = fromX + (targetX - fromX) * eased
+    panoramaViewport.y = fromY + (targetY - fromY) * eased
+    if (progress < 1) {
+      panoramaViewportAnimationFrame = requestAnimationFrame(step)
+    } else {
+      panoramaViewportAnimationFrame = null
+    }
+  }
+  panoramaViewportAnimationFrame = requestAnimationFrame(step)
+}
+
+function focusPanoramaNode(id: number | string) {
+  const layoutNode = layoutNodes.value.find((node) => String(node.id) === String(id))
+  if (!layoutNode) return
+  const targetScale = Math.min(
+    PANORAMA_MAX_SCALE,
+    Math.max(PANORAMA_FOCUS_SCALE, panoramaViewport.scale),
+  )
+  animatePanoramaViewportTo(
+    targetScale,
+    CX - layoutNode.x * targetScale,
+    CY - layoutNode.y * targetScale,
+  )
+}
+
+function panoramaPointFromEvent(
+  svg: SVGSVGElement,
+  event: Pick<PointerEvent | WheelEvent, 'clientX' | 'clientY'>,
+) {
+  const matrix = svg.getScreenCTM()
+  if (!matrix) return null
+  const pointer = svg.createSVGPoint()
+  pointer.x = event.clientX
+  pointer.y = event.clientY
+  return pointer.matrixTransform(matrix.inverse())
+}
+
+function onPanoramaPointerDown(event: PointerEvent) {
+  const svg = event.currentTarget
+  if (!(svg instanceof SVGSVGElement) || event.button !== 0) return
+  cancelPanoramaViewportAnimation()
+  const local = panoramaPointFromEvent(svg, event)
+  if (!local) return
+  panoramaDrag = {
+    pointerId: event.pointerId,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    startLocalX: local.x,
+    startLocalY: local.y,
+    startX: panoramaViewport.x,
+    startY: panoramaViewport.y,
+    moved: false,
+  }
+  panoramaIsPanning.value = false
+}
+
+function onPanoramaPointerMove(event: PointerEvent) {
+  if (!panoramaDrag || panoramaDrag.pointerId !== event.pointerId) return
+  const distance = Math.hypot(
+    event.clientX - panoramaDrag.startClientX,
+    event.clientY - panoramaDrag.startClientY,
+  )
+  if (!panoramaDrag.moved && distance < 4) return
+  const svg = event.currentTarget
+  if (!(svg instanceof SVGSVGElement)) return
+  if (!panoramaDrag.moved) {
+    panoramaDrag.moved = true
+    panoramaIsPanning.value = true
+    svg.setPointerCapture(event.pointerId)
+  }
+  const local = panoramaPointFromEvent(svg, event)
+  if (!local) return
+  panoramaViewport.x = panoramaDrag.startX + (local.x - panoramaDrag.startLocalX)
+  panoramaViewport.y = panoramaDrag.startY + (local.y - panoramaDrag.startLocalY)
+  event.preventDefault()
+}
+
+function onPanoramaPointerUp(event: PointerEvent) {
+  if (!panoramaDrag || panoramaDrag.pointerId !== event.pointerId) return
+  const moved = panoramaDrag.moved
+  const svg = event.currentTarget
+  if (svg instanceof SVGSVGElement && svg.hasPointerCapture(event.pointerId)) {
+    svg.releasePointerCapture(event.pointerId)
+  }
+  panoramaDrag = null
+  panoramaIsPanning.value = false
+  if (moved) panoramaSuppressClickUntil = performance.now() + 250
+}
+
+function onPanoramaNodeClick(id: number | string) {
+  if (performance.now() < panoramaSuppressClickUntil) return
+  select(id)
+  focusPanoramaNode(id)
+}
+
+function onPanoramaWheel(event: WheelEvent) {
+  const svg = event.currentTarget
+  if (!(svg instanceof SVGSVGElement)) return
+  cancelPanoramaViewportAnimation()
+  const local = panoramaPointFromEvent(svg, event)
+  if (!local) return
+  const delta =
+    event.deltaMode === WheelEvent.DOM_DELTA_LINE
+      ? event.deltaY * 16
+      : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+        ? event.deltaY * SVG_H
+        : event.deltaY
+  const boundedDelta = Math.max(-180, Math.min(180, delta))
+  const factor = Math.exp(-boundedDelta * 0.0018)
+  setPanoramaZoom(panoramaViewport.scale * factor, local.x, local.y)
 }
 
 const layoutLinks = computed<LayoutLink[]>(() => {
   const byId = new Map(layoutNodes.value.map((node) => [String(node.id), node]))
-  return links.value.flatMap((link) => {
+  return visibleLinks.value.flatMap((link) => {
     const from = byId.get(String(link.source))
     const to = byId.get(String(link.target))
     if (!from || !to) return []
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const distance = Math.hypot(dx, dy)
+    // 箭头停在目标节点外沿，避免被节点圆覆盖。
+    const arrowX = distance > to.r + 3 ? to.x - (dx / distance) * (to.r + 3) : to.x
+    const arrowY = distance > to.r + 3 ? to.y - (dy / distance) * (to.r + 3) : to.y
     return [
       {
         ...link,
@@ -1053,6 +2303,8 @@ const layoutLinks = computed<LayoutLink[]>(() => {
         y1: from.y,
         x2: to.x,
         y2: to.y,
+        arrowX,
+        arrowY,
         touchesSelected:
           selectedId.value === null ||
           String(link.source) === String(selectedId.value) ||
@@ -1164,7 +2416,224 @@ function setPathEndpoint(which: 'source' | 'target') {
   toast('已填入路径规划表单，调整跳数后点击「规划路径」', 'info')
 }
 
+function setDisplayLevel(level: KnowledgeGraphDisplayLevel) {
+  displayLevel.value = level
+  selectedId.value = null
+  panoramaViewBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
+function onRelationFilterChange() {
+  selectedId.value = null
+  panoramaViewBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
+function onSearchInput() {
+  selectedId.value = null
+  focusedChapterId.value = ''
+  panoramaViewBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
+function chooseSearchResult(id: number | string) {
+  searchQuery.value = ''
+  focusedChapterId.value = ''
+  panoramaViewBackStack.value = []
+  selectedId.value = id
+  selectedNodeBackStack.value = []
+}
+
+function capturePanoramaView(): PanoramaViewSnapshot {
+  return {
+    selectedId: selectedId.value,
+    focusedChapterId: focusedChapterId.value,
+    displayLevel: displayLevel.value,
+    relationFilter: relationFilter.value,
+  }
+}
+
+function restorePanoramaView(snapshot: PanoramaViewSnapshot) {
+  selectedId.value = snapshot.selectedId
+  focusedChapterId.value = snapshot.focusedChapterId
+  displayLevel.value = snapshot.displayLevel
+  relationFilter.value = snapshot.relationFilter
+  searchQuery.value = ''
+  selectedNodeBackStack.value = []
+}
+
+function applyPanoramaChapterFocus(id: number | string | null) {
+  const chapterId = id === null ? '' : String(id)
+  const chapter = nodes.value.find((node) => String(node.id) === chapterId)
+  if (chapterId && String(chapter?.category ?? '').toUpperCase() !== 'CHAPTER') return
+  focusedChapterId.value = chapterId
+  searchQuery.value = ''
+  selectedId.value = null
+  if (chapterId) {
+    activeView.value = 'panorama'
+  }
+  chapterGraphBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
+function focusChapter(id: number | string | null) {
+  const chapterId = id === null ? '' : String(id)
+  const chapter = nodes.value.find((node) => String(node.id) === chapterId)
+  if (chapterId && String(chapter?.category ?? '').toUpperCase() !== 'CHAPTER') return
+  if (chapterId !== focusedChapterId.value || selectedId.value !== null) {
+    panoramaViewBackStack.value.push(capturePanoramaView())
+  }
+  applyPanoramaChapterFocus(chapterId)
+}
+
+function goBackPanoramaView() {
+  const previousView = panoramaViewBackStack.value.pop()
+  if (previousView) restorePanoramaView(previousView)
+}
+
+function returnToPanoramaOverview() {
+  panoramaViewBackStack.value = []
+  applyPanoramaChapterFocus(null)
+}
+
+function isTreeChapterExpanded(id: number | string): boolean {
+  return expandedTreeChapterIds.value.has(String(id))
+}
+
+function toggleTreeChapter(id: number | string) {
+  const chapterId = String(id)
+  const hierarchy = treeHierarchy.value
+  const node = hierarchy ? findTreeChapter(hierarchy.root, chapterId) : null
+  if (!node?.children?.length) {
+    toast('该章节暂无已挂接知识点，请先补齐章节归属数据', 'info')
+    return
+  }
+  const dataIndex = treeNodeIndex.value.dataIndexById.get(chapterId)
+  if (dataIndex === undefined) return
+  chartInstance?.dispatchAction?.({
+    type: 'treeExpandAndCollapse',
+    dataIndex,
+  })
+}
+
+function collapseAllTreeChapters() {
+  const expandedIds = new Set<string>()
+  const option = buildTreeOption(treeHierarchy.value, expandedIds, isGraphFullscreen.value)
+  if (!chartInstance || !option) return
+
+  // 连续派发多个 treeExpandAndCollapse 会基于不断变化的树状态互相覆盖。
+  // 一次重绘为“根展开、所有章节收起”的确定状态，再同步目录与计数。
+  chartInstance.setOption(option, { notMerge: true })
+  currentTreeExpandedIds.clear()
+  expandedTreeChapterIds.value = new Set()
+}
+
+function expandAllTreeChapters() {
+  const expandedIds = new Set(expandableTreeChapterIds.value)
+  const option = buildTreeOption(treeHierarchy.value, expandedIds, isGraphFullscreen.value)
+  if (!chartInstance || !option) return
+
+  chartInstance.setOption(option, { notMerge: true })
+  currentTreeExpandedIds.clear()
+  for (const id of expandedIds) currentTreeExpandedIds.add(id)
+  expandedTreeChapterIds.value = new Set(expandedIds)
+}
+
+function onChapterIndexClick(id: number | string) {
+  if (activeView.value === 'tree') {
+    toggleTreeChapter(id)
+    return
+  }
+  if (activeView.value === 'chapter') {
+    navigateChapterGraph(id)
+    return
+  }
+  focusChapter(id)
+}
+
+function onChapterGraphSelect(event: Event) {
+  navigateChapterGraph((event.target as HTMLSelectElement).value)
+}
+
+function openChapterGraph() {
+  if (activeView.value === 'chapter') return
+  chapterGraphEntryView.value = activeView.value === 'tree' ? 'tree' : 'panorama'
+  chapterGraphBackStack.value = []
+  selectedNodeBackStack.value = []
+  activeView.value = 'chapter'
+}
+
+function navigateChapterGraph(id: number | string) {
+  const chapterId = String(id)
+  if (!chapterOptions.value.some((option) => String(option.id) === chapterId)) return
+  if (chapterId === selectedChapterId.value) return
+  if (selectedChapterId.value) chapterGraphBackStack.value.push(selectedChapterId.value)
+  selectedChapterId.value = chapterId
+  selectedId.value = null
+  selectedNodeBackStack.value = []
+}
+
+function goBackSelectedNode() {
+  const previous = selectedNodeBackStack.value.pop()
+  selectedId.value = previous ?? null
+}
+
+function goBackChapterGraph() {
+  if (selectedNodeBackStack.value.length) {
+    goBackSelectedNode()
+    return
+  }
+  const previousChapterId = chapterGraphBackStack.value.pop()
+  if (previousChapterId) {
+    selectedChapterId.value = previousChapterId
+    selectedId.value = null
+    return
+  }
+  selectedId.value = null
+  activeView.value = chapterGraphEntryView.value
+}
+
+function onFocusChapterChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (value) focusChapter(value)
+  else returnToPanoramaOverview()
+}
+
+function resetGraphScope() {
+  displayLevel.value = 'core'
+  relationFilter.value = 'all'
+  searchQuery.value = ''
+  focusedChapterId.value = ''
+  panoramaViewBackStack.value = []
+  selectedId.value = null
+  chapterGraphBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
 function select(id: number | string | null) {
+  if (id === null) {
+    selectedId.value = null
+    selectedNodeBackStack.value = []
+    return
+  }
+  if (
+    activeView.value === 'panorama' &&
+    (selectedId.value === null || String(selectedId.value) !== String(id))
+  ) {
+    panoramaViewBackStack.value.push(capturePanoramaView())
+    selectedId.value = id
+    selectedNodeBackStack.value = []
+    return
+  }
+  if (
+    activeView.value === 'chapter' &&
+    (selectedId.value === null || String(selectedId.value) !== String(id))
+  ) {
+    const history = selectedNodeBackStack.value
+    if (!history.length || String(history.at(-1)) !== String(selectedId.value)) {
+      history.push(selectedId.value)
+    }
+  }
   selectedId.value = id
 }
 
@@ -1276,6 +2745,17 @@ async function loadGraph() {
     ) {
       selectedId.value = null
     }
+    if (
+      focusedChapterId.value &&
+      !nodes.value.some(
+        (node) =>
+          String(node.id) === focusedChapterId.value &&
+          String(node.category ?? '').toUpperCase() === 'CHAPTER',
+      )
+    ) {
+      focusedChapterId.value = ''
+      panoramaViewBackStack.value = []
+    }
   } catch (error) {
     logger.error('加载图谱数据失败', error)
     nodes.value = []
@@ -1368,11 +2848,17 @@ async function loadSubGraph() {
 }
 
 function loadAll() {
+  resetPanoramaViewport()
   pathResult.value = null
   pathError.value = ''
   pathSource.value = 0
   pathTarget.value = 0
   selectedId.value = null
+  displayLevel.value = 'core'
+  relationFilter.value = 'all'
+  searchQuery.value = ''
+  focusedChapterId.value = ''
+  panoramaViewBackStack.value = []
   subGraph.value = null
   subMode.value = ''
   subNote.value = ''
@@ -1397,14 +2883,264 @@ watch(() => props.courseId, loadAll, { immediate: true })
   gap: 14px;
   align-items: start;
 }
+.kg-graph-card {
+  min-width: 0;
+}
+.kg-graph-card:fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  padding: 18px;
+  overflow: auto;
+  border-radius: 0;
+  background: var(--surface);
+}
+.kg-graph-card:fullscreen .card-head,
+.kg-graph-card:fullscreen .kg-controls,
+.kg-graph-card:fullscreen .kg-scope-row,
+.kg-graph-card:fullscreen .kg-chapter-picker,
+.kg-graph-card:fullscreen .card-foot {
+  flex: none;
+}
+.kg-graph-card:fullscreen .kg-view-switch {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.kg-graph-card:fullscreen .kg-svg,
+.kg-graph-card:fullscreen .kg-echarts {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+.kg-graph-card:fullscreen .kg-panorama-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+.kg-graph-card:fullscreen .kg-panorama-stage .kg-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.kg-graph-card.is-tree-fullscreen {
+  gap: 8px;
+  overflow: hidden;
+}
+.kg-graph-card.is-tree-fullscreen .kg-controls,
+.kg-graph-card.is-tree-fullscreen .kg-scope-row {
+  display: none;
+}
+.kg-graph-card.is-tree-fullscreen .kg-echarts.is-tree {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+.kg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 14px;
+  padding: 10px 0 12px;
+  margin-bottom: 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.kg-control-group,
+.kg-control-field,
+.kg-search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kg-control-label {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.kg-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+}
+.kg-segmented .btn {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: max(0px, calc(var(--r-ctl) - 2px));
+  background: transparent;
+  font-size: 12px;
+}
+.kg-segmented .btn.is-active,
+.kg-view-switch .btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kg-select,
+.kg-search-input {
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-1);
+  font: inherit;
+  font-size: 12px;
+}
+.kg-select {
+  min-width: 132px;
+}
+.kg-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: min(100%, 240px);
+}
+.kg-search-input {
+  width: 190px;
+}
+.kg-search-input::placeholder {
+  color: var(--ink-3);
+}
+.kg-search-clear {
+  padding: 4px;
+  font-size: 12px;
+}
+.kg-search-results {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 38px;
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  box-shadow: var(--shadow-2, 0 8px 24px rgb(0 0 0 / 12%));
+}
+.kg-search-results button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-1);
+  text-align: left;
+  cursor: pointer;
+}
+.kg-search-results button:hover {
+  background: var(--surface-2);
+}
+.kg-search-results small,
+.kg-search-empty {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.kg-search-empty {
+  padding: 8px;
+}
+.kg-reset {
+  min-height: 32px;
+}
+.kg-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.kg-scope-row .text-btn {
+  flex: none;
+}
 .kg-svg {
   width: 100%;
   height: auto;
   display: block;
+  cursor: grab;
+  user-select: none;
+}
+.kg-svg.is-panning,
+.kg-svg.is-panning .kg-node {
+  cursor: grabbing;
+}
+.kg-panorama-stage {
+  position: relative;
+  min-width: 0;
+}
+.kg-zoom-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 4px 16px rgb(15 23 42 / 10%);
+  backdrop-filter: blur(8px);
+}
+.kg-zoom-btn,
+.kg-zoom-reset {
+  height: 28px;
+  border: 0;
+  border-radius: calc(var(--r-ctl) - 2px);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.kg-zoom-btn {
+  width: 28px;
+  font-size: 18px;
+  line-height: 1;
+}
+.kg-zoom-reset {
+  min-width: 48px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.kg-zoom-btn:hover:not(:disabled),
+.kg-zoom-reset:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink-1);
+}
+.kg-zoom-btn:disabled,
+.kg-zoom-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kg-zoom-hint {
+  padding: 0 7px 0 4px;
+  color: var(--ink-3);
+  font-size: 10px;
+  white-space: nowrap;
 }
 .kg-echarts {
   width: 100%;
   height: 560px;
+}
+.kg-echarts.is-tree {
+  height: clamp(680px, 76vh, 820px);
 }
 .kg-echarts.is-loading {
   opacity: 0.5;
@@ -1412,11 +3148,19 @@ watch(() => props.courseId, loadAll, { immediate: true })
 .kg-chapter-picker {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
   font-size: 13px;
   color: var(--ink-2);
 }
+
+.kg-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .kg-chapter-select {
   min-width: 320px;
   padding: 6px 10px;
@@ -1430,31 +3174,40 @@ watch(() => props.courseId, loadAll, { immediate: true })
   stroke-width: 1.3;
   transition:
     stroke-opacity 0.2s,
-    stroke 0.2s;
+    stroke 0.2s,
+    stroke-width 0.18s;
 }
 .kg-svg line.is-related {
   stroke-dasharray: 5 4;
   stroke: var(--ink-3);
 }
+.kg-svg line.is-prerequisite {
+  stroke: #168b9c;
+  stroke-width: 2.1;
+  stroke-dasharray: 10 4 2 4;
+  stroke-linecap: round;
+}
+.kg-prerequisite-arrow-head {
+  fill: #168b9c;
+}
 .kg-svg line.is-dim {
   stroke-opacity: 0.08;
 }
-/* 路径高亮：命中的边加粗提色，未命中的边压暗，让"从哪走到哪"一眼可读 */
-.kg-svg line.is-path {
-  stroke: var(--accent);
-  stroke-width: 2.6;
-  stroke-opacity: 1;
-}
 .kg-node {
   cursor: pointer;
+  transition: opacity 0.18s ease;
 }
 .kg-node circle {
   fill: var(--surface-3);
   stroke: var(--accent);
   stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
   transition:
     stroke-width 0.15s,
-    fill 0.15s;
+    fill 0.15s,
+    transform 0.18s ease,
+    filter 0.18s ease;
 }
 /* 分层径向：章节骨架（橙）/教材抽取实体（蓝）/技能（绿） */
 .kg-node--chapter circle {
@@ -1481,10 +3234,29 @@ watch(() => props.courseId, loadAll, { immediate: true })
   font-size: 10px;
   fill: var(--ok, #27ae60);
 }
-/* 章节骨架边（包含章节）：更醒目的框架线 */
-.is-chapter-frame {
+/* 章节骨架边（包含章节）：暖黄色实线；先修关系：青色长点划线并带方向箭头。 */
+.kg-svg line.is-chapter-frame {
   stroke: #e6b973;
   stroke-width: 1.6;
+}
+/* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
+.kg-svg line.is-path {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+  stroke-opacity: 1;
+}
+.kg-svg line.is-hover-link {
+  stroke-width: 3;
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 45%, transparent));
+}
+.kg-svg line.kg-label-leader {
+  stroke: #d9a24d;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.65;
+  pointer-events: none;
 }
 .kg-dot {
   display: inline-block;
@@ -1506,13 +3278,18 @@ watch(() => props.courseId, loadAll, { immediate: true })
   background: var(--ok-soft, #e8f7ee);
   border: 1.4px solid var(--ok, #27ae60);
 }
-.kg-node:hover circle {
-  stroke-width: 2.4;
-}
 .kg-node text {
   font-size: 12px;
   fill: var(--ink-2);
-  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    fill 0.18s ease,
+    opacity 0.18s ease;
 }
 .kg-node.is-selected circle {
   fill: var(--accent-soft);
@@ -1533,6 +3310,25 @@ watch(() => props.courseId, loadAll, { immediate: true })
 }
 .kg-node.is-dim {
   opacity: 0.35;
+}
+.kg-node.is-hovered circle {
+  transform: scale(1.25);
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.kg-node.is-hovered text {
+  fill: var(--accent);
+  font-weight: 600;
+}
+.kg-node.is-neighbor circle {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 30%, transparent));
+}
+.kg-node.is-neighbor text {
+  fill: var(--ink-1);
+}
+.kg-node.is-hover-dim {
+  opacity: 0.12;
 }
 
 /* ---- 右侧：详情 / 导读 ---- */
@@ -1620,6 +3416,81 @@ watch(() => props.courseId, loadAll, { immediate: true })
   stroke-dasharray: 5 4;
   stroke: var(--ink-3);
 }
+.legend-prerequisite line {
+  stroke: #168b9c;
+  stroke-width: 2.1;
+  stroke-dasharray: 10 4 2 4;
+  stroke-linecap: round;
+}
+.legend-prerequisite .kg-prerequisite-arrow-head {
+  fill: #168b9c;
+}
+.legend-line line.is-chapter-frame {
+  stroke: #e6b973;
+  stroke-width: 1.6;
+}
+.kg-chapter-index {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.kg-chapter-index h3 {
+  margin: 0 0 7px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kg-chapter-index ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kg-chapter-index button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.kg-chapter-index button:hover,
+.kg-chapter-index button.is-active,
+.kg-chapter-index button.is-expanded {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kg-chapter-index button.is-expanded span::before {
+  content: '▾';
+  display: inline-block;
+  width: 14px;
+  color: var(--accent);
+}
+.kg-chapter-index button[aria-expanded='false'] span::before {
+  content: '▸';
+  display: inline-block;
+  width: 14px;
+  color: var(--ink-3);
+}
+.kg-chapter-index button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kg-chapter-index button small {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 11px;
+}
 .nb-list,
 .path-list {
   list-style: none;
@@ -1679,6 +3550,34 @@ watch(() => props.courseId, loadAll, { immediate: true })
 @media (max-width: 1100px) {
   .kg-grid {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .kg-controls {
+    align-items: stretch;
+  }
+  .kg-control-group,
+  .kg-control-field,
+  .kg-search {
+    flex: 1 1 100%;
+  }
+  .kg-segmented {
+    flex: 1;
+  }
+  .kg-segmented .btn {
+    flex: 1;
+  }
+  .kg-select,
+  .kg-search-input {
+    flex: 1;
+    width: auto;
+  }
+  .kg-search-results {
+    left: 38px;
+  }
+  .kg-scope-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 }
 </style>
