@@ -97,6 +97,7 @@ body[data-app='ui'] {
   /* 单一字族：标题与读数不再另起衬线，跨机器字形一致，少两套字体回退链 */
   --font-display: var(--font-body);
   --font-mono: 'Cascadia Code', 'Consolas', monospace;
+  --r-none: 0px;
   --r-card: 8px;
   --r-ctl: 6px;
   --r-chip: 6px;

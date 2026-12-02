@@ -32,7 +32,8 @@ import networkx as nx
 
 import config
 from utils import persistence
-from utils.build_graph import CHAPTER_RE, build_global_knowledge_graph, build_hierarchical_graph
+from utils.build_graph import build_global_knowledge_graph, build_hierarchical_graph
+from utils.chapter_parser import split_textbook_chapters
 
 _GRAPH_DATA_DIR = os.getenv("DG_GRAPH_DIR", "graph_data")
 _CHUNK_SIZE = int(os.getenv("DG_CHUNK_SIZE", "1000") or 1000)
@@ -89,20 +90,7 @@ def _split_chunks(text: str, file_name: str) -> List[Any]:
 
 def _split_chapters(text: str) -> Dict[str, str]:
     """按「第X章」切章；没有章标题时退化为单章「全文」，保证章节端点有数据。"""
-    text = text or ""
-    matches = list(CHAPTER_RE.finditer(text))
-    if not matches:
-        return {"全文": text} if text.strip() else {}
-    chapters: Dict[str, str] = {}
-    for index, match in enumerate(matches):
-        start = match.start()
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        title = f"第{match.group(1)}章 {match.group(2)}".strip()
-        body = text[start:end].strip()
-        if len(body) < 20:
-            continue
-        chapters.setdefault(title, body)
-    return chapters or ({"全文": text} if text.strip() else {})
+    return split_textbook_chapters(text or "")
 
 
 def _embeddings(embeddings_model: str, ollama_base_url: str) -> Any:

@@ -28,14 +28,16 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 import networkx as nx
 
 import backend
+from utils.chapter_parser import (
+    CHAPTER_RE,
+    SECTION_RE,
+    split_textbook_chapters,
+)
 
 MAX_EXTRACT_CHUNKS = int(os.getenv("DG_MAX_EXTRACT_CHUNKS", "6") or 6)
 MAX_EDGES = int(os.getenv("DG_MAX_GRAPH_EDGES", "400") or 400)
 _CHUNK_SIZE = 900
 
-_CN_NUM = "一二三四五六七八九十百零〇0-9０-９"
-CHAPTER_RE = re.compile(rf"^第([{_CN_NUM}]{{1,4}})章\s*([^\n]{{0,60}})$", re.M)
-SECTION_RE = re.compile(rf"^第([{_CN_NUM}]{{1,4}})节\s*([^\n]{{0,60}})$", re.M)
 NUMBERED_RE = re.compile(r"^(\d+(?:\.\d+){0,2})[、.．]?\s+([^\n]{2,60})$", re.M)
 
 _SENTENCE_SPLIT = re.compile(r"[。！？；\n]+")
@@ -134,37 +136,51 @@ def build_hierarchical_graph(full_text: str, file_name: str) -> Dict[str, Any]:
         "level": 0,
         "children": [],
     }
-    chapter_nodes: List[Dict[str, Any]] = []
-    current_chapter: Optional[Dict[str, Any]] = None
-    current_section: Optional[Dict[str, Any]] = None
 
-    for raw_line in (full_text or "").splitlines():
-        line = raw_line.strip()
-        if not line or len(line) > 80:
-            continue
-        chapter_match = CHAPTER_RE.match(line)
-        section_match = SECTION_RE.match(line)
-        numbered_match = NUMBERED_RE.match(line)
-        if chapter_match:
-            title = f"第{chapter_match.group(1)}章 {chapter_match.group(2)}".strip()
-            current_chapter = {"name": title, "type": "chapter", "level": 1, "children": []}
-            chapter_nodes.append(current_chapter)
-            root["children"].append(current_chapter)
-            current_section = None
-        elif section_match:
-            title = f"第{section_match.group(1)}节 {section_match.group(2)}".strip()
-            parent = current_chapter or root
-            current_section = {"name": title, "type": "section", "level": 2, "children": []}
-            parent["children"].append(current_section)
-        elif numbered_match and current_chapter is not None:
-            title = f"{numbered_match.group(1)} {numbered_match.group(2)}".strip()
-            parent = current_section or current_chapter
-            if len(parent["children"]) < 40:
-                parent["children"].append({"name": title, "type": "section", "level": 3, "children": []})
-
-    if not chapter_nodes:
+    chapters = split_textbook_chapters(full_text or "")
+    if not chapters or set(chapters) == {"全文"}:
         # 没有章节标题：退化为单章，保证层次树可用而不是空树
         root["children"].append({"name": _doc_label(file_name), "type": "chapter", "level": 1, "children": []})
+        return root
+
+    for chapter_name, chapter_body in chapters.items():
+        current_chapter = {
+            "name": chapter_name,
+            "type": "chapter",
+            "level": 1,
+            "children": [],
+        }
+        root["children"].append(current_chapter)
+        current_section: Optional[Dict[str, Any]] = None
+
+        # 第一行是已选中的章标题，不再作为章内结构节点重复计入。
+        for raw_line in chapter_body.splitlines()[1:]:
+            line = raw_line.strip()
+            if not line or len(line) > 80:
+                continue
+            section_match = SECTION_RE.match(line)
+            numbered_match = NUMBERED_RE.match(line)
+            if section_match:
+                title = f"第{section_match.group(1)}节 {section_match.group(2)}".strip()
+                current_section = {
+                    "name": title,
+                    "type": "section",
+                    "level": 2,
+                    "children": [],
+                }
+                current_chapter["children"].append(current_section)
+            elif numbered_match:
+                title = f"{numbered_match.group(1)} {numbered_match.group(2)}".strip()
+                parent = current_section or current_chapter
+                if len(parent["children"]) < 40:
+                    parent["children"].append(
+                        {
+                            "name": title,
+                            "type": "section",
+                            "level": 3,
+                            "children": [],
+                        }
+                    )
     return root
 
 

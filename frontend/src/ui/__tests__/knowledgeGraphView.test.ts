@@ -1,0 +1,282 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildChapterOptions,
+  buildKnowledgeHierarchy,
+  buildVisibleGraph,
+  relationKindOf,
+  type KnowledgeGraphLink,
+  type KnowledgeGraphNode,
+} from '../composables/knowledgeGraphView'
+
+const nodes: KnowledgeGraphNode[] = [
+  { id: 'root', name: '计算机网络', category: 'CHAPTER' },
+  { id: 'c1', name: '第1章 概述', category: 'CHAPTER', importance: 10 },
+  { id: 'c2', name: '第2章 物理层', category: 'CHAPTER', importance: 10 },
+  { id: 'n1', name: '分层结构', category: 'CONCEPT', importance: 9 },
+  { id: 'n2', name: '协议', category: 'CONCEPT', importance: 3 },
+  { id: 'n3', name: '信道', category: 'CONCEPT', importance: 7 },
+  { id: 'n4', name: '码元', category: 'CONCEPT', importance: 2 },
+]
+
+const links: KnowledgeGraphLink[] = [
+  { source: 'c1', target: 'root', relationType: '包含章节' },
+  { source: 'c2', target: 'root', relationType: '包含章节' },
+  { source: 'n1', target: 'c1', relationType: '属于' },
+  { source: 'n2', target: 'c1', relationType: '属于' },
+  { source: 'n3', target: 'c2', relationType: '属于' },
+  { source: 'n4', target: 'c2', relationType: '属于' },
+  { source: 'n2', target: 'n1', relationType: '前置知识' },
+  { source: 'n3', target: 'n1', relationType: '相关' },
+]
+
+function visibleIds(options: Parameters<typeof buildVisibleGraph>[0]) {
+  return buildVisibleGraph(options).nodes.map((node) => String(node.id))
+}
+
+describe('知识图谱展示筛选', () => {
+  it('没有章节数据时，核心层自动退化为全部，避免普通课程出现空图', () => {
+    const graph = buildVisibleGraph({
+      nodes: [
+        { id: 1, name: '绪论', category: 'CONCEPT' },
+        { id: 2, name: '协议分层', category: 'CONCEPT' },
+      ],
+      links: [{ source: 1, target: 2, relationType: '前置知识' }],
+      displayLevel: 'core',
+      relationFilter: 'all',
+    })
+    expect(graph.effectiveLevel).toBe('all')
+    expect(graph.nodes.map((node) => node.id)).toEqual([1, 2])
+    expect(graph.links).toHaveLength(1)
+  })
+
+  it('核心层保留章节与高重要性实体，并为没有核心实体的章节补一个代表点', () => {
+    expect(
+      visibleIds({
+        nodes,
+        links,
+        displayLevel: 'core',
+        relationFilter: 'all',
+      }),
+    ).toEqual(['root', 'c1', 'c2', 'n1', 'n3'])
+  })
+
+  it('章节层只保留章节骨架，全部层恢复所有节点', () => {
+    expect(
+      visibleIds({
+        nodes,
+        links,
+        displayLevel: 'chapter',
+        relationFilter: 'all',
+      }),
+    ).toEqual(['root', 'c1', 'c2'])
+
+    expect(
+      visibleIds({
+        nodes,
+        links,
+        displayLevel: 'all',
+        relationFilter: 'all',
+      }),
+    ).toEqual(nodes.map((node) => String(node.id)))
+  })
+
+  it('章节层默认隐藏教材节级子章节，聚焦父章时仍保留子层', () => {
+    const nestedNodes: KnowledgeGraphNode[] = [
+      { id: 'course', name: '计算机网络', category: 'CHAPTER' },
+      { id: 'chapter4', name: '第4章 网络层', category: 'CHAPTER' },
+      { id: 'route', name: '路由算法与协议', category: 'CHAPTER' },
+      { id: 'route-point', name: 'OSPF', category: 'CONCEPT', importance: 9 },
+    ]
+    const nestedLinks: KnowledgeGraphLink[] = [
+      { source: 'chapter4', target: 'course', relationType: '包含章节' },
+      { source: 'route', target: 'chapter4', relationType: '包含章节' },
+      { source: 'route-point', target: 'route', relationType: '属于' },
+    ]
+
+    expect(
+      visibleIds({
+        nodes: nestedNodes,
+        links: nestedLinks,
+        displayLevel: 'chapter',
+        relationFilter: 'all',
+      }),
+    ).toEqual(['course', 'chapter4'])
+
+    const coreOverview = visibleIds({
+      nodes: nestedNodes,
+      links: nestedLinks,
+      displayLevel: 'core',
+      relationFilter: 'all',
+    })
+    expect(coreOverview).not.toContain('route')
+    expect(coreOverview).not.toContain('route-point')
+
+    const focused = visibleIds({
+      nodes: nestedNodes,
+      links: nestedLinks,
+      displayLevel: 'chapter',
+      relationFilter: 'all',
+      focusedChapterId: 'chapter4',
+    })
+    expect(focused).toContain('route')
+    expect(focused).toContain('route-point')
+  })
+
+  it('章节聚焦只保留目标章、子章节、直接实体与必要的祖先章节', () => {
+    const graph = buildVisibleGraph({
+      nodes,
+      links,
+      displayLevel: 'all',
+      relationFilter: 'all',
+      focusedChapterId: 'c1',
+    })
+    expect(graph.nodes.map((node) => String(node.id))).toEqual(['root', 'c1', 'n1', 'n2'])
+    expect(
+      graph.links.every(
+        (link) =>
+          graph.nodes.some((node) => String(node.id) === String(link.source)) &&
+          graph.nodes.some((node) => String(node.id) === String(link.target)),
+      ),
+    ).toBe(true)
+  })
+
+  it('关系筛选只保留对应语义边，并裁剪返回边的两端', () => {
+    const prerequisite = buildVisibleGraph({
+      nodes,
+      links,
+      displayLevel: 'all',
+      relationFilter: 'prerequisite',
+    })
+    expect(prerequisite.links.map((link) => relationKindOf(link))).toEqual(['prerequisite'])
+    expect(prerequisite.links[0].source).toBe('n2')
+    expect(prerequisite.links[0].target).toBe('n1')
+
+    const structure = buildVisibleGraph({
+      nodes,
+      links,
+      displayLevel: 'all',
+      relationFilter: 'structure',
+    })
+    expect(structure.links).toHaveLength(6)
+    expect(structure.links.every((link) => relationKindOf(link) === 'structure')).toBe(true)
+  })
+
+  it('搜索命中后显示命中点、直接邻居和章节位置', () => {
+    const graph = buildVisibleGraph({
+      nodes,
+      links,
+      displayLevel: 'core',
+      relationFilter: 'all',
+      query: '信道',
+    })
+    expect(graph.nodes.map((node) => String(node.id))).toEqual(['root', 'c1', 'c2', 'n1', 'n3'])
+    expect(graph.links.every((link) => link.source !== 'n4' && link.target !== 'n4')).toBe(true)
+  })
+
+  it('选中知识点的视图只保留该点、直接邻居和必要章节', () => {
+    const graph = buildVisibleGraph({
+      nodes,
+      links,
+      displayLevel: 'core',
+      relationFilter: 'all',
+      selectedId: 'n2',
+    })
+    expect(graph.nodes.map((node) => String(node.id))).toEqual(['root', 'c1', 'n1', 'n2'])
+    expect(graph.links).toEqual([
+      { source: 'n2', target: 'c1', relationType: '属于' },
+      { source: 'n2', target: 'n1', relationType: '前置知识' },
+    ])
+  })
+})
+
+describe('层次知识树', () => {
+  it('按章节骨架和属于关系生成可展开分支，知识点作为章节叶子节点', () => {
+    const hierarchy = buildKnowledgeHierarchy({ nodes, links })
+
+    expect(hierarchy).not.toBeNull()
+    expect(hierarchy?.chapterCount).toBe(2)
+    expect(hierarchy?.sectionCount).toBe(0)
+    expect(hierarchy?.attachedPointCount).toBe(4)
+    expect(hierarchy?.unassignedPointCount).toBe(0)
+
+    const courseChapter = hierarchy?.root.children?.[0]
+    expect(courseChapter?.name).toBe('计算机网络')
+    expect(courseChapter?.children?.map((node) => node.name)).toEqual([
+      '第1章 概述',
+      '第2章 物理层',
+    ])
+    expect(courseChapter?.children?.[0].children?.map((node) => node.name)).toEqual([
+      '分层结构',
+      '协议',
+    ])
+  })
+
+  it('未挂接章节的知识点单独计数，不伪造章节归属', () => {
+    const hierarchy = buildKnowledgeHierarchy({
+      nodes: [...nodes, { id: 'loose', name: '孤立知识点', category: 'CONCEPT' }],
+      links,
+    })
+
+    expect(hierarchy?.attachedPointCount).toBe(4)
+    expect(hierarchy?.unassignedPointCount).toBe(1)
+    expect(JSON.stringify(hierarchy)).not.toContain('孤立知识点')
+  })
+
+  it('节节点和同名模块不额外长成一支，统一折叠到父章', () => {
+    const nestedNodes: KnowledgeGraphNode[] = [
+      { id: 'chapter4', name: '第4章 网络层', category: 'CHAPTER' },
+      { id: 'route', name: '路由算法与协议', category: 'CHAPTER' },
+      { id: 'route-module', name: '路由算法与协议', category: 'MODULE', importance: 10 },
+      { id: 'section46', name: '4.6 互联网的路由选择协议', category: 'CONCEPT' },
+      { id: 'section461', name: '4.6.1 路由选择的基本概念', category: 'CONCEPT' },
+      { id: 'ospf', name: 'OSPF', category: 'CONCEPT', importance: 9 },
+    ]
+    const nestedLinks: KnowledgeGraphLink[] = [
+      { source: 'route', target: 'chapter4', relationType: '包含章节' },
+      { source: 'route-module', target: 'route', relationType: '属于' },
+      { source: 'section46', target: 'route', relationType: '包含章节' },
+      { source: 'section461', target: 'section46', relationType: '包含章节' },
+      { source: 'ospf', target: 'section461', relationType: '属于' },
+    ]
+    const hierarchy = buildKnowledgeHierarchy({
+      nodes: nestedNodes,
+      links: nestedLinks,
+    })
+
+    expect(hierarchy).not.toBeNull()
+    expect(hierarchy?.root.children?.map((node) => node.name)).toEqual(['第4章 网络层'])
+    expect(hierarchy?.root.children?.[0].children?.map((node) => node.name)).toEqual([
+      '4.6 互联网的路由选择协议',
+    ])
+
+    const options = buildChapterOptions(
+      hierarchy!.root,
+      new Map([
+        ['chapter4', 0],
+        ['section46', 0],
+        ['section461', 1],
+      ]),
+    )
+    const chapter4 = options.find((option) => option.id === 'chapter4')
+    const section46 = options.find((option) => option.id === 'section46')
+    const section461 = options.find((option) => option.id === 'section461')
+
+    expect(chapter4).toMatchObject({ depth: 1, name: '第4章 网络层' })
+    expect(section46).toMatchObject({
+      depth: 2,
+      parentId: 'chapter4',
+      parentName: '第4章 网络层',
+    })
+    expect(section46?.label).toContain('4.6 互联网的路由选择协议')
+    expect(section46?.label).toContain('第4章 网络层')
+    expect(section461).toMatchObject({
+      depth: 3,
+      parentId: 'section46',
+      parentName: '4.6 互联网的路由选择协议',
+    })
+    expect(options.some((option) => option.id === 'route')).toBe(false)
+    expect(JSON.stringify(hierarchy)).not.toContain('"route-module"')
+    expect(options.indexOf(section46!)).toBeGreaterThan(options.indexOf(chapter4!))
+    expect(options.indexOf(section461!)).toBeGreaterThan(options.indexOf(section46!))
+  })
+})

@@ -130,6 +130,8 @@ spring:
         - classpath:db/migration/V42__notification_event_outbox.sql
         # V43（2026-11-29）：通知未读游标与归档
         - classpath:db/migration/V43__notification_retention_unread.sql
+        # V44（2026-11-30）：4178 计算机网络统一为教材 9 章主纲
+        - classpath:db/migration/V44__unify_computer_network_textbook_chapters.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

@@ -621,7 +621,7 @@ describe('知识图谱 · 路径规划与高亮', () => {
   }
 
   async function planTo(wrapper: ReturnType<typeof mount>, source: string, target: string) {
-    const selects = wrapper.findAll('select')
+    const selects = wrapper.findAll('.form-grid select')
     await selects[0].setValue(source)
     await selects[1].setValue(target)
     const button = wrapper.findAll('button').find((node) => node.text().includes('规划路径'))
@@ -695,5 +695,69 @@ describe('知识图谱 · 路径规划与高亮', () => {
     expect(wrapper.findAll('.kg-node.is-path')).toHaveLength(0)
     expect(wrapper.findAll('.kg-svg line.is-path')).toHaveLength(0)
     expect(wrapper.findAll('.kg-node.is-dim')).toHaveLength(0)
+  })
+})
+
+describe('知识图谱 · 现有页面显示控制骨架', () => {
+  const chapterNodes = [
+    { id: 'root', name: '计算机网络', category: 'CHAPTER' },
+    { id: 'c1', name: '第1章 概述', category: 'CHAPTER' },
+    { id: 'c2', name: '第2章 物理层', category: 'CHAPTER' },
+    { id: 'n1', name: '分层结构', category: 'CONCEPT', importance: 9 },
+    { id: 'n2', name: '协议', category: 'CONCEPT', importance: 3 },
+    { id: 'n3', name: '信道', category: 'CONCEPT', importance: 7 },
+    { id: 'n4', name: '码元', category: 'CONCEPT', importance: 2 },
+  ]
+  const chapterLinks = [
+    { source: 'c1', target: 'root', relationType: '包含章节' },
+    { source: 'c2', target: 'root', relationType: '包含章节' },
+    { source: 'n1', target: 'c1', relationType: '属于' },
+    { source: 'n2', target: 'c1', relationType: '属于' },
+    { source: 'n3', target: 'c2', relationType: '属于' },
+    { source: 'n4', target: 'c2', relationType: '属于' },
+    { source: 'n2', target: 'n1', relationType: '前置知识' },
+    { source: 'n3', target: 'n1', relationType: '相关' },
+  ]
+
+  function mountChapterGraph() {
+    knowledgeApi.getRelationGraphData.mockResolvedValue({
+      data: { nodes: chapterNodes, links: chapterLinks },
+    })
+    return mount(KnowledgeGraphTab, { props: { courseId, mode: 'student' } })
+  }
+
+  it('默认核心层减少首屏节点，切到全部后恢复接口全量', async () => {
+    const wrapper = mountChapterGraph()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('显示 5 / 7 点')
+    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+
+    const all = wrapper.findAll('button').find((node) => node.text() === '全部')
+    await all!.trigger('click')
+    expect(wrapper.findAll('.kg-node')).toHaveLength(7)
+  })
+
+  it('章节聚焦、搜索与重置共用同一套可见节点骨架', async () => {
+    const wrapper = mountChapterGraph()
+    await flushPromises()
+
+    await wrapper.find('select[aria-label="聚焦章节"]').setValue('c1')
+    await flushPromises()
+    expect(wrapper.findAll('.kg-node')).toHaveLength(4)
+    expect(wrapper.text()).toContain('已聚焦「第1章 概述」')
+
+    await wrapper.find('input[aria-label="查找知识点"]').setValue('信道')
+    await flushPromises()
+    expect(wrapper.find('.kg-search-results').text()).toContain('信道')
+    expect(wrapper.text()).toContain('搜索“信道”')
+
+    await wrapper.find('.kg-search-results button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('已聚焦「信道」')
+
+    const reset = wrapper.findAll('button').find((node) => node.text() === '重置筛选')
+    await reset!.trigger('click')
+    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
   })
 })
