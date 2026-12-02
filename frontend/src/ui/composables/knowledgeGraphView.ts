@@ -180,7 +180,9 @@ export function buildKnowledgeHierarchy<
   const nodeById = new Map(nodes.map((node) => [String(node.id), node]))
   const chapterIds = new Set(nodes.filter(isChapter).map((node) => String(node.id)))
   for (const link of links) {
-    const type = relationTypeOf(link).toUpperCase().replace(/[-\s]+/g, '_')
+    const type = relationTypeOf(link)
+      .toUpperCase()
+      .replace(/[-\s]+/g, '_')
     if (['CONTAINS_CHAPTER', '包含章节'].includes(type)) {
       chapterIds.add(String(link.source))
     }
@@ -234,9 +236,7 @@ export function buildKnowledgeHierarchy<
     }
   }
   const transparentNames = new Set(
-    [...transparentChapterIds].map((id) =>
-      normalizedName(String(nodeById.get(id)?.name ?? '')),
-    ),
+    [...transparentChapterIds].map((id) => normalizedName(String(nodeById.get(id)?.name ?? ''))),
   )
   const visibleParentOf = new Map<string, string>()
   for (const [child, parent] of parentOf) {
@@ -345,9 +345,7 @@ export function buildKnowledgeHierarchy<
       children: chapterBranches,
     },
     chapterCount: visibleChapterNames.filter((name) => /^第\s*\d+\s*章/.test(name)).length,
-    sectionCount: visibleChapterNames.filter((name) =>
-      /^\d+(?:\.\d+)+(?:\s|$)/.test(name),
-    ).length,
+    sectionCount: visibleChapterNames.filter((name) => /^\d+(?:\.\d+)+(?:\s|$)/.test(name)).length,
     attachedPointCount: [...membersByChapter.values()].reduce(
       (total, ids) => total + ids.length,
       0,
