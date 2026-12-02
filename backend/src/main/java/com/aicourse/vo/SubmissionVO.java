@@ -25,6 +25,8 @@ public class SubmissionVO {
     private Long id;
     private Long taskId;
     private Long studentId;
+    /** 学生姓名（由应用层批量回填；表内不冗余存储）。 */
+    private String studentName;
     private String content;
     private String fileUrls;
     private String submissionData;

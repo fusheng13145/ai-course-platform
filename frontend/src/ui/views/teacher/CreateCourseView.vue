@@ -205,8 +205,11 @@ const coverSrc = computed(() => safeUrl(definition.coverImage))
 const coverRejected = computed(() => Boolean(definition.coverImage) && !coverSrc.value)
 
 function errMsg(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
-  return message || fallback
+  const res = (error as { response?: { data?: { message?: string }; status?: number } })?.response
+  const message = res?.data?.message
+  if (message) return message
+  if (res?.status === 409) return '该课程在本学期已存在开课任务，请更换课程或学期'
+  return fallback
 }
 
 function pickCover() {

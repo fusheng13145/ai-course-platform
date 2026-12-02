@@ -127,8 +127,37 @@ public class SubmissionApplicationService {
         if (RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
             queryWrapper.eq(Submission::getStudentId, (Long) auth.getPrincipal());
         }
-        return PageSupport.toPage(submissionService.page(Page.of(page, size), queryWrapper),
-                SubmissionVO::from);
+        PagedResponse<SubmissionVO> result = PageSupport.toPage(
+                submissionService.page(Page.of(page, size), queryWrapper), SubmissionVO::from);
+        fillStudentNames(result.getList());
+        return result;
+    }
+
+    /** 批量回填学生姓名：一次 IN 查询，避免逐行 N+1；查不到时保留 null，由前端回退 #id。 */
+    private void fillStudentNames(List<SubmissionVO> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        Set<Long> studentIds = list.stream()
+                .map(SubmissionVO::getStudentId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (studentIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> names = userService.listByIds(studentIds).stream()
+                .filter(user -> user.getId() != null)
+                .collect(Collectors.toMap(
+                        User::getId,
+                        user -> user.getFullName() == null || user.getFullName().isBlank()
+                                ? user.getUsername()
+                                : user.getFullName(),
+                        (left, right) -> left));
+        for (SubmissionVO vo : list) {
+            if (vo.getStudentId() != null) {
+                vo.setStudentName(names.get(vo.getStudentId()));
+            }
+        }
     }
 
     public Submission submit(SubmissionCreateDTO body, Authentication auth) {
