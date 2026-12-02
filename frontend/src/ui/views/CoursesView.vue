@@ -40,64 +40,104 @@
       <div class="table-tools"></div>
     </div>
 
-    <div v-if="role === 'student'" class="course-filters" aria-label="课程筛选与排序">
-      <label class="course-filter search">
-        <Icon name="search" />
-        <input v-model="keyword" type="search" placeholder="搜索课程名或课程编号" aria-label="搜索课程" />
-      </label>
-      <label class="course-filter">
-        <span class="sr-only">学期筛选</span>
-        <select v-model="semester" class="input">
-          <option value="">全部学期</option>
-          <option v-for="item in semesters" :key="item" :value="item">{{ item }}</option>
-        </select>
-      </label>
-      <label class="course-filter">
-        <span class="sr-only">课程排序</span>
-        <select v-model="sort" class="input">
-          <option value="progress-desc">进度从高到低</option>
-          <option value="progress-asc">进度从低到高</option>
-          <option value="name">按课程名称</option>
-        </select>
-      </label>
-      <div class="course-view-switch" role="group" aria-label="视图切换">
-        <button :class="{ 'is-active': viewMode === 'grid' }" aria-label="网格视图" @click="viewMode = 'grid'">
-          <Icon name="dashboard" />
-        </button>
-        <button :class="{ 'is-active': viewMode === 'list' }" aria-label="列表视图" @click="viewMode = 'list'">
-          <Icon name="layers" />
-        </button>
+    <div v-if="loaded && courses.length" class="courses-layout">
+      <div class="courses-main">
+        <div v-if="role === 'student'" class="course-filters" aria-label="课程筛选与排序">
+          <label class="course-filter search">
+            <Icon name="search" />
+            <input
+              ref="searchInput"
+              v-model="keyword"
+              type="search"
+              placeholder="搜索课程名或课程编号"
+              aria-label="搜索课程"
+            />
+          </label>
+          <label class="course-filter">
+            <span class="sr-only">学期筛选</span>
+            <select v-model="semester" class="input">
+              <option value="">全部学期</option>
+              <option v-for="item in semesters" :key="item" :value="item">{{ item }}</option>
+            </select>
+          </label>
+          <label class="course-filter">
+            <span class="sr-only">课程排序</span>
+            <select v-model="sort" class="input">
+              <option value="progress-desc">进度从高到低</option>
+              <option value="progress-asc">进度从低到高</option>
+              <option value="name">按课程名称</option>
+            </select>
+          </label>
+          <div class="course-view-switch" role="group" aria-label="视图切换">
+            <button
+              :class="{ 'is-active': viewMode === 'grid' }"
+              aria-label="网格视图"
+              @click="viewMode = 'grid'"
+            >
+              <Icon name="dashboard" />
+            </button>
+            <button
+              :class="{ 'is-active': viewMode === 'list' }"
+              aria-label="列表视图"
+              @click="viewMode = 'list'"
+            >
+              <Icon name="layers" />
+            </button>
+          </div>
+          <div class="course-key-hints" aria-hidden="true">
+            <span><kbd>/</kbd>搜索</span>
+            <span><kbd>G</kbd>网格</span>
+            <span><kbd>L</kbd>列表</span>
+          </div>
+        </div>
+
+        <div v-if="filtered.length" class="course-grid" :class="{ 'is-list': viewMode === 'list' }">
+          <CourseFolderCard
+            v-for="course in filtered"
+            :key="course.id"
+            :course="course"
+            :role="role"
+            :dropping="dropping"
+            :spotlight="spotlightId === course.id"
+            @open="open"
+            @drop="askDrop"
+            @spotlight="spotlightId = $event"
+          />
+          <button v-if="viewMode === 'grid'" class="course-add-card" @click="onPrimary">
+            <span class="course-add-mark" aria-hidden="true">+</span>
+            <b>{{ primaryLabel }}</b>
+            <small>{{
+              role === 'student'
+                ? joinable.length
+                  ? `${joinable.length} 门课程可选，加入后进入课程空间`
+                  : '暂无可加入课程，可联系教师确认开课'
+                : '建立新的课程空间，配置学期、教师与教学班'
+            }}</small>
+            <em>{{ role === 'student' ? '浏览课程目录' : '进入开课流程' }} →</em>
+          </button>
+        </div>
+
+        <div v-else class="card empty-state">
+          <span class="e-ico"><Icon name="book" /></span>
+          <b>{{ emptyTitle }}</b>
+        </div>
       </div>
-    </div>
 
-    <div v-if="filtered.length" class="course-grid" :class="{ 'is-list': viewMode === 'list' }">
-      <CourseFolderCard
-        v-for="course in filtered"
-        :key="course.id"
-        :course="course"
+      <CourseAside
+        :courses="courses"
         :role="role"
-        :dropping="dropping"
         @open="open"
-        @drop="askDrop"
+        @open-tab="openTab"
+        @spotlight="spotlightId = $event"
       />
-      <button v-if="viewMode === 'grid'" class="course-add-card" @click="onPrimary">
-        <span class="course-add-mark" aria-hidden="true">+</span>
-        <b>{{ primaryLabel }}</b>
-        <small>{{
-          role === 'student'
-            ? joinable.length
-              ? `${joinable.length} 门课程可选，加入后进入课程空间`
-              : '暂无可加入课程，可联系教师确认开课'
-            : '建立新的课程空间，配置学期、教师与教学班'
-        }}</small>
-        <em>{{ role === 'student' ? '浏览课程目录' : '进入开课流程' }} →</em>
-      </button>
     </div>
 
-    <div v-else class="card empty-state">
+    <div v-else-if="loaded" class="card empty-state">
       <span class="e-ico"><Icon name="book" /></span>
       <b>{{ emptyTitle }}</b>
     </div>
+
+    <div v-else class="empty-state compact"><b>正在加载课程…</b></div>
 
     <Modal v-model:open="managerOpen" title="课程管理" width="920px" :close-on-backdrop="false">
       <div v-if="courses.length" class="table-wrap">
@@ -340,11 +380,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHead from '../components/PageHead.vue'
 import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
+import CourseAside from '../components/CourseAside.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
 import studentApi from '@/api/student'
 import {
@@ -364,6 +405,9 @@ import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 const { role, toast } = useUi()
 const courses = ref<CourseCard[]>([])
+const loaded = ref(false)
+const spotlightId = ref<number | null>(null)
+const searchInput = ref<HTMLInputElement | null>(null)
 const filter = ref<'all' | 'active' | 'done'>('all')
 const keyword = ref('')
 const semester = ref('')
@@ -471,6 +515,40 @@ function open(id: number) {
   // （非敏感 user）镜像到 localStorage，否则新页会被守卫判成未登录弹回 /login。
   useAuthStore().mirrorUserForNewTab()
   window.open(href, '_blank', 'noopener')
+}
+
+function openTab(id: number, tab: string) {
+  const href = router.resolve(`/${role.value}/courses/${id}/${tab}`).href
+  useAuthStore().mirrorUserForNewTab()
+  window.open(href, '_blank', 'noopener')
+}
+
+/** 列表页快捷键：只在不处于输入/选择控件时生效，避免吞掉用户正在输入的字符。 */
+function handleShortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+  if (role.value !== 'student') return
+  const target = event.target as HTMLElement | null
+  if (
+    target &&
+    (target.closest('input') ||
+      target.closest('textarea') ||
+      target.closest('select') ||
+      target.isContentEditable)
+  )
+    return
+  if (event.key === '/') {
+    event.preventDefault()
+    searchInput.value?.focus()
+    return
+  }
+  const key = event.key.toLowerCase()
+  if (key === 'g') {
+    event.preventDefault()
+    viewMode.value = 'grid'
+  } else if (key === 'l') {
+    event.preventDefault()
+    viewMode.value = 'list'
+  }
 }
 
 /** 可加入课程 = 课程目录剔除已在修课程（按 id 去重，剔除 id<=0 的脏行）。 */
@@ -724,8 +802,17 @@ async function confirmDeleteCourse() {
 }
 
 onMounted(async () => {
-  courses.value = await getCourses(role.value as Role)
-  if (role.value === 'student') await refreshJoinable()
+  window.addEventListener('keydown', handleShortcut)
+  try {
+    courses.value = await getCourses(role.value as Role)
+    if (role.value === 'student') await refreshJoinable()
+  } finally {
+    loaded.value = true
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleShortcut)
 })
 </script>
 
@@ -847,6 +934,63 @@ onMounted(async () => {
 .course-grid.is-list {
   grid-template-columns: minmax(0, 1fr);
 }
+.courses-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  gap: 12px;
+  align-items: start;
+}
+.courses-main {
+  min-width: 0;
+}
+.courses-layout .course-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.courses-layout .course-grid.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.course-key-hints {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-4);
+  font-size: 9px;
+}
+.course-key-hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.course-key-hints kbd {
+  display: inline-flex;
+  height: 16px;
+  align-items: center;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+@media (max-width: 1180px) {
+  .courses-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .courses-layout :deep(.course-aside) {
+    display: none;
+  }
+  .courses-layout .course-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .courses-layout .course-grid,
+  .courses-layout .course-grid.is-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 760px) {
   .course-filter.search {
     max-width: none;
@@ -857,6 +1001,9 @@ onMounted(async () => {
   }
   .course-view-switch {
     margin-left: 0;
+  }
+  .course-key-hints {
+    display: none;
   }
 }
 </style>

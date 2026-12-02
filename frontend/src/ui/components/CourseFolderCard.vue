@@ -17,11 +17,13 @@ const props = defineProps<{
   course: CourseCard
   role: Role
   dropping?: boolean
+  spotlight?: boolean
 }>()
 
 const emit = defineEmits<{
   open: [id: number]
   drop: [course: CourseCard]
+  spotlight: [id: number | null]
 }>()
 
 interface Sheet {
@@ -130,11 +132,16 @@ onUnmounted(() => {
   <article
     ref="host"
     class="cf cf-hit"
+    :class="{ 'is-spotlight': spotlight }"
     :data-tone="course.tone"
     tabindex="0"
     :aria-label="`打开课程 ${course.name}`"
     @click="openCard()"
     @keydown.enter="openCard()"
+    @mouseenter="emit('spotlight', course.id)"
+    @mouseleave="emit('spotlight', null)"
+    @focus="emit('spotlight', course.id)"
+    @blur="emit('spotlight', null)"
   >
     <header class="cf-cover">
       <span class="cf-mark" aria-hidden="true"><Icon name="book" /></span>
@@ -203,10 +210,22 @@ onUnmounted(() => {
     border-color 0.22s var(--ease),
     box-shadow 0.22s var(--ease);
 }
-.cf:nth-child(5n + 2) { --tone: var(--tone-2); --tone-ink: var(--tone-2-ink); }
-.cf:nth-child(5n + 3) { --tone: var(--tone-3); --tone-ink: var(--tone-3-ink); }
-.cf:nth-child(5n + 4) { --tone: var(--tone-4); --tone-ink: var(--tone-4-ink); }
-.cf:nth-child(5n + 5) { --tone: var(--tone-5); --tone-ink: var(--tone-5-ink); }
+.cf:nth-child(5n + 2) {
+  --tone: var(--tone-2);
+  --tone-ink: var(--tone-2-ink);
+}
+.cf:nth-child(5n + 3) {
+  --tone: var(--tone-3);
+  --tone-ink: var(--tone-3-ink);
+}
+.cf:nth-child(5n + 4) {
+  --tone: var(--tone-4);
+  --tone-ink: var(--tone-4-ink);
+}
+.cf:nth-child(5n + 5) {
+  --tone: var(--tone-5);
+  --tone-ink: var(--tone-5-ink);
+}
 .cf:hover,
 .cf:focus-visible {
   transform: translateY(-2px);
@@ -216,6 +235,10 @@ onUnmounted(() => {
 .cf:focus-visible {
   outline: none;
   box-shadow: var(--focus);
+}
+.cf.is-spotlight {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
 .cf-cover {
@@ -416,4 +439,3 @@ onUnmounted(() => {
   }
 }
 </style>
-

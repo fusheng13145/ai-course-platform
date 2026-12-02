@@ -19,6 +19,31 @@
             <span v-for="item in courseMetaItems" :key="item">{{ item }}</span>
           </div>
         </div>
+        <div v-if="courseCard || heroActions.length" class="course-hero-side">
+          <div v-if="courseCard" class="course-hero-meter">
+            <ProgressRing :value="courseCard.progress" :size="62" compact label="课程进度" />
+            <div class="course-hero-meter-copy">
+              <span>课程进度</span>
+              <b>{{ Math.round(courseCard.progress) }}%</b>
+              <em v-if="heroFacts.length">
+                <span v-for="fact in heroFacts" :key="fact.label">
+                  {{ fact.value }} {{ fact.label }}
+                </span>
+              </em>
+            </div>
+          </div>
+          <div v-if="heroActions.length" class="course-hero-actions">
+            <button
+              v-for="action in heroActions"
+              :key="action.tab"
+              class="btn btn-sm"
+              :class="action.primary ? 'btn-primary' : 'btn-ghost'"
+              @click="goTab(action.tab)"
+            >
+              {{ action.label }}
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -48,94 +73,94 @@
       </aside>
 
       <div class="course-body">
-      <CourseOverviewTab
-        v-if="currentTab === 'overview'"
-        :course-id="courseId"
-        :role="role"
-        :course="courseRecord"
-      />
-      <GradingTab v-else-if="currentTab === 'grading'" :course-id="courseId" :role="role" />
-      <TasksTab
-        v-else-if="currentTab === 'tasks' && (role === 'teacher' || role === 'student')"
-        :course-id="courseId"
-        :role="role"
-      />
-      <ChaptersTab
-        v-else-if="currentTab === 'chapters' && role === 'teacher'"
-        :course-id="courseId"
-      />
-      <TeacherClassesTab
-        v-else-if="currentTab === 'classes' && role === 'teacher'"
-        :course-id="courseId"
-      />
-      <ReaderTab
-        v-else-if="currentTab === 'chapters' && role === 'student'"
-        :course-id="courseId"
-      />
-      <AnalyticsTab v-else-if="currentTab === 'analytics'" :course-id="courseId" />
-      <AdminReadOnlyTab v-else-if="adminReadOnly" :tab="currentTab" />
-      <KnowledgeGraphTab
-        v-else-if="currentTab === 'graph' && (role === 'teacher' || role === 'student')"
-        :course-id="courseId"
-        :mode="role === 'student' ? 'student' : 'teacher'"
-      />
-      <KnowledgeManagementView
-        v-else-if="currentTab === 'knowledge' && role === 'teacher'"
-        :embed-course-id="courseId"
-      />
-      <AiCenterTab
-        v-else-if="currentTab === 'ai' && (role === 'teacher' || role === 'student')"
-        :course-id="courseId"
-        :mode="role === 'student' ? 'student' : 'teacher'"
-      />
-      <GradesTab
-        v-else-if="currentTab === 'grades' && role === 'student'"
-        :role="role"
-        :course-id="courseId"
-      />
-      <TeacherGradesView
-        v-else-if="currentTab === 'grades' && role === 'teacher'"
-        :embed-course-id="courseId"
-      />
-      <TeacherBankView
-        v-else-if="currentTab === 'bank' && role === 'teacher'"
-        :course-id="courseId"
-      />
-      <TeacherExamsView
-        v-else-if="currentTab === 'exams' && role === 'teacher'"
-        :course-id="courseId"
-        :initial-tab="route.query.tab === 'proctor' ? 'proctor' : 'papers'"
-      />
-      <StudentExamPanel
-        v-else-if="currentTab === 'exams' && role === 'student'"
-        :course-id="courseId"
-      />
-      <StudentPracticeTab
-        v-else-if="currentTab === 'practice' && role === 'student'"
-        :course-id="courseId"
-      />
-      <SettingsTab
-        v-else-if="currentTab === 'settings' || currentTab === 'approval'"
-        :role="role"
-        :course="courseForSettings"
-        :course-id="courseId"
-        @updated="applyCourseUpdate"
-      />
-      <DiscussionTab
-        v-else-if="currentTab === 'discussion' && (role === 'teacher' || role === 'student')"
-        :course-id="courseId"
-        :role="role"
-      />
-      <InteractionView
-        v-else-if="currentTab === 'interaction' && role === 'teacher'"
-        :embed-course-id="courseId"
-      />
-      <CourseNoticesTab
-        v-else-if="currentTab === 'notices' && (role === 'teacher' || role === 'student')"
-        :course-id="courseId"
-        :role="role"
-      />
-      <TabUnavailable v-else />
+        <CourseOverviewTab
+          v-if="currentTab === 'overview'"
+          :course-id="courseId"
+          :role="role"
+          :course="courseRecord"
+        />
+        <GradingTab v-else-if="currentTab === 'grading'" :course-id="courseId" :role="role" />
+        <TasksTab
+          v-else-if="currentTab === 'tasks' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :role="role"
+        />
+        <ChaptersTab
+          v-else-if="currentTab === 'chapters' && role === 'teacher'"
+          :course-id="courseId"
+        />
+        <TeacherClassesTab
+          v-else-if="currentTab === 'classes' && role === 'teacher'"
+          :course-id="courseId"
+        />
+        <ReaderTab
+          v-else-if="currentTab === 'chapters' && role === 'student'"
+          :course-id="courseId"
+        />
+        <AnalyticsTab v-else-if="currentTab === 'analytics'" :course-id="courseId" />
+        <AdminReadOnlyTab v-else-if="adminReadOnly" :tab="currentTab" />
+        <KnowledgeGraphTab
+          v-else-if="currentTab === 'graph' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :mode="role === 'student' ? 'student' : 'teacher'"
+        />
+        <KnowledgeManagementView
+          v-else-if="currentTab === 'knowledge' && role === 'teacher'"
+          :embed-course-id="courseId"
+        />
+        <AiCenterTab
+          v-else-if="currentTab === 'ai' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :mode="role === 'student' ? 'student' : 'teacher'"
+        />
+        <GradesTab
+          v-else-if="currentTab === 'grades' && role === 'student'"
+          :role="role"
+          :course-id="courseId"
+        />
+        <TeacherGradesView
+          v-else-if="currentTab === 'grades' && role === 'teacher'"
+          :embed-course-id="courseId"
+        />
+        <TeacherBankView
+          v-else-if="currentTab === 'bank' && role === 'teacher'"
+          :course-id="courseId"
+        />
+        <TeacherExamsView
+          v-else-if="currentTab === 'exams' && role === 'teacher'"
+          :course-id="courseId"
+          :initial-tab="route.query.tab === 'proctor' ? 'proctor' : 'papers'"
+        />
+        <StudentExamPanel
+          v-else-if="currentTab === 'exams' && role === 'student'"
+          :course-id="courseId"
+        />
+        <StudentPracticeTab
+          v-else-if="currentTab === 'practice' && role === 'student'"
+          :course-id="courseId"
+        />
+        <SettingsTab
+          v-else-if="currentTab === 'settings' || currentTab === 'approval'"
+          :role="role"
+          :course="courseForSettings"
+          :course-id="courseId"
+          @updated="applyCourseUpdate"
+        />
+        <DiscussionTab
+          v-else-if="currentTab === 'discussion' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :role="role"
+        />
+        <InteractionView
+          v-else-if="currentTab === 'interaction' && role === 'teacher'"
+          :embed-course-id="courseId"
+        />
+        <CourseNoticesTab
+          v-else-if="currentTab === 'notices' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :role="role"
+        />
+        <TabUnavailable v-else />
       </div>
     </div>
   </template>
@@ -169,14 +194,16 @@ import StudentExamPanel from '../exam/StudentExamPanel.vue'
 import StudentPracticeTab from './tabs/StudentPracticeTab.vue'
 import { courseTabSections, courseTabs, type Role } from '../../nav'
 import Icon from '../../components/Icon.vue'
+import ProgressRing from '../../components/ProgressRing.vue'
 import { useUi } from '../../composables/ui'
-import { loadCourse, getCourses, getCourseCatalog, type CourseDetail } from '../../data/api'
+import { loadCourse, getCourses, type CourseCard, type CourseDetail } from '../../data/api'
 
 const route = useRoute()
 const router = useRouter()
 const { role, courseContext, setCourseContext } = useUi()
 
 const detail = ref<CourseDetail | null>(null)
+const card = ref<CourseCard | null>(null)
 const fallbackName = ref('')
 const courseId = computed(() => Number(route.params.id) || 0)
 const LEGACY_TAB_TARGETS: Record<string, { tab: string; query?: Record<string, string> }> = {
@@ -192,7 +219,15 @@ const tabSections = computed(() => courseTabSections(role.value as Role))
 const validTab = computed(() => tabs.value.some((tab) => tab.id === currentTab.value))
 
 // 管理员在这些页签没有任何接口数据面；渲染示例读数会让学生/教师读数被误当成平台事实。
-const ADMIN_READONLY_TABS = new Set(['content', 'bank', 'exams', 'grades', 'graph', 'aiUsage', 'classes'])
+const ADMIN_READONLY_TABS = new Set([
+  'content',
+  'bank',
+  'exams',
+  'grades',
+  'graph',
+  'aiUsage',
+  'classes',
+])
 const adminReadOnly = computed(
   () => role.value === 'admin' && ADMIN_READONLY_TABS.has(currentTab.value),
 )
@@ -246,6 +281,36 @@ const courseMetaItems = computed(() => {
   ].filter(Boolean)
 })
 
+const courseCard = computed(() => card.value)
+
+const heroFacts = computed(() => {
+  const data = card.value
+  if (!data) return []
+  if (role.value === 'student') return []
+  return [
+    data.students ? { label: '学生', value: data.students } : null,
+    data.pending ? { label: '待批阅', value: data.pending } : null,
+  ].filter((item): item is { label: string; value: number } => Boolean(item))
+})
+
+const heroActions = computed(() => {
+  if (role.value === 'student') {
+    return [
+      { tab: 'chapters', label: '继续学习', primary: true },
+      { tab: 'graph', label: '知识图谱', primary: false },
+      { tab: 'ai', label: 'AI 助手', primary: false },
+    ]
+  }
+  if (role.value === 'teacher') {
+    return [
+      { tab: 'grading', label: '批阅', primary: true },
+      { tab: 'chapters', label: '章节', primary: false },
+      { tab: 'graph', label: '知识图谱', primary: false },
+    ]
+  }
+  return []
+})
+
 function goTab(tab: string) {
   router.push(`/${role.value}/courses/${courseId.value}/${tab}`)
 }
@@ -257,19 +322,20 @@ function backToCourses() {
 async function load() {
   if (!courseId.value) return
   detail.value = await loadCourse(role.value as Role, courseId.value)
+  const rows = await getCourses(role.value as Role)
+  card.value = rows.find((row) => row.id === courseId.value) || null
   if (!detail.value) {
-    const rows = await getCourses(role.value as Role)
-    const card = rows.find((row) => row.id === courseId.value)
-    if (card) {
-      fallbackName.value = card.name || ''
+    const row = card.value
+    if (row) {
+      fallbackName.value = row.name || ''
       detail.value = {
-        id: card.id,
-        name: card.name,
-        code: card.code,
-        teacher: card.teacher,
-        semester: card.semester,
+        id: row.id,
+        name: row.name,
+        code: row.code,
+        teacher: row.teacher,
+        semester: row.semester,
         credits: null,
-        status: card.status,
+        status: row.status,
         approvalStatus: '',
         category: '',
         description: '',
@@ -332,3 +398,77 @@ watch(
   { immediate: true, flush: 'post' },
 )
 </script>
+
+<style scoped>
+.course-title-line {
+  align-items: flex-start;
+}
+.course-head-main {
+  min-width: 0;
+  flex: 1;
+}
+.course-hero-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  padding-left: 12px;
+}
+.course-hero-meter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.course-hero-meter-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.course-hero-meter-copy span {
+  color: var(--ink-4);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+}
+.course-hero-meter-copy b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.course-hero-meter-copy em {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-style: normal;
+}
+.course-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 210px;
+}
+.course-hero-actions .btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+@media (max-width: 900px) {
+  .course-title-line {
+    flex-wrap: wrap;
+  }
+  .course-hero-side {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+    padding-left: 0;
+  }
+  .course-hero-actions {
+    max-width: none;
+  }
+}
+</style>

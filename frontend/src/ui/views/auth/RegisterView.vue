@@ -137,6 +137,21 @@
           </label>
         </div>
 
+        <div class="av-strength" :data-level="strength.level">
+          <div class="av-strength-head">
+            <span>密码强度</span>
+            <b>{{ strength.label }}</b>
+          </div>
+          <div class="av-strength-ticks" aria-hidden="true">
+            <i v-for="n in 4" :key="n" :class="{ 'is-on': n <= strength.level }"></i>
+          </div>
+          <div class="av-strength-rules">
+            <span :class="{ 'is-ok': passwordLengthOk }">6–30 位</span>
+            <span :class="{ 'is-ok': passwordMixOk }">字母 + 数字</span>
+            <span :class="{ 'is-ok': passwordMatchOk }">两次一致</span>
+          </div>
+        </div>
+
         <label class="av-check av-agree">
           <input v-model="form.agree" type="checkbox" />
           <span class="av-check-box" aria-hidden="true"></span>
@@ -154,11 +169,19 @@
         </button>
       </form>
     </template>
+
+    <template #meta>
+      <div class="av-register-meta">
+        <span><Icon name="shield" />登录令牌仅保存在内存</span>
+        <span><Icon name="clipboard" />注册后进入学生空间</span>
+        <span><Icon name="message" />验证码发送至邮箱</span>
+      </div>
+    </template>
   </AuthShell>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import authApi from '@/api/auth'
@@ -190,6 +213,20 @@ const cooldown = ref(0)
 const showPassword = ref(false)
 const error = ref('')
 let timer: number | undefined
+
+const passwordLengthOk = computed(() => form.password.length >= 6 && form.password.length <= 30)
+const passwordMixOk = computed(() => /[a-zA-Z]/.test(form.password) && /\d/.test(form.password))
+const passwordMatchOk = computed(() => Boolean(form.password) && form.password === form.confirm)
+const strength = computed(() => {
+  if (!form.password) return { level: 0, label: '—' }
+  let level = 0
+  if (passwordLengthOk.value) level += 1
+  if (passwordMixOk.value) level += 1
+  if (form.password.length >= 10) level += 1
+  if (/[^a-zA-Z0-9]/.test(form.password)) level += 1
+  const labels = ['—', '基础', '可用', '较强', '很强']
+  return { level, label: labels[level] }
+})
 
 function home(): string {
   const role = String(auth.effectiveRole || auth.userRole || 'STUDENT').toLowerCase()
@@ -329,6 +366,92 @@ onBeforeUnmount(() => {
   height: 44px;
   padding: 0 12px;
   font-size: 12px;
+}
+.av-strength {
+  display: grid;
+  gap: 6px;
+  margin-top: -7px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+}
+.av-strength-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 10px;
+}
+.av-strength-head b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.av-strength-ticks {
+  display: flex;
+  gap: 3px;
+}
+.av-strength-ticks i {
+  height: 3px;
+  flex: 1;
+  border-radius: var(--r-xs);
+  background: var(--surface-3);
+  transition: background 0.18s ease;
+}
+.av-strength-ticks i.is-on {
+  background: var(--accent);
+}
+.av-strength-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--ink-4);
+  font-size: 9.5px;
+}
+.av-strength-rules span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.av-strength-rules span::before {
+  width: 4px;
+  height: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  content: '';
+}
+.av-strength-rules span.is-ok {
+  color: var(--ink-2);
+}
+.av-strength-rules span.is-ok::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.av-register-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  margin-top: 16px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--ink-4);
+  font-size: 10px;
+}
+.av-register-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.av-register-meta .icon {
+  width: 12px;
+  height: 12px;
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-strength-ticks i {
+    transition-duration: 0.01ms;
+  }
 }
 @media (max-width: 520px) {
   .av-grid2 {

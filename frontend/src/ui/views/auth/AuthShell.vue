@@ -34,6 +34,9 @@
             <slot name="form" />
           </section>
         </section>
+        <div class="av-auth-meta">
+          <slot name="meta" />
+        </div>
       </div>
     </main>
 
