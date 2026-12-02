@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
   place-items: center;
   border-radius: var(--r-sm);
   background: var(--brand-mark-bg);
-  color: #fff;
+  color: var(--on-solid);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 16px;

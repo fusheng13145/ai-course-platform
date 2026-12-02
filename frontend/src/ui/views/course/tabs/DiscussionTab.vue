@@ -812,9 +812,9 @@ watch(
   gap: 6px;
 }
 .chip-essence {
-  color: #8a6d1f;
-  background: #fff7d6;
-  border-color: #f0d27a;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 32%, transparent);
 }
 .chip-floor {
   color: var(--ink-3);
@@ -822,8 +822,8 @@ watch(
   background: transparent;
 }
 .post-item.is-nested {
-  border-left: 2px solid var(--accent, #5b7cfa);
-  background: var(--surface-1, var(--surface-2));
+  border-left: 2px solid var(--accent);
+  background: var(--surface-2);
 }
 .post-parent {
   font-size: 12px;

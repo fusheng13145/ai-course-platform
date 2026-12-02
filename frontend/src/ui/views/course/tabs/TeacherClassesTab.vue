@@ -359,7 +359,7 @@ onMounted(loadClasses)
   cursor: pointer;
 }
 .class-pill.is-active {
-  border-color: var(--brand);
+  border-color: var(--accent);
 }
 .class-pill span,
 .class-pill small {

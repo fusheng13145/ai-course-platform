@@ -324,7 +324,7 @@ onMounted(() => void load())
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: var(--text-mute);
+  color: var(--ink-3);
 }
 .heat-day {
   justify-content: flex-start;
@@ -337,8 +337,8 @@ onMounted(() => void load())
   min-height: 34px;
   border-radius: var(--r-ctl);
   font-size: 12px;
-  color: var(--text);
-  background: rgba(22, 163, 74, var(--heat, 0.06));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ok) calc(var(--heat, 0.06) * 100%), transparent);
 }
 @media (max-width: 900px) {
   .analytics-grid {

@@ -217,11 +217,11 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .scope-note {
   margin: 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 14px;
 }
 .current-grid {
@@ -236,7 +236,7 @@ onMounted(() => {
 }
 .current-label {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .current-value {
   font-size: 20px;
@@ -262,7 +262,7 @@ onMounted(() => {
     box-shadow 0.15s;
 }
 .provider-btn small {
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .provider-btn:hover:not(:disabled) {
@@ -280,16 +280,16 @@ onMounted(() => {
   border: 1px solid var(--line);
 }
 .test-result.ok {
-  border-color: color-mix(in srgb, var(--ok, #16a34a) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--ok, var(--ok)) 45%, var(--line));
 }
 .test-result.bad {
-  border-color: color-mix(in srgb, var(--danger, #dc2626) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 45%, var(--line));
 }
 .test-result p {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .test-result small {
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 </style>

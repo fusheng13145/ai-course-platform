@@ -310,7 +310,7 @@ onMounted(() => {
   gap: 10px;
 }
 .form-error {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--danger));
   font-size: 12px;
 }
 .cell-excerpt {
@@ -318,7 +318,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

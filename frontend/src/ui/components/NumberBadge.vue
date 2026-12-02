@@ -28,7 +28,7 @@ const formatted = computed(() => {
   height: 24px;
   border-radius: var(--r-ctl);
   background: var(--surface-3);
-  color: var(--violet);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

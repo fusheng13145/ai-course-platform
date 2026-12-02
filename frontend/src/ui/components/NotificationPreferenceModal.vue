@@ -113,13 +113,13 @@ watch(
 <style scoped>
 .pref-hint {
   margin: 0 0 14px;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 13px;
   line-height: 1.6;
 }
 .pref-state {
   padding: 16px 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 13px;
 }
 .pref-list {
@@ -144,7 +144,7 @@ watch(
   font-size: 14px;
 }
 .pref-copy small {
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .pref-switch {

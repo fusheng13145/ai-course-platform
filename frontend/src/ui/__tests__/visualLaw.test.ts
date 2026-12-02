@@ -9,6 +9,7 @@ import { join } from 'node:path'
  * 不做渐变条与辉光，标题与读数共用一套字族。这里用源码级断言钉住，避免这些效果在后续批次里
  * 一件件长回来；像素面仍由 anchors 视觉套件负责。
  */
+const THEME = readFileSync(join(__dirname, '../styles/theme.css'), 'utf8')
 const CSS = readFileSync(join(__dirname, '../styles/app.css'), 'utf8').replace(
   /data-app='ui'/g,
   'data-app="ui"',
@@ -58,7 +59,7 @@ describe('视觉纪律：静态即完整', () => {
   })
 
   it('标题与读数共用一套字族（不再另起衬线）', () => {
-    expect(CSS).toContain('--font-display: var(--font-body)')
+    expect(THEME).toContain('--font-display: var(--font-body)')
     expect(CSS, 'record.css 里仍有衬线字族').not.toMatch(/Noto Serif|Songti|Georgia,\s*serif/)
   })
 
@@ -72,3 +73,4 @@ describe('视觉纪律：静态即完整', () => {
     expect(block).toMatch(/transform:\s*none\s*!important/)
   })
 })
+

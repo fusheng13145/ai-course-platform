@@ -93,7 +93,7 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
   place-items: center;
   border-radius: var(--r-ctl);
   background: var(--brand-mark-bg);
-  color: #fff;
+  color: var(--on-solid);
   font-weight: 600;
   font-size: 14px;
 }

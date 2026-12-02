@@ -582,7 +582,7 @@ onMounted(loadTasks)
 .detail-summary {
   margin: 0;
   font-size: 14px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .match-list {
   list-style: none;
@@ -608,15 +608,16 @@ onMounted(loadTasks)
 .match-text {
   margin: 0;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
   white-space: pre-wrap;
 }
 .text-warn {
-  color: var(--warn, #d97706);
+  color: var(--warn);
 }
 .cell-sub {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-weight: 400;
 }
 </style>
+

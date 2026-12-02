@@ -335,10 +335,11 @@ watch(() => props.tab, load)
   flex-wrap: wrap;
   gap: 8px 18px;
   margin: 4px 0 12px;
-  color: var(--text-2, #5b6572);
+  color: var(--ink-2);
 }
 .muted {
-  color: var(--text-2, #6b7280);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>
+

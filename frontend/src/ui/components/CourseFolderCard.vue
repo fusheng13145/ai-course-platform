@@ -225,84 +225,50 @@ onUnmounted(() => {
   --cf-px: 0;
   --cf-py: 0;
   --cf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --cf-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
-  --cf-pad-h: 60px;
+  --cf-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cf-pad-h: 44px;
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: calc(var(--cf-pad-h) + 132px);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
+  background: var(--surface);
   isolation: isolate;
-  /* 页卡要能探出卡片顶部，这里不能裁 */
   overflow: visible;
+  transition:
+    border-color 0.2s var(--cf-ease),
+    box-shadow 0.2s var(--cf-ease);
 }
 
-/* hover 时把整卡抬到相邻卡之上，页卡探出边界才不会被同行的姐妹卡盖住 */
 .cf:hover,
 .cf:focus-within {
   z-index: 5;
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-card-hover);
 }
 
-/* ---------- 背板：课程色系斜向渐变 + 噪点 ---------- */
+/* 背板：单色卡片底，不再使用课程色渐变与噪点 */
 .cf-back {
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: var(--r-card);
   overflow: hidden;
-  background: linear-gradient(
-    148deg,
-    color-mix(in srgb, var(--tone, var(--tone-1)) 62%, var(--tone-ink, var(--tone-1-ink)) 38%) 0%,
-    color-mix(in srgb, var(--tone, var(--tone-1)) 88%, var(--tone-ink, var(--tone-1-ink)) 12%) 58%,
-    var(--tone, var(--tone-1)) 100%
-  );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--tone-ink, var(--tone-1-ink)) 22%, transparent);
-  transition:
-    filter 0.7s var(--cf-ease),
-    transform 1s var(--cf-ease);
+  background: var(--surface);
 }
-.cf[data-tone='1'] {
+.cf[data-tone] {
   --tone: var(--tone-1);
   --tone-ink: var(--tone-1-ink);
 }
-.cf[data-tone='2'] {
-  --tone: var(--tone-2);
-  --tone-ink: var(--tone-2-ink);
-}
-.cf[data-tone='3'] {
-  --tone: var(--tone-3);
-  --tone-ink: var(--tone-3-ink);
-}
-.cf[data-tone='4'] {
-  --tone: var(--tone-4);
-  --tone-ink: var(--tone-4-ink);
-}
-.cf[data-tone='5'] {
-  --tone: var(--tone-5);
-  --tone-ink: var(--tone-5-ink);
+.cf-noise,
+.cf-glow,
+.cf-tint,
+.cf-spec {
+  display: none;
 }
 
-.cf-noise {
-  position: absolute;
-  inset: 0;
-  opacity: 0.055;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
-}
-
-.cf-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 90% at calc(78% + var(--cf-px) * 12%) 6%,
-    rgba(255, 255, 255, 0.55),
-    rgba(255, 255, 255, 0) 62%
-  );
-  transition: background 0.6s var(--cf-ease);
-}
-
-/* ---------- 露出区：只留课程缩写 ---------- */
+/* 露出区：课程缩写，浅灰底与主色文字 */
 .cf-pad {
   position: absolute;
   left: 0;
@@ -312,30 +278,31 @@ onUnmounted(() => {
   z-index: 2;
   display: flex;
   align-items: flex-start;
-  padding: 11px 14px 0;
+  padding: 9px 14px 0;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.08em;
-  color: var(--tone-ink, var(--tone-1-ink));
-  opacity: 0.9;
-  transition: opacity 0.4s var(--cf-ease);
+  color: var(--tone-1-ink);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  opacity: 0.95;
 }
 .cf--open .cf-pad {
-  opacity: 0.35;
+  opacity: 0.6;
 }
 
-/* ---------- 页卡：章节 ---------- */
+/* 页卡：白色纸页，细描边，轻投影 */
 .cf-sheets {
   position: absolute;
   left: 50%;
-  top: 10px;
+  top: 8px;
   z-index: 1;
   width: 216px;
   margin-left: -108px;
   height: 0;
   pointer-events: none;
 }
-
 .cf-sheet {
   position: absolute;
   left: 0;
@@ -347,50 +314,38 @@ onUnmounted(() => {
   align-items: center;
   gap: 9px;
   padding: 0 12px 0 10px;
-  border-radius: var(--r-md);
-  background: linear-gradient(180deg, #ffffff 0%, #f5f5f3 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 0 0 0.5px rgba(0, 0, 0, 0.09),
-    0 10px 22px -10px rgba(10, 12, 20, 0.34);
-  color: #18181b;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--sh-card-hover);
+  color: var(--ink);
   transform-origin: 50% 100%;
-  /* 默认整页藏在前袋后面，只留一条边 */
-  transform: translate(calc((var(--i) - 1) * 6px), calc(44px + var(--i) * 3px)) rotate(0deg)
-    scale(0.95);
+  transform: translate(calc((var(--i) - 1) * 6px), calc(40px + var(--i) * 3px)) scale(0.97);
   opacity: 0;
   transition:
-    transform 0.62s var(--cf-spring) calc(var(--i) * 45ms),
-    opacity 0.4s var(--cf-ease) calc(var(--i) * 30ms);
-  will-change: transform;
+    transform 0.45s var(--cf-spring) calc(var(--i) * 40ms),
+    opacity 0.3s var(--cf-ease) calc(var(--i) * 25ms);
 }
-
-/* 页卡左侧色条：说明这一页属于当前课程，不是一个通用占位 */
 .cf-sheet::before {
   content: '';
   flex: none;
   width: 3px;
   height: 26px;
-  border-radius: var(--r-chip);
-  background: var(--tone-ink, var(--tone-1-ink));
-  opacity: 0.6;
+  border-radius: var(--r-xs);
+  background: var(--accent);
+  opacity: 0.55;
 }
-
 .cf--open .cf-sheet {
   opacity: 1;
-  transform: translate(
-      calc((var(--i) - 1) * 50px + var(--cf-px) * 4px),
-      calc(-19px + var(--i) * -6px)
-    )
-    rotate(calc((var(--i) - 1) * 2.8deg + var(--cf-py) * 0.8deg)) scale(1);
+  transform: translate(calc((var(--i) - 1) * 46px + var(--cf-px) * 3px), calc(-18px + var(--i) * -6px))
+    scale(1);
 }
-
 .cf-sheet-no {
   flex: none;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.06em;
-  color: rgba(24, 24, 27, 0.38);
+  color: var(--ink-4);
 }
 .cf-sheet-title {
   min-width: 0;
@@ -404,36 +359,33 @@ onUnmounted(() => {
   -webkit-box-orient: vertical;
 }
 .cf-sheet[data-empty='1'] {
-  background: linear-gradient(180deg, #fbfbfa 0%, #f1f1ef 100%);
-  border: 1px dashed rgba(24, 24, 27, 0.16);
-  box-shadow: 0 6px 16px -10px rgba(10, 12, 20, 0.24);
+  background: var(--surface-2);
+  border-style: dashed;
+  box-shadow: none;
 }
 .cf-sheet[data-empty='1'] .cf-sheet-title {
-  color: rgba(24, 24, 27, 0.45);
+  color: var(--ink-4);
   font-weight: 400;
 }
 
-/* 暗色下页卡改成深纸：否则三张纯白纸从暗口袋里抽出来会过曝 */
 body[data-theme='dark'] .cf-sheet {
-  background: linear-gradient(180deg, #2c2c31 0%, #1e1e22 100%);
-  color: #f2f2f4;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 0 0 0.5px rgba(255, 255, 255, 0.1),
-    0 12px 26px -10px rgba(0, 0, 0, 0.7);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: var(--sh-card-hover);
 }
 body[data-theme='dark'] .cf-sheet-no {
-  color: rgba(242, 242, 244, 0.38);
+  color: var(--ink-4);
 }
 body[data-theme='dark'] .cf-sheet[data-empty='1'] {
-  background: linear-gradient(180deg, #232327 0%, #1a1a1e 100%);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--surface-2);
+  border-color: var(--line);
 }
 body[data-theme='dark'] .cf-sheet[data-empty='1'] .cf-sheet-title {
-  color: rgba(242, 242, 244, 0.45);
+  color: var(--ink-4);
 }
 
-/* ---------- 前袋：毛玻璃 ---------- */
+/* 前袋：不透明卡片面，取消毛玻璃与高光 */
 .cf-front {
   position: absolute;
   left: 0;
@@ -445,67 +397,23 @@ body[data-theme='dark'] .cf-sheet[data-empty='1'] .cf-sheet-title {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 12px 13px 13px;
-  border-radius: var(--r-card);
+  padding: 11px 13px 12px;
+  border-radius: 0 0 var(--r-card) var(--r-card);
   overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 38%, transparent) 0%,
-    color-mix(in srgb, var(--surface) 82%, transparent) 42%,
-    var(--surface) 100%
-  );
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
-  backdrop-filter: blur(18px) saturate(1.35);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent),
-    0 -1px 0 color-mix(in srgb, var(--tone-ink, var(--tone-1-ink)) 12%, transparent),
-    0 8px 22px -14px rgba(10, 12, 20, 0.3);
-  transform-origin: 50% 100%;
-  transform: perspective(900px) rotateX(0deg) translateY(0);
-  transition:
-    transform 0.72s var(--cf-spring),
-    box-shadow 0.5s var(--cf-ease);
+  background: var(--surface);
+  box-shadow: none;
+  transform: none;
+  transition: background 0.2s var(--cf-ease);
 }
-
 .cf--open .cf-front {
-  transform: perspective(900px) rotateX(-5.5deg) translateY(2px);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 80%, transparent),
-    0 -1px 0 color-mix(in srgb, var(--tone-ink, var(--tone-1-ink)) 16%, transparent),
-    0 14px 30px -16px rgba(10, 12, 20, 0.38);
-}
-
-.cf-tint {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    120% 70% at calc(30% + var(--cf-px) * 22%) calc(8% + var(--cf-py) * 16%),
-    color-mix(in srgb, #fff 60%, transparent),
-    transparent 62%
-  );
-  opacity: 0.7;
-}
-.cf-spec {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 38%,
-    color-mix(in srgb, #fff 45%, transparent) 50%,
-    transparent 62%
-  );
-  transform: translateX(calc(-30% + var(--cf-px) * 26%));
-  opacity: 0.55;
-  transition: transform 0.7s var(--cf-ease);
+  background: var(--surface-2);
 }
 
 .cf-title {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -521,18 +429,18 @@ body[data-theme='dark'] .cf-sheet[data-empty='1'] .cf-sheet-title {
 }
 .cf-bar {
   height: 3px;
-  margin: 2px 0 1px;
+  margin: 3px 0 2px;
   border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--tone-ink, var(--tone-1-ink)) 14%, transparent);
+  background: var(--surface-3);
   overflow: hidden;
 }
 .cf-bar i {
   display: block;
   height: 100%;
   width: var(--p);
-  border-radius: var(--r-card);
-  background: var(--tone-ink, var(--tone-1-ink));
-  transition: width 0.7s var(--cf-ease);
+  border-radius: var(--r-chip);
+  background: var(--accent);
+  transition: width 0.5s var(--cf-ease);
 }
 .cf-foot {
   display: flex;
@@ -547,8 +455,6 @@ body[data-theme='dark'] .cf-sheet[data-empty='1'] .cf-sheet-title {
   display: flex;
   gap: 5px;
 }
-
-/* 整块前袋可点，但按钮要压在上面且不被覆盖 */
 .cf-hit {
   all: unset;
   position: absolute;
@@ -577,13 +483,10 @@ body[data-theme='dark'] .cf-sheet[data-empty='1'] .cf-sheet-title {
   .cf-back,
   .cf-sheet,
   .cf-front,
-  .cf-spec,
   .cf-pad {
     transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
-  .cf--open .cf-front {
-    transform: none;
-  }
 }
 </style>
+

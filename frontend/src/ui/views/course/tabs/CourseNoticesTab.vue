@@ -497,7 +497,7 @@ onMounted(() => {
   gap: 10px;
 }
 .form-error {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--danger));
   font-size: 12px;
 }
 .notice-list {
@@ -540,7 +540,7 @@ onMounted(() => {
   gap: 8px;
   padding-bottom: 9px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .edit-form {
   display: grid;
@@ -564,18 +564,18 @@ onMounted(() => {
 }
 .notice-kind {
   flex: none;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .notice-time {
   flex: none;
   margin-left: auto;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .notice-content {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
   font-size: 14px;
   line-height: 1.7;
   white-space: pre-wrap;
@@ -614,7 +614,7 @@ onMounted(() => {
 .notice-attachments h4 {
   margin: 0;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .notice-file {
   display: flex;
@@ -636,7 +636,7 @@ onMounted(() => {
 }
 .notice-file-size {
   flex: none;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

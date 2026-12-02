@@ -147,7 +147,7 @@ watch(
 .ann-attachments h3 {
   margin: 0;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .ann-file {
   display: flex;
@@ -172,7 +172,7 @@ watch(
 }
 .ann-file-size {
   flex: none;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .ann-detail-state {

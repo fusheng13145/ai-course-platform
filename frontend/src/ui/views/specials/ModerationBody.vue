@@ -270,7 +270,7 @@ onMounted(() => void load())
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .report-reason {
   max-width: 220px;

@@ -620,7 +620,7 @@ onMounted(() => {
 }
 .wb-practice-answer {
   margin: 4px 0 0;
-  color: var(--ink-1);
+  color: var(--ink);
   font-size: 12px;
 }
 .wb-toolbar {
@@ -663,7 +663,7 @@ onMounted(() => {
 }
 .wb-detail dd {
   margin: 0;
-  color: var(--ink-1);
+  color: var(--ink);
   white-space: pre-wrap;
 }
 table td.num,

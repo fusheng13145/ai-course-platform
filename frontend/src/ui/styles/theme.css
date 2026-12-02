@@ -1,0 +1,160 @@
+/*
+ * 全局主题令牌（唯一来源）
+ * ------------------------------------------------------------------
+ * 色彩策略：干净浅白底 + 低饱和学术蓝作主色，绿/琥珀/砖红仅用于状态，
+ * 不再保留第二套皮肤、五彩课程色或外部模板色。所有组件只消费变量，
+ * 禁止在 .vue / app.css 内再写亮色模式色值。
+ */
+
+/* ---------- 亮色（默认）：主色 + 中性色 + 状态色 ---------- */
+body[data-app='ui'] {
+  /* 表面与底色：白底、浅灰分层，不使用暖纸色或大面积渐变 */
+  --bg: #f7f8fa;              /* 页面底色 */
+  --surface: #ffffff;         /* 卡片/输入面 */
+  --surface-2: #f4f6f8;       /* 次级面：表头、悬停 */
+  --surface-3: #e9edf1;       /* 三级面：标签、分段底 */
+  --input-bg: #ffffff;        /* 表单输入面，与卡片一致 */
+
+  /* 文本：正文深灰，层级只靠明度区分 */
+  --ink: #1c2128;             /* 正文/标题 */
+  --ink-2: #48505b;           /* 次级正文 */
+  --ink-3: #6a7380;           /* 辅助信息 */
+  --ink-4: #8d95a0;           /* 占位/弱提示 */
+
+  /* 描边：低对比，避免重边框切割版面 */
+  --line: #dfe3e8;            /* 常规分割线/卡片边框 */
+  --line-soft: #edf0f3;       /* 轻分割线 */
+  --line-strong: #cbd2da;     /* 强调边框/输入聚焦前 */
+
+  /* 主色：低饱和学术蓝，用于主按钮、焦点、重点点击与强调标题 */
+  --accent: #2e5c9a;
+  --accent-strong: #244a7e;
+  --accent-ink: #ffffff;
+  --on-solid: #ffffff;         /* 实色按钮/品牌块上的反白文字与图标 */
+  --accent-soft: #edf2f9;
+
+  /* 状态色：只表达语义，不参与装饰；底色由 color-mix 统一派生 */
+  --ok: #2f6b55;
+  --warn: #8a5d24;
+  --danger: #9c4146;
+  --info: #3c6389;
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 11%, transparent);
+  --mute-soft: color-mix(in srgb, var(--ink-3) 10%, transparent);
+
+  /* 课程封面等小面积图标统一用主色浅底，不再按课程分五种色相 */
+  --tone-1: var(--accent-soft);
+  --tone-1-ink: var(--accent-strong);
+
+  /* 侧栏：与页面同底，仅靠文字与激活底色区分 */
+  --side-bg: #f7f8fa;
+  --side-ink: #24282f;
+  --side-ink-2: #6a7380;
+  --side-line: #dfe3e8;
+  --side-hover: #eef1f5;
+  --side-active-bg: #e9eef6;
+  --side-active-ink: #244a7e;
+  --side-badge-bg: #e9edf1;
+  --side-badge-ink: #5b6470;
+  --brand-mark-bg: var(--accent);
+
+  /* 字体：单一系统字族，保持既有四档字号层级 */
+  --font-body: 'Segoe UI', -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+  --fs-title: 22px;           /* 页面标题 */
+  --fs-section: 18px;         /* 区块/弹层标题 */
+  --fs-body: 14px;            /* 正文 */
+  --fs-ui: 13px;              /* 控件、卡头、行标题 */
+  --fs-meta: 12px;            /* 元信息 */
+
+  /* 圆角：克制的小圆角，卡片与控件同一套 */
+  --r-card: 8px;
+  --r-ctl: 6px;
+  --r-chip: 6px;
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-bubble: 14px;
+  --r-xl: 16px;
+  --r-circle: 50%;
+  --r-bar: 6px 6px 2px 2px;
+
+  /* 间距：4px 基准，页面、卡内、栅格统一取用 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+
+  /* 阴影：默认仅靠描边分层，浮层才用投影 */
+  --sh-card: none;
+  --sh-card-hover: 0 2px 8px rgba(28, 33, 40, 0.06);
+  --sh-pop: 0 16px 48px rgba(20, 26, 34, 0.16);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+
+  /* 滚动条 */
+  --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 55%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ink-2) 70%, transparent);
+
+  /* 动效与布局 */
+  --nav-w: 240px;
+  --header-h: 56px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- 暗色：保持既有暗色外观，不改版式 ---------- */
+body[data-theme='light'] {
+  color-scheme: light;
+}
+body[data-theme='dark'] {
+  color-scheme: dark;
+  --ink-4: color-mix(in srgb, var(--ink-3) 62%, var(--surface));
+  --sh-pop: 0 24px 80px rgba(0, 0, 0, 0.56);
+}
+body[data-style='record'][data-theme='dark'] {
+  --bg: #0c0e11;
+  --surface: #14171b;
+  --surface-2: #1a1e23;
+  --surface-3: #23272d;
+  --input-bg: #1a1e23;
+  --ink: #e7e9ec;
+  --ink-2: #aeb4bc;
+  --ink-3: #8b94a2;
+  --ink-4: #6c727c;
+  --line: #23272d;
+  --line-soft: transparent;   /* 暗色沿用原视觉：轻分割线不显影 */
+  --line-strong: #333840;
+  --accent: #6b8dff;
+  --accent-strong: #87a3ff;
+  --accent-ink: #0c0e11;
+  --on-solid: #ffffff;
+  --accent-soft: #1b2440;
+  --ok: #4fc59a;
+  --warn: #e0ab4a;
+  --danger: #ef7d88;
+  --info: #77a1f5;
+  --ok-soft: color-mix(in srgb, var(--ok) 14%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+  --side-bg: #101317;
+  --side-ink: #cfd4db;
+  --side-ink-2: #7f8691;
+  --side-line: #23272d;
+  --side-hover: #191d22;
+  --side-active-bg: #1b2440;
+  --side-active-ink: #9db4ff;
+  --side-badge-bg: #1c2026;
+  --side-badge-ink: #a8b0ba;
+  --sh-card: none;
+  --sh-card-hover: 0 2px 10px rgba(0, 0, 0, 0.4);
+  --tone-1: #18243c;
+  --tone-1-ink: #9bb9ff;
+}
+

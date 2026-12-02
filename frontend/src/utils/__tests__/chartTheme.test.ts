@@ -35,7 +35,7 @@ describe('chartTheme 图表主题工具', () => {
   it('getChartTheme 在 light 主题下返回浅色配色', () => {
     mockTheme('light')
     const t = getChartTheme()
-    expect(t.text).toBe('#1f2733')
+    expect(t.text).toBe('#1c2128')
     expect(t.tooltipBg).toBe('#ffffff')
   })
 
@@ -50,23 +50,23 @@ describe('chartTheme 图表主题工具', () => {
     mockTheme('light')
     const series = getMonoSeries()
     expect(series).toHaveLength(8)
-    expect(series[0]).toBe('#c13b30')
+    expect(series[0]).toBe('#2e5c9a')
   })
 
   it('getMonoStatus 返回状态语义配色', () => {
     mockTheme('light')
     const status = getMonoStatus()
-    expect(status.EASY).toBe('#2e7d4f')
-    expect(status.DANGER).toBe('#c13b30')
+    expect(status.EASY).toBe('#2f6b55')
+    expect(status.DANGER).toBe('#9c4146')
   })
 
   it('monoScore 按分数档位返回配色', () => {
     mockTheme('light')
-    expect(monoScore(95)).toBe('#2e7d4f')
-    expect(monoScore(85)).toBe('#2563a8')
-    expect(monoScore(75)).toBe('#6d4fa1')
-    expect(monoScore(65)).toBe('#b57908')
-    expect(monoScore(55)).toBe('#c13b30')
+    expect(monoScore(95)).toBe('#2f6b55')
+    expect(monoScore(85)).toBe('#2e5c9a')
+    expect(monoScore(75)).toBe('#7d8fa3')
+    expect(monoScore(65)).toBe('#8a5d24')
+    expect(monoScore(55)).toBe('#9c4146')
   })
 
   it('onThemeChange 注册回调，emitThemeChange 触发回调并派发事件', () => {

@@ -375,6 +375,7 @@ import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
+import { getGraphPalette } from '@/utils/chartTheme'
 import logger from '@/utils/logger'
 import type { Metric } from '../../../nav'
 
@@ -766,12 +767,7 @@ watch(
   { immediate: true },
 )
 
-const TREE_COLORS = {
-  root: '#4a90d9',
-  depth1: '#42b983',
-  depth2: '#f5b041',
-  deeper: '#b2b8be',
-}
+const TREE_COLORS = getGraphPalette()
 
 /** 层次树视图：教材大纲骨架 radial tree（同已验收 DeepGraph 原型的层次知识图谱） */
 const treeOption = computed(() => {
@@ -832,7 +828,7 @@ const treeOption = computed(() => {
         expandAndCollapse: true,
         initialTreeDepth: 3,
         animationDuration: 400,
-        lineStyle: { width: 1.2, color: '#b2b8be', curveness: 0 },
+        lineStyle: { width: 1.2, color: TREE_COLORS.line, curveness: 0 },
       },
     ],
   }
@@ -866,7 +862,7 @@ const chapterGraphOption = computed(() => {
       name: chapterNode.name ?? '',
       category: 0,
       symbolSize: 42,
-      itemStyle: { color: '#e74c3c' },
+      itemStyle: { color: TREE_COLORS.chapter },
       label: { fontWeight: 600, fontSize: 13 },
     },
     ...nodes.value
@@ -876,7 +872,7 @@ const chapterGraphOption = computed(() => {
         name: n.name ?? '',
         category: 1,
         symbolSize: 12 + Math.min(18, (n.importance ?? 3) * 2),
-        itemStyle: { color: '#3498db' },
+        itemStyle: { color: TREE_COLORS.entity },
       })),
   ]
   const linksIn = links.value
@@ -903,16 +899,16 @@ const chapterGraphOption = computed(() => {
         links: linksIn,
         categories: [{ name: '章节' }, { name: '实体' }],
         force: { repulsion: 220, edgeLength: 90, gravity: 0.08 },
-        label: { show: true, fontSize: 11, color: '#2c3e50' },
+        label: { show: true, fontSize: 11, color: TREE_COLORS.label },
         edgeLabel: {
           show: true,
           fontSize: 9,
-          color: '#8a8a8a',
+          color: TREE_COLORS.subText,
           formatter: '{c}',
         },
         edgeSymbol: ['none', 'arrow'],
         edgeSymbolSize: 7,
-        lineStyle: { color: '#b2b8be', width: 1.1, curveness: 0.08 },
+        lineStyle: { color: TREE_COLORS.line, width: 1.1, curveness: 0.08 },
         emphasis: { focus: 'adjacency', lineStyle: { width: 2.2 } },
       },
     ],
@@ -1423,7 +1419,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface-2);
-  color: var(--ink-1);
+  color: var(--ink);
 }
 .kg-svg line {
   stroke: var(--line-strong, var(--line));
@@ -1458,13 +1454,13 @@ watch(() => props.courseId, loadAll, { immediate: true })
 }
 /* 分层径向：章节骨架（橙）/教材抽取实体（蓝）/技能（绿） */
 .kg-node--chapter circle {
-  fill: #f5b041;
-  stroke: #b95c00;
+  fill: var(--accent-soft);
+  stroke: var(--accent-strong);
 }
 .kg-node--chapter text {
   font-size: 12px;
   font-weight: 600;
-  fill: #8a4a00;
+  fill: var(--accent-strong);
 }
 .kg-node--concept circle {
   stroke: var(--accent);
@@ -1474,16 +1470,16 @@ watch(() => props.courseId, loadAll, { immediate: true })
   fill: var(--ink-3);
 }
 .kg-node--skill circle {
-  fill: var(--ok-soft, #e8f7ee);
-  stroke: var(--ok, #27ae60);
+  fill: var(--ok-soft);
+  stroke: var(--ok);
 }
 .kg-node--skill text {
   font-size: 10px;
-  fill: var(--ok, #27ae60);
+  fill: var(--ok);
 }
 /* 章节骨架边（包含章节）：更醒目的框架线 */
 .is-chapter-frame {
-  stroke: #e6b973;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
 }
 .kg-dot {
@@ -1495,16 +1491,16 @@ watch(() => props.courseId, loadAll, { immediate: true })
   vertical-align: middle;
 }
 .kg-dot--chapter {
-  background: #f5b041;
-  border: 1px solid #b95c00;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-strong);
 }
 .kg-dot--concept {
   background: var(--surface-3);
   border: 1.4px solid var(--accent);
 }
 .kg-dot--skill {
-  background: var(--ok-soft, #e8f7ee);
-  border: 1.4px solid var(--ok, #27ae60);
+  background: var(--ok-soft);
+  border: 1.4px solid var(--ok);
 }
 .kg-node:hover circle {
   stroke-width: 2.4;
@@ -1682,3 +1678,5 @@ watch(() => props.courseId, loadAll, { immediate: true })
   }
 }
 </style>
+
+

@@ -341,7 +341,7 @@ onMounted(async () => {
 }
 
 .practice-difficulty {
-  color: var(--muted, #667085);
+  color: var(--ink-3);
   font-size: 12px;
 }
 
@@ -355,7 +355,7 @@ onMounted(async () => {
 
 .practice-kp {
   margin: 0;
-  color: var(--muted, #667085);
+  color: var(--ink-3);
   font-size: 12px;
 }
 
@@ -369,9 +369,9 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--line, #d0d5dd);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--surface, #fff);
+  background: var(--surface);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -383,13 +383,13 @@ onMounted(async () => {
   height: 24px;
   place-items: center;
   border-radius: var(--r-circle);
-  background: var(--surface-2, #f2f4f7);
+  background: var(--surface-2);
   font-size: 12px;
 }
 
 .practice-option.is-selected {
-  border-color: var(--primary, #2563eb);
-  background: var(--primary-soft, #eff6ff);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .practice-option:disabled {
@@ -408,14 +408,14 @@ onMounted(async () => {
   justify-content: stretch;
   padding: 12px;
   border-radius: var(--r-card);
-  background: #fff7ed;
-  color: #9a3412;
+  background: var(--warn-soft);
+  color: var(--warn);
   font-size: 14px;
 }
 
 .practice-result.is-correct {
-  background: #ecfdf3;
-  color: #027a48;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .practice-result p {
@@ -425,7 +425,7 @@ onMounted(async () => {
 
 .practice-foot {
   padding-top: 4px;
-  color: var(--muted, #667085);
+  color: var(--ink-3);
   font-size: 14px;
 }
 </style>

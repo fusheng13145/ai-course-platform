@@ -506,7 +506,7 @@ function onEnter(exam: Record<string, unknown>) {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   background: var(--surface-2);
 }
 .exam-main {
@@ -548,7 +548,7 @@ function onEnter(exam: Record<string, unknown>) {
   min-width: 30px;
   padding: 4px 6px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -588,7 +588,7 @@ function onEnter(exam: Record<string, unknown>) {
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 .q-judge {

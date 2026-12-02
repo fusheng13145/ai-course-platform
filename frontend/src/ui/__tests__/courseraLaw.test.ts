@@ -3,23 +3,29 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CSS = readFileSync(join(__dirname, '../styles/app.css'), 'utf8')
-const DESIGN_LAYER = CSS.split('/* 冻结区：')[0].split('coursera 层（v3 目标视觉系统')[1]
+const THEME = readFileSync(join(__dirname, '../styles/theme.css'), 'utf8')
+const DESIGN_LAYER = CSS.split('统一视觉层 —')[1]
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
 const AUTH_ASIDE = readFileSync(join(__dirname, '../views/auth/AuthAside.vue'), 'utf8')
 
 const ALLOWED_HEX = new Set([
   '#f7f8fa',
   '#ffffff',
-  '#1d2129',
-  '#5e6978',
-  '#667085',
-  '#d9dee4',
-  '#1a6ad8',
-  '#155fc6',
-  '#5b45c4',
-  '#16784f',
-  '#b54708',
-  '#eef1f4',
+  '#0c0e11',
+  '#1c2128',
+  '#48505b',
+  '#6a7380',
+  '#8d95a0',
+  '#dfe3e8',
+  '#edf0f3',
+  '#cbd2da',
+  '#2e5c9a',
+  '#244a7e',
+  '#edf2f9',
+  '#2f6b55',
+  '#8a5d24',
+  '#9c4146',
+  '#3c6389',
 ])
 
 export function unauthorizedHex(css: string): string[] {
@@ -29,7 +35,7 @@ export function unauthorizedHex(css: string): string[] {
 
 describe('Coursera 视觉规范', () => {
   it('设计层只使用批准的色板，并保留阴性对照', () => {
-    expect(DESIGN_LAYER.length, '未读到 Coursera 设计层').toBeGreaterThan(1000)
+    expect(DESIGN_LAYER.length, '未读到设计层').toBeGreaterThan(1000)
     expect(unauthorizedHex(DESIGN_LAYER)).toEqual([])
     expect(unauthorizedHex('.x { color: #123456; }')).toEqual(['#123456'])
   })
@@ -38,44 +44,40 @@ describe('Coursera 视觉规范', () => {
     for (const token of [
       '--bg: #f7f8fa',
       '--surface: #ffffff',
-      '--ink: #1d2129',
-      '--ink-3: #5e6978',
-      '--line: #d9dee4',
-      '--accent: #1a6ad8',
-      '--violet: #5b45c4',
-      '--ok: #16784f',
-      '--warn: #b54708',
-      '--r-ctl: 4px',
-      '--r-card: 6px',
-      "--font-body: 'Inter'",
+      '--ink: #1c2128',
+      '--ink-3: #6a7380',
+      '--line: #dfe3e8',
+      '--accent: #2e5c9a',
+      '--ok: #2f6b55',
+      '--warn: #8a5d24',
+      '--r-ctl: 6px',
+      '--r-card: 8px',
+      "--font-body: 'Segoe UI'",
     ]) {
-      expect(CSS).toContain(token)
+      expect(THEME).toContain(token)
     }
   })
 
   it('非课程卡片阴影使用指定读数，装饰无渐变与模糊', () => {
-    expect(CSS).toContain('0 1px 2px rgba(17, 24, 39, 0.04)')
-    expect(CSS).toContain('0 1px 3px rgba(17, 24, 39, 0.06)')
-    expect(CSS).toContain('0 4px 12px rgba(43, 125, 233, 0.08)')
+    expect(THEME).toContain('--sh-card-hover: 0 2px 8px rgba(28, 33, 40, 0.06)')
+    expect(THEME).toContain('--sh-pop: 0 16px 48px rgba(20, 26, 34, 0.16)')
     expect(DESIGN_LAYER).not.toMatch(/(?:linear|radial)-gradient/)
     expect(DESIGN_LAYER).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
   })
 
-  it('课程卡片冻结令牌与原色系保持隔离', () => {
-    const frozen = CSS.slice(
-      CSS.indexOf('/* 冻结区：'),
-      CSS.indexOf("body[data-app='ui'] .page-title"),
-    ).replace(/\s+/g, ' ')
-    expect(frozen).toContain("body[data-style='record'][data-theme='light'] .cf {")
-    expect(frozen).toContain('--accent: #4f46e5')
-    expect(frozen).toContain('--r-card: 8px')
-    expect(frozen).toContain('--tone-1: #dbeafe')
-    expect(frozen).toContain("--font-body: 'Geist'")
+  it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
+    expect(THEME.match(/--accent:/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(THEME).toContain('--tone-1: var(--accent-soft)')
+    expect(CSS).not.toContain('--accent: #4f46e5')
+    expect(CSS).not.toContain("--font-body: 'Geist'")
+    expect(CSS).not.toContain('--violet')
+    expect(CSS).not.toMatch(/--tone-2:/)
   })
 
   it('高密度布局收敛卡片内边距，并让工作台左右列纵向互补', () => {
-    expect(CSS).toContain("body[data-app='ui'] .card {\n  padding: 16px;\n}")
-    expect(CSS).toContain("body[data-app='ui'] .stat-grid {\n  margin-bottom: 16px;\n}")
+    expect(CSS).toContain("body[data-app='ui'] .card")
+    expect(CSS).toContain('padding: var(--space-4)')
+    expect(CSS).toContain('margin-bottom: var(--space-4)')
     expect(CSS).toContain("body[data-app='ui'] .course-head-meta")
     expect(CSS).toMatch(/\.card-courses\s*\{\s*grid-column: 1 \/ span 7;\s*grid-row: 1 \/ span 2;/)
     expect(CSS).toMatch(/\.card-chart\s*\{\s*grid-column: 8 \/ -1;\s*grid-row: 2;/)
@@ -96,8 +98,6 @@ describe('Coursera 视觉规范', () => {
   })
 
   it('认证页布局覆盖带 .auth 作用域，不看 CSS 注入顺序', () => {
-    // 反例背景（2026-11-20）：从 /admin/courses 退出登录时，coursera.css 先于 auth.css 注入，
-    // 同权重的 .av-card 被 auth.css 的 420px/纵向 stretch 反压，登录卡片拉成 1600px 高。
     for (const selector of [
       '.auth .av-main {',
       '.auth .av-card,',
@@ -111,8 +111,8 @@ describe('Coursera 视觉规范', () => {
     expect(CSS, '仍存在未加 .auth 的 .av-main 规则').not.toMatch(/\n\.av-main\s*\{/)
     expect(CSS, '仍存在未加 .auth 的 .av-card 规则').not.toMatch(/\n\.av-card\s*\{/)
     expect(CSS, '仍存在未加 .auth 的 .av-panel 规则').not.toMatch(/\n\.av-panel\s*\{/)
-    // 阴性对照：上面的正则确实能抓住旧形态，而不是恒假。
     expect(/\n\.av-main\s*\{/.test('\n.av-main {')).toBe(true)
     expect(/\n\.av-card\s*\{/.test('\n.av-card {')).toBe(true)
   })
 })
+

@@ -64,20 +64,20 @@ const roles = [
   width: 4px;
   height: 4px;
   border-radius: var(--r-ctl);
-  background: var(--violet);
+  background: var(--accent);
   opacity: 0.12;
   box-shadow:
-    8px 0 var(--violet),
-    16px 0 var(--violet),
-    24px 0 var(--violet),
-    0 8px var(--violet),
-    8px 8px var(--violet),
-    16px 8px var(--violet),
-    24px 8px var(--violet),
-    0 16px var(--violet),
-    8px 16px var(--violet),
-    16px 16px var(--violet),
-    24px 16px var(--violet);
+    8px 0 var(--accent),
+    16px 0 var(--accent),
+    24px 0 var(--accent),
+    0 8px var(--accent),
+    8px 8px var(--accent),
+    16px 8px var(--accent),
+    24px 8px var(--accent),
+    0 16px var(--accent),
+    8px 16px var(--accent),
+    16px 16px var(--accent),
+    24px 16px var(--accent);
 }
 
 .av-brief-head {

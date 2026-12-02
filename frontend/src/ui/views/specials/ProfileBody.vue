@@ -688,7 +688,7 @@ function errorMessage(error: unknown, fallback: string) {
   border-radius: var(--r-circle);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-family: var(--font);
+  font-family: var(--font-body);
   font-size: 32px;
   font-weight: 600;
   line-height: 1;

@@ -672,7 +672,7 @@ onMounted(async () => {
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: var(--r-field, 8px);
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 .section-option small {
