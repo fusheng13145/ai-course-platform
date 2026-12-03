@@ -3,12 +3,14 @@
   <a class="skip-link" href="#main">跳到主要内容</a>
   <div class="shell">
     <Topbar />
-    <Sidebar />
-    <main id="main" class="main" tabindex="-1">
-      <div class="main-inner">
-        <router-view />
-      </div>
-    </main>
+    <div class="layout">
+      <Sidebar />
+      <main id="main" class="main" tabindex="-1">
+        <div class="main-inner">
+          <router-view />
+        </div>
+      </main>
+    </div>
   </div>
   <div class="nav-scrim" aria-hidden="true" @click="mobileNavOpen = false"></div>
   <Palette />

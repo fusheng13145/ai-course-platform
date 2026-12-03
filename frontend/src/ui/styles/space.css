@@ -134,21 +134,31 @@ body[data-app='ui']:not([data-theme='dark']) {
 /* ============================================================
    2. 壳层：悬浮胶囊顶栏 + 浮动玻璃侧栏
    ============================================================ */
+/* 与 demo .frame 同口径：整页最大 1380 居中，18/22/64 内边距，壳层不再是栅格容器 */
 body[data-app='ui'] .shell {
-  grid-template-rows: var(--header-h) minmax(0, 1fr);
-  grid-template-columns: var(--nav-w) minmax(0, 1fr);
-  column-gap: 20px;
-  /* 与 demo 的 .frame 同口径：整页最大 1380，居中，左右 22 内边距 */
+  display: block;
+  min-height: 100vh;
   max-width: 1380px;
   margin: 0 auto;
-  padding: 0 22px 64px;
-  min-height: 100vh;
+  padding: 18px 22px 64px;
+  /* 底由 body 渐变地承担，壳层与主区不再铺实色 */
+  background: transparent;
+}
+
+/* demo .layout：顶栏之后才分栏，226 侧栏 + 自适应主区 */
+body[data-app='ui'] .layout {
+  display: grid;
+  grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+  align-items: start;
 }
 
 body[data-app='ui'][data-style] .topbar {
+  position: sticky;
   top: 14px;
   height: 56px;
-  margin: 14px 0 0;
+  margin: 0;
   padding: 0 16px 0 20px;
   gap: 18px;
   border: 1px solid var(--white-line);
@@ -355,11 +365,13 @@ body[data-app='ui'] .hv-course-mark {
   background: var(--accent);
 }
 
-body[data-app='ui'][data-style] .sidenav {
-  top: var(--header-h);
+body[data-app='ui'][data-style] .layout > .sidenav {
+  grid-area: auto;
+  position: sticky;
+  top: 84px;
   align-self: start;
   height: auto;
-  max-height: calc(100vh - var(--header-h));
+  max-height: calc(100vh - 104px);
   margin: 0;
   padding: 16px 12px 14px;
   border: 1px solid var(--white-line);
@@ -511,9 +523,15 @@ body[data-app='ui'] .rail-course {
   background: var(--glass-ctl);
 }
 
+body[data-app='ui'] .layout > .main {
+  grid-area: auto;
+  min-width: 0;
+  background: transparent;
+}
+
 body[data-app='ui'][data-style][data-context] .main-inner {
   max-width: none;
-  padding: 20px 0 0;
+  padding: 0;
 }
 
 /* ============================================================
@@ -521,7 +539,7 @@ body[data-app='ui'][data-style][data-context] .main-inner {
    ============================================================ */
 body[data-app='ui'] .page-head {
   align-items: flex-end;
-  padding: 4px 2px 0;
+  padding: 6px 4px 0;
   margin-bottom: 18px;
   border-bottom: 0;
 }
@@ -530,9 +548,9 @@ body[data-app='ui'] .page-head h1,
 body[data-app='ui'] .hv-copy h1,
 body[data-app='ui'] .course-title-line h1 {
   font-family: var(--font-body);
-  font-size: clamp(30px, 2.6vw, 36px);
+  font-size: clamp(30px, 3vw, 38px);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
@@ -967,6 +985,31 @@ body[data-app='ui'] .course-chips span {
   background: var(--glass-chip);
   color: var(--ink-2);
   font-size: 11px;
+}
+
+/* 课程状态芯片（demo 首芯片）：语义色要压过上面的通用胶囊 */
+body[data-app='ui'] .course-head-meta span.course-status.chip-ok {
+  border-color: rgba(16, 111, 99, 0.18);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+body[data-app='ui'] .course-head-meta span.course-status.chip-mute {
+  border-color: var(--line);
+  background: var(--chip-bg);
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .course-head-meta span.course-status.chip-warn {
+  border-color: rgba(169, 118, 47, 0.24);
+  background: var(--accent-2-soft);
+  color: var(--accent-2-strong);
+}
+
+body[data-app='ui'] .course-head-meta span.course-status.chip-danger {
+  border-color: rgba(180, 69, 58, 0.24);
+  background: rgba(180, 69, 58, 0.1);
+  color: var(--danger);
 }
 
 body[data-app='ui'] .course-hero-actions .btn {
@@ -1440,28 +1483,33 @@ body[data-app='ui'] .create-card span {
   }
 }
 
+@media (max-width: 960px) {
+  /* 侧栏在 ≤960 变抽屉（fixed），分栏同步收成单列，避免留空列 */
+  body[data-app='ui'] .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: 16px;
+  }
+}
+
 @media (max-width: 900px) {
   body[data-app='ui'] .page-head {
     align-items: flex-start;
   }
 
   body[data-app='ui'] .shell {
-    grid-template-areas: 'header' 'main';
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 72px minmax(0, 1fr);
-    column-gap: 0;
-    padding: 0 12px 16px;
+    padding: 12px 12px 48px;
   }
 
   body[data-app='ui'][data-style] .topbar {
     height: 52px;
-    margin-top: 12px;
     padding: 0 10px 0 14px;
     border-radius: 20px;
   }
 
-  /* 侧栏在窄屏是抽屉：保留固定定位，只换成玻璃圆角面板 */
-  body[data-app='ui'][data-style] .sidenav {
+  /* 侧栏在窄屏是抽屉：必须显式 fixed，否则会被上面的 sticky 基础规则接管、占掉一列高度 */
+  body[data-app='ui'][data-style] .layout > .sidenav {
+    position: fixed;
     top: 10px;
     bottom: 10px;
     left: 10px;
@@ -1490,7 +1538,7 @@ body[data-app='ui'] .create-card span {
   }
 
   body[data-app='ui'] .main-inner {
-    padding: 14px 2px 32px;
+    padding: 0 2px 32px;
   }
 
   body[data-app='ui'] .auth {
@@ -1519,7 +1567,7 @@ body[data-app='ui'] .create-card span {
 
 @media (max-width: 760px) {
   body[data-app='ui'][data-style][data-context] .main-inner {
-    padding: 16px 4px 0;
+    padding: 0 4px;
   }
 
   /* 390 宽放不下搜索框 + 主题 + 带字 AI 入口：收成图标并按需让位 */

@@ -10,12 +10,14 @@
           <Icon name="chevron" />
           <span>课程库</span>
         </button>
-        <span v-if="statusVisible" class="chip course-status">{{ statusChip.text }}</span>
       </div>
       <div class="course-title-line">
         <div class="course-head-main">
           <h1>{{ detail?.name || courseLabel }}</h1>
-          <div v-if="courseMetaItems.length" class="course-head-meta">
+          <div v-if="statusVisible || courseMetaItems.length" class="course-head-meta">
+            <span v-if="statusVisible" class="course-status" :class="statusChip.cls">
+              {{ statusChip.text }}
+            </span>
             <span v-for="item in courseMetaItems" :key="item">{{ item }}</span>
           </div>
         </div>
@@ -261,14 +263,15 @@ const courseForSettings = computed<CourseLike | null>(() => {
 })
 const statusChip = computed(() => {
   if (detail.value?.completedAt) return { text: '已结课', cls: 'chip-mute' }
-  const status = String(detail.value?.approvalStatus || detail.value?.status || '')
-  if (status === 'APPROVED' || status === '已通过') return { text: '已通过', cls: 'chip-ok' }
+  // demo 首芯片是课程进行状态：优先 status，审批结果只作回退，避免把「已通过」当成进行状态
+  const status = String(detail.value?.status || detail.value?.approvalStatus || '')
   if (status === 'ACTIVE' || status === '进行中') return { text: '进行中', cls: 'chip-mute' }
+  if (status === 'APPROVED' || status === '已通过') return { text: '已通过', cls: 'chip-ok' }
   if (status === 'PENDING' || status === '待审批') return { text: '待审批', cls: 'chip-warn' }
   if (status === 'REJECTED' || status === '已驳回') return { text: '已驳回', cls: 'chip-danger' }
   return { text: status || '课程', cls: 'chip-info' }
 })
-const statusVisible = computed(() => !['已通过', '进行中'].includes(statusChip.value.text))
+const statusVisible = computed(() => Boolean(statusChip.value.text))
 
 const courseMetaItems = computed(() => {
   const data = detail.value
@@ -278,6 +281,7 @@ const courseMetaItems = computed(() => {
     String(data.semester || ''),
     String(data.code || ''),
     data.credits == null ? '' : `${data.credits} 学分`,
+    card.value?.students ? `${card.value.students} 名学生` : '',
   ].filter(Boolean)
 })
 
