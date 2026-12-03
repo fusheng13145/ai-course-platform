@@ -15,7 +15,7 @@
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
 | **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + **Python 三进程**（8001 KG / 8501 DeepGraph + 知识库 RAG(原 8002) / 8003 LoRA） |
 | **规模（实测）** | **622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 张表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec（13 功能 + 1 视觉）** |
-| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 已对齐 `origin/main`，当前无 open PR |
+| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 已恢复完整历史，`origin/main` 仍为清洗后的 3 提交，尚未推送 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
 
 **一句话记住优先级**：`PRD > 泛化课程平台 > 多课程 > 软著`，但**结题材料（三指标 + 数据集 + 报告 + 论文）排在最前**。
@@ -141,7 +141,7 @@ python scripts/audit-stats.py
 
 | 项 | 当前事实 |
 | --- | --- |
-| 分支 / 基线 | 本地分支 `main` 与 `origin/main` 一致（以 `git log -1` 为准）；`origin/other` 为协作者分支，未改；当前无 open PR |
+| 分支 / 基线 | 本地 `main` 为恢复后的完整历史；`origin/main` 仍为清洗后的 3 提交；本地领先远端，尚未推送（以 `git log` 为准） |
 | 工作树 | 干净（`git status --short` 无输出）；`frontend/dist`、`backend/target`、`coverage` 均为忽略的构建产物 |
 | 结构 | 622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec |
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
