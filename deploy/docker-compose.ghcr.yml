@@ -2,10 +2,10 @@
 # GHCR 镜像覆盖层（A 路径断链 #13，DR-71；2026-11-25 端口统一后补齐）
 #
 # 用途：docker-compose.yml 自定义镜像名是 aicourse/<svc>:local（`docker compose up --build`
-#   本地构建），而 release.yml 推送的是 ghcr.io/<owner>/<repo>/<svc>:<tag>。
+#   本地构建），而原 release.yml 推送的是 ghcr.io/<owner>/<repo>/<svc>:<tag>（发布工作流已于 2026-12-03 移除，镜像需手动推送）。
 #   两者名字不一致 → 直接 `docker compose pull` 拉不到任何东西。
 #
-# 覆盖范围必须与 release.yml 的「构建并推送」清单逐项对应，少一条就会在
+# 覆盖范围必须与原 release.yml 的「构建并推送」清单逐项对应（清单随工作流移除，保留为历史对照），少一条就会在
 #   `up -d --no-build` 时退回基础文件的 aicourse/xxx:local（不存在 → pull denied）。
 #   · backend / frontend          （profile full）
 #   · engine-hub                  （profile python，8600 单口引擎）

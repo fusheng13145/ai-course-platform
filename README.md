@@ -35,7 +35,7 @@
 | `docs/系统架构设计.md` | 模块与进程拓扑、数据模型、接口契约（`ContractPaths` 为唯一路径来源）、架构决策记录 | 改后端／引擎边界之前 |
 | `docs/开发规范.md` | **§1 后端**（分层、异常与事务、鉴权、缓存、日志、批处理、AI 降级）· **§2 前端**（目录与命名、组件与设计令牌、状态与请求层、可访问性）· **§3 协作规范** | 写 Java / Vue/TS、提 PR 之前 |
 | `docs/部署文档.md` | 开发/验收环境与生产部署基线、启动步骤与依赖自检、`.env` 与文件式密钥、健康判据、容器/A 路径、备份恢复、故障排查 | 起不来、做生产部署、上线验收 |
-| `docs/测试文档.md` | **测试与质量读数的唯一来源**：分层与命令、门禁判据、e2e／视觉前置、全栈四件套与压力、CI 作业键与证据纪律 | 跑验证、引用数字、判红 |
+| `docs/测试文档.md` | **测试与质量读数的唯一来源**：分层与命令、门禁判据、e2e／视觉前置、全栈四件套与压力、历史 CI 口径与证据纪律 | 跑验证、引用数字、判红 |
 | `docs/alignment/01-决策对齐总表.md` | **战略基线**：核心定位、维度决策、三条红线、里程碑 M1–M8、风险登记 R1–R12、软著与答辩证据包 | 战略取舍、优先级冲突 |
 | `docs/前端待办项.md` | 前端剩余项的判据、进入点、历史证据与明确不做；当前剩余项以总表为准 | 查判据与历史，不直接当排期表 |
 | `docs/后端待办项.md` | 后端／引擎／基础设施剩余项的判据、进入点、历史证据与明确不做；当前剩余项以总表为准 | 查判据与历史，不直接当排期表 |
@@ -92,7 +92,7 @@ Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 微服务
 
 | 服务 | 目录 | 端口 | 说明 |
 | --- | --- | --- | --- |
-| 知识图谱 | `python-services/kg_service/` | 8001 | 11 个契约端点；`kg_store.py` 支持 Neo4j 与内存双后端（不可达时自动回落内存图）；多跳路径规划在图库侧完成，Java 侧只做本地 BFS 兜底；CI 护栏 `test_kg_contract.py` |
+| 知识图谱 | `python-services/kg_service/` | 8001 | 11 个契约端点；`kg_store.py` 支持 Neo4j 与内存双后端（不可达时自动回落内存图）；多跳路径规划在图库侧完成，Java 侧只做本地 BFS 兜底；契约护栏 `test_kg_contract.py` |
 | RAG 检索（知识库） | `python-services/deepgraph_rag/knowledge_engine.py`（引擎）+ `knowledge_api.py`（端点） | 8501 | **原 8002 已退役（批次 3B-2）**：`rag_engine.py` 逐字搬进 `knowledge_engine.py`，9 个 `/api/v1/rag/*` 端点同名挂在 8501 上与 deepgraph 同进程。混合检索（BM25 + 向量 + RRF + **HyDE + Cross-Encoder 重排**，`ENGINE_VERSION=1.1`）能力不变。⚠️ 语料落在 `python-services/deepgraph_rag/data/knowledge/`（gitignore），换机或重建环境时用 `python scripts/seed-rag-corpus.py <courseId>` 从 `scripts/rag_corpus.json` 重放并重建索引（当前有效语料：课程 1 七篇 + 样例课 **4178《计算机网络》十篇**，共 49 chunks） |
 | 文档图谱 RAG | `python-services/deepgraph_rag/` | 8501 | **本项目自有实现**：`config/backend/neo4j_handler/utils/*` 为引擎内核，`api_server.py` 为 FastAPI 契约服务：整篇课程文档（PDF/DOCX/TXT）的 FAISS+BM25 混合召回、Neo4j GraphRAG 关系上下文、HyDE、Cross-Encoder 重排、章节图谱与学习路径；问答主链（`/ai/qa/*`）在 `DG_RAG_ENABLED`（8501 监听时自动置位）下自动合并其召回，引擎缺失时静默跳过；契约护栏 `test_deepgraph_contract.py` |
 | LoRA 微调 | `python-services/fine_tune_service/` | 8003 | 八条契约端点 + 数据集／语料六端点，真实 PEFT 训练／导出／推理；`FT_ENABLED=true` 时由 `start-all.py` 编排。 |
@@ -141,7 +141,7 @@ start.bat
 - 手动跑 jar **必须显式** `java -jar backend/target/backend-0.0.1-SNAPSHOT.jar --server.port=8080`，否则端口可能被外部环境变量覆盖，报错误的端口。
 - 本机 Redis 是**无密码**模式：手动启动**勿注入** `SPRING_DATA_REDIS_PASSWORD`，注入会让启动校验 fail-fast。
 - 本地 HTTP 联调需 `COOKIE_SECURE=false`、`REQUIRE_HTTPS=false`、`CSRF_ENABLED=false`（`start.bat` 的 all/backend 模式已代劳）；CSRF 校验失败返回 403 并提示缺失 `X-XSRF-TOKEN`。
-- **依赖源已迁到官方 registry**：`frontend/package-lock.json` 的 `resolved` 全部为 `registry.npmjs.org`（仅 xlsx 的 `cdn.sheetjs.com` tarball 原样保留）。本机**不需要为此改 npm 配置**——npm 默认的 `replace-registry-host=npmjs` 会把官方主机名重写到你所配置的镜像源，同一份 lockfile 同时服务 CI（官方源）与本机（镜像提速），`integrity` 哈希与源无关。
+- **依赖源已迁到官方 registry**：`frontend/package-lock.json` 的 `resolved` 全部为 `registry.npmjs.org`（仅 xlsx 的 `cdn.sheetjs.com` tarball 原样保留）。本机**不需要为此改 npm 配置**——npm 默认的 `replace-registry-host=npmjs` 会把官方主机名重写到你所配置的镜像源，同一份 lockfile 可服务原 CI（官方源）与本机（镜像提速），`integrity` 哈希与源无关。
 
 > Docker／Compose 与“一台云主机上线”的全部内容已收在 `docs/部署文档.md` §1／§6／§7。**当前阶段本机不使用 Docker**；编排尚未在真实环境实跑，TLS、恢复演练、容量压测与 deploy secrets 仍挂账。
 
@@ -190,14 +190,14 @@ python scripts/e2e/e2e_security_verify.py           # CSRF 双提交 + 双层登
 - **读数唯一来源**：`docs/测试文档.md` §2；引用时连同**日期与口径**（单元 vs 含 IT）一起引。
 - **e2e 前置**：流程套件要求后端以 `RATELIMIT_LOGIN_LIMIT=200` 起、三份 `.auth` 会话夹具与端口匹配；视觉套件固定 5175 且**不用 `--update-snapshots` 吸收未知漂移**。缺前置时的红灯是环境问题，不是产品缺陷（判红纪律见 `docs/测试文档.md` §4）。
 - **登录保护是两层**：速率层 `RateLimitFilter`（IP 滑动窗口 10 次/60 秒）与尝试层 `AuthSessionComponent`（同账号连续失败 5 次锁定 15 分钟）；尝试层阈值更低，失败路径下先触发，**必须分层断言**。
-- **CI**：`.github/workflows/ci.yml` 14 个作业（前端质量/构建、后端 `mvn verify`、Trivy、gitleaks、OSV、三个 Python 契约、启动器守卫、E2E、部署就绪）；另有 `deploy.yml`（1 个）、`eval-nightly.yml`（1 个）、`release.yml`（4 个）三个辅助工作流（清单见 `docs/测试文档.md` §7）。`frontend-e2e` 在 **PR** 跑 `core`／`knowledge-graph`／`question-transfer` 三个核心 spec，在 `push main`／`workflow_dispatch` 跑完整流程套件；主干经 PR 合入（最近合入为 PR #145）。Actions 页面可观测；匿名 API 仍受限流。`main` 当前记录 `protected=true`（2026-11-19）；团队约定为 CI 可执行 job 全绿后合并，不设强制评审。
+- **CI**：2026-12-03 起 `.github/workflows` 已移除，不再有 GitHub Actions 强制门禁；本地验证命令见 `AGENTS.md` §11，代码格式与提交约定见 §10.7。`main-protection` ruleset 已停用，允许直接推送 `main`。
 
 ---
 
 ## 已知边界（表述不得越过这条线）
 
-- 当前只有**本机原生进程**这一条部署形态可执行；Compose 配置已齐备（18 服务，含 `minio` 与 `ft` profile），CI 的 Docker job 只在 `main`/手动触发时构建，本机与目标环境均未 `up` 验证（见 `docs/部署文档.md` §6）。**这条形态只服务开发与验收，不构成生产就绪**：Phase 1 上线必须补齐容器或等价编排、TLS/反代、密钥、备份恢复与监控告警。
-- 集成层（16 例 Testcontainers）与 Trivy 漏洞库侧**只在 CI 有读数**。
+- 当前只有**本机原生进程**这一条部署形态可执行；Compose 配置已齐备（18 服务，含 `minio` 与 `ft` profile），历史 CI 的 Docker job 只在 `main`/手动触发时构建（工作流已于 2026-12-03 移除），本机与目标环境均未 `up` 验证（见 `docs/部署文档.md` §6）。**这条形态只服务开发与验收，不构成生产就绪**：Phase 1 上线必须补齐容器或等价编排、TLS/反代、密钥、备份恢复与监控告警。
+- 集成层（16 例 Testcontainers）与 Trivy 漏洞库侧原只在 CI 有读数；CI 已于 2026-12-03 移除，当前无该读数。
 - 视觉基线覆盖 5 个锚点页（10 张，明暗各一），非锚点页的渲染缺陷抓不到；无障碍只有近似读数，**不构成 WCAG 合规结论**。
 - 压力读数来自本机笔记本单实例，**不是生产容量结论**。
 - 微调引擎可用 ≠ 能力可售：小样本必然过拟合，推理文本会退化为语料外乱码（见 `docs/后端待办项.md` 与 AG-2 历史条目）。

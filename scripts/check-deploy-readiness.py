@@ -40,8 +40,8 @@ REQUIRED_FILES = [
     "scripts/build_images.sh",
     "deploy/env.production.template",
     "deploy/docker-compose.ghcr.yml",
-    ".github/workflows/deploy.yml",
 ]
+# 2026-12-03: .github/workflows 已移除，deploy.yml 不再作为补件检查。
 
 # 2026-11-15 文档治理（根目录 6→2、docs 46→10）把 4 份过程稿并入活跃文档后删除。
 # 补件语义不随之消失：恢复演练模板与异地备份/TLS 骨架落在部署文档，B-12/P-08 与

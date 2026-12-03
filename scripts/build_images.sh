@@ -3,7 +3,7 @@
 # AI Course Platform - 可复现镜像构建命令（挂账清单第 7 项）
 #
 # 本机（Windows，无 Docker daemon）无法执行本脚本；以下命令已固化进
-# .github/workflows/ci.yml 的 "Docker Images Build" 作业，由 CI 真机验证。
+# 原 .github/workflows/ci.yml 的 "Docker Images Build" 作业（工作流已于 2026-12-03 移除）。
 # 本机未构建、未验证，不得把本脚本的存在当成“镜像已构建通过”。
 #
 # 构建范围（docker-compose.yml 中带 build: 的四个服务）：
@@ -67,4 +67,4 @@ fi
 echo "[3/3] 本机构建产物"
 docker image ls --format '{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.Size}}' | grep -E 'backend|frontend|kg-service|rag-service' || true
 
-echo "[DONE] 构建命令执行完毕。CI 侧以 .github/workflows/ci.yml 的 Docker 作业为准。"
+echo "[DONE] 构建命令执行完毕。原 CI Docker 作业已于 2026-12-03 移除，镜像构建以本机命令为准。"

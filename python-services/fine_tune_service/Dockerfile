@@ -27,7 +27,7 @@ WORKDIR /app
 # 【2026-11-14 U5b 修复（候选①落地）】：显式 `torch==2.11.0+cpu` 本地版本号——PEP 440 下
 # 2.11.0+cpu 满足 torch==2.11.0 规约，后续 requirements 安装阶段 pip 见 torch 已满足即跳过，
 # 从机制上阻断回落 PyPI 拉 CUDA 系（候选② constraints 留作 wheel 缺位假说不成立时的备选）。
-# 实机验证位：ci.yml docker 作业新增 FT 构建步骤 + release.yml ft 镜像推送。
+# 历史验证位：原 ci.yml docker 作业的 FT 构建步骤 + release.yml 镜像推送（工作流已于 2026-12-03 移除）。
 COPY requirements.txt requirements-engine.txt ./
 RUN pip install --no-cache-dir "torch==2.11.0+cpu" --index-url ${TORCH_CPU_INDEX} \
     && pip install --no-cache-dir -r requirements.txt -r requirements-engine.txt

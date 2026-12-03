@@ -220,7 +220,8 @@ def audit() -> dict:
 
     # ---------------- CI / 监控 ----------------
     d["ci_workflow_files"] = len(glob.glob(os.path.join(ROOT, ".github/workflows/*.yml")))
-    ci = read(os.path.join(ROOT, ".github/workflows/ci.yml"))
+    ci_path = os.path.join(ROOT, ".github/workflows/ci.yml")
+    ci = read(ci_path) if os.path.exists(ci_path) else ""
     # 作业键口径：jobs: 之后的顶层缩进 2 空格的键
     jobs_block = ci.split("\njobs:", 1)[1] if "\njobs:" in ci else ""
     d["ci_jobs"] = len(re.findall(r"(?m)^  ([A-Za-z][\w-]*):\s*$", jobs_block))
@@ -442,8 +443,8 @@ LABELS = {
     "frontend_routes": "前端路由 path: 条数",
     "frontend_route_source": "前端路由统计源（相对仓库根）",
     "frontend_e2e_specs": "Playwright e2e spec 文件数",
-    "ci_workflow_files": "CI 工作流文件数",
-    "ci_jobs": "ci.yml 作业数（jobs: 下 2 空格键）",
+    "ci_workflow_files": "GitHub Actions 工作流文件数（2026-12-03 起应为 0）",
+    "ci_jobs": "ci.yml 作业数（工作流已移除则为 0）",
     "alert_groups": "告警规则组数",
     "alert_rules": "告警规则条数",
     "grafana_panels": "Grafana 面板数",

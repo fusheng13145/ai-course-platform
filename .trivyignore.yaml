@@ -1,8 +1,8 @@
 # Trivy 镜像配置（misconfiguration）豁免 —— 与 .trivyignore 是两套口径，勿混用
 #
-# 本文件只被 ci.yml 的「Trivy misconfig gate」步骤挂上（--ignorefile .trivyignore.yaml），
+# 本文件可用本地 Trivy misconfig 扫描挂载（--ignorefile .trivyignore.yaml）；原 CI 步骤已于 2026-12-03 移除，
 # 漏洞豁免仍走 plain 格式的 .trivyignore；两步各挂各的文件，互不污染。
-# 取证与判据见 docs/测试文档.md §7.1（DR-34）。
+# 取证与判据见 docs/测试文档.md（历史 CI 口径）与 DR-34。
 #
 # ---------------------------------------------------------------------------
 # 为什么单独成文件（2026-10-08 本机实跑取证，trivy 0.69.3 = trivy-action v0.35.0 默认版本）
