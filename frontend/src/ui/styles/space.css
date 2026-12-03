@@ -1,0 +1,1073 @@
+/*
+ * space.css · 雾面空间（Direction C）最终视觉层
+ * ------------------------------------------------------------------
+ * 注入顺序：theme → app → buttons → redesign → foundation → workbench → space
+ * （认证页：… → auth.css → space）
+ * 职责：只改「形、色、层次、节奏」，不新增业务结构；所有页面共享同一套令牌。
+ * 约束：暗色主题不在此层改写（本层只作用于 :not([data-theme='dark'])）。
+ */
+
+/* ============================================================
+   1. 令牌：浅灰渐变地 + 玻璃表面 + 青绿主色 + 大圆角
+   ============================================================ */
+body[data-app='ui']:not([data-theme='dark']) {
+  --bg: #e9edf3;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #eaedf2;
+  --input-bg: #ffffff;
+
+  --ink: #161a21;
+  --ink-2: #3d444f;
+  --ink-3: #6b7380;
+  --ink-4: #98a0ac;
+
+  --line: rgba(22, 26, 33, 0.08);
+  --line-soft: rgba(22, 26, 33, 0.05);
+  --line-strong: rgba(22, 26, 33, 0.14);
+
+  /* 主色：青绿；替代原深空蓝 */
+  --accent: #106f63;
+  --accent-strong: #0b5149;
+  --accent-soft: rgba(16, 111, 99, 0.1);
+  --on-solid: #ffffff;
+
+  --accent-2: #a9762f;
+  --accent-2-strong: #855a20;
+  --accent-2-soft: rgba(185, 138, 94, 0.14);
+
+  --graph: #106f63;
+  --graph-soft: rgba(16, 111, 99, 0.12);
+  --ai: #106f63;
+  --ai-soft: rgba(16, 111, 99, 0.1);
+
+  --ok: #106f63;
+  --warn: #a9762f;
+  --danger: #b4453a;
+  --info: #2f6fd0;
+
+  --side-bg: rgba(255, 255, 255, 0.64);
+  --side-ink: #161a21;
+  --side-ink-2: #6b7380;
+  --side-line: rgba(22, 26, 33, 0.08);
+  --side-hover: rgba(255, 255, 255, 0.72);
+  --side-active-bg: #ffffff;
+  --side-active-ink: #161a21;
+  --side-badge-bg: rgba(22, 26, 33, 0.06);
+  --side-badge-ink: #3d444f;
+  --brand-mark-bg: #106f63;
+
+  /* 形状阶：面板 16 / 控件 12 / 芯片 999 / 浮层 22 */
+  --r-none: 0px;
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-bubble: 16px;
+  --r-ctl: 12px;
+  --r-card: 16px;
+  --r-chip: 999px;
+  --r-bar: 999px;
+  --r-pill: 999px;
+
+  /* 影：真实景深替代描边分区 */
+  --sh-card: 0 1px 2px rgba(28, 38, 56, 0.05), 0 12px 32px rgba(28, 38, 56, 0.06);
+  --sh-card-hover: 0 2px 6px rgba(28, 38, 56, 0.06), 0 22px 52px rgba(28, 38, 56, 0.12);
+  --sh-pop: 0 18px 48px rgba(20, 30, 48, 0.18);
+
+  --focus: 0 0 0 3px rgba(16, 111, 99, 0.16);
+
+  --nav-w: 226px;
+  --header-h: 84px;
+
+  --glass: rgba(255, 255, 255, 0.64);
+  --glass-2: rgba(255, 255, 255, 0.82);
+  --glass-3: rgba(255, 255, 255, 0.94);
+  --glass-ctl: rgba(255, 255, 255, 0.72);
+  --glass-ctl-hover: #ffffff;
+  --glass-wash: rgba(255, 255, 255, 0.6);
+  --glass-chip: rgba(255, 255, 255, 0.66);
+  --track-bg: rgba(22, 26, 33, 0.07);
+  --chip-bg: rgba(22, 26, 33, 0.05);
+  --white-line: rgba(255, 255, 255, 0.75);
+  --white-line-2: rgba(255, 255, 255, 0.92);
+}
+
+/* 暗色：沿用 theme.css 的墨色与表面，只补齐本层新增的玻璃/形状令牌，避免变量缺省 */
+body[data-app='ui'][data-theme='dark'] {
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-2: rgba(255, 255, 255, 0.07);
+  --glass-3: rgba(20, 24, 30, 0.94);
+  --glass-ctl: rgba(255, 255, 255, 0.06);
+  --glass-ctl-hover: rgba(255, 255, 255, 0.12);
+  --glass-wash: rgba(255, 255, 255, 0.05);
+  --glass-chip: rgba(255, 255, 255, 0.06);
+  --track-bg: rgba(255, 255, 255, 0.1);
+  --chip-bg: rgba(255, 255, 255, 0.07);
+  --white-line: rgba(255, 255, 255, 0.09);
+  --white-line-2: rgba(255, 255, 255, 0.14);
+  --accent: #4fb3a4;
+  --accent-strong: #7ad0c2;
+  --accent-soft: rgba(79, 179, 164, 0.16);
+  --r-card: 16px;
+  --r-ctl: 12px;
+  --r-xl: 22px;
+  --r-chip: 999px;
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --sh-card-hover: 0 2px 8px rgba(0, 0, 0, 0.5), 0 24px 60px rgba(0, 0, 0, 0.45);
+  --sh-pop: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --focus: 0 0 0 3px rgba(79, 179, 164, 0.2);
+}
+
+/* 渐变地：固定附着，滚动时不产生色带位移 */
+body[data-app='ui']:not([data-theme='dark']) {
+  background:
+    radial-gradient(900px 520px at 10% -10%, rgba(96, 156, 240, 0.15), transparent 62%),
+    radial-gradient(780px 500px at 96% 4%, rgba(64, 190, 170, 0.12), transparent 60%), var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+}
+
+/* ============================================================
+   2. 壳层：悬浮胶囊顶栏 + 浮动玻璃侧栏
+   ============================================================ */
+body[data-app='ui'] .shell {
+  grid-template-rows: var(--header-h) minmax(0, 1fr);
+  grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  column-gap: 16px;
+  padding: 0 18px 20px;
+  min-height: 100vh;
+}
+
+body[data-app='ui'] .topbar {
+  top: 14px;
+  height: 56px;
+  margin: 14px 0 0;
+  padding: 0 18px;
+  border: 1px solid var(--white-line);
+  border-radius: 999px;
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(22px) saturate(1.1);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+}
+
+body[data-app='ui'] .topbar .brand {
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+
+body[data-app='ui'] .topbar-actions {
+  gap: 8px;
+}
+
+body[data-app='ui'] .topbar .user-chip {
+  padding: 4px 8px 4px 6px;
+}
+
+body[data-app='ui'] .topbar .user-text small {
+  display: none;
+}
+
+body[data-app='ui'] .topbar .user-text b {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+/* 课程卡左上角标记：竖条改为小圆点，和百分比同一基线 */
+body[data-app='ui'] .hv-course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+body[data-app='ui'] .hv-course-mark {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+body[data-app='ui'] .sidenav {
+  top: var(--header-h);
+  align-self: start;
+  height: auto;
+  max-height: calc(100vh - var(--header-h));
+  margin: 2px 0 0;
+  padding: 10px 10px 12px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-xl);
+  background: var(--glass);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(20px) saturate(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
+  overflow: hidden;
+}
+
+body[data-app='ui'] .nav-scroll {
+  padding: 4px 0 10px;
+}
+
+body[data-app='ui'] .nav-rail-head {
+  padding: 2px 6px 6px;
+}
+
+body[data-app='ui'] .side-collapse {
+  border: 0;
+  background: transparent;
+  color: var(--ink-4);
+}
+
+body[data-app='ui'] .side-collapse:hover {
+  background: var(--glass-ctl);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .nav-group-label {
+  color: var(--ink-4);
+  padding: 12px 12px 6px;
+}
+
+body[data-app='ui'] .nav-group-label::after {
+  background: var(--line);
+}
+
+body[data-app='ui'] .nav-item {
+  height: 40px;
+  margin: 2px 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 13px;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .nav-item .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .nav-item:hover {
+  background: var(--side-hover);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .nav-item.is-active {
+  background: var(--glass-ctl-hover);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px rgba(28, 38, 56, 0.07),
+    0 8px 22px rgba(28, 38, 56, 0.06);
+}
+
+body[data-app='ui'] .nav-item.is-active .icon {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .nav-item em {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 999px;
+}
+
+body[data-app='ui'] .rail-tab {
+  height: 38px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .rail-tab.is-active {
+  background: var(--glass-ctl-hover);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(28, 38, 56, 0.07);
+}
+
+body[data-app='ui'] .rail-course {
+  border-radius: var(--r-md);
+  border-color: var(--white-line);
+  background: var(--glass-ctl);
+}
+
+body[data-app='ui'] .main-inner {
+  max-width: 1380px;
+  padding: 20px 6px 48px;
+}
+
+/* ============================================================
+   3. 页头与标题
+   ============================================================ */
+body[data-app='ui'] .page-head {
+  align-items: flex-end;
+  padding: 4px 2px 0;
+  margin-bottom: 18px;
+  border-bottom: 0;
+}
+
+body[data-app='ui'] .page-head h1,
+body[data-app='ui'] .hv-copy h1,
+body[data-app='ui'] .course-title-line h1 {
+  font-family: var(--font-body);
+  font-size: clamp(30px, 2.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+}
+
+body[data-app='ui'] .page-head .page-date,
+body[data-app='ui'] .hv-date,
+body[data-app='ui'] .page-head small {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+}
+
+body[data-app='ui'] .page-head p,
+body[data-app='ui'] .hv-copy p {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* 课程筛选：白色胶囊，不抢主按钮的层级 */
+body[data-app='ui'] .courses-toolbar .tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--white-line);
+  border-radius: 999px;
+  background: var(--glass-wash);
+}
+
+body[data-app='ui'] .courses-toolbar .tabs button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .courses-toolbar .tabs button:hover {
+  color: var(--ink);
+}
+
+body[data-app='ui'] .courses-toolbar .tabs button.is-active {
+  background: var(--glass-ctl-hover);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(28, 38, 56, 0.08);
+}
+
+/* ============================================================
+   4. 面板 / 卡片：玻璃表面 + 真实景深
+   ============================================================ */
+body[data-app='ui'] .card,
+body[data-app='ui'] .panel,
+body[data-app='ui'] .table-card,
+body[data-app='ui'] .course-continue,
+body[data-app='ui'] .sh-card,
+body[data-app='ui'] .ca-focus,
+body[data-app='ui'] .ca-index,
+body[data-app='ui'] .ca-tools,
+body[data-app='ui'] .module.card {
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(18px) saturate(1.04);
+  -webkit-backdrop-filter: blur(18px) saturate(1.04);
+}
+
+body[data-app='ui'] .card-head {
+  border-bottom: 0;
+  padding: 18px 20px 12px;
+}
+
+body[data-app='ui'] .card-head h2,
+body[data-app='ui'] .panel-head h2,
+body[data-app='ui'] .card h2 {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* ============================================================
+   5. 指标：四张独立玻璃卡（替代分段条）
+   ============================================================ */
+body[data-app='ui'] .hv-stats,
+body[data-app='ui'] .stat-grid {
+  gap: 14px;
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+body[data-app='ui'] .hv-stat,
+body[data-app='ui'] .stat,
+body[data-app='ui'] .sh-stat {
+  min-height: 0;
+  padding: 18px 20px 17px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease;
+}
+
+body[data-app='ui'] .hv-stat {
+  border-right: 1px solid var(--white-line);
+}
+
+body[data-app='ui'] .hv-stat:hover,
+body[data-app='ui'] .stat:hover,
+body[data-app='ui'] .sh-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-card-hover);
+}
+
+body[data-app='ui'] .hv-stat dt,
+body[data-app='ui'] .stat-label,
+body[data-app='ui'] .sh-stat-main dt {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+body[data-app='ui'] .hv-stat dd,
+body[data-app='ui'] .stat-value,
+body[data-app='ui'] .sh-stat-main dd {
+  margin-top: 10px;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+body[data-app='ui'] .hv-stat dd i,
+body[data-app='ui'] .stat-value small,
+body[data-app='ui'] .sh-stat-main dd i {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .stat-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+/* 学生端指标/课程图标：不再按 tone 分色，身份色只留青绿 */
+body[data-app='ui'] .sh-stat-icon .icon {
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .sh-course-icon,
+body[data-app='ui'] .sh-ai-mark {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .sh-course-icon .icon,
+body[data-app='ui'] .sh-ai-mark .icon {
+  color: var(--accent);
+}
+
+/* ============================================================
+   6. 课程卡（课程中心 / 在授课程 / 学生端）
+   ============================================================ */
+body[data-app='ui'] .cf,
+body[data-app='ui'] .hv-course,
+body[data-app='ui'] .sh-course {
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  transition:
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease,
+    background var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .cf:hover,
+body[data-app='ui'] .hv-course:hover,
+body[data-app='ui'] .sh-course:hover {
+  transform: translateY(-3px);
+  border-color: var(--white-line-2);
+  background: var(--glass-ctl-hover);
+  box-shadow: var(--sh-card-hover);
+}
+
+body[data-app='ui'] .cf-cover {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .cf-mark {
+  border: 1px solid var(--white-line);
+  border-radius: 11px;
+  background: var(--glass-ctl-hover);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .cf-body {
+  padding: 14px 16px 16px;
+}
+
+body[data-app='ui'] .course-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+body[data-app='ui'] .hv-course-grid {
+  gap: 14px;
+}
+
+body[data-app='ui'] .hv-course {
+  padding: 15px 16px;
+  background: var(--glass-chip);
+}
+
+body[data-app='ui'] .sh-course {
+  padding: 15px 16px;
+  background: var(--glass-chip);
+}
+
+body[data-app='ui'] .track,
+body[data-app='ui'] .pbar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track-bg);
+}
+
+body[data-app='ui'] .track i,
+body[data-app='ui'] .pbar i {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #37988a, #146f62);
+}
+
+/* ============================================================
+   7. 按钮 / 芯片 / 表单
+   ============================================================ */
+body[data-app='ui'] .btn {
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--white-line);
+  border-radius: 999px;
+  background: var(--glass-ctl);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease,
+    background var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .btn:hover {
+  transform: translateY(-1px);
+  background: var(--glass-ctl-hover);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .btn:active {
+  transform: translateY(0);
+}
+
+body[data-app='ui'] .btn-primary {
+  border-color: transparent;
+  background: linear-gradient(160deg, #178578, #0c5c52);
+  color: #fff;
+  box-shadow:
+    0 8px 20px rgba(16, 111, 99, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body[data-app='ui'] .btn-primary:hover {
+  background: linear-gradient(160deg, #1a9082, #0d6a5e);
+  box-shadow: 0 12px 28px rgba(16, 111, 99, 0.34);
+}
+
+body[data-app='ui'] .btn-ghost {
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+body[data-app='ui'] .chip,
+body[data-app='ui'] .tag-chip {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .chip-ok {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+body[data-app='ui'] .chip-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+body[data-app='ui'] .chip-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+body[data-app='ui'] .input,
+body[data-app='ui'] .select,
+body[data-app='ui'] .textarea,
+body[data-app='ui'] .field input,
+body[data-app='ui'] .field select,
+body[data-app='ui'] .field textarea {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--glass-ctl);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .input:focus,
+body[data-app='ui'] .select:focus,
+body[data-app='ui'] .textarea:focus,
+body[data-app='ui'] .field input:focus,
+body[data-app='ui'] .field select:focus,
+body[data-app='ui'] .field textarea:focus {
+  outline: none;
+  border-color: rgba(16, 111, 99, 0.32);
+  background: var(--glass-ctl-hover);
+  box-shadow: var(--focus);
+}
+
+/* ============================================================
+   8. 表格与列表
+   ============================================================ */
+body[data-app='ui'] .table th {
+  color: var(--ink-4);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .table td {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .table tbody tr {
+  transition: background var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .table tbody tr:hover {
+  background: var(--glass-wash);
+}
+
+body[data-app='ui'] .list-row,
+body[data-app='ui'] .hv-task,
+body[data-app='ui'] .queue-row {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .list-row:hover,
+body[data-app='ui'] .hv-task:hover,
+body[data-app='ui'] .queue-row:hover {
+  background: var(--glass-wash);
+}
+
+/* ============================================================
+   9. 课程空间：进度环 / 事实条 / 章节
+   ============================================================ */
+body[data-app='ui'] .course-head {
+  border-bottom: 0;
+  padding-bottom: 18px;
+}
+
+body[data-app='ui'] .course-head-meta span,
+body[data-app='ui'] .course-chips span {
+  height: 24px;
+  border: 1px solid var(--white-line);
+  border-radius: 999px;
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+body[data-app='ui'] .course-hero-actions .btn {
+  height: 34px;
+  font-size: 12px;
+}
+
+body[data-app='ui'] .course-fact,
+body[data-app='ui'] .fact {
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .chapter-row {
+  border-bottom: 1px solid var(--line-soft);
+  transition: background var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .chapter-row:hover {
+  background: var(--glass-wash);
+}
+
+/* ============================================================
+   10. 浮层：面板、通知、命令面板沿用同一套玻璃
+   ============================================================ */
+body[data-app='ui'] .modal-panel,
+body[data-app='ui'] .palette,
+body[data-app='ui'] .notif-drawer,
+body[data-app='ui'] .confirm-card {
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-xl);
+  background: var(--glass-3, rgba(255, 255, 255, 0.94));
+  box-shadow: var(--sh-pop);
+}
+
+body[data-app='ui'] .modal-scrim,
+body[data-app='ui'] .palette-scrim,
+body[data-app='ui'] .notif-scrim {
+  background: rgba(22, 30, 44, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ============================================================
+   11. 认证页：左侧品牌面 + 右侧单列表单
+   ============================================================ */
+body[data-app='ui'] .auth {
+  display: grid;
+  grid-template-columns: minmax(420px, 46%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 100vh;
+  padding: 0;
+  background: transparent;
+}
+
+body[data-app='ui'] .av-brandside {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 14px 14px;
+  padding: 34px 40px;
+  border-radius: var(--r-xl);
+  color: #eaf2f0;
+  background:
+    radial-gradient(720px 520px at 12% 8%, rgba(46, 160, 143, 0.34), transparent 60%),
+    radial-gradient(620px 520px at 92% 92%, rgba(56, 120, 200, 0.22), transparent 62%),
+    linear-gradient(158deg, #0f302d 0%, #0a2021 52%, #091719 100%);
+  box-shadow: var(--sh-pop);
+}
+
+body[data-app='ui'] .av-brandside::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, transparent, #000 40%, transparent);
+  pointer-events: none;
+}
+
+body[data-app='ui'] .av-brandside-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #eaf2f0;
+  text-decoration: none;
+}
+
+body[data-app='ui'] .av-brandside .brand-mark-on-light {
+  display: none;
+}
+
+body[data-app='ui'] .av-brandside .brand-mark-on-dark {
+  display: block;
+}
+
+body[data-app='ui'] .av-brandside-brand b {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+body[data-app='ui'] .av-brandside-brand span {
+  color: rgba(234, 242, 240, 0.5);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+body[data-app='ui'] .av-brandside-copy {
+  position: relative;
+  margin: auto 0;
+  max-width: 420px;
+}
+
+body[data-app='ui'] .av-brandside-copy h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+body[data-app='ui'] .av-brandside-copy h2 em {
+  font-style: normal;
+  color: #6fe0cb;
+}
+
+body[data-app='ui'] .av-brandside-copy p {
+  margin: 18px 0 0;
+  color: rgba(234, 242, 240, 0.62);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+body[data-app='ui'] .av-brandside-points {
+  margin: 28px 0 0;
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+body[data-app='ui'] .av-brandside-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(234, 242, 240, 0.72);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .av-brandside-points li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: #6fe0cb;
+}
+
+body[data-app='ui'] .av-brandside-status {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  color: rgba(234, 242, 240, 0.4);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+body[data-app='ui'] .av-brandside-status i {
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #57c9a4;
+  box-shadow: 0 0 0 3px rgba(87, 201, 164, 0.12);
+}
+
+body[data-app='ui'] .av-pane {
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) 48px;
+  min-width: 0;
+  padding: 0 24px;
+  background: radial-gradient(640px 440px at 76% 10%, rgba(96, 156, 240, 0.1), transparent 62%);
+}
+
+body[data-app='ui'] .av-top {
+  justify-content: flex-end;
+  height: 64px;
+}
+
+body[data-app='ui'] .av-main {
+  display: grid;
+  place-items: center;
+  padding: 8px 0 24px;
+}
+
+body[data-app='ui'] .av-card {
+  width: min(392px, 100%);
+  padding: 30px 28px 26px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-xl);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card-hover);
+  backdrop-filter: blur(22px) saturate(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(1.06);
+}
+
+body[data-app='ui'] .av-control {
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--glass-ctl);
+}
+
+body[data-app='ui'] .av-control:focus-within {
+  border-color: rgba(16, 111, 99, 0.34);
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .av-submit {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+/* ============================================================
+   12. 响应式
+   ============================================================ */
+@media (max-width: 1240px) {
+  body[data-app='ui'] .course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  body[data-app='ui'] .page-head {
+    align-items: flex-start;
+  }
+
+  body[data-app='ui'] .shell {
+    grid-template-areas: 'header' 'main';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 72px minmax(0, 1fr);
+    column-gap: 0;
+    padding: 0 12px 16px;
+  }
+
+  body[data-app='ui'] .topbar {
+    height: 52px;
+    margin-top: 12px;
+    padding: 0 10px 0 14px;
+    border-radius: 20px;
+  }
+
+  /* 侧栏在窄屏是抽屉：保留固定定位，只换成玻璃圆角面板 */
+  body[data-app='ui'] .sidenav {
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 12px 10px 14px;
+    border-radius: var(--r-xl);
+    overflow: auto;
+  }
+
+  body[data-app='ui'] .hv-stats,
+  body[data-app='ui'] .stat-grid,
+  body[data-app='ui'] .sh-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-app='ui'] .hv-course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-app='ui'] .main-inner {
+    padding: 14px 2px 32px;
+  }
+
+  body[data-app='ui'] .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-app='ui'] .av-brandside {
+    min-height: 260px;
+    margin: 12px 12px 0;
+    padding: 26px 26px 30px;
+  }
+
+  body[data-app='ui'] .av-brandside-copy {
+    margin: 26px 0 6px;
+  }
+
+  body[data-app='ui'] .av-brandside-status {
+    display: none;
+  }
+
+  body[data-app='ui'] .av-pane {
+    grid-template-rows: 56px minmax(0, 1fr) 44px;
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  body[data-app='ui'] .topbar-context,
+  body[data-app='ui'] .topbar-brand-divider {
+    display: none;
+  }
+
+  body[data-app='ui'] .course-grid,
+  body[data-app='ui'] .hv-course-grid,
+  body[data-app='ui'] .sh-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-app='ui'] .page-head h1,
+  body[data-app='ui'] .hv-copy h1,
+  body[data-app='ui'] .course-title-line h1 {
+    font-size: 24px;
+  }
+
+  body[data-app='ui'] .hv-stat,
+  body[data-app='ui'] .stat,
+  body[data-app='ui'] .sh-stat {
+    padding: 14px 15px;
+  }
+
+  body[data-app='ui'] .hv-stat dd,
+  body[data-app='ui'] .stat-value,
+  body[data-app='ui'] .sh-stat-main dd {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .btn,
+  body[data-app='ui'] .hv-stat,
+  body[data-app='ui'] .stat,
+  body[data-app='ui'] .sh-stat,
+  body[data-app='ui'] .cf,
+  body[data-app='ui'] .hv-course,
+  body[data-app='ui'] .sh-course {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

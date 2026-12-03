@@ -15,6 +15,8 @@ const FOUNDATION = readFileSync(join(__dirname, '../styles/foundation.css'), 'ut
 const WORKBENCH = readFileSync(join(__dirname, '../styles/workbench.css'), 'utf8')
 const AUTH_STYLE = readFileSync(join(__dirname, '../styles/auth.css'), 'utf8')
 const REDESIGN = readFileSync(join(__dirname, '../styles/redesign.css'), 'utf8')
+const SPACE = readFileSync(join(__dirname, '../styles/space.css'), 'utf8')
+const SHELL = readFileSync(join(__dirname, '../Shell.vue'), 'utf8')
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
 const AUTH_LOGIN = readFileSync(join(__dirname, '../views/auth/LoginView.vue'), 'utf8')
 
@@ -80,6 +82,27 @@ describe('工作台视觉规范', () => {
     expect(WORKBENCH).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
+  it('雾面空间是唯一最终视觉层：令牌、注入顺序与壳层形状', () => {
+    for (const token of [
+      '--accent: #106f63',
+      '--r-card: 16px',
+      '--r-ctl: 12px',
+      '--nav-w: 226px',
+      '--header-h: 84px',
+    ]) {
+      expect(SPACE).toContain(token)
+    }
+    // 只作用于浅色主题；暗色令牌仍由 theme.css 单源提供
+    expect(SPACE).toContain("body[data-app='ui']:not([data-theme='dark'])")
+    expect(SPACE).toContain("body[data-app='ui'] .av-brandside")
+    expect(SPACE).toContain('@media (prefers-reduced-motion: reduce)')
+    // 注入顺序：壳层在 workbench 之后，认证页在 auth.css 之后
+    expect(SHELL.indexOf('styles/space.css')).toBeGreaterThan(SHELL.indexOf('styles/workbench.css'))
+    expect(AUTH_SHELL.indexOf('styles/space.css')).toBeGreaterThan(
+      AUTH_SHELL.indexOf('styles/auth.css'),
+    )
+  })
+
   it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
     expect(THEME.match(/--accent:/g)?.length).toBeGreaterThanOrEqual(2)
     expect(THEME).toContain('--tone-1: #edf1fe')
@@ -103,9 +126,10 @@ describe('工作台视觉规范', () => {
     expect(WORKBENCH).toContain("body[data-app='ui'] .course-add-card")
   })
 
-  it('认证页是居中单列表单：顶栏品牌 + 带可见标签的表单 + 页脚，没有装饰层', () => {
+  it('认证页是品牌面 + 单列表单：两栏骨架、带可见标签的表单与页脚', () => {
     expect(AUTH_SHELL).toContain("import '../../styles/auth.css'")
     expect(AUTH_SHELL).toContain('class="av-main"')
+    expect(AUTH_SHELL).toContain('class="av-brandside"')
     expect(AUTH_SHELL).toContain('class="av-foot"')
     expect(AUTH_SHELL).not.toMatch(/AuthAside|AuthAtmosphere|AuthMotion|av-brief/)
     expect(AUTH_LOGIN).toMatch(/<label class="av-label" for="login-username">/)

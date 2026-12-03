@@ -27,6 +27,8 @@ import './styles/components/buttons.css'
 import './styles/redesign.css'
 import './styles/foundation.css'
 import './styles/workbench.css'
+// 雾面空间（Direction C）：最终视觉层，只改形与层次，不承载业务规则。
+import './styles/space.css'
 import Sprite from './components/Sprite.vue'
 import Topbar from './components/Topbar.vue'
 import Sidebar from './components/Sidebar.vue'
