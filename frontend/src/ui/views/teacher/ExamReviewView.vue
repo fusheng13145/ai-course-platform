@@ -4,7 +4,7 @@
       <button class="btn btn-ghost btn-sm" @click="back">← 试卷库</button>
       <div class="head-main">
         <h1>{{ paperTitle || '考试阅卷' }}</h1>
-        <p class="head-sub">共 {{ sessions.length }} 份答卷 · 客观题已自动判分，主观题需逐份补分</p>
+        <p class="head-sub">{{ sessions.length }} 份答卷</p>
       </div>
       <button class="btn btn-ghost btn-sm" :disabled="loading" @click="reload">刷新</button>
     </header>
@@ -34,8 +34,15 @@
                 {{ row.studentNo || '—' }} · 第 {{ row.attemptNumber || 1 }} 次
               </span>
             </div>
-            <span class="chip" :class="row.status === 'GRADED' ? 'chip-ok' : 'chip-warn'">
-              {{ row.status === 'GRADED' ? `${fmtScore(row.totalScore)} 分` : '待阅卷' }}
+            <span
+              class="chip"
+              :class="row.status === 'GRADED' && !row.pendingReviewCount ? 'chip-ok' : 'chip-warn'"
+            >
+              {{
+                row.status === 'GRADED'
+                  ? `${fmtScore(row.totalScore)} 分${row.pendingReviewCount ? ' · 待评' : ''}`
+                  : '待阅卷'
+              }}
             </span>
           </li>
         </ul>
@@ -56,7 +63,7 @@
                 <b>{{ fmtScore(session?.totalScore) }}</b>
               </p>
             </div>
-            <span class="chip" :class="session?.status === 'GRADED' ? 'chip-ok' : 'chip-warn'">
+            <span class="chip" :class="pendingReviewCount > 0 ? 'chip-warn' : 'chip-ok'">
               {{ statusLabel }}
             </span>
           </header>
@@ -77,8 +84,14 @@
                 <b>第 {{ index + 1 }} 题</b>
                 <span class="q-points">满分 {{ item.score ?? '—' }}</span>
                 <span class="foot-space"></span>
-                <span class="chip" :class="isSubjective(item) ? 'chip-warn' : 'chip-mute'">
-                  {{ isSubjective(item) ? '需人工评分' : '系统判分' }}
+                <span class="chip" :class="needsManualScore(item) ? 'chip-warn' : 'chip-mute'">
+                  {{
+                    isSubjective(item)
+                      ? needsManualScore(item)
+                        ? '待人工评分'
+                        : '人工已评'
+                      : '系统判分'
+                  }}
                 </span>
               </header>
 
@@ -155,6 +168,7 @@ interface SessionRow {
   status: string
   totalScore: number | null
   percentage: number | null
+  pendingReviewCount?: number | null
   submitTime: string | null
 }
 
@@ -199,12 +213,21 @@ const activeStudent = computed(() => {
   if (!row) return '答卷'
   return `${row.fullName || row.username || `学生 #${row.studentId}`} · 第 ${row.attemptNumber || 1} 次`
 })
-const statusLabel = computed(() => (session.value?.status === 'GRADED' ? '已阅卷' : '待阅卷'))
+const statusLabel = computed(() => {
+  if (session.value?.status !== 'GRADED') return '待阅卷'
+  return pendingReviewCount.value > 0 ? `${pendingReviewCount.value} 题待人工评分` : '已阅卷'
+})
 
 const answers = computed<Record<string, unknown>>(() => parseJson(session.value?.answers))
 const savedScores = computed<Record<string, unknown>>(() =>
   parseJson(session.value?.questionScores),
 )
+/** 自动阅卷对主观题写 -1；存在负分即表示整卷尚未完成人工评分。 */
+const pendingReviewCount = computed(() => {
+  const explicit = Number(session.value?.pendingReviewCount)
+  if (Number.isFinite(explicit) && explicit >= 0) return explicit
+  return Object.values(savedScores.value).filter((score) => Number(score) < 0).length
+})
 const savedComments = computed<Record<string, string>>(
   () => parseJson(session.value?.questionComments) as Record<string, string>,
 )
@@ -225,6 +248,10 @@ const questionKey = (item: QuestionItem) => String(item.id)
 const SUBJECTIVE_TYPES = new Set(['SHORT_ANSWER', 'ESSAY', 'FILL_BLANK'])
 const isSubjective = (item: QuestionItem) =>
   SUBJECTIVE_TYPES.has(String(item.type ?? '').toUpperCase())
+const needsManualScore = (item: QuestionItem) => {
+  const score = savedScores.value[questionKey(item)]
+  return isSubjective(item) && (score == null || Number(score) < 0)
+}
 
 function typeLabel(type?: string): string {
   switch (String(type ?? '').toUpperCase()) {

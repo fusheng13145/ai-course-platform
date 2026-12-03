@@ -1,4 +1,4 @@
-"""文档接入流水线（本项目自有实现，2026-11-25 阶段3「第三方内容清零」重写）
+"""文档接入流水线（本项目自有实现）
 
 `process_documents(files, reranker, embeddings_model, ollama_base_url,
  build_hierarchical, build_global, build_chapter)` 是平台入库入口的唯一实现，

@@ -89,7 +89,7 @@ python scripts/audit-stats.py
 | **8001** | Python KG 服务 | |
 | **8501** | DeepGraph 文档图谱 + 知识库 RAG（原 8002，2026-11-24 批次 3B-2 并入） | **本项目核心中的核心** |
 | 8003 | LoRA 微调 | `start-all.py` 在 `FT_ENABLED=true` 时自动编排；compose `ft` profile 另备 |
-| **8501** | DeepGraph 文档图谱 RAG（已验收 DeepSeek-RAG-Chatbot 契约适配接入，复制内容不改） | `DG_RAG_ENABLED=false` 可整体关闭；依赖本机 Ollama（嵌入）与 Neo4j（图谱），缺失自动降级 |
+| **8501** | DeepGraph 文档图谱 RAG（本项目自研引擎 + FastAPI 契约面） | `DG_RAG_ENABLED=false` 可整体关闭；依赖本机 Ollama（嵌入）与 Neo4j（图谱），缺失自动降级 |
 | 9000 / 9001 | 本机 MinIO | `start-all.py` 在 `MINIO_ENABLED=true` 时启动原生进程；非 Docker |
 | 11434 | 本机 Ollama | `AI_PROVIDER=ollama` 或 `FT_LLM_PROVIDER=ollama` 时自动启动；缺模型只告警 |
 | 3306 / 6379 / 7687 | MySQL / Redis / Neo4j | **Redis 为必选依赖**（用户裁定，文档已回写） |

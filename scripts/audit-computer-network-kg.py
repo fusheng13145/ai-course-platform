@@ -19,14 +19,14 @@
 
     $env:MYSQL_PWD = '<从安全位置注入>'
     python scripts/audit-computer-network-kg.py \
-      --textbook-zip "D:/资料/DeepSeek-RAG-Chatbot-main.zip" \
-      --textbook-member "DeepSeek-RAG-Chatbot-main/temp/计算机网络第八版.docx" \
+      --textbook-zip "D:/资料/计算机网络教材.zip" \
+      --textbook-member "计算机网络第八版.docx" \
       --output-dir data/kg-audit/computer-network/course-4007
 
 只核对本地资产::
 
     python scripts/audit-computer-network-kg.py --offline \
-      --textbook-zip "D:/资料/DeepSeek-RAG-Chatbot-main.zip" \
+      --textbook-zip "D:/资料/计算机网络教材.zip" \
       --output-dir data/kg-audit/computer-network/local
 """
 

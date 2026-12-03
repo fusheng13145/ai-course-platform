@@ -6,7 +6,7 @@
 #   单起服务另一套」，正是本轮要消灭的分叉。引用则只有一处事实源。
 #
 # 已知的兼容事实（2026-11-24 本机 venv 实测：三套依赖同装、三 app 同进程导入成功）：
-#   · fastapi==0.136.1 / pydantic==2.13.2 满足 deepgraph 的 `>=0.115,<1` / 上游范围
+#   · fastapi==0.136.1 / pydantic==2.13.2 满足 deepgraph 的 `>=0.115,<1` 声明范围
 #   · neo4j==6.3.1 满足 deepgraph 的 `>=5.26,<7`
 #   · torch==2.11.0（ft 与 deepgraph 共用一份 CPU wheel）
 #

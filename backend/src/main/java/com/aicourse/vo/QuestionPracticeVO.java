@@ -3,15 +3,20 @@ package com.aicourse.vo;
 import com.aicourse.entity.Question;
 import com.aicourse.util.JsonColumnNormalizer;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * 学生题库练习题目投影（P0-A1）。
- * 刻意不包含 correctAnswers / explanation：学生提交答案后由判分接口返回，
- * 避免列表或详情接口一打开就泄露答案。
+ * 学生端练习题目投影。
+ *
+ * <p>只暴露作答必需的字段，{@code correctAnswers} 与 {@code explanation} 刻意不在此列：
+ * 学生提交答案后由判分接口单独返回，避免题目列表一打开就泄露答案。</p>
  */
+@Getter
+@Setter
 @Schema(description = "学生题库练习题目（不含答案与解析）")
 public class QuestionPracticeVO {
 
@@ -39,6 +44,7 @@ public class QuestionPracticeVO {
     @Schema(description = "关联知识点名称列表", example = "[\"函数\",\"闭包\"]")
     private List<String> knowledgePoints;
 
+    /** 从题库实体投影：JSON 列先归一化为字符串列表，再交给前端渲染。 */
     public static QuestionPracticeVO from(Question question) {
         if (question == null) {
             return null;
@@ -53,69 +59,5 @@ public class QuestionPracticeVO {
         vo.setDifficulty(question.getDifficulty());
         vo.setKnowledgePoints(JsonColumnNormalizer.toStringList(question.getKnowledgePoints()));
         return vo;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getCourseId() {
-        return courseId;
-    }
-
-    public void setCourseId(Long courseId) {
-        this.courseId = courseId;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public List<String> getOptions() {
-        return options;
-    }
-
-    public void setOptions(List<String> options) {
-        this.options = options;
-    }
-
-    public BigDecimal getScore() {
-        return score;
-    }
-
-    public void setScore(BigDecimal score) {
-        this.score = score;
-    }
-
-    public String getDifficulty() {
-        return difficulty;
-    }
-
-    public void setDifficulty(String difficulty) {
-        this.difficulty = difficulty;
-    }
-
-    public List<String> getKnowledgePoints() {
-        return knowledgePoints;
-    }
-
-    public void setKnowledgePoints(List<String> knowledgePoints) {
-        this.knowledgePoints = knowledgePoints;
     }
 }

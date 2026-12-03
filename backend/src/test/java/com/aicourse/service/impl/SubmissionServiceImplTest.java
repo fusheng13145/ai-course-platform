@@ -465,13 +465,13 @@ class SubmissionServiceImplTest {
     }
 
     @Test
-    @DisplayName("aiGradeSubmission JSON 解析失败回退原文")
+    @DisplayName("aiGradeSubmission JSON 解析失败：丢弃自动评分并提示人工评阅")
     void ai_parseFail() {
-        submission.setContent("解答内容");
+        submission.setContent("这是一段足够长的学生作答内容，用于验证模型返回非 JSON 时的原文回退行为，确保解析失败不会丢弃模型输出。");
         when(submissionMapper.selectById(anyLong())).thenReturn(submission);
         when(aiService.generateContent(anyString(), anyString())).thenReturn("不是JSON");
         Submission r = service.aiGradeSubmission(1L);
-        assertEquals("不是JSON", r.getAiFeedback());
+        assertEquals("AI 返回格式异常，已丢弃本次自动评分。请教师人工评阅。", r.getAiFeedback());
     }
 
     // ===================== calculateLatePenalty =====================

@@ -101,6 +101,7 @@ body[data-app='ui'] {
   --r-sm: 4px;
   --r-md: 6px;
   --r-lg: 8px;
+  --r-circle: 50%;
   --r-bubble: 10px;
   --r-xl: 8px;
   --r-circle: 50%;

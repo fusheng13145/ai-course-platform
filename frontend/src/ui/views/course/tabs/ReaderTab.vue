@@ -86,14 +86,24 @@
 
         <ul v-else-if="resources.length" class="res-list">
           <li v-for="row in resources" :key="row.id">
-            <span class="res-name" :title="row.fileName">{{ row.fileName || '未命名资源' }}</span>
+            <button
+              class="res-name res-link"
+              type="button"
+              :title="`预览 ${row.fileName || '未命名资源'}`"
+              @click="openPreview(row)"
+            >
+              {{ row.fileName || '未命名资源' }}
+            </button>
             <small class="res-meta">
               {{ formatUploadTime(row.uploadTime) }}
               <template v-if="row.chapterId"> · 章节 {{ row.chapterId }}</template>
             </small>
-            <button class="text-btn" :disabled="downloadingId === row.id" @click="download(row)">
-              {{ downloadingId === row.id ? '下载中…' : '下载' }}
-            </button>
+            <span class="res-actions">
+              <button class="text-btn" @click="openPreview(row)">预览</button>
+              <button class="text-btn" :disabled="downloadingId === row.id" @click="download(row)">
+                {{ downloadingId === row.id ? '下载中…' : '下载' }}
+              </button>
+            </span>
           </li>
         </ul>
 
@@ -122,6 +132,8 @@
         {{ chapter.title }}
       </button>
     </aside>
+
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
   </div>
 </template>
 
@@ -135,6 +147,7 @@ import { sanitizeHtml } from '@/utils/sanitize'
 import { pickList, unwrap } from '@/utils/response'
 import { useUi } from '../../../composables/ui'
 import { downloadResourceFile } from '../../../utils'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 
 interface ChapterRow {
   id: number
@@ -169,6 +182,8 @@ const resources = ref<ResourceRow[]>([])
 const resourceLoading = ref(false)
 const resourceError = ref('')
 const downloadingId = ref<ResourceRow['id'] | null>(null)
+const previewOpen = ref(false)
+const previewRow = ref<ResourceRow | null>(null)
 
 /** 已完成章节：由 POST /learning-records 的成功回执与挂载时的读数共同维护 */
 const doneChapterIds = ref(new Set<number>())
@@ -310,6 +325,11 @@ function formatUploadTime(value?: string | null): string {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+function openPreview(row: ResourceRow) {
+  previewRow.value = row
+  previewOpen.value = true
+}
+
 async function download(row: ResourceRow) {
   if (downloadingId.value === row.id) return
   downloadingId.value = row.id
@@ -392,6 +412,26 @@ onMounted(async () => {
   background: var(--ok-soft);
   border-color: transparent;
   color: var(--ok);
+}
+.res-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.res-link:hover,
+.res-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.res-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
 }
 .chapter-item.is-child {
   padding-left: 20px;

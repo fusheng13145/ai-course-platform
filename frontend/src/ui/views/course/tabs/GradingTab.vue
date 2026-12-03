@@ -203,6 +203,9 @@
               >
                 {{ suggestion.feedback }}
               </p>
+              <p v-if="suggestion.answerEvidence" class="ai-line ai-evidence">
+                依据原文：{{ suggestion.answerEvidence }}
+              </p>
               <button
                 v-if="hasAdoptableSuggestion"
                 class="btn btn-secondary"

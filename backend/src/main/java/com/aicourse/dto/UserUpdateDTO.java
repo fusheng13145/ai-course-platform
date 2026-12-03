@@ -4,12 +4,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
- * 用户信息更新DTO
- * 用于接收前端更新个人资料时的请求数据
- * 注意：不包含username/password/role等敏感字段，这些需要单独接口处理
+ * 个人资料更新传输对象。
+ *
+ * <p>仅承载可自助修改的资料字段；账号、口令、角色等敏感属性由独立接口处理，
+ * 避免资料接口被越权复用。</p>
  */
+@Getter
+@Setter
 @Schema(description = "用户信息更新请求")
 public class UserUpdateDTO {
 
@@ -36,56 +41,8 @@ public class UserUpdateDTO {
     @Schema(description = "个人简介", example = "热爱编程的Java开发者")
     private String bio;
 
-    // ====================== Getter & Setter ======================
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getGender() {
-        return gender;
-    }
-
-    public void setGender(String gender) {
-        this.gender = gender;
-    }
-
-    public String getAvatar() {
+    /** 兼容旧前端：历史代码按 avatarUrl 读取头像字段。 */
+    public String getAvatarUrl() {
         return avatar;
-    }
-
-    /** 别名：前端兼容 getAvatarUrl() 调用 */
-    public String getAvatarUrl() { return getAvatar(); }
-
-    public void setAvatar(String avatar) {
-        this.avatar = avatar;
-    }
-
-    public String getBio() {
-        return bio;
-    }
-
-    public void setBio(String bio) {
-        this.bio = bio;
     }
 }

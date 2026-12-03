@@ -84,6 +84,8 @@ export interface AiSuggestionResult {
   suggestions: string
   /** AI 评语（aiFeedback 字段） */
   feedback: string
+  /** AI 逐字引用的学生原文片段（aiAnswerEvidence，后端证据校验通过才写入） */
+  answerEvidence: string
 }
 
 export interface UseSubmissionGradingOptions {
@@ -107,6 +109,7 @@ export function parseAiSuggestion(
   let suggestedScore: number | null = null
   let highlights = ''
   let suggestions = ''
+  let answerEvidence = ''
   // submissionData 是 JSON 字符串；parse 失败静默降级（共享知识 §7-5）
   const raw = submission.submissionData
   if (typeof raw === 'string' && raw.trim()) {
@@ -123,6 +126,7 @@ export function parseAiSuggestion(
         }
         if (typeof data.aiHighlights === 'string') highlights = data.aiHighlights
         if (typeof data.aiSuggestions === 'string') suggestions = data.aiSuggestions
+        if (typeof data.aiAnswerEvidence === 'string') answerEvidence = data.aiAnswerEvidence
       }
     } catch {
       // 非 JSON 或半截 JSON：按「无结构化建议」处理
@@ -131,7 +135,7 @@ export function parseAiSuggestion(
   const feedback = typeof submission.aiFeedback === 'string' ? submission.aiFeedback : ''
   // 连评语都没有则视为无有效建议
   if (suggestedScore == null && !feedback && !highlights && !suggestions) return null
-  return { suggestedScore, highlights, suggestions, feedback }
+  return { suggestedScore, highlights, suggestions, feedback, answerEvidence }
 }
 
 /** 状态标签视图（label + 色板 class），未知状态静默降级 */

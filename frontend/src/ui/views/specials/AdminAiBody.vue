@@ -44,15 +44,28 @@
         </header>
         <div class="current-grid">
           <div class="current-item">
-            <span class="current-label">供应商</span>
+            <span class="current-label">配置供应商</span>
             <b class="current-value">{{ current.provider || '—' }}</b>
             <small class="cell-sub">{{ current.llmName || '' }}</small>
           </div>
           <div class="current-item">
-            <span class="current-label">配置状态</span>
-            <span class="chip" :class="current.configured ? 'chip-ok' : 'chip-warn'">
-              {{ current.configured ? '已配置' : '未配置（调用将返回 503）' }}
+            <span class="current-label">实际路由</span>
+            <b class="current-value">{{ current.effectiveProvider || current.provider || '—' }}</b>
+            <small class="cell-sub">{{ current.fallbackActive ? 'Ollama 兜底' : '主链路' }}</small>
+          </div>
+          <div class="current-item">
+            <span class="current-label">主供应商</span>
+            <span class="chip" :class="current.primaryConfigured ? 'chip-ok' : 'chip-warn'">
+              {{ current.primaryConfigured ? '就绪' : '未就绪' }}
             </span>
+            <small class="cell-sub">{{ current.configured ? '可调用' : '不可用' }}</small>
+          </div>
+          <div class="current-item">
+            <span class="current-label">调用状态</span>
+            <span class="chip" :class="current.configured ? 'chip-ok' : 'chip-warn'">
+              {{ current.configured ? '可用' : '503' }}
+            </span>
+            <small class="cell-sub">配置 → 路由 → 调用</small>
           </div>
         </div>
       </section>
@@ -108,7 +121,7 @@
           </p>
           <small>供应商：{{ testResult.provider || current.provider || '—' }}</small>
         </div>
-        <p v-else class="hint">探测会向当前供应商发送一次零温度请求，成功即代表密钥与服务可用。</p>
+        <p v-else class="hint">零温度单次补全 · 仅验证密钥与端点</p>
       </section>
     </template>
 
@@ -127,6 +140,9 @@ interface AdminAiCurrent {
   provider?: string | null
   llmName?: string | null
   configured?: boolean | null
+  effectiveProvider?: string | null
+  primaryConfigured?: boolean | null
+  fallbackActive?: boolean | null
 }
 
 interface AdminAiTest {
@@ -233,14 +249,21 @@ onMounted(() => {
 .current-item {
   display: grid;
   gap: 4px;
+  min-width: 0;
+}
+.current-item > .chip {
+  justify-self: start;
+  width: auto;
 }
 .current-label {
   font-size: 12px;
   color: var(--ink-3);
 }
 .current-value {
+  font-family: var(--font-mono);
   font-size: 20px;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .provider-grid {
   display: grid;

@@ -81,21 +81,3 @@ regexes = [
   '''09d25e094faa6ca255[0-9a-f]{8,}''',
   '''NEO4J_AUTH=neo4j/1234''',
 ]
-
-# ==========================================================================
-# 2026-11-22 阶段5：上游 DeepGraph RAG 快照的演示 compose 口令
-# --------------------------------------------------------------------------
-# `python-services/deepgraph_rag/docker-compose.yml` 为上游 25 文件字节快照之一，
-# 其中的 `NEO4J_AUTH` 是上游项目公开的本地演示默认值，不是本平台生产凭据；
-# 2026-11-25 状态更新：该快照文件已随「第三方内容清零」删除（见 UPSTREAM_MANIFEST.json
-# 的 platform-owned 口径），本条豁免仅保留给「变更区间扫描可能覆盖到的历史提交」，
-# 当前 HEAD 已无该文件，任何新出现同口径口令都不会被本条豁免。
-# 仍按 **路径 + 完整匹配行** 双条件精确豁免，不按全仓库值放行：
-# 一旦该路径重新出现同名文件且携带其他值，门禁仍会失败。
-# ==========================================================================
-[[allowlists]]
-description = "上游 DeepGraph RAG 快照 docker-compose 的本地演示口令（路径+值双限定）"
-condition = "AND"
-paths = ['''python-services/deepgraph_rag/docker-compose\.yml$''']
-regexTarget = "match"
-regexes = ['''NEO4J_AUTH=neo4j/123456Zyj''']

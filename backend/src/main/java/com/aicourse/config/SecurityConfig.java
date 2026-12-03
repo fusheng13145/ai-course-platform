@@ -1,47 +1,42 @@
 package com.aicourse.config;
 
-import com.aicourse.config.CorsProperties;
+import com.aicourse.common.RoleConstants;
 import com.aicourse.security.JwtAuthenticationEntryPoint;
 import com.aicourse.security.JwtRequestFilter;
 import com.aicourse.security.RestAccessDeniedHandler;
+import com.aicourse.util.TrustedClientIpResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.annotation.Order;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.aicourse.common.RoleConstants;
-import com.aicourse.util.TrustedClientIpResolver;
 
 /**
  * Spring Security 安全全局配置
@@ -170,7 +165,7 @@ public class SecurityConfig {
                 .securityMatcher(new OrRequestMatcher(
                         PathPatternRequestMatcher.withDefaults().matcher("/actuator/**"),
                         PathPatternRequestMatcher.withDefaults().matcher("/api/actuator/**")))
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationManager(actuatorAuthManager)
                 .httpBasic(Customizer.withDefaults())
@@ -280,11 +275,11 @@ public class SecurityConfig {
                 // 读取 app.security.csrf.enabled 默认 true）承担——双提交 Cookie + 引导端点豁免，
                 // 见 security/DoubleSubmitCsrfFilter 及其专项测试。
                 // Spring Security 层必须保持关闭，否则双份 CSRF 校验相互冲突。
-                .csrf(AbstractHttpConfigurer::disable)
-                // 安全响应头加固：HSTS、防 MIME 嗅探、禁止被 iframe 嵌入、Referrer 不泄露、CSP
+                .csrf(csrf -> csrf.disable())
+                // 安全响应头加固：HSTS、防 MIME 嗅探、仅允许同源 iframe 嵌入（站内资源预览）、Referrer 不泄露、CSP
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
-                        .frameOptions(frame -> frame.deny())
+                        .frameOptions(frame -> frame.sameOrigin())
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
                                 .maxAgeInSeconds(31536000))
@@ -292,11 +287,11 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; img-src 'self' data: blob:; " +
                                 "font-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
-                                "script-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")))
+                                "script-src 'self'; frame-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'")))
                 // 加载跨域配置
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 // 设置会话策略：无状态，不创建和使用Session
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // 配置认证失败统一异常处理：
                 // - authenticationEntryPoint：未认证 / 令牌失效 → 401（若上下文已是已认证主体则返回 403）
                 // - accessDeniedHandler：已认证但权限不足 → 403 + 标准业务信封（原缺此配置，返回无响应体 403）
@@ -419,8 +414,8 @@ public class SecurityConfig {
         // 允许前端携带Cookie、Token等认证凭证
         corsConfig.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", corsConfig);
-        return source;
+        UrlBasedCorsConfigurationSource corsRegistry = new UrlBasedCorsConfigurationSource();
+        corsRegistry.registerCorsConfiguration("/**", corsConfig);
+        return corsRegistry;
     }
 }

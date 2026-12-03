@@ -1,8 +1,9 @@
 /*
- * V5 设计层 · V4 纯白配色
+ * Foundation · 应用壳层与工作台基础
  * ------------------------------------------------------------------
- * 作用范围：壳层、导航、页面骨架、表格、认证页、课程空间与高密度卡片。
- * 只覆盖结构与视觉，不改任何业务组件的数据与交互。
+ * 作用范围：壳层、导航、页面骨架、表格、课程空间与高密度卡片。
+ * 只覆盖结构与基础视觉，不改任何业务组件的数据与交互。
+ * 认证页样式见 auth.css；当前视觉收口见 workbench.css。
  */
 
 /* ============================================================
@@ -1583,256 +1584,7 @@ body[data-app='ui'] .sh-all-link {
 }
 
 /* ============================================================
-   11. 认证页：深色能力栏 + 白色表单
-   ============================================================ */
-body[data-app='ui'] .auth {
-  display: grid;
-  min-height: 100vh;
-  grid-template-columns: minmax(340px, 45%) minmax(0, 1fr);
-  padding: 0;
-  background: var(--bg);
-}
-
-body[data-app='ui'] .av-rail-frame {
-  position: relative;
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-  padding: 28px clamp(30px, 4vw, 58px) 24px;
-  overflow: hidden;
-  background: var(--side-bg);
-  border-right: 1px solid var(--line);
-}
-
-body[data-app='ui'] .av-rail-frame::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--accent);
-}
-
-body[data-app='ui'] .av-brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: fit-content;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-body[data-app='ui'] .av-brand .brand-mark--logo {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  box-sizing: border-box;
-}
-
-body[data-app='ui'] .av-brand-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-body[data-app='ui'] .av-brand-text b {
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 650;
-}
-
-body[data-app='ui'] .av-brand-text small {
-  color: var(--ink-3);
-  font-size: 10px;
-  letter-spacing: 0.09em;
-}
-
-body[data-app='ui'] .av-rail-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 10.5px;
-}
-
-body[data-app='ui'] .av-rail-foot a {
-  color: var(--ink-3);
-  text-decoration: none;
-}
-
-body[data-app='ui'] .av-rail-foot a:hover {
-  color: var(--accent);
-}
-
-body[data-app='ui'] .av-rail-foot em {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-style: normal;
-}
-
-body[data-app='ui'] .av-main {
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-  padding: 0 clamp(30px, 5vw, 90px) 22px;
-  overflow-y: auto;
-  background: var(--bg);
-}
-
-body[data-app='ui'] .av-main-top {
-  display: flex;
-  height: 64px;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-body[data-app='ui'] .av-main-caption {
-  color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-
-body[data-app='ui'] .av-theme {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--ink-3);
-}
-
-body[data-app='ui'] .av-theme:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-body[data-app='ui'] .auth .av-card {
-  display: block;
-  width: 456px;
-  max-width: 100%;
-  margin: auto;
-  padding: 34px 38px 32px;
-  overflow: visible;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 22px 56px rgba(16, 24, 40, 0.12);
-}
-
-body[data-app='ui'] .auth .av-card-wide {
-  width: 680px;
-}
-
-body[data-app='ui'] .auth .av-panel {
-  justify-content: flex-start;
-  gap: 0;
-  padding: 0;
-}
-
-body[data-app='ui'] .auth .av-form-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 26px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-body[data-app='ui'] .av-form-head h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-}
-
-body[data-app='ui'] .av-head-link {
-  padding-top: 7px;
-  color: var(--ink-3);
-  font-size: 12px;
-  text-decoration: none;
-}
-
-body[data-app='ui'] .av-head-link:hover {
-  color: var(--accent);
-}
-
-body[data-app='ui'] .av-field {
-  gap: 7px;
-}
-
-body[data-app='ui'] .av-field > span {
-  color: var(--ink-3);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-body[data-app='ui'] .av-control {
-  height: 42px;
-  border-color: var(--line-strong);
-  border-radius: var(--r-ctl);
-  background: var(--input-bg);
-}
-
-body[data-app='ui'] .av-control:hover {
-  border-color: var(--ink-4);
-}
-
-body[data-app='ui'] .av-control:focus-within {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
-body[data-app='ui'] .av-input {
-  color: var(--ink);
-  font-size: 13px;
-}
-
-body[data-app='ui'] .av-reveal {
-  color: var(--ink-3);
-  font-size: 11px;
-}
-
-body[data-app='ui'] .av-link {
-  color: var(--accent);
-  font-size: 11.5px;
-  text-decoration: none;
-}
-
-body[data-app='ui'] .av-submit {
-  min-height: 42px;
-  margin-top: 4px;
-  border-radius: var(--r-ctl);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
-
-body[data-app='ui'] .av-foot {
-  display: none;
-}
-
-body[data-app='ui'] .av-switch {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink-3);
-  font-size: 11.5px;
-  text-align: center;
-}
-
-/* ============================================================
-   12. 其他全局页面与响应式
+   11. 其他全局页面与响应式
    ============================================================ */
 body[data-app='ui'] .toolbar,
 body[data-app='ui'] .filter-row,
@@ -1919,29 +1671,6 @@ body[data-app='ui'] .palette-panel {
 }
 
 @media (max-width: 900px) {
-  body[data-app='ui'] .auth {
-    display: block;
-  }
-  body[data-app='ui'] .av-rail-frame {
-    min-height: 178px;
-    padding: 20px 22px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  body[data-app='ui'] .av-rail-foot {
-    display: none;
-  }
-  body[data-app='ui'] .av-main {
-    min-height: auto;
-    padding: 0 20px 24px;
-    overflow: visible;
-  }
-  body[data-app='ui'] .av-main-top {
-    height: 50px;
-  }
-  body[data-app='ui'] .auth .av-card {
-    margin: 26px auto 0;
-  }
   body[data-app='ui'] .topbar-search {
     display: none;
   }
@@ -1993,17 +1722,6 @@ body[data-app='ui'] .palette-panel {
   }
   body[data-app='ui'] .course-title-line h1 {
     font-size: 22px;
-  }
-  body[data-app='ui'] .auth .av-card {
-    padding: 24px 20px 22px;
-    border-radius: var(--r-card);
-    box-shadow: var(--sh-card);
-  }
-  body[data-app='ui'] .av-form-head h2 {
-    font-size: 23px;
-  }
-  body[data-app='ui'] .av-grid2 {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

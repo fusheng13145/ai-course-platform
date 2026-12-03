@@ -1,9 +1,9 @@
 /*
- * V6 设计层 · 松墨工作台
+ * Workbench · 工作台视觉收口
  * ------------------------------------------------------------------
- * 在 V5 的信息架构与组件结构之上重做视觉：纸白画布、松墨主色、
- * 更紧的间距、账本式指标条、左侧索引导航、带编号的课程档案卡。
- * 只覆盖视觉与密度，不改业务数据与交互。
+ * 在 foundation.css 的信息架构与组件结构之上收口视觉：纸白画布、
+ * 深空蓝主操作、更紧的间距、账本式指标条、左侧索引导航与课程档案卡。
+ * 只覆盖视觉与密度，不改业务数据与交互；认证页样式见 auth.css。
  */
 
 /* ============================================================
@@ -31,10 +31,10 @@ body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
 
 body[data-app='ui'] .module {
   min-width: 0;
-  animation: v6-rise 0.34s var(--ease) both;
+  animation: workbench-rise 0.34s var(--ease) both;
 }
 
-@keyframes v6-rise {
+@keyframes workbench-rise {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -1046,381 +1046,7 @@ body[data-app='ui'] .course-panel {
 }
 
 /* ============================================================
-   9. 认证页
-   ============================================================ */
-body[data-app='ui'] .auth {
-  display: grid;
-  height: 100vh;
-  min-height: 100vh;
-  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: var(--bg);
-}
-body[data-app='ui'] .av-rail-frame {
-  min-height: 0;
-  padding: 30px clamp(32px, 4vw, 56px) 22px;
-  border-right: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  background: var(--bg);
-}
-body[data-app='ui'] .av-rail-frame::before {
-  display: none;
-}
-body[data-app='ui'] .av-brand .brand-mark--logo {
-  width: 32px;
-  height: 32px;
-}
-body[data-app='ui'] .av-brand-text b {
-  font-size: 14px;
-  font-weight: 650;
-}
-body[data-app='ui'] .av-main {
-  display: flex;
-  min-height: 0;
-  align-items: stretch;
-  justify-content: flex-start;
-  flex-direction: column;
-  padding: 0 48px 0 0;
-  overflow-y: auto;
-  background: var(--bg);
-}
-body[data-app='ui'] .av-main-top {
-  display: flex;
-  height: 58px;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  border-bottom: 0;
-}
-body[data-app='ui'] .av-main-brand {
-  display: none;
-  align-items: center;
-  gap: 9px;
-  color: var(--ink);
-  text-decoration: none;
-}
-body[data-app='ui'] .av-main-brand b {
-  font-size: 13px;
-  font-weight: 650;
-}
-body[data-app='ui'] .av-main-brand .brand-mark--logo {
-  width: 26px;
-  height: 26px;
-}
-body[data-app='ui'] .av-main-caption {
-  display: none;
-}
-body[data-app='ui'] .av-auth-stack {
-  display: flex;
-  width: 520px;
-  max-width: 100%;
-  margin: clamp(28px, 7vh, 72px) 0 auto clamp(20px, 2vw, 40px);
-  flex-direction: column;
-  gap: 0;
-}
-body[data-app='ui'] .av-auth-stack:has(.av-card-wide) {
-  width: 520px;
-}
-body[data-app='ui'] .av-auth-meta {
-  width: 100%;
-}
-body[data-app='ui'] .auth .av-card {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-body[data-app='ui'] .auth .av-card-wide {
-  width: 100%;
-}
-body[data-app='ui'] .auth .av-panel {
-  justify-content: flex-start;
-  gap: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-body[data-app='ui'] .auth .av-form-head {
-  margin-bottom: 28px;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-body[data-app='ui'] .av-form-head h2 {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-body[data-app='ui'] .auth .av-field {
-  gap: 0;
-}
-body[data-app='ui'] .auth .av-field > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-body[data-app='ui'] .av-control {
-  height: 46px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--input-bg);
-  box-shadow: none;
-  transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease,
-    background 0.16s ease;
-}
-body[data-app='ui'] .av-control:hover {
-  border-color: var(--line-strong);
-  background: var(--input-bg);
-}
-body[data-app='ui'] .av-control:focus-within {
-  border-color: var(--accent);
-  background: var(--input-bg);
-  box-shadow: var(--focus);
-}
-body[data-app='ui'] .av-control-icon {
-  color: var(--ink-4);
-}
-body[data-app='ui'] .av-input {
-  font-size: 13px;
-}
-body[data-app='ui'] .av-code-btn {
-  height: 46px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  color: var(--accent-strong);
-  transition:
-    border-color 0.16s ease,
-    background 0.16s ease,
-    color 0.16s ease;
-}
-body[data-app='ui'] .av-code-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-body[data-app='ui'] .auth .av-form {
-  gap: 18px;
-}
-body[data-app='ui'] .auth .av-grid2 {
-  gap: 15px 16px;
-}
-body[data-app='ui'] .av-steps {
-  display: flex;
-  gap: 22px;
-  margin: -8px 0 6px;
-  padding: 0;
-  border: 0;
-}
-body[data-app='ui'] .av-step,
-body[data-app='ui'] .av-step:nth-child(2),
-body[data-app='ui'] .av-step:last-child {
-  padding: 0;
-  border: 0;
-  font-size: 11.5px;
-}
-body[data-app='ui'] .av-step b {
-  font-size: 10.5px;
-  font-weight: 500;
-}
-body[data-app='ui'] .av-submit {
-  height: 46px;
-  margin-top: 2px;
-  border-radius: var(--r-ctl);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  transition:
-    background 0.16s ease,
-    transform 0.12s ease;
-}
-body[data-app='ui'] .av-submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-body[data-app='ui'] .av-submit:active:not(:disabled) {
-  transform: translateY(0);
-}
-body[data-app='ui'] .av-page-foot {
-  display: flex;
-  height: 44px;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-top: 0;
-  background: var(--bg);
-  color: var(--ink-4);
-  font-size: 11px;
-}
-body[data-app='ui'] .av-page-foot a {
-  color: var(--ink-3);
-  text-decoration: none;
-}
-body[data-app='ui'] .av-page-foot a:hover {
-  color: var(--accent);
-}
-body[data-app='ui'] .av-page-foot em {
-  color: var(--ink-4);
-  font-style: normal;
-}
-body[data-app='ui'] .av-page-dot {
-  color: var(--line-strong);
-}
-body[data-app='ui'] .av-foot {
-  display: none;
-}
-/* 认证左侧：参照参考图，标题、曲线与节点统一居于同一舞台 */
-body[data-app='ui'] .av-brief {
-  position: relative;
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  align-items: stretch;
-  flex-direction: column;
-  padding: 12px 0 8px;
-}
-body[data-app='ui'] .av-brief-stage {
-  position: relative;
-  display: flex;
-  width: 100%;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-}
-body[data-app='ui'] .av-visual {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-body[data-app='ui'] .av-curve {
-  width: 100%;
-  height: 100%;
-}
-body[data-app='ui'] .av-curve path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.8;
-  opacity: 0.52;
-}
-body[data-app='ui'] .av-node {
-  position: absolute;
-  z-index: 3;
-  display: inline-flex;
-  height: 28px;
-  align-items: center;
-  gap: 9px;
-  color: var(--accent-strong);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1;
-  white-space: nowrap;
-}
-body[data-app='ui'] .av-node::before {
-  position: absolute;
-  top: 50%;
-  left: -20px;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: var(--r-circle);
-  background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
-  content: '';
-}
-body[data-app='ui'] .av-node .icon {
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  border-radius: var(--r-circle);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-body[data-app='ui'] .av-node.is-lit {
-  color: var(--ink);
-}
-body[data-app='ui'] .av-node.is-lit::before {
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent),
-    0 0 0 1px var(--accent);
-}
-body[data-app='ui'] .av-node.is-lit .icon {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-body[data-app='ui'] .av-node-a {
-  top: 4%;
-  left: 69%;
-}
-body[data-app='ui'] .av-node-b {
-  top: 35%;
-  left: 77%;
-}
-body[data-app='ui'] .av-node-c {
-  top: 66%;
-  left: 67%;
-}
-body[data-app='ui'] .av-brief-copy {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 2;
-  width: 100%;
-  max-width: min(310px, 66%);
-  transform: translateY(-50%);
-}
-body[data-app='ui'] .av-brief-copy h2 {
-  max-width: 100%;
-  margin: 0;
-  font-size: clamp(23px, 1.9vw, 29px);
-  font-weight: 700;
-  line-height: 1.26;
-  letter-spacing: -0.035em;
-}
-body[data-app='ui'] .av-brief-copy p {
-  max-width: 300px;
-  margin-top: 18px;
-  font-size: 12px;
-  line-height: 1.8;
-}
-body[data-app='ui'] .av-points {
-  display: grid;
-  gap: 10px;
-  max-width: 100%;
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-}
-body[data-app='ui'] .av-points li {
-  position: relative;
-  padding-left: 15px;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-body[data-app='ui'] .av-points li::before {
-  position: absolute;
-  top: 7px;
-  left: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: var(--r-circle);
-  background: var(--accent);
-  content: '';
-}
-
-/* ============================================================
-   10. 响应式
+   9. 响应式
    ============================================================ */
 @media (max-width: 1320px) {
   body[data-app='ui'] .course-grid {
@@ -1439,36 +1065,6 @@ body[data-app='ui'] .av-points li::before {
   }
   body[data-app='ui'] .hv-shortcut-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1080px) {
-  body[data-app='ui'] .auth {
-    height: auto;
-    min-height: 100vh;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  body[data-app='ui'] .av-rail-frame {
-    display: none;
-  }
-  body[data-app='ui'] .av-main {
-    min-height: 0;
-    padding: 0 18px;
-  }
-  body[data-app='ui'] .av-main-top {
-    justify-content: space-between;
-  }
-  body[data-app='ui'] .av-main-brand {
-    display: flex;
-  }
-  body[data-app='ui'] .av-auth-stack,
-  body[data-app='ui'] .av-auth-stack:has(.av-card-wide) {
-    width: min(520px, 100%);
-    margin: clamp(24px, 12vh, 120px) auto 24px;
-  }
-  body[data-app='ui'] .av-page-foot {
-    height: 44px;
   }
 }
 
@@ -1513,41 +1109,9 @@ body[data-app='ui'] .av-points li::before {
   body[data-app='ui'] .course-dock {
     display: none;
   }
-  body[data-app='ui'] .auth {
-    height: auto;
-    min-height: 100vh;
-  }
-  body[data-app='ui'] .av-rail-frame {
-    display: none;
-  }
-  body[data-app='ui'] .av-main {
-    min-height: 0;
-    padding: 0 18px 18px;
-  }
-  body[data-app='ui'] .av-auth-stack {
-    width: 100%;
-    margin: 24px auto;
-  }
-  body[data-app='ui'] .auth .av-card {
-    width: 100%;
-    margin: 0;
-  }
-  body[data-app='ui'] .av-auth-stack:has(.av-card-wide) {
-    width: 100%;
-  }
 }
 
 @media (max-width: 720px) {
-  body[data-app='ui'] .av-access {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  body[data-app='ui'] .av-access article {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  body[data-app='ui'] .av-access article:last-child {
-    border-bottom: 0;
-  }
   body[data-app='ui'] .course-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1564,12 +1128,39 @@ body[data-app='ui'] .av-points li::before {
   body[data-app='ui'] .module {
     animation: none;
   }
-  body[data-app='ui'] .av-submit,
-  body[data-app='ui'] .av-control,
-  body[data-app='ui'] .av-code-btn {
-    transition: none;
-  }
-  body[data-app='ui'] .av-submit:hover:not(:disabled) {
-    transform: none;
-  }
 }
+
+/* ============================================================
+   9. 数字与元信息：统一等宽口径
+   ------------------------------------------------------------
+   地位相同的关键数字（课程卡、指标卡、成绩、考试得分）共用一套
+   等宽数字与字距，避免不同页面同一层级出现不同字形宽度。
+   ============================================================ */
+body[data-app='ui'] {
+  font-variant-numeric: tabular-nums;
+}
+body[data-app='ui'] .stat-value,
+body[data-app='ui'] .hv-stat dd,
+body[data-app='ui'] .sh-stat-value,
+body[data-app='ui'] .score b,
+body[data-app='ui'] .kg-kpi-value {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+body[data-app='ui'] .card-head,
+body[data-app='ui'] .hv-panel-head {
+  align-items: center;
+}
+body[data-app='ui'] .card-head h2,
+body[data-app='ui'] .hv-panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body[data-app='ui'] .chip {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+

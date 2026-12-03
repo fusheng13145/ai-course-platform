@@ -157,6 +157,7 @@ describe('useSubmissionGrading - AI 预批与采纳回填', () => {
       highlights: '论点明确',
       suggestions: '补充案例',
       feedback: '结构清晰',
+      answerEvidence: '',
     })
     // 预批不自动改表单
     expect(grading.gradeModal.form.score).toBe(60)
@@ -270,6 +271,7 @@ describe('parseAiSuggestion - 纯函数边界', () => {
       highlights: '',
       suggestions: '',
       feedback: '只有评语',
+      answerEvidence: '',
     })
   })
 

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
  *
  * 2026-11-19 修复的真实缺陷：注册页双列表单在窄容器里被输入框固有宽度撑破，
  * 右侧「姓名 / 手机号 / 确认密码」越过卡片边界。这里只钉布局语义（不钉具体像素）：
- * 页面无横向滚动、所有控件落在卡片内、窄屏下左侧品牌区退出。
+ * 页面无横向滚动、所有控件落在表单列内、表单列在任何屏宽下都水平居中。
  */
 const ROUTES = ['/login', '/register', '/forgot-password'] as const
 const VIEWPORTS = [
@@ -16,7 +16,7 @@ const VIEWPORTS = [
 
 test.describe('认证页布局', () => {
   for (const viewport of VIEWPORTS) {
-    test(`${viewport.label} 三页均无横向溢出且控件不越出卡片`, async ({ page }) => {
+    test(`${viewport.label} 三页均无横向溢出、控件不越出表单列且表单列居中`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
 
       for (const route of ROUTES) {
@@ -32,9 +32,9 @@ test.describe('认证页布局', () => {
           return {
             scrollWidth: document.documentElement.scrollWidth,
             viewportWidth: window.innerWidth,
+            cardCenterOffset: Math.abs((card.left + card.right) / 2 - window.innerWidth / 2),
             cardRight: card.right,
             maxControlRight: Math.max(...controls.map((box) => box.right)),
-            contextDisplay: getComputedStyle(document.querySelector('.av-brief')!).display,
           }
         })
 
@@ -42,12 +42,10 @@ test.describe('认证页布局', () => {
           layout.scrollWidth,
           `${route} 在 ${viewport.width}x${viewport.height} 下出现横向滚动`,
         ).toBeLessThanOrEqual(layout.viewportWidth)
-        expect(layout.maxControlRight, `${route} 有控件越过卡片右边界`).toBeLessThanOrEqual(
+        expect(layout.maxControlRight, `${route} 有控件越过表单列右边界`).toBeLessThanOrEqual(
           layout.cardRight + 0.5,
         )
-        expect(layout.contextDisplay, `${route} 品牌区显示状态异常`).toBe(
-          viewport.width > 980 ? 'flex' : 'none',
-        )
+        expect(layout.cardCenterOffset, `${route} 表单列未水平居中`).toBeLessThan(1)
       }
     })
   }

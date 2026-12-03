@@ -6,9 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;
@@ -22,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -35,10 +39,13 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
 
     private final CourseMapper courseMapper;
     private final SignInRecordMapper signInRecordMapper;
+    private final CourseEnrollmentMapper enrollmentMapper;
 
-    public SignInServiceImpl(CourseMapper courseMapper, SignInRecordMapper signInRecordMapper) {
+    public SignInServiceImpl(CourseMapper courseMapper, SignInRecordMapper signInRecordMapper,
+                             CourseEnrollmentMapper enrollmentMapper) {
         this.courseMapper = courseMapper;
         this.signInRecordMapper = signInRecordMapper;
+        this.enrollmentMapper = enrollmentMapper;
     }
 
 
@@ -97,6 +104,45 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         return signIn;
     }
 
+    @Override
+    public SignIn getStudentDetail(Long id, Long userId) {
+        SignIn signIn = getDetail(id);
+        assertStudentEnrolled(signIn.getCourseId(), userId);
+        return signIn;
+    }
+
+    @Override
+    public long countSigned(Long id) {
+        return signInRecordMapper.selectCount(new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getSignInId, id)
+                .in(SignInRecord::getStatus, SignInRecord.STATUS_SIGNED, SignInRecord.STATUS_LATE));
+    }
+
+    @Override
+    public long countEnrolled(Long courseId) {
+        return enrollmentMapper.selectCount(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getCourseId, courseId)
+                .eq(CourseEnrollment::getIsActive, true));
+    }
+
+    @Override
+    public Map<Long, Long> countSignedByCourse(Long courseId) {
+        List<SignIn> signs = this.list(new LambdaQueryWrapper<SignIn>()
+                .eq(SignIn::getCourseId, courseId));
+        if (signs.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = signs.stream().map(SignIn::getId).toList();
+        List<SignInRecord> records = signInRecordMapper.selectList(new LambdaQueryWrapper<SignInRecord>()
+                .in(SignInRecord::getSignInId, ids)
+                .in(SignInRecord::getStatus, SignInRecord.STATUS_SIGNED, SignInRecord.STATUS_LATE));
+        Map<Long, Long> counts = new HashMap<>();
+        for (SignInRecord record : records) {
+            counts.merge(record.getSignInId(), 1L, Long::sum);
+        }
+        return counts;
+    }
+
 
     /** 查询签到 */
     @Override
@@ -117,6 +163,7 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         if (signIn == null || !SignIn.STATUS_ONGOING.equals(signIn.getStatus())) {
             throw new BusinessException("签到未在进行中");
         }
+        assertStudentEnrolled(signIn.getCourseId(), userId);
         // 签到窗口超时校验（进阶：durationMinutes 非空时按 开始时间+时长 限制）
         if (signIn.getStartedAt() != null && signIn.getDurationMinutes() != null
                 && LocalDateTime.now().isAfter(signIn.getStartedAt().plusMinutes(signIn.getDurationMinutes()))) {
@@ -268,6 +315,17 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         boolean isAdmin = AccessSupport.isAdmin(auth);
         if (!isAdmin && !userId.equals(course.getTeacherId())) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权操作该课程");
+        }
+    }
+
+    /** 学生签到必须已选该课：阻止拿到 signInId 就能给任意课程签到的越权路径。 */
+    private void assertStudentEnrolled(Long courseId, Long userId) {
+        long count = enrollmentMapper.selectCount(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getCourseId, courseId)
+                .eq(CourseEnrollment::getStudentId, userId)
+                .eq(CourseEnrollment::getIsActive, true));
+        if (count == 0) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "未选该课程，无法签到");
         }
     }
 }

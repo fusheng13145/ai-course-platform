@@ -4,7 +4,6 @@
       <div class="sh-head-copy">
         <p class="sh-date">{{ todayLabel }}</p>
         <h1>{{ greeting }}，{{ displayName }}</h1>
-        <p class="sh-sub">课程、任务与知识掌握集中呈现，先处理离截止最近的一件事。</p>
       </div>
       <div class="sh-head-actions">
         <button class="btn btn-ghost" @click="go('/student/assistant')">
@@ -50,7 +49,6 @@
           <header class="sh-card-head">
             <div>
               <h2 id="sh-task-title">今日待办</h2>
-              <p>按截止时间排序，已逾期事项会在任务页单独提示。</p>
             </div>
             <button class="text-btn" @click="go('/student/tasks')">
               全部任务 <Icon name="arrow" />
@@ -72,7 +70,6 @@
           <div v-else class="sh-empty">
             <span class="sh-empty-icon"><Icon name="check" /></span>
             <b>今天没有待办</b>
-            <p>可以复习错题，或到知识图谱检查薄弱知识点。</p>
           </div>
         </section>
 
@@ -80,7 +77,7 @@
           <header class="sh-card-head">
             <div>
               <h2 id="sh-course-title">在学课程</h2>
-              <p>{{ courseCards.length }} 门课程 · 按最近学习排序</p>
+              <p>{{ courseCards.length }} 门 · 最近学习</p>
             </div>
             <button class="text-btn" @click="go('/student/courses')">
               课程中心 <Icon name="arrow" />
@@ -132,7 +129,6 @@
           <header class="sh-card-head">
             <div>
               <h2>学习建议</h2>
-              <p>根据当前进度与待办整理</p>
             </div>
             <span class="sh-ai-mark" aria-hidden="true"><Icon name="sparkle" /></span>
           </header>
@@ -151,7 +147,6 @@
           <header class="sh-card-head">
             <div>
               <h2>最近问答</h2>
-              <p>继续上次的 AI 对话</p>
             </div>
             <button class="text-btn" @click="go('/student/assistant')">打开 AI 助教</button>
           </header>
@@ -186,16 +181,7 @@
             >
               <span>{{ masteryAvailable ? masteryPercent + '%' : '—' }}</span>
             </div>
-            <div class="sh-ring-copy">
-              <strong>{{ masteryAvailable ? masteryPercent + '%' : '暂无数据' }}</strong>
-              <p>
-                {{
-                  masteryAvailable
-                    ? '已掌握知识点占已评估图谱的比例。'
-                    : '进入课程图谱并完成练习后，这里会显示覆盖率。'
-                }}
-              </p>
-            </div>
+            <strong>{{ masteryAvailable ? '覆盖率' : '暂无数据' }}</strong>
           </div>
         </section>
       </aside>
@@ -412,7 +398,7 @@ const queueRows = computed<QueueItem[]>(() => {
       sortAt: sortStamp(row.closedAt),
       label: '签到',
       kind: 'signin' as const,
-      to: `/student/courses/${num(row.courseId) ?? 0}/overview`,
+      to: `/student/sign-in/${str(row.signInId ?? row.id)}`,
     })),
   ]
   return rows.sort((a, b) => a.sortAt - b.sortAt).slice(0, 5)
@@ -426,21 +412,21 @@ const suggestions = computed(() => {
   if (low && low.progress < 85) {
     rows.push({
       title: `先补齐《${low.name}》`,
-      detail: `当前进度 ${low.progress}%，是已选课程中最低的一门。建议从章节目录定位未完成部分，完成后再回到任务页处理对应作业。`,
+      detail: `进度 ${low.progress}% · 已选课程最低`,
       action: '打开课程',
       to: `/student/courses/${low.id}/overview`,
     })
   } else if (low) {
     rows.push({
       title: '保持当前学习节奏',
-      detail: `已选课程进度都在 85% 以上，可以先复习知识图谱中的薄弱点，或处理尚未提交的任务。`,
+      detail: '全部课程 ≥ 85% · 可转向薄弱点复习',
     })
   }
   const firstTask = queueRows.value[0]
   if (firstTask) {
     rows.push({
       title: '最近截止',
-      detail: `${firstTask.meta} · ${firstTask.title}，截止 ${firstTask.time}。先完成这一项，再开始新的章节。`,
+      detail: `${firstTask.meta} · 截止 ${firstTask.time}`,
       action: '去任务页',
       to: '/student/tasks',
     })
@@ -448,7 +434,7 @@ const suggestions = computed(() => {
   if (!rows.length) {
     rows.push({
       title: '今天从复习开始',
-      detail: '暂无课程和待办数据。加入课程后，这里会按进度和截止时间给出具体建议。',
+      detail: '暂无课程与待办',
     })
   }
   return rows
@@ -979,20 +965,12 @@ onMounted(loadAll)
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.sh-ring-copy {
-  min-width: 0;
-}
-.sh-ring-copy strong {
-  display: block;
+.sh-ring-row > strong {
   color: var(--ink);
-  font-size: var(--fs-body);
+  font-family: var(--font-mono);
+  font-size: 18px;
   font-weight: 600;
-}
-.sh-ring-copy p {
-  margin: var(--space-1) 0 0;
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-  line-height: 1.65;
+  letter-spacing: 0.04em;
 }
 .sh-empty {
   display: flex;

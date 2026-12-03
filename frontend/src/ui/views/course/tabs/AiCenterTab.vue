@@ -146,11 +146,13 @@
                   <button class="mini-btn" @click="retry(index)">重试</button>
                 </div>
                 <details v-if="msg.sources?.length" class="src">
-                  <summary>参考了 {{ msg.sources.length }} 份资料</summary>
+                  <summary>引用 {{ msg.sources.length }}</summary>
                   <ul>
                     <li v-for="(source, sIndex) in msg.sources" :key="sIndex">
-                      <b>{{ source.documentName || `资料 ${sIndex + 1}` }}</b>
-                      <p v-if="source.snippet">{{ source.snippet }}</p>
+                      <button class="src-item" @click="openSource(source)">
+                        <b>{{ source.documentName || `资料 ${sIndex + 1}` }}</b>
+                        <p v-if="source.snippet">{{ source.snippet }}</p>
+                      </button>
                     </li>
                   </ul>
                 </details>
@@ -332,10 +334,10 @@
               <Icon name="arrow" />
             </button>
           </div>
-          <p class="composer-note">AI 回答仅供学习参考，重要结论请以课程资料为准。</p>
         </div>
       </div>
     </div>
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewResource" />
   </section>
 </template>
 
@@ -346,8 +348,10 @@ import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../composables/ui'
 import aiApi from '@/api/ai'
 import courseApi from '@/api/course'
+import resourceApi from '@/api/resource'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useAuthStore } from '@/stores/auth'
-import { unwrap } from '@/utils/response'
+import { pickList, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 import aiAvatar from '@/assets/ai-assistant.png'
 
@@ -428,6 +432,33 @@ const NARROW_QUERY = '(max-width: 900px)'
 
 // 学生复用同一套真接口，只裁掉教师专属的「作文批改」（其结论由教师采纳）
 const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
+
+const previewOpen = ref(false)
+const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
+let resourceCache: Array<{ id: number | string; fileName?: string }> | null = null
+
+async function openSource(source: { documentName?: string }) {
+  const documentName = String(source.documentName || '')
+  if (!documentName.startsWith('[资源]')) return
+  try {
+    if (!resourceCache) {
+      resourceCache = pickList<{ id: number | string; fileName?: string }>(
+        unwrap(await resourceApi.getResourceList(props.courseId)),
+      ).filter((item) => item?.id != null)
+    }
+    const name = documentName.replace(/^\[(资源|章节|课程简介)\]\s*/, '').trim()
+    const resource = resourceCache.find((item) => String(item.fileName || '').trim() === name)
+    if (!resource) {
+      toast('未找到对应课程资料', 'info')
+      return
+    }
+    previewResource.value = resource
+    previewOpen.value = true
+  } catch (error) {
+    logger.error('打开引用资料失败', error)
+    toast('资料打开失败', 'danger')
+  }
+}
 const isStudent = computed(() => props.mode === 'student')
 const visibleTabs = computed(() =>
   AI_TABS.filter((tab) => !('teacherOnly' in tab && tab.teacherOnly && isStudent.value)),
@@ -1697,6 +1728,18 @@ watch(
   border-left: 2px solid var(--line-strong);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   background: var(--surface);
+}
+.src-item {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.src li:hover {
+  border-left-color: var(--ai);
 }
 .src li b {
   display: block;

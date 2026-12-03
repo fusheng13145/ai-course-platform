@@ -761,12 +761,12 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          # 只缓存平台适配层依赖：上游 requirements.txt 含 torch/faiss，
+          # 只缓存平台适配层依赖：引擎运行清单含 torch/faiss，
           # 本作业按「引擎降级」语义运行，不安装重依赖（见测试文件头注释）。
           cache-dependency-path: python-services/deepgraph_rag/requirements-platform.txt
 
       - name: Install platform adapter dependencies
-        # 上游 requirements.txt 冻结不可改，且重依赖（torch/faiss/transformers）
+        # 引擎运行清单的重依赖（torch/faiss/transformers）
         # 在 CI 不安装：api_server 的引擎按 UNAVAILABLE 降级，契约与降级用例仍应全绿。
         # requirements-test.txt 只含 pytest / networkx（测试专用，不进运行时镜像）。
         run: pip install -r requirements-platform.txt -r requirements-test.txt

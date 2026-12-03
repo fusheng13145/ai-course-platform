@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  * 与带重试机制（读超时/连接拒绝/503 不重试，口径与 {@code HttpRagProvider} 一致——
  * 三者重试只会把问答端到端拖长）。服务不可达时由 fallback 返回 503 降级占位，
  * 上层（{@code CourseEvidenceComponent}）按 {@code engineReady()} 判定后静默忽略本引擎。
- * 本类不实现任何检索逻辑，仅作为本端与已验收 DeepSeek-RAG-Chatbot 的对接适配层。
+ * 本类不实现任何检索逻辑，仅作为本端与文档图谱引擎之间的对接适配层。
  * </p>
  */
 @Slf4j

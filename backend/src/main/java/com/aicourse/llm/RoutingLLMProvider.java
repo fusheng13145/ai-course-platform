@@ -100,6 +100,21 @@ public class RoutingLLMProvider implements LLMProvider {
         return "router(" + resolve().name() + ")";
     }
 
+    /** 当前配置选中的底层供应商（不含降级判断）。 */
+    public String activeProviderName() {
+        return resolve().name();
+    }
+
+    /** 主供应商自身是否已具备可用凭据（区别于 isConfigured 的“含降级可用”）。 */
+    public boolean primaryConfigured() {
+        return resolve().isConfigured();
+    }
+
+    /** 主供应商不可用、但本机 Ollama 可用时为 true，调用会实际走降级。 */
+    public boolean fallbackActive() {
+        return !resolve().isConfigured() && ollama.isConfigured();
+    }
+
     @Override
     public boolean isConfigured() {
         return resolve().isConfigured() || ollama.isConfigured();

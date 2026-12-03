@@ -1,41 +1,28 @@
 package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
- * 已认证但权限不足（AccessDeniedException）统一响应处理器：返回 403 + 标准业务信封。
+ * 方法级或 URL 级授权拒绝的响应出口：统一返回 403 + 业务信封。
  *
- * <p>配套 {@link JwtAuthenticationEntryPoint} 使用：Spring Security 的
- * {@code ExceptionTranslationFilter} 在「已认证」分支会调用 AccessDeniedHandler；
- * 此前 {@code SecurityConfig} 只配置了 authenticationEntryPoint，未配置本处理器，
- * 依赖默认 {@code AccessDeniedHandlerImpl}（返回无响应体的 403），
- * 前端拿不到 {@code code/message} 字段，无法区分「无权限」与「服务异常」。
- * 现统一为 {@code {"code":403,"message":"权限不足，禁止访问"}}。</p>
+ * <p>与 {@link JwtAuthenticationEntryPoint} 分工：EntryPoint 处理「身份不明」，
+ * 本类处理「身份已明但无权」。此前只配置了 EntryPoint，已认证用户的越权请求
+ * 会落到默认实现，返回没有响应体的 403，前端拿不到 code/message。现在两者
+ * 共用 {@link SecurityResponseWriter}，状态码与文案保持一致。</p>
  */
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RestAccessDeniedHandler.class);
-
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
-    static {
-        OBJECT_MAPPER.registerModule(new JavaTimeModule());
-        OBJECT_MAPPER.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    }
 
     @Override
     public void handle(HttpServletRequest request,
@@ -43,9 +30,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
                        AccessDeniedException accessDeniedException) throws IOException {
         log.warn("[AccessDenied] 已认证但权限不足：uri={}, msg={}",
                 request.getRequestURI(), accessDeniedException.getMessage());
-        response.setContentType("application/json;charset=UTF-8");
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        ApiResponse<Object> result = ApiResponse.error(ApiCode.FORBIDDEN, "权限不足，禁止访问");
-        OBJECT_MAPPER.writeValue(response.getOutputStream(), result);
+        SecurityResponseWriter.write(response, HttpServletResponse.SC_FORBIDDEN,
+                ApiCode.FORBIDDEN, "权限不足，禁止访问");
     }
 }

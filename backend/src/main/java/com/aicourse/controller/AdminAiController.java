@@ -42,8 +42,12 @@ public class AdminAiController {
      */
     @GetMapping("/current")
     public ApiResponse<AdminAiCurrentVO> current() {
-        return ApiResponse.success(new AdminAiCurrentVO(
-                currentKey(), routingLLMProvider.name(), routingLLMProvider.isConfigured()));
+        AdminAiCurrentVO vo = new AdminAiCurrentVO(
+                currentKey(), routingLLMProvider.name(), routingLLMProvider.isConfigured());
+        vo.setEffectiveProvider(routingLLMProvider.activeProviderName());
+        vo.setPrimaryConfigured(routingLLMProvider.primaryConfigured());
+        vo.setFallbackActive(routingLLMProvider.fallbackActive());
+        return ApiResponse.success(vo);
     }
 
     /**

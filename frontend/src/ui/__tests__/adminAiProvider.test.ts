@@ -27,7 +27,15 @@ import AdminAiBody from '../views/specials/AdminAiBody.vue'
 const envelope = (data: unknown) => ({ code: 200, message: 'ok', data })
 
 function current(overrides: Record<string, unknown> = {}) {
-  return { provider: 'deepseek', llmName: 'router(deepseek)', configured: true, ...overrides }
+  return {
+    provider: 'deepseek',
+    llmName: 'router(deepseek)',
+    configured: true,
+    effectiveProvider: 'deepseek',
+    primaryConfigured: true,
+    fallbackActive: false,
+    ...overrides,
+  }
 }
 
 async function settle() {
@@ -47,7 +55,7 @@ describe('管理端 AI 供应商：热切换闭环', () => {
     expect(adminApi.getAdminAiCurrent).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('deepseek')
     expect(wrapper.text()).toContain('router(deepseek)')
-    expect(wrapper.text()).toContain('已配置')
+    expect(wrapper.text()).toContain('就绪')
   })
 
   it('四个供应商按钮按当前供应商高亮（aria-pressed）', async () => {

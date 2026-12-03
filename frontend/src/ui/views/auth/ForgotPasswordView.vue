@@ -1,117 +1,119 @@
 <template>
   <AuthShell>
-    <template #form>
-      <header class="av-form-head">
-        <h2>找回密码</h2>
-        <router-link class="av-head-link" to="/login">返回登录</router-link>
-      </header>
+    <h1 class="av-title">找回密码</h1>
 
-      <ol class="av-steps" aria-label="找回密码步骤">
-        <li class="av-step" :class="{ 'is-active': step === 1, 'is-done': step > 1 }">
-          <NumberBadge :value="1" /><span>邮箱</span>
-        </li>
-        <li class="av-step" :class="{ 'is-active': step === 2, 'is-done': step > 2 }">
-          <NumberBadge :value="2" /><span>验证</span>
-        </li>
-        <li class="av-step" :class="{ 'is-active': step === 3 }">
-          <NumberBadge :value="3" /><span>新密码</span>
-        </li>
-      </ol>
+    <ol class="av-steps" aria-label="找回密码步骤">
+      <li class="av-step" :class="{ 'is-active': step === 1, 'is-done': step > 1 }">
+        <NumberBadge :value="1" /><span>邮箱</span>
+      </li>
+      <li class="av-step" :class="{ 'is-active': step === 2, 'is-done': step > 2 }">
+        <NumberBadge :value="2" /><span>验证</span>
+      </li>
+      <li class="av-step" :class="{ 'is-active': step === 3 }">
+        <NumberBadge :value="3" /><span>新密码</span>
+      </li>
+    </ol>
 
-      <form class="av-form" @submit.prevent="submit">
-        <template v-if="step === 1">
-          <label class="av-field">
-            <span>注册邮箱</span>
+    <form class="av-form" @submit.prevent="submit">
+      <template v-if="step === 1">
+        <div class="av-field">
+          <label class="av-label" for="forgot-email">注册邮箱</label>
+          <div class="av-control">
+            <Icon name="message" cls="av-control-icon" />
+            <input
+              id="forgot-email"
+              v-model="form.email"
+              class="av-input"
+              type="email"
+              name="email"
+              autocomplete="email"
+              placeholder="用于接收验证码"
+              :disabled="sending"
+            />
+          </div>
+        </div>
+      </template>
+
+      <template v-else-if="step === 2">
+        <div class="av-field">
+          <label class="av-label" for="forgot-code">验证码</label>
+          <div class="av-code-row">
             <div class="av-control">
-              <Icon name="message" cls="av-control-icon" />
+              <Icon name="shield" cls="av-control-icon" />
               <input
-                v-model="form.email"
+                id="forgot-code"
+                v-model="form.code"
                 class="av-input"
-                type="email"
-                name="email"
-                autocomplete="email"
-                placeholder="用于接收验证码"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="6 位数字"
                 :disabled="sending"
               />
             </div>
-          </label>
-        </template>
+            <button
+              class="av-code-btn"
+              type="button"
+              :disabled="sending || cooldown > 0"
+              @click="sendCode"
+            >
+              {{ cooldown > 0 ? `${cooldown}s` : '重新获取' }}
+            </button>
+          </div>
+        </div>
+      </template>
 
-        <template v-else-if="step === 2">
-          <label class="av-field">
-            <span>验证码</span>
-            <div class="av-code-row">
-              <div class="av-control">
-                <Icon name="shield" cls="av-control-icon" />
-                <input
-                  v-model="form.code"
-                  class="av-input"
-                  name="code"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  placeholder="6 位数字"
-                  :disabled="sending"
-                />
-              </div>
-              <button
-                class="av-code-btn"
-                type="button"
-                :disabled="sending || cooldown > 0"
-                @click="sendCode"
-              >
-                {{ cooldown > 0 ? `${cooldown}s` : '重新获取' }}
-              </button>
-            </div>
-          </label>
-        </template>
+      <template v-else>
+        <div class="av-field">
+          <label class="av-label" for="forgot-password">新密码</label>
+          <div class="av-control has-action">
+            <Icon name="lock" cls="av-control-icon" />
+            <input
+              id="forgot-password"
+              v-model="form.password"
+              class="av-input"
+              :type="showPassword ? 'text' : 'password'"
+              name="new-password"
+              autocomplete="new-password"
+              placeholder="8–32 位，含大小写、数字、特殊字符"
+              :disabled="sending"
+            />
+            <button
+              class="av-reveal"
+              type="button"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              @click="showPassword = !showPassword"
+            >
+              {{ showPassword ? '隐藏' : '显示' }}
+            </button>
+          </div>
+        </div>
+        <div class="av-field">
+          <label class="av-label" for="forgot-confirm">确认新密码</label>
+          <div class="av-control">
+            <Icon name="lock" cls="av-control-icon" />
+            <input
+              id="forgot-confirm"
+              v-model="form.confirm"
+              class="av-input"
+              type="password"
+              name="confirm-password"
+              autocomplete="new-password"
+              placeholder="再输入一次"
+              :disabled="sending"
+            />
+          </div>
+        </div>
+      </template>
 
-        <template v-else>
-          <label class="av-field">
-            <span>新密码</span>
-            <div class="av-control has-action">
-              <Icon name="lock" cls="av-control-icon" />
-              <input
-                v-model="form.password"
-                class="av-input"
-                :type="showPassword ? 'text' : 'password'"
-                name="new-password"
-                autocomplete="new-password"
-                placeholder="8–32 位，含大小写、数字、特殊字符"
-                :disabled="sending"
-              />
-              <button
-                class="av-reveal"
-                type="button"
-                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-                @click="showPassword = !showPassword"
-              >
-                {{ showPassword ? '隐藏' : '显示' }}
-              </button>
-            </div>
-          </label>
-          <label class="av-field">
-            <span>确认新密码</span>
-            <div class="av-control">
-              <Icon name="lock" cls="av-control-icon" />
-              <input
-                v-model="form.confirm"
-                class="av-input"
-                type="password"
-                name="confirm-password"
-                autocomplete="new-password"
-                placeholder="再输入一次"
-                :disabled="sending"
-              />
-            </div>
-          </label>
-        </template>
+      <p v-if="error" class="av-error" role="alert">{{ error }}</p>
 
-        <p v-if="error" class="av-error" role="alert">{{ error }}</p>
-        <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="sending">
-          {{ sending ? '处理中…' : buttonLabel }}
-        </button>
-      </form>
-    </template>
+      <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="sending">
+        {{ sending ? '处理中…' : buttonLabel }}
+      </button>
+    </form>
+
+    <p class="av-switch">想起密码了？<router-link to="/login">返回登录</router-link></p>
   </AuthShell>
 </template>
 

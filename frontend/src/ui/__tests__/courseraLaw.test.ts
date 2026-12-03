@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * 纯白工作台视觉规范守卫。
+ * 工作台视觉规范守卫。
  *
  * 白色画布、深空蓝主操作、低饱和课程色；
  * 信息结构用分组索引、账本式指标与课程色脊支撑，不靠装饰和大字号。
- * 这里钉住令牌、设计层、认证双栏与课程上下文，防止改版回退成彩色铺底。
+ * 这里钉住令牌、壳层/工作台分层、认证页专属样式与课程上下文，防止改版回退。
  */
 const CSS = readFileSync(join(__dirname, '../styles/app.css'), 'utf8')
 const THEME = readFileSync(join(__dirname, '../styles/theme.css'), 'utf8')
-const V6 = readFileSync(join(__dirname, '../styles/v6.css'), 'utf8')
-const V5 = readFileSync(join(__dirname, '../styles/v5.css'), 'utf8')
+const FOUNDATION = readFileSync(join(__dirname, '../styles/foundation.css'), 'utf8')
+const WORKBENCH = readFileSync(join(__dirname, '../styles/workbench.css'), 'utf8')
+const AUTH_STYLE = readFileSync(join(__dirname, '../styles/auth.css'), 'utf8')
+const REDESIGN = readFileSync(join(__dirname, '../styles/redesign.css'), 'utf8')
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
-const AUTH_ASIDE = readFileSync(join(__dirname, '../views/auth/AuthAside.vue'), 'utf8')
+const AUTH_LOGIN = readFileSync(join(__dirname, '../views/auth/LoginView.vue'), 'utf8')
 
 const ALLOWED_HEX = new Set([
   '#f7f8fa',
@@ -41,7 +43,7 @@ export function unauthorizedHex(css: string): string[] {
   return [...new Set(values.filter((value) => !ALLOWED_HEX.has(value.toLowerCase())))]
 }
 
-describe('V6 视觉规范', () => {
+describe('工作台视觉规范', () => {
   it('设计层旧色板保持收敛，并保留阴性对照', () => {
     const designLayer = CSS.split('统一视觉层 —')[1]
     expect(designLayer.length, '未读到设计层').toBeGreaterThan(1000)
@@ -71,10 +73,10 @@ describe('V6 视觉规范', () => {
     expect(THEME).toMatch(/--font-body:\s*'Segoe UI Variable Text'/)
   })
 
-  it('V6 设计层不含装饰渐变与模糊，入场动效尊重减弱设置', () => {
-    expect(V6).not.toMatch(/(?:linear|radial)-gradient/)
-    expect(V6).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
-    expect(V6).toContain('@media (prefers-reduced-motion: reduce)')
+  it('工作台层不含装饰渐变与模糊，入场动效尊重减弱设置', () => {
+    expect(WORKBENCH).not.toMatch(/(?:linear|radial)-gradient/)
+    expect(WORKBENCH).not.toMatch(/backdrop-filter:(?!\s*none[;\s])/)
+    expect(WORKBENCH).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
   it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
@@ -88,38 +90,52 @@ describe('V6 视觉规范', () => {
   })
 
   it('工作台用分组索引、账本指标与课程上下文组织信息', () => {
-    expect(V6).toContain("body[data-app='ui'] .main-inner")
-    expect(V6).toContain('max-width: 1480px')
-    expect(V6).toContain("body[data-app='ui'] .nav-group-label em")
-    expect(V6).toContain("body[data-app='ui'] .hv-stats")
-    expect(V6).toContain("body[data-app='ui'] .hv-stat")
-    expect(V6).toContain("body[data-app='ui'] .hv-shortcut-grid")
-    expect(V6).toContain("body[data-app='ui'] .course-dock")
-    expect(V6).toContain("body[data-app='ui'] .course-add-card")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .main-inner")
+    expect(WORKBENCH).toContain('max-width: 1480px')
+    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-group-label em")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stats")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stat")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-shortcut-grid")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .course-dock")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .course-add-card")
   })
 
-  it('认证页用白色能力栏 + 表单填满容器，并保留课程—图谱—反馈曲线', () => {
-    expect(AUTH_SHELL).toContain("import AuthAside from './AuthAside.vue'")
-    expect(AUTH_SHELL).toContain('<AuthAside />')
-    expect(AUTH_SHELL).toContain("import '../../styles/v6.css'")
-    expect(AUTH_ASIDE).toContain('av-curve')
-    expect(AUTH_ASIDE).toContain('av-node')
-    expect(AUTH_ASIDE).toContain('av-points')
-    expect(AUTH_ASIDE.match(/<li>/g)).toHaveLength(3)
-    expect(AUTH_ASIDE).not.toContain('NumberBadge')
-    expect(V6).toContain('grid-template-columns: minmax(0, 40%) minmax(0, 1fr);')
-    expect(V6).toContain("body[data-app='ui'] .av-curve path")
-    expect(V6).not.toContain('av-context')
-    expect(V5).not.toContain('av-context')
+  it('认证页是居中单列表单：顶栏品牌 + 带可见标签的表单 + 页脚，没有装饰层', () => {
+    expect(AUTH_SHELL).toContain("import '../../styles/auth.css'")
+    expect(AUTH_SHELL).toContain('class="av-main"')
+    expect(AUTH_SHELL).toContain('class="av-foot"')
+    expect(AUTH_SHELL).not.toMatch(/AuthAside|AuthAtmosphere|AuthMotion|av-brief/)
+    expect(AUTH_LOGIN).toMatch(/<label class="av-label" for="login-username">/)
+    expect(AUTH_LOGIN).not.toContain('av-head-link')
   })
 
-  it('认证页布局覆盖带 .auth 作用域，不看 CSS 注入顺序', () => {
-    for (const selector of ['.auth .av-card {', '.auth .av-card-wide {', '.auth .av-form-head {']) {
-      expect(V5, `${selector} 缺少 .auth 作用域`).toContain(selector)
-    }
-    expect(V5, '仍存在未加 .auth 的 .av-main 规则').not.toMatch(/\n\.av-main\s*\{/)
-    expect(V5, '仍存在未加 .auth 的 .av-card 规则').not.toMatch(/\n\.av-card\s*\{/)
+  it('认证页视觉与全站同一纪律：无渐变、无动画、无模糊，字号只有四档', () => {
+    expect(AUTH_STYLE).not.toMatch(/(?:linear|radial)-gradient/)
+    expect(AUTH_STYLE).not.toMatch(/animation:/)
+    expect(AUTH_STYLE).not.toMatch(/backdrop-filter/)
+    expect(AUTH_STYLE).not.toMatch(/translate[XY]?\(/)
+    expect(AUTH_STYLE).toContain('@media (prefers-reduced-motion: reduce)')
+    const sizes = [...AUTH_STYLE.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) =>
+      Number(m[1]),
+    )
+    expect(sizes.length, '未读到任何字号').toBeGreaterThan(0)
+    expect(new Set(sizes)).toEqual(new Set([22, 14, 13, 12]))
+    expect(/(?:linear|radial)-gradient/.test('background: linear-gradient(1px)')).toBe(true)
+  })
+
+  it('认证样式只在 auth.css，app.css / redesign.css 不再承载 .av-* 或 .auth 规则', () => {
+    expect(CSS).not.toMatch(/\n\.av-|\n\.auth\s*\{/)
+    expect(REDESIGN).not.toMatch(/\.av-|\.auth\b/)
+    expect(AUTH_STYLE).toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
     expect(/\n\.av-main\s*\{/.test('\n.av-main {')).toBe(true)
-    expect(/\n\.av-card\s*\{/.test('\n.av-card {')).toBe(true)
+  })
+
+  it('认证页样式集中在 auth.css，壳层不再回流版本号文件', () => {
+    expect(existsSync(join(__dirname, '../styles/v5.css'))).toBe(false)
+    expect(existsSync(join(__dirname, '../styles/v6.css'))).toBe(false)
+    expect(AUTH_SHELL).not.toContain('styles/v5.css')
+    expect(AUTH_SHELL).not.toContain('styles/v6.css')
+    expect(FOUNDATION).not.toMatch(/body\[data-app='ui'\] \.auth\b/)
+    expect(WORKBENCH).not.toMatch(/body\[data-app='ui'\] \.av-/)
   })
 })

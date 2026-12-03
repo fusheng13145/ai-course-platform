@@ -8,6 +8,7 @@ import { ROLE_HOME } from './types'
 const Shell = () => import('./Shell.vue')
 const HomeView = () => import('./views/HomeView.vue')
 const StudentHomeView = () => import('./views/student/StudentHomeView.vue')
+const StudentSignInView = () => import('./views/student/StudentSignInView.vue')
 const StudentKnowledgeView = () => import('./views/student/StudentKnowledgeView.vue')
 const StudentAssistantView = () => import('./views/student/StudentAssistantView.vue')
 const LoginView = () => import('./views/auth/LoginView.vue')
@@ -129,6 +130,11 @@ export const routes: RouteRecordRaw[] = [
         path: 'student/courses',
         component: CoursesView,
         meta: { role: 'STUDENT', pageKey: 'courses', title: '课程中心' },
+      },
+      {
+        path: 'student/sign-in/:id',
+        component: StudentSignInView,
+        meta: { role: 'STUDENT', pageKey: 'home', title: '课堂签到' },
       },
       {
         path: 'student/courses/:id/:tab?',

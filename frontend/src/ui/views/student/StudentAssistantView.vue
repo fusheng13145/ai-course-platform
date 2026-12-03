@@ -74,14 +74,8 @@
           <div v-else-if="!messages.length" class="sa-welcome">
             <span class="sa-welcome-mark" aria-hidden="true"><Icon name="sparkle" /></span>
             <h1>从课程知识图谱出发提问</h1>
-            <p v-if="scopedCourse">
-              当前范围是《{{
-                scopedCourse.name
-              }}》。回答会优先检索这门课程的章节、知识点与资料，并在下方标注出处。
-            </p>
-            <p v-else>
-              当前是通用问答，不读取课程私密资料。选择一门课程后，可以围绕章节和知识点获得更具体的回答。
-            </p>
+            <p v-if="scopedCourse">范围：{{ scopedCourse.name }}</p>
+            <p v-else>未选择课程 · 通用问答</p>
             <div class="sa-suggestions">
               <button
                 v-for="item in suggestions"
@@ -149,10 +143,6 @@
         </div>
 
         <div class="sa-composer-wrap">
-          <div v-if="activeId" class="sa-composer-note">
-            <span>回答仅供学习参考，重要结论请回到课程资料核对。</span>
-            <button class="text-btn" @click="newChat">开启新对话</button>
-          </div>
           <div class="sa-composer">
             <textarea
               ref="inputRef"
@@ -170,7 +160,6 @@
               <Icon name="arrow" />
             </button>
           </div>
-          <p class="sa-note">{{ scopeLabel }} · 不直接给出作业答案，优先提供思路与出处</p>
         </div>
       </main>
 
@@ -179,7 +168,6 @@
           <header>
             <div>
               <h2>关联知识</h2>
-              <p>{{ scopedCourse ? '当前课程图谱' : '选择课程后展开' }}</p>
             </div>
             <span class="sa-context-mark" aria-hidden="true"><Icon name="graph" /></span>
           </header>
@@ -200,29 +188,29 @@
             </dl>
             <button class="btn btn-ghost btn-sm" @click="goGraph">打开知识图谱</button>
           </div>
-          <div v-else class="sa-context-empty">
-            通用问答不会读取课程资料。选择课程后，这里会显示知识点规模与覆盖率。
-          </div>
+          <div v-else class="sa-context-empty">选择课程</div>
         </section>
 
         <section class="sa-context-block">
           <header>
             <div>
               <h2>本次引用</h2>
-              <p>回答中出现的资料来源</p>
             </div>
             <span class="sa-context-count">{{ latestSources.length }}</span>
           </header>
           <ul v-if="latestSources.length" class="sa-ref-list">
             <li v-for="(source, index) in latestSources" :key="index">
-              <b>{{ source.documentName || `资料 ${index + 1}` }}</b>
-              <span v-if="source.snippet">{{ source.snippet }}</span>
+              <button class="sa-ref-item" @click="openSource(source)">
+                <b>{{ source.documentName || `资料 ${index + 1}` }}</b>
+                <span v-if="source.snippet">{{ source.snippet }}</span>
+              </button>
             </li>
           </ul>
-          <div v-else class="sa-context-empty">本轮回答暂未返回引用资料。</div>
+          <div v-else class="sa-context-empty">暂无引用</div>
         </section>
       </aside>
     </div>
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewResource" />
   </section>
 </template>
 
@@ -234,6 +222,8 @@ import { useUi } from '../../composables/ui'
 import { getCourses, type CourseCard } from '../../data/api'
 import aiApi, { type QaSourcePayload } from '@/api/ai'
 import knowledgeApi from '@/api/knowledge'
+import resourceApi from '@/api/resource'
+import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import { pickList, unwrap } from '@/utils/response'
 import { useAuthStore } from '@/stores/auth'
 import logger from '@/utils/logger'
@@ -327,6 +317,24 @@ const latestSources = computed(() => {
   const lastAi = [...messages.value].reverse().find((message) => message.role === 'ai')
   return lastAi?.sources || []
 })
+
+const previewOpen = ref(false)
+const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
+let resourceCourseId = 0
+let resourceCache: Array<{ id: number | string; fileName?: string }> = []
+
+/** 知识库文档名带 [资源]/[章节]/[课程简介] 前缀，只有 [资源] 能映射到可预览文件。 */
+async function resolveResource(documentName: string) {
+  if (!scopeId.value) return null
+  if (resourceCourseId !== scopeId.value) {
+    resourceCache = pickList<{ id: number | string; fileName?: string }>(
+      unwrap(await resourceApi.getResourceList(scopeId.value)),
+    ).filter((item) => item?.id != null)
+    resourceCourseId = scopeId.value
+  }
+  const name = documentName.replace(/^\[(资源|章节|课程简介)\]\s*/, '').trim()
+  return resourceCache.find((item) => String(item.fileName || '').trim() === name) || null
+}
 
 function isDict(value: unknown): value is Dict {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -476,6 +484,8 @@ function changeScope(value: string) {
   const id = Number(value) || 0
   if (id === scopeId.value) return
   scopeId.value = id
+  resourceCourseId = 0
+  resourceCache = []
   newChat()
   void loadOverview()
   if (id) {
@@ -643,12 +653,25 @@ function retry(index: number) {
   void requestAnswer(target.retryText)
 }
 
-function openSource(source: QaSourcePayload) {
-  if (scopeId.value) {
-    router.push(`/student/graph?courseId=${scopeId.value}`)
+async function openSource(source: QaSourcePayload) {
+  if (!scopeId.value) {
+    toast('先选择课程，再打开引用资料', 'info')
     return
   }
-  toast('选择课程后可跳转到对应知识图谱', 'info')
+  const documentName = String(source.documentName || '')
+  if (documentName.startsWith('[资源]')) {
+    try {
+      const resource = await resolveResource(documentName)
+      if (resource) {
+        previewResource.value = resource
+        previewOpen.value = true
+        return
+      }
+    } catch (error) {
+      logger.error('打开引用资料失败', error)
+    }
+  }
+  router.push(`/student/graph?courseId=${scopeId.value}`)
 }
 
 function goGraph() {
@@ -1288,6 +1311,19 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface);
+}
+.sa-ref-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.sa-ref-item:hover b {
+  color: var(--accent);
 }
 .sa-ref-list b {
   color: var(--ink-2);

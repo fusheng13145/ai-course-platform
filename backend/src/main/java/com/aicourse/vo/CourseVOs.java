@@ -55,6 +55,10 @@ public final class CourseVOs {
         private Long definitionId;
         private Integer plannedSections;
         private LocalDateTime completedAt;
+        /** 已通过且在读的学生数（课程列表聚合，非报名总数）。 */
+        private Integer studentCount;
+        /** 在读学生平均进度（0–100，课程列表聚合）。 */
+        private BigDecimal avgProgress;
 
         /** 实体 → 出参。 */
         public static CourseVO from(Course course) {

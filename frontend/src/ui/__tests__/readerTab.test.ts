@@ -10,6 +10,7 @@ const learningRecordApi = vi.hoisted(() => ({
 const resourceApi = vi.hoisted(() => ({
   getResourceList: vi.fn(),
   downloadResource: vi.fn(),
+  previewResource: vi.fn(),
 }))
 
 vi.mock('@/api/chapter', () => ({ default: chapterApi }))
@@ -327,9 +328,9 @@ describe('学生阅读列 · 课程资源（PRD §3.1 资源预览/下载）', (
     const wrapper = mountReader()
     await flushPromises()
 
-    const button = wrapper.findAll('.res-list .text-btn')[0]
+    const button = findButton(wrapper, '下载')
     expect(button, '缺少下载按钮').toBeTruthy()
-    await button.trigger('click')
+    await button!.trigger('click')
     await flushPromises()
     expect(resourceApi.downloadResource).toHaveBeenCalledWith(93)
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('资源下载失败'), 'danger')

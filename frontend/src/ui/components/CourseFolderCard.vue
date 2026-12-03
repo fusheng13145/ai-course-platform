@@ -164,7 +164,9 @@ onUnmounted(() => {
       </ul>
 
       <div class="cf-progress">
-        <span>{{ role === 'admin' ? '课程进度' : '学习进度' }}</span>
+        <span>{{
+          role === 'admin' ? '平均进度' : role === 'teacher' ? '班级均进度' : '学习进度'
+        }}</span>
         <div class="cf-bar"><i :style="{ '--p': `${course.progress}%` }"></i></div>
         <b>{{ progressText }}</b>
       </div>

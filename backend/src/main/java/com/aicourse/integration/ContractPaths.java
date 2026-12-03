@@ -53,8 +53,8 @@ public final class ContractPaths {
 
     /**
      * DeepGraph RAG：是否启用文档图谱 RAG 微服务（deepgraph_rag，端口 8501，默认 false → 不参与问答链）。
-     * <p>该服务由已验收的 DeepSeek-RAG-Chatbot（原样复制于 {@code python-services/deepgraph_rag/}）
-     * 经 {@code api_server.py} 契约适配器接入，作为 8002 知识点语料检索之外的<b>第二检索源</b>
+     * <p>该服务由 {@code python-services/deepgraph_rag/} 提供，经 {@code api_server.py}
+     * 暴露契约，作为 8002 知识点语料检索之外的<b>第二检索源</b>
      * （整篇课程文档的 FAISS+BM25 混合召回 + Neo4j GraphRAG 关系上下文 + HyDE/重排）。</p>
      */
     public static final String DEEPGRAPH_ENABLED = "deepgraph-rag.enabled";

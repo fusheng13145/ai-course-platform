@@ -42,6 +42,10 @@ public final class InteractionVOs {
         private LocalDateTime closedAt;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+        /** 教师端列表统计：已签到人数（SIGNED + LATE）。 */
+        private Long signedCount;
+        /** 教师端列表统计：课程在册学生数。 */
+        private Long totalCount;
 
         public static SignInVO from(SignIn signIn) {
             if (signIn == null) {
@@ -67,6 +71,50 @@ public final class InteractionVOs {
 
         public static List<SignInVO> from(List<SignIn> signIns) {
             return signIns == null ? List.of() : signIns.stream().map(SignInVO::from).toList();
+        }
+    }
+
+    /**
+     * 学生侧签到详情：不含 signCode/gesture，避免把教师核验凭证回传给所有学生。
+     */
+    @Data
+    public static class StudentSignInVO {
+        private Long id;
+        private Long courseId;
+        private Long chapterId;
+        private String title;
+        private String type;
+        private String status;
+        private Integer durationMinutes;
+        private LocalDateTime startedAt;
+        private LocalDateTime closedAt;
+        private LocalDateTime createdAt;
+        private Boolean signed;
+        private LocalDateTime signTime;
+
+        public static StudentSignInVO from(SignIn signIn, SignInRecord record) {
+            if (signIn == null) {
+                return null;
+            }
+            StudentSignInVO vo = new StudentSignInVO();
+            vo.setId(signIn.getId());
+            vo.setCourseId(signIn.getCourseId());
+            vo.setChapterId(signIn.getChapterId());
+            vo.setTitle(signIn.getTitle());
+            vo.setType(signIn.getType());
+            vo.setStatus(signIn.getStatus());
+            vo.setDurationMinutes(signIn.getDurationMinutes());
+            vo.setStartedAt(signIn.getStartedAt());
+            vo.setClosedAt(signIn.getClosedAt());
+            vo.setCreatedAt(signIn.getCreatedAt());
+            if (record != null) {
+                vo.setSigned(SignInRecord.STATUS_SIGNED.equals(record.getStatus())
+                        || SignInRecord.STATUS_LATE.equals(record.getStatus()));
+                vo.setSignTime(record.getSignTime());
+            } else {
+                vo.setSigned(false);
+            }
+            return vo;
         }
     }
 

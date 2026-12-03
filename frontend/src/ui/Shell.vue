@@ -22,11 +22,11 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import './styles/app.css'
 // 按钮体系（2026-12-01 U-02）：必须在 app.css 之后注入，覆盖旧 .btn 定义；
-// 随后再由 redesign/v5/v6 设计层做最终视觉收口。
+// 随后由 foundation + workbench 两层做最终视觉收口（认证页另见 auth.css）。
 import './styles/components/buttons.css'
 import './styles/redesign.css'
-import './styles/v5.css'
-import './styles/v6.css'
+import './styles/foundation.css'
+import './styles/workbench.css'
 import Sprite from './components/Sprite.vue'
 import Topbar from './components/Topbar.vue'
 import Sidebar from './components/Sidebar.vue'

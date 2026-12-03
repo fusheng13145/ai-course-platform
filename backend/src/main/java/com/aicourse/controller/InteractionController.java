@@ -78,7 +78,16 @@ public class InteractionController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public ApiResponse<List<InteractionVOs.SignInVO>> listSignIns(@PathVariable Long courseId, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(InteractionVOs.SignInVO.from(signInService.listByCourse(courseId, userId, auth)));
+        List<InteractionVOs.SignInVO> rows = InteractionVOs.SignInVO.from(
+                signInService.listByCourse(courseId, userId, auth));
+        long total = signInService.countEnrolled(courseId);
+        java.util.Map<Long, Long> counts = signInService.countSignedByCourse(courseId);
+        java.util.Map<Long, Long> signedByCourse = counts == null ? java.util.Map.of() : counts;
+        rows.forEach(row -> {
+            row.setSignedCount(signedByCourse.getOrDefault(row.getId(), 0L));
+            row.setTotalCount(total);
+        });
+        return ApiResponse.success(rows);
     }
 
     /** 查询某次签到的全部签到记录 */
@@ -102,6 +111,16 @@ public class InteractionController {
     }
 
     // ===================== 签到（学生） =====================
+
+    /** 学生查看签到详情；服务层校验必须已选该课程。 */
+    @GetMapping("/sign-in/{id}/detail")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<InteractionVOs.StudentSignInVO> studentSignInDetail(@PathVariable Long id,
+                                                                          Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(InteractionVOs.StudentSignInVO.from(
+                signInService.getStudentDetail(id, userId), signInService.myRecord(id, userId)));
+    }
 
     /** 学生提交签到，记录 IP 与 UA 用于防代签 */
     @PostMapping("/sign-in/{id}/sign")

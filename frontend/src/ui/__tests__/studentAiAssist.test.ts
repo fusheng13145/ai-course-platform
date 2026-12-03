@@ -232,7 +232,7 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     expect(wrapper.find('.turn-ai .turn-text').text()).toBe('先讲分层。')
     expect(wrapper.find('.turn-ai .turn-text').text()).not.toContain('**')
     // 资料出处按 sources 展开，不存在的出处不渲染
-    expect(wrapper.text()).toContain('参考了 1 份资料')
+    expect(wrapper.text()).toContain('引用 1')
   })
 
   it('用户头像取登录信息，AI 头像固定用大肥鱼助教', async () => {
@@ -730,7 +730,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     const wrapper = mountChapterGraph()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('显示 5 / 7 点')
+    expect(wrapper.text()).toContain('5/7 节点')
     expect(wrapper.findAll('.kg-node')).toHaveLength(5)
 
     const all = wrapper.findAll('button').find((node) => node.text() === '全部')

@@ -58,7 +58,7 @@ describe('安全响应头同口径（nginx 直出 ⇄ SecurityConfig）', () => 
   })
 
   it('阴性对照：检测器抓得住人造的口径分叉（防恒真假绿）', () => {
-    const drifted = cspFromNginx().replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+    const drifted = cspFromNginx().replace("frame-src 'self' blob:;", "frame-src 'none';")
     expect(drifted).not.toBe(cspFromJava())
   })
 })

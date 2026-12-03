@@ -1,12 +1,22 @@
 package com.aicourse.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
- * 用户注册请求DTO
- * 用于接收前端用户注册时的请求数据，包含账号信息、个人信息及协议确认
+ * 注册申请传输对象。
+ *
+ * <p>字段分为三组：账号凭据（用户名／口令／确认口令）、身份资料（姓名／手机号／邮箱／角色）、
+ * 合规确认（协议勾选与短信验证码）。校验规则写在字段上，由 Bean Validation 统一执行。</p>
  */
+@Getter
+@Setter
 @Schema(description = "用户注册请求")
 public class UserRegisterDTO {
 
@@ -53,73 +63,4 @@ public class UserRegisterDTO {
     @NotBlank(message = "注册验证码不能为空")
     @Schema(description = "注册验证码", example = "123456", requiredMode = Schema.RequiredMode.REQUIRED)
     private String code;
-
-    // ====================== Getter & Setter ======================
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getConfirmPassword() {
-        return confirmPassword;
-    }
-
-    public void setConfirmPassword(String confirmPassword) {
-        this.confirmPassword = confirmPassword;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
-    }
-
-    public Boolean getAgreement() {
-        return agreement;
-    }
-
-    public void setAgreement(Boolean agreement) {
-        this.agreement = agreement;
-    }
-
-    public String getCode() { return code; }
-    public void setCode(String code) { this.code = code; }
 }

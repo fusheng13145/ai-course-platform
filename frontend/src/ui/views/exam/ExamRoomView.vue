@@ -148,6 +148,9 @@
           <b>{{ scoreText }}</b>
           <small v-if="percentageText">百分制 {{ percentageText }}</small>
         </div>
+        <span class="chip" :class="resultStatusText === '阅卷完成' ? 'chip-ok' : 'chip-warn'">
+          {{ resultStatusText }}
+        </span>
         <p class="result-message">{{ resultMessage }}</p>
         <div class="room-actions">
           <button class="btn btn-primary" @click="backToCourse">返回考试列表</button>
@@ -276,6 +279,7 @@ const {
   currentQuestion,
   examResult,
   resultMessage,
+  resultStatusText,
   goToQuestion,
   prevQuestion,
   nextQuestion,

@@ -95,8 +95,8 @@ describe('教师考试阅卷台', () => {
     expect(text).toContain('请论述进程与线程的区别')
     expect(text).toContain('进程有独立地址空间，线程共享')
     expect(text).toContain('地址空间、调度、通信三点')
-    // 论述题必须标记为需人工评分
-    expect(text).toContain('需人工评分')
+    // 已保存主观题分数时显示人工已评，而非继续挂“待人工评分”
+    expect(text).toContain('人工已评')
     wrapper.unmount()
   })
 

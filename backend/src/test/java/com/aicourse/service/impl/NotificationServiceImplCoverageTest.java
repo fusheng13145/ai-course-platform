@@ -1,5 +1,6 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.common.RealtimePushPhase;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
 import com.aicourse.entity.NotificationUnreadState;
@@ -22,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,7 +111,8 @@ class NotificationServiceImplCoverageTest {
     @Test
     @DisplayName("实时推送：存在事务时推迟到提交后，回滚不推送")
     void sendNotification_deferredUntilCommit() {
-        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
         try {
             service.sendNotification(100L, "t", "c", "C", "T", "L", "/u", null, null, null);
 
@@ -119,7 +122,8 @@ class NotificationServiceImplCoverageTest {
                     .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
             verify(webSocketSessionManager).sendToUser(eq(100L), anyMap());
         } finally {
-            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+            TransactionSynchronizationManager.clearSynchronization();
         }
     }
 
@@ -157,6 +161,28 @@ class NotificationServiceImplCoverageTest {
         assertEquals(2L, captor.getValue().get(0).getUserId());
         assertEquals("ANNOUNCEMENT:7", captor.getValue().get(0).getDedupeKey());
         verify(webSocketSessionManager, times(1)).sendToUser(eq(2L), anyMap());
+    }
+
+    @Test
+    @DisplayName("公告 afterCommit 扇出：直接推送，不等待一个不会再触发的提交回调")
+    void batchSend_duringAfterCommitFanOut_pushesDirectly() {
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            RealtimePushPhase.runAfterCommit(() -> service.batchSendNotifications(List.of(9L),
+                    "公告", "正文", "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM", "/notifications",
+                    "{\"announcementId\": 34}", null));
+
+            @SuppressWarnings("unchecked")
+            org.mockito.ArgumentCaptor<List<Notification>> captor =
+                    org.mockito.ArgumentCaptor.forClass(List.class);
+            verify(service).saveBatch(captor.capture());
+            verify(webSocketSessionManager).sendToUser(eq(9L), anyMap());
+            assertEquals(1, captor.getValue().size());
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     // ===================== 已读与删除 =====================

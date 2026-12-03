@@ -17,9 +17,27 @@ export const publishSignIn = (id: number | string): Promise<ApiEnvelope<ApiData>
  */
 export const closeSignIn = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/interaction/sign-in/${id}/close`) as Promise<ApiEnvelope<ApiData>>
-// 课程签到列表
+// 课程签到列表（教师）
 export const getSignInList = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/interaction/sign-in/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+/**
+ * 学生查看签到详情：只返回展示字段，不暴露签到码/手势。
+ */
+export const getStudentSignInDetail = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/sign-in/${id}/detail`) as Promise<ApiEnvelope<ApiData>>
+/**
+ * 学生提交签到。LOCATION 类型需传经纬度，QR/CODE 类型需传签到码。
+ */
+export const signIn = (
+  id: number | string,
+  data: Record<string, unknown> = {},
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/interaction/sign-in/${id}/sign`, data) as Promise<ApiEnvelope<ApiData>>
+/**
+ * 查询当前学生在某次签到中的记录。
+ */
+export const getMySignIn = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/sign-in/${id}/my`) as Promise<ApiEnvelope<ApiData>>
 // 签到记录
 export const getSignInRecords = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/interaction/sign-in/${id}/records`) as Promise<ApiEnvelope<ApiData>>
@@ -60,6 +78,9 @@ export default {
   publishSignIn,
   closeSignIn,
   getSignInList,
+  getStudentSignInDetail,
+  signIn,
+  getMySignIn,
   getSignInRecords,
   markSignIn,
   createVote,

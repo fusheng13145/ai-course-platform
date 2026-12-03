@@ -33,17 +33,14 @@
             <h2>
               关系图
               <span v-if="activeView === 'tree' && treeHierarchy" class="chip chip-mute">
-                {{ treeHierarchy.chapterCount }} 章 ·
-                {{ treeHierarchy.sectionCount }} 节 ·
-                {{ treeHierarchy.attachedPointCount }} 个已挂接知识点
-                <template v-if="expandedTreeChapterIds.size">
-                  · 已展开 {{ expandedTreeChapterIds.size }} 个分支
-                </template>
-                <template v-if="isDenseTree"> · 密集模式，节点名称自动换行 </template>
+                {{ treeHierarchy.chapterCount }} 章 · {{ treeHierarchy.sectionCount }} 节 ·
+                {{ treeHierarchy.attachedPointCount }} 点
               </span>
               <span v-else class="chip chip-mute">
-                显示 {{ visibleNodes.length }} / {{ nodes.length }} 点 · {{ visibleLinks.length }} /
-                {{ links.length }} 边
+                {{ visibleNodes.length }}/{{ nodes.length }} 节点 · {{ visibleLinks.length }}/{{
+                  links.length
+                }}
+                边
               </span>
             </h2>
           </div>
@@ -852,7 +849,7 @@ interface PanoramaViewSnapshot {
 }
 /** 全景浏览历史：节点点击和章节聚焦都作为可返回的浏览步骤。 */
 const panoramaViewBackStack = ref<PanoramaViewSnapshot[]>([])
-/** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与已验收 DeepGraph 原型同款） */
+/** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与引擎章节图谱接口同源） */
 const activeView = ref<'panorama' | 'tree' | 'chapter'>('panorama')
 const graphCardEl = ref<HTMLElement | null>(null)
 const isGraphFullscreen = ref(false)
@@ -897,24 +894,24 @@ const loadError = computed(() => overviewError.value || graphError.value)
 
 const metrics = computed<Metric[]>(() => [
   {
-    label: '知识点',
+    label: '图谱节点',
     value: display(overview.totalPoints),
     unit: '个',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'path',
   },
   {
-    label: '知识关系',
+    label: '图谱边',
     value: display(overview.totalRelations),
     unit: '条',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'graph',
   },
   {
     label: '核心知识点',
     value: display(overview.corePoints),
     unit: '个',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'award',
     tone: 'ok',
   },
@@ -922,7 +919,7 @@ const metrics = computed<Metric[]>(() => [
     label: '覆盖率',
     value:
       overview.coverageRate === null ? '—' : `${Math.round(Number(overview.coverageRate) * 100)}%`,
-    note: '已掌握口径',
+    note: '课程口径',
     icon: 'check',
     tone: 'warn',
   },
@@ -3234,6 +3231,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
 .kg-svg line.is-chapter-frame {
   stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
+  pointer-events: none;
 }
 /* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
 .kg-svg line.is-path {

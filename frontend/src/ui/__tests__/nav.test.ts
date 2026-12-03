@@ -105,7 +105,7 @@ describe('导航与路由一致性', () => {
       'analytics',
       'resources',
     ]) {
-      expect(ids, `V5 教师侧栏缺少全局能力入口 ${exposed}`).toContain(exposed)
+      expect(ids, `教师侧栏缺少全局能力入口 ${exposed}`).toContain(exposed)
     }
     for (const nested of ['advisingProfile', 'advisingAlerts', 'advisingNotices']) {
       expect(ids, `教师侧栏不应重复展开班级子页 ${nested}`).not.toContain(nested)

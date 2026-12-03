@@ -10,6 +10,7 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.ResourceAccessSupport;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceService;
+import com.aicourse.util.ResourcePreviewRenderer;
 import com.aicourse.vo.ChapterResourceTreeVO;
 import com.aicourse.vo.ResourceStatsVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -17,6 +18,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +31,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 课程资源查询控制器
@@ -45,6 +50,7 @@ public class ResourceController {
     private final CourseAccessControl courseAccessControl;
     private final ResourceAccessSupport resourceAccessSupport;
     private final FileStorageService fileStorageService;
+    private final ResourcePreviewRenderer previewRenderer;
 
     public ResourceController(ResourceService resourceService,
                               CourseAccessControl courseAccessControl,
@@ -54,6 +60,7 @@ public class ResourceController {
         this.courseAccessControl = courseAccessControl;
         this.resourceAccessSupport = resourceAccessSupport;
         this.fileStorageService = fileStorageService;
+        this.previewRenderer = new ResourcePreviewRenderer();
     }
 
     /**
@@ -170,6 +177,103 @@ public class ResourceController {
         }
         List<Resource> resources = resourceService.getResourcesByChapter(courseId, chapterId);
         return ResponseEntity.ok(ApiResponse.success(ResourceVOs.ResourceVO.from(resources)));
+    }
+
+    /**
+     * 站内预览课程资源。
+     *
+     * <p>与下载端点共享同一套对象级 ACL：资源不存在 404、无权访问 403。
+     * PDF/图片/音视频返回 {@code inline} 原始字节；Word/Excel 由服务端转成 HTML 后返回，
+     * 文本节点全部转义，避免把文档内容当页面脚本执行。</p>
+     */
+    @GetMapping("/{id}/preview")
+    public ResponseEntity<Object> previewResource(@PathVariable Long id, Authentication auth) {
+        Resource resource = resourceService.getById(id);
+        if (resource == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!resourceAccessSupport.canAccessResource(resource, auth)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        try (InputStream inputStream = fileStorageService.downloadByUrl(resource.getUrl())) {
+            if (inputStream == null) {
+                return ResponseEntity.notFound().build();
+            }
+            byte[] bytes = inputStream.readAllBytes();
+            if (bytes.length > 40 * 1024 * 1024) {
+                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(ApiResponse.error(ApiCode.PAYLOAD_TOO_LARGE, "文件超过 40MB，请下载后查看"));
+            }
+
+            String fileName = resource.getFileName() != null ? resource.getFileName() : "resource";
+            String extension = extensionOf(fileName, resource.getFileType());
+            String contentType;
+            byte[] body = bytes;
+            switch (extension) {
+                case "pdf" -> contentType = MediaType.APPLICATION_PDF_VALUE;
+                case "png" -> contentType = "image/png";
+                case "jpg", "jpeg" -> contentType = "image/jpeg";
+                case "gif" -> contentType = "image/gif";
+                case "bmp" -> contentType = "image/bmp";
+                case "webp" -> contentType = "image/webp";
+                case "mp4" -> contentType = "video/mp4";
+                case "webm" -> contentType = "video/webm";
+                case "mp3" -> contentType = "audio/mpeg";
+                case "wav" -> contentType = "audio/wav";
+                case "ogg" -> contentType = "audio/ogg";
+                case "docx" -> {
+                    body = previewRenderer.renderDocx(bytes, fileName).getBytes(StandardCharsets.UTF_8);
+                    contentType = "text/html;charset=UTF-8";
+                }
+                case "xlsx", "xls" -> {
+                    body = previewRenderer.renderWorkbook(bytes, fileName).getBytes(StandardCharsets.UTF_8);
+                    contentType = "text/html;charset=UTF-8";
+                }
+                case "txt", "md", "csv", "json", "xml", "log" -> {
+                    body = previewRenderer.renderText(bytes, fileName).getBytes(StandardCharsets.UTF_8);
+                    contentType = "text/html;charset=UTF-8";
+                }
+                default -> {
+                    return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .body(ApiResponse.error(ApiCode.BAD_REQUEST,
+                                    "该文件格式暂不支持站内预览，请下载后查看"));
+                }
+            }
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentDisposition(ContentDisposition.inline()
+                    .filename(sanitizeHeaderValue(fileName), StandardCharsets.UTF_8)
+                    .build());
+            headers.set("X-Content-Type-Options", "nosniff");
+            headers.setCacheControl("no-store");
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .contentLength(body.length)
+                    .body(body);
+        } catch (IllegalArgumentException e) {
+            log.warn("资源预览解析失败: id={}, file={}", id, resource.getFileName(), e);
+            return ResponseEntity.unprocessableEntity()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(ApiResponse.error(ApiCode.BAD_REQUEST, "文件内容无法解析，请下载后查看"));
+        } catch (Exception e) {
+            log.error("资源预览失败（存储层异常）: id={}", id, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(ApiResponse.error(ApiCode.INTERNAL_SERVER_ERROR, "资源预览服务暂不可用，请稍后重试"));
+        }
+    }
+
+    private String extensionOf(String fileName, String fileType) {
+        String name = fileName == null ? "" : fileName.trim();
+        int dot = name.lastIndexOf('.');
+        if (dot >= 0 && dot < name.length() - 1) {
+            return name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        }
+        return fileType == null ? "" : fileType.trim().toLowerCase(Locale.ROOT);
     }
 
     /**

@@ -9,7 +9,6 @@
       <div class="hv-head-main">
         <div class="hv-copy">
           <h1>{{ greeting }}，{{ displayName }}</h1>
-          <p>{{ heroLine }}</p>
         </div>
         <div class="hv-actions">
           <button class="btn btn-ghost" @click="secondaryAction">{{ secondary.label }}</button>
@@ -149,7 +148,6 @@
         </ol>
         <div v-else-if="role === 'admin'" class="hv-empty-note">
           <b>审批队列已清空</b>
-          <small>当前没有待审课程。可到课程目录复核已通过课程的开课信息与教学班。</small>
           <button class="text-btn" @click="go('/admin/courses')">
             复核课程目录 <Icon name="arrow" />
           </button>
@@ -262,7 +260,6 @@
         </ul>
         <div v-else-if="role === 'admin'" class="hv-empty-note">
           <b>最近没有新通知</b>
-          <small>平台公告与课程变更会出现在这里；需要触达时可直接发布通知。</small>
           <button class="text-btn" @click="go('/admin/notices')">
             发布通知 <Icon name="arrow" />
           </button>
@@ -287,7 +284,6 @@
             <span class="hv-shortcut-icon"><Icon :name="shortcut.icon" /></span>
             <span class="hv-shortcut-copy">
               <b>{{ shortcut.label }}</b>
-              <small>{{ shortcut.scope }}</small>
             </span>
             <Icon name="arrow" />
           </button>
@@ -366,12 +362,12 @@ interface FeedRow {
 const router = useRouter()
 const { role, displayName, roleLabel } = useUi()
 const adminShortcuts = [
-  { path: '/admin/approvals', label: '课程审批', scope: '处理待审与驳回', icon: 'check' },
-  { path: '/admin/courses', label: '课程目录', scope: '查看全部开课', icon: 'book' },
-  { path: '/admin/users', label: '用户与账号', scope: '角色、状态与检索', icon: 'users' },
-  { path: '/admin/teaching-classes', label: '教学班', scope: '班级与授课关系', icon: 'layers' },
-  { path: '/admin/supervision', label: '教学运行', scope: '开课与运行状态', icon: 'chart' },
-  { path: '/admin/system', label: '系统设置', scope: '平台参数与策略', icon: 'settings' },
+  { path: '/admin/approvals', label: '课程审批', scope: '', icon: 'check' },
+  { path: '/admin/courses', label: '课程目录', scope: '', icon: 'book' },
+  { path: '/admin/users', label: '用户与账号', scope: '', icon: 'users' },
+  { path: '/admin/teaching-classes', label: '教学班', scope: '', icon: 'layers' },
+  { path: '/admin/supervision', label: '教学运行', scope: '', icon: 'chart' },
+  { path: '/admin/system', label: '系统设置', scope: '', icon: 'settings' },
 ]
 const def = computed(() => pageDef(role.value as Role, 'home'))
 const greeting = computed(() => {
@@ -386,11 +382,6 @@ const todayLabel = computed(() =>
     new Date(),
   ),
 )
-const heroLine = computed(() => {
-  if (role.value === 'teacher') return '把待批作业、课程进度和待发通知放在同一条工作线上。'
-  if (role.value === 'student') return '课程、任务与练习集中呈现，先处理离截止最近的一件事。'
-  return '审批、课程运行与内容治理，是今天需要盯住的三个抓手。'
-})
 
 const studentData = ref<Dict | null>(null)
 const teacherDashboard = ref<Dict | null>(null)
@@ -580,7 +571,7 @@ const studentQueueRows = computed<QueueRow[]>(() => {
       chip: '签到',
       tone: 'ok',
       action: '查看',
-      to: coursePath(row.courseId, 'overview'),
+      to: `/student/sign-in/${str(row.signInId ?? row.id)}`,
       avatar: '',
     })),
   ]

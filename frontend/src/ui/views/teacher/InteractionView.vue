@@ -151,8 +151,8 @@
           <input v-model="signForm.title" class="input" placeholder="如：第3章课堂签到" />
         </label>
         <label class="field">
-          <span>时长（秒）</span>
-          <input v-model.number="signForm.duration" class="input" type="number" min="10" />
+          <span>时长（分钟）</span>
+          <input v-model.number="signForm.duration" class="input" type="number" min="1" />
         </label>
         <label class="field">
           <span>签到类型</span>
@@ -514,7 +514,7 @@ async function loadVoteList() {
 
 function openSignIn() {
   formError.value = ''
-  signForm.value = { title: '', duration: 300, type: 'NORMAL' }
+  signForm.value = { title: '', duration: 10, type: 'NORMAL' }
   signDialog.value = true
 }
 
@@ -533,7 +533,7 @@ async function submitSignIn() {
       await interactionApi.createSignIn({
         courseId: courseId.value,
         title: signForm.value.title.trim(),
-        duration: signForm.value.duration,
+        durationMinutes: signForm.value.duration,
         type: signForm.value.type,
       }),
     )

@@ -4,11 +4,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
- * 修改密码请求DTO
- * 用于接收用户修改密码时的旧密码、新密码及确认密码
+ * 修改口令传输对象。
+ *
+ * <p>旧口令用于二次确认身份，新口令需同时满足长度与字符组成要求；
+ * 两次输入的一致性由业务层校验，传输对象只负责格式约束。</p>
  */
+@Getter
+@Setter
 @Schema(description = "修改密码请求")
 public class ChangePasswordDTO {
 
@@ -28,30 +34,4 @@ public class ChangePasswordDTO {
     @Schema(description = "确认新密码（需与新密码一致）", example = "NewPassword456",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private String confirmPassword;
-
-    // ====================== Getter & Setter ======================
-
-    public String getOldPassword() {
-        return oldPassword;
-    }
-
-    public void setOldPassword(String oldPassword) {
-        this.oldPassword = oldPassword;
-    }
-
-    public String getNewPassword() {
-        return newPassword;
-    }
-
-    public void setNewPassword(String newPassword) {
-        this.newPassword = newPassword;
-    }
-
-    public String getConfirmPassword() {
-        return confirmPassword;
-    }
-
-    public void setConfirmPassword(String confirmPassword) {
-        this.confirmPassword = confirmPassword;
-    }
 }

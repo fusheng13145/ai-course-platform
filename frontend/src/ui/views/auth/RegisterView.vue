@@ -1,182 +1,170 @@
 <template>
   <AuthShell wide>
-    <template #form>
-      <header class="av-form-head">
-        <h2>创建账号</h2>
-        <router-link class="av-head-link" to="/login">返回登录</router-link>
-      </header>
+    <h1 class="av-title">创建账号</h1>
 
-      <form class="av-form" @submit.prevent="submit">
-        <div class="av-grid2">
-          <label class="av-field">
-            <span>用户名</span>
-            <div class="av-control">
-              <Icon name="user" cls="av-control-icon" />
-              <input
-                v-model="form.username"
-                class="av-input"
-                name="username"
-                autocomplete="username"
-                placeholder="3–20 位字母/数字"
-                :disabled="submitting"
-              />
-            </div>
-          </label>
-          <label class="av-field">
-            <span>姓名</span>
-            <div class="av-control">
-              <Icon name="user" cls="av-control-icon" />
-              <input
-                v-model="form.fullName"
-                class="av-input"
-                name="fullName"
-                autocomplete="name"
-                placeholder="真实姓名"
-                :disabled="submitting"
-              />
-            </div>
-          </label>
+    <form class="av-form" @submit.prevent="submit">
+      <div class="av-grid2">
+        <div class="av-field">
+          <label class="av-label" for="register-username">用户名</label>
+          <div class="av-control">
+            <Icon name="user" cls="av-control-icon" />
+            <input
+              id="register-username"
+              v-model="form.username"
+              class="av-input"
+              name="username"
+              autocomplete="username"
+              placeholder="3–20 位字母 / 数字 / 下划线"
+              :disabled="submitting"
+            />
+          </div>
         </div>
+        <div class="av-field">
+          <label class="av-label" for="register-fullname">姓名</label>
+          <div class="av-control">
+            <Icon name="user" cls="av-control-icon" />
+            <input
+              id="register-fullname"
+              v-model="form.fullName"
+              class="av-input"
+              name="fullName"
+              autocomplete="name"
+              placeholder="真实姓名"
+              :disabled="submitting"
+            />
+          </div>
+        </div>
+      </div>
 
-        <label class="av-field">
-          <span>邮箱</span>
-          <div class="av-code-row">
-            <div class="av-control">
-              <Icon name="message" cls="av-control-icon" />
-              <input
-                v-model="form.email"
-                class="av-input"
-                type="email"
-                name="email"
-                autocomplete="email"
-                placeholder="用于接收注册验证码"
-                :disabled="submitting"
-              />
-            </div>
+      <div class="av-field">
+        <label class="av-label" for="register-email">邮箱</label>
+        <div class="av-code-row">
+          <div class="av-control">
+            <Icon name="message" cls="av-control-icon" />
+            <input
+              id="register-email"
+              v-model="form.email"
+              class="av-input"
+              type="email"
+              name="email"
+              autocomplete="email"
+              placeholder="用于接收验证码"
+              :disabled="submitting"
+            />
+          </div>
+          <button
+            class="av-code-btn"
+            type="button"
+            :disabled="sending || cooldown > 0 || submitting"
+            @click="sendCode"
+          >
+            {{ sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '发送验证码' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="av-grid2">
+        <div class="av-field">
+          <label class="av-label" for="register-code">验证码</label>
+          <div class="av-control">
+            <Icon name="shield" cls="av-control-icon" />
+            <input
+              id="register-code"
+              v-model="form.code"
+              class="av-input"
+              name="code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="6 位数字"
+              :disabled="submitting"
+            />
+          </div>
+        </div>
+        <div class="av-field">
+          <label class="av-label" for="register-phone">手机号（可选）</label>
+          <div class="av-control">
+            <Icon name="message" cls="av-control-icon" />
+            <input
+              id="register-phone"
+              v-model="form.phone"
+              class="av-input"
+              name="phone"
+              autocomplete="tel"
+              placeholder="11 位手机号"
+              :disabled="submitting"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="av-grid2">
+        <div class="av-field">
+          <label class="av-label" for="register-password">密码</label>
+          <div class="av-control has-action">
+            <Icon name="lock" cls="av-control-icon" />
+            <input
+              id="register-password"
+              v-model="form.password"
+              class="av-input"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="new-password"
+              placeholder="6–30 位，字母 + 数字"
+              :disabled="submitting"
+            />
             <button
-              class="av-code-btn"
+              class="av-reveal"
               type="button"
-              :disabled="sending || cooldown > 0 || submitting"
-              @click="sendCode"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              @click="showPassword = !showPassword"
             >
-              {{ sending ? '发送中…' : cooldown > 0 ? `${cooldown}s` : '发送验证码' }}
+              {{ showPassword ? '隐藏' : '显示' }}
             </button>
           </div>
-        </label>
-
-        <div class="av-grid2">
-          <label class="av-field">
-            <span>验证码</span>
-            <div class="av-control">
-              <Icon name="shield" cls="av-control-icon" />
-              <input
-                v-model="form.code"
-                class="av-input"
-                name="code"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                placeholder="6 位数字"
-                :disabled="submitting"
-              />
-            </div>
-          </label>
-          <label class="av-field">
-            <span>手机号（可选）</span>
-            <div class="av-control">
-              <Icon name="message" cls="av-control-icon" />
-              <input
-                v-model="form.phone"
-                class="av-input"
-                name="phone"
-                autocomplete="tel"
-                placeholder="11 位手机号"
-                :disabled="submitting"
-              />
-            </div>
-          </label>
         </div>
-
-        <div class="av-grid2">
-          <label class="av-field">
-            <span>密码</span>
-            <div class="av-control has-action">
-              <Icon name="lock" cls="av-control-icon" />
-              <input
-                v-model="form.password"
-                class="av-input"
-                :type="showPassword ? 'text' : 'password'"
-                name="password"
-                autocomplete="new-password"
-                placeholder="6–30 位，含字母和数字"
-                :disabled="submitting"
-              />
-              <button
-                class="av-reveal"
-                type="button"
-                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-                @click="showPassword = !showPassword"
-              >
-                {{ showPassword ? '隐藏' : '显示' }}
-              </button>
-            </div>
-          </label>
-          <label class="av-field">
-            <span>确认密码</span>
-            <div class="av-control">
-              <Icon name="lock" cls="av-control-icon" />
-              <input
-                v-model="form.confirm"
-                class="av-input"
-                type="password"
-                name="confirm-password"
-                autocomplete="new-password"
-                placeholder="再输入一次"
-                :disabled="submitting"
-              />
-            </div>
-          </label>
-        </div>
-
-        <div class="av-strength" :data-level="strength.level">
-          <div class="av-strength-head">
-            <span>密码强度</span>
-            <b>{{ strength.label }}</b>
-          </div>
-          <div class="av-strength-ticks" aria-hidden="true">
-            <i v-for="n in 4" :key="n" :class="{ 'is-on': n <= strength.level }"></i>
-          </div>
-          <div class="av-strength-rules">
-            <span :class="{ 'is-ok': passwordLengthOk }">6–30 位</span>
-            <span :class="{ 'is-ok': passwordMixOk }">字母 + 数字</span>
-            <span :class="{ 'is-ok': passwordMatchOk }">两次一致</span>
+        <div class="av-field">
+          <label class="av-label" for="register-confirm">确认密码</label>
+          <div class="av-control">
+            <Icon name="lock" cls="av-control-icon" />
+            <input
+              id="register-confirm"
+              v-model="form.confirm"
+              class="av-input"
+              type="password"
+              name="confirm-password"
+              autocomplete="new-password"
+              placeholder="再输入一次"
+              :disabled="submitting"
+            />
           </div>
         </div>
-
-        <label class="av-check av-agree">
-          <input v-model="form.agree" type="checkbox" />
-          <span class="av-check-box" aria-hidden="true"></span>
-          <span>
-            我已阅读并同意
-            <router-link class="av-link" to="/agreement" target="_blank">用户服务协议</router-link>
-            与
-            <router-link class="av-link" to="/privacy" target="_blank">隐私政策</router-link>
-          </span>
-        </label>
-
-        <p v-if="error" class="av-error" role="alert">{{ error }}</p>
-        <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="submitting">
-          {{ submitting ? '注册中…' : '注 册' }}
-        </button>
-      </form>
-    </template>
-
-    <template #meta>
-      <div class="av-register-meta">
-        <span><Icon name="shield" />登录令牌仅保存在内存</span>
-        <span><Icon name="clipboard" />注册后进入学生空间</span>
-        <span><Icon name="message" />验证码发送至邮箱</span>
       </div>
-    </template>
+
+      <div class="av-strength" :data-level="strength.level" aria-label="密码强度">
+        <div class="av-strength-ticks" aria-hidden="true">
+          <i v-for="n in 4" :key="n" :class="{ 'is-on': n <= strength.level }"></i>
+        </div>
+        <b aria-live="polite">密码强度 · {{ strength.label }}</b>
+      </div>
+
+      <label class="av-check av-agree">
+        <input v-model="form.agree" type="checkbox" />
+        <span>
+          我已阅读并同意
+          <router-link class="av-link" to="/agreement" target="_blank">用户服务协议</router-link>
+          与
+          <router-link class="av-link" to="/privacy" target="_blank">隐私政策</router-link>
+        </span>
+      </label>
+
+      <p v-if="error" class="av-error" role="alert">{{ error }}</p>
+
+      <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="submitting">
+        {{ submitting ? '注册中…' : '注册' }}
+      </button>
+    </form>
+
+    <p class="av-switch">已有账号？<router-link to="/login">返回登录</router-link></p>
   </AuthShell>
 </template>
 
@@ -216,7 +204,6 @@ let timer: number | undefined
 
 const passwordLengthOk = computed(() => form.password.length >= 6 && form.password.length <= 30)
 const passwordMixOk = computed(() => /[a-zA-Z]/.test(form.password) && /\d/.test(form.password))
-const passwordMatchOk = computed(() => Boolean(form.password) && form.password === form.confirm)
 const strength = computed(() => {
   if (!form.password) return { level: 0, label: '—' }
   let level = 0
@@ -338,124 +325,3 @@ onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
 })
 </script>
-
-<style scoped>
-.av-agree {
-  align-items: flex-start;
-  line-height: 1.7;
-}
-.av-agree input {
-  margin-top: 2px;
-  flex: none;
-}
-.av-grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.av-code-row {
-  display: flex;
-  gap: 8px;
-}
-.av-code-row .av-input {
-  flex: 1;
-  min-width: 0;
-}
-.av-code-btn {
-  flex: none;
-  height: 44px;
-  padding: 0 12px;
-  font-size: 12px;
-}
-.av-strength {
-  display: grid;
-  gap: 6px;
-  margin-top: -7px;
-  padding: 9px 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-}
-.av-strength-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--ink-3);
-  font-size: 10px;
-}
-.av-strength-head b {
-  color: var(--ink-2);
-  font-weight: 600;
-}
-.av-strength-ticks {
-  display: flex;
-  gap: 3px;
-}
-.av-strength-ticks i {
-  height: 3px;
-  flex: 1;
-  border-radius: var(--r-xs);
-  background: var(--surface-3);
-  transition: background 0.18s ease;
-}
-.av-strength-ticks i.is-on {
-  background: var(--accent);
-}
-.av-strength-rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--ink-4);
-  font-size: 9.5px;
-}
-.av-strength-rules span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.av-strength-rules span::before {
-  width: 4px;
-  height: 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-circle);
-  content: '';
-}
-.av-strength-rules span.is-ok {
-  color: var(--ink-2);
-}
-.av-strength-rules span.is-ok::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.av-register-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 16px;
-  margin-top: 16px;
-  padding-top: 11px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink-4);
-  font-size: 10px;
-}
-.av-register-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.av-register-meta .icon {
-  width: 12px;
-  height: 12px;
-  color: var(--ink-3);
-}
-@media (prefers-reduced-motion: reduce) {
-  .av-strength-ticks i {
-    transition-duration: 0.01ms;
-  }
-}
-@media (max-width: 520px) {
-  .av-grid2 {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 课堂签到服务
@@ -35,6 +36,26 @@ public interface SignInService extends IService<SignIn> {
      * 查询签到详情
      */
     SignIn getDetail(Long id);
+
+    /**
+     * 学生查看签到详情：必须已选该课程（只返回展示字段，不返回签到码/手势）。
+     */
+    SignIn getStudentDetail(Long id, Long userId);
+
+    /**
+     * 课程下已签到人数（SIGNED + LATE），用于教师端列表统计。
+     */
+    long countSigned(Long id);
+
+    /**
+     * 课程在册学生数，用于教师端「应到」。
+     */
+    long countEnrolled(Long courseId);
+
+    /**
+     * 课程下每次签到的已签人数，key=signInId。
+     */
+    Map<Long, Long> countSignedByCourse(Long courseId);
 
     /**
      * 按课程列出签到（教师）

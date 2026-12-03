@@ -8,7 +8,7 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
-# python-services/deepgraph_rag 现已全部为本项目自有实现（2026-11-25 第三方内容清零），
+# python-services/deepgraph_rag 为本项目自有实现，
 # 不再存在第三方字节保真快照：统一按 text/eol=lf 入库，便于正常审阅 diff。
 python-services/deepgraph_rag/** text eol=lf diff
 

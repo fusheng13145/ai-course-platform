@@ -1,50 +1,32 @@
 <template>
   <Sprite />
   <div class="auth">
-    <aside class="av-rail-frame">
+    <header class="av-top">
       <router-link class="av-brand" to="/">
-        <BrandMark :size="32" />
-        <span class="av-brand-text">
-          <b>云枢 AI 助教</b>
-        </span>
+        <BrandMark :size="28" />
+        <span>云枢 AI 助教</span>
       </router-link>
+      <button
+        class="icon-btn"
+        :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+        :aria-pressed="theme === 'dark'"
+        @click="toggleTheme"
+      >
+        <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
+      </button>
+    </header>
 
-      <AuthAside />
-    </aside>
-
-    <main class="av-main" :class="{ 'av-main-wide': wide }">
-      <header class="av-main-top">
-        <router-link class="av-main-brand" to="/">
-          <BrandMark :size="24" />
-          <b>云枢 AI 助教</b>
-        </router-link>
-        <button
-          class="icon-btn av-theme"
-          :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-          :aria-pressed="theme === 'dark'"
-          @click="toggleTheme"
-        >
-          <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
-        </button>
-      </header>
-
-      <div class="av-auth-stack">
-        <section class="av-card" :class="{ 'av-card-wide': wide }">
-          <section class="av-panel">
-            <slot name="form" />
-          </section>
-        </section>
-        <div class="av-auth-meta">
-          <slot name="meta" />
-        </div>
-      </div>
+    <main class="av-main">
+      <section class="av-card" :class="{ 'av-card-wide': wide }">
+        <slot />
+      </section>
     </main>
 
-    <footer class="av-page-foot">
+    <footer class="av-foot">
       <router-link to="/agreement">用户协议</router-link>
-      <span class="av-page-dot" aria-hidden="true">·</span>
+      <span aria-hidden="true">·</span>
       <router-link to="/privacy">隐私政策</router-link>
-      <span class="av-page-dot" aria-hidden="true">·</span>
+      <span aria-hidden="true">·</span>
       <em>© 2026 云枢 AI 助教</em>
     </footer>
   </div>
@@ -52,12 +34,12 @@
 
 <script setup lang="ts">
 import '../../styles/app.css'
-// 按钮体系在 app.css 之后注入，再由 redesign/v5/v6 设计层做最终视觉收口
+// 按钮体系在 app.css 之后注入；认证页专属规则最后注入，是登录/注册样式的唯一来源。
 import '../../styles/components/buttons.css'
 import '../../styles/redesign.css'
-import '../../styles/v5.css'
-import '../../styles/v6.css'
-import AuthAside from './AuthAside.vue'
+import '../../styles/foundation.css'
+import '../../styles/workbench.css'
+import '../../styles/auth.css'
 import BrandMark from '../../components/BrandMark.vue'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'

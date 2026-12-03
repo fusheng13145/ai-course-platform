@@ -2,6 +2,7 @@ package com.aicourse.service.impl;
 
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.common.RealtimePushPhase;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Notification;
 import com.aicourse.entity.NotificationPreference;
@@ -198,7 +199,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (notifications == null || notifications.isEmpty()) {
             return;
         }
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+        if (!RealtimePushPhase.isAfterCommit()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
             List<Notification> pending = List.copyOf(notifications);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -208,6 +210,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             });
             return;
         }
+        // 公告扇出发生在原事务的 afterCommit 中：此时同步器仍注册但真实事务已结束，
+        // 再注册 afterCommit 永远不会触发。此处必须直接推送，否则通知落库而实时帧丢失。
         notifications.forEach(this::pushRealtime);
     }
 
@@ -227,9 +231,12 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             data.put("category", notification.getCategory());
             data.put("type", notification.getType());
             data.put("priority", notification.getPriority());
+            data.put("isRead", Boolean.TRUE.equals(notification.getIsRead()));
             if (notification.getActionUrl() != null) data.put("actionUrl", notification.getActionUrl());
             if (notification.getRelatedId() != null) data.put("relatedId", notification.getRelatedId());
             if (notification.getRelatedType() != null) data.put("relatedType", notification.getRelatedType());
+            Long announcementId = extractAnnouncementId(notification.getData());
+            if (announcementId != null) data.put("announcementId", announcementId);
             if (notification.getCreatedAt() != null) data.put("createdAt", notification.getCreatedAt().toString());
 
             Map<String, Object> payload = new HashMap<>();
@@ -240,6 +247,20 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         } catch (Exception e) {
             log.warn("实时推送通知失败: notificationId={}, userId={}", notification.getId(), notification.getUserId(), e);
         }
+    }
+
+    /**
+     * 从通知 data JSON 中取 announcementId（公告扇出只把公告 ID 放在 data 里，
+     * 实时帧若不带出，学生点开推送会落到通知中心而不是公告详情）。
+     */
+    private Long extractAnnouncementId(String data) {
+        if (data == null || data.isBlank()) {
+            return null;
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\"announcementId\"\\s*:\\s*(\\d+)")
+                .matcher(data);
+        return matcher.find() ? Long.valueOf(matcher.group(1)) : null;
     }
 
     /**

@@ -1,4 +1,4 @@
-"""混合检索流水线（本项目自有实现，2026-11-25 阶段3「第三方内容清零」重写）
+"""混合检索流水线（本项目自有实现）
 
 `retrieve_documents(query, ollama_api_url, model, chat_history="", flags=None, pipeline=None)`
 
