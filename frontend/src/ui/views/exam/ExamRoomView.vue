@@ -404,10 +404,16 @@ onMounted(async () => {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
   font-variant-numeric: tabular-nums;
 }
 .timer b {
   font-size: 20px;
+}
+.timer.warn {
+  background: var(--danger-soft);
 }
 .timer.warn b {
   color: var(--danger);
@@ -436,6 +442,22 @@ onMounted(async () => {
   color: var(--ink-2);
   font: inherit;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.qnav-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.qnav-btn.is-done:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.qnav-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 .qnav-btn.is-done {
   border-color: var(--accent);
@@ -476,9 +498,22 @@ onMounted(async () => {
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .q-options label:hover {
   border-color: var(--line-strong);
+}
+/* 选中态：jsdom 不支持 :has，浏览器侧生效；断言钉在 examRoomView.test.ts 的样式用例 */
+.q-options label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.q-options label:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
 }
 .q-judge {
   display: flex;
@@ -531,5 +566,12 @@ onMounted(async () => {
   display: flex;
   justify-content: center;
   gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qnav-btn,
+  .q-options label {
+    transition-duration: 0.01ms !important;
+  }
 }
 </style>
