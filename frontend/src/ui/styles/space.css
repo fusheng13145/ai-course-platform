@@ -140,7 +140,7 @@ body[data-app='ui'] .shell {
   min-height: 100vh;
 }
 
-body[data-app='ui'] .topbar {
+body[data-app='ui'][data-style] .topbar {
   top: 14px;
   height: 56px;
   margin: 14px 0 0;
@@ -190,7 +190,7 @@ body[data-app='ui'] .hv-course-mark {
   background: var(--accent);
 }
 
-body[data-app='ui'] .sidenav {
+body[data-app='ui'][data-style] .sidenav {
   top: var(--header-h);
   align-self: start;
   height: auto;
@@ -258,7 +258,7 @@ body[data-app='ui'] .nav-item:hover {
   color: var(--ink);
 }
 
-body[data-app='ui'] .nav-item.is-active {
+body[data-app='ui'][data-style] .nav-item.is-active {
   background: var(--glass-ctl-hover);
   color: var(--ink);
   font-weight: 600;
@@ -283,7 +283,7 @@ body[data-app='ui'] .rail-tab {
   font-size: 12.5px;
 }
 
-body[data-app='ui'] .rail-tab.is-active {
+body[data-app='ui'][data-style] .rail-tab.is-active {
   background: var(--glass-ctl-hover);
   color: var(--ink);
   font-weight: 600;
@@ -365,6 +365,34 @@ body[data-app='ui'] .courses-toolbar .tabs button:hover {
 }
 
 body[data-app='ui'] .courses-toolbar .tabs button.is-active {
+  background: var(--glass-ctl-hover);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(28, 38, 56, 0.08);
+}
+
+/* 通用分段控件：与课程筛选同一套白色胶囊 */
+body[data-app='ui'][data-style] .tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--white-line);
+  border-radius: 999px;
+  background: var(--glass-wash);
+}
+
+body[data-app='ui'][data-style] .tabs button {
+  height: 30px;
+  min-height: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'][data-style] .tabs button.is-active {
   background: var(--glass-ctl-hover);
   color: var(--ink);
   font-weight: 600;
@@ -949,7 +977,57 @@ body[data-app='ui'] .av-submit {
 }
 
 /* ============================================================
-   12. 响应式
+   12. 图谱：头部动作换行 + 画布点阵
+   ============================================================ */
+body[data-app='ui'] .kg-graph-card .card-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+body[data-app='ui'] .kg-graph-card .card-head h2 {
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .kg-view-switch {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+body[data-app='ui'] .kg-view-switch .btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+body[data-app='ui'] .kg-echarts {
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* 待批阅：课程卡用圆点标识，行悬浮沿用同一套洗色 */
+body[data-app='ui'] .pending-group .card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+body[data-app='ui'] .pending-group .card-head h2::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+body[data-app='ui'] .pending-row {
+  border-radius: var(--r-ctl);
+}
+`
+
+/* ============================================================
+   13. 响应式
    ============================================================ */
 @media (max-width: 1240px) {
   body[data-app='ui'] .course-grid {
@@ -970,7 +1048,7 @@ body[data-app='ui'] .av-submit {
     padding: 0 12px 16px;
   }
 
-  body[data-app='ui'] .topbar {
+  body[data-app='ui'][data-style] .topbar {
     height: 52px;
     margin-top: 12px;
     padding: 0 10px 0 14px;
@@ -978,7 +1056,7 @@ body[data-app='ui'] .av-submit {
   }
 
   /* 侧栏在窄屏是抽屉：保留固定定位，只换成玻璃圆角面板 */
-  body[data-app='ui'] .sidenav {
+  body[data-app='ui'][data-style] .sidenav {
     top: 10px;
     bottom: 10px;
     left: 10px;

@@ -10,6 +10,7 @@
         >
           <Icon name="menu" />
         </button>
+        <span class="sa-orb" aria-hidden="true"><Icon name="sparkle" /></span>
         <div class="sa-title">
           <strong>AI 助教</strong>
           <small>{{ scopeLabel }}</small>
@@ -130,8 +131,14 @@
                     class="sa-source"
                     @click="openSource(source)"
                   >
-                    <b>{{ source.documentName || `资料 ${sourceIndex + 1}` }}</b>
-                    <span v-if="source.snippet">{{ source.snippet }}</span>
+                    <span class="sa-source-no" aria-hidden="true">{{ sourceIndex + 1 }}</span>
+                    <span class="sa-source-copy">
+                      <b>{{ source.documentName || `资料 ${sourceIndex + 1}` }}</b>
+                      <span v-if="source.snippet">{{ source.snippet }}</span>
+                    </span>
+                    <span v-if="source.relevanceScore != null" class="sa-source-score">
+                      {{ formatScore(source.relevanceScore) }}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -358,6 +365,11 @@ function courseName(id: number | null): string {
 }
 function cleanText(text: string): string {
   return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*\*/g, '')
+}
+function formatScore(value: number): string {
+  const score = Number(value)
+  if (!Number.isFinite(score)) return ''
+  return score <= 1 ? score.toFixed(2) : String(Math.round(score))
 }
 
 function normalizeSession(row: Dict): Session | null {
@@ -716,9 +728,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   height: calc(100dvh - var(--header-h) - 48px);
   min-height: 560px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-xl);
+  background: var(--glass-2, var(--surface));
+  box-shadow: var(--sh-card);
   overflow: hidden;
 }
 .sa-top {
@@ -727,8 +740,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--line);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-soft, var(--line));
 }
 .sa-top-left,
 .sa-top-actions {
@@ -755,6 +768,21 @@ onBeforeUnmount(() => {
 .sa-icon-btn .icon {
   width: 16px;
   height: 16px;
+}
+.sa-orb {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(16, 111, 99, 0.24);
+}
+.sa-orb .icon {
+  width: 17px;
+  height: 17px;
 }
 .sa-title {
   min-width: 0;
@@ -792,8 +820,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line);
-  background: var(--surface-2);
+  border-right: 1px solid var(--line-soft, var(--line));
+  background: transparent;
 }
 .sa-side-head {
   display: flex;
@@ -826,12 +854,12 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .sa-session:hover {
-  background: var(--surface);
+  background: var(--glass-wash, var(--surface-2));
 }
 .sa-session.is-active {
-  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
-  background: var(--surface);
-  box-shadow: inset 2px 0 0 var(--accent);
+  border-color: var(--white-line, var(--line));
+  background: var(--glass-ctl-hover, var(--surface));
+  box-shadow: var(--sh-card);
 }
 .sa-session strong {
   display: -webkit-box;
@@ -862,7 +890,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
 }
 .sa-stream {
   flex: 1;
@@ -893,14 +921,15 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 .sa-welcome-mark {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
   margin: 0 auto var(--space-3);
-  border-radius: var(--r-circle);
-  background: var(--ai-soft);
-  color: var(--ai);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(16, 111, 99, 0.26);
 }
 .sa-welcome-mark .icon {
   width: 20px;
@@ -931,22 +960,26 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--white-line, var(--line));
   border-radius: var(--r-ctl);
-  background: var(--surface);
+  background: var(--glass-2, var(--surface));
   color: var(--ink-2);
   font-size: var(--fs-meta);
   line-height: 1.55;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--sh-card);
   transition:
-    border-color 0.16s ease-out,
-    background 0.16s ease-out;
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease,
+    background var(--dur-fast) ease;
 }
 .sa-suggestion:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
+  transform: translateY(-2px);
+  border-color: var(--white-line-2, var(--line-strong));
+  background: var(--glass-ctl-hover, var(--surface-2));
   color: var(--ink);
+  box-shadow: var(--sh-card-hover);
 }
 .sa-suggestion .icon {
   flex: none;
@@ -1008,12 +1041,12 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .sa-avatar.ai {
-  background: var(--ai-soft);
-  color: var(--ai);
+  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
+  color: #fff;
 }
 .sa-avatar.user {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: linear-gradient(150deg, #f0d9bd, #dcb78c);
+  color: #5c4022;
 }
 .sa-avatar .icon {
   width: 14px;
@@ -1025,6 +1058,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.sa-turn-ai .sa-bubble {
+  padding: 12px 14px;
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: 6px var(--r-bubble) var(--r-bubble) var(--r-bubble);
+  background: var(--glass-2, var(--surface));
+  box-shadow: var(--sh-card);
 }
 .sa-turn-user .sa-bubble {
   align-items: flex-end;
@@ -1038,9 +1078,11 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 }
 .sa-turn-user .sa-text {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-bubble) var(--r-bubble) var(--r-ctl) var(--r-bubble);
-  background: var(--accent-soft);
+  padding: 10px 14px;
+  border-radius: var(--r-bubble) var(--r-bubble) 6px var(--r-bubble);
+  background: linear-gradient(160deg, #178578, #0c5c52);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(16, 111, 99, 0.22);
 }
 .sa-caret {
   display: inline-block;
@@ -1108,21 +1150,51 @@ onBeforeUnmount(() => {
 }
 .sa-source {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2);
-  border-left: 2px solid var(--ai);
-  border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
-  background: var(--surface);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(16, 111, 99, 0.12);
+  border-radius: 11px;
+  background: var(--accent-soft);
   text-align: left;
   cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.sa-source:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sa-source-no {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--glass-ctl-hover, #fff);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.sa-source-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sa-source-score {
+  margin-left: auto;
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .sa-source b {
   color: var(--ink-2);
   font-size: var(--fs-meta);
   font-weight: 600;
 }
-.sa-source span {
+.sa-source-copy > span {
   display: -webkit-box;
   overflow: hidden;
   color: var(--ink-3);
@@ -1134,7 +1206,7 @@ onBeforeUnmount(() => {
 .sa-composer-wrap {
   flex: none;
   padding: var(--space-2) var(--space-6) var(--space-3);
-  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
+  background: transparent;
 }
 .sa-composer-note {
   max-width: 760px;
@@ -1153,15 +1225,18 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--white-line, var(--line-strong));
   border-radius: var(--r-xl);
-  background: var(--surface);
+  background: var(--glass-2, var(--surface));
   box-shadow: var(--sh-card);
-  transition: border-color 0.16s ease-out;
+  backdrop-filter: blur(18px) saturate(1.04);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 .sa-composer:focus-within {
-  border-color: var(--ai);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai) 14%, transparent);
+  border-color: var(--accent);
+  box-shadow: var(--focus);
 }
 .sa-composer textarea {
   flex: 1;
@@ -1182,15 +1257,16 @@ onBeforeUnmount(() => {
 }
 .sa-send {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--r-circle);
-  background: var(--ai);
-  color: var(--on-solid);
+  border-radius: 11px;
+  background: linear-gradient(160deg, #178578, #0c5c52);
+  color: #fff;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(16, 111, 99, 0.26);
 }
 .sa-send:disabled {
   background: var(--surface-3);
@@ -1213,13 +1289,13 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--line);
-  background: var(--surface-2);
+  border-left: 1px solid var(--line-soft, var(--line));
+  background: transparent;
   overflow-y: auto;
 }
 .sa-context-block {
   padding: var(--space-4);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft, var(--line));
 }
 .sa-context-block header {
   display: flex;
@@ -1308,9 +1384,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 3px;
   padding: var(--space-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--white-line, var(--line));
   border-radius: var(--r-ctl);
-  background: var(--surface);
+  background: var(--glass-ctl, var(--surface));
 }
 .sa-ref-item {
   display: flex;
