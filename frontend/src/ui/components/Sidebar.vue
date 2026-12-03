@@ -85,6 +85,15 @@
             >
           </button>
         </div>
+        <button
+          v-if="role === 'admin' && adminMoreCount > 0 && !sidebarCollapsed"
+          class="rail-more"
+          :aria-expanded="moreOpen ? 'true' : 'false'"
+          @click="moreOpen = !moreOpen"
+        >
+          <Icon :name="moreOpen ? 'chevron' : 'plus'" />
+          <span>{{ moreOpen ? '收起更多功能' : `更多功能 ${adminMoreCount}` }}</span>
+        </button>
       </template>
 
       <div v-if="!isCourse && !sidebarCollapsed" class="rail-hint">{{ termHint }}</div>
@@ -107,8 +116,18 @@ const { auth, role, unread, courseContext, mobileNavOpen, sidebarCollapsed } = u
 const courses = ref<CourseCard[]>([])
 const isCourse = computed(() => Boolean(route.meta.courseSpace))
 const courseId = computed(() => Number(route.params.id) || courseContext.id || 0)
-// 学生端按设计文档保留「个人中心」一级入口；教师/管理员仍用顶栏账号菜单承接。
-const groups = computed(() =>
+const moreOpen = ref(false)
+const ADMIN_PRIMARY = [
+  'users',
+  'roles',
+  'semesters',
+  'adminClasses',
+  'approvals',
+  'courses',
+  'audit',
+  'system',
+]
+const allRows = computed(() =>
   navGroups(role.value)
     .map((group) => ({
       ...group,
@@ -116,6 +135,31 @@ const groups = computed(() =>
     }))
     .filter((group) => group.items.length > 0),
 )
+const adminSplit = computed(() => {
+  const items = allRows.value.flatMap((group) => group.items)
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const primary = ADMIN_PRIMARY.map((id) => byId.get(id)).filter(
+    (item): item is NonNullable<typeof item> => Boolean(item),
+  )
+  const primaryIds = new Set(primary.map((item) => item.id))
+  return { primary, rest: items.filter((item) => !primaryIds.has(item.id)) }
+})
+const adminMoreCount = computed(() => (role.value === 'admin' ? adminSplit.value.rest.length : 0))
+// 学生端按设计文档保留「个人中心」一级入口；教师/管理员仍用顶栏账号菜单承接。
+// 管理员侧栏与 demo 同口径：治理 / 系统两组常用入口，其余收进「更多功能」。
+const groups = computed(() => {
+  if (role.value !== 'admin') return allRows.value
+  const { primary, rest } = adminSplit.value
+  const result: { label: string; items: typeof primary }[] = []
+  const governance = primary.filter((item) =>
+    ['users', 'roles', 'semesters', 'adminClasses', 'approvals', 'courses'].includes(item.id),
+  )
+  const system = primary.filter((item) => ['audit', 'system'].includes(item.id))
+  if (governance.length) result.push({ label: '治理', items: governance })
+  if (system.length) result.push({ label: '系统', items: system })
+  if (moreOpen.value && rest.length) result.push({ label: '更多', items: rest })
+  return result
+})
 
 const courseLabel = computed(
   () => courseContext.name || courses.value.find((c) => c.id === courseId.value)?.name || '课程',

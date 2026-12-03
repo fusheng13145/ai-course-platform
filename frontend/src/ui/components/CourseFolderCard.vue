@@ -17,6 +17,7 @@ const props = defineProps<{
   role: Role
   dropping?: boolean
   spotlight?: boolean
+  approval?: string
 }>()
 
 const emit = defineEmits<{
@@ -78,9 +79,14 @@ const metaText = computed(() => {
 })
 
 const statusText = computed(() => String(props.course.status || '').trim())
-const statusVisible = computed(() => {
-  const normalized = statusText.value.toUpperCase()
-  return Boolean(normalized) && !['ACTIVE', 'APPROVED', '进行中', '已通过'].includes(normalized)
+const approvalView = computed(() => {
+  const raw = String(props.approval || props.course.status || '').toUpperCase()
+  if (raw === 'PENDING') return { text: '待审批', cls: 'chip-warn' }
+  if (raw === 'REJECTED') return { text: '已驳回', cls: 'chip-danger' }
+  if (raw === 'DRAFT') return { text: '草稿', cls: 'chip-mute' }
+  if (raw === 'INACTIVE') return { text: '停用', cls: 'chip-danger' }
+  if (raw === 'ACTIVE' || raw === 'APPROVED') return { text: '已通过', cls: 'chip-ok' }
+  return { text: statusText.value || '已通过', cls: 'chip-ok' }
 })
 const progressText = computed(() =>
   props.course.progress === null ? '--' : `${Math.round(props.course.progress)}%`,
@@ -147,10 +153,13 @@ onUnmounted(() => {
         <span class="cc-code">{{ course.code || '—' }}</span>
         <h3 class="cf-title cc-name">{{ course.name }}</h3>
       </div>
-      <span class="cc-pct">{{ progressText }}</span>
+      <span v-if="role === 'admin'" class="chip" :class="approvalView.cls">
+        {{ approvalView.text }}
+      </span>
+      <span v-else class="cc-pct">{{ progressText }}</span>
     </header>
 
-    <p class="cc-meta">{{ metaText || '课程进行中' }}</p>
+    <p class="cc-meta">{{ metaText || (role === 'admin' ? '课程档案' : '课程进行中') }}</p>
 
     <ul class="cf-chapters" aria-label="课程章节预览">
       <li v-for="sheet in sheets" :key="sheet.key" :data-empty="sheet.no === '—' ? '1' : '0'">
@@ -159,11 +168,13 @@ onUnmounted(() => {
       </li>
     </ul>
 
-    <div class="track cc-track"><i :style="{ width: progressWidth }"></i></div>
+    <div v-if="role !== 'admin' || course.progress > 0" class="track cc-track">
+      <i :style="{ width: progressWidth }"></i>
+    </div>
 
     <footer class="cc-foot">
-      <span v-if="role === 'admin'" class="chip" :class="statusVisible ? 'chip-warn' : 'chip-ok'">
-        {{ statusVisible ? statusText : '已通过' }}
+      <span v-if="role === 'admin'" class="cf-pending">
+        {{ course.students ? `${course.students} 名学生` : '查看课程档案' }}
       </span>
       <span v-else-if="course.pending" class="cf-pending">{{ course.pending }} 项待处理</span>
       <span v-else class="cf-pending"

@@ -43,24 +43,33 @@
           <button class="btn btn-sm" @click="loadHome()">重试</button>
         </div>
         <div v-else-if="courses.length" class="hv-course-grid">
-          <button
-            v-for="course in courses"
-            :key="course.id"
-            class="hv-course"
-            @click="openCourse(course.id)"
-          >
-            <span class="hv-course-top">
-              <span v-if="role === 'admin'" class="chip" :class="approvalView(course).cls">
-                {{ approvalView(course).text }}
+          <template v-if="role === 'admin'">
+            <CourseFolderCard
+              v-for="course in courses"
+              :key="course.id"
+              :course="adminCard(course)"
+              :approval="course.approvalStatus"
+              role="admin"
+              @open="openCourse"
+            />
+          </template>
+          <template v-else>
+            <button
+              v-for="course in courses"
+              :key="course.id"
+              class="hv-course"
+              @click="openCourse(course.id)"
+            >
+              <span class="hv-course-top">
+                <span class="hv-course-pct">{{ pctText(course.progress) }}</span>
               </span>
-              <span v-else class="hv-course-pct">{{ pctText(course.progress) }}</span>
-            </span>
-            <strong class="hv-course-name">{{ course.name }}</strong>
-            <span v-if="courseMeta(course)" class="hv-course-meta">{{ courseMeta(course) }}</span>
-            <span v-if="course.progress !== null" class="track hv-course-bar">
-              <i :style="{ width: pctText(course.progress) }"></i>
-            </span>
-          </button>
+              <strong class="hv-course-name">{{ course.name }}</strong>
+              <span v-if="courseMeta(course)" class="hv-course-meta">{{ courseMeta(course) }}</span>
+              <span v-if="course.progress !== null" class="track hv-course-bar">
+                <i :style="{ width: pctText(course.progress) }"></i>
+              </span>
+            </button>
+          </template>
         </div>
         <div v-else class="empty-state compact"><b>暂无课程</b></div>
       </section>
@@ -142,11 +151,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
+import CourseFolderCard from '../components/CourseFolderCard.vue'
 import { useUi } from '../composables/ui'
 import {
+  getCourseCatalog,
   loadAdminOverview,
   loadNotifications,
   loadStudentDashboard,
+  type CourseCard,
   type Notification,
 } from '../data/api'
 import { pickList, unwrap } from '@/utils/response'
@@ -161,6 +173,7 @@ interface HomeCourse {
   id: number
   name: string
   code: string
+  teacher: string
   semester: string
   students: number | null
   pending: number | null
@@ -256,6 +269,7 @@ function toHomeCourse(raw: Dict): HomeCourse {
     id,
     name: str(raw.name ?? raw.courseName, `课程 #${id}`),
     code: str(raw.code),
+    teacher: str(raw.teacherName ?? raw.teacher),
     semester: str(raw.semester),
     students: num(raw.studentCount),
     pending: num(raw.pendingGrading ?? raw.pending),
@@ -603,22 +617,23 @@ const secondary = computed(() => {
   return { label: '教学班监管' }
 })
 
-function approvalView(course: HomeCourse): { text: string; cls: string } {
-  const approval = course.approvalStatus.toUpperCase()
-  if (approval === 'APPROVED') return { text: '已通过', cls: 'chip-ok' }
-  if (approval === 'PENDING') return { text: '待审批', cls: 'chip-warn' }
-  if (approval === 'REJECTED') return { text: '已驳回', cls: 'chip-danger' }
-  const status = course.status.toUpperCase()
-  if (status === 'ACTIVE') return { text: '在用', cls: 'chip-ok' }
-  if (status === 'INACTIVE') return { text: '停用', cls: 'chip-danger' }
-  if (status === 'DRAFT') return { text: '草稿', cls: 'chip-warn' }
-  return { text: course.approvalStatus || course.status || '未标记', cls: 'chip-mute' }
+function adminCard(course: HomeCourse): CourseCard {
+  return {
+    id: course.id,
+    name: course.name,
+    code: course.code,
+    teacher: course.teacher,
+    semester: course.semester,
+    progress: course.progress ?? 0,
+    students: course.students ?? 0,
+    pending: course.pending ?? 0,
+    short: '',
+    tone: 0,
+    status: course.status,
+  }
 }
 
 function courseMeta(course: HomeCourse): string {
-  if (role.value === 'admin') {
-    return [course.code, course.semester].filter(Boolean).join(' · ') || `课程 #${course.id}`
-  }
   if (role.value === 'teacher') {
     return (
       [
@@ -782,9 +797,10 @@ async function loadTeacherHome(seq: number) {
 }
 
 async function loadAdminHome(seq: number) {
-  const [overviewResult, coursesResult] = await Promise.allSettled([
+  const [overviewResult, coursesResult, catalogResult] = await Promise.allSettled([
     loadAdminOverview(),
     courseApi.getAllCourses(),
+    getCourseCatalog(),
     fetchFeed(),
   ])
   if (seq !== loadSeq) return
@@ -800,7 +816,21 @@ async function loadAdminHome(seq: number) {
   }
 
   if (coursesResult.status === 'fulfilled' && Array.isArray(coursesResult.value)) {
-    adminCourses.value = coursesResult.value.filter(isDict)
+    const catalog =
+      catalogResult.status === 'fulfilled' && Array.isArray(catalogResult.value)
+        ? catalogResult.value
+        : []
+    const byId = new Map(catalog.map((item) => [item.id, item]))
+    adminCourses.value = coursesResult.value.filter(isDict).map((row) => {
+      const id = num(row.id ?? row.courseId) ?? 0
+      const extra = byId.get(id)
+      return {
+        ...row,
+        code: str(row.code) || extra?.code || '',
+        semester: str(row.semester) || extra?.semester || '',
+        teacherName: str(row.teacherName ?? row.teacher) || extra?.teacher || '',
+      }
+    })
   } else {
     adminCourses.value = null
     courseError.value = '课程列表加载失败，请重试'

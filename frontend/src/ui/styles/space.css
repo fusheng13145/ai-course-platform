@@ -466,6 +466,38 @@ body[data-app='ui'] .rail-hint {
   letter-spacing: 0.02em;
 }
 
+body[data-app='ui'] .rail-more {
+  width: 100%;
+  height: 34px;
+  margin-top: 4px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+body[data-app='ui'] .rail-more:hover {
+  border-color: rgba(16, 111, 99, 0.3);
+  background: var(--glass-wash);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .rail-more .icon {
+  width: 13px;
+  height: 13px;
+}
+
 body[data-app='ui'][data-style] .rail-tab.is-active {
   background: var(--glass-ctl-hover);
   color: var(--ink);

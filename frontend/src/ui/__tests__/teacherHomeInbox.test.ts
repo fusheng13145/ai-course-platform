@@ -39,6 +39,7 @@ vi.mock('../data/api', () => ({
   loadStudentDashboard: mocks.loadStudentDashboard,
   loadAdminOverview: mocks.loadAdminOverview,
   loadNotifications: mocks.loadNotifications,
+  getCourseCatalog: vi.fn(async () => []),
 }))
 
 vi.mock('@/api/teacher', () => ({
