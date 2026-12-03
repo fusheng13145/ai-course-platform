@@ -7,8 +7,8 @@
 
 /* ---------- 浅色（默认） ---------- */
 body[data-app='ui'] {
-  /* 画布与表面 */
-  --bg: #ffffff;
+  /* 画布与表面：画布用极浅冷灰，让白色表面靠明度差自然分层 */
+  --bg: #f6f7f9;
   --surface: #ffffff;
   --surface-2: #f7f8fa;
   --surface-3: #f0f2f5;
@@ -120,9 +120,14 @@ body[data-app='ui'] {
 
   /* 阴影 */
   --sh-card: 0 1px 1px rgba(16, 24, 40, 0.04);
-  --sh-card-hover: 0 8px 22px rgba(16, 24, 40, 0.08);
+  --sh-card-hover: 0 10px 26px rgba(16, 24, 40, 0.09), 0 2px 6px rgba(16, 24, 40, 0.05);
   --sh-pop: 0 20px 56px rgba(16, 24, 40, 0.14);
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+
+  /* 运动节奏：hover/按压用 fast，悬浮层与位移用 move */
+  --dur-fast: 150ms;
+  --dur-move: 240ms;
+  --ease-inout: cubic-bezier(0.45, 0, 0.25, 1);
 
   --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 44%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink-2) 62%, transparent);

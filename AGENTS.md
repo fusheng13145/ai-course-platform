@@ -412,6 +412,6 @@ python scripts/sync-kg-to-python.py <courseId>
 - 一页 = `PageHead(title)` + 动作 + 内容；页头没有副标题／kicker／来源章，`PageDef` 没有 `desc`。
 - 加文案先过三问：动作标签？数据？改不了的事实（不可撤回／仅查询）？都不是就删。删了看不懂就改布局，不要加回一句话。
 - 空态一行 `<b>`，错误态一行 + 重试；不写「XX 会出现在这里」。
-- 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题、无渐变／入场动画／hover 位移／辉光，分隔只用 1px 线。
+- 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题、无渐变／辉光，分隔只用 1px 线；画布 `#f6f7f9`、表面纯白（courseraLaw 钉住）；动效边界——入场仅页级轻浮现，悬浮反馈限卡片 1–2px 位移 + 阴影与按压态。
 - 退役类名（模板出现即红）：`page-kicker`／`page-sub`／`card-kicker`／`card-sub`／`card-hint`／`ai-caveat`／`eyebrow`／`lede`／`av-*`（story／feat／motto）。
 - 守卫：`frontend/src/ui/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）。规则全文见 `docs/开发规范.md` §8.2。

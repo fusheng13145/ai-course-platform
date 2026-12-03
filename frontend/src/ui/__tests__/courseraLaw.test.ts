@@ -51,9 +51,10 @@ describe('工作台视觉规范', () => {
     expect(unauthorizedHex('.x { color: #123456; }')).toEqual(['#123456'])
   })
 
-  it('纯白工作台令牌：白色画布、深空蓝主操作与低饱和课程色', () => {
+  it('纯白工作台令牌：浅灰画布、白表面、深空蓝主操作与低饱和课程色', () => {
     for (const token of [
-      '--bg: #ffffff',
+      '--bg: #f6f7f9',
+      '--surface: #ffffff',
       '--surface: #ffffff',
       '--surface-2: #f7f8fa',
       '--ink: #17181c',

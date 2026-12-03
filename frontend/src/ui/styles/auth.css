@@ -46,10 +46,17 @@ body[data-app='ui'] .av-main {
 
 body[data-app='ui'] .av-card {
   width: min(400px, 100%);
+  padding: 30px 28px 26px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 12px 36px rgba(16, 24, 40, 0.06);
 }
 
 body[data-app='ui'] .av-card-wide {
-  width: min(520px, 100%);
+  width: min(540px, 100%);
 }
 
 body[data-app='ui'] .av-foot {
@@ -80,10 +87,10 @@ body[data-app='ui'] .av-foot em {
    2. 标题、表单与字段
    ============================================================ */
 body[data-app='ui'] .av-title {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-5);
   font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
 

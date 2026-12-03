@@ -243,15 +243,11 @@ onUnmounted(() => {
   box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
+/* 封面与卡标的色彩/尺寸由 foundation.css 统一收口（tone 渐变），这里只排布局 */
 .cf-cover {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  min-height: 68px;
-  padding: 14px 16px 12px;
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--surface);
-  color: var(--ink);
 }
 .cf-heading {
   display: flex;
@@ -263,12 +259,7 @@ onUnmounted(() => {
 .cf-mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
   flex: none;
-  border-radius: var(--r-sm);
-  background: var(--tone);
-  color: var(--tone-ink);
 }
 .cf-mark :deep(.icon) {
   width: 14px;
@@ -307,9 +298,9 @@ onUnmounted(() => {
 }
 .cf-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.4;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,7 +311,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;

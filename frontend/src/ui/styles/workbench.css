@@ -31,13 +31,13 @@ body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
 
 body[data-app='ui'] .module {
   min-width: 0;
-  animation: workbench-rise 0.34s var(--ease) both;
+  animation: workbench-rise 0.26s var(--ease) both;
 }
 
 @keyframes workbench-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -856,22 +856,7 @@ body[data-app='ui'] .cf:focus-visible {
   border-color: var(--line-strong);
   box-shadow: var(--sh-card-hover);
 }
-body[data-app='ui'] .cf-cover {
-  min-height: 56px;
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--surface);
-}
-body[data-app='ui'] .cf-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--r-xs);
-  background: var(--tone);
-  color: var(--tone-ink);
-}
-body[data-app='ui'] .cf-title {
-  font-size: 14px;
-}
+/* 封面/卡标/标题的最终视觉由 foundation.css 收口（tone 渐变），这里不再覆写 */
 body[data-app='ui'] .cf-body {
   gap: 7px;
   padding: 12px 14px;
@@ -1169,4 +1154,3 @@ body[data-app='ui'] .chip {
     align-items: center;
   }
 }
-

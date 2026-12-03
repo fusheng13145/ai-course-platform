@@ -534,7 +534,7 @@ onMounted(loadAll)
 .sh {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 .sh-head {
   display: flex;
@@ -664,7 +664,7 @@ onMounted(loadAll)
 }
 .sh-card {
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-5) 22px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
@@ -794,6 +794,14 @@ onMounted(loadAll)
   transform: translateY(-2px);
   border-color: var(--line-strong);
   box-shadow: var(--sh-card-hover);
+}
+.sh-course:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+.sh-course:active {
+  transform: translateY(0);
 }
 .sh-course-top {
   display: flex;
