@@ -225,7 +225,6 @@
         <div v-else-if="loading" class="empty-state compact"><b>正在加载公告…</b></div>
         <div v-else class="empty-state compact">
           <b>暂无公告</b>
-          <p>发布后会按受众扇出到站内通知。</p>
         </div>
         <footer v-if="total > pageSize" class="card-foot">
           <span>第 {{ page }} 页 · 共 {{ total }} 条</span>

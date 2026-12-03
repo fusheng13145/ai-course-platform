@@ -51,7 +51,6 @@
         <div v-else-if="!courses.length" class="card empty-state">
           <span class="e-ico"><Icon name="graph" /></span>
           <b>还没有可查看的课程图谱</b>
-          <p>先在课程中心加入课程，课程知识点同步后即可在这里查看关系图。</p>
         </div>
         <KnowledgeGraphTab
           v-else-if="activeCourseId"

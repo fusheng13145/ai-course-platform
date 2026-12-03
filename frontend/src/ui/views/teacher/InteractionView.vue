@@ -13,7 +13,6 @@
 
     <div v-if="!courseId" class="callout">
       <span>STEP 1 / 选择课程</span>
-      <p>选择一门课程后，即可发起签到与投票互动。</p>
     </div>
 
     <template v-else>
@@ -86,7 +85,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="check" /></span>
           <b>{{ signError ? '签到记录未能加载' : '暂无签到，点击「发起签到」' }}</b>
-          <p>{{ signError ? '请查看上方提示后重试。' : '发起后学生端即时可见。' }}</p>
         </div>
       </section>
 
@@ -138,7 +136,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="clipboard" /></span>
           <b>{{ voteError ? '投票记录未能加载' : '暂无投票，点击「发起投票」' }}</b>
-          <p>{{ voteError ? '请查看上方提示后重试。' : '至少填写 2 个选项即可发起。' }}</p>
         </div>
       </section>
     </template>

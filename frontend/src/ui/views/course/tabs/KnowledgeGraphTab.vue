@@ -679,7 +679,6 @@
         </template>
         <div v-else-if="!syncError && !subError" class="empty-state compact">
           <b>尚未与引擎交互</b>
-          <p>同步或拉取子图后，这里显示引擎返回的模式与规模。</p>
         </div>
       </section>
     </div>

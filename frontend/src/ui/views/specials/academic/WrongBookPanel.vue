@@ -68,7 +68,6 @@
     <div v-else-if="loading && !rows.length" class="empty-state compact"><b>正在加载错题…</b></div>
     <div v-else-if="!rows.length" class="empty-state compact">
       <b>{{ courseFilter == null ? '还没有错题' : '这门课没有错题' }}</b>
-      <p>作业与考试里的错误作答会自动收进这里。</p>
     </div>
     <template v-else-if="view === 'list'">
       <div class="table-wrap">
@@ -170,7 +169,6 @@
       <div v-else-if="groupsLoading" class="empty-state compact"><b>正在汇总知识点…</b></div>
       <div v-else-if="!groups.length" class="empty-state compact">
         <b>还没有可归类的错题</b>
-        <p>错题关联到知识点后，这里会按知识点汇总。</p>
       </div>
       <template v-else>
         <div class="wb-groups">
@@ -230,7 +228,6 @@
       <p v-if="practiceError" class="form-error">{{ practiceError }}</p>
       <div v-if="!practiceQuestions.length && !practiceError" class="empty-state compact">
         <b>{{ practiceBusy ? '正在生成…' : '还没有生成练习' }}</b>
-        <p>点上面的「生成练习」按当前筛选条件抽题。</p>
       </div>
       <ol v-else class="wb-practice-list">
         <li v-for="(q, index) in practiceQuestions" :key="q.id || index">

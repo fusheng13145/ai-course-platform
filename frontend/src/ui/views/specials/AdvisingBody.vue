@@ -59,7 +59,6 @@
       <div v-else-if="loading" class="empty-state compact"><b>正在加载班级…</b></div>
       <div v-else class="empty-state compact">
         <b>暂无你担任班主任的行政班</b>
-        <p>行政班的班主任由管理端「行政班」页指派。</p>
       </div>
     </section>
 
@@ -194,7 +193,6 @@
       <div v-else-if="loading" class="empty-state compact"><b>正在加载通知…</b></div>
       <div v-else class="empty-state compact">
         <b>暂无面向你班级的公告</b>
-        <p>管理端「通知公告」发布后按受众扇出，这里自动出现。</p>
       </div>
     </section>
   </section>

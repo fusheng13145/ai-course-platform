@@ -83,7 +83,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="calendar" /></span>
         <b>{{ emptyDescription() }}</b>
-        <p>{{ listError ? '请查看上方提示后重试。' : '用右上角「新建学期」注册第一个学期。' }}</p>
       </div>
     </section>
 

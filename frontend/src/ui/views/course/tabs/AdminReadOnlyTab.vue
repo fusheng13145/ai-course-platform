@@ -4,9 +4,9 @@
       <header class="card-head">
         <div>
           <h2>{{ label }}</h2>
-          <p class="muted">管理员只读视图 · 不出现在教师工作台</p>
         </div>
         <div class="filter-row">
+          <span class="chip chip-mute">管理员只读</span>
           <span v-if="countText" class="chip chip-mute">{{ countText }}</span>
           <button class="btn btn-sm btn-ghost" :disabled="loading" @click="load">
             {{ loading ? '刷新中…' : '刷新' }}

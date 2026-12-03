@@ -1,8 +1,5 @@
 <template>
   <section class="audit-body">
-    <!-- 页面纪律：只有「查」，没有删除、改写或导出日志的入口 -->
-    <p class="scope-line">仅支持查询与筛选，不提供删除或改写日志；模块与操作按精确值匹配。</p>
-
     <div class="tabs" role="tablist" aria-label="审计视图">
       <button
         v-for="item in TABS"
@@ -266,7 +263,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="lock" /></span>
           <b>{{ loginEmpty() }}</b>
-          <p>{{ loginError ? '请查看上方提示后重试。' : '调整登录状态后再试。' }}</p>
         </div>
 
         <footer v-if="!loginError && loginTotal > LOGIN_PAGE_SIZE" class="card-foot">
@@ -654,15 +650,6 @@ onMounted(() => {
 .caveat-card {
   display: grid;
   gap: 6px;
-}
-.scope-line {
-  margin: 0;
-  color: var(--ink-2);
-}
-.scope-note {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 14px;
 }
 .filter-input {
   width: 132px;

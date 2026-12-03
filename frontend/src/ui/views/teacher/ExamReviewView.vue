@@ -50,8 +50,7 @@
 
       <main class="sheet-pane">
         <div v-if="!activeSessionId" class="card empty-state">
-          <b>选择左侧一份答卷开始阅卷</b>
-          <p>客观题由系统自动判分，你只需要给简答题补分。</p>
+          <b>未选择答卷</b>
         </div>
 
         <template v-else>

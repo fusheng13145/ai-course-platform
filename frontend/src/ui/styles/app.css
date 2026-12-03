@@ -5483,20 +5483,14 @@ body[data-app='ui'] .module-head {
   border-bottom: 1px solid var(--line-soft);
 }
 
-body[data-app='ui'] .page-head-main,
+body[data-app='ui'] .page-head-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
 body[data-app='ui'] .course-head-main {
   position: relative;
-}
-
-body[data-app='ui'] .page-head-main::after,
-body[data-app='ui'] .course-head-main::after {
-  content: '';
-  display: block;
-  width: 48px;
-  height: 2px;
-  margin-top: var(--space-2);
-  background: var(--accent);
-  opacity: 0.18;
 }
 
 body[data-app='ui'] .page-head h1,

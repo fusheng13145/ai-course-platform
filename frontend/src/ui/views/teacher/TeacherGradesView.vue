@@ -145,7 +145,6 @@
         </header>
         <div v-if="pendingUnavailable" class="empty-state compact">
           <b>待批阅任务暂不可用</b>
-          <p>暂无数据，成绩表不受影响。</p>
         </div>
         <div v-else-if="!pendingTasks.length" class="empty-state compact">
           <b>没有待批阅任务</b>
@@ -281,7 +280,6 @@
         </table>
         <div v-else class="empty-state compact">
           <b>该课程尚无成绩构成项</b>
-          <p>可能尚未配置成绩方案。</p>
         </div>
         <div v-if="currentStudent.warnings.length" class="callout">
           <span>WARNINGS</span>

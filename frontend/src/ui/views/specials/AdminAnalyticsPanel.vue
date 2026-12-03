@@ -44,7 +44,6 @@
         </div>
         <div v-else class="empty-state compact">
           <b>暂无注册增长记录</b>
-          <p>统计区间内没有新增用户。</p>
         </div>
       </section>
 
@@ -92,7 +91,6 @@
       </div>
       <div v-else-if="!ranking.length" class="empty-state compact">
         <b>暂无在用课程</b>
-        <p>课程启用并产生选课后，这里会出现排名。</p>
       </div>
       <div v-else class="table-wrap">
         <table>

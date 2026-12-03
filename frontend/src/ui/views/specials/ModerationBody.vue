@@ -1,9 +1,5 @@
 <template>
   <section class="moderation-body">
-    <p class="scope-line">
-      用户举报进入待审队列；隐藏会立即从讨论读路径消失，可恢复。处置只作用于被举报回复，不自动封禁作者。
-    </p>
-
     <div v-if="error" class="callout" role="alert">
       <span>举报队列</span>
       <p>{{ error }}</p>
@@ -14,7 +10,6 @@
       <header class="card-head">
         <div>
           <h2>讨论举报</h2>
-          <p class="muted">同一回复的多条待处理举报，在首次处置后一并结案。</p>
         </div>
         <div class="search-form">
           <select v-model="status" class="input" :disabled="loading" @change="load(true)">
@@ -97,7 +92,6 @@
       <div v-else-if="loading" class="empty-state compact"><b>正在加载举报队列…</b></div>
       <div v-else class="empty-state compact">
         <b>{{ status === 'PENDING' ? '暂无待处理举报' : '该状态下暂无记录' }}</b>
-        <p>用户可在课程讨论的回复下提交举报。</p>
       </div>
 
       <footer v-if="total > PAGE_SIZE" class="pager">
@@ -267,10 +261,6 @@ onMounted(() => void load())
 .moderation-body {
   display: grid;
   gap: 16px;
-}
-.scope-line {
-  margin: 0;
-  color: var(--ink-2);
 }
 .report-reason {
   max-width: 220px;

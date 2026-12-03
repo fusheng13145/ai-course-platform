@@ -119,7 +119,6 @@
           <div v-else class="sh-empty">
             <span class="sh-empty-icon"><Icon name="book" /></span>
             <b>还没有在学课程</b>
-            <p>去课程中心加入一门课程后，学习进度会出现在这里。</p>
           </div>
         </section>
       </main>
@@ -160,7 +159,6 @@
           </ul>
           <div v-else class="sh-empty compact">
             <b>还没有问答记录</b>
-            <p>遇到概念或作业思路问题时，可以直接向 AI 助教提问。</p>
           </div>
         </section>
 

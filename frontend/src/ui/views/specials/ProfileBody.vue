@@ -76,7 +76,6 @@
           <header class="profile-section-head">
             <div>
               <h2>学习数据</h2>
-              <p>成绩、任务与图谱数据的入口都在这里，读数以各自页面为准。</p>
             </div>
           </header>
           <div class="profile-data-links">
@@ -112,7 +111,6 @@
           <header class="profile-section-head">
             <div>
               <h2>偏好设置</h2>
-              <p>界面主题会保存在当前浏览器，下次打开沿用。</p>
             </div>
             <button class="btn btn-sm" type="button" @click="toggleTheme">
               切换为{{ currentTheme === 'dark' ? '浅色' : '深色' }}

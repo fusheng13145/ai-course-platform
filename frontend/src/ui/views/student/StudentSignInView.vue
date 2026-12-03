@@ -55,7 +55,7 @@
           <p>
             {{
               detail.status === 'PENDING'
-                ? '教师开始签到后，本页会自动刷新，也可以手动刷新。'
+                ? '等待教师开始签到。'
                 : '本次签到已关闭，无法补签；如有异议请联系任课教师。'
             }}
           </p>
@@ -80,7 +80,6 @@
           <button class="btn btn-primary signin-btn" :disabled="submitting" @click="submit">
             {{ submitting ? '签到中…' : '立即签到' }}
           </button>
-          <p class="signin-tip">签到记录会实时回写到教师端的课堂互动统计。</p>
         </div>
       </div>
 

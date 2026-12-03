@@ -70,7 +70,6 @@
         <div class="approvals-empty-copy">
           <span class="e-ico"><Icon name="check" /></span>
           <b>{{ emptyDescription() }}</b>
-          <p>新提交的课程会进入本队列。通过前先核对课程简介、章节结构与开课学期，避免重复开课。</p>
           <div class="approvals-empty-actions">
             <router-link class="btn btn-sm btn-ghost" to="/admin/courses">查看课程目录</router-link>
             <button class="btn btn-sm btn-primary" :disabled="loading" @click="loadCourses()">

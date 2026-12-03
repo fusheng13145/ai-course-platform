@@ -214,7 +214,7 @@
                 采纳建议
               </button>
             </template>
-            <p v-else class="cell-sub">尚未生成建议，点下方「AI 预批」。</p>
+            <p v-else class="cell-sub">尚未生成建议</p>
           </section>
 
           <label class="field">

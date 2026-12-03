@@ -37,7 +37,6 @@
           已完成 {{ doneCount }}
         </button>
       </div>
-      <div class="table-tools"></div>
     </div>
 
     <div v-if="loaded && courses.length" class="courses-layout">

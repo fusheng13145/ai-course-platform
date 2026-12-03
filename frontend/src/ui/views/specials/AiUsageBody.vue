@@ -81,13 +81,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="sparkle" /></span>
         <b>{{ emptyDescription() }}</b>
-        <p>
-          {{
-            listError
-              ? '请查看上方提示后重试。'
-              : '统计窗内没有调用记录时不会给出 0 行表格，避免看起来像“已统计过”。'
-          }}
-        </p>
       </div>
     </section>
 
@@ -115,7 +108,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="chart" /></span>
         <b>{{ dayError ? '按日趋势加载失败' : `近 ${rangeDays} 天没有调用记录` }}</b>
-        <p>{{ dayError ? dayError : '无调用时不画 0 高度柱，避免看起来像「统计过但为 0」。' }}</p>
       </div>
     </section>
 

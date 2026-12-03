@@ -65,7 +65,6 @@
             <span class="chip" :class="current.configured ? 'chip-ok' : 'chip-warn'">
               {{ current.configured ? '可用' : '503' }}
             </span>
-            <small class="cell-sub">配置 → 路由 → 调用</small>
           </div>
         </div>
       </section>
@@ -121,7 +120,7 @@
           </p>
           <small>供应商：{{ testResult.provider || current.provider || '—' }}</small>
         </div>
-        <p v-else class="hint">零温度单次补全 · 仅验证密钥与端点</p>
+        <p v-else class="hint">未探测</p>
       </section>
     </template>
 
@@ -231,15 +230,6 @@ onMounted(() => {
   display: grid;
   gap: 6px;
 }
-.scope-line {
-  margin: 0;
-  color: var(--ink-2);
-}
-.scope-note {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 14px;
-}
 .current-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -248,15 +238,18 @@ onMounted(() => {
 }
 .current-item {
   display: grid;
+  grid-auto-rows: min-content;
   gap: 4px;
   min-width: 0;
 }
 .current-item > .chip {
+  align-self: start;
   justify-self: start;
   width: auto;
 }
 .current-label {
   font-size: 12px;
+  line-height: 20px;
   color: var(--ink-3);
 }
 .current-value {

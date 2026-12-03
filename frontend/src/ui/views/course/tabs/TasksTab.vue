@@ -348,7 +348,7 @@
           </tbody>
         </table>
       </div>
-      <p v-else class="hint">全部学生都已提交，无需催交。</p>
+      <p v-else class="hint">无未交学生</p>
       <template #footer>
         <button class="btn btn-ghost" @click="unsubmittedOpen = false">关闭</button>
         <button

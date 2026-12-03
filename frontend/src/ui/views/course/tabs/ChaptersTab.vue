@@ -142,11 +142,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="file" /></span>
         <b>{{ resourceError ? '资源列表未能加载' : '暂无课程资源' }}</b>
-        <p>
-          {{
-            resourceError ? '请查看上方提示后重试。' : '点击右上角「上传资源」上传第一份课程资料。'
-          }}
-        </p>
       </div>
     </section>
 

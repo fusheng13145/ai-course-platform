@@ -115,7 +115,6 @@
     <aside class="card toc-panel reader-side">
       <section class="reader-assoc">
         <h2>关联知识</h2>
-        <p>在知识图谱中查看本章知识点与前后置关系。</p>
         <button class="btn btn-sm" type="button" @click="openGraph">查看本章图谱</button>
       </section>
       <h2>本节目录</h2>

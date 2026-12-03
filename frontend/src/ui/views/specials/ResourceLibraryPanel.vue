@@ -38,18 +38,15 @@
       </div>
       <div v-else-if="!courseId" class="empty-state compact">
         <b>请先选择课程</b>
-        <p>资源库按课程读取；先选课程再查看文件与版本。</p>
       </div>
       <div v-else-if="loading && !rows.length" class="empty-state compact">
         <b>正在加载课程资源…</b>
       </div>
       <div v-else-if="!rows.length" class="empty-state compact">
         <b>该课程暂无资源</b>
-        <p>教师上传课程资源后，这里会出现文件与版本入口。</p>
       </div>
       <div v-else-if="!filtered.length" class="empty-state compact">
         <b>没有匹配的资源</b>
-        <p>换个关键词再试。</p>
       </div>
       <div v-else class="table-wrap">
         <table>

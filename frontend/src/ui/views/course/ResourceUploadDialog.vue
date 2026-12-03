@@ -17,10 +17,6 @@
       @change="onPick"
       @remove="clearPicked"
     />
-    <p class="upload-hint">
-      支持 PDF / Word / Excel / JPG / PNG / GIF / MP4 / MP3；50MB 以内直传， 超过 50MB
-      自动分片续传（单文件上限 2GB）；上传后学生可在课程资源区下载。
-    </p>
     <label class="field">
       <span>资源描述</span>
       <textarea

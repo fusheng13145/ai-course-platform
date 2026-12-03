@@ -53,7 +53,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="building" /></span>
         <b>暂无学院</b>
-        <p>用右上角「新建学院」建立第一层组织架构。</p>
       </div>
     </section>
 
@@ -105,7 +104,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="layers" /></span>
         <b>暂无专业</b>
-        <p>先建学院，再在对应学院下建专业。</p>
       </div>
       <footer v-if="majorShowPager" class="card-foot">
         <span>第 {{ majorPage }} / {{ majorPageCount }} 页 · 共 {{ majorTotal }} 个</span>

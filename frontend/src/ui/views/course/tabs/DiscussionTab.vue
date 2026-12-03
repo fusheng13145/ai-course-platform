@@ -77,7 +77,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="message" /></span>
         <b>{{ loadError ? '话题列表未能加载' : '暂无讨论话题' }}</b>
-        <p>{{ loadError ? '请查看上方提示后重试。' : '点击「发起话题」开始第一个讨论。' }}</p>
       </div>
       <footer v-if="topicsTotal > 0" class="topic-pager">
         <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="turnPage(page - 1)">

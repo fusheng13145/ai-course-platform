@@ -113,7 +113,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="settings" /></span>
         <b>{{ emptyDescription() }}</b>
-        <p>{{ listError ? '请查看上方提示后重试。' : '换个关键词或分组再试。' }}</p>
       </div>
 
       <footer v-if="!listError && filtered.length > pageSize" class="card-foot">

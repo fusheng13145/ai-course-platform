@@ -46,11 +46,9 @@
       </div>
       <div v-else-if="!rows.length" class="empty-state compact">
         <b>暂无催交提醒</b>
-        <p>新建提醒后，到期时由「发送到期」或定时任务扇出到站内通知。</p>
       </div>
       <div v-else-if="!filtered.length" class="empty-state compact">
         <b>没有匹配的提醒</b>
-        <p>换个关键词或状态再试。</p>
       </div>
       <div v-else class="table-wrap">
         <table>

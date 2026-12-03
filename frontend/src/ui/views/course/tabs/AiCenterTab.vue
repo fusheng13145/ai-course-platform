@@ -103,13 +103,6 @@
           <div v-if="!messages.length && !qaSending && !sessionLoading" class="welcome">
             <div class="welcome-mark"><img :src="aiAvatar" alt="" /></div>
             <h2>{{ isStudent ? '你好，我是你的 AI 学习助手' : '你好，我是你的 AI 助教' }}</h2>
-            <p>
-              {{
-                isStudent
-                  ? '可以问我本课程的概念、作业思路或复习方法。'
-                  : '可以问我本课程的备课、命题与答疑要点。'
-              }}
-            </p>
             <div class="suggest">
               <button
                 v-for="suggestion in suggestions"
@@ -195,7 +188,6 @@
               </ul>
               <div v-else-if="!weakLoading && !weakError" class="empty-state compact">
                 <b>没有可报告的薄弱点</b>
-                <p>学习数据积累后重试。</p>
               </div>
               <div v-else-if="weakLoading" class="empty-state compact"><b>正在分析…</b></div>
             </template>

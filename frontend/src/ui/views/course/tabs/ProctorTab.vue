@@ -68,7 +68,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="shield" /></span>
         <b>{{ sessionsError ? '会话列表未能加载' : '暂无进行中的考试' }}</b>
-        <p>{{ sessionsError ? '请查看上方提示后重试。' : '考试开始后，会话会自动出现在这里。' }}</p>
       </div>
 
       <footer class="card-foot">

@@ -121,7 +121,6 @@
             </div>
             <div v-else class="empty-state compact">
               <b>本课程暂无成绩项</b>
-              <p>作业批改或考试出分后会显示在这里。</p>
             </div>
           </section>
         </template>
