@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <section class="sa">
     <header class="sa-top">
       <div class="sa-top-left">
@@ -777,7 +777,7 @@ onBeforeUnmount(() => {
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
   color: #fff;
   box-shadow: 0 6px 16px rgba(16, 111, 99, 0.24);
@@ -974,7 +974,7 @@ onBeforeUnmount(() => {
 .sa-turn-ai .sa-bubble {
   padding: 12px 14px;
   border: 1px solid var(--white-line, var(--line));
-  border-radius: 6px var(--r-bubble) var(--r-bubble) var(--r-bubble);
+  border-radius: var(--r-xs) var(--r-bubble) var(--r-bubble) var(--r-bubble);
   background: var(--glass-2, var(--surface));
   box-shadow: var(--sh-card);
 }
@@ -1066,7 +1066,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 9px 11px;
   border: 1px solid rgba(16, 111, 99, 0.12);
-  border-radius: 11px;
+  border-radius: var(--r-sm);
   background: var(--accent-soft);
   text-align: left;
   cursor: pointer;
@@ -1081,7 +1081,7 @@ onBeforeUnmount(() => {
   height: 18px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--glass-ctl-hover, #fff);
   color: var(--accent);
   font-size: 10px;
@@ -1174,7 +1174,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--r-sm);
   background: linear-gradient(160deg, #178578, #0c5c52);
   color: #fff;
   cursor: pointer;

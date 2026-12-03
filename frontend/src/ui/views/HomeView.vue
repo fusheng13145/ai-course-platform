@@ -50,7 +50,6 @@
             @click="openCourse(course.id)"
           >
             <span class="hv-course-top">
-              <span class="hv-course-code">{{ course.code || '—' }}</span>
               <span v-if="role === 'admin'" class="chip" :class="approvalView(course).cls">
                 {{ approvalView(course).text }}
               </span>
@@ -84,15 +83,17 @@
             <button class="btn btn-sm" @click="loadHome()">重试</button>
           </div>
           <ol v-else-if="queueRows.length" class="hv-queue-list">
-            <li v-for="item in queueRows" :key="item.key" class="hv-task">
-              <span class="hv-task-avatar" aria-hidden="true">{{ item.avatar || '课' }}</span>
+            <li
+              v-for="item in queueRows"
+              :key="item.key"
+              class="hv-task"
+              :class="{ 'is-link': Boolean(item.to) }"
+              @click="item.to ? go(item.to) : undefined"
+            >
               <span class="hv-task-body">
                 <strong>{{ item.title }}</strong>
                 <small>{{ item.meta }}</small>
               </span>
-              <button v-if="item.to" class="hv-task-go" @click.stop="go(item.to)">
-                {{ item.action }} <Icon name="arrow" />
-              </button>
             </li>
           </ol>
           <div v-else-if="role === 'admin'" class="hv-empty-note">
@@ -162,6 +163,7 @@ interface HomeCourse {
   code: string
   semester: string
   students: number | null
+  pending: number | null
   progress: number | null
   status: string
   approvalStatus: string
@@ -256,6 +258,7 @@ function toHomeCourse(raw: Dict): HomeCourse {
     code: str(raw.code),
     semester: str(raw.semester),
     students: num(raw.studentCount),
+    pending: num(raw.pendingGrading ?? raw.pending),
     progress: num(raw.progress ?? raw.avgProgress),
     status: str(raw.status),
     approvalStatus: str(raw.approvalStatus),
@@ -618,7 +621,11 @@ function courseMeta(course: HomeCourse): string {
   }
   if (role.value === 'teacher') {
     return (
-      [course.students === null ? '' : `${course.students} 名学生`, course.semester]
+      [
+        course.students === null ? '' : `${course.students} 名学生`,
+        course.pending === null ? '' : `${course.pending} 项待批`,
+        course.semester,
+      ]
         .filter(Boolean)
         .join(' · ') || '本人负责'
     )
@@ -871,18 +878,9 @@ onMounted(loadHome)
 .hv-course-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-}
-
-.hv-course-code {
-  overflow: hidden;
-  color: var(--ink-4);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: 18px;
 }
 
 .hv-course-pct {
@@ -944,17 +942,8 @@ onMounted(loadHome)
   background: var(--glass-wash);
 }
 
-.hv-task-avatar {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 600;
+.hv-task.is-link {
+  cursor: pointer;
 }
 
 .hv-task-body {
@@ -980,32 +969,6 @@ onMounted(loadHome)
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.hv-task-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-chip);
-  background: var(--glass-ctl);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.hv-task-go:hover {
-  color: var(--accent);
-  border-color: rgba(16, 111, 99, 0.3);
-}
-
-.hv-task-go :deep(.icon) {
-  width: 11px;
-  height: 11px;
 }
 
 .hv-empty-note {
@@ -1037,7 +1000,7 @@ onMounted(loadHome)
   width: 6px;
   height: 6px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: var(--ink-4);
 }
 

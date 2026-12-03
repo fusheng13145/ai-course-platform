@@ -256,7 +256,7 @@ describe('学生「加入课程」= 真实选课写口（非演示动作）', ()
 
     const create = wrapper
       .findAll('.page-head-actions button')
-      .find((node) => node.text() === '新建开课任务')
+      .find((node) => node.text() === '新建课程')
     await create!.trigger('click')
 
     expect(router.push).toHaveBeenCalledWith('/teacher/courses/create')

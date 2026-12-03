@@ -303,9 +303,9 @@ const heroActions = computed(() => {
   }
   if (role.value === 'teacher') {
     return [
-      { tab: 'grading', label: '批阅', primary: true },
-      { tab: 'chapters', label: '章节', primary: false },
+      { tab: 'chapters', label: '继续学习', primary: true },
       { tab: 'graph', label: '知识图谱', primary: false },
+      { tab: 'ai', label: 'AI 助手', primary: false },
     ]
   }
   return []
@@ -450,7 +450,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-width: 240px;
+  max-width: 320px;
 }
 .course-hero-actions .btn {
   height: 32px;

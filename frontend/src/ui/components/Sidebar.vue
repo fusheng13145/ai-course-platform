@@ -86,6 +86,8 @@
           </button>
         </div>
       </template>
+
+      <div v-if="!isCourse && !sidebarCollapsed" class="rail-hint">{{ termHint }}</div>
     </div>
   </aside>
 </template>
@@ -118,6 +120,26 @@ const groups = computed(() =>
 const courseLabel = computed(
   () => courseContext.name || courses.value.find((c) => c.id === courseId.value)?.name || '课程',
 )
+/** 侧栏底部学期线：按当前日期推算学期与教学周，不写死文案 */
+const termHint = computed(() => {
+  const now = new Date()
+  const month = now.getMonth() + 1
+  const year = now.getFullYear()
+  let start: Date
+  let label: string
+  if (month >= 8) {
+    start = new Date(year, 8, 1)
+    label = `${year} 秋`
+  } else if (month === 1) {
+    start = new Date(year - 1, 8, 1)
+    label = `${year - 1} 秋`
+  } else {
+    start = new Date(year, 1, 15)
+    label = `${year} 春`
+  }
+  const week = Math.max(1, Math.floor((now.getTime() - start.getTime()) / 604800000) + 1)
+  return `${label} · 第 ${week} 教学周`
+})
 const courseTabRows = computed(() => courseTabSections(role.value))
 const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
 

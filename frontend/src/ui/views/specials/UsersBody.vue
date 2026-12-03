@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <section class="users-body">
     <div v-if="listError" class="callout" role="alert">
       <span>用户列表</span>
@@ -609,7 +609,7 @@ onMounted(() => {
   height: 38px;
   padding: 0 14px;
   border: 1px solid var(--white-line, var(--line));
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: var(--glass-ctl, rgba(255, 255, 255, 0.72));
   color: var(--ink-4);
 }
@@ -640,7 +640,7 @@ onMounted(() => {
   height: 32px;
   padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: var(--glass-wash, rgba(255, 255, 255, 0.55));
   color: var(--ink-3);
   font: inherit;
@@ -673,7 +673,7 @@ onMounted(() => {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: linear-gradient(150deg, #e7eef8, #d3dfee);
   color: #33455c;
   font-size: 10.5px;

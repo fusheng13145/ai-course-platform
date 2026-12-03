@@ -1504,7 +1504,7 @@ watch(
 .rail-suggest {
   padding: 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: var(--ink-2);
   font: inherit;

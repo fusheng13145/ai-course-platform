@@ -232,7 +232,7 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: 11px;
+  border-radius: var(--r-sm);
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -312,7 +312,7 @@ onUnmounted(() => {
 
 .cc-track {
   margin-top: 16px;
-  height: 5px;
+  height: 6px;
 }
 
 .cc-foot {

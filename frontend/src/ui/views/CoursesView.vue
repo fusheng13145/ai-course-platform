@@ -18,6 +18,9 @@
             {{ course.name }}
           </option>
         </select>
+        <button v-if="role === 'teacher'" class="btn btn-ghost" @click="goTeachingClasses">
+          教学班名单
+        </button>
         <button v-if="role === 'admin'" class="btn btn-ghost" @click="openLibrary">课程库</button>
         <button v-if="role === 'admin'" class="btn btn-ghost" @click="managerOpen = true">
           课程管理
@@ -456,7 +459,7 @@ const todayLabel = computed(() =>
     new Date(),
   ),
 )
-const primaryLabel = computed(() => (role.value === 'student' ? '加入课程' : '新建开课任务'))
+const primaryLabel = computed(() => (role.value === 'student' ? '加入课程' : '新建课程'))
 const doneCount = computed(() => courses.value.filter((course) => course.progress >= 100).length)
 const activeCount = computed(() => courses.value.length - doneCount.value)
 const filterOptions = computed(() => [
@@ -604,6 +607,10 @@ async function runDrop() {
   } finally {
     dropping.value = false
   }
+}
+
+function goTeachingClasses() {
+  router.push('/teacher/teaching-classes')
 }
 
 async function onPrimary() {
@@ -776,8 +783,8 @@ async function confirmDeleteCourse() {
 onMounted(async () => {
   try {
     const rows = await getCourses(role.value as Role)
-    // 学生驾驶舱只回课程名与进度；学期/教师从课程目录补齐（同源真实数据）
-    if (role.value === 'student') {
+    // 驾驶舱只回课程名与进度；编号/学期/教师从课程目录补齐（同源真实数据）
+    if (role.value !== 'admin') {
       const catalog = await getCourseCatalog()
       const byId = new Map(catalog.map((item) => [item.id, item]))
       courses.value = rows.map((course) => ({
@@ -786,7 +793,7 @@ onMounted(async () => {
         semester: course.semester || byId.get(course.id)?.semester || '',
         teacher: course.teacher || byId.get(course.id)?.teacher || '',
       }))
-      await refreshJoinable()
+      if (role.value === 'student') await refreshJoinable()
     } else {
       courses.value = rows
     }

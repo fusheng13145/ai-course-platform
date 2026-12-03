@@ -5,7 +5,19 @@
       <span class="topbar-brand-word">云枢 AI 助教</span>
     </button>
     <span class="topbar-brand-divider" aria-hidden="true"></span>
-    <div class="topbar-context">
+    <nav v-if="globalNav.length" class="topbar-nav" aria-label="全局">
+      <button
+        v-for="item in globalNav"
+        :key="item.path"
+        class="topbar-nav-item"
+        :class="{ 'is-active': item.active }"
+        :aria-current="item.active ? 'page' : undefined"
+        @click="go(item.path)"
+      >
+        {{ item.label }}
+      </button>
+    </nav>
+    <div v-else class="topbar-context">
       <span class="context-root">{{ roleLabel }}</span>
       <span class="context-sep">/</span>
       <span v-if="sectionLabel" class="context-group">{{ sectionLabel }}</span>
@@ -144,6 +156,21 @@ const sectionLabel = computed(() => {
 const isAssistantPage = computed(
   () => route.meta.pageKey === 'assistant' || route.params.tab === 'ai',
 )
+
+// 教师一级页面与 demo 一致用顶栏全局导航（工作台/课程/批阅/班级），其余页面保留角色路径
+const globalNav = computed(() => {
+  if (role.value !== 'teacher') return []
+  const pageKey = String(route.meta.pageKey || '')
+  const items = [
+    { id: 'home', label: '工作台', path: '/teacher/home' },
+    { id: 'courses', label: '课程', path: '/teacher/courses' },
+    { id: 'pending', label: '批阅', path: '/teacher/pending' },
+    { id: 'teaching-classes', label: '班级', path: '/teacher/teaching-classes' },
+  ]
+  const current = route.meta.courseSpace ? 'courses' : pageKey
+  if (!items.some((item) => item.id === current)) return []
+  return items.map((item) => ({ ...item, active: item.id === current }))
+})
 
 // AI 助手入口仍依赖课程上下文（课程内直达课程 AI 页签）
 const isCourse = computed(() => Boolean(route.meta.courseSpace))

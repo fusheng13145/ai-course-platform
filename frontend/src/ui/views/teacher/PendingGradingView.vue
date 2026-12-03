@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <section class="module pending">
     <PageHead title="待批阅">
       <template #actions>
@@ -502,7 +502,7 @@ onMounted(() => load())
   height: 30px;
   padding: 0 13px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: var(--glass-wash);
   color: var(--ink-3);
   font: inherit;
@@ -567,7 +567,7 @@ onMounted(() => load())
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: linear-gradient(150deg, #e7eef8, #cfdcec);
   color: #33455c;
   font-size: 11px;
@@ -692,7 +692,7 @@ onMounted(() => load())
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: var(--glass-ctl-hover);
   color: var(--accent);
   flex: none;
@@ -735,7 +735,7 @@ onMounted(() => load())
   height: 28px;
   padding: 0 11px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: transparent;
   color: var(--ink-2);
   font: inherit;
