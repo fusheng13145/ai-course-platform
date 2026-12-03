@@ -1792,7 +1792,7 @@ body[data-app='ui'] .notif-drawer > header {
 body[data-app='ui'] .notif-drawer h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 22px;
   letter-spacing: -0.03em;
 }
 body[data-app='ui'] .notif-drawer h2 span {
@@ -1840,7 +1840,11 @@ body[data-app='ui'] button.notif-item {
   cursor: pointer;
 }
 body[data-app='ui'] button.notif-item:hover {
-  background: var(--surface-2);
+  background: transparent;
+  opacity: 1;
+}
+body[data-app='ui'] button.notif-item:hover .notif-main b {
+  color: var(--accent);
 }
 body[data-app='ui'] .notif-item-dot {
   width: 5px;
@@ -5749,7 +5753,7 @@ body[data-app='ui'] .tabs button.is-active {
 }
 
 body[data-app='ui'] .page-tabs {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 body[data-app='ui'] .course-tab-bar {
