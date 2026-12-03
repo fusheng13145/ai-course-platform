@@ -15,7 +15,7 @@
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
 | **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + **Python 三进程**（8001 KG / 8501 DeepGraph + 知识库 RAG(原 8002) / 8003 LoRA） |
 | **规模（实测）** | **622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 张表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec（13 功能 + 1 视觉）** |
-| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 已恢复完整历史，`origin/main` 仍为清洗后的 3 提交，尚未推送 |
+| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
 
 **一句话记住优先级**：`PRD > 泛化课程平台 > 多课程 > 软著`，但**结题材料（三指标 + 数据集 + 报告 + 论文）排在最前**。
@@ -141,7 +141,7 @@ python scripts/audit-stats.py
 
 | 项 | 当前事实 |
 | --- | --- |
-| 分支 / 基线 | 本地 `main` 为恢复后的完整历史；`origin/main` 仍为清洗后的 3 提交；本地领先远端，尚未推送（以 `git log` 为准） |
+| 分支 / 基线 | 本地 `main` 与 `origin/main` 一致，均为恢复后的完整历史（以 `git log` 为准） |
 | 工作树 | 干净（`git status --short` 无输出）；`frontend/dist`、`backend/target`、`coverage` 均为忽略的构建产物 |
 | 结构 | 622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec |
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
@@ -149,7 +149,7 @@ python scripts/audit-stats.py
 | 前端门禁 | Vitest 106 文件 / 1252 例；覆盖率 80.24% lines / 84.47% branches（阈值 78/82/70/78）；lint / typecheck / Prettier 0；`build` 成功；`size:gate` 通过；视觉 10/10 无像素变化 |
 | Python / 启动器 | kg 61 passed（Neo4j 7687 在线）；rag 79 passed；fine-tune 55 passed；`scripts/tests` **116 passed**（2026-11-19 本轮复核；移除已完成迁移测试前为 122） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
-| 分支保护 | `main-protection` ruleset 已于 2026-12-03 停用（配置保留）；当前允许直接推送 `main` |
+| 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 16 服务 / 17 卷 / 9 healthcheck；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
 | 存储 | 运行期数据根为项目 `data/aicourse-platform`（`minio-data` / `storage`）；冷备统一在 `data/backups`（`storage.migrated-20261118-203354`、`drill`、`uploads-migration`）；MinIO bucket `aicourse-uploads` 共 **174 对象**；资源行 32；本机原生 MinIO 已起（非 Docker）；分片仍写 `chunks` |
 | 文档 | `docs` 22 个 Markdown + `assets/` + `operations/`；`接管材料` 11 项（00–10 共 11 个 Markdown） |
@@ -379,7 +379,7 @@ python scripts/sync-kg-to-python.py <courseId>
 ### 11.1 CI 与门禁位置（2026-12-03 更新）
 
 - `.github/workflows/` 已于 2026-12-03 删除，仓库不再有 GitHub Actions 工作流；原工作流中的格式/质量命令已迁入 §10.7 与 §11，改为本地约定。
-- 推送 `main` 不再受 required checks 限制；`main-protection` ruleset 已停用（配置保留，可恢复）。不再要求 PR 才能合并。
+- 推送 `main` 不再受 required checks 限制；`main-protection` ruleset 已移除，当前无分支保护。不再要求 PR 才能合并。
 - 纯文档改动没有自动验证，仍需按 §11 手动跑相关检查；不能拿“没有 CI 红灯”当验证。
 - 开 PR 走浏览器；GitHub MCP 的写类工具在本仓历史实测报 schema 错且真的没生效，用之前先做一次无害写入复验。
 

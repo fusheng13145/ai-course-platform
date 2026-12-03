@@ -190,7 +190,7 @@ python scripts/e2e/e2e_security_verify.py           # CSRF 双提交 + 双层登
 - **读数唯一来源**：`docs/测试文档.md` §2；引用时连同**日期与口径**（单元 vs 含 IT）一起引。
 - **e2e 前置**：流程套件要求后端以 `RATELIMIT_LOGIN_LIMIT=200` 起、三份 `.auth` 会话夹具与端口匹配；视觉套件固定 5175 且**不用 `--update-snapshots` 吸收未知漂移**。缺前置时的红灯是环境问题，不是产品缺陷（判红纪律见 `docs/测试文档.md` §4）。
 - **登录保护是两层**：速率层 `RateLimitFilter`（IP 滑动窗口 10 次/60 秒）与尝试层 `AuthSessionComponent`（同账号连续失败 5 次锁定 15 分钟）；尝试层阈值更低，失败路径下先触发，**必须分层断言**。
-- **CI**：2026-12-03 起 `.github/workflows` 已移除，不再有 GitHub Actions 强制门禁；本地验证命令见 `AGENTS.md` §11，代码格式与提交约定见 §10.7。`main-protection` ruleset 已停用，允许直接推送 `main`。
+- **CI**：2026-12-03 起 `.github/workflows` 已移除，不再有 GitHub Actions 强制门禁；本地验证命令见 `AGENTS.md` §11，代码格式与提交约定见 §10.7。`main-protection` ruleset 已移除，当前无分支保护，可直接推送 `main`。
 
 ---
 
