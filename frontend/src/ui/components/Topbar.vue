@@ -47,6 +47,7 @@
       <button class="nav-toggle" aria-label="打开导航" @click="mobileNavOpen = true">
         <Icon name="menu" />
       </button>
+      <span v-if="role === 'admin'" class="role-chip">{{ roleLabel }}</span>
       <div class="user-menu">
         <button
           class="user-chip"

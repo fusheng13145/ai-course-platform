@@ -148,6 +148,31 @@ export function submissionStatusView(status?: string | null): { label: string; t
 }
 
 /**
+ * 附件字段的唯一解析出口：兼容数组、JSON 字符串与历史逗号分隔三种形态。
+ */
+export function submissionFileUrls(row: Pick<Submission, 'fileUrls'>): string[] {
+  const value = row.fileUrls
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+  }
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is string => typeof item === 'string' && Boolean(item.trim()),
+      )
+    }
+  } catch {
+    // 历史数据是逗号分隔链接，不是 JSON
+  }
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+/**
  * 批阅域逻辑：状态筛选 + 批改流（含 AI 预批回填）+ 退回流。
  */
 export function useSubmissionGrading(options: UseSubmissionGradingOptions) {

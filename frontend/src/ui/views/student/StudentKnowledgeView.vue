@@ -25,27 +25,6 @@
     </PageHead>
 
     <div class="sk-layout">
-      <aside class="sk-rail" aria-label="课程图谱目录">
-        <header class="sk-rail-head">
-          <b>课程</b>
-          <span>{{ courses.length }} 门</span>
-        </header>
-        <button
-          v-for="course in courses"
-          :key="course.id"
-          class="sk-course"
-          :class="{ 'is-active': course.id === activeCourseId }"
-          @click="switchCourse(String(course.id))"
-        >
-          <span class="sk-course-icon" aria-hidden="true"><Icon name="book" /></span>
-          <span class="sk-course-copy">
-            <strong>{{ course.name }}</strong>
-            <small>{{ course.teacher || course.semester || '课程图谱' }}</small>
-          </span>
-        </button>
-        <div v-if="!courses.length && !loading" class="sk-rail-empty">还没有在学课程</div>
-      </aside>
-
       <div class="sk-main">
         <div v-if="loading" class="card empty-state"><b>正在加载课程…</b></div>
         <div v-else-if="!courses.length" class="card empty-state">
@@ -141,125 +120,11 @@ onMounted(load)
 }
 .sk-layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
-.sk-rail {
-  position: sticky;
-  top: calc(var(--header-h) + var(--space-4));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-}
-.sk-rail-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: var(--space-1) var(--space-2) var(--space-2);
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-}
-.sk-rail-head b {
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-}
-.sk-course {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.16s ease-out,
-    background 0.16s ease-out;
-}
-.sk-course:hover {
-  background: var(--surface-2);
-}
-.sk-course.is-active {
-  border-color: color-mix(in srgb, var(--graph) 20%, var(--line));
-  background: var(--graph-soft);
-}
-.sk-course-icon {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-xs);
-  background: var(--surface-3);
-  color: var(--ink-2);
-}
-.sk-course.is-active .sk-course-icon {
-  background: var(--graph-soft);
-  color: var(--graph);
-}
-.sk-course-icon .icon {
-  width: 14px;
-  height: 14px;
-}
-.sk-course-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sk-course-copy strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sk-course-copy small {
-  overflow: hidden;
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sk-rail-empty {
-  padding: var(--space-3);
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-}
 .sk-main {
   min-width: 0;
-}
-.sk-main :deep(.kpi-grid) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-@media (max-width: 1200px) {
-  .sk-main :deep(.kpi-grid) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1000px) {
-  .sk-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sk-rail {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .sk-rail-head {
-    width: 100%;
-  }
-  .sk-course {
-    flex: 1 1 180px;
-  }
 }
 </style>

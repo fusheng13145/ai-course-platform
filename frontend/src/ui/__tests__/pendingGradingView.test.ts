@@ -2,17 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
   toast: vi.fn(),
   getPendingGradingSummary: vi.fn(),
-}))
-
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mocks.push }),
+  getAllTaskSubmissions: vi.fn(),
+  gradeSubmission: vi.fn(),
+  aiGrade: vi.fn(),
+  returnSubmission: vi.fn(),
 }))
 
 vi.mock('@/api/task', () => ({
   default: { getPendingGradingSummary: mocks.getPendingGradingSummary },
+}))
+
+vi.mock('@/api/submission', () => ({
+  default: {
+    getAllTaskSubmissions: mocks.getAllTaskSubmissions,
+    gradeSubmission: mocks.gradeSubmission,
+    aiGrade: mocks.aiGrade,
+    returnSubmission: mocks.returnSubmission,
+  },
 }))
 
 vi.mock('../composables/ui', () => ({
@@ -23,7 +31,7 @@ import PendingGradingView from '../views/teacher/PendingGradingView.vue'
 
 const envelope = (data: unknown) => ({ code: 200, message: 'ok', data })
 
-const rows = [
+const summary = [
   {
     courseId: 1,
     courseName: 'Python程序设计',
@@ -39,74 +47,144 @@ const rows = [
     taskId: 7020001,
     taskTitle: '实验一',
     taskType: '作业',
-    dueDate: '2026-12-10T23:59:00',
-    pendingCount: 3,
+    dueDate: '2026-11-01T23:59:00',
+    pendingCount: 1,
   },
   {
     courseId: 1,
     courseName: 'Python程序设计',
-    taskId: 7010005,
-    taskTitle: '第 4 周作业：列表与字典',
+    taskId: 7010010,
+    taskTitle: '已批完的作业',
     taskType: '作业',
     dueDate: '2026-12-01T23:59:00',
-    pendingCount: 1,
+    pendingCount: 0,
   },
 ]
 
+const submissions: Record<number, unknown[]> = {
+  7010009: [
+    {
+      id: 1,
+      taskId: 7010009,
+      studentId: 11,
+      studentName: '张三',
+      studentNo: '202401',
+      status: 'SUBMITTED',
+      submittedAt: '2026-12-01T10:00:00',
+      content: '张三的作答',
+      attemptNumber: 1,
+    },
+    {
+      id: 2,
+      taskId: 7010009,
+      studentId: 12,
+      studentName: '李四',
+      studentNo: '202402',
+      status: 'RESUBMITTED',
+      submittedAt: '2026-12-02T10:00:00',
+      content: '李四的作答',
+      attemptNumber: 2,
+    },
+  ],
+  7020001: [
+    {
+      id: 3,
+      taskId: 7020001,
+      studentId: 13,
+      studentName: '王五',
+      studentNo: '202403',
+      status: 'SUBMITTED',
+      submittedAt: '2026-11-15T10:00:00',
+      content: '王五的作答',
+      attemptNumber: 1,
+    },
+    {
+      id: 4,
+      taskId: 7020001,
+      studentId: 14,
+      studentName: '已批同学',
+      studentNo: '202404',
+      status: 'GRADED',
+      submittedAt: '2026-11-10T10:00:00',
+    },
+  ],
+}
+
 async function mountView() {
-  const wrapper = mount(PendingGradingView)
+  const wrapper = mount(PendingGradingView, {
+    global: { stubs: { Icon: true, Modal: true } },
+  })
   await flushPromises()
   return wrapper
 }
 
-describe('待批阅汇总页', () => {
+describe('待批阅工作台', () => {
   beforeEach(() => {
-    mocks.push.mockReset()
     mocks.toast.mockReset()
     mocks.getPendingGradingSummary.mockReset()
+    mocks.getAllTaskSubmissions.mockReset().mockImplementation((taskId: number) => {
+      return Promise.resolve(submissions[taskId] || [])
+    })
   })
 
-  it('按课程分组，指标卡为待批份数、课程数、作业数', async () => {
-    mocks.getPendingGradingSummary.mockResolvedValue(envelope(rows))
+  it('按课程分组队列，自动选中第一份待批提交并渲染答卷与评分', async () => {
+    mocks.getPendingGradingSummary.mockResolvedValue(envelope(summary))
     const wrapper = await mountView()
 
     const groups = wrapper.findAll('.pending-group')
     expect(groups).toHaveLength(2)
-    expect(groups[0].find('h2').text()).toBe('Python程序设计')
-    expect(groups[0].findAll('.chip').at(-1)?.text()).toBe('3 份待批')
-    expect(groups[0].findAll('.pending-row')).toHaveLength(2)
-    expect(groups[1].find('h2').text()).toBe('机器学习基础')
-    expect(groups[1].findAll('.pending-row')).toHaveLength(1)
+    expect(groups[0].find('.pending-group-label').text()).toContain('Python程序设计')
+    expect(groups[0].findAll('.pending-item')).toHaveLength(2)
+    // pendingCount=0 的任务不取提交，已批改的提交也被过滤
+    expect(wrapper.findAll('.pending-item')).toHaveLength(3)
+    expect(mocks.getAllTaskSubmissions).toHaveBeenCalledTimes(2)
 
-    const values = wrapper.findAll('.stat-value').map((node) => node.text())
-    expect(values).toEqual(['6份', '2门', '3个'])
+    const detail = wrapper.find('.pending-detail')
+    expect(detail.text()).toContain('张三')
+    expect(detail.text()).toContain('第 5 周作业')
+    expect(detail.find('.pending-doc').text()).toContain('张三的作答')
+    expect(wrapper.text()).toContain('全部 3')
+    expect(wrapper.text()).toContain('逾期 1')
   })
 
-  it('点击作业行跳转到对应课程的批阅页并带上 taskId', async () => {
-    mocks.getPendingGradingSummary.mockResolvedValue(envelope(rows))
+  it('切换队列项时右侧详情跟随更新', async () => {
+    mocks.getPendingGradingSummary.mockResolvedValue(envelope(summary))
     const wrapper = await mountView()
 
-    await wrapper.findAll('.pending-row')[1].trigger('click')
-    expect(mocks.push).toHaveBeenCalledWith({
-      path: '/teacher/courses/1/grading',
-      query: { taskId: '7010005' },
-    })
+    await wrapper.findAll('.pending-item')[1].trigger('click')
+    expect(wrapper.find('.pending-detail').text()).toContain('李四')
+    expect(wrapper.find('.pending-doc').text()).toContain('李四的作答')
   })
 
-  it('接口失败时提示并落空态', async () => {
+  it('按逾期筛选只保留晚于截止时间的提交', async () => {
+    mocks.getPendingGradingSummary.mockResolvedValue(envelope(summary))
+    const wrapper = await mountView()
+
+    const lateFilter = wrapper
+      .findAll('.pending-filter')
+      .find((node) => node.text().includes('逾期'))
+    expect(lateFilter).toBeTruthy()
+    await lateFilter!.trigger('click')
+    expect(wrapper.findAll('.pending-item')).toHaveLength(1)
+    expect(wrapper.find('.pending-item').text()).toContain('王五')
+  })
+
+  it('接口失败时显示错误条并落空态', async () => {
     mocks.getPendingGradingSummary.mockRejectedValue(new Error('500'))
     const wrapper = await mountView()
 
-    expect(mocks.toast).toHaveBeenCalledWith('待批阅加载失败，请稍后重试', 'danger')
+    expect(wrapper.find('.callout').text()).toContain('待批阅加载失败')
     expect(wrapper.findAll('.pending-group')).toHaveLength(0)
     expect(wrapper.text()).toContain('当前没有待批阅的提交')
   })
 
-  it('返回空数组时不渲染分组', async () => {
+  it('汇总为空时不渲染分组与详情', async () => {
     mocks.getPendingGradingSummary.mockResolvedValue(envelope([]))
     const wrapper = await mountView()
 
     expect(wrapper.findAll('.pending-group')).toHaveLength(0)
-    expect(wrapper.text()).toContain('当前没有待批阅的提交')
+    expect(wrapper.find('.pending-detail').exists()).toBe(true)
+    expect(wrapper.find('.pending-empty').exists()).toBe(true)
+    expect(mocks.getAllTaskSubmissions).not.toHaveBeenCalled()
   })
 })

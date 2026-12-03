@@ -85,7 +85,8 @@ describe('工作台视觉规范', () => {
   it('雾面空间是唯一最终视觉层：令牌、注入顺序与壳层形状', () => {
     for (const token of [
       '--accent: #106f63',
-      '--r-card: 16px',
+      '--r-card: 22px',
+      '--r-tile: 16px',
       '--r-ctl: 12px',
       '--nav-w: 226px',
       '--header-h: 84px',

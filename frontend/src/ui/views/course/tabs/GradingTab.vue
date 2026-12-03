@@ -297,6 +297,7 @@ import {
   useSubmissionGrading,
   parseAiSuggestion,
   submissionStatusView,
+  submissionFileUrls,
   SUBMISSION_FILTER_OPTIONS,
   type Submission,
 } from '@/composables/useSubmissionGrading'
@@ -617,21 +618,7 @@ function aiScore(row: Submission): string {
 }
 
 function attachments(row: Submission): string[] {
-  const value = row.fileUrls
-  if (Array.isArray(value))
-    return value.filter((item) => typeof item === 'string' && item.trim()) as string[]
-  if (typeof value !== 'string' || !value.trim()) return []
-  try {
-    const parsed = JSON.parse(value)
-    if (Array.isArray(parsed))
-      return parsed.filter((item) => typeof item === 'string' && item.trim())
-  } catch {
-    // Legacy submissions store comma-separated links rather than a JSON array.
-  }
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
+  return submissionFileUrls(row)
 }
 
 function fileName(url: string): string {

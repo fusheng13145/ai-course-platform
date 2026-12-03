@@ -1,6 +1,6 @@
 <template>
   <section class="kg">
-    <div class="course-tab-bar">
+    <div v-if="!embedded" class="course-tab-bar">
       <div>
         <h2>知识图谱</h2>
       </div>
@@ -15,10 +15,6 @@
     <div v-if="loadError" class="callout">
       <span>加载失败</span>
       <p>{{ loadError }}</p>
-    </div>
-
-    <div class="stat-grid kpi-grid">
-      <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" role="teacher" />
     </div>
 
     <div class="kg-grid">
@@ -402,6 +398,12 @@
 
       <!-- ==================== 选中节点详情 / 图谱导读 ==================== -->
       <section class="card kg-side">
+        <div class="kg-side-stats" aria-label="图谱规模">
+          <div v-for="metric in sideMetrics" :key="metric.label">
+            <b>{{ metric.value }}<i v-if="metric.unit">{{ metric.unit }}</i></b>
+            <span>{{ metric.label }}</span>
+          </div>
+        </div>
         <!-- 未选中：图例与导读 -->
         <template v-if="!selectedNode">
           <header class="card-head">
@@ -688,7 +690,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import {
@@ -816,7 +817,7 @@ const CATEGORY_TEXT: Record<string, string> = {
 }
 
 // 学生复用同一张图：只读、隐藏引擎写入面板，并在选中节点时叠加「我的掌握度」
-const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
+const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student'; embedded?: boolean }>()
 const isStudent = computed(() => props.mode === 'student')
 const auth = useAuthStore()
 const { toast } = useUi()
@@ -891,8 +892,7 @@ const subGraph = ref<SubGraph | null>(null)
 
 const loadError = computed(() => overviewError.value || graphError.value)
 
-const metrics = computed<Metric[]>(() => [
-  {
+const metrics = computed<Metric[]>(() => [  {
     label: '图谱节点',
     value: display(overview.totalPoints),
     unit: '个',
@@ -923,6 +923,12 @@ const metrics = computed<Metric[]>(() => [
     tone: 'warn',
   },
 ])
+
+/** 右侧详情栏的紧凑规模读数：与 demo 的三格统计对齐 */
+const sideMetrics = computed(() => {
+  const wanted = ['图谱节点', '图谱边', '覆盖率']
+  return metrics.value.filter((metric) => wanted.includes(metric.label))
+})
 
 /**
  * UI 骨架的唯一展示入口：保留完整接口数据，按当前交互状态裁剪出可见节点/边。
@@ -2871,8 +2877,8 @@ watch(() => props.courseId, loadAll, { immediate: true })
 }
 .kg-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
   align-items: start;
 }
 .kg-graph-card {
@@ -3329,6 +3335,45 @@ watch(() => props.courseId, loadAll, { immediate: true })
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.kg-side .card-head {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+.kg-side-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 0 2px;
+}
+.kg-side-stats div {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-ctl);
+  background: var(--glass-ctl, var(--surface-2));
+}
+.kg-side-stats b {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kg-side-stats b i {
+  margin-left: 2px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+}
+.kg-side-stats span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 10.5px;
 }
 .kg-detail-name {
   word-break: break-all;

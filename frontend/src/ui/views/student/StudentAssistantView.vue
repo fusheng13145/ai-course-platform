@@ -1,5 +1,5 @@
 <template>
-  <section class="sa" :class="{ 'is-narrow': narrow, 'is-history-open': historyOpen }">
+  <section class="sa">
     <header class="sa-top">
       <div class="sa-top-left">
         <button
@@ -38,7 +38,12 @@
     </header>
 
     <div class="sa-workspace">
-      <aside v-if="historyOpen" class="sa-side" aria-label="对话历史">
+      <aside
+        class="sa-history"
+        :class="{ 'is-open': historyOpen }"
+        :inert="!historyOpen"
+        aria-label="对话历史"
+      >
         <div class="sa-side-head">
           <span>历史对话</span>
           <span>{{ sessions.length }}</span>
@@ -59,7 +64,7 @@
       </aside>
 
       <button
-        v-if="narrow && historyOpen"
+        v-if="historyOpen"
         class="sa-scrim"
         aria-label="关闭对话历史"
         @click="historyOpen = false"
@@ -72,36 +77,13 @@
             <span>正在加载对话…</span>
           </div>
 
-          <div v-else-if="!messages.length" class="sa-welcome">
-            <span class="sa-welcome-mark" aria-hidden="true"><Icon name="sparkle" /></span>
-            <h1>从课程知识图谱出发提问</h1>
-            <p v-if="scopedCourse">范围：{{ scopedCourse.name }}</p>
-            <p v-else>未选择课程 · 通用问答</p>
-            <div class="sa-suggestions">
-              <button
-                v-for="item in suggestions"
-                :key="item"
-                class="sa-suggestion"
-                @click="send(item)"
-              >
-                <Icon name="message" />
-                <span>{{ item }}</span>
-              </button>
-            </div>
-            <div v-if="courses.length" class="sa-scope-hint">
-              <span>试试从课程开始</span>
-              <button
-                v-for="course in courses.slice(0, 4)"
-                :key="course.id"
-                class="sa-course-chip"
-                @click="changeScope(String(course.id))"
-              >
-                {{ course.name }}
-              </button>
-            </div>
-          </div>
-
           <div v-else class="sa-turns">
+            <article v-if="!messages.length" class="sa-turn sa-turn-ai">
+              <span class="sa-avatar ai" aria-hidden="true"><Icon name="sparkle" /></span>
+              <div class="sa-bubble">
+                <p class="sa-text">{{ greetingText }}</p>
+              </div>
+            </article>
             <article
               v-for="(message, index) in messages"
               :key="index"
@@ -170,50 +152,76 @@
         </div>
       </main>
 
-      <aside class="sa-context" aria-label="关联知识">
+      <aside class="sa-context" aria-label="会话信息">
         <section class="sa-context-block">
           <header>
             <div>
-              <h2>关联知识</h2>
+              <h2>本次会话</h2>
             </div>
-            <span class="sa-context-mark" aria-hidden="true"><Icon name="graph" /></span>
+            <span class="sa-context-count">{{ roundCount }} 轮</span>
           </header>
-          <div v-if="scopedCourse" class="sa-graph-card">
-            <dl>
-              <div>
-                <dt>知识点</dt>
-                <dd>{{ overview.totalPoints ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>关系</dt>
-                <dd>{{ overview.totalRelations ?? '—' }}</dd>
-              </div>
-              <div>
-                <dt>覆盖率</dt>
-                <dd>{{ coverageText }}</dd>
-              </div>
-            </dl>
-            <button class="btn btn-ghost btn-sm" @click="goGraph">打开知识图谱</button>
-          </div>
-          <div v-else class="sa-context-empty">选择课程</div>
+          <dl class="sa-stat-list">
+            <div>
+              <dt>引用片段</dt>
+              <dd>{{ latestSources.length }}</dd>
+            </div>
+            <div>
+              <dt>知识点</dt>
+              <dd>{{ overview.totalPoints ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>关系</dt>
+              <dd>{{ overview.totalRelations ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>生成模式</dt>
+              <dd>{{ scopeId ? 'RAG + 图谱' : '通用问答' }}</dd>
+            </div>
+          </dl>
         </section>
 
         <section class="sa-context-block">
           <header>
             <div>
-              <h2>本次引用</h2>
+              <h2>可以这样问</h2>
             </div>
-            <span class="sa-context-count">{{ latestSources.length }}</span>
           </header>
-          <ul v-if="latestSources.length" class="sa-ref-list">
-            <li v-for="(source, index) in latestSources" :key="index">
-              <button class="sa-ref-item" @click="openSource(source)">
-                <b>{{ source.documentName || `资料 ${index + 1}` }}</b>
-                <span v-if="source.snippet">{{ source.snippet }}</span>
-              </button>
-            </li>
-          </ul>
-          <div v-else class="sa-context-empty">暂无引用</div>
+          <div class="sa-ask-list">
+            <button
+              v-for="item in suggestions"
+              :key="item"
+              class="sa-ask"
+              :disabled="sending"
+              @click="send(item)"
+            >
+              <span>{{ item }}</span>
+              <Icon name="arrow" />
+            </button>
+          </div>
+        </section>
+
+        <section class="sa-context-block">
+          <header>
+            <div>
+              <h2>知识库</h2>
+            </div>
+            <button v-if="scopedCourse" class="text-btn" @click="goGraph">打开图谱</button>
+          </header>
+          <dl class="sa-stat-list">
+            <div>
+              <dt>覆盖率</dt>
+              <dd>{{ coverageText }}</dd>
+            </div>
+            <div>
+              <dt>知识点</dt>
+              <dd>{{ overview.totalPoints ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>关系</dt>
+              <dd>{{ overview.totalRelations ?? '—' }}</dd>
+            </div>
+          </dl>
+          <div v-if="!scopedCourse" class="sa-context-empty">选择课程后显示知识库规模</div>
         </section>
       </aside>
     </div>
@@ -275,8 +283,7 @@ const activeId = ref('')
 const sessionId = ref('')
 const sessionLoading = ref(false)
 const sending = ref(false)
-const historyOpen = ref(true)
-const narrow = ref(false)
+const historyOpen = ref(false)
 const atBottom = ref(true)
 const overview = ref<{
   totalPoints: number | null
@@ -289,7 +296,6 @@ const overview = ref<{
 })
 let streamController: AbortController | null = null
 let loadSeq = 0
-let narrowMedia: MediaQueryList | null = null
 
 const scopedCourse = computed(
   () => courses.value.find((course) => course.id === scopeId.value) || null,
@@ -303,6 +309,14 @@ const coverageText = computed(() => {
   const rate = overview.value.coverageRate
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
 })
+const roundCount = computed(
+  () => messages.value.filter((message) => message.role === 'user').length,
+)
+const greetingText = computed(() =>
+  scopeId.value
+    ? `我是《${scopeLabel.value}》的 AI 助教。回答会标注来自哪一章节；如果知识库中没有依据，我会直接说明，不编造内容。`
+    : '我是云枢 AI 助教。先在右上角选择课程，回答会标注章节来源；找不到依据时会直接说明，不编造内容。',
+)
 
 const suggestions = computed(() =>
   scopeId.value
@@ -489,7 +503,7 @@ function newChat() {
     inputRef.value?.focus()
     autosize()
   })
-  if (narrow.value) historyOpen.value = false
+  historyOpen.value = false
 }
 
 function changeScope(value: string) {
@@ -540,14 +554,14 @@ function ensureSession() {
 
 async function openSession(session: Session) {
   if (session.id === activeId.value) {
-    if (narrow.value) historyOpen.value = false
+    historyOpen.value = false
     return
   }
   abortStream()
   activeId.value = session.id
   sessionId.value = session.id
   scopeId.value = session.courseId || 0
-  if (narrow.value) historyOpen.value = false
+  historyOpen.value = false
   if (!session.loaded) {
     const seq = ++loadSeq
     sessionLoading.value = true
@@ -690,13 +704,6 @@ function goGraph() {
   router.push(scopeId.value ? `/student/graph?courseId=${scopeId.value}` : '/student/graph')
 }
 
-function syncNarrow(event?: MediaQueryList | MediaQueryListEvent) {
-  const matches = event ? event.matches : Boolean(narrowMedia?.matches)
-  narrow.value = matches
-  if (matches) historyOpen.value = false
-  else historyOpen.value = true
-}
-
 watch(
   messages,
   () => {
@@ -706,10 +713,6 @@ watch(
 )
 
 onMounted(async () => {
-  narrowMedia =
-    typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 980px)') : null
-  syncNarrow()
-  narrowMedia?.addEventListener('change', syncNarrow)
   await loadCourses()
   await loadSessions()
   void loadOverview()
@@ -718,7 +721,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   abortStream()
-  narrowMedia?.removeEventListener('change', syncNarrow)
 })
 </script>
 
@@ -806,22 +808,31 @@ onBeforeUnmount(() => {
   width: 190px;
 }
 .sa-workspace {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr) 264px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   overflow: hidden;
 }
-.sa:not(.is-history-open) .sa-workspace {
-  grid-template-columns: minmax(0, 1fr) 264px;
-}
-.sa-side {
-  min-width: 0;
-  min-height: 0;
+.sa-history {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  width: 280px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line-soft, var(--line));
-  background: transparent;
+  border-right: 1px solid var(--white-line, var(--line));
+  background: var(--glass-3, var(--surface));
+  box-shadow: var(--sh-pop);
+  backdrop-filter: blur(22px) saturate(1.05);
+  transform: translateX(-102%);
+  transition: transform var(--dur-move) var(--ease-inout);
+}
+.sa-history.is-open {
+  transform: none;
 }
 .sa-side-head {
   display: flex;
@@ -913,105 +924,6 @@ onBeforeUnmount(() => {
 }
 .sa-loading span:last-child {
   margin-left: 4px;
-}
-.sa-welcome {
-  width: 100%;
-  max-width: 640px;
-  margin: auto;
-  text-align: center;
-}
-.sa-welcome-mark {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto var(--space-3);
-  border-radius: 16px;
-  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
-  color: #fff;
-  box-shadow: 0 8px 22px rgba(16, 111, 99, 0.26);
-}
-.sa-welcome-mark .icon {
-  width: 20px;
-  height: 20px;
-}
-.sa-welcome h1 {
-  margin: 0 0 var(--space-2);
-  color: var(--ink);
-  font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.sa-welcome p {
-  max-width: 56ch;
-  margin: 0 auto var(--space-5);
-  color: var(--ink-2);
-  font-size: var(--fs-body);
-  line-height: 1.75;
-}
-.sa-suggestions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-  text-align: left;
-}
-.sa-suggestion {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--white-line, var(--line));
-  border-radius: var(--r-ctl);
-  background: var(--glass-2, var(--surface));
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-  line-height: 1.55;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: var(--sh-card);
-  transition:
-    transform var(--dur-move) var(--ease-inout),
-    box-shadow var(--dur-move) ease,
-    background var(--dur-fast) ease;
-}
-.sa-suggestion:hover {
-  transform: translateY(-2px);
-  border-color: var(--white-line-2, var(--line-strong));
-  background: var(--glass-ctl-hover, var(--surface-2));
-  color: var(--ink);
-  box-shadow: var(--sh-card-hover);
-}
-.sa-suggestion .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--ai);
-}
-.sa-scope-hint {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
-}
-.sa-scope-hint span {
-  width: 100%;
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-}
-.sa-course-chip {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-chip);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-  cursor: pointer;
-}
-.sa-course-chip:hover {
-  border-color: var(--line-strong);
-  color: var(--ink);
 }
 .sa-turns {
   max-width: 760px;
@@ -1315,19 +1227,6 @@ onBeforeUnmount(() => {
   color: var(--ink-3);
   font-size: var(--fs-meta);
 }
-.sa-context-mark {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-circle);
-  background: var(--graph-soft);
-  color: var(--graph);
-}
-.sa-context-mark .icon {
-  width: 13px;
-  height: 13px;
-}
 .sa-context-count {
   min-width: 22px;
   height: 20px;
@@ -1338,87 +1237,76 @@ onBeforeUnmount(() => {
   color: var(--ink-2);
   font-size: var(--fs-meta);
 }
-.sa-graph-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.sa-graph-card dl {
+.sa-stat-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 10px;
   margin: 0;
 }
-.sa-graph-card dl div {
-  min-width: 0;
+.sa-stat-list div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 12px;
 }
-.sa-graph-card dt {
+.sa-stat-list dt {
   color: var(--ink-3);
-  font-size: var(--fs-meta);
 }
-.sa-graph-card dd {
-  margin: 2px 0 0;
+.sa-stat-list dd {
+  margin: 0;
   color: var(--ink);
-  font-size: var(--fs-section);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.sa-graph-card .btn {
-  align-self: flex-start;
 }
 .sa-context-empty {
   color: var(--ink-3);
   font-size: var(--fs-meta);
   line-height: 1.7;
 }
-.sa-ref-list {
+.sa-ask-list {
+  display: grid;
+  gap: 4px;
+}
+.sa-ask {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sa-ref-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: var(--space-2);
-  border: 1px solid var(--white-line, var(--line));
-  border-radius: var(--r-ctl);
-  background: var(--glass-ctl, var(--surface));
-}
-.sa-ref-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 0;
+  width: 100%;
+  padding: 10px;
   border: 0;
-  background: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.6;
   text-align: left;
   cursor: pointer;
 }
-.sa-ref-item:hover b {
-  color: var(--accent);
+.sa-ask:hover {
+  background: var(--glass-wash, var(--surface-2));
+  color: var(--ink);
 }
-.sa-ref-list b {
-  color: var(--ink-2);
-  font-size: var(--fs-meta);
-  font-weight: 600;
+.sa-ask .icon {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  flex: none;
+  color: var(--ink-4);
 }
-.sa-ref-list span {
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-  line-height: 1.55;
+.sa-ask:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .sa-scrim {
-  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  backdrop-filter: blur(2px);
 }
 @media (max-width: 1120px) {
   .sa-workspace {
-    grid-template-columns: 224px minmax(0, 1fr);
-  }
-  .sa:not(.is-history-open) .sa-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
   .sa-context {
@@ -1430,39 +1318,14 @@ onBeforeUnmount(() => {
     height: calc(100dvh - var(--header-h) - 24px);
     min-height: 480px;
   }
-  .sa-workspace {
-    position: relative;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sa-side {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 20;
+  .sa-history {
     width: 260px;
-    border-right: 1px solid var(--line);
-    box-shadow: var(--sh-pop);
-  }
-  .sa-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    display: block;
-    border: 0;
-    background: color-mix(in srgb, var(--ink) 32%, transparent);
   }
   .sa-stream {
     padding: var(--space-4);
   }
   .sa-composer-wrap {
     padding: var(--space-2) var(--space-4) var(--space-3);
-  }
-  .sa-welcome {
-    margin: auto;
-  }
-  .sa-suggestions {
-    grid-template-columns: minmax(0, 1fr);
   }
   .sa-bubble {
     max-width: 84%;
@@ -1482,7 +1345,7 @@ onBeforeUnmount(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sa-suggestion,
+  .sa-history,
   .sa-composer {
     transition: none;
   }
