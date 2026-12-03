@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * 课程卡（课程档案卡）
+ * 课程卡（课程中心）
  *
- * 保留原有数据与交互：进入课程 / 学生退选 / 章节预览（前 3 章，限流 + 缓存）。
- * 视觉改为「封面 + 档案正文」：顶部用课程色块承载缩写与课程码，正文按标题、章节、
- * 进度、操作四层排布，信息密度比旧的玻璃口袋更高，列表扫读更快。
+ * 结构对齐 Direction C demo：学科标 + 课程编号/名称 + 进度百分比，元信息一行，
+ * 章节预览三行，进度条与页脚动作。交互保留：进入课程 / 学生退选 / 章节预览（限流 + 缓存）。
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { CourseCard } from '../data/api'
@@ -73,9 +72,8 @@ const sheets = ref<Sheet[]>([])
 const host = ref<HTMLElement | null>(null)
 
 const metaText = computed(() => {
-  const parts = [props.course.semester, props.course.teacher].filter(Boolean) as string[]
-  if (props.role !== 'student' && props.course.students)
-    parts.push(`${props.course.students} 名学生`)
+  const parts = [props.course.teacher, props.course.semester].filter(Boolean) as string[]
+  if (props.course.students) parts.push(`${props.course.students} 名学生`)
   return parts.join(' · ')
 })
 
@@ -87,6 +85,7 @@ const statusVisible = computed(() => {
 const progressText = computed(() =>
   props.course.progress === null ? '--' : `${Math.round(props.course.progress)}%`,
 )
+const progressWidth = computed(() => `${Math.max(0, Math.min(100, props.course.progress || 0))}%`)
 
 let disposed = false
 
@@ -133,7 +132,6 @@ onUnmounted(() => {
     ref="host"
     class="cf cf-hit"
     :class="{ 'is-spotlight': spotlight }"
-    :data-tone="course.tone"
     tabindex="0"
     :aria-label="`打开课程 ${course.name}`"
     @click="openCard()"
@@ -143,95 +141,75 @@ onUnmounted(() => {
     @focus="emit('spotlight', course.id)"
     @blur="emit('spotlight', null)"
   >
-    <header class="cf-cover">
-      <span class="cf-mark" aria-hidden="true"><Icon name="book" /></span>
-      <div class="cf-heading">
-        <h3 class="cf-title">{{ course.name }}</h3>
-        <span v-if="metaText || course.code" class="cf-meta">
-          <em v-if="course.code">{{ course.code }}</em>
-          <span v-if="metaText">{{ metaText }}</span>
-        </span>
+    <header class="cc-top">
+      <span class="cc-mark" aria-hidden="true"><Icon name="book" /></span>
+      <div class="cc-heading">
+        <span class="cc-code">{{ course.code || '—' }}</span>
+        <h3 class="cf-title cc-name">{{ course.name }}</h3>
       </div>
-      <span v-if="statusVisible" class="cf-status" :data-status="statusText">{{ statusText }}</span>
+      <span class="cc-pct">{{ progressText }}</span>
     </header>
 
-    <div class="cf-body">
-      <ul class="cf-chapters" aria-label="课程章节预览">
-        <li v-for="sheet in sheets" :key="sheet.key" :data-empty="sheet.no === '—' ? '1' : '0'">
-          <em>{{ sheet.no }}</em>
-          <span>{{ sheet.title }}</span>
-        </li>
-      </ul>
+    <p class="cc-meta">{{ metaText || '课程进行中' }}</p>
 
-      <div class="cf-progress">
-        <span>{{
-          role === 'admin' ? '平均进度' : role === 'teacher' ? '班级均进度' : '学习进度'
-        }}</span>
-        <div class="cf-bar"><i :style="{ '--p': `${course.progress}%` }"></i></div>
-        <b>{{ progressText }}</b>
+    <ul class="cf-chapters" aria-label="课程章节预览">
+      <li v-for="sheet in sheets" :key="sheet.key" :data-empty="sheet.no === '—' ? '1' : '0'">
+        <em>{{ sheet.no }}</em>
+        <span>{{ sheet.title }}</span>
+      </li>
+    </ul>
+
+    <div class="track cc-track"><i :style="{ width: progressWidth }"></i></div>
+
+    <footer class="cc-foot">
+      <span v-if="role === 'admin'" class="chip" :class="statusVisible ? 'chip-warn' : 'chip-ok'">
+        {{ statusVisible ? statusText : '已通过' }}
+      </span>
+      <span v-else-if="course.pending" class="cf-pending">{{ course.pending }} 项待处理</span>
+      <span v-else class="cf-pending"
+        >{{ progressText }} · {{ role === 'teacher' ? '班级均进度' : '学习进度' }}</span
+      >
+      <div class="cf-actions">
+        <button
+          v-if="role === 'student'"
+          class="text-btn cf-drop"
+          :disabled="dropping"
+          @click.stop="emit('drop', course)"
+        >
+          退选
+        </button>
+        <button class="text-btn cf-open" @click.stop="openCard()">
+          {{ role === 'admin' ? '查看' : '打开课程' }}
+          <Icon name="arrow" />
+        </button>
       </div>
-
-      <footer class="cf-foot">
-        <span v-if="role === 'admin'" class="cf-pending">治理视图</span>
-        <span v-else-if="course.pending" class="cf-pending">{{ course.pending }} 项待处理</span>
-        <span v-else></span>
-        <div class="cf-actions">
-          <button
-            v-if="role === 'student'"
-            class="text-btn cf-drop"
-            :disabled="dropping"
-            @click.stop="emit('drop', course)"
-          >
-            退选
-          </button>
-          <button class="text-btn cf-open" @click.stop="openCard()">
-            {{ role === 'admin' ? '查看' : '打开' }}
-            <Icon name="arrow" />
-          </button>
-        </div>
-      </footer>
-    </div>
+    </footer>
   </article>
 </template>
 
 <style scoped>
 .cf {
-  --tone: var(--tone-1);
-  --tone-ink: var(--tone-1-ink);
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  overflow: hidden;
+  padding: 18px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
   cursor: pointer;
   transition:
-    transform 0.22s var(--ease),
-    border-color 0.22s var(--ease),
-    box-shadow 0.22s var(--ease);
-}
-.cf:nth-child(5n + 2) {
-  --tone: var(--tone-2);
-  --tone-ink: var(--tone-2-ink);
-}
-.cf:nth-child(5n + 3) {
-  --tone: var(--tone-3);
-  --tone-ink: var(--tone-3-ink);
-}
-.cf:nth-child(5n + 4) {
-  --tone: var(--tone-4);
-  --tone-ink: var(--tone-4-ink);
-}
-.cf:nth-child(5n + 5) {
-  --tone: var(--tone-5);
-  --tone-ink: var(--tone-5-ink);
+    transform 0.24s var(--ease),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    background 0.18s ease;
 }
 .cf:hover,
 .cf:focus-visible {
-  transform: translateY(-2px);
-  border-color: var(--line-strong);
+  transform: translateY(-3px);
+  border-color: var(--white-line-2);
+  background: var(--glass-ctl-hover);
   box-shadow: var(--sh-card-hover);
 }
 .cf:focus-visible {
@@ -243,102 +221,77 @@ onUnmounted(() => {
   box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
-/* 封面与卡标的色彩/尺寸由 foundation.css 统一收口（tone 渐变），这里只排布局 */
-.cf-cover {
+.cc-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
-.cf-heading {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-}
-.cf-mark {
+.cc-mark {
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   flex: none;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
-.cf-mark :deep(.icon) {
-  width: 14px;
-  height: 14px;
+.cc-mark :deep(.icon) {
+  width: 15px;
+  height: 15px;
 }
-.cf-code {
-  padding-bottom: 0;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  color: var(--ink-4);
-}
-.cf-status {
-  flex: none;
-  max-width: 84px;
-  margin-left: auto;
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xs);
-  background: var(--surface-2);
-  color: var(--ink-3);
-  font-size: 9.5px;
-  font-weight: 500;
-  line-height: 17px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cf-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+.cc-heading {
   min-width: 0;
+  flex: 1;
 }
-.cf-title {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 650;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cf-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 11px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cf-meta em {
-  font-style: normal;
+.cc-code {
+  display: block;
+  color: var(--ink-4);
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.03em;
-  color: var(--ink-4);
+  letter-spacing: 0.1em;
 }
+.cc-name {
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-pct {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.cc-meta {
+  margin: 10px 0 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cf-chapters {
   list-style: none;
-  margin: 0;
+  margin: 14px 0 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: 6px;
 }
 .cf-chapters li {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 22px;
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: 11.5px;
 }
 .cf-chapters em {
   flex: none;
@@ -356,49 +309,27 @@ onUnmounted(() => {
 .cf-chapters li[data-empty='1'] {
   color: var(--ink-4);
 }
-.cf-progress {
-  display: grid;
-  grid-template-columns: auto minmax(30px, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  color: var(--ink-3);
-  font-size: 11.5px;
+
+.cc-track {
+  margin-top: 16px;
+  height: 5px;
 }
-.cf-progress b {
-  font-family: var(--font-mono);
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 500;
-}
-.cf-bar {
-  height: 3px;
-  border-radius: var(--r-bar);
-  background: var(--surface-3);
-  overflow: hidden;
-}
-.cf-bar i {
-  display: block;
-  height: 100%;
-  width: var(--p);
-  border-radius: var(--r-bar);
-  background: var(--accent);
-  transition: width 0.5s var(--ease);
-}
-.cf-foot {
+
+.cc-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 9px;
-  border-top: 1px solid var(--line-soft);
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
 }
 .cf-pending {
-  font-size: 11px;
-  color: var(--ink-4);
-  white-space: nowrap;
   overflow: hidden;
+  color: var(--ink-4);
+  font-size: 11.5px;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cf-actions {
   display: flex;
@@ -410,13 +341,14 @@ onUnmounted(() => {
 .cf-actions .cf-open {
   height: 24px;
   padding: 0 2px;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .cf-actions .cf-open {
-  color: var(--ink);
+  color: var(--accent);
+  font-weight: 550;
 }
 .cf-actions .cf-open:hover {
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .cf-actions .cf-drop {
   color: var(--ink-4);
@@ -426,8 +358,7 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf,
-  .cf-bar i {
+  .cf {
     transition-duration: 0s !important;
   }
 }

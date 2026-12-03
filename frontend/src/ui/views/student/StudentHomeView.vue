@@ -1,11 +1,12 @@
 <template>
   <section class="sh">
-    <header class="sh-head">
-      <div class="sh-head-copy">
-        <p class="sh-date">{{ todayLabel }}</p>
+    <header class="page-head">
+      <div class="page-head-main">
+        <div class="page-date">学生 · {{ todayLabel }}</div>
         <h1>{{ greeting }}，{{ displayName }}</h1>
+        <p class="page-summary">{{ summaryLine }}</p>
       </div>
-      <div class="sh-head-actions">
+      <div class="page-head-actions">
         <button class="btn btn-ghost" @click="go('/student/assistant')">
           <Icon name="sparkle" />
           问 AI 助教
@@ -27,19 +28,15 @@
       <button class="btn btn-sm" @click="loadAll">重试</button>
     </div>
 
-    <dl class="sh-stats" aria-label="学习概览">
-      <div v-for="stat in stats" :key="stat.label" class="sh-stat">
-        <span class="sh-stat-icon" :data-tone="stat.tone" aria-hidden="true">
-          <Icon :name="stat.icon" />
-        </span>
-        <div class="sh-stat-main">
-          <dt>{{ stat.label }}</dt>
-          <dd>
-            <span class="sh-stat-value">{{ stat.value }}</span>
-            <i v-if="stat.unit">{{ stat.unit }}</i>
-          </dd>
-          <small>{{ stat.note }}</small>
-        </div>
+    <dl class="kpi-grid" aria-label="学习概览">
+      <div v-for="stat in stats" :key="stat.label" class="kpi">
+        <dt>
+          <small>{{ stat.label }}</small>
+        </dt>
+        <dd class="v">
+          {{ stat.value }}<u v-if="stat.unit">{{ stat.unit }}</u>
+        </dd>
+        <dd class="m">{{ stat.note }}</dd>
       </div>
     </dl>
 
@@ -93,26 +90,22 @@
               @click="openCourse(course.id)"
             >
               <span class="sh-course-top">
-                <span class="sh-course-icon" aria-hidden="true"><Icon name="book" /></span>
+                <span class="sh-course-code">{{ course.code || '—' }}</span>
                 <span class="sh-course-progress">{{ course.progress }}%</span>
               </span>
               <strong>{{ course.name }}</strong>
-              <small>{{
-                course.teacher ||
-                [course.code, course.semester].filter(Boolean).join(' · ') ||
-                '课程进行中'
-              }}</small>
+              <small>课程进行中 · {{ course.semester || course.teacher || '本学期' }}</small>
               <span class="sh-progress" aria-hidden="true">
                 <i :style="{ width: course.progress + '%' }"></i>
               </span>
             </button>
             <button class="sh-course sh-course-all" @click="go('/student/courses')">
               <span class="sh-course-top">
-                <span class="sh-course-icon" aria-hidden="true"><Icon name="layers" /></span>
+                <span class="sh-course-code">课程中心</span>
                 <span class="sh-course-progress">全部</span>
               </span>
-              <strong>课程中心</strong>
-              <small>查看 {{ courseCards.length }} 门课程与可加入课程</small>
+              <strong>查看全部课程</strong>
+              <small>{{ courseCards.length }} 门在学 · 可加入新课程</small>
               <span class="sh-all-link">进入课程中心 <Icon name="arrow" /></span>
             </button>
           </div>
@@ -129,17 +122,16 @@
             <div>
               <h2>学习建议</h2>
             </div>
-            <span class="sh-ai-mark" aria-hidden="true"><Icon name="sparkle" /></span>
+            <span class="chip chip-ok">图谱生成</span>
           </header>
-          <ul class="sh-advice-list">
-            <li v-for="item in suggestions" :key="item.title">
-              <strong>{{ item.title }}</strong>
-              <p>{{ item.detail }}</p>
-              <button v-if="item.to" class="text-btn" @click="go(item.to)">
-                {{ item.action }} <Icon name="arrow" />
-              </button>
-            </li>
-          </ul>
+          <div v-if="primarySuggestion" class="sh-advice-note">
+            <b>{{ primarySuggestion.title }}</b>
+            <p>{{ primarySuggestion.detail }}</p>
+            <button v-if="primarySuggestion.to" class="text-btn" @click="go(primarySuggestion.to!)">
+              {{ primarySuggestion.action || '查看' }} <Icon name="arrow" />
+            </button>
+          </div>
+          <div v-else class="sh-empty compact"><b>暂无建议</b></div>
         </section>
 
         <section class="sh-card sh-qa">
@@ -177,9 +169,12 @@
               role="img"
               :aria-label="`知识点覆盖率 ${masteryPercent}%`"
             >
-              <span>{{ masteryAvailable ? masteryPercent + '%' : '—' }}</span>
+              <span>{{ masteryAvailable ? masteryPercent : '—' }}<small>%</small></span>
             </div>
-            <strong>{{ masteryAvailable ? '覆盖率' : '暂无数据' }}</strong>
+            <div class="sh-ring-copy">
+              <b>{{ masteryAvailable ? '知识点覆盖率' : '暂无图谱数据' }}</b>
+              <p>{{ masteryAvailable ? masteryNote : '进入课程图谱后生成' }}</p>
+            </div>
           </div>
         </section>
       </aside>
@@ -192,7 +187,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../components/Icon.vue'
 import { useUi } from '../../composables/ui'
-import { getCourses, loadStudentDashboard, type CourseCard } from '../../data/api'
+import { getCourseCatalog, getCourses, loadStudentDashboard, type CourseCard } from '../../data/api'
 import aiApi from '@/api/ai'
 import knowledgeApi from '@/api/knowledge'
 import { pickList, unwrap } from '@/utils/response'
@@ -282,10 +277,6 @@ const sortStamp = (value: unknown): number => {
   return Number.isNaN(stamp) ? Number.POSITIVE_INFINITY : stamp
 }
 
-const summary = computed<Dict>(() => {
-  const value = dashboard.value?.summary
-  return isDict(value) ? value : {}
-})
 const todoGroups = computed(() => {
   const value = dashboard.value?.todos
   if (!isDict(value)) return { assignments: [], exams: [], signIns: [] }
@@ -403,6 +394,16 @@ const queueRows = computed<QueueItem[]>(() => {
 })
 
 const recentSessions = computed(() => sessions.value.slice(0, 3))
+const primarySuggestion = computed(() => suggestions.value[0] || null)
+const averageProgress = computed(() => {
+  if (!courseCards.value.length) return 0
+  const total = courseCards.value.reduce((sum, course) => sum + (course.progress || 0), 0)
+  return Math.round(total / courseCards.value.length)
+})
+const summaryLine = computed(() => {
+  if (loading.value) return '正在读取学习数据…'
+  return `${courseCards.value.length} 门课程在学 · 平均进度 ${averageProgress.value}% · ${pendingCount.value} 项待办`
+})
 
 const suggestions = computed(() => {
   const rows: Array<{ title: string; detail: string; action?: string; to?: string }> = []
@@ -483,13 +484,20 @@ async function loadAll() {
   loading.value = true
   loadError.value = ''
   try {
-    const [dashboardData, courseData, sessionData] = await Promise.all([
+    const [dashboardData, courseData, sessionData, catalog] = await Promise.all([
       loadStudentDashboard(),
       getCourses('student'),
       aiApi.getSessions(),
+      getCourseCatalog(),
     ])
     dashboard.value = dashboardData
-    courses.value = courseData
+    // 学生驾驶舱只回课程名与进度；课程编号/学期从课程目录补齐（同源真实数据，不造假）
+    const catalogById = new Map(catalog.map((item) => [item.id, item]))
+    courses.value = courseData.map((course) => ({
+      ...course,
+      code: course.code || catalogById.get(course.id)?.code || '',
+      semester: course.semester || catalogById.get(course.id)?.semester || '',
+    }))
     const sessionBody = unwrap(sessionData)
     sessions.value = normalizeSessions(sessionBody)
     await loadMastery(courseData)
@@ -537,133 +545,33 @@ onMounted(loadAll)
 .sh {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-}
-.sh-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-6);
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--line);
-}
-.sh-date {
-  margin: 0 0 var(--space-2);
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-}
-.sh-head-copy h1 {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--fs-title);
-  font-weight: 650;
-  line-height: 1.16;
-  letter-spacing: -0.035em;
-}
-.sh-sub {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-2);
-  font-size: var(--fs-body);
-  line-height: 1.7;
-}
-.sh-head-actions {
-  display: flex;
-  flex: none;
-  gap: var(--space-2);
+  gap: 18px;
 }
 .sh-notice {
   margin: 0;
 }
-.sh-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-}
-.sh-stat {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-.sh-stat-icon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
-.sh-stat-icon .icon {
-  width: 15px;
-  height: 15px;
-}
-.sh-stat-main {
-  min-width: 0;
-}
-.sh-stat-main dt {
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-}
-.sh-stat-main dd {
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-  margin: 4px 0;
-  color: var(--ink);
-  font-size: 28px;
-  font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.sh-stat-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sh-stat-main dd i {
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-  font-style: normal;
-  font-weight: 400;
-}
-.sh-stat-main small {
-  display: block;
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
-  line-height: 1.45;
-  white-space: normal;
-}
 .sh-layout {
   display: grid;
   grid-template-columns: minmax(0, 2.1fr) minmax(300px, 0.92fr);
-  gap: var(--space-4);
+  gap: 18px;
   align-items: start;
 }
 .sh-main,
 .sh-rail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 18px;
   min-width: 0;
 }
 .sh-card {
   min-width: 0;
-  padding: var(--space-5) 22px;
-  border: 1px solid var(--line);
+  padding: 18px 20px 20px;
+  border: 1px solid var(--white-line);
   border-radius: var(--r-card);
-  background: var(--surface);
+  background: var(--glass);
   box-shadow: var(--sh-card);
+  backdrop-filter: blur(20px) saturate(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 .sh-card-head {
   display: flex;
@@ -766,18 +674,18 @@ onMounted(loadAll)
 }
 .sh-course-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 .sh-course {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  gap: 6px;
+  padding: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-tile);
+  background: var(--glass-wash);
   text-align: left;
   cursor: pointer;
   transition:
@@ -787,7 +695,8 @@ onMounted(loadAll)
 }
 .sh-course:hover {
   transform: translateY(-2px);
-  border-color: var(--line-strong);
+  border-color: var(--white-line-2);
+  background: var(--glass-ctl);
   box-shadow: var(--sh-card-hover);
 }
 .sh-course:focus-visible {
@@ -804,25 +713,24 @@ onMounted(loadAll)
   justify-content: space-between;
   gap: var(--space-2);
 }
-.sh-course-icon {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-xs);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.sh-course-icon .icon {
-  width: 13px;
-  height: 13px;
+.sh-course-code {
+  overflow: hidden;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sh-course-progress {
-  color: var(--ink-3);
-  font-size: var(--fs-meta);
+  flex: none;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 .sh-course strong {
+  margin-top: 2px;
   overflow: hidden;
   color: var(--ink);
   font-size: var(--fs-body);
@@ -839,60 +747,36 @@ onMounted(loadAll)
   white-space: nowrap;
 }
 .sh-progress {
-  height: 3px;
-  margin-top: var(--space-1);
+  height: 5px;
+  margin-top: 6px;
   overflow: hidden;
   border-radius: var(--r-bar);
-  background: var(--surface-3);
+  background: var(--track-bg);
 }
 .sh-progress i {
   display: block;
   height: 100%;
   border-radius: var(--r-bar);
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
 }
-.sh-advice-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.sh-advice-note {
+  padding: 14px 16px;
+  border: 1px solid rgba(16, 111, 99, 0.16);
+  border-radius: var(--r-tile);
+  background: var(--accent-soft);
 }
-.sh-advice-list li {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line-soft);
-}
-.sh-advice-list li:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.sh-advice-list strong {
+.sh-advice-note b {
   display: block;
   color: var(--ink);
   font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.5;
 }
-.sh-advice-list p {
-  margin: var(--space-1) 0 var(--space-2);
+.sh-advice-note p {
+  margin: 6px 0 8px;
   color: var(--ink-2);
   font-size: var(--fs-meta);
   line-height: 1.7;
-}
-.sh-ai-mark {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-circle);
-  background: var(--ai-soft);
-  color: var(--ai);
-}
-.sh-ai-mark .icon {
-  width: 13px;
-  height: 13px;
 }
 .sh-qa-list {
   display: flex;
@@ -939,39 +823,54 @@ onMounted(loadAll)
 .sh-ring-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 16px;
 }
 .sh-ring {
   flex: none;
-  width: 76px;
-  height: 76px;
+  width: 92px;
+  height: 92px;
   display: grid;
   place-items: center;
   border-radius: var(--r-circle);
-  background: conic-gradient(var(--graph) var(--p), var(--surface-3) 0);
+  background: conic-gradient(var(--accent) var(--p), var(--track-bg) 0);
   position: relative;
 }
 .sh-ring::before {
   content: '';
   position: absolute;
-  inset: 8px;
+  inset: 9px;
   border-radius: var(--r-circle);
-  background: var(--surface);
+  background: var(--glass-2);
 }
 .sh-ring span {
   position: relative;
   z-index: 1;
   color: var(--ink);
-  font-size: var(--fs-section);
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.sh-ring-row > strong {
+.sh-ring span small {
+  margin-left: 1px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.sh-ring-copy {
+  min-width: 0;
+}
+.sh-ring-copy b {
+  display: block;
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  letter-spacing: 0.04em;
+}
+.sh-ring-copy p {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
 }
 .sh-empty {
   display: flex;
@@ -1012,10 +911,6 @@ onMounted(loadAll)
   .sh-layout {
     grid-template-columns: minmax(0, 1fr) 250px;
   }
-  .sh-stats,
-  .sh-course-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 980px) {
   .sh-layout {
@@ -1023,25 +918,6 @@ onMounted(loadAll)
   }
 }
 @media (max-width: 760px) {
-  .sh-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .sh-head-actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-  .sh-head-actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
-    justify-content: center;
-    white-space: nowrap;
-  }
-  .sh-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sh-stats,
   .sh-course-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1054,7 +930,6 @@ onMounted(loadAll)
   }
 }
 @media (max-width: 360px) {
-  .sh-stats,
   .sh-course-grid {
     grid-template-columns: minmax(0, 1fr);
   }

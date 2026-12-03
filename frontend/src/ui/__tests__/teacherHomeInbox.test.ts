@@ -208,7 +208,7 @@ describe('首页按角色取真实读数', () => {
     expect(values['我的课程']).toBe('2门')
     expect(values['待批阅任务']).toBe('1项')
     expect(values['近期考试']).toBe('1场')
-    expect(values['学生']).toBe('48人')
+    expect(values['学生总数']).toBe('48人')
 
     expect(wrapper.find('.hv-courses').text()).toContain('计算机网络')
     expect(wrapper.find('.hv-courses').text()).toContain('数据结构')
@@ -217,8 +217,9 @@ describe('首页按角色取真实读数', () => {
     expect(wrapper.text()).not.toContain('接口数据')
     expect(wrapper.text()).not.toContain('示例数据')
     expect(wrapper.text()).not.toContain('慢启动')
-    // ⑯：AI 教学总览走独立端点，主仪表盘不再同步返回 aiOverview
-    expect(mocks.getTeacherDashboardAiOverview).toHaveBeenCalled()
+    // 工作台按 demo 收敛为四卡 + 在授课程 + 待批阅 + 最近动态，不再挂 AI 总览面板
+    expect(wrapper.findAll('.hv-stat')).toHaveLength(4)
+    expect(wrapper.find('.hv-feed').exists()).toBe(true)
   })
 
   it('学生：进度 / 待办 / 未读来自 /student/dashboard', async () => {
@@ -301,7 +302,7 @@ describe('首页按角色取真实读数', () => {
     expect(wrapper.find('.hv-courses').text()).toContain('计算机网络')
     expect(wrapper.find('.hv-courses').text()).toContain('待审批')
     expect(wrapper.find('.hv-queue').text()).toContain('数据结构')
-    expect(wrapper.find('.hv-chart').text()).toContain('审批状态分布')
+    expect(wrapper.find('.hv-feed').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('示例数据')
   })
 
@@ -318,7 +319,7 @@ describe('首页按角色取真实读数', () => {
     expect(values['我的课程']).toBe('--')
     expect(values['待批阅任务']).toBe('--')
     expect(values['近期考试']).toBe('--')
-    expect(values['学生']).toBe('--')
+    expect(values['学生总数']).toBe('--')
     expect(wrapper.findAll('.hv-stat-note').map((note) => note.text())).toEqual([
       '暂不可用',
       '暂不可用',

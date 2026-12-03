@@ -16,8 +16,13 @@
       <span>管理员只读</span>
     </div>
 
-    <div class="stat-grid kpi-grid">
-      <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" :role="role" />
+    <div class="course-facts-strip" aria-label="课程数据">
+      <div v-for="fact in factStrip" :key="fact.label" class="course-fact">
+        <small>{{ fact.label }}</small>
+        <b
+          >{{ fact.value }}<u v-if="fact.unit">{{ fact.unit }}</u></b
+        >
+      </div>
     </div>
 
     <div class="course-overview-grid" :class="{ 'is-admin': role === 'admin' }">
@@ -160,9 +165,8 @@ import chapterApi from '@/api/chapter'
 import teacherApi from '@/api/teacher'
 import { getTeachingClasses } from '@/api/teachingClass'
 import { pickList, unwrap } from '@/utils/response'
-import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
-import type { Metric, Role } from '../../../nav'
+import type { Role } from '../../../nav'
 import { approvalLabel } from '../../../utils'
 import NumberBadge from '../../../components/NumberBadge.vue'
 
@@ -270,67 +274,20 @@ const chapterRemaining = computed(() =>
   Math.max(0, chapterRows.value.length - chapterPreview.value.length),
 )
 
-const metrics = computed<Metric[]>(() => {
-  if (props.role === 'teacher') {
-    return [
-      {
-        label: '学生',
-        value: summary.value?.students ?? '--',
-        unit: summary.value?.students == null ? '' : '人',
-        icon: 'users',
-      },
-      {
-        label: '章节',
-        value: chapterCount.value ?? '--',
-        unit: chapterCount.value == null ? '' : '个',
-        icon: 'book',
-      },
-      {
-        label: '待批阅',
-        value: summary.value?.pending ?? '--',
-        unit: summary.value?.pending == null ? '' : '份',
-        icon: 'check',
-        tone: 'warn',
-      },
-      {
-        label: '平均进度',
-        value: summary.value?.progress ?? '--',
-        unit: summary.value?.progress == null ? '' : '%',
-        icon: 'chart',
-        tone: 'ok',
-      },
-    ]
-  }
-  if (props.role === 'admin') {
-    return [
-      { label: '审批', value: approvalText.value, icon: 'check', tone: 'ok' },
-      {
-        label: '学分',
-        value: props.course?.credits ?? '--',
-        unit: props.course?.credits == null ? '' : '分',
-        icon: 'award',
-      },
-      { label: '课程编号', value: props.course?.code || '--', icon: 'book' },
-      { label: '学期', value: props.course?.semester || '--', icon: 'calendar' },
-    ]
-  }
-  return [
-    {
-      label: '章节',
-      value: chapterCount.value ?? '--',
-      unit: chapterCount.value == null ? '' : '个',
-      icon: 'book',
-    },
-    {
-      label: '学分',
-      value: props.course?.credits ?? '--',
-      unit: props.course?.credits == null ? '' : '分',
-      icon: 'award',
-    },
-    { label: '学期', value: props.course?.semester || '--', icon: 'calendar' },
-    { label: '课程性质', value: props.course?.category || '--', icon: 'book' },
-  ]
-})
+const factStrip = computed(() => [
+  {
+    label: '章节',
+    value: chapterCount.value ?? '--',
+    unit: chapterCount.value == null ? '' : '个',
+  },
+  {
+    label: '学分',
+    value: props.course?.credits ?? '--',
+    unit: props.course?.credits == null ? '' : '分',
+  },
+  { label: '学期', value: props.course?.semester || '--' },
+  { label: '课程性质', value: props.course?.category || '--' },
+])
 
 function goTab(tab: string) {
   router.push(`/${props.role}/courses/${props.courseId}/${tab}`)
@@ -387,6 +344,57 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 </script>
 
 <style scoped>
+.course-facts-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.course-fact {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.course-fact small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.course-fact b {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.course-fact b u {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .course-facts-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .overview-pending {
   display: flex;
   align-items: center;

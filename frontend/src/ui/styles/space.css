@@ -1150,7 +1150,191 @@ body[data-app='ui'] .pending-group .card-head h2::before {
 body[data-app='ui'] .pending-row {
   border-radius: var(--r-ctl);
 }
-`
+
+/* ============================================================
+   12.5 工作台 / 课程中心：demo 结构与几何
+   ============================================================ */
+body[data-app='ui'] .page-date {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+}
+
+/* 首页/课程页的页头：日期、标题、数据摘要纵向排列；旧 record 皮肤是横排 flex */
+body[data-app='ui'][data-style] .page-head-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+body[data-app='ui'][data-style] .page-head h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+body[data-app='ui'][data-style] .course-hero h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+body[data-app='ui'][data-style] .hv .hv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 18px;
+  align-items: start;
+}
+
+body[data-app='ui'][data-style] .hv .hv-grid > * {
+  grid-column: auto;
+}
+
+@media (max-width: 1180px) {
+  body[data-app='ui'][data-style] .hv .hv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+body[data-app='ui'] .page-summary {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+body[data-app='ui'] .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+body[data-app='ui'] .kpi {
+  min-width: 0;
+  padding: 18px 20px 17px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease;
+}
+
+body[data-app='ui'] .kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-card-hover);
+}
+
+body[data-app='ui'] .kpi small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+body[data-app='ui'] .kpi .v {
+  margin-top: 10px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-app='ui'] .kpi .v u {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+body[data-app='ui'] .kpi .m {
+  margin-top: 9px;
+  color: var(--ink-4);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 18px;
+  padding: 14px 20px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass);
+  box-shadow: var(--sh-card);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .summary-bar b {
+  margin-right: 4px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+body[data-app='ui'] .summary-bar .sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+}
+
+body[data-app='ui'] .courses-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+body[data-app='ui'] .create-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-tile);
+  background: var(--glass-wash);
+  color: var(--ink-3);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .create-card:hover {
+  border-color: rgba(16, 111, 99, 0.32);
+  background: var(--glass-ctl);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .create-card b {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .create-card span {
+  font-size: 11.5px;
+}
+
+@media (max-width: 1180px) {
+  body[data-app='ui'] .courses-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 /* ============================================================
    13. 响应式
@@ -1196,8 +1380,14 @@ body[data-app='ui'] .pending-row {
 
   body[data-app='ui'] .hv-stats,
   body[data-app='ui'] .stat-grid,
-  body[data-app='ui'] .sh-stats {
+  body[data-app='ui'] .sh-stats,
+  body[data-app='ui'] .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body[data-app='ui'] .summary-bar {
+    flex-wrap: wrap;
+    gap: 14px;
   }
 
   body[data-app='ui'] .hv-course-grid {
@@ -1240,7 +1430,8 @@ body[data-app='ui'] .pending-row {
 
   body[data-app='ui'] .course-grid,
   body[data-app='ui'] .hv-course-grid,
-  body[data-app='ui'] .sh-course-grid {
+  body[data-app='ui'] .sh-course-grid,
+  body[data-app='ui'] .courses-grid-3 {
     grid-template-columns: minmax(0, 1fr);
   }
 
