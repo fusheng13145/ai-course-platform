@@ -388,15 +388,15 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     expect(wrapper.text()).toContain('你好，我是你的 AI 学习助手')
   })
 
-  it('侧栏展开时只有侧栏「新对话」，收起后才由顶栏补位', async () => {
+  it('历史默认收起：顶栏补位「新对话」，展开抽屉后由侧栏承载', async () => {
     const wrapper = mount(AiCenterTab, { props: { courseId, mode: 'teacher' } })
     await flushPromises()
-    expect(wrapper.find('.side-new').exists()).toBe(true)
-    expect(wrapper.find('.top-new').exists()).toBe(false)
+    expect(wrapper.find('.top-new').exists()).toBe(true)
 
     await wrapper.find('.top-icon').trigger('click')
     await flushPromises()
-    expect(wrapper.find('.top-new').exists()).toBe(true)
+    expect(wrapper.find('.top-new').exists()).toBe(false)
+    expect(wrapper.find('.side-new').exists()).toBe(true)
   })
 
   it('失败提示优先后端原因（例如配额超限），不再一律说检查网络', async () => {

@@ -21,11 +21,7 @@
 1. **页头**：demo 的日期行 + 数据摘要行属于「数据」而非解释层，采用；类名用 `page-date` / `page-summary`，不引入 `page-sub` / `lede`（`copyLaw.test.ts` 仍全绿）。不改 `PageHead.vue` 的 `title` 单入参约定。
 2. **教师工作台**：按 demo 只保留「在授课程 + 待批阅 + 最近动态」。风险学生、AI 总览、审批分布属于分析页能力，从首页移除（`/teacher/analytics`、课程学情页仍有），**不做假面板**。
 3. **课程中心**：移除右栏 `CourseAside` 与列表视图，改 3 列 demo 卡；保留搜索/排序/退选/加入课程等真实能力（收进工具栏）。`CourseAside.vue` 文件与测试暂留（删除跟踪文件需另行授权）。
-4. **补接口（必要且最小）**：
-   - `GET /student/dashboard` 的 `courses[]` 增加 `code`、`semester`、`lastLearnedAt`（课程字段 + 学习记录最近时间），用于课程卡 code 与「最近学习 MM-DD」。
-   - 新增 `GET /courses/overview-summary`（教师/管理员作用域）：返回 `studentCount`、`pendingGradingCount`、`resourceCount`、`averageProgress`，供课程中心四段汇总条；复用现有服务，避免前端 N 次聚合请求。
-   - `GET /student/dashboard.summary` 增加 `aiSessionCount`（AI 会话累计数），用于学生 KPI「AI 问答」。
-   - `CourseDetail` 增加 `studentCount`、`chapterCount`（课程空间 facts），优先复用已有查询。
+4. **补接口（实际结论：不需要）**：核对后 `getCourses` 已返回学生数与待批阅，课程中心汇总由前端聚合；学生课程编号/学期由 `getCourseCatalog` 合并；课程空间章节数由 `chapterApi.getChapters` 实读。为不引入冗余接口与后端重启风险，本批**未改后端**。若后续需要「最近学习时间」「AI 会话累计数」，再按增量字段补。
 5. **视觉基线**：允许重录 `frontend/e2e/visual/__snapshots__/v2-anchors.spec.ts` 的 10 张图；重录后必须再跑一次视觉套件确认 10/10 与基线逐字节一致。
 6. **不做**：不新增 demo 中的假 rubric、批量通过、导出成绩；不改 `.env`/密钥；不改后端既有契约字段语义（只做增量字段）。
 
