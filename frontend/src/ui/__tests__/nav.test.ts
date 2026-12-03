@@ -89,23 +89,29 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
   })
 
-  it('教师侧栏保留教学任务与班级入口，并暴露题库、考试与学情工具', () => {
+  it('教师侧栏只保留跨课程入口，课程级工具全部归课程空间', () => {
     const ids = navGroups('teacher')
       .map((group) => group.items.map((item) => item.id))
       .flat()
     expect(ids).toEqual(
-      expect.arrayContaining(['home', 'courses', 'inbox', 'advising', 'messages']),
+      expect.arrayContaining(['home', 'courses', 'pending', 'inbox', 'advising', 'messages']),
     )
-    for (const exposed of [
+    // 层级划分：题库/考试/成绩/互动/知识/资源/学情属于具体课程，不得再占全局侧栏
+    for (const moved of [
       'bank',
       'exams',
       'grades',
       'interaction',
       'knowledge',
-      'analytics',
       'resources',
+      'analytics',
     ]) {
-      expect(ids, `教师侧栏缺少全局能力入口 ${exposed}`).toContain(exposed)
+      expect(ids, `教师侧栏不应再有课程级入口 ${moved}（应归入课程空间）`).not.toContain(moved)
+    }
+    // 是移动而不是删除：课程空间页签仍提供这些能力
+    const tabs = courseTabs('teacher').map((tab) => tab.id)
+    for (const kept of ['bank', 'exams', 'grades', 'interaction', 'knowledge', 'analytics']) {
+      expect(tabs, `课程空间缺少 ${kept} 页签`).toContain(kept)
     }
     for (const nested of ['advisingProfile', 'advisingAlerts', 'advisingNotices']) {
       expect(ids, `教师侧栏不应重复展开班级子页 ${nested}`).not.toContain(nested)

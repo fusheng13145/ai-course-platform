@@ -1,7 +1,7 @@
 <template>
   <header class="topbar">
     <button class="topbar-brand" type="button" aria-label="云枢 AI 助教首页" @click="go(homePath)">
-      <BrandMark :size="34" />
+      <BrandMark :size="30" />
       <span class="topbar-brand-word">云枢 AI 助教</span>
     </button>
     <span class="topbar-brand-divider" aria-hidden="true"></span>

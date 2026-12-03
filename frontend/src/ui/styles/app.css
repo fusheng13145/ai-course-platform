@@ -4236,7 +4236,7 @@ body[data-app='ui'] .toast {
 
 @media (max-width: 1240px) {
   body[data-app='ui'] {
-    --nav-w: 228px;
+    --nav-w: 202px;
   }
   body[data-app='ui'] .main-inner {
     padding: 18px var(--space-5) 44px;

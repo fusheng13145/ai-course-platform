@@ -1,14 +1,16 @@
 <template>
   <aside class="sidenav" :class="`role-${role}`" aria-label="主导航">
-    <!-- 折叠手柄：骑跨在侧栏右缘上 -->
-    <button
-      class="side-collapse"
-      :aria-label="sidebarCollapsed ? '展开导航' : '收起导航'"
-      :aria-expanded="sidebarCollapsed ? 'false' : 'true'"
-      @click="sidebarCollapsed = !sidebarCollapsed"
-    >
-      <Icon name="chevron" />
-    </button>
+    <!-- 折叠手柄：固定在侧栏顶部，不再骑跨右缘 -->
+    <div class="nav-rail-head">
+      <button
+        class="side-collapse"
+        :aria-label="sidebarCollapsed ? '展开导航' : '收起导航'"
+        :aria-expanded="sidebarCollapsed ? 'false' : 'true'"
+        @click="sidebarCollapsed = !sidebarCollapsed"
+      >
+        <Icon name="chevron" />
+      </button>
+    </div>
 
     <div class="nav-scroll">
       <template v-if="isCourse">
@@ -42,7 +44,6 @@
         <nav class="rail-tabs" aria-label="课程功能">
           <div v-if="!sidebarCollapsed" class="rail-tabs-head">
             <span>课程功能</span>
-            <em>{{ courseTabsCount }}</em>
           </div>
           <section v-for="section in courseTabRows" :key="section.label" class="rail-tab-group">
             <span v-if="!sidebarCollapsed" class="rail-tab-group-label">{{ section.label }}</span>
@@ -67,7 +68,6 @@
         <div v-for="group in groups" :key="group.label" class="nav-group">
           <div v-if="!sidebarCollapsed" class="nav-group-label">
             <span>{{ group.label }}</span>
-            <em>{{ group.items.length }}</em>
           </div>
           <button
             v-for="item in group.items"
@@ -90,20 +90,6 @@
         </div>
       </template>
     </div>
-
-    <footer v-if="role" class="rail-footer">
-      <button
-        class="rail-user"
-        :title="`${displayName} · ${roleLabel}`"
-        @click="go(`/${role}/profile`)"
-      >
-        <span class="rail-avatar">{{ avatar }}</span>
-        <span v-if="!sidebarCollapsed" class="rail-user-copy">
-          <strong>{{ displayName }}</strong>
-          <small>{{ roleLabel }}</small>
-        </span>
-      </button>
-    </footer>
   </aside>
 </template>
 
@@ -112,22 +98,12 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import { useUi } from '../composables/ui'
-import { courseTabSections, courseTabs, navGroups } from '../nav'
+import { courseTabSections, navGroups } from '../nav'
 import { getCourses, type CourseCard } from '../data/api'
 
 const route = useRoute()
 const router = useRouter()
-const {
-  auth,
-  role,
-  unread,
-  courseContext,
-  mobileNavOpen,
-  sidebarCollapsed,
-  avatar,
-  displayName,
-  roleLabel,
-} = useUi()
+const { auth, role, unread, courseContext, mobileNavOpen, sidebarCollapsed } = useUi()
 
 const courses = ref<CourseCard[]>([])
 const isCourse = computed(() => Boolean(route.meta.courseSpace))
@@ -145,7 +121,6 @@ const groups = computed(() =>
 const courseLabel = computed(
   () => courseContext.name || courses.value.find((c) => c.id === courseId.value)?.name || '课程',
 )
-const courseTabsCount = computed(() => courseTabs(role.value).length)
 const courseTabRows = computed(() => courseTabSections(role.value))
 const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
 

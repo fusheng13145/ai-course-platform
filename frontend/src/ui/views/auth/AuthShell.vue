@@ -3,7 +3,7 @@
   <div class="auth">
     <header class="av-top">
       <router-link class="av-brand" to="/">
-        <BrandMark :size="28" />
+        <BrandMark :size="30" />
         <span>云枢 AI 助教</span>
       </router-link>
       <button

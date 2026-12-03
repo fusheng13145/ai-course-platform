@@ -360,7 +360,7 @@ interface FeedRow {
 }
 
 const router = useRouter()
-const { role, displayName, roleLabel } = useUi()
+const { role, displayName, roleLabel, auth } = useUi()
 const adminShortcuts = [
   { path: '/admin/approvals', label: '课程审批', scope: '', icon: 'check' },
   { path: '/admin/courses', label: '课程目录', scope: '', icon: 'book' },
@@ -965,7 +965,10 @@ function goCourses() {
 }
 
 function openCourse(id: number) {
-  router.push(`/${role.value}/courses/${id}/overview`)
+  // 与课程中心同口径：课程空间开在新标签页，工作台保留
+  const href = router.resolve(`/${role.value}/courses/${id}/overview`).href
+  auth.mirrorUserForNewTab()
+  window.open(href, '_blank', 'noopener')
 }
 
 function goQueue() {

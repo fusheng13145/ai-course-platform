@@ -62,8 +62,8 @@ body[data-app='ui'] .topbar-brand:hover {
 }
 
 body[data-app='ui'] .topbar-brand .brand-mark--logo {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -297,15 +297,6 @@ body[data-app='ui'] .nav-item.is-active {
   background: var(--side-active-bg);
   color: var(--side-active-ink);
   font-weight: 600;
-}
-
-body[data-app='ui'] .nav-item.is-active::before {
-  left: 0;
-  top: 9px;
-  width: 3px;
-  height: 18px;
-  border-radius: 0 var(--r-xs) var(--r-xs) 0;
-  background: var(--accent);
 }
 
 body[data-app='ui'] .nav-item.is-active .icon {
@@ -1637,7 +1628,7 @@ body[data-app='ui'] .palette-panel {
 
 @media (max-width: 1240px) {
   body[data-app='ui'] {
-    --nav-w: 226px;
+    --nav-w: 200px;
   }
   body[data-app='ui'] .main-inner,
   body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {

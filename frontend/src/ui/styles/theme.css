@@ -132,7 +132,7 @@ body[data-app='ui'] {
   --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 44%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink-2) 62%, transparent);
 
-  --nav-w: 232px;
+  --nav-w: 208px;
   --header-h: 58px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }

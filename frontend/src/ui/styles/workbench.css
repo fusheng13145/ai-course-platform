@@ -152,13 +152,59 @@ body[data-app='ui'] .topbar .notif-dot {
 /* ============================================================
    3. 侧栏：分组索引
    ============================================================ */
+body[data-app='ui'] .shell {
+  /* 折叠/展开：更长的缓出曲线，列宽变化不再顿挫 */
+  transition: grid-template-columns 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
 body[data-app='ui'] .sidenav {
+  display: flex;
+  flex-direction: column;
   width: var(--nav-w);
+  padding: 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
 }
+/* 顶部手柄条：折叠按钮常驻侧栏右上角 */
+body[data-app='ui'] .nav-rail-head {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 10px 10px 2px;
+}
+body[data-app='ui'].is-collapsed .nav-rail-head {
+  justify-content: center;
+  padding: 10px 0 2px;
+}
+body[data-app='ui'] .side-collapse {
+  position: static;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-4);
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+body[data-app='ui'] .side-collapse:hover {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+body[data-app='ui'] .side-collapse .icon {
+  width: 15px;
+  height: 15px;
+  transform: rotate(180deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'].is-collapsed .side-collapse .icon {
+  transform: none;
+}
 body[data-app='ui'] .nav-scroll {
-  padding: 10px 0 16px;
+  padding: 6px 0 16px;
 }
 body[data-app='ui'] .nav-group {
   margin: 0 0 10px;
@@ -166,7 +212,6 @@ body[data-app='ui'] .nav-group {
 body[data-app='ui'] .nav-group-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin: 0;
   padding: 11px 18px 5px;
@@ -175,48 +220,41 @@ body[data-app='ui'] .nav-group-label {
   font-weight: 600;
   letter-spacing: 0.08em;
 }
-body[data-app='ui'] .nav-group-label em {
-  min-width: 16px;
-  color: var(--ink-4);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-style: normal;
-  letter-spacing: 0;
-  text-align: right;
-}
 body[data-app='ui'] .nav-item {
   position: relative;
   width: calc(100% - 16px);
-  height: 33px;
+  height: 34px;
   margin: 1px 8px;
-  padding: 0 10px 0 12px;
+  padding: 0 10px;
   border: 0;
-  border-left: 2px solid transparent;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 450;
   text-align: left;
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body[data-app='ui'] .nav-item .icon {
   width: 15px;
   height: 15px;
   color: var(--ink-3);
+  transition: color 0.18s ease;
 }
 body[data-app='ui'] .nav-item:hover {
   background: var(--surface-2);
   color: var(--ink);
 }
 body[data-app='ui'] .nav-item.is-active {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-weight: 600;
+}
+/* 选中态用整块浅底表达；各层历史遗留的左侧竖线 ::before 统一关闭 */
+body[data-app='ui'] .nav-item.is-active::before {
+  content: none;
 }
 body[data-app='ui'] .nav-item.is-active .icon {
   color: var(--accent);
@@ -232,36 +270,6 @@ body[data-app='ui'] .nav-item em {
 body[data-app='ui'] .nav-item.is-active em {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   color: var(--accent-strong);
-}
-body[data-app='ui'] .rail-footer {
-  border-top: 1px solid var(--line);
-  padding: 10px 12px;
-}
-body[data-app='ui'] .rail-user {
-  border-radius: var(--r-sm);
-  padding: 7px 8px;
-}
-body[data-app='ui'] .rail-user:hover {
-  background: var(--surface-2);
-}
-body[data-app='ui'] .rail-avatar {
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--accent-strong);
-  font-size: 11px;
-}
-body[data-app='ui'] .rail-user-copy b {
-  font-size: 11.5px;
-}
-body[data-app='ui'] .rail-user-copy em {
-  font-size: 9.5px;
-}
-body[data-app='ui'] .side-collapse {
-  width: 18px;
-  height: 36px;
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink-3);
 }
 
 /* 课程上下文：课程卡 + 页签索引 */

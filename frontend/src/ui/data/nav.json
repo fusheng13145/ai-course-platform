@@ -94,46 +94,6 @@
         ]
       },
       {
-        "label": "资源与评估",
-        "items": [
-          {
-            "id": "bank",
-            "label": "课程题库",
-            "icon": "file"
-          },
-          {
-            "id": "exams",
-            "label": "考试管理",
-            "icon": "clipboard"
-          },
-          {
-            "id": "resources",
-            "label": "资源库",
-            "icon": "upload"
-          },
-          {
-            "id": "analytics",
-            "label": "学情分析",
-            "icon": "chart"
-          },
-          {
-            "id": "grades",
-            "label": "成绩",
-            "icon": "award"
-          },
-          {
-            "id": "knowledge",
-            "label": "知识管理",
-            "icon": "graph"
-          },
-          {
-            "id": "interaction",
-            "label": "课堂互动",
-            "icon": "messages"
-          }
-        ]
-      },
-      {
         "label": "平台",
         "items": [
           {

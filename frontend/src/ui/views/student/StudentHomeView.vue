@@ -230,7 +230,7 @@ interface StatItem {
 }
 
 const router = useRouter()
-const { displayName } = useUi()
+const { displayName, auth } = useUi()
 
 const dashboard = ref<Dict | null>(null)
 const courses = ref<CourseCard[]>([])
@@ -515,7 +515,10 @@ function goGraph() {
 
 function openCourse(id?: number) {
   if (!id) return
-  router.push(`/student/courses/${id}/overview`)
+  // 与课程中心同口径：课程空间开在新标签页，首页保留
+  const href = router.resolve(`/student/courses/${id}/overview`).href
+  auth.mirrorUserForNewTab()
+  window.open(href, '_blank', 'noopener')
 }
 
 function openTask(row: QueueItem) {

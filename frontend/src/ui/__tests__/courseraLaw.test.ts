@@ -66,7 +66,7 @@ describe('工作台视觉规范', () => {
       '--tone-2: #fbeee9',
       '--r-ctl: 6px',
       '--r-card: 8px',
-      '--nav-w: 232px',
+      '--nav-w: 208px',
       '--header-h: 58px',
     ]) {
       expect(THEME).toContain(token)
@@ -93,7 +93,9 @@ describe('工作台视觉规范', () => {
   it('工作台用分组索引、账本指标与课程上下文组织信息', () => {
     expect(WORKBENCH).toContain("body[data-app='ui'] .main-inner")
     expect(WORKBENCH).toContain('max-width: 1480px')
-    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-group-label em")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-rail-head")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-item.is-active::before")
+    expect(WORKBENCH).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stats")
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stat")
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-shortcut-grid")
