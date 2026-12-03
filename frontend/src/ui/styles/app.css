@@ -2143,6 +2143,14 @@ body[data-app='ui'] .nav-scrim {
     opacity: 1;
   }
 }
+@keyframes layerIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @keyframes toastIn {
   from {
     opacity: 0;
@@ -6015,6 +6023,8 @@ body[data-app='ui'] .modal-layer,
 body[data-app='ui'] .palette-layer,
 body[data-app='ui'] .notif-layer {
   backdrop-filter: none;
+  /* 面板本身已有 popIn/slideIn，遮罩补一层淡入，弹层出现不再“闪现” */
+  animation: layerIn 0.18s ease both;
 }
 
 body[data-app='ui'] .modal-card,
