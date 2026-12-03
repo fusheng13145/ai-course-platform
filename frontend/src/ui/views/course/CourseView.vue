@@ -450,12 +450,12 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-width: 210px;
+  max-width: 240px;
 }
 .course-hero-actions .btn {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 10.5px;
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
 }
 @media (max-width: 900px) {
   .course-title-line {

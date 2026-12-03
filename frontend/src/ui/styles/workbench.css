@@ -278,27 +278,59 @@ body[data-app='ui'] .rail-back {
   height: 30px;
   font-size: 11px;
 }
+/* 课程上下文：单一身份行（图标 + 可切换的课程名），不再重复两遍课名 */
 body[data-app='ui'] .rail-course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 10px 12px;
-  padding: 11px;
+  padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface-2);
 }
 body[data-app='ui'] .rail-course-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-chip);
+  background: var(--surface);
   color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-body[data-app='ui'] .rail-course-name strong {
+body[data-app='ui'] .rail-course-name {
+  min-width: 0;
+  overflow: hidden;
   font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-app='ui'] .course-switcher-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
 }
 body[data-app='ui'] .course-switcher {
-  height: 30px;
-  border-radius: var(--r-ctl);
-  font-size: 11px;
+  width: 100%;
+  height: 22px;
+  padding: 0 16px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+body[data-app='ui'] .course-switcher-caret {
+  position: absolute;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--ink-4);
+  pointer-events: none;
 }
 body[data-app='ui'] .rail-tabs-head {
   margin: 2px 16px 6px;
@@ -319,20 +351,21 @@ body[data-app='ui'] .rail-tab-group-label {
 body[data-app='ui'] .rail-tab {
   position: relative;
   width: 100%;
-  height: 31px;
-  padding: 0 8px 0 11px;
-  border-left: 2px solid transparent;
-  border-radius: var(--r-sm);
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-ctl);
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: left;
+  transition:
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body[data-app='ui'] .rail-tab:hover {
   background: var(--surface-2);
   color: var(--ink);
 }
 body[data-app='ui'] .rail-tab.is-active {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-weight: 600;
@@ -344,26 +377,17 @@ body[data-app='ui'] .rail-tab .icon {
   width: 14px;
   height: 14px;
 }
+body[data-app='ui'] .rail-tab::before,
+body[data-app='ui'] .rail-tab.is-active::before {
+  content: none;
+}
 
-body[data-app='ui'] .side-collapse {
-  top: 50%;
-  right: 0;
-  width: 18px;
-  height: 46px;
-  transform: translateY(-50%);
-  border-left: 1px solid var(--line);
-  border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
-  background: var(--surface-2);
-  color: var(--ink-4);
+/* 卡片标题的 3px 主色竖条：与页头/侧栏同类装饰，一并下线 */
+body[data-app='ui'] .card-head h2::before {
+  content: none;
 }
-body[data-app='ui'] .side-collapse:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: none;
-}
-body[data-app='ui'] .side-collapse .icon {
-  width: 12px;
-  height: 12px;
+body[data-app='ui'] .pending-group::before {
+  content: none;
 }
 
 /* ============================================================
@@ -554,14 +578,22 @@ body[data-app='ui'] .hv-stat {
 body[data-app='ui'] .hv-stat:last-child {
   border-right: 0;
 }
-body[data-app='ui'] .hv-stat::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 18px;
-  width: 20px;
-  height: 2px;
-  background: var(--accent);
+/* 指标卡不再叠径向色斑/角落色块：层次只靠 1px 边、留白与字号对比 */
+body[data-app='ui'] .stat::before,
+body[data-app='ui'] .stat::after {
+  content: none;
+}
+body[data-app='ui'] .stat-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+body[data-app='ui'] .stat-icon .icon {
+  width: 14px;
+  height: 14px;
 }
 body[data-app='ui'] .hv-stat dt {
   color: var(--ink-3);
@@ -675,13 +707,11 @@ body[data-app='ui'] .hv-course {
   min-height: 86px;
   padding: 11px 12px 11px 16px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--tone, var(--tone-1));
-  border-radius: var(--r-sm);
+  border-radius: var(--r-card);
   background: var(--surface);
 }
 body[data-app='ui'] .hv-course:hover {
   border-color: var(--line-strong);
-  border-left-color: var(--accent);
   background: var(--surface-2);
 }
 body[data-app='ui'] .hv-course-name {
@@ -689,15 +719,14 @@ body[data-app='ui'] .hv-course-name {
   font-weight: 600;
 }
 body[data-app='ui'] .hv-course-meta {
-  font-size: 10px;
+  font-size: 11px;
 }
 body[data-app='ui'] .hv-course-pct {
   color: var(--accent-strong);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 body[data-app='ui'] .hv-course-all {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
 }
 

@@ -226,14 +226,16 @@ function tickCount(progress: number, total = 8): number {
 }
 .ca-focus-ticks {
   display: flex;
-  gap: 3px;
+  gap: 0;
   margin: 12px 0 10px;
+  overflow: hidden;
+  border-radius: var(--r-bar);
 }
 .ca-focus-ticks i,
 .ca-row-bar i {
   height: 3px;
   flex: 1;
-  border-radius: var(--r-xs);
+  border-radius: var(--r-none);
   background: var(--surface-3);
 }
 .ca-focus-ticks i.is-on,
@@ -241,8 +243,8 @@ function tickCount(progress: number, total = 8): number {
   background: var(--accent);
 }
 .ca-open {
-  height: 32px;
-  font-size: 11.5px;
+  height: 34px;
+  font-size: 12px;
 }
 .ca-index-list {
   display: grid;
@@ -300,7 +302,9 @@ function tickCount(progress: number, total = 8): number {
 }
 .ca-row-bar {
   display: flex;
-  gap: 2px;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--r-bar);
 }
 .ca-row-bar i {
   height: 2px;

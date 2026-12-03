@@ -20,12 +20,7 @@
         </button>
 
         <div class="rail-course">
-          <div class="rail-course-top">
-            <span class="rail-course-mark" aria-hidden="true"><Icon name="book" /></span>
-            <div v-if="!sidebarCollapsed" class="rail-course-name">
-              <strong>{{ courseLabel }}</strong>
-            </div>
-          </div>
+          <span class="rail-course-mark" aria-hidden="true"><Icon name="book" /></span>
           <label v-if="courses.length && !sidebarCollapsed" class="course-switcher-wrap">
             <span class="sr-only">切换课程</span>
             <select
@@ -38,7 +33,9 @@
                 {{ course.name }}{{ course.code ? ` · ${course.code}` : '' }}
               </option>
             </select>
+            <Icon name="chevron" class="course-switcher-caret" />
           </label>
+          <strong v-else-if="!sidebarCollapsed" class="rail-course-name">{{ courseLabel }}</strong>
         </div>
 
         <nav class="rail-tabs" aria-label="课程功能">

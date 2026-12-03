@@ -64,8 +64,8 @@ describe('工作台视觉规范', () => {
       '--accent-2: #d96b55',
       '--tone-1: #edf1fe',
       '--tone-2: #fbeee9',
-      '--r-ctl: 6px',
-      '--r-card: 8px',
+      '--r-ctl: 8px',
+      '--r-card: 10px',
       '--nav-w: 208px',
       '--header-h: 58px',
     ]) {

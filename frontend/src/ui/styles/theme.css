@@ -92,13 +92,13 @@ body[data-app='ui'] {
   --fs-ui: 13px;
   --fs-meta: 12px;
 
-  /* 圆角：收窄，接近编排工具 */
+  /* 圆角：一套形状阶——卡片 10 / 控件 8 / 小块 6 / 徽标 3，嵌套时外层恒大于内层 */
   --r-none: 0px;
-  --r-card: 8px;
-  --r-ctl: 6px;
-  --r-chip: 3px;
-  --r-xs: 2px;
-  --r-sm: 4px;
+  --r-card: 10px;
+  --r-ctl: 8px;
+  --r-chip: 6px;
+  --r-xs: 3px;
+  --r-sm: 6px;
   --r-md: 6px;
   --r-lg: 8px;
   --r-circle: 50%;

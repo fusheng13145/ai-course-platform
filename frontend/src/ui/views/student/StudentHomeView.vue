@@ -555,9 +555,11 @@ onMounted(loadAll)
 .sh-head-copy h1 {
   margin: 0;
   color: var(--ink);
+  font-family: var(--font-display);
   font-size: var(--fs-title);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
 }
 .sh-sub {
   margin: var(--space-2) 0 0;
@@ -592,29 +594,18 @@ onMounted(loadAll)
 }
 .sh-stat-icon {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
+  border: 1px solid var(--line);
   border-radius: var(--r-ctl);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.sh-stat-icon[data-tone='gold'] {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-.sh-stat-icon[data-tone='violet'] {
-  background: var(--graph-soft);
-  color: var(--graph);
-}
-.sh-stat-icon[data-tone='cyan'] {
-  background: var(--ai-soft);
-  color: var(--ai);
+  background: var(--surface-2);
+  color: var(--ink-2);
 }
 .sh-stat-icon .icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 .sh-stat-main {
   min-width: 0;
@@ -629,9 +620,10 @@ onMounted(loadAll)
   gap: 3px;
   margin: 4px 0;
   color: var(--ink);
-  font-size: 27px;
-  font-weight: 600;
+  font-size: 28px;
+  font-weight: 650;
   line-height: 1.05;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .sh-stat-value {
@@ -784,7 +776,7 @@ onMounted(loadAll)
   gap: var(--space-2);
   padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-card);
   background: var(--surface);
   text-align: left;
   cursor: pointer;
@@ -983,35 +975,35 @@ onMounted(loadAll)
 }
 .sh-empty {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-5) 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 14px 0;
   color: var(--ink-3);
   font-size: var(--fs-meta);
   line-height: 1.65;
 }
 .sh-empty b {
   color: var(--ink-2);
-  font-size: var(--fs-body);
+  font-size: var(--fs-meta);
+  font-weight: 550;
 }
 .sh-empty p {
   margin: 0;
   max-width: 46ch;
 }
 .sh-empty-icon {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   display: grid;
+  flex: none;
   place-items: center;
-  margin-bottom: var(--space-1);
   border-radius: var(--r-circle);
   background: var(--surface-2);
   color: var(--ink-3);
 }
 .sh-empty-icon .icon {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 .sh-empty.compact {
   padding: var(--space-2) 0;

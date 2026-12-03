@@ -372,20 +372,7 @@ body[data-app='ui'] .page-head {
 }
 
 body[data-app='ui'] .page-head-main {
-  position: relative;
   min-width: 0;
-  padding-left: 14px;
-}
-
-body[data-app='ui'] .page-head-main::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 4px;
-  width: 3px;
-  height: 24px;
-  border-radius: 0 var(--r-xs) var(--r-xs) 0;
-  background: var(--accent);
 }
 
 body[data-app='ui'] .page-head h1 {
@@ -817,28 +804,6 @@ body[data-app='ui'] .hv-stat:first-child {
   border-left: 1px solid var(--line);
 }
 
-body[data-app='ui'] .hv-stat::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--accent);
-}
-
-body[data-app='ui'] .hv-stat[data-tone='2']::before {
-  background: var(--accent-2);
-}
-
-body[data-app='ui'] .hv-stat[data-tone='3']::before {
-  background: var(--graph);
-}
-
-body[data-app='ui'] .hv-stat[data-tone='4']::before {
-  background: var(--ok);
-}
-
 body[data-app='ui'] .hv-stat dt {
   color: var(--ink-3);
   font-size: 11px;
@@ -907,7 +872,7 @@ body[data-app='ui'] .hv-course {
   min-height: 76px;
   padding: 10px 12px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-card);
   background: var(--surface-2);
 }
 
@@ -1128,6 +1093,7 @@ body[data-app='ui'] .course-grid {
 }
 
 body[data-app='ui'] .cf {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
@@ -1152,16 +1118,16 @@ body[data-app='ui'] .cf:focus-visible {
 body[data-app='ui'] .cf-cover {
   min-height: 84px;
   padding: 16px 18px 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--tone-ink) 16%, transparent);
-  background: color-mix(in srgb, var(--tone-ink) 13%, #ffffff);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
 }
 
 body[data-app='ui'] .cf-mark {
   width: 32px;
   height: 32px;
-  border: 1px solid color-mix(in srgb, var(--tone-ink) 26%, transparent);
+  border: 1px solid var(--line);
   border-radius: var(--r-ctl);
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--surface);
   color: var(--tone-ink);
 }
 
@@ -1172,7 +1138,7 @@ body[data-app='ui'] .cf-title {
 }
 
 body[data-app='ui'] .cf-meta {
-  color: color-mix(in srgb, var(--tone-ink) 62%, #6a7380);
+  color: var(--ink-3);
   font-size: 11px;
 }
 
@@ -1558,7 +1524,7 @@ body[data-app='ui'] .sh-course-grid {
 body[data-app='ui'] .sh-course {
   padding: 13px 14px;
   border-color: var(--line-soft);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-card);
   background: var(--surface-2);
 }
 
