@@ -45,7 +45,7 @@
               <tr>
                 <th>课程</th>
                 <th class="w-96">在学</th>
-                <th class="w-96">平均进度</th>
+                <th class="w-140">平均进度</th>
                 <th class="w-96">进行中考试</th>
                 <th class="w-96">待批阅</th>
               </tr>
@@ -57,7 +57,14 @@
                   ><small class="cell-sub">{{ row.courseCode || '' }}</small>
                 </td>
                 <td>{{ row.studentCount }}</td>
-                <td>{{ row.avgProgress != null ? row.avgProgress + '%' : '—' }}</td>
+                <td>
+                  <div class="meter-cell">
+                    <span class="meter-track">
+                      <i :style="{ width: `${clampProgress(row.avgProgress)}%` }" />
+                    </span>
+                    <b>{{ formatProgress(row.avgProgress) }}</b>
+                  </div>
+                </td>
                 <td>
                   <span
                     class="chip"
@@ -136,6 +143,18 @@ const metrics = computed<Metric[]>(() => [
     tone: 'info',
   },
 ])
+
+function clampProgress(value: unknown): number {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return 0
+  return Math.min(100, Math.max(0, number))
+}
+
+function formatProgress(value: unknown): string {
+  if (value == null || value === '') return '—'
+  const number = Number(value)
+  return Number.isFinite(number) ? `${number.toFixed(1)}%` : '—'
+}
 
 async function load() {
   loading.value = true

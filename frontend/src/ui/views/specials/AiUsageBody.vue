@@ -1,10 +1,13 @@
 <template>
   <section class="ai-usage-body">
-    <!-- 口径：统计窗与「无调用不展示」是读数定义，不是提示语，保留一行 -->
+    <!-- 口径：统计窗、无调用不展示与采集边界是读数定义，合并为一行 -->
     <p class="scope-line">
-      统计窗 <b>近 {{ rangeDays }} 天</b>{{ rangeText }}；按日、按能力分组时，无调用的分组不展示。
+      统计窗 <b>近 {{ rangeDays }} 天</b>{{ rangeText }}；无调用的分组不展示<template
+        v-if="collectionNote"
+      >
+        · {{ collectionNote }}</template
+      >
     </p>
-    <p v-if="collectionNote" class="scope-note">{{ collectionNote }}</p>
 
     <div v-if="listError" class="callout" role="alert">
       <span>AI 用量加载失败</span>
@@ -49,7 +52,7 @@
             <tr>
               <th>课程</th>
               <th class="w-96">调用次数</th>
-              <th class="w-96">成功率</th>
+              <th class="w-120">成功率</th>
               <th class="w-120">平均耗时</th>
               <th class="w-120">Token 合计</th>
             </tr>
@@ -67,7 +70,17 @@
                 </small>
               </td>
               <td>{{ formatCount(row.calls) }}</td>
-              <td>{{ formatRate(row.successRate) }}</td>
+              <td>
+                <div class="meter-cell">
+                  <span class="meter-track">
+                    <i
+                      :class="rateTone(row.successRate)"
+                      :style="{ width: `${rateWidth(row.successRate)}%` }"
+                    />
+                  </span>
+                  <b>{{ formatRate(row.successRate) }}</b>
+                </div>
+              </td>
               <td>{{ formatDuration(row.avgDurationMs) }}</td>
               <td>{{ formatCount(row.tokens) }}</td>
             </tr>
@@ -125,7 +138,7 @@
             <tr>
               <th>能力</th>
               <th class="w-96">调用次数</th>
-              <th class="w-96">成功率</th>
+              <th class="w-120">成功率</th>
               <th class="w-120">平均耗时</th>
               <th class="w-120">Token 合计</th>
             </tr>
@@ -137,7 +150,17 @@
                 <small class="cell-sub">{{ row.scene }}</small>
               </td>
               <td>{{ formatCount(row.calls) }}</td>
-              <td>{{ formatRate(row.successRate) }}</td>
+              <td>
+                <div class="meter-cell">
+                  <span class="meter-track">
+                    <i
+                      :class="rateTone(row.successRate)"
+                      :style="{ width: `${rateWidth(row.successRate)}%` }"
+                    />
+                  </span>
+                  <b>{{ formatRate(row.successRate) }}</b>
+                </div>
+              </td>
               <td>{{ formatDuration(row.avgDurationMs) }}</td>
               <td>{{ formatCount(row.tokens) }}</td>
             </tr>
@@ -386,7 +409,7 @@ const metrics = computed<Metric[]>(() => {
           : `${(data.successRate * 100).toFixed(1)}%`,
       note: '全部调用中 success=1 的占比',
       icon: 'check',
-      tone: failed ? undefined : 'ok',
+      tone: failed || data.successRate == null ? undefined : data.successRate >= 0.9 ? 'ok' : 'warn',
     },
     {
       label: '累计 Token',
@@ -444,9 +467,26 @@ function formatRate(value?: number | null): string {
   return `${(Number(value) * 100).toFixed(1)}%`
 }
 
+function rateWidth(value?: number | null): number {
+  if (value === null || value === undefined) return 0
+  const pct = Number(value) * 100
+  return Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0
+}
+
+function rateTone(value?: number | null): string {
+  if (value === null || value === undefined) return 'is-mute'
+  const pct = Number(value) * 100
+  if (!Number.isFinite(pct)) return 'is-mute'
+  if (pct >= 90) return ''
+  if (pct >= 60) return 'is-warn'
+  return 'is-danger'
+}
+
 function formatDuration(value?: number | null): string {
   if (value === null || value === undefined) return '—'
-  return `${Number(value).toFixed(0)} ms`
+  const ms = Number(value)
+  if (!Number.isFinite(ms)) return '—'
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms.toFixed(0)} ms`
 }
 
 function formatDay(value?: string | null): string {
@@ -592,12 +632,9 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--ink-2);
-}
-.scope-note {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 14px;
+  color: var(--ink-4);
+  font-size: 11.5px;
+  line-height: 1.7;
 }
 .bar-chart {
   display: flex;
