@@ -96,9 +96,6 @@
                 <td>{{ formatDateTime(row.createdAt) }}</td>
                 <td>
                   <b>{{ operatorOf(row) }}</b>
-                  <small v-if="row.userId !== undefined && row.userId !== null" class="cell-sub">
-                    用户 ID {{ row.userId }}
-                  </small>
                 </td>
                 <td>
                   <b>{{ row.module || '—' }}</b>
@@ -229,9 +226,6 @@
                 <td>{{ formatDateTime(row.createdAt) }}</td>
                 <td>
                   <b>{{ row.username || '—' }}</b>
-                  <small v-if="row.userId !== undefined && row.userId !== null" class="cell-sub">
-                    用户 ID {{ row.userId }}
-                  </small>
                 </td>
                 <td>
                   <span class="chip" :class="statusChip(row.loginStatus)">

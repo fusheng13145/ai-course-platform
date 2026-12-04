@@ -74,7 +74,8 @@ const host = ref<HTMLElement | null>(null)
 
 const metaText = computed(() => {
   const parts = [props.course.teacher, props.course.semester].filter(Boolean) as string[]
-  if (props.course.students) parts.push(`${props.course.students} 名学生`)
+  // 管理员卡片底部已显示学生数，元信息行不再重复
+  if (props.role !== 'admin' && props.course.students) parts.push(`${props.course.students} 名学生`)
   return parts.join(' · ')
 })
 
@@ -159,7 +160,7 @@ onUnmounted(() => {
       <span v-else class="cc-pct">{{ progressText }}</span>
     </header>
 
-    <p class="cc-meta">{{ metaText || (role === 'admin' ? '课程档案' : '课程进行中') }}</p>
+    <p v-if="metaText" class="cc-meta">{{ metaText }}</p>
 
     <ul class="cf-chapters" aria-label="课程章节预览">
       <li v-for="sheet in sheets" :key="sheet.key" :data-empty="sheet.no === '—' ? '1' : '0'">

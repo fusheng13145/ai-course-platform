@@ -4885,6 +4885,10 @@ body[data-app='ui'] .w-180 {
   width: 180px;
 }
 
+body[data-app='ui'] .w-200 {
+  width: 200px;
+}
+
 body[data-app='ui'] .w-220 {
   width: 220px;
 }
