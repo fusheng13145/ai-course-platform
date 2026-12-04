@@ -145,7 +145,7 @@ python scripts/audit-stats.py
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
 | 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2 与 [`docs/前端待办项.md`](./docs/前端待办项.md)（Vitest、覆盖率、体积门、视觉基线不在此复制） |
-| Python / 启动器 | kg 61 passed（Neo4j 在线；离线为 60+1 skip）；deepgraph_rag **100 passed**；fine-tune **54 passed / 1 skipped**；engine_hub **10 passed**；`scripts/tests` **178 passed / 3 skipped**（2026-12-04 本轮实测） |
+| Python / 启动器 | kg 61 passed（Neo4j 在线；离线为 60+1 skip）；deepgraph_rag **100 passed**；fine-tune **54 passed / 1 skipped**；engine_hub **10 passed**；`scripts/tests` **181 passed / 3 skipped**（2026-12-05 本轮实测） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
