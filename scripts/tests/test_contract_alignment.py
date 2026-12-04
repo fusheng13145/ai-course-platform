@@ -62,3 +62,38 @@ def test_test_stubs_are_excluded_from_python_side():
     assert files, "没扫到任何 Python 源文件"
     assert all(not Path(f).name.startswith("test_") for f in files), \
         f"测试桩被当成实现侧：{[f for f in files if Path(f).name.startswith('test_')]}"
+
+
+def test_snapshot_matches_repository():
+    """当前契约必须与已提交快照一致；变更须同批 --write-snapshot。"""
+    base = cca.load_snapshot()
+    assert base is not None, "缺少 scripts/contract-snapshot.json"
+    current = cca.snapshot_data()
+    assert cca.compare_snapshot(base, current) == []
+
+
+def test_snapshot_detects_field_change():
+    """阴性对照：字段值被改动必须被抓到。"""
+    base = cca.load_snapshot()
+    current = cca.snapshot_data()
+    key = sorted(current["java_fields"])[0]
+    current["java_fields"][key] = current["java_fields"][key] + "_drift"
+    violations = cca.compare_snapshot(base, current)
+    assert any("字段常量变更" in v and key in v for v in violations)
+
+
+def test_snapshot_detects_new_python_route():
+    """阴性对照：Python 新增路由未刷新快照必须被抓到。"""
+    base = cca.load_snapshot()
+    current = cca.snapshot_data()
+    current["python_routes"] = sorted(set(current["python_routes"]) | {"/api/v1/fake/new"})
+    violations = cca.compare_snapshot(base, current)
+    assert any("Python 路由新增" in v and "/api/v1/fake/new" in v for v in violations)
+
+
+def test_snapshot_ignores_generated_at():
+    """快照时间戳不参与判定，否则每次生成都会假红。"""
+    base = cca.load_snapshot()
+    current = cca.snapshot_data()
+    current["generated_at"] = "2000-01-01T00:00:00Z"
+    assert cca.compare_snapshot(base, current) == []

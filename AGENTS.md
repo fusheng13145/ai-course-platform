@@ -369,6 +369,7 @@ python scripts/e2e/e2e_security_verify.py
 
 # 只读盘点与数据重建
 python scripts/audit-stats.py
+python scripts/check-contract-alignment.py            # 契约快照：Java 路径/字段 ↔ Python 路由
 python scripts/check-refactor-baseline.py            # 重构棘轮：legacy 引用与大文件只许减不许增
 python scripts/generate-secrets.py --write             # 只改已存在的键行
 python scripts/seed-rag-corpus.py
