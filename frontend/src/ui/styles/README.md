@@ -34,4 +34,6 @@
 - `app.css` 与 `redesign.css` 是历史兼容层：**只减不增**。`courseraLaw.test.ts` 冻结了两者的规则块数与类名数，
   新增页面级样式按上表落到 `foundation.css` / `workbench.css` / `space.css` 或组件内 `<style scoped>`。
 - 死规则清理口径：选择器里的类名在 `src`、`e2e`、`index.html` 中**全部**零引用才可整条删除；
-  可能由模板字面量拼出的类名（如 `course-${x}`）先不删，等运行时类名清单核验。
+  可能由模板字面量拼出的类名（如 `course-${x}`、`role-${role}`、`chip-${cell.chip}`）先不删。
+- 混合规则中的零引用选择器（同一规则里还有存活选择器）暂不拆：拆选择器需要运行时类名清单佐证，
+  当前只有静态口径；待补运行时清单后再处理，不靠肉眼判断。
