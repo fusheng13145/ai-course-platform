@@ -107,7 +107,7 @@ Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 微服务
 
 ### 依赖纪律（先看这条）
 
-- **必要**：JDK 21、Node 20.19+、本机在跑的 MySQL 8.4（3306）与 Redis（6379）。两份 `.bat` 启动时自检，缺失即报错退出。
+- **必要**：JDK 21、Node 20.19+、本机在跑的 MySQL 8.4（3306）与 Redis（6379）。Redis 已监听时直接接管；否则启动器先试系统服务，再按 `REDIS_BIN` / `REDIS_CONF`（或 `REDIS_HOME`）托管原生 `redis-server`，不需要 Docker 或管理员注册服务。
 - **可选**：Neo4j（7687／7474）、Engine Hub 8600（内嵌 KG / DeepGraph + 知识库 / LoRA；分离布局下分别是 8001／8501／8003）——缺失只降级不阻塞（`KG_ENABLED`／`RAG_ENABLED` 关闭时走 Java 本地 Provider 与 BFS 兜底）。
 - 本机缺**必要**依赖时：**上报项目主**，不要自行 `docker pull`、也不要安装替代物。启动器（`start.bat` → `scripts/start-all.py`）已不含任何 docker 分支（原"探测 3307 则切数据源"的路径已删除）。
 

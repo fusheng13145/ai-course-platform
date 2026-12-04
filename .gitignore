@@ -39,6 +39,7 @@ evaluation/results/
 
 # 全栈启动器的五路日志目录（scripts/start-all.py 自建，运行期产物不入库）
 logs/
+data/redis/
 
 # Python 缓存/字节码（构建产物，切勿提交）
 # .pytest_cache 由任何一次 `pytest` 重新生成（含 `python -m pytest scripts/tests`），之前不在忽略清单里，
