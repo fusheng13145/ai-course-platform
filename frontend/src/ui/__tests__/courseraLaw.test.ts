@@ -16,6 +16,7 @@ const WORKBENCH = readFileSync(join(__dirname, '../styles/workbench.css'), 'utf8
 const AUTH_STYLE = readFileSync(join(__dirname, '../styles/auth.css'), 'utf8')
 const REDESIGN = readFileSync(join(__dirname, '../styles/redesign.css'), 'utf8')
 const SPACE = readFileSync(join(__dirname, '../styles/space.css'), 'utf8')
+const MAIN = readFileSync(join(__dirname, '../../main.ts'), 'utf8')
 const SHELL = readFileSync(join(__dirname, '../Shell.vue'), 'utf8')
 const AUTH_SHELL = readFileSync(join(__dirname, '../views/auth/AuthShell.vue'), 'utf8')
 const AUTH_LOGIN = readFileSync(join(__dirname, '../views/auth/LoginView.vue'), 'utf8')
@@ -97,11 +98,23 @@ describe('工作台视觉规范', () => {
     expect(SPACE).toContain("body[data-app='ui']:not([data-theme='dark'])")
     expect(SPACE).toContain("body[data-app='ui'] .av-brandside")
     expect(SPACE).toContain('@media (prefers-reduced-motion: reduce)')
-    // 注入顺序：壳层在 workbench 之后，认证页在 auth.css 之后
-    expect(SHELL.indexOf('styles/space.css')).toBeGreaterThan(SHELL.indexOf('styles/workbench.css'))
-    expect(AUTH_SHELL.indexOf('styles/space.css')).toBeGreaterThan(
-      AUTH_SHELL.indexOf('styles/auth.css'),
+    // 注入顺序：样式层规范链收敛到 main.ts 单点（2026-12-04），层序在此钉死；
+    // 组件再自带层导入会让晚到文件在 SPA 跳转下翻盘同优先级规则（登录页偶发不居中即此根因）
+    expect(MAIN.indexOf('styles/theme.css')).toBeGreaterThan(MAIN.indexOf('bootstrap/apiHostEp'))
+    expect(MAIN.indexOf('styles/app.css')).toBeGreaterThan(MAIN.indexOf('styles/theme.css'))
+    expect(MAIN.indexOf('styles/components/buttons.css')).toBeGreaterThan(
+      MAIN.indexOf('styles/app.css'),
     )
+    expect(MAIN.indexOf('styles/redesign.css')).toBeGreaterThan(
+      MAIN.indexOf('styles/components/buttons.css'),
+    )
+    expect(MAIN.indexOf('styles/foundation.css')).toBeGreaterThan(MAIN.indexOf('styles/redesign.css'))
+    expect(MAIN.indexOf('styles/workbench.css')).toBeGreaterThan(MAIN.indexOf('styles/foundation.css'))
+    expect(MAIN.indexOf('styles/auth.css')).toBeGreaterThan(MAIN.indexOf('styles/workbench.css'))
+    expect(MAIN.indexOf('styles/space.css')).toBeGreaterThan(MAIN.indexOf('styles/auth.css'))
+    expect(MAIN.indexOf('styles/motion.css')).toBeGreaterThan(MAIN.indexOf('styles/space.css'))
+    expect(SHELL).not.toMatch(/styles\/[a-z/-]+\.css/)
+    expect(AUTH_SHELL).not.toMatch(/styles\/[a-z/-]+\.css/)
   })
 
   it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
@@ -128,7 +141,6 @@ describe('工作台视觉规范', () => {
   })
 
   it('认证页是品牌面 + 单列表单：两栏骨架、带可见标签的表单与页脚', () => {
-    expect(AUTH_SHELL).toContain("import '../../styles/auth.css'")
     expect(AUTH_SHELL).toContain('class="av-main"')
     expect(AUTH_SHELL).toContain('class="av-brandside"')
     expect(AUTH_SHELL).toContain('class="av-foot"')

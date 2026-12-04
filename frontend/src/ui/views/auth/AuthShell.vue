@@ -26,19 +26,18 @@
     </aside>
 
     <div class="av-pane">
-      <header class="av-top">
-        <button
-          class="icon-btn"
-          :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-          :aria-pressed="theme === 'dark'"
-          @click="toggleTheme"
-        >
-          <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
-        </button>
-      </header>
-
       <main class="av-main">
         <section class="av-card" :class="{ 'av-card-wide': wide }">
+          <button
+            class="av-card-theme"
+            type="button"
+            :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+            :aria-pressed="theme === 'dark'"
+            :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+            @click="toggleTheme"
+          >
+            <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
+          </button>
           <slot />
         </section>
       </main>
@@ -55,15 +54,8 @@
 </template>
 
 <script setup lang="ts">
-import '../../styles/app.css'
-// 按钮体系在 app.css 之后注入；认证页专属规则最后注入，是登录/注册样式的唯一来源。
-import '../../styles/components/buttons.css'
-import '../../styles/redesign.css'
-import '../../styles/foundation.css'
-import '../../styles/workbench.css'
-import '../../styles/auth.css'
-// 雾面空间最终视觉层：只改形与层次，认证页布局规则全部集中在此层的 av-brandside / av-pane。
-import '../../styles/space.css'
+// 认证页样式层由 main.ts 规范链单点注入（auth.css 介于 workbench 与 space 之间）；
+// 此处不得再 import 层内 css——SPA 跳转下晚到文件会翻盘同优先级规则。
 import BrandMark from '../../components/BrandMark.vue'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'

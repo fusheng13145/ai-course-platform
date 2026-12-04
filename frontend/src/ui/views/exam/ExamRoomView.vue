@@ -178,9 +178,7 @@
 </template>
 
 <script setup lang="ts">
-// 本页在 Shell 之外，直接引用已收敛的统一入口样式，避免依赖已删除的拆分文件。
-import '../../styles/app.css'
-import '../../styles/components/buttons.css'
+// 本页在 Shell 之外，样式层同样由 main.ts 规范链承担
 
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -4,7 +4,8 @@
  * 布局：左侧品牌面 + 居中单列表单；主题切换固定在表单内右上角 → 页脚（协议）。
  * 视觉：沿用全站令牌；单一字族、四档字号（22 / 14 / 13 / 12）、1px 分隔线；
  *      无渐变、入场动画、hover 位移与辉光。
- * 注入：由 AuthShell.vue 在 workbench.css 之后引入；app.css / redesign.css 不再承载认证规则。
+ * 注入：样式层规范链已在 main.ts 单点收口（theme → … → workbench → auth → space →
+ * motion），本文件不得由组件自行 import；app.css / redesign.css 不再承载认证规则。
  * 级联纪律：本文件只保留 space.css 未定义的认证页专属规则；页面骨架与卡片的最终
  * 视觉值（列宽、玻璃面、圆角、输入控件形制）由 space.css 单一承担——两者对同一
  * 选择器不得写同一属性，否则 SPA 跳转时 space.css 可能先于本文件注入（刷新则不会），

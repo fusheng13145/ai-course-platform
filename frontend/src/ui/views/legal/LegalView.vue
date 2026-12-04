@@ -43,8 +43,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import '../../styles/app.css'
-import '../../styles/components/buttons.css'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
 import BrandMark from '../../components/BrandMark.vue'
@@ -72,7 +70,7 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
   flex-direction: column;
   gap: 22px;
   padding: 22px clamp(18px, 4vw, 56px) 26px;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
 }
 .lv-top {
@@ -121,11 +119,14 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
 }
 .lv-doc {
   width: min(860px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-card);
+  background: var(--glass-2, var(--surface));
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-card-hover);
+  backdrop-filter: blur(20px) saturate(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
   padding: clamp(24px, 4vw, 42px);
+  animation: page-enter 280ms var(--ease) backwards;
 }
 .lv-head {
   padding-bottom: 18px;

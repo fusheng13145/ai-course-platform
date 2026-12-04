@@ -47,11 +47,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { setProbeSilence } from '@/api/request'
-import '../../styles/app.css'
-import '../../styles/components/buttons.css'
-// 独立页同样接入雾面空间与动效层，避免 404/503 退回旧蓝色主题
-import '../../styles/space.css'
-import '../../styles/motion.css'
+// 独立页样式层同样由 main.ts 规范链承担，避免 404/503 退回旧蓝色主题
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
 import BrandMark from '../../components/BrandMark.vue'
