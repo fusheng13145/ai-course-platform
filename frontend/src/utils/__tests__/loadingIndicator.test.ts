@@ -81,3 +81,19 @@ describe('容错', () => {
     expect(() => hideLoading(true)).not.toThrow()
   })
 })
+
+describe('加载计数', () => {
+  it('并发 show / hide 收敛到 0，force 直接归零且不出现负值', async () => {
+    const mod = await import('@/utils/loadingIndicator')
+    expect(mod.loadingPending.value).toBe(0)
+    mod.showLoading()
+    mod.showLoading()
+    expect(mod.loadingPending.value).toBe(2)
+    mod.hideLoading()
+    expect(mod.loadingPending.value).toBe(1)
+    mod.hideLoading(true)
+    expect(mod.loadingPending.value).toBe(0)
+    mod.hideLoading()
+    expect(mod.loadingPending.value).toBe(0)
+  })
+})
