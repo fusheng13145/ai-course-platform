@@ -31,3 +31,7 @@
 - 层内样式只允许 `main.ts` 一处导入；`courseraLaw.test.ts` 与 `motionLaw.test.ts` 会检查组件不再自带层导入。
 - 运动降级统一口径：`prefers-reduced-motion` 与 `html[data-motion='off']` 必须瞬时化；低性能设备由 `lite` 档关闭背景模糊与长位移（判定见 `ui/composables/useMotion.ts`）。各层自己的降级块保留，但新增动效只能写在 `motion.css`。
 - 不做卡片滚动淡入、视差、滚动劫持；滚动只承载顶栏景深与返回顶部。
+- `app.css` 与 `redesign.css` 是历史兼容层：**只减不增**。`courseraLaw.test.ts` 冻结了两者的规则块数与类名数，
+  新增页面级样式按上表落到 `foundation.css` / `workbench.css` / `space.css` 或组件内 `<style scoped>`。
+- 死规则清理口径：选择器里的类名在 `src`、`e2e`、`index.html` 中**全部**零引用才可整条删除；
+  可能由模板字面量拼出的类名（如 `course-${x}`）先不删，等运行时类名清单核验。
