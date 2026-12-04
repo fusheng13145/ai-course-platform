@@ -21,12 +21,13 @@
 
         <div class="rail-course">
           <span class="rail-course-mark" aria-hidden="true"><Icon name="book" /></span>
-          <label v-if="courses.length && !sidebarCollapsed" class="course-switcher-wrap">
+          <label v-if="courses.length" class="course-switcher-wrap">
             <span class="sr-only">切换课程</span>
             <select
               class="course-switcher"
               :value="courseId"
               aria-label="切换课程"
+              :tabindex="sidebarCollapsed ? -1 : 0"
               @change="switchCourse(($event.target as HTMLSelectElement).value)"
             >
               <option v-for="course in courses" :key="course.id" :value="course.id">
@@ -35,15 +36,15 @@
             </select>
             <Icon name="chevron" class="course-switcher-caret" />
           </label>
-          <strong v-else-if="!sidebarCollapsed" class="rail-course-name">{{ courseLabel }}</strong>
+          <strong v-else class="rail-course-name">{{ courseLabel }}</strong>
         </div>
 
         <nav class="rail-tabs" aria-label="课程功能">
-          <div v-if="!sidebarCollapsed" class="rail-tabs-head">
+          <div class="rail-tabs-head">
             <span>课程功能</span>
           </div>
           <section v-for="section in courseTabRows" :key="section.label" class="rail-tab-group">
-            <span v-if="!sidebarCollapsed" class="rail-tab-group-label">{{ section.label }}</span>
+            <span class="rail-tab-group-label">{{ section.label }}</span>
             <button
               v-for="tab in section.items"
               :key="tab.id"
@@ -54,8 +55,8 @@
               @click="goCourseTab(tab.id)"
             >
               <Icon :name="tab.icon || 'dashboard'" />
-              <span v-if="!sidebarCollapsed">{{ tab.label }}</span>
-              <em v-if="tab.badge && !sidebarCollapsed">{{ tab.badge }}</em>
+              <span class="rail-tab-label">{{ tab.label }}</span>
+              <em v-if="tab.badge">{{ tab.badge }}</em>
             </button>
           </section>
         </nav>
@@ -63,7 +64,7 @@
 
       <template v-else>
         <div v-for="group in groups" :key="group.label" class="nav-group">
-          <div v-if="!sidebarCollapsed" class="nav-group-label">
+          <div class="nav-group-label">
             <span>{{ group.label }}</span>
           </div>
           <button
@@ -76,7 +77,7 @@
             @click="go(item.path)"
           >
             <Icon :name="item.icon" />
-            <span v-if="!sidebarCollapsed" class="nav-label">{{ item.label }}</span>
+            <span class="nav-label">{{ item.label }}</span>
             <span
               v-if="item.id === 'messages' && unread > 0"
               class="nav-badge hot"
@@ -86,9 +87,11 @@
           </button>
         </div>
         <button
-          v-if="role === 'admin' && adminMoreCount > 0 && !sidebarCollapsed"
+          v-if="role === 'admin' && adminMoreCount > 0"
           class="rail-more"
           :aria-expanded="moreOpen ? 'true' : 'false'"
+          :aria-hidden="sidebarCollapsed ? 'true' : undefined"
+          :tabindex="sidebarCollapsed ? -1 : 0"
           @click="moreOpen = !moreOpen"
         >
           <Icon :name="moreOpen ? 'chevron' : 'plus'" />
@@ -96,7 +99,7 @@
         </button>
       </template>
 
-      <div v-if="!isCourse && !sidebarCollapsed" class="rail-hint">{{ termHint }}</div>
+      <div v-if="!isCourse" class="rail-hint">{{ termHint }}</div>
     </div>
   </aside>
 </template>
