@@ -42,7 +42,7 @@ body[data-app='ui']:not([data-theme='dark']) {
   --ai-soft: rgba(16, 111, 99, 0.1);
 
   --ok: #106f63;
-  --warn: #a9762f;
+  --warn: #7a4f1a;
   --danger: #b4453a;
   --info: #2f6fd0;
 
@@ -237,7 +237,7 @@ body[data-app='ui'][data-style] .search-trigger kbd {
   border: 0;
   border-radius: 6px;
   background: var(--chip-bg);
-  color: var(--ink-4);
+  color: var(--ink-2);
   font-size: 10px;
 }
 
@@ -677,7 +677,7 @@ body[data-app='ui'] .nav-badge.hot {
 
 body[data-app='ui'] .rail-hint {
   padding: 14px 10px 4px;
-  color: var(--ink-4);
+  color: var(--ink-2);
   font-size: 10.5px;
   letter-spacing: 0.02em;
   max-height: 60px;
@@ -1249,11 +1249,31 @@ body[data-app='ui'] .field textarea:focus {
    8. 表格与列表
    ============================================================ */
 body[data-app='ui'] .table th {
-  color: var(--ink-4);
+  color: var(--ink-2);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.1em;
   border-bottom: 1px solid var(--line);
+}
+
+/* 可访问性：10.5–12px 弱化文本在浅色/深色底上均需 ≥4.5:1；--ink-3/--ink-4 实测不足，统一改用 --ink-2。 */
+body[data-app='ui'] .chip-mute,
+body[data-app='ui'] .table-wrap thead th,
+body[data-app='ui'] table th,
+body[data-app='ui'] .course-progress-row,
+body[data-app='ui'] .cell-sub,
+body[data-app='ui'] .table-wrap .cell-sub,
+body[data-app='ui'] .search-label,
+body[data-app='ui'] .search-trigger kbd,
+body[data-app='ui'] kbd,
+body[data-app='ui'] .file-drop-hint,
+body[data-app='ui'] .sh-course-code,
+body[data-app='ui'] .rail-tabs-head > span,
+body[data-app='ui'] .rail-tab-group-label,
+body[data-app='ui'] .course-hero-meter-copy > span,
+body[data-app='ui'] .course-hero-meter-copy em > span,
+body[data-app='ui'] .nav-group-label > span {
+  color: var(--ink-2);
 }
 
 body[data-app='ui'] .table td {
@@ -1741,7 +1761,7 @@ body[data-app='ui'] .kpi .v u {
 
 body[data-app='ui'] .kpi .m {
   margin-top: 9px;
-  color: var(--ink-4);
+  color: var(--ink-2);
   font-size: 11.5px;
 }
 

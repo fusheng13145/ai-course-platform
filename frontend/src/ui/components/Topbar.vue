@@ -26,7 +26,11 @@
     </div>
 
     <div class="topbar-search">
-      <button class="search-trigger" aria-label="搜索 Ctrl K" @click="paletteOpen = true">
+      <button
+        class="search-trigger"
+        aria-label="搜索课程、任务或知识点 Ctrl K"
+        @click="paletteOpen = true"
+      >
         <Icon name="search" />
         <span class="search-label">搜索课程、任务或知识点</span>
         <kbd>Ctrl K</kbd>
