@@ -1,7 +1,7 @@
 /*
  * auth.css · 认证页唯一样式来源（登录 / 注册 / 找回密码）
  * ------------------------------------------------------------------
- * 布局：顶栏（品牌 + 主题切换）→ 居中单列表单 → 页脚（协议）。
+ * 布局：顶栏（主题切换）→ 居中单列表单 → 页脚（协议）。
  * 视觉：沿用全站令牌；单一字族、四档字号（22 / 14 / 13 / 12）、1px 分隔线；
  *      无渐变、入场动画、hover 位移与辉光。
  * 注入：由 AuthShell.vue 在 workbench.css 之后引入；app.css / redesign.css 不再承载认证规则。
@@ -24,7 +24,7 @@ body[data-app='ui'] .av-top {
   display: flex;
   height: 56px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 body[data-app='ui'] .av-brand {

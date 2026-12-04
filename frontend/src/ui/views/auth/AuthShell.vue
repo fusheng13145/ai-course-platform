@@ -1,6 +1,6 @@
 <template>
   <Sprite />
-  <div class="auth">
+  <div class="auth" :class="{ 'is-wide': wide }">
     <aside class="av-brandside">
       <router-link class="av-brandside-brand" to="/">
         <BrandMark :size="30" />

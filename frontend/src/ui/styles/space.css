@@ -1278,9 +1278,10 @@ body[data-app='ui'] .notif-scrim {
    11. 认证页：左侧品牌面 + 右侧单列表单
    ============================================================ */
 body[data-app='ui'] .auth {
+  position: relative;
   display: grid;
-  /* 品牌面 + 表单作为一组整体居中，不再左右贴边 */
-  grid-template-columns: minmax(0, 600px) minmax(0, 440px);
+  /* 品牌面 + 表单卡作为一组整体居中：右列宽 = 卡片宽（登录 392 / 注册 540） */
+  grid-template-columns: minmax(0, 600px) minmax(0, 392px);
   grid-template-rows: auto;
   justify-content: center;
   align-content: center;
@@ -1288,6 +1289,10 @@ body[data-app='ui'] .auth {
   min-height: 100vh;
   padding: 40px 24px;
   background: transparent;
+}
+
+body[data-app='ui'] .auth.is-wide {
+  grid-template-columns: minmax(0, 600px) minmax(0, 540px);
 }
 
 body[data-app='ui'] .av-brandside {
@@ -1420,13 +1425,23 @@ body[data-app='ui'] .av-pane {
   display: grid;
   grid-template-rows: 64px minmax(0, 1fr) 48px;
   min-width: 0;
-  padding: 0 24px;
+  padding: 0;
   background: radial-gradient(640px 440px at 76% 10%, rgba(96, 156, 240, 0.1), transparent 62%);
 }
 
 body[data-app='ui'] .av-top {
-  justify-content: flex-end;
   height: 64px;
+}
+
+/* 页脚横跨整页并居中，避免只贴表单卡导致整页看着偏左 */
+body[data-app='ui'] .av-foot {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: max-content;
+  height: 40px;
+  padding: 0 16px;
 }
 
 body[data-app='ui'] .av-main {
@@ -1444,6 +1459,10 @@ body[data-app='ui'] .av-card {
   box-shadow: var(--sh-card-hover);
   backdrop-filter: blur(22px) saturate(1.06);
   -webkit-backdrop-filter: blur(22px) saturate(1.06);
+}
+
+body[data-app='ui'] .av-card-wide {
+  width: min(540px, 100%);
 }
 
 body[data-app='ui'] .av-control {
@@ -1766,7 +1785,8 @@ body[data-app='ui'] .create-card span {
     padding: 0 2px 32px;
   }
 
-  body[data-app='ui'] .auth {
+  body[data-app='ui'] .auth,
+  body[data-app='ui'] .auth.is-wide {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 14px;
@@ -1790,6 +1810,14 @@ body[data-app='ui'] .create-card span {
   body[data-app='ui'] .av-pane {
     grid-template-rows: 56px minmax(0, 1fr) 44px;
     padding: 0 16px;
+  }
+
+  /* 单列时页脚回到表单下方，避免绝对定位压住卡片 */
+  body[data-app='ui'] .av-foot {
+    position: static;
+    transform: none;
+    width: auto;
+    height: 44px;
   }
 
   /* 课程头：窄屏必须让标题独占一行，否则右侧进度/动作会把标题挤成竖排 */
