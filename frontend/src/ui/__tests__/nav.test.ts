@@ -94,18 +94,19 @@ describe('导航与路由一致性', () => {
       .map((group) => group.items.map((item) => item.id))
       .flat()
     expect(ids).toEqual(
-      expect.arrayContaining(['home', 'courses', 'pending', 'inbox', 'advising', 'messages']),
+      expect.arrayContaining([
+        'home',
+        'courses',
+        'pending',
+        'inbox',
+        'advising',
+        'resources',
+        'messages',
+      ]),
     )
-    // 层级划分：题库/考试/成绩/互动/知识/资源/学情属于具体课程，不得再占全局侧栏
-    for (const moved of [
-      'bank',
-      'exams',
-      'grades',
-      'interaction',
-      'knowledge',
-      'resources',
-      'analytics',
-    ]) {
+    // 层级划分：题库/考试/成绩/互动/知识/学情属于具体课程，不得再占全局侧栏；
+    // 资源中心是跨课程聚合页（2026-12-04 起由 TeacherResourcesView 承接），保留全局入口。
+    for (const moved of ['bank', 'exams', 'grades', 'interaction', 'knowledge', 'analytics']) {
       expect(ids, `教师侧栏不应再有课程级入口 ${moved}（应归入课程空间）`).not.toContain(moved)
     }
     // 是移动而不是删除：课程空间页签仍提供这些能力

@@ -84,16 +84,21 @@ describe('不提供清单的判定', () => {
     }
   })
 
-  it('教师资源库是课程级能力：入口在课程空间，不占全局侧栏', () => {
+  it('教师资源中心是跨课程聚合页，侧栏入口可达', () => {
     const ids = navIds('teacher')
     expect(ids).toContain('advising')
-    // 2026-12-04 与 nav.test 的 IA 口径对齐：资源库按课程组织，面板由课程空间
-    // 「章节与资料 → 课程资源」承接（ChaptersTab），全局侧栏不再挂会重定向的死入口。
-    expect(ids).not.toContain('resources')
+    expect(ids).toContain('resources')
     expect(pageDisposition('teacher', 'advising')).toBe('provided')
     expect(pageDisposition('teacher', 'resources')).toBe('provided')
     const leaf = router.resolve('/teacher/resources').matched.slice(-1)[0]
-    expect(leaf.redirect).toBe('/teacher/courses')
+    expect(leaf.redirect).toBeUndefined()
+    expect(leaf.components?.default).toBeTruthy()
+  })
+
+  it('学生考试中心是全局聚合页，不再重定向到课程中心', () => {
+    const leaf = router.resolve('/student/exams').matched.slice(-1)[0]
+    expect(leaf.redirect).toBeUndefined()
+    expect(leaf.components?.default).toBeTruthy()
   })
 
   it('空掉的分组不再渲染标题', () => {

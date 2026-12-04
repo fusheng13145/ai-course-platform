@@ -108,6 +108,18 @@
 - [x] 390 实测学生任务与管理端系统设置 `scrollWidth = clientWidth = 390`，无横向溢出
 - [ ] 遗留待裁定：`/student/exams`（侧栏「我的考试」）与资源中心同类——路由重定向到课程中心，属死入口；处理方式二选一：移出侧栏并同步守卫，或实现跨课程考试汇总页
 
+## 第七轮（2026-12-04，两个死入口按“做最好”落地为真页面）
+- [x] 学生「我的考试」：新增 `StudentExamsView`，`/student/exams` 不再重定向；`getAllExamPapers`（学生已发布可见范围）+ `getMyExamSessions` 真实数据，按课程分组
+- [x] 考试状态机：进行中（STARTED）/ 批阅中（SUBMITTED）/ 已完成（GRADED/TIMEOUT）/ 未开始 / 已结束 / 次数用尽；作答统一跳 `/exam-room/:paperId`，成绩展示最近一次会话总分
+- [x] 考试页 KPI：待参加 / 已完成 / 平均得分率（按已出分会话）/ 覆盖课程；状态胶囊 + 关键字搜索 + 课程筛选
+- [x] 教师「资源中心」：新增 `TeacherResourcesView` 并恢复侧栏入口；按课程并行加载 `GET /resources/course/{id}`，按课程分组并支持组内上传
+- [x] 资源页 KPI：资源总数 / 覆盖课程 / 文件类型 / 近 7 天上传；类型胶囊 + 搜索 + 预览（复用 `ResourcePreviewDialog`）+ 下载；单课程失败只标记该课程
+- [x] 守卫口径统一：`nav.test` 把 resources 从「课程级工具」移出（跨课程聚合页保留全局入口）；`notProvided.test` 断言两个路由均为真实组件、无 redirect
+- [x] 新增 `studentExamsHub.test.ts`（4 例）与 `teacherResourcesCenter.test.ts`（3 例）；定向 25/25 通过
+- [x] 1920 截图复核两页；390 实测 `scrollWidth = clientWidth = 390`，无横向溢出
+- [x] 教师侧栏新增入口后重录教师收件箱 2 张基线，全量视觉 10/10 通过
+
+
 
 
 

@@ -11,6 +11,7 @@ const StudentHomeView = () => import('./views/student/StudentHomeView.vue')
 const StudentSignInView = () => import('./views/student/StudentSignInView.vue')
 const StudentKnowledgeView = () => import('./views/student/StudentKnowledgeView.vue')
 const StudentAssistantView = () => import('./views/student/StudentAssistantView.vue')
+const StudentExamsView = () => import('./views/student/StudentExamsView.vue')
 const LoginView = () => import('./views/auth/LoginView.vue')
 const RegisterView = () => import('./views/auth/RegisterView.vue')
 const ForgotPasswordView = () => import('./views/auth/ForgotPasswordView.vue')
@@ -42,6 +43,7 @@ const CourseView = () => import('./views/course/CourseView.vue')
 const CreateCourseView = () => import('./views/teacher/CreateCourseView.vue')
 const PendingGradingView = () => import('./views/teacher/PendingGradingView.vue')
 const AnalyticsView = () => import('./views/teacher/AnalyticsView.vue')
+const TeacherResourcesView = () => import('./views/teacher/TeacherResourcesView.vue')
 
 const page = (
   path: string,
@@ -150,7 +152,7 @@ export const routes: RouteRecordRaw[] = [
       page('student/academic', 'STUDENT', 'academic', '学业档案'),
       {
         path: 'student/exams',
-        redirect: '/student/courses',
+        component: StudentExamsView,
         meta: { role: 'STUDENT', pageKey: 'exams', title: '我的考试' },
       },
       page('student/messages', 'STUDENT', 'messages', '系统消息'),
@@ -227,7 +229,7 @@ export const routes: RouteRecordRaw[] = [
       },
       {
         path: 'teacher/resources',
-        redirect: '/teacher/courses',
+        component: TeacherResourcesView,
         meta: { role: 'TEACHER', pageKey: 'resources', title: '资源中心' },
       },
       page('teacher/advising', 'TEACHER', 'advising', '我的班级'),

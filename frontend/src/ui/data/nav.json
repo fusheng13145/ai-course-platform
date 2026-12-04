@@ -97,6 +97,11 @@
         "label": "平台",
         "items": [
           {
+            "id": "resources",
+            "label": "资源中心",
+            "icon": "file"
+          },
+          {
             "id": "messages",
             "label": "消息",
             "icon": "bell"

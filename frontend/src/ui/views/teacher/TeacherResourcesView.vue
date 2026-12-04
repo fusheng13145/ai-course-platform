@@ -1,0 +1,531 @@
+<template>
+  <section class="module resources-hub">
+    <header class="page-head">
+      <div class="page-head-main">
+        <div class="page-date">教师 · {{ todayLabel }}</div>
+        <h1>资源中心</h1>
+        <p class="page-summary">{{ summaryLine }}</p>
+      </div>
+      <div class="page-head-actions">
+        <button class="btn btn-ghost" :disabled="loading" @click="load">刷新</button>
+      </div>
+    </header>
+
+    <dl class="kpi-grid" aria-label="资源概览">
+      <div v-for="metric in metrics" :key="metric.label" class="kpi">
+        <dt>
+          <small>{{ metric.label }}</small>
+        </dt>
+        <dd class="v">
+          {{ metric.value }}<u v-if="metric.unit">{{ metric.unit }}</u>
+        </dd>
+        <dd class="m">{{ metric.note }}</dd>
+      </div>
+    </dl>
+
+    <div class="res-toolbar">
+      <div class="res-filters" role="group" aria-label="按类型筛选">
+        <button
+          v-for="item in typeFilters"
+          :key="item.id"
+          class="res-filter"
+          :class="{ 'is-active': typeFilter === item.id }"
+          :aria-pressed="typeFilter === item.id"
+          @click="typeFilter = item.id"
+        >
+          {{ item.label }} <b>{{ item.count }}</b>
+        </button>
+      </div>
+      <div class="res-tools">
+        <input
+          v-model="keyword"
+          class="res-search"
+          type="search"
+          placeholder="搜索资源名称或说明"
+          aria-label="搜索资源名称或说明"
+        />
+      </div>
+    </div>
+
+    <div v-if="loading" class="card empty-state"><b>正在加载资源…</b></div>
+    <div v-else-if="error" class="card empty-state" role="alert">
+      <b>{{ error }}</b>
+      <button class="btn btn-sm btn-ghost" @click="load">重试</button>
+    </div>
+    <div v-else-if="!groups.length" class="card empty-state"><b>还没有可管理的课程</b></div>
+    <div v-else class="res-groups">
+      <section v-for="group in groups" :key="group.courseId" class="card res-group">
+        <header class="res-group-head">
+          <div class="res-group-title">
+            <span class="res-mark" aria-hidden="true"><Icon name="book" /></span>
+            <div>
+              <h2>{{ group.courseName }}</h2>
+              <p>{{ group.courseMeta }}</p>
+            </div>
+          </div>
+          <div class="res-group-actions">
+            <span class="chip chip-mute">{{ group.rows.length }} 个资源</span>
+            <button class="btn btn-sm btn-primary" @click="openUpload(group.courseId)">
+              上传资源
+            </button>
+          </div>
+        </header>
+
+        <div v-if="group.loadFailed" class="res-note">该课程资源加载失败</div>
+        <div v-else-if="!group.rows.length" class="res-empty"><b>该课程暂无资源</b></div>
+        <div v-else class="table-wrap res-table">
+          <table>
+            <thead>
+              <tr>
+                <th>资源</th>
+                <th class="w-140">类型</th>
+                <th class="w-140">可见性</th>
+                <th class="w-220">上传时间</th>
+                <th class="w-220 th-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in group.rows" :key="row.key">
+                <td>
+                  <b class="res-name">{{ row.fileName }}</b>
+                  <small v-if="row.description" class="cell-sub">{{ row.description }}</small>
+                </td>
+                <td>
+                  <span class="chip chip-mute">{{ row.ext }}</span>
+                </td>
+                <td>{{ row.visibleToAll ? '全平台可见' : '仅本课程' }}</td>
+                <td>{{ row.uploadTimeText }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="text-btn" @click="openPreview(row)">预览</button>
+                    <button class="text-btn" @click="download(row)">下载</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
+    <ResourceUploadDialog
+      :open="uploadOpen"
+      :course-id="uploadCourseId"
+      @update:open="uploadOpen = $event"
+      @success="onUploaded"
+    />
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import Icon from '../../components/Icon.vue'
+import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
+import ResourceUploadDialog from '../course/ResourceUploadDialog.vue'
+import resourceApi from '@/api/resource'
+import logger from '@/utils/logger'
+import { pickList, unwrap } from '@/utils/response'
+import { downloadResourceFile } from '../../utils'
+import { useUi } from '../../composables/ui'
+import { getCourses, type CourseCard } from '../../data/api'
+
+interface ResourceRow {
+  key: string
+  id: number
+  fileName: string
+  ext: string
+  description: string
+  visibleToAll: boolean
+  uploadTimeText: string
+  uploadedAt: number
+}
+
+interface CourseGroup {
+  courseId: number
+  courseName: string
+  courseMeta: string
+  rows: ResourceRow[]
+  loadFailed: boolean
+}
+
+const TYPE_FILTERS = [
+  { id: 'all', label: '全部' },
+  { id: 'doc', label: '文档' },
+  { id: 'slide', label: '课件' },
+  { id: 'media', label: '音视频' },
+  { id: 'other', label: '其他' },
+] as const
+
+const DOC_EXT = new Set(['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt', 'pptx'])
+const MEDIA_EXT = new Set(['mp4', 'webm', 'mov', 'mp3', 'wav', 'ogg', 'png', 'jpg', 'jpeg', 'gif'])
+
+const { toast } = useUi()
+const loading = ref(false)
+const error = ref('')
+const courses = ref<CourseCard[]>([])
+const resourcesByCourse = ref(new Map<number, ResourceRow[]>())
+const failedCourses = ref(new Set<number>())
+const typeFilter = ref<(typeof TYPE_FILTERS)[number]['id']>('all')
+const keyword = ref('')
+const previewOpen = ref(false)
+const previewRow = ref<{ id: number; fileName: string; fileType: string } | null>(null)
+const uploadOpen = ref(false)
+const uploadCourseId = ref(0)
+
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(
+    new Date(),
+  ),
+)
+
+function fmtTime(value: unknown): string {
+  if (!value) return '—'
+  const date = new Date(String(value))
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function extOf(fileName: string, fileType: string): string {
+  const fromName = fileName.includes('.') ? fileName.split('.').pop() || '' : ''
+  return (fromName || fileType || 'FILE').toUpperCase()
+}
+
+function categoryOf(ext: string): (typeof TYPE_FILTERS)[number]['id'] {
+  const lower = ext.toLowerCase()
+  if (['ppt', 'pptx', 'key'].includes(lower)) return 'slide'
+  if (DOC_EXT.has(lower)) return 'doc'
+  if (MEDIA_EXT.has(lower)) return 'media'
+  return 'other'
+}
+
+const allRows = computed(() => {
+  const list: (ResourceRow & { courseId: number })[] = []
+  for (const [courseId, rows] of resourcesByCourse.value) {
+    for (const row of rows) list.push({ ...row, courseId })
+  }
+  return list
+})
+
+const keywordMatched = computed(() => {
+  const key = keyword.value.trim().toLowerCase()
+  if (!key) return allRows.value
+  return allRows.value.filter(
+    (row) =>
+      row.fileName.toLowerCase().includes(key) || row.description.toLowerCase().includes(key),
+  )
+})
+
+const typeFilters = computed(() =>
+  TYPE_FILTERS.map((item) => ({
+    ...item,
+    count:
+      item.id === 'all'
+        ? keywordMatched.value.length
+        : keywordMatched.value.filter((row) => categoryOf(row.ext) === item.id).length,
+  })),
+)
+
+const visibleRows = computed(() => {
+  const list = keywordMatched.value
+  if (typeFilter.value === 'all') return list
+  return list.filter((row) => categoryOf(row.ext) === typeFilter.value)
+})
+
+const groups = computed<CourseGroup[]>(() => {
+  return courses.value.map((course) => {
+    const rows = visibleRows.value
+      .filter((row) => row.courseId === course.id)
+      .sort((a, b) => b.uploadedAt - a.uploadedAt)
+    return {
+      courseId: course.id,
+      courseName: course.name,
+      courseMeta: [course.code, course.semester].filter(Boolean).join(' · ') || '未设置编号',
+      rows,
+      loadFailed: failedCourses.value.has(course.id),
+    }
+  })
+})
+
+const metrics = computed(() => {
+  const rows = allRows.value
+  const recent = rows.filter((row) => Date.now() - row.uploadedAt < 7 * 24 * 3600 * 1000).length
+  const types = new Set(rows.map((row) => row.ext)).size
+  const covered = [...resourcesByCourse.value.values()].filter((rows) => rows.length > 0).length
+  return [
+    { label: '资源总数', value: rows.length, unit: '个', note: '全部在授课程' },
+    { label: '覆盖课程', value: covered, unit: '门', note: `共 ${courses.value.length} 门在授` },
+    { label: '文件类型', value: types, unit: '类', note: '按扩展名去重' },
+    { label: '近 7 天上传', value: recent, unit: '个', note: '含课件与资料' },
+  ]
+})
+
+const summaryLine = computed(() => {
+  if (loading.value) return '正在汇总课程资源'
+  if (error.value) return '资源数据暂不可用'
+  return `${allRows.value.length} 个资源 · 覆盖 ${courses.value.length} 门课程`
+})
+
+function openPreview(row: ResourceRow) {
+  previewRow.value = { id: row.id, fileName: row.fileName, fileType: row.ext.toLowerCase() }
+  previewOpen.value = true
+}
+
+async function download(row: ResourceRow) {
+  try {
+    await downloadResourceFile(row.id, row.fileName)
+  } catch (err) {
+    logger.error('下载资源失败', err)
+    toast('资源下载失败，请稍后重试', 'danger')
+  }
+}
+
+function openUpload(courseId: number) {
+  uploadCourseId.value = courseId
+  uploadOpen.value = true
+}
+
+function onUploaded() {
+  uploadOpen.value = false
+  load()
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    courses.value = await getCourses('teacher', true)
+    if (!courses.value.length) {
+      resourcesByCourse.value = new Map()
+      failedCourses.value = new Set()
+      return
+    }
+    const failed = new Set<number>()
+    const map = new Map<number, ResourceRow[]>()
+    await Promise.all(
+      courses.value.map(async (course) => {
+        try {
+          const body = pickList<Record<string, unknown>>(
+            unwrap(await resourceApi.getResourceList(course.id)),
+          )
+          map.set(
+            course.id,
+            body.map((item) => {
+              const fileName = String(item.fileName ?? `资源 #${item.id ?? ''}`)
+              const uploadedAt = new Date(String(item.uploadTime ?? item.createdAt ?? 0)).getTime()
+              return {
+                key: String(item.id ?? fileName),
+                id: Number(item.id ?? 0),
+                fileName,
+                ext: extOf(fileName, String(item.fileType ?? '')),
+                description: String(item.description ?? ''),
+                visibleToAll: Boolean(item.visibleToAll),
+                uploadTimeText: fmtTime(item.uploadTime ?? item.createdAt),
+                uploadedAt: Number.isFinite(uploadedAt) ? uploadedAt : 0,
+              }
+            }),
+          )
+        } catch (err) {
+          logger.error(`加载课程 ${course.id} 资源失败`, err)
+          failed.add(course.id)
+          map.set(course.id, [])
+        }
+      }),
+    )
+    resourcesByCourse.value = map
+    failedCourses.value = failed
+  } catch (err) {
+    logger.error('加载资源中心失败', err)
+    error.value = '资源中心加载失败，请检查网络后重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.resources-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.res-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.res-filters {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-chip);
+  background: var(--glass-chip);
+}
+
+.res-filter {
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.res-filter b {
+  margin-left: 4px;
+  color: var(--ink-4);
+  font-weight: 600;
+}
+
+.res-filter:hover {
+  color: var(--ink);
+}
+
+.res-filter.is-active {
+  background: var(--glass-ctl-hover);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(28, 38, 56, 0.08);
+}
+
+.res-filter.is-active b {
+  color: var(--accent);
+}
+
+.res-search {
+  height: 34px;
+  width: 240px;
+  padding: 0 12px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-chip);
+  background: var(--glass-ctl);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+}
+
+.res-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.res-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.res-group {
+  overflow: hidden;
+}
+
+.res-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+}
+
+.res-group-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.res-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.res-group-title h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.res-group-title p {
+  margin: 3px 0 0;
+  color: var(--ink-4);
+  font-size: 11.5px;
+}
+
+.res-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.res-note,
+.res-empty {
+  padding: 18px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.res-table {
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  border-radius: var(--r-none);
+}
+
+.res-name {
+  display: block;
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+
+@media (max-width: 760px) {
+  .res-tools {
+    width: 100%;
+  }
+
+  .res-search {
+    width: 100%;
+  }
+
+  .res-group-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .res-group-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .res-name {
+    max-width: 200px;
+  }
+}
+</style>
