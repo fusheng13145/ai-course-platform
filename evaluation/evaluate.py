@@ -101,10 +101,22 @@ def keyword_hits(text, keywords):
     t = norm(text)
     return [k for k in keywords if norm(k) in t]
 
+def result_text(result):
+    """兼容 Java 契约（documentName/snippet）与旧形态（name/description 等）。
+
+    只认 name/description 会让 Java 路径的 recall 恒为 0：后端返回的是
+    documentName/snippet（见 RagController 的 retrieve 响应）。
+    """
+    if not isinstance(result, dict):
+        return ""
+    keys = ("name", "description", "documentName", "snippet",
+            "content", "text", "title", "file_name")
+    return " ".join(str(result.get(k) or "") for k in keys)
+
+
 def recall_at_k(retrieve_results, keywords):
     """参考答案关键词在 topK 检索片段中的覆盖率。"""
-    corpus = " ".join(
-        (r.get("name", "") + " " + r.get("description", "")) for r in retrieve_results)
+    corpus = " ".join(result_text(r) for r in retrieve_results)
     hits = keyword_hits(corpus, keywords)
     return len(hits) / max(len(keywords), 1), hits
 
@@ -112,7 +124,9 @@ def answer_coverage(answer, keywords):
     hits = keyword_hits(answer, keywords)
     return len(hits) / max(len(keywords), 1), hits
 
-REFUSED_MARKS = ["知识库未涵盖", "未收录", "未涵盖", "无法回答", "没有找到",
+# 只收「明确说知识库没有」的强信号；"没有找到"/"无法回答" 会命中正常叙述
+# （例：DNS 答案里的"本地缓存中没有找到对应 IP"），造成假阳性（2026-12-05 实测）。
+REFUSED_MARKS = ["知识库未涵盖", "未收录", "未涵盖",
                  "暂未收录", "没有收录", "不在知识库", "未在知识库"]
 
 def refused_signal(answer):
@@ -180,8 +194,11 @@ def evaluate_question(client, q, course_id, topk, use_ask):
                                             "courseId": course_id, "topK": topk})
         data = a.get("data") or {}
         answer = data.get("answer", "")
-        result["answer"] = answer[:500]
-        result["ask_mode"] = data.get("model", "")
+        # 保留全文：人工评审批次要看完整答案，截断会让长答案尾部无法判定。
+        result["answer"] = answer
+        result["answer_len"] = len(answer)
+        # Java 契约字段是 mode（ENGINE/LOCAL/UNAVAILABLE）；Python 直连时另有 gen_mode（LLM/EXTRACTIVE）。
+        result["ask_mode"] = data.get("gen_mode") or data.get("mode", "")
     except Exception as e:
         answer = ""
         result["ask_error"] = str(e)[:200]
@@ -213,8 +230,14 @@ def run_once(args):
         time.sleep(args.sleep)
     elapsed = round(time.time() - t0, 1)
 
-    def avg(key, pred=lambda r: True):
-        vals = [r[key] for r in rows if key in r and pred(r)]
+    def avg(key):
+        vals = [r[key] for r in rows if key in r]
+        return round(sum(vals) / len(vals), 3) if vals else None
+
+    def judge_avg(key):
+        # judge 是 {"correct":0/1,"hallucination":0/1,"reason":...}，不能直接 sum(dict)
+        vals = [r["judge"][key] for r in rows
+                if isinstance(r.get("judge"), dict) and key in r["judge"]]
         return round(sum(vals) / len(vals), 3) if vals else None
 
     summary = {
@@ -226,12 +249,15 @@ def run_once(args):
         "recall@k": avg("recall@k"),
         "coverage": avg("coverage"),
         "refused_ratio": avg("refused"),
-        "judge_correct": avg("judge", lambda r: "judge" in r),
-        "judge_hallucination": avg("judge", lambda r: "judge" in r),
+        "judge_correct": judge_avg("correct"),
+        "judge_hallucination": judge_avg("hallucination"),
     }
     out = {"meta": qa["meta"], "summary": summary, "results": rows,
            "generated_at": datetime.now().isoformat(timespec="seconds")}
-    with open(args.out, "w", encoding="utf-8") as f:
+    # `evaluation/results/` 被 .gitignore 忽略，干净检出时并不存在；
+    # 不建目录会让整轮评测在最后一步崩溃、丢掉全部读数（2026-12-05 实测）。
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     print("\n===== 汇总 =====")
     for k, v in summary.items():
@@ -273,6 +299,7 @@ def merge(args):
         "> 待填入：混合检索相对纯词法/裸 LLM 的准确率提升幅度、幻觉率下降幅度、"
         "示例问答截图等答辩证据。",
     ]
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"对比报告已写入 {args.out}")

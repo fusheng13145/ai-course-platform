@@ -130,7 +130,8 @@ def main():
     out_dir = os.path.join(ROOT, "calibration")
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, f"retrieval-hit-eval-{args.course_id}.json")
-    with open(out, "w", encoding="utf-8") as f:
+    # 显式 LF：Windows 文本模式默认写 CRLF，会让受版本控制的证据文件每次整文件 diff。
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(rep, f, ensure_ascii=False, indent=2)
 
     print(f"题目数      : {total}")
