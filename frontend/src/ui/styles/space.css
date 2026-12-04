@@ -1345,7 +1345,8 @@ body[data-app='ui'] .page-summary {
 
 body[data-app='ui'] .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 指标数量按页而定（3–5 张）：auto-fit 让 4 张仍为四列，3 张不再留空格、5 张不换行 */
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 14px;
   margin-top: 20px;
 }

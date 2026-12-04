@@ -77,13 +77,16 @@
             </button>
           </div>
         </div>
-        <ul v-if="approved.length" class="approvals-recent" aria-label="最近通过的课程">
-          <li v-for="row in approved.slice(0, 5)" :key="String(row.id ?? row.code)">
-            <span class="chip chip-ok">已通过</span>
-            <b>{{ row.name || '未命名课程' }}</b>
-            <small>{{ row.code || '—' }} · {{ row.semester || '未设置学期' }}</small>
-          </li>
-        </ul>
+        <div v-if="approved.length" class="approvals-recent-wrap">
+          <span class="approvals-recent-label">最近通过</span>
+          <ul class="approvals-recent" aria-label="最近通过的课程">
+            <li v-for="row in approved.slice(0, 5)" :key="String(row.id ?? row.code)">
+              <span class="chip chip-ok">已通过</span>
+              <b>{{ row.name || '未命名课程' }}</b>
+              <small>{{ row.code || '—' }} · {{ row.semester || '未设置学期' }}</small>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -375,6 +378,19 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   margin-top: 4px;
+}
+
+.approvals-recent-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.approvals-recent-label {
+  color: var(--ink-4);
+  font-size: 11px;
+  letter-spacing: 0.08em;
 }
 
 .approvals-recent {

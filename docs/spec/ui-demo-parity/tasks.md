@@ -99,6 +99,16 @@
 - [x] 视觉基线重录（登录 2 张未变，其余 8 张更新）并二次复跑 10/10
 - [x] 前端全量单测 510/511（唯一红为既有 `notProvided` 教师 resources 入口缺失，与本次壳层无关）
 
+## 第六轮（2026-12-04，资源入口口径 + 非核心页复核）
+- [x] 资源入口口径裁定：`/teacher/resources` 是重定向，资源库按课程组织，面板在课程空间「章节与资料 → 课程资源」（`ChaptersTab`）；侧栏不挂会重定向的死入口
+- [x] 修正 `notProvided.test.ts` 的过期断言（原先要求教师侧栏含 resources，与 `nav.test` 的 IA 守卫直接冲突），改为断言「重定向到 `/teacher/courses` + 处置为 provided」；两条守卫同时转绿
+- [x] 指标栅格 `.kpi-grid` 改 `repeat(auto-fit, minmax(180px, 1fr))`：4 张仍四列，学生任务 3 张均分整行、考试 5 张不换行（既有 10 张视觉基线 10/10 不变）
+- [x] 课程审批空态给「最近通过」列表补可见标签，避免在「待审批课程 0 门」下误读为待审批数据
+- [x] 复核页签：教师 `classes / chapters / tasks / exams / grades / analytics / interaction / bank / knowledge`、学生 `tasks / academic / messages / profile`、管理端 `approvals / courses / system / users`、课程空间 `ai / graph / pending`
+- [x] 390 实测学生任务与管理端系统设置 `scrollWidth = clientWidth = 390`，无横向溢出
+- [ ] 遗留待裁定：`/student/exams`（侧栏「我的考试」）与资源中心同类——路由重定向到课程中心，属死入口；处理方式二选一：移出侧栏并同步守卫，或实现跨课程考试汇总页
+
+
 
 
 
