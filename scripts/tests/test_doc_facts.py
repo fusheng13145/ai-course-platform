@@ -32,6 +32,11 @@ REGISTERED_MIGRATION_GAPS = {"V5", "V6", "V7", "V22"}
 
 # 开关口径分歧登记：yaml 缺省与 .env.example 显式值不同。差异本身不判错，
 # 但必须显式登记——否则改默认值不会有人发现。
+# - DG_RAG_ENABLED：yaml 缺省 false（未配置即不调用文档图谱，缺失自动降级为纯知识库/纯 LLM），
+#   .env.example true（开发模板要跑 hub 全能力）。
+# - DEMO_ACCOUNTS_ENABLED：yaml 缺省 true（本地开发保留演示账号），.env.example false（模板面向部署）。
+#   生产不受影响：application-prod.yml 显式写死 false，且 true 与 prod 共存时初始化器 fail-fast；
+#   因此「缺省 true 会带弱口令上线」不成立，不要把它当成待修的安全洞。
 REGISTERED_DIVERGENCES = {
     "DG_RAG_ENABLED": ("false", "true"),
     "DEMO_ACCOUNTS_ENABLED": ("true", "false"),
@@ -112,6 +117,21 @@ def test_effective_tables_excludes_retired_only(tmp_path):
     live, retired = audit_stats.effective_tables([str(v1), str(v2)])
     assert live == {"keep_me"}
     assert retired == {"ghost"}
+
+
+def test_demo_accounts_default_matches_java_fallback():
+    """同一开关的 yaml 缺省与 Java `@Value` 兜底不得分叉。
+
+    两处各写一份默认值最容易漂：只改 yaml 时 Java 兜底仍在，属性缺失场景行为不变却没人知道；
+    只改 Java 时 yaml 永远覆盖它，兜底成了死代码。
+    """
+    yaml_default = audit_stats.parse_yaml_defaults(
+        ROOT / "backend/src/main/resources/application.yaml")["DEMO_ACCOUNTS_ENABLED"]
+    java = (ROOT / "backend/src/main/java/com/aicourse/config/"
+            "DemoAccountHardeningInitializer.java").read_text(encoding="utf-8")
+    assert f"${{app.demo-accounts.enabled:{yaml_default}}}" in java, (
+        "application.yaml 的 DEMO_ACCOUNTS_ENABLED 缺省与 @Value 兜底不一致：改一处必须同批改另一处"
+    )
 
 
 def test_default_layout_port_is_documented():
