@@ -118,7 +118,7 @@ describe('工作台视觉规范', () => {
   })
 
   it('历史样式层只减不增：新增页面级规则必须落到归属层或组件内', () => {
-    // 冻结基线（2026-12-04 死规则清理后：app.css 6384→4539 行、redesign.css 未动）。
+    // 冻结基线（2026-12-04 死规则清理后：app.css 6384→4539 行、redesign.css 1162→950 行）。
     // 只允许下调：清理后把数字改小，不要因为「这次只加一点」调大——
     // app.css / redesign.css 是历史兼容层，新增样式按 styles/README.md 的表落位。
     const blocks = (css: string) => (css.match(/\{/g) ?? []).length
@@ -129,8 +129,8 @@ describe('工作台视觉规范', () => {
     expect(classes('.aaa {} .aaa {} .bbb {}')).toBe(2)
     expect(blocks(CSS)).toBeLessThanOrEqual(868)
     expect(classes(CSS)).toBeLessThanOrEqual(308)
-    expect(blocks(REDESIGN)).toBeLessThanOrEqual(190)
-    expect(classes(REDESIGN)).toBeLessThanOrEqual(101)
+    expect(blocks(REDESIGN)).toBeLessThanOrEqual(161)
+    expect(classes(REDESIGN)).toBeLessThanOrEqual(85)
   })
 
   it('全站只有一套主题令牌，课程卡不再覆写色板', () => {
