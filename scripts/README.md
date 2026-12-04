@@ -8,7 +8,7 @@
 
 | 脚本 | 用途 | 备注 |
 | --- | --- | --- |
-| `start-all.py` | 全栈启动器判定层 | 由 `start.bat` / `start.sh` 薄壳调用；`all` / `backend` / `frontend` / `status` |
+| `start-all.py` | 全栈启动器判定层 | `start.bat` 薄壳调用，Linux/macOS 直接 `python scripts/start-all.py`；`all` / `backend` / `frontend` / `status` |
 | `start-engines.py` | Python 引擎、Neo4j、Ollama 编排 | 由 `start-all.py` 复用，不单独作为入口 |
 | `audit-stats.py` | 只读结构统计与密钥形状盘点 | 输出结构性读数，不打印凭据值 |
 | `seed-demo-data.py` | 本地开发库补业务数据 | 默认 dry-run；`--apply` 才写；拒绝 prod/远程库 |

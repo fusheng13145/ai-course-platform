@@ -49,10 +49,10 @@ start.bat status       :: 只报全量服务状态，不起进程
 
 > 8080 被别的项目占用时用 `API_PORT=8081`；启动器会同时改 `SERVER_PORT` 与 `VITE_PROXY_TARGET`。
 
-Linux / macOS 用同目录的 `start.sh`，子命令与开关完全一致
-（`./start.sh` / `backend` / `frontend` / `status`；`--no-color`）。
+Linux / macOS 直接跑 `python scripts/start-all.py`，子命令与开关完全一致
+（`all` / `backend` / `frontend` / `status`；`--no-color`）。
 
-判定逻辑在 `scripts/start-all.py`；`start.bat` 与 `start.sh` 都只是薄壳。
+判定逻辑在 `scripts/start-all.py`；`start.bat` 只是薄壳。
 
 ### 2.2 验证（改什么跑什么）
 
@@ -327,7 +327,7 @@ python scripts/audit-stats.py
 
 > `.github/workflows` 已移除，不再有远端 CI 强制门禁；以下改为本地约定，提交前按改动面自检。
 
-- **编辑器统一口径**：以根 `.editorconfig` 为准——UTF-8、LF、文件末尾换行、去行尾空白；Java/XML/YAML/SQL 4 空格，JS/TS/Vue/JSON/CSS/HTML 2 空格；`.bat`/`.cmd` 必须 CRLF；Markdown 保留行尾双空格。
+- **编辑器统一口径**：UTF-8、LF、文件末尾换行、去行尾空白；Java/XML/YAML/SQL 4 空格，JS/TS/Vue/JSON/CSS/HTML 2 空格；`.bat`/`.cmd` 必须 CRLF（`.gitattributes` 保障）；Markdown 保留行尾双空格。原根 `.editorconfig` 已于 2026-12-04 删除，约定保留为文字。
 - **前端格式**：Prettier 以 `frontend/.prettierrc.json` 为准——单引号、无分号、2 空格、行宽 100、尾逗号 `all`、箭头函数参数总是括号、LF、Vue 脚本/样式不额外缩进。改完跑 `npm run format`（写入）与 `npm run format:check`；e2e 跑 `npm run format:check:e2e`。
 - **前端静态检查**：`npm run lint`（ESLint）与 `npm run typecheck`；条件允许时再跑 `npm run build`。
 - **后端格式**：不强制自动格式化，沿用现有 4 空格与 import 分组；以 Maven 编译、ArchUnit、SpotBugs 为准。

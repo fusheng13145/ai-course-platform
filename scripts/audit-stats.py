@@ -291,8 +291,34 @@ def audit() -> dict:
         ("REDIS_PASSWORD", None, None, False),
         ("DEEPSEEK_API_KEY", None, None, False),
     ]
-    placeholders = [re.compile(p) for p in re.findall(
-        r"(?m)^\s*'''([^']+)'''", read(os.path.join(ROOT, ".gitleaks.toml")))]
+    # 占位/历史值形态（原提取自 .gitleaks.toml allowlist；该文件 2026-12-04 删除后内联，判据不变）
+    PLACEHOLDER_PATTERNS = [
+        "ci-test-password-8f3k",
+        "ci-build-only-password-9f2k1m8x",
+        "ci-build-only-redis-7q4w2e9r",
+        "ci-build-only-jwt-secret-0123456789abcdef0123456789abcdef",
+        "ci-e2e-jwt-secret-0123456789abcdef0123456789abcdef",
+        "ci-test-neo4j-8f3k",
+        "eval-nightly-pw-7c2k",
+        "eval-nightly-jwt-secret-0123456789abcdef0123456789abcdef",
+        "REDACTED",
+        r"oZQ-[A-Za-z0-9_-]{40,}",
+        "your_strong_mysql_password",
+        "your_jwt_secret_key_change_me_at_least_32_chars",
+        "your_strong_redis_password",
+        "your_strong_monitor_password",
+        "your_strong_grafana_password",
+        "sk-your-deepseek-api-key",
+        "your-smtp-auth-code",
+        r"your-email@qq\.com",
+        r"your-domain\.example\.com",
+        "CHANGE_ME_SET_A_STRONG_ADMIN_PASSWORD",
+        "ChangeMe_Admin_pw1!",
+        "your_strong_admin_password_ChangeMe1!",
+        r"09d25e094faa6ca255[0-9a-f]{8,}",
+        r"NEO4J_AUTH=neo4j/1234",
+    ]
+    placeholders = [re.compile(p) for p in PLACEHOLDER_PATTERNS]
 
     def local_value_map(name: str) -> dict:
         p = os.path.join(ROOT, name)
@@ -355,7 +381,7 @@ def audit() -> dict:
     d["env_reused_from_history_count"] = len(reused)
 
     # example 键的「消费者存在性」：DR-63 的推广——键被列出不等于会被读取。
-    # 口径：在代码/配置类文件（排除 md、.gitleaks.toml、模板自身、归档与构建产物）的
+    # 口径：在代码/配置类文件（排除 md、模板自身、归档与构建产物）的
     # **非注释行**里找键名；零命中即该键无任何消费者（填了也无效）。
     CONSUMER_EXTS = {".yml", ".yaml", ".java", ".py", ".ts", ".js", ".cjs", ".mjs",
                      ".sh", ".bat", ".hcl", ".sql", ".properties", ".toml", ".conf"}
@@ -376,7 +402,7 @@ def audit() -> dict:
             for fn in filenames:
                 if os.path.splitext(fn)[1] not in CONSUMER_EXTS:
                     continue
-                if fn in (".env", ".env.example", ".gitleaks.toml"):
+                if fn in (".env", ".env.example"):
                     continue
                 p = os.path.join(dirpath, fn)
                 try:
