@@ -1,7 +1,7 @@
 # scripts 索引
 
-> 适用范围：2026-11-19。脚本的运行期数据根为项目 `data/aicourse-platform`，冷备在 `data/backups`。
-> 盘点：`scripts/` 共 **46 个文件 / 0.80MB**（排除 `__pycache__`）。
+> 适用范围：2026-12-04。脚本的运行期数据根为项目 `data/aicourse-platform`，冷备在 `data/backups`。
+> 盘点：`scripts/` 共 **60 个文件 / 1.06MB**（排除 `__pycache__`）。
 > 约定：日常入口只认本页“日常入口”列出的命令；历史脚本保留可重放，不作为默认流程。
 
 ## 1. 日常入口
@@ -48,6 +48,7 @@
 | `check-required-env.py` | Compose 必填键与自动生成范围检查 |
 | `check-https-ws-config.py` | HTTPS / Cookie / WS Origin 静态验收 |
 | `audit_orphan_endpoints.py` | Controller 端点 × 前端调用痕迹扫描 |
+| `check-refactor-baseline.py` | 重构棘轮：legacy 端口引用与超大文件只许减不许增；`--write` 刷新基线 |
 | `analyze_slow_sql.py` | MyBatis 慢 SQL 日志 Top-N 聚合 |
 | `probe-llm-chain.py` | LLM 凭据与多条链路的真实取证 |
 | `org_mapping_inventory.py` | 组织旧文本映射清单盘点（只读） |
