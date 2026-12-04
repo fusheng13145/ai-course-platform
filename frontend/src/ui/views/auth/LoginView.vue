@@ -4,18 +4,7 @@
 
     <form class="av-form" @submit.prevent="submit">
       <div class="av-field">
-        <div class="av-label-row">
-          <label class="av-label" for="login-username">用户名</label>
-          <button
-            v-if="lastAccount"
-            class="av-label-action"
-            type="button"
-            :aria-label="`填入上次登录账号 ${maskedAccount}`"
-            @click="useLastAccount"
-          >
-            上次登录 {{ maskedAccount }}
-          </button>
-        </div>
+        <label class="av-label" for="login-username">用户名</label>
         <div class="av-control">
           <Icon name="user" cls="av-control-icon" />
           <input
@@ -39,7 +28,6 @@
           <Icon name="lock" cls="av-control-icon" />
           <input
             id="login-password"
-            ref="passwordInput"
             v-model="form.password"
             class="av-input"
             :type="showPassword ? 'text' : 'password'"
@@ -55,9 +43,10 @@
             class="av-reveal"
             type="button"
             :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+            :title="showPassword ? '隐藏密码' : '显示密码'"
             @click="showPassword = !showPassword"
           >
-            {{ showPassword ? '隐藏' : '显示' }}
+            <Icon :name="showPassword ? 'eye-off' : 'eye'" />
           </button>
         </div>
       </div>
@@ -82,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { isSafeInternalRedirect } from '@/utils/redirect'
@@ -102,45 +91,9 @@ const submitting = ref(false)
 const showPassword = ref(false)
 const error = ref('')
 const capsOn = ref(false)
-const passwordInput = ref<HTMLInputElement | null>(null)
-const LAST_ACCOUNT_KEY = 'ys:last-account'
-const lastAccount = ref('')
-
-function readLastAccount(): string {
-  try {
-    return localStorage.getItem(LAST_ACCOUNT_KEY) || ''
-  } catch {
-    return ''
-  }
-}
-
-function rememberAccount(value: string) {
-  try {
-    localStorage.setItem(LAST_ACCOUNT_KEY, value)
-  } catch {
-    /* 隐私模式写入失败不影响登录 */
-  }
-}
-
-function maskAccount(value: string): string {
-  if (!value) return ''
-  const at = value.indexOf('@')
-  if (at > 1) return `${value.slice(0, 2)}***${value.slice(at)}`
-  if (value.length <= 3) return `${value[0]}**`
-  return `${value.slice(0, 2)}***${value.slice(-1)}`
-}
-const maskedAccount = computed(() => maskAccount(lastAccount.value))
 
 function syncCaps(event: KeyboardEvent) {
   capsOn.value = Boolean(event.getModifierState?.('CapsLock'))
-}
-
-async function useLastAccount() {
-  if (!lastAccount.value) return
-  form.username = lastAccount.value
-  capsOn.value = false
-  await nextTick()
-  passwordInput.value?.focus()
 }
 
 function home(): string {
@@ -178,7 +131,6 @@ async function submit() {
       rememberMe: form.remember,
     })
     clearCourses()
-    rememberAccount(form.username.trim())
     toast('登录成功', 'ok')
     await router.replace(targetAfterAuth())
   } catch (err) {
@@ -191,7 +143,6 @@ async function submit() {
 }
 
 onMounted(() => {
-  lastAccount.value = readLastAccount()
   if (auth.isLoggedIn) router.replace(targetAfterAuth())
 })
 </script>

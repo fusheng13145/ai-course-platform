@@ -36,7 +36,11 @@
           <button class="text-btn" @click="goCourses">全部课程 <Icon name="arrow" /></button>
         </header>
 
-        <div v-if="courseLoading" class="empty-state compact"><b>正在加载课程…</b></div>
+        <div v-if="courseLoading" class="hv-course-grid" role="status" aria-label="正在加载课程">
+          <div v-for="index in 4" :key="index" class="hv-course-skeleton" aria-hidden="true">
+            <SkeletonBlock :lines="3" :height="12" :widths="['28%', '92%', '64%']" />
+          </div>
+        </div>
         <div v-else-if="courseError" class="callout danger" role="alert">
           <span>课程</span>
           <p>{{ courseError }}</p>
@@ -85,7 +89,9 @@
             </button>
           </header>
 
-          <div v-if="queueLoading" class="empty-state compact"><b>正在加载待办…</b></div>
+          <div v-if="queueLoading" class="hv-loading" role="status" aria-label="正在加载待办">
+            <SkeletonBlock :lines="4" :height="10" :widths="['88%', '70%', '94%', '60%']" />
+          </div>
           <div v-else-if="queueError" class="callout danger" role="alert">
             <span>待办</span>
             <p>{{ queueError }}</p>
@@ -127,7 +133,9 @@
             </div>
             <span class="chip" :class="feedChipClass">{{ feedChip }}</span>
           </header>
-          <div v-if="feedLoading" class="empty-state compact"><b>正在加载动态…</b></div>
+          <div v-if="feedLoading" class="hv-loading" role="status" aria-label="正在加载动态">
+            <SkeletonBlock :lines="3" :height="10" :widths="['74%', '58%', '82%']" />
+          </div>
           <div v-else-if="feedError" class="callout danger" role="alert">
             <span>动态</span>
             <p>{{ feedError }}</p>
@@ -152,6 +160,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
+import SkeletonBlock from '../components/SkeletonBlock.vue'
 import { useUi } from '../composables/ui'
 import {
   getCourseCatalog,
@@ -880,6 +889,17 @@ onMounted(loadHome)
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   padding: 0 20px 20px;
+}
+
+.hv-course-skeleton {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  background: var(--glass-wash);
+}
+
+.hv-loading {
+  padding: 4px 20px 20px;
 }
 
 .hv-course {

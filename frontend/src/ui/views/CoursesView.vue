@@ -124,7 +124,11 @@
       <b>{{ emptyTitle }}</b>
     </div>
 
-    <div v-else class="empty-state compact"><b>正在加载课程…</b></div>
+    <div v-else class="courses-skeleton" role="status" aria-label="正在加载课程">
+      <div v-for="index in 3" :key="index" class="card courses-skeleton-card" aria-hidden="true">
+        <SkeletonBlock :lines="3" :height="14" :widths="['46%', '100%', '72%']" />
+      </div>
+    </div>
 
     <Modal v-model:open="managerOpen" title="课程管理" width="920px" :close-on-backdrop="false">
       <div v-if="courses.length" class="table-wrap">
@@ -372,6 +376,7 @@ import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
+import SkeletonBlock from '../components/SkeletonBlock.vue'
 import studentApi from '@/api/student'
 import {
   createCourseDefinition,
@@ -610,7 +615,7 @@ async function runDrop() {
 }
 
 function goTeachingClasses() {
-  router.push('/teacher/teaching-classes')
+  router.push('/teacher/advising')
 }
 
 async function onPrimary() {
@@ -840,6 +845,25 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   margin-top: 4px;
+}
+.courses-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.courses-skeleton-card {
+  padding: 18px;
+}
+@media (max-width: 1180px) {
+  .courses-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .courses-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .courses-toolbar-grow {
   flex: 1;

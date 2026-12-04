@@ -31,19 +31,10 @@ body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
 
 body[data-app='ui'] .module {
   min-width: 0;
-  animation: workbench-rise 0.26s var(--ease) both;
 }
 
-@keyframes workbench-rise {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+/* 页级入场统一在 motion.css（.main-inner.is-page-enter）：
+   由壳层在路由切换时重放，避免「模块自己动一次、容器再动一次」的双重位移。 */
 
 /* ============================================================
    2. 顶栏
@@ -1146,6 +1137,7 @@ body[data-app='ui'] .course-panel {
   }
 }
 
+/* 动效已收口到 motion.css；这里保留 reduce 兜底，确保本层单独加载时也不产生位移。 */
 @media (prefers-reduced-motion: reduce) {
   body[data-app='ui'] .module {
     animation: none;

@@ -165,9 +165,13 @@ const globalNav = computed(() => {
     { id: 'home', label: '工作台', path: '/teacher/home' },
     { id: 'courses', label: '课程', path: '/teacher/courses' },
     { id: 'pending', label: '批阅', path: '/teacher/pending' },
-    { id: 'teaching-classes', label: '班级', path: '/teacher/teaching-classes' },
+    { id: 'teaching-classes', label: '班级', path: '/teacher/advising' },
   ]
-  const current = route.meta.courseSpace ? 'courses' : pageKey
+  const current = route.meta.courseSpace
+    ? 'courses'
+    : pageKey.startsWith('advising')
+      ? 'teaching-classes'
+      : pageKey
   if (!items.some((item) => item.id === current)) return []
   return items.map((item) => ({ ...item, active: item.id === current }))
 })

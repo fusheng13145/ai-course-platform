@@ -116,9 +116,10 @@
               class="av-reveal"
               type="button"
               :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :title="showPassword ? '隐藏密码' : '显示密码'"
               @click="showPassword = !showPassword"
             >
-              {{ showPassword ? '隐藏' : '显示' }}
+              <Icon :name="showPassword ? 'eye-off' : 'eye'" />
             </button>
           </div>
         </div>
