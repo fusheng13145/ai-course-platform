@@ -655,7 +655,9 @@ async function confirmDeleteCourse() {
 }
 
 onMounted(async () => {
-  courses.value = await getCourses(role.value as Role)
+  // 课程页是“我的课程”的权威入口：进入页面时强制回源，
+  // 避免后台选课数据修复后仍命中当前 SPA 会话里的旧课程缓存。
+  courses.value = await getCourses(role.value as Role, true)
   if (role.value === 'student') await refreshJoinable()
 })
 </script>
