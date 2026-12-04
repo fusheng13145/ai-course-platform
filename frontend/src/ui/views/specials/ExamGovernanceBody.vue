@@ -82,7 +82,7 @@
           <span class="e-ico"><Icon name="play" /></span>
           <b>当前没有进行中的考试</b>
         </div>
-        <p class="hint">强制交卷不可撤回。</p>
+        <p v-if="sessions.length" class="hint">强制交卷不可撤回。</p>
       </section>
 
       <section class="card table-card">
@@ -126,9 +126,7 @@
                 <th>试卷</th>
                 <th class="w-220">课程</th>
                 <th class="w-96">创建人</th>
-                <th class="w-80">总分</th>
-                <th class="w-80">时长</th>
-                <th class="w-80">题量</th>
+                <th class="w-220">配置</th>
                 <th class="w-220">起止</th>
                 <th class="w-96">状态</th>
                 <th class="w-140 th-actions">操作</th>
@@ -138,16 +136,23 @@
               <tr v-for="(row, index) in pagedPapers" :key="`p-${rowKey(row.id, index)}`">
                 <td>
                   <b class="paper-title">{{ row.title || '未命名试卷' }}</b>
-                  <small class="cell-sub">{{ row.description || '—' }}</small>
+                  <small class="cell-sub paper-desc" :title="String(row.description || '')">
+                    {{ row.description || '—' }}
+                  </small>
                 </td>
                 <td>{{ courseNameOf(row) }}</td>
                 <td>{{ userNameOf(row.creatorId) }}</td>
-                <td>{{ row.totalScore ?? '—' }}</td>
-                <td>{{ row.duration ?? '—' }} 分</td>
-                <td>{{ row.questionCount ?? '—' }}</td>
+                <td class="paper-config">
+                  {{ row.totalScore ?? '—' }} 分 · {{ row.duration ?? '—' }} 分钟 ·
+                  {{ row.questionCount ?? '—' }} 题
+                </td>
                 <td>
-                  <small class="cell-sub">{{ formatDateTime(row.startTime) }}</small>
-                  <small class="cell-sub">{{ formatDateTime(row.endTime) }}</small>
+                  <span
+                    class="paper-range"
+                    :title="`${formatDateTime(row.startTime)} → ${formatDateTime(row.endTime)}`"
+                  >
+                    {{ formatShort(row.startTime) }} → {{ formatShort(row.endTime) }}
+                  </span>
                 </td>
                 <td>
                   <span class="chip" :class="statusChip(row.status)">{{
@@ -511,6 +516,11 @@ function formatDateTime(value?: string): string {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+function formatShort(value?: string): string {
+  const full = formatDateTime(value)
+  return full === '—' ? '—' : full.slice(5)
+}
+
 function formatSeconds(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   const seconds = Number(value)
@@ -754,6 +764,23 @@ onMounted(async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
+}
+.paper-desc {
+  display: block;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paper-config,
+.paper-range {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.paper-range {
+  color: var(--ink-3);
 }
 .flag-list {
   margin: 0;
