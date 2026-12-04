@@ -1,67 +1,63 @@
 /*
  * auth.css · 认证页唯一样式来源（登录 / 注册 / 找回密码）
  * ------------------------------------------------------------------
- * 布局：顶栏（主题切换）→ 居中单列表单 → 页脚（协议）。
+ * 布局：左侧品牌面 + 居中单列表单；主题切换固定在表单内右上角 → 页脚（协议）。
  * 视觉：沿用全站令牌；单一字族、四档字号（22 / 14 / 13 / 12）、1px 分隔线；
  *      无渐变、入场动画、hover 位移与辉光。
  * 注入：由 AuthShell.vue 在 workbench.css 之后引入；app.css / redesign.css 不再承载认证规则。
+ * 级联纪律：本文件只保留 space.css 未定义的认证页专属规则；页面骨架与卡片的最终
+ * 视觉值（列宽、玻璃面、圆角、输入控件形制）由 space.css 单一承担——两者对同一
+ * 选择器不得写同一属性，否则 SPA 跳转时 space.css 可能先于本文件注入（刷新则不会），
+ * 同优先级下旧值会翻盘，表现为「登录页有时不居中、刷新才恢复」。
  */
 
 /* ============================================================
-   1. 页面骨架
+   1. 页面骨架（几何与背景由 space.css .auth 承担）
    ============================================================ */
 body[data-app='ui'] .auth {
-  display: grid;
-  min-height: 100vh;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 0 var(--space-6);
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
 }
 
-body[data-app='ui'] .av-top {
-  display: flex;
-  height: 56px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-body[data-app='ui'] .av-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-body[data-app='ui'] .av-main {
-  display: grid;
-  align-items: center;
-  justify-items: center;
-  padding: var(--space-6) 0 var(--space-7);
-}
-
 body[data-app='ui'] .av-card {
-  width: min(400px, 100%);
-  padding: 30px 28px 26px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 12px 36px rgba(16, 24, 40, 0.06);
+  position: relative;
 }
 
-body[data-app='ui'] .av-card-wide {
-  width: min(540px, 100%);
+/* 主题切换收进表单右上角：不占标题行高，也不随品牌面宽度移动 */
+body[data-app='ui'] .av-card-theme {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+body[data-app='ui'] .av-card-theme:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .av-card-theme:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .av-card-theme .icon {
+  width: 16px;
+  height: 16px;
 }
 
 body[data-app='ui'] .av-foot {
   display: flex;
-  height: 48px;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -88,6 +84,7 @@ body[data-app='ui'] .av-foot em {
    ============================================================ */
 body[data-app='ui'] .av-title {
   margin: 0 0 var(--space-5);
+  padding-right: 36px;
   font-size: 22px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -126,25 +123,6 @@ body[data-app='ui'] .av-label {
   line-height: 1.5;
 }
 
-body[data-app='ui'] .av-label-action {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-body[data-app='ui'] .av-label-action:hover {
-  text-decoration: underline;
-}
-
-body[data-app='ui'] .av-label-action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 body[data-app='ui'] .av-caps {
   color: var(--warn);
   font-size: 12px;
@@ -155,11 +133,7 @@ body[data-app='ui'] .av-control {
   display: flex;
   width: 100%;
   min-width: 0;
-  height: 40px;
   align-items: center;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-ctl);
-  background: var(--input-bg);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -167,11 +141,6 @@ body[data-app='ui'] .av-control {
 
 body[data-app='ui'] .av-control:hover {
   border-color: var(--ink-4);
-}
-
-body[data-app='ui'] .av-control:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
 }
 
 body[data-app='ui'] .av-control-icon {
@@ -198,7 +167,7 @@ body[data-app='ui'] .av-input {
 }
 
 body[data-app='ui'] .av-control.has-action .av-input {
-  padding-right: 56px;
+  padding-right: 40px;
 }
 
 body[data-app='ui'] .av-input::placeholder {
@@ -221,14 +190,22 @@ body[data-app='ui'] .av-input:-webkit-autofill:focus {
 body[data-app='ui'] .av-reveal {
   position: absolute;
   right: 6px;
+  display: inline-flex;
+  width: 28px;
   height: 28px;
-  padding: 0 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: var(--r-xs);
   background: transparent;
-  color: var(--ink-2);
-  font-size: 12px;
+  color: var(--ink-3);
   cursor: pointer;
+}
+
+body[data-app='ui'] .av-reveal .icon {
+  width: 16px;
+  height: 16px;
 }
 
 body[data-app='ui'] .av-reveal:hover {
@@ -383,7 +360,6 @@ body[data-app='ui'] .av-error {
    ============================================================ */
 body[data-app='ui'] .av-submit {
   width: 100%;
-  min-height: 40px;
   margin-top: 4px;
   font-size: 14px;
   font-weight: 500;
