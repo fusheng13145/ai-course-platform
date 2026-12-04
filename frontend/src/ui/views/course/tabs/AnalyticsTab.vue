@@ -1,6 +1,9 @@
 <template>
   <section class="analytics">
     <div class="course-tab-bar">
+      <div>
+        <h2>学情分析</h2>
+      </div>
       <div class="course-tab-actions">
         <select
           v-if="!courseId"

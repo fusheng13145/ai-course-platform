@@ -289,12 +289,6 @@ onMounted(() => {
   margin-left: 6px;
   vertical-align: 2px;
 }
-.row-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 .composer-body {
   display: grid;
   gap: 8px;

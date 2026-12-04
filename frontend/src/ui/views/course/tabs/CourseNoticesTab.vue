@@ -1,9 +1,14 @@
 <template>
   <div class="notices-tab">
     <div v-if="role === 'teacher'" class="course-tab-bar">
-      <button class="btn btn-primary btn-sm" @click="composerOpen = !composerOpen">
-        {{ composerOpen ? '收起' : '发布通知' }}
-      </button>
+      <div>
+        <h2>通知公告</h2>
+      </div>
+      <div class="course-tab-actions">
+        <button class="btn btn-primary btn-sm" @click="composerOpen = !composerOpen">
+          {{ composerOpen ? '收起' : '发布通知' }}
+        </button>
+      </div>
     </div>
 
     <div v-if="role === 'teacher' && composerOpen" class="card composer">
@@ -50,7 +55,9 @@
     <section class="card">
       <header class="card-head">
         <div>
-          <h2>通知公告</h2>
+          <h2>
+            通知记录 <span class="chip chip-mute">{{ rows.length }} 条</span>
+          </h2>
         </div>
         <div class="filter-row">
           <button class="btn btn-sm btn-ghost" :disabled="loading" @click="load()">

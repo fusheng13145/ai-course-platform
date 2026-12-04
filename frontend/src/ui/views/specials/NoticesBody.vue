@@ -201,9 +201,9 @@
                 <td>{{ briefTime(row.publishAt || row.createdAt) }}</td>
                 <td>
                   <div class="row-actions" @click.stop>
-                    <button class="btn btn-sm btn-ghost" @click="openEdit(row)">编辑</button>
+                    <button class="text-btn" @click="openEdit(row)">编辑</button>
                     <button
-                      class="btn btn-sm btn-ghost"
+                      class="text-btn"
                       :disabled="row.status === 'WITHDRAWN'"
                       @click="togglePin(row)"
                     >
@@ -211,7 +211,7 @@
                     </button>
                     <button
                       v-if="row.status !== 'WITHDRAWN'"
-                      class="btn btn-sm btn-ghost danger-text"
+                      class="text-btn danger"
                       @click="askWithdraw(row)"
                     >
                       撤回
@@ -634,10 +634,5 @@ onMounted(() => {
   gap: 8px;
   align-self: end;
   padding-bottom: 8px;
-}
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 </style>

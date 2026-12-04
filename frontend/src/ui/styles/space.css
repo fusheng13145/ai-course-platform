@@ -674,13 +674,38 @@ body[data-app='ui'][data-style][data-context] .main-inner {
   padding: 0;
 }
 
-/* 卡片内的空态不再套一层虚线卡，避免“卡中卡” */
-body[data-app='ui'] .card > .empty-state,
-body[data-app='ui'] .table-card > .empty-state {
+/* 卡片内的空态不再套一层虚线卡（含包在 v-if 容器里的），避免“卡中卡” */
+body[data-app='ui'] .card .empty-state,
+body[data-app='ui'] .table-card .empty-state {
   border: 0;
   border-radius: 0;
   background: transparent;
   padding: 28px 18px;
+}
+
+/* 表格操作列：统一为一组紧凑文字按钮，危险动作用竖线隔开 */
+body[data-app='ui'] .row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .row-actions .text-btn {
+  height: 24px;
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .row-actions .text-btn.danger {
+  margin-left: 2px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .th-actions {
+  text-align: right;
 }
 
 /* 表格内的行内进度/评分条：学情、成绩、监督共用同一套 */

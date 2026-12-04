@@ -61,18 +61,18 @@
               <td>
                 <div v-if="row.status === 'PENDING'" class="row-actions">
                   <button
-                    class="btn btn-sm btn-danger"
-                    :disabled="busyId === row.id"
-                    @click="ask(row, 'HIDE')"
-                  >
-                    隐藏
-                  </button>
-                  <button
-                    class="btn btn-sm btn-ghost"
+                    class="text-btn"
                     :disabled="busyId === row.id"
                     @click="ask(row, 'DISMISS')"
                   >
                     忽略
+                  </button>
+                  <button
+                    class="text-btn danger"
+                    :disabled="busyId === row.id"
+                    @click="ask(row, 'HIDE')"
+                  >
+                    隐藏
                   </button>
                 </div>
                 <button
@@ -274,9 +274,5 @@ onMounted(() => void load())
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
 }
 </style>
