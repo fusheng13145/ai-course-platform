@@ -12,10 +12,12 @@ const resourceApi = vi.hoisted(() => ({
   downloadResource: vi.fn(),
   previewResource: vi.fn(),
 }))
+const knowledgeApi = vi.hoisted(() => ({ getLearningMap: vi.fn() }))
 
 vi.mock('@/api/chapter', () => ({ default: chapterApi }))
 vi.mock('@/api/learningRecord', () => ({ default: learningRecordApi }))
 vi.mock('@/api/resource', () => ({ default: resourceApi }))
+vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../composables/ui', () => ({
@@ -64,6 +66,8 @@ beforeEach(() => {
   learningRecordApi.getMyLearningRecords.mockResolvedValue({ data: [] })
   learningRecordApi.createLearningRecord.mockResolvedValue({ data: {} })
   resourceApi.getResourceList.mockResolvedValue({ data: [] })
+  // 学习地图缺失时阅读页退回课程级资料口径，不影响资源预览/下载主链
+  knowledgeApi.getLearningMap.mockResolvedValue({ data: null })
 })
 
 describe('学生阅读列 · 标记完成', () => {
@@ -304,7 +308,7 @@ describe('学生阅读列 · 课程资源（PRD §3.1 资源预览/下载）', (
     const wrapper = mountReader()
     await flushPromises()
     expect(wrapper.findAll('.res-list li')).toHaveLength(0)
-    expect(wrapper.text()).toContain('暂无课程资源。')
+    expect(wrapper.text()).toContain('本章暂无资料。')
     wrapper.unmount()
   })
 
@@ -315,8 +319,8 @@ describe('学生阅读列 · 课程资源（PRD §3.1 资源预览/下载）', (
     const alert = wrapper.find('[role="alert"]')
     expect(alert.exists()).toBe(true)
     expect(alert.text()).toContain('课程资源加载失败')
-    // 失败态不得同时显示"没有资源"的空态文案
-    expect(wrapper.text()).not.toContain('暂无课程资源。')
+    // 失败态不得同时显示"没有资料"的空态文案
+    expect(wrapper.text()).not.toContain('本章暂无资料。')
     wrapper.unmount()
   })
 

@@ -27,6 +27,7 @@
         :disabled="submitting"
       ></textarea>
     </label>
+    <p v-if="chapterTitle" class="upload-hint">归属章节：{{ chapterTitle }}</p>
     <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
     <template #footer>
       <button class="btn btn-ghost" :disabled="submitting" @click="requestClose">取消</button>
@@ -55,7 +56,13 @@ import { useChunkedUpload } from '@/composables/useChunkedUpload'
 import { createResourceFromUploadSession, uploadResource } from '@/api/resource'
 import logger from '@/utils/logger'
 
-const props = defineProps<{ open: boolean; courseId: number }>()
+const props = defineProps<{
+  open: boolean
+  courseId: number
+  /** 可选：上传后直接归入该章节；缺省为课程级资料 */
+  chapterId?: number | null
+  chapterTitle?: string
+}>()
 const emit = defineEmits<{
   (event: 'update:open', value: boolean): void
   (event: 'success'): void
@@ -186,6 +193,7 @@ async function submit() {
       const result = await chunked.upload(pickedFile.value, { chunkThreshold: MAX_BYTES })
       await createResourceFromUploadSession(result.sessionId, {
         courseId: props.courseId,
+        ...(props.chapterId ? { chapterId: props.chapterId } : {}),
         description: description.value,
       })
     } else {
@@ -193,6 +201,7 @@ async function submit() {
       await uploadResource({
         file: pickedFile.value,
         courseId: props.courseId,
+        ...(props.chapterId ? { chapterId: props.chapterId } : {}),
         description: description.value,
       })
     }

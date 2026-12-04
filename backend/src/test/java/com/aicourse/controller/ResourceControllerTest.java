@@ -47,6 +47,9 @@ class ResourceControllerTest extends ControllerTestBase {
     private com.aicourse.service.CourseService courseService;
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    // 资源归属章节：上传与绑定接口新增的校验依赖
+    @MockitoBean
+    private com.aicourse.service.CourseChapterService courseChapterService;
     // B-13㉑：上传成功后需落首版 resource_versions，@WebMvcTest 需显式 mock
     @MockitoBean
     private com.aicourse.service.ResourceVersionService resourceVersionService;

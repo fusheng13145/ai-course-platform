@@ -5,12 +5,14 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.StorageLayout;
 import com.aicourse.common.UploadMagic;
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.FileUploadSession;
 import com.aicourse.vo.ResourceVOs;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ResourceAccessSupport;
 import com.aicourse.service.CourseService;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.FileUploadSessionService;
 import com.aicourse.service.FileVirusScanService;
@@ -85,6 +87,7 @@ public class ResourceUploadController {
 
     private final ResourceService resourceService;
     private final CourseService courseService;
+    private final CourseChapterService courseChapterService;
     private final ResourceVersionService resourceVersionService;
     private final FileStorageService fileStorageService;
     private final FileUploadSessionService fileUploadSessionService;
@@ -93,6 +96,7 @@ public class ResourceUploadController {
 
     public ResourceUploadController(ResourceService resourceService,
                                     CourseService courseService,
+                                    CourseChapterService courseChapterService,
                                     ResourceVersionService resourceVersionService,
                                     FileStorageService fileStorageService,
                                     FileUploadSessionService fileUploadSessionService,
@@ -100,6 +104,7 @@ public class ResourceUploadController {
                                     ResourceAccessSupport resourceAccessSupport) {
         this.resourceService = resourceService;
         this.courseService = courseService;
+        this.courseChapterService = courseChapterService;
         this.resourceVersionService = resourceVersionService;
         this.fileStorageService = fileStorageService;
         this.fileUploadSessionService = fileUploadSessionService;
@@ -116,6 +121,7 @@ public class ResourceUploadController {
     public ApiResponse<ResourceVOs.ResourceVO> uploadResource(
             @RequestParam("file") MultipartFile file,
             @RequestParam Long courseId,
+            @RequestParam(required = false) Long chapterId,
             @RequestParam(required = false) String description,
             Authentication auth) {
         // 修复 #5：先校验课程确实存在，避免造出 courseId 悬空的孤儿资源 + 磁盘残留文件
@@ -128,6 +134,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
+        requireChapterInCourse(courseId, chapterId);
         if (file.isEmpty()) {
             return ApiResponse.error(ApiCode.BAD_REQUEST, "上传文件不能为空");
         }
@@ -192,6 +199,7 @@ public class ResourceUploadController {
             resource.setFileType(contentType);
             resource.setUrl(StorageLayout.publicUrl(objectKey));
             resource.setCourseId(courseId);
+            resource.setChapterId(chapterId);
             resource.setUploaderId((Long) auth.getPrincipal());
             resource.setUploadTime(LocalDateTime.now());
             resource.setDescription(description);
@@ -226,6 +234,7 @@ public class ResourceUploadController {
     public ApiResponse<ResourceVOs.ResourceVO> createFromUploadSession(
             @PathVariable Long sessionId,
             @RequestParam Long courseId,
+            @RequestParam(required = false) Long chapterId,
             @RequestParam(required = false) String description,
             Authentication auth) {
         Course course = courseService.getById(courseId);
@@ -235,6 +244,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
+        requireChapterInCourse(courseId, chapterId);
         FileUploadSession session = fileUploadSessionService.getById(sessionId);
         if (session == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "上传会话不存在");
@@ -276,6 +286,7 @@ public class ResourceUploadController {
         resource.setFileType(contentType);
         resource.setUrl(StorageLayout.publicUrl(session.getUploadPath()));
         resource.setCourseId(courseId);
+        resource.setChapterId(chapterId);
         resource.setUploaderId(operatorId);
         resource.setUploadTime(LocalDateTime.now());
         resource.setDescription(description);
@@ -285,6 +296,20 @@ public class ResourceUploadController {
                 resource.getUrl(), "分片上传", operatorId,
                 session.getFileSize() == null ? Long.valueOf(0L) : session.getFileSize());
         return ApiResponse.success("文件上传成功", ResourceVOs.ResourceVO.from(resource));
+    }
+
+    /**
+     * 章节归属校验：chapterId 为空表示课程级资料；非空时必须真实属于该课程，
+     * 防止「本人课程 + 他人章节」把资料挂到别人的章节下。
+     */
+    private void requireChapterInCourse(Long courseId, Long chapterId) {
+        if (chapterId == null) {
+            return;
+        }
+        CourseChapter chapter = courseChapterService.getById(chapterId);
+        if (chapter == null || !courseId.equals(chapter.getCourseId())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "章节不属于该课程");
+        }
     }
 }
 

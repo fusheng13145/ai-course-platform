@@ -45,6 +45,9 @@ class ResourceEndpointAclTest extends ControllerTestBase {
     private CourseService courseService;
     @MockitoBean
     private CourseEnrollmentService courseEnrollmentService;
+    // 资源归属章节：上传与绑定接口新增的校验依赖
+    @MockitoBean
+    private com.aicourse.service.CourseChapterService courseChapterService;
     // B-13㉑：ResourceController 新增的版本服务依赖，@WebMvcTest 需显式 mock
     @MockitoBean
     private com.aicourse.service.ResourceVersionService resourceVersionService;

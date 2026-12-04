@@ -34,17 +34,20 @@ export const getResourceById = (id: number | string): Promise<ApiEnvelope<ApiDat
 export function buildUploadForm(data: ApiData): FormData {
   let file = null
   let courseId = null
+  let chapterId = null
   let description: FormDataEntryValue | null = ''
   let visibleToAll = null
 
   if (data instanceof FormData) {
     file = data.get('file')
     courseId = data.get('courseId')
+    chapterId = data.get('chapterId')
     description = data.get('description') ?? ''
     visibleToAll = data.get('visibleToAll')
   } else if (data && typeof data === 'object') {
     file = data.file ?? null
     courseId = data.courseId ?? null
+    chapterId = data.chapterId ?? null
     description = data.description ?? ''
     visibleToAll = data.visibleToAll ?? null
   }
@@ -61,6 +64,10 @@ export function buildUploadForm(data: ApiData): FormData {
   const fd = new FormData()
   fd.append('file', file)
   fd.append('courseId', cid)
+  const chid = String(chapterId ?? '').trim()
+  if (chid && chid !== 'null' && chid !== 'undefined') {
+    fd.append('chapterId', chid)
+  }
   fd.append('description', description == null ? '' : String(description))
   if (visibleToAll !== null && visibleToAll !== undefined && visibleToAll !== '') {
     fd.append('visibleToAll', String(visibleToAll))
@@ -84,10 +91,14 @@ export const uploadResource = async (
  */
 export const createResourceFromUploadSession = async (
   sessionId: number,
-  data: { courseId: number; description?: string },
+  data: { courseId: number; chapterId?: number | null; description?: string },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/resources/from-upload-session/${sessionId}`, null, {
-    params: { courseId: data.courseId, description: data.description ?? '' },
+    params: {
+      courseId: data.courseId,
+      chapterId: data.chapterId ?? undefined,
+      description: data.description ?? '',
+    },
   }) as Promise<ApiEnvelope<ApiData>>
 /**
  * 导出函数 downloadResource：业务逻辑处理
@@ -139,6 +150,13 @@ export const toggleVisibility = (
 export const getChapterResources = (chapterId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/resources/chapter/${chapterId}`) as Promise<ApiEnvelope<ApiData>>
 
+/** 调整资源归属章节；chapterId 传 null 解除归属（回到课程级资料）。 */
+export const bindResourceChapter = (
+  id: number | string,
+  chapterId: number | null,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.patch(`/resources/${id}/chapter`, { chapterId }) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -156,4 +174,5 @@ export default {
   getResourceStats,
   toggleVisibility,
   getChapterResources,
+  bindResourceChapter,
 }

@@ -1,9 +1,11 @@
 package com.aicourse.controller;
 
+import com.aicourse.application.knowledge.CourseLearningMapService;
 import com.aicourse.application.knowledge.KnowledgePointApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.KnowledgePointSaveDTO;
+import com.aicourse.vo.CourseLearningMapVO;
 import com.aicourse.vo.KnowledgeGraphVO;
 import com.aicourse.vo.KnowledgePointRelationsVO;
 import com.aicourse.vo.KnowledgeTreeNodeVO;
@@ -41,9 +43,12 @@ import java.util.List;
 public class KnowledgeController {
 
     private final KnowledgePointApplicationService knowledgePointApplicationService;
+    private final CourseLearningMapService courseLearningMapService;
 
-    public KnowledgeController(KnowledgePointApplicationService knowledgePointApplicationService) {
+    public KnowledgeController(KnowledgePointApplicationService knowledgePointApplicationService,
+                               CourseLearningMapService courseLearningMapService) {
         this.knowledgePointApplicationService = knowledgePointApplicationService;
+        this.courseLearningMapService = courseLearningMapService;
     }
 
     // ==================== 知识点 CRUD / 列表（/knowledge/points） ====================
@@ -158,5 +163,16 @@ public class KnowledgeController {
     @Operation(summary = "获取知识图谱全量数据", description = "返回课程知识点图谱的所有节点和边关系数据")
     public ApiResponse<KnowledgeGraphVO> getGraph(@RequestParam Long courseId, Authentication auth) {
         return ApiResponse.success(knowledgePointApplicationService.graph(courseId, auth));
+    }
+
+    /**
+     * 课程学习地图：章节、知识点映射、资料、作业、考试一次取回。
+     * 供章节工作台与图谱节点详情共用，避免前端多次拉取后再自行对齐。
+     */
+    @GetMapping("/course/{courseId}/learning-map")
+    @Operation(summary = "获取课程学习地图", description = "按章节聚合知识点、资料、作业与考试")
+    public ApiResponse<CourseLearningMapVO> getLearningMap(@PathVariable Long courseId,
+                                                           Authentication auth) {
+        return ApiResponse.success(courseLearningMapService.build(courseId, auth));
     }
 }

@@ -27,30 +27,36 @@
             <NumberBadge :value="index + 1" />
             <b class="ct-title">{{ node.title || `章节 #${node.id}` }}</b>
             <span class="ct-meta"
-              >任务点 {{ node.taskCount || 0 }} · 完成率 {{ pct(node.completionRate) }}</span
+              >资料 {{ chapterLearning(node.id).resources.length }} · 作业
+              {{ chapterLearning(node.id).tasks.length }} · 任务点 {{ node.taskCount || 0 }}</span
             >
             <span class="chip" :class="node.isPublished ? 'chip-ok' : 'chip-mute'">
               {{ node.isPublished ? '已发布' : '草稿' }}
             </span>
             <span class="row-actions" @click.stop>
+              <button class="text-btn" @click="openChapterGraph(node)">章节图谱</button>
+              <button class="text-btn" @click="openUpload(node)">上传资料</button>
               <button class="text-btn" @click="openEdit(node)">编辑</button>
               <button class="text-btn danger" @click="askRemove(node)">删除</button>
             </span>
           </div>
 
-          <div v-if="isOpen(node.id) && node.children?.length" class="ct-children">
+          <div v-if="isOpen(node.id)" class="ct-children">
             <div v-for="child in node.children" :key="rowKey(child, 1)" class="ct-child">
               <div class="ct-row ct-row--child">
                 <span class="ct-title ct-title--child">{{
                   child.title || `小节 #${child.id}`
                 }}</span>
                 <span class="ct-meta"
-                  >任务点 {{ child.taskCount || 0 }} · 完成率 {{ pct(child.completionRate) }}</span
+                  >资料 {{ chapterLearning(child.id).resources.length }} · 作业
+                  {{ chapterLearning(child.id).tasks.length }}</span
                 >
                 <span class="chip" :class="child.isPublished ? 'chip-ok' : 'chip-mute'">
                   {{ child.isPublished ? '已发布' : '草稿' }}
                 </span>
                 <span class="row-actions" @click.stop>
+                  <button class="text-btn" @click="openChapterGraph(child)">章节图谱</button>
+                  <button class="text-btn" @click="openUpload(child)">上传资料</button>
                   <button class="text-btn" @click="openEdit(child)">编辑</button>
                   <button class="text-btn danger" @click="askRemove(child)">删除</button>
                 </span>
@@ -66,6 +72,43 @@
                 </span>
               </div>
             </div>
+          </div>
+
+          <!-- 章节学习内容：与图谱、资料、作业同一份章节归属，展开即可看到本章有什么 -->
+          <div v-if="isOpen(node.id)" class="ct-learning">
+            <section class="ct-learning-block">
+              <header>
+                <h3>本章资料</h3>
+                <button class="text-btn" @click="openUpload(node)">上传资料</button>
+              </header>
+              <ul v-if="chapterLearning(node.id).resources.length" class="ct-learning-list">
+                <li
+                  v-for="resource in chapterLearning(node.id).resources"
+                  :key="`res-${resource.id}`"
+                >
+                  <button class="res-link" @click="openPreview(resource)">
+                    {{ resource.fileName || '未命名资料' }}
+                  </button>
+                  <span class="chip chip-mute">{{
+                    RESOURCE_KIND_LABEL[resourceKindOf(resource.fileType, resource.fileName)]
+                  }}</span>
+                </li>
+              </ul>
+              <p v-else class="ct-learning-empty">本章暂无资料，可在下方资源表设置归属章节</p>
+            </section>
+            <section class="ct-learning-block">
+              <header>
+                <h3>本章作业</h3>
+                <button class="text-btn" @click="openTasks">去作业页</button>
+              </header>
+              <ul v-if="chapterLearning(node.id).tasks.length" class="ct-learning-list">
+                <li v-for="task in chapterLearning(node.id).tasks" :key="`task-${task.id}`">
+                  <button class="res-link" @click="openTasks">{{ task.title || '未命名作业' }}</button>
+                  <span class="ct-learning-due">{{ formatDue(task.dueDate) }}</span>
+                </li>
+              </ul>
+              <p v-else class="ct-learning-empty">本章暂无作业</p>
+            </section>
           </div>
         </article>
       </div>
@@ -84,7 +127,7 @@
             课程资源 <span class="chip chip-mute">{{ resources.length }} 个</span>
           </h2>
         </div>
-        <button class="btn btn-primary btn-sm" @click="uploadOpen = true">上传资源</button>
+        <button class="btn btn-primary btn-sm" @click="openUpload()">上传资源</button>
       </header>
 
       <div v-if="resourceError" class="callout">
@@ -98,6 +141,7 @@
             <tr>
               <th>文件名称</th>
               <th class="w-96">类型</th>
+              <th class="w-140">归属章节</th>
               <th class="w-96" title="未记录文件大小时以 — 展示">大小</th>
               <th class="w-140">上传时间</th>
               <th class="w-96 th-actions">操作</th>
@@ -119,6 +163,20 @@
                 <span class="chip" :class="typeMeta(row.fileType).chip">{{
                   typeMeta(row.fileType).label
                 }}</span>
+              </td>
+              <td>
+                <select
+                  class="input ct-bind-select"
+                  :value="row.chapterId == null ? '' : String(row.chapterId)"
+                  :disabled="bindingId === row.id"
+                  aria-label="资源归属章节"
+                  @change="bindChapter(row, $event)"
+                >
+                  <option value="">课程资料（未归章节）</option>
+                  <option v-for="chapter in chapterOptions" :key="chapter.id" :value="chapter.id">
+                    {{ chapter.label }}
+                  </option>
+                </select>
               </td>
               <td>{{ formatSize(row.fileSize) }}</td>
               <td>{{ formatTime(row.uploadTime) }}</td>
@@ -148,6 +206,8 @@
     <ResourceUploadDialog
       v-model:open="uploadOpen"
       :course-id="courseId"
+      :chapter-id="uploadChapterId"
+      :chapter-title="uploadChapterTitle"
       @success="onResourceUploaded"
     />
 
@@ -227,6 +287,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
 import NumberBadge from '../../../components/NumberBadge.vue'
@@ -236,9 +297,21 @@ import { useUi } from '../../../composables/ui'
 import chapterApi from '@/api/chapter'
 import teachingApi from '@/api/teacher'
 import resourceApi from '@/api/resource'
+import knowledgeApi from '@/api/knowledge'
 import { unwrap, pickList } from '@/utils/response'
 import logger from '@/utils/logger'
 import { downloadResourceFile } from '../../../utils'
+import {
+  descendantChapterIds,
+  formatDue,
+  RESOURCE_KIND_LABEL,
+  resourceKindOf,
+  resourcesInChapters,
+  tasksInChapters,
+  type LearningMap,
+  type LearningResource,
+  type LearningTask,
+} from '@/utils/learningMap'
 
 interface TaskPoint {
   id?: number | string
@@ -261,12 +334,19 @@ interface ChapterNode {
 
 interface ResourceRow {
   id: number | string
+  chapterId?: number | string | null
   fileName?: string
   fileType?: string
   fileSize?: number | null
   uploadTime?: string
   description?: string
   visibleToAll?: boolean
+}
+
+interface PreviewTarget {
+  id: number | string
+  fileName?: string
+  fileType?: string
 }
 
 const IMPORT_NOTES = [
@@ -306,24 +386,57 @@ const resources = ref<ResourceRow[]>([])
 const resourceLoading = ref(false)
 const resourceError = ref('')
 const downloadingId = ref<number | string | null>(null)
+const bindingId = ref<number | string | null>(null)
+const uploadChapterId = ref<number | null>(null)
+const uploadChapterTitle = ref('')
+const learningMap = ref<LearningMap | null>(null)
+const router = useRouter()
 const uploadOpen = ref(false)
 const previewOpen = ref(false)
-const previewRow = ref<ResourceRow | null>(null)
+const previewRow = ref<PreviewTarget | null>(null)
 
 const flatCount = computed(() =>
   tree.value.reduce((sum, node) => sum + 1 + (node.children?.length || 0), 0),
 )
 const confirmText = computed(() => `确定删除章节「${confirm.node?.title || ''}」？`)
 
-function rowKey(node: { id?: number | string }, index: number): string {
-  return String(node.id ?? index)
+/** 章节选择器：按树的前序展开，子章节带缩进，资源归属时能区分同名章节。 */
+const chapterOptions = computed(() => {
+  const options: Array<{ id: string; label: string }> = []
+  const walk = (nodes: ChapterNode[], depth: number) => {
+    nodes.forEach((node, index) => {
+      options.push({
+        id: String(node.id),
+        label: `${'　'.repeat(depth)}${node.title || `章节 #${index + 1}`}`,
+      })
+      if (node.children?.length) walk(node.children, depth + 1)
+    })
+  }
+  walk(tree.value, 0)
+  return options
+})
+
+/** 每个章节（含子章节）的资料与作业，章节行、小节行与展开区共用同一份聚合结果。 */
+const learningByChapter = computed(() => {
+  const map = learningMap.value
+  const chapters = map?.chapters ?? []
+  const result = new Map<string, { resources: LearningResource[]; tasks: LearningTask[] }>()
+  for (const chapter of chapters) {
+    const scope = descendantChapterIds(chapters, chapter.id)
+    result.set(String(chapter.id), {
+      resources: resourcesInChapters(map, scope),
+      tasks: tasksInChapters(map, scope),
+    })
+  }
+  return result
+})
+
+function chapterLearning(chapterId: number | string) {
+  return learningByChapter.value.get(String(chapterId)) ?? { resources: [], tasks: [] }
 }
 
-function pct(value?: number | string): string {
-  if (value === null || value === undefined || value === '') return '—'
-  const number = Number(value)
-  if (!Number.isFinite(number)) return String(value)
-  return `${Math.round(number > 0 && number <= 1.0001 ? number * 100 : number)}%`
+function rowKey(node: { id?: number | string }, index: number): string {
+  return String(node.id ?? index)
 }
 
 function isOpen(id: number | string): boolean {
@@ -373,6 +486,61 @@ async function loadResources() {
   }
 }
 
+/** 学习地图是章节工作台的融合数据源：章节↔知识点、资料、作业、考试一次取回。 */
+async function loadLearningMap() {
+  if (!props.courseId) return
+  try {
+    learningMap.value = (unwrap(await knowledgeApi.getLearningMap(props.courseId)) ||
+      null) as LearningMap | null
+  } catch (error) {
+    logger.error('加载课程学习地图失败', error)
+    learningMap.value = null
+  }
+}
+
+function openUpload(node?: ChapterNode) {
+  uploadChapterId.value = node ? Number(node.id) : null
+  uploadChapterTitle.value = node ? String(node.title || '') : ''
+  uploadOpen.value = true
+}
+
+function openTasks() {
+  router.push(`/teacher/courses/${props.courseId}/tasks`)
+}
+
+/** 章节 → 图谱：用后端给出的教材章节节点 id 聚焦，不再让用户在图里自己找。 */
+function openChapterGraph(node: ChapterNode) {
+  const target = learningMap.value?.chapters?.find(
+    (chapter) => String(chapter.id) === String(node.id),
+  )
+  const knowledgeChapterId = target?.knowledgeChapterIds?.[0]
+  if (!knowledgeChapterId) {
+    toast('该章节尚未关联教材知识节点，已打开课程图谱', 'info')
+    router.push(`/teacher/courses/${props.courseId}/graph`)
+    return
+  }
+  router.push(`/teacher/courses/${props.courseId}/graph?chapter=${knowledgeChapterId}`)
+}
+
+/** 资源归属章节：写回后同时刷新资源表与学习地图，章节展开区立即同步。 */
+async function bindChapter(row: ResourceRow, event: Event) {
+  const value = String((event.target as HTMLSelectElement).value || '')
+  const chapterId = value ? Number(value) : null
+  bindingId.value = row.id
+  try {
+    await resourceApi.bindResourceChapter(row.id, chapterId)
+    row.chapterId = chapterId
+    toast(chapterId ? '已归入章节' : '已移回课程资料', 'ok')
+    await loadLearningMap()
+  } catch (error) {
+    logger.error('调整资源章节归属失败', error)
+    toast('调整章节归属失败，请稍后重试', 'danger')
+    await loadResources()
+  } finally {
+    bindingId.value = null
+  }
+}
+
 function typeMeta(fileType?: string): { label: string; chip: string } {
   const type = String(fileType || '').toLowerCase()
   if (/pdf|word|excel|sheet|document|text\//.test(type)) return { label: '文档', chip: 'chip-info' }
@@ -395,7 +563,7 @@ function formatTime(value?: string): string {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
-function openPreview(row: ResourceRow) {
+function openPreview(row: PreviewTarget) {
   previewRow.value = row
   previewOpen.value = true
 }
@@ -416,7 +584,7 @@ async function download(row: ResourceRow) {
 
 async function onResourceUploaded() {
   toast('课程资源已上传', 'ok')
-  await loadResources()
+  await Promise.all([loadResources(), loadLearningMap()])
 }
 
 function resetForm() {
@@ -467,6 +635,7 @@ async function save() {
     }
     dialogOpen.value = false
     await load()
+    await loadLearningMap()
   } catch (error) {
     formError.value = '保存失败，请稍后重试'
     logger.error('保存章节失败', error)
@@ -489,6 +658,7 @@ async function runRemove() {
     confirm.open = false
     confirm.node = null
     await load()
+    await loadLearningMap()
   } catch (error) {
     toast('删除失败，请稍后重试', 'danger')
     logger.error('删除章节失败', error)
@@ -533,6 +703,7 @@ async function runImport() {
     importResult.value = `导入 ${body.importedCount ?? 0} 节，跳过 ${body.skippedCount ?? 0} 行，失败 ${body.failedCount ?? 0} 行`
     if (body.importedCount) {
       await load()
+    await loadLearningMap()
     } else {
       toast('没有章节被导入，请检查文件内容', 'warn')
     }
@@ -549,6 +720,7 @@ watch(
   () => {
     void load()
     void loadResources()
+    void loadLearningMap()
   },
   { immediate: true },
 )
@@ -626,6 +798,63 @@ watch(
 .ct-tags em {
   font-style: normal;
   opacity: 0.7;
+}
+.ct-learning {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px dashed var(--line);
+  background: var(--surface-1);
+}
+.ct-learning-block header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ct-learning-block h3 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ct-learning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-learning-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.ct-learning-list .res-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-learning-due {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.ct-learning-empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.ct-bind-select {
+  min-width: 150px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 .import-notes {
   margin: 0 0 12px;

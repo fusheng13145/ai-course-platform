@@ -2,9 +2,12 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
+import com.aicourse.dto.ResourceChapterDTO;
 import com.aicourse.dto.ResourceVisibilityDTO;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.Resource;
 import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,13 +37,16 @@ public class ResourceMutationController {
     private final ResourceService resourceService;
     private final ResourceAccessSupport resourceAccessSupport;
     private final FileStorageService fileStorageService;
+    private final CourseChapterService courseChapterService;
 
     public ResourceMutationController(ResourceService resourceService,
                                       ResourceAccessSupport resourceAccessSupport,
-                                      FileStorageService fileStorageService) {
+                                      FileStorageService fileStorageService,
+                                      CourseChapterService courseChapterService) {
         this.resourceService = resourceService;
         this.resourceAccessSupport = resourceAccessSupport;
         this.fileStorageService = fileStorageService;
+        this.courseChapterService = courseChapterService;
     }
 
     /**
@@ -63,6 +69,33 @@ public class ResourceMutationController {
         }
         resourceService.toggleVisibility(id, params.getVisibleToAll());
         return ApiResponse.success("可见性切换成功");
+    }
+
+    /**
+     * 调整资源归属章节。chapterId 为空表示解除归属；非空时必须属于资源所在课程。
+     */
+    @PatchMapping("/{id}/chapter")
+    @PreAuthorize("hasRole('TEACHER')")
+    public ApiResponse<Void> bindChapter(@PathVariable Long id,
+                                         @RequestBody ResourceChapterDTO params,
+                                         Authentication auth) {
+        Resource resource = resourceService.getById(id);
+        if (resource == null) {
+            return ApiResponse.error(ApiCode.NOT_FOUND, "资源不存在");
+        }
+        if (!resourceAccessSupport.canAccessResource(resource, auth)) {
+            return ApiResponse.error(ApiCode.FORBIDDEN, "无权操作该课程资源");
+        }
+        Long chapterId = params == null ? null : params.getChapterId();
+        if (chapterId != null) {
+            CourseChapter chapter = courseChapterService.getById(chapterId);
+            if (chapter == null || !resource.getCourseId().equals(chapter.getCourseId())) {
+                return ApiResponse.error(ApiCode.BAD_REQUEST, "章节不属于该课程");
+            }
+        }
+        resource.setChapterId(chapterId);
+        resourceService.updateById(resource);
+        return ApiResponse.success("章节归属已更新");
     }
 
     /**

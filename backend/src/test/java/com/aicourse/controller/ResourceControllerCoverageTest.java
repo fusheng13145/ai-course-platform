@@ -91,6 +91,9 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     private CourseService courseService;
     @MockitoBean
     private CourseEnrollmentService courseEnrollmentService;
+    // 资源归属章节：上传与绑定接口新增的校验依赖
+    @MockitoBean
+    private com.aicourse.service.CourseChapterService courseChapterService;
     // B-13㉑：ResourceController 新增的版本服务依赖，@WebMvcTest 需显式 mock
     @MockitoBean
     private ResourceVersionService resourceVersionService;
@@ -434,7 +437,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
 
     private ResourceUploadController directUploadController(ResourceService rs, CourseService cs,
                                                             CourseEnrollmentService es) {
-        return new ResourceUploadController(rs, cs,
+        return new ResourceUploadController(rs, cs, mock(com.aicourse.service.CourseChapterService.class),
                 mock(com.aicourse.service.ResourceVersionService.class), fileStorageService,
                 mock(com.aicourse.service.FileUploadSessionService.class),
                 mock(com.aicourse.service.FileVirusScanService.class), accessSupport(cs, es));
@@ -461,7 +464,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
         when(big.getSize()).thenReturn(MAX_FILE_SIZE + 1);
 
         var resp = directUploadController(rs, cs, mock(CourseEnrollmentService.class))
-                .uploadResource(big, COURSE_ID, null, teacherAuth());
+                .uploadResource(big, COURSE_ID, null, null, teacherAuth());
         assertEquals(400, resp.getCode());
         assertEquals("文件大小不能超过50MB", resp.getMessage());
         verify(rs, never()).save(any());
@@ -480,7 +483,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
         when(f.getInputStream()).thenThrow(new IOException("磁盘读取故障"));
 
         var resp = directUploadController(rs, cs, mock(CourseEnrollmentService.class))
-                .uploadResource(f, COURSE_ID, null, teacherAuth());
+                .uploadResource(f, COURSE_ID, null, null, teacherAuth());
         assertEquals(500, resp.getCode());
         assertTrue(resp.getMessage().startsWith("读取上传文件失败"),
                 "应包装读取失败提示，实际：" + resp.getMessage());
@@ -500,7 +503,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
         when(f.getInputStream()).thenReturn(null);
 
         var resp = directUploadController(rs, cs, mock(CourseEnrollmentService.class))
-                .uploadResource(f, COURSE_ID, null, teacherAuth());
+                .uploadResource(f, COURSE_ID, null, null, teacherAuth());
         assertEquals(400, resp.getCode());
         assertEquals("文件内容与声明类型不符，已拒绝上传", resp.getMessage());
     }
@@ -514,7 +517,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> directUploadController(
                 mock(ResourceService.class), cs, mock(CourseEnrollmentService.class))
-                .uploadResource(f, COURSE_ID, null, null));
+                .uploadResource(f, COURSE_ID, null, null, null));
         assertEquals(403, ex.getCode());
         assertEquals("无权向该课程上传资源", ex.getMessage());
     }
@@ -526,7 +529,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
         when(cs.getById(COURSE_ID)).thenReturn(null);
         BusinessException ex = assertThrows(BusinessException.class, () -> directUploadController(
                 mock(ResourceService.class), cs, mock(CourseEnrollmentService.class))
-                .uploadResource(mock(MultipartFile.class), COURSE_ID, null, teacherAuth()));
+                .uploadResource(mock(MultipartFile.class), COURSE_ID, null, null, teacherAuth()));
         assertEquals(404, ex.getCode());
         assertEquals("课程不存在", ex.getMessage());
     }

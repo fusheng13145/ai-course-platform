@@ -90,6 +90,13 @@ export const getRelationGraphData = (courseId: number | string): Promise<ApiEnve
   request.get(`/knowledge/relations/graph/${courseId}`) as Promise<ApiEnvelope<ApiData>>
 
 /**
+ * 课程学习地图（GET /knowledge/course/{courseId}/learning-map）
+ * 一次取回章节、章节↔知识点映射、资料、作业与考试，供章节工作台与图谱节点详情共用。
+ */
+export const getLearningMap = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/knowledge/course/${courseId}/learning-map`) as Promise<ApiEnvelope<ApiData>>
+
+/**
  * 学习路径规划（POST /knowledge/path/plan）
  * 知识点最优学习路径（BFS 多跳）。后端在图谱引擎（8001）未启用/不可达时，
  * 由消费侧本地 BFS 兜底（基于 knowledge_point_relations 无向邻接），始终返回真实路径数据。
@@ -171,6 +178,7 @@ export default {
   getKnowledgeOverview,
   extractKnowledgePoints,
   getRelationGraphData,
+  getLearningMap,
   planLearningPath,
   ingestKnowledgeGraph,
   getKnowledgeSubGraph,

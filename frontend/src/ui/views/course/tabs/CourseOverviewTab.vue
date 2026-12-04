@@ -25,6 +25,20 @@
       </div>
     </div>
 
+    <nav v-if="role !== 'admin'" class="course-entries" aria-label="课程学习入口">
+      <button
+        v-for="entry in studyEntries"
+        :key="entry.tab"
+        class="course-entry"
+        type="button"
+        @click="goTab(entry.tab)"
+      >
+        <small>{{ entry.label }}</small>
+        <b>{{ entry.value }}</b>
+        <span>{{ entry.note }}</span>
+      </button>
+    </nav>
+
     <div class="course-overview-cols">
       <section v-if="role !== 'admin'" class="card course-continue">
         <div class="course-progress-row">
@@ -88,7 +102,15 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
+import knowledgeApi from '@/api/knowledge'
 import { pickList, unwrap } from '@/utils/response'
+import {
+  chaptersOf,
+  examsOf,
+  resourcesOf,
+  tasksOf,
+  type LearningMap,
+} from '@/utils/learningMap'
 import Icon from '../../../components/Icon.vue'
 import type { Role } from '../../../nav'
 import { approvalLabel } from '../../../utils'
@@ -125,6 +147,7 @@ const empty = ref(false)
 const chapterCount = ref<number | null>(null)
 const chapterRows = ref<ChapterRow[]>([])
 const firstChapter = ref('')
+const learningMap = ref<LearningMap | null>(null)
 /** 课程切换时丢弃先发后至的旧响应，避免把上一门课读数落到当前页 */
 let loadToken = 0
 
@@ -167,6 +190,28 @@ const factStrip = computed(() => [
   { label: '课程性质', value: props.course?.category || '--' },
 ])
 
+/** 学习入口把章节、图谱、作业、考试放到同一层，避免课程空间里各自为政。 */
+const studyEntries = computed(() => {
+  const map = learningMap.value
+  const chapterTotal = chaptersOf(map).length || chapterCount.value || 0
+  return [
+    {
+      tab: 'chapters',
+      label: '章节与资料',
+      value: chapterTotal,
+      note: `${resourcesOf(map).length} 份资料`,
+    },
+    {
+      tab: 'graph',
+      label: '知识图谱',
+      value: chaptersOf(map).filter((chapter) => (chapter.knowledgeChapterIds ?? []).length).length,
+      note: '个章节已接图谱',
+    },
+    { tab: 'tasks', label: '作业', value: tasksOf(map).length, note: '本章作业可从图谱节点进入' },
+    { tab: 'exams', label: '考试', value: examsOf(map).length, note: '课程考试' },
+  ]
+})
+
 function goTab(tab: string) {
   router.push(`/${props.role}/courses/${props.courseId}/${tab}`)
 }
@@ -176,6 +221,15 @@ async function fetchChapters(): Promise<Array<Record<string, unknown>>> {
   return pickList(payload) as Array<Record<string, unknown>>
 }
 
+async function fetchLearningMap() {
+  try {
+    learningMap.value = (unwrap(await knowledgeApi.getLearningMap(props.courseId)) ||
+      null) as LearningMap | null
+  } catch {
+    learningMap.value = null
+  }
+}
+
 async function load() {
   const token = ++loadToken
   loadError.value = ''
@@ -183,6 +237,7 @@ async function load() {
   chapterCount.value = null
   chapterRows.value = []
   firstChapter.value = ''
+  learningMap.value = null
   // 管理员课程空间没有课程级数据面，只展示课程档案
   if (props.role === 'admin') return
   if (!props.courseId) {
@@ -201,6 +256,7 @@ async function load() {
   }
 
   const chapters = chapterResult[0].value
+  void fetchLearningMap()
   chapterCount.value = chapters.length
   chapterRows.value = chapters.map((row, index) => {
     const title = String(row.title ?? row.name ?? '').trim()
@@ -266,6 +322,53 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
   font-size: 11.5px;
   font-weight: 500;
   text-decoration: none;
+}
+
+.course-entries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.course-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.course-entry:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-hover);
+}
+
+.course-entry small {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.course-entry b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.course-entry span {
+  color: var(--ink-3);
+  font-size: 11px;
 }
 
 .course-overview-cols {
@@ -372,6 +475,9 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 }
 
 @media (max-width: 900px) {
+  .course-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .course-facts-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

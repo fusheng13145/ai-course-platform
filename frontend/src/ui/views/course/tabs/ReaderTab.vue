@@ -66,12 +66,16 @@
       <!-- 课程资源：PRD §3.1「章节树、资源预览/下载」的学生侧落点。
            接口与教师端同一份（GET /resources/course/{id}），学生能下载的前提是已选课，
            未选课时后端返回 403 —— 这里如实提示，不假装资源不存在。 -->
-      <section class="reader-resources" aria-label="课程资源">
+      <section class="reader-resources" aria-label="本章学习内容">
         <header class="res-head">
           <h3>
-            课程资源 <span class="chip chip-mute">{{ resources.length }} 个</span>
+            本章资料 <span class="chip chip-mute">{{ chapterResources.length }} 个</span>
           </h3>
-          <button class="btn btn-sm btn-ghost" :disabled="resourceLoading" @click="loadResources">
+          <button
+            class="btn btn-sm btn-ghost"
+            :disabled="resourceLoading"
+            @click="loadResources(); loadLearningMap()"
+          >
             {{ resourceLoading ? '刷新中…' : '刷新' }}
           </button>
         </header>
@@ -84,8 +88,8 @@
           </button>
         </div>
 
-        <ul v-else-if="resources.length" class="res-list">
-          <li v-for="row in resources" :key="row.id">
+        <ul v-else-if="chapterResources.length" class="res-list">
+          <li v-for="row in chapterResources" :key="row.id">
             <button
               class="res-name res-link"
               type="button"
@@ -94,10 +98,7 @@
             >
               {{ row.fileName || '未命名资源' }}
             </button>
-            <small class="res-meta">
-              {{ formatUploadTime(row.uploadTime) }}
-              <template v-if="row.chapterId"> · 章节 {{ row.chapterId }}</template>
-            </small>
+            <small class="res-meta">{{ formatUploadTime(row.uploadTime) }}</small>
             <span class="res-actions">
               <button class="text-btn" @click="openPreview(row)">预览</button>
               <button class="text-btn" :disabled="downloadingId === row.id" @click="download(row)">
@@ -107,15 +108,51 @@
           </li>
         </ul>
 
-        <p v-else-if="resourceLoading" class="empty-note">正在加载课程资源…</p>
-        <p v-else class="empty-note">暂无课程资源。</p>
+        <p v-else-if="resourceLoading" class="empty-note">正在加载本章资料…</p>
+        <p v-else class="empty-note">本章暂无资料。</p>
+
+        <template v-if="courseLevelResources.length">
+          <h4 class="res-subhead">课程资料（未归章节）</h4>
+          <ul class="res-list">
+            <li v-for="row in courseLevelResources" :key="`course-${row.id}`">
+              <button class="res-name res-link" type="button" @click="openPreview(row)">
+                {{ row.fileName || '未命名资源' }}
+              </button>
+              <small class="res-meta">{{ formatUploadTime(row.uploadTime) }}</small>
+              <span class="res-actions">
+                <button class="text-btn" @click="openPreview(row)">预览</button>
+                <button class="text-btn" @click="download(row)">下载</button>
+              </span>
+            </li>
+          </ul>
+        </template>
+
+        <header class="res-head res-head--sub">
+          <h3>
+            本章作业 <span class="chip chip-mute">{{ chapterTasks.length }} 项</span>
+          </h3>
+          <button class="btn btn-sm btn-ghost" @click="goTasks">全部作业</button>
+        </header>
+        <ul v-if="chapterTasks.length" class="res-list">
+          <li v-for="task in chapterTasks" :key="`task-${task.id}`">
+            <button class="res-name res-link" type="button" @click="goTasks">
+              {{ task.title || '未命名作业' }}
+            </button>
+            <small class="res-meta">截止 {{ formatDue(task.dueDate) }}</small>
+          </li>
+        </ul>
+        <p v-else class="empty-note">本章暂无作业。</p>
       </section>
     </article>
 
     <aside class="card toc-panel reader-side">
       <section class="reader-assoc">
         <h2>关联知识</h2>
+        <p>资料 {{ chapterResources.length }} · 作业 {{ chapterTasks.length }}</p>
         <button class="btn btn-sm" type="button" @click="openGraph">查看本章图谱</button>
+        <button class="btn btn-sm btn-ghost reader-assoc-second" type="button" @click="goTasks">
+          查看本章作业
+        </button>
       </section>
       <h2>本节目录</h2>
       <!-- F-4：目录项原本是无 href 语义的 javascript:void(0) 链接——键盘可达性与
@@ -142,8 +179,17 @@ import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
 import learningRecordApi from '@/api/learningRecord'
 import resourceApi from '@/api/resource'
+import knowledgeApi from '@/api/knowledge'
 import { sanitizeHtml } from '@/utils/sanitize'
 import { pickList, unwrap } from '@/utils/response'
+import {
+  descendantChapterIds,
+  formatDue,
+  resourcesInChapters,
+  tasksInChapters,
+  unboundResources,
+  type LearningMap,
+} from '@/utils/learningMap'
 import { useUi } from '../../../composables/ui'
 import { downloadResourceFile } from '../../../utils'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
@@ -167,7 +213,20 @@ const sourceNote = ref('')
 const focusMode = ref(false)
 
 function openGraph() {
-  router.push(`/student/courses/${props.courseId}/graph`)
+  const chapter = activeChapter.value
+  const target = learningMap.value?.chapters?.find(
+    (item) => String(item.id) === String(chapter?.id),
+  )
+  const chapterNodeId = target?.knowledgeChapterIds?.[0]
+  router.push(
+    chapterNodeId
+      ? `/student/courses/${props.courseId}/graph?chapter=${chapterNodeId}`
+      : `/student/courses/${props.courseId}/graph`,
+  )
+}
+
+function goTasks() {
+  router.push(`/student/courses/${props.courseId}/tasks`)
 }
 
 interface ResourceRow {
@@ -177,12 +236,48 @@ interface ResourceRow {
   uploadTime?: string | null
 }
 
+/** 预览/下载只需要 id 与文件名；章节聚合结果与课程资源列表都适配这一形态。 */
+interface ResourceTarget {
+  id: number | string
+  fileName?: string
+  fileType?: string
+}
+
 const resources = ref<ResourceRow[]>([])
 const resourceLoading = ref(false)
 const resourceError = ref('')
 const downloadingId = ref<ResourceRow['id'] | null>(null)
 const previewOpen = ref(false)
-const previewRow = ref<ResourceRow | null>(null)
+const previewRow = ref<ResourceTarget | null>(null)
+const learningMap = ref<LearningMap | null>(null)
+
+/** 本章（含子章节）资料；学习地图不可用时退回按 chapterId 过滤的旧口径。 */
+const chapterResources = computed(() => {
+  const chapter = activeChapter.value
+  if (!chapter) return []
+  const map = learningMap.value
+  if (!map) {
+    return resources.value.filter((row) => String(row.chapterId ?? '') === String(chapter.id))
+  }
+  const scope = descendantChapterIds(map.chapters ?? [], chapter.id)
+  return resourcesInChapters(map, scope)
+})
+
+/** 课程级资料：未归章节的既有文件，放在本章资料下方，避免学生误以为资源丢失。 */
+const courseLevelResources = computed(() => {
+  const bound = new Set(chapterResources.value.map((row) => String(row.id)))
+  const source = learningMap.value
+    ? unboundResources(learningMap.value)
+    : resources.value.filter((row) => row.chapterId == null)
+  return source.filter((row) => !bound.has(String(row.id)))
+})
+
+const chapterTasks = computed(() => {
+  const chapter = activeChapter.value
+  const map = learningMap.value
+  if (!chapter || !map) return []
+  return tasksInChapters(map, descendantChapterIds(map.chapters ?? [], chapter.id))
+})
 
 /** 已完成章节：由 POST /learning-records 的成功回执与挂载时的读数共同维护 */
 const doneChapterIds = ref(new Set<number>())
@@ -319,17 +414,28 @@ async function loadResources() {
   }
 }
 
+/** 学习地图给「本章资料/本章作业/本章图谱」提供统一归属；失败时退回课程级列表。 */
+async function loadLearningMap() {
+  if (!props.courseId) return
+  try {
+    learningMap.value = (unwrap(await knowledgeApi.getLearningMap(props.courseId)) ||
+      null) as LearningMap | null
+  } catch {
+    learningMap.value = null
+  }
+}
+
 function formatUploadTime(value?: string | null): string {
   if (!value) return '上传时间未知'
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
-function openPreview(row: ResourceRow) {
+function openPreview(row: ResourceTarget) {
   previewRow.value = row
   previewOpen.value = true
 }
 
-async function download(row: ResourceRow) {
+async function download(row: ResourceTarget) {
   if (downloadingId.value === row.id) return
   downloadingId.value = row.id
   try {
@@ -344,6 +450,7 @@ async function download(row: ResourceRow) {
 onMounted(async () => {
   void loadCompletedChapters()
   void loadResources()
+  void loadLearningMap()
   try {
     const payload = unwrap(await chapterApi.getChapters(props.courseId))
     chapters.value = flatten(pickList(payload) as Array<Record<string, unknown>>)
@@ -379,6 +486,20 @@ onMounted(async () => {
 }
 .reader-assoc .btn {
   width: 100%;
+}
+.reader-assoc-second {
+  margin-top: 8px;
+}
+.res-head--sub {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.res-subhead {
+  margin: 14px 0 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
 }
 @media (min-width: 981px) {
   .reader-layout.is-focus {

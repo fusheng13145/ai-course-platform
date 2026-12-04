@@ -573,6 +573,72 @@
             </p>
           </div>
 
+          <div class="kg-learn">
+            <header class="kg-learn-head">
+              <h3>学习内容</h3>
+              <button
+                v-if="selectedChapterIds.length"
+                class="text-btn"
+                type="button"
+                @click="goCourseTab('chapters')"
+              >
+                章节页
+              </button>
+            </header>
+            <p v-if="selectedChapterTitles.length" class="kg-learn-scope">
+              {{ selectedChapterTitles.join(' · ') }}
+            </p>
+            <p v-else class="kg-learn-scope">该知识点尚未归入平台章节</p>
+
+            <section class="kg-learn-group">
+              <h4>资料 <em>{{ selectedResources.length }}</em></h4>
+              <ul v-if="selectedResources.length">
+                <li v-for="resource in selectedResources" :key="`learn-res-${resource.id}`">
+                  <button class="text-btn" type="button" @click="openResource(resource)">
+                    {{ resource.fileName || '未命名资料' }}
+                  </button>
+                  <span class="kg-learn-tag">{{
+                    RESOURCE_KIND_LABEL[resourceKindOf(resource.fileType, resource.fileName)]
+                  }}</span>
+                </li>
+              </ul>
+              <p
+                v-else-if="!selectedChapterIds.length && fallbackResources.length"
+                class="kg-learn-empty"
+              >
+                未绑定章节，资料在课程资料中
+                <button class="text-btn" type="button" @click="goCourseTab('chapters')">
+                  去查看
+                </button>
+              </p>
+              <p v-else class="kg-learn-empty">本章暂无资料</p>
+            </section>
+
+            <section class="kg-learn-group">
+              <h4>作业 <em>{{ selectedTasks.length }}</em></h4>
+              <ul v-if="selectedTasks.length">
+                <li v-for="task in selectedTasks" :key="`learn-task-${task.id}`">
+                  <button class="text-btn" type="button" @click="goCourseTab('tasks')">
+                    {{ task.title || '未命名作业' }}
+                  </button>
+                  <span class="kg-learn-tag">{{ formatDue(task.dueDate) }}</span>
+                </li>
+              </ul>
+              <p v-else class="kg-learn-empty">本章暂无作业</p>
+            </section>
+
+            <section v-if="selectedExams.length" class="kg-learn-group">
+              <h4>课程考试 <em>{{ selectedExams.length }}</em></h4>
+              <ul>
+                <li v-for="exam in selectedExams" :key="`learn-exam-${exam.id}`">
+                  <button class="text-btn" type="button" @click="goCourseTab('exams')">
+                    {{ exam.title || '未命名考试' }}
+                  </button>
+                </li>
+              </ul>
+            </section>
+          </div>
+
           <div v-if="!isStudent" class="kg-actions">
             <button class="btn btn-ghost" @click="setPathEndpoint('source')">设为路径起点</button>
             <button class="btn btn-ghost" @click="setPathEndpoint('target')">设为路径终点</button>
@@ -684,11 +750,14 @@
         </div>
       </section>
     </div>
+
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
@@ -698,6 +767,7 @@ import {
   buildVisibleGraph,
   DISPLAY_LEVEL_LABELS,
   relationKindOf,
+  relationTypeOf,
   RELATION_FILTER_LABELS,
   type KnowledgeHierarchy,
   type KnowledgeHierarchyNode,
@@ -708,6 +778,19 @@ import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
 import { getGraphPalette } from '@/utils/chartTheme'
 import logger from '@/utils/logger'
+import {
+  chapterIdsForKnowledgeNode,
+  formatDue,
+  RESOURCE_KIND_LABEL,
+  resourceKindOf,
+  resourcesInChapters,
+  tasksInChapters,
+  unboundResources,
+  type LearningMap,
+  type LearningResource,
+  type LearningTask,
+} from '@/utils/learningMap'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import type { Metric } from '../../../nav'
 
 interface KgNode {
@@ -821,6 +904,13 @@ const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student'; embe
 const isStudent = computed(() => props.mode === 'student')
 const auth = useAuthStore()
 const { toast } = useUi()
+const route = useRoute()
+const router = useRouter()
+
+/** 课程学习地图：图谱节点详情里的资料/作业/考试与章节页共用同一份章节归属。 */
+const learningMap = ref<LearningMap | null>(null)
+const previewOpen = ref(false)
+const previewRow = ref<{ id: number | string; fileName?: string; fileType?: string } | null>(null)
 
 const overview = reactive<Record<string, number | null>>({
   totalPoints: null,
@@ -2347,6 +2437,102 @@ const relationGroups = computed(() => {
   return { prereqIn, prereqOut, related }
 })
 
+/**
+ * 章节节点下的知识点：沿结构边向下展开。
+ * CONTAINS_CHAPTER 的语义是「源属于目标」，CONTAINS 是「源包含目标」。
+ */
+function descendantNodeIds(nodeId: number | string): string[] {
+  const childrenOf = new Map<string, string[]>()
+  const addChild = (parent: string, child: string) => {
+    if (!childrenOf.has(parent)) childrenOf.set(parent, [])
+    childrenOf.get(parent)!.push(child)
+  }
+  for (const link of links.value) {
+    if (relationKindOf(link) !== 'structure') continue
+    const rawType = relationTypeOf(link)
+    const type = rawType.toUpperCase().replace(/[-\s]+/g, '_')
+    const source = String(link.source)
+    const target = String(link.target)
+    if (
+      ['CONTAINS_CHAPTER', '属于', '归属', 'BELONGS_TO', 'BELONG', 'BELONGS'].includes(type) ||
+      ['属于', '归属'].includes(rawType)
+    ) {
+      addChild(target, source)
+    } else if (['CONTAINS', '包含'].includes(type) || rawType === '包含') {
+      addChild(source, target)
+    }
+  }
+  const result: string[] = []
+  const seen = new Set<string>()
+  const stack = [String(nodeId)]
+  while (stack.length) {
+    const current = stack.pop()!
+    if (seen.has(current)) continue
+    seen.add(current)
+    result.push(current)
+    stack.push(...(childrenOf.get(current) ?? []))
+  }
+  return result
+}
+
+/** 从当前节点向上找教材章节节点；知识点本身不直接挂章节时靠祖先完成归属。 */
+function ancestorNodeIds(nodeId: number | string): string[] {
+  const parentOf = new Map<string, string>()
+  for (const link of links.value) {
+    if (relationKindOf(link) !== 'structure') continue
+    const rawType = relationTypeOf(link)
+    const type = rawType.toUpperCase().replace(/[-\s]+/g, '_')
+    const source = String(link.source)
+    const target = String(link.target)
+    if (
+      ['CONTAINS_CHAPTER', '属于', '归属', 'BELONGS_TO', 'BELONG', 'BELONGS'].includes(type) ||
+      ['属于', '归属'].includes(rawType)
+    ) {
+      parentOf.set(source, target)
+    } else if (['CONTAINS', '包含'].includes(type) || rawType === '包含') {
+      parentOf.set(target, source)
+    }
+  }
+  const result: string[] = []
+  const seen = new Set<string>()
+  let current = parentOf.get(String(nodeId))
+  while (current && !seen.has(current)) {
+    seen.add(current)
+    result.push(current)
+    current = parentOf.get(current)
+  }
+  return result
+}
+
+/** 选中知识点对应的平台章节与学习内容；章节节点会带上其下全部知识点一起匹配。 */
+const selectedChapterIds = computed(() => {
+  if (selectedId.value === null) return []
+  return chapterIdsForKnowledgeNode(learningMap.value, selectedId.value, [
+    ...descendantNodeIds(selectedId.value),
+    ...ancestorNodeIds(selectedId.value),
+  ])
+})
+
+const selectedChapterTitles = computed(() => {
+  const scope = new Set(selectedChapterIds.value)
+  return (learningMap.value?.chapters ?? [])
+    .filter((chapter) => scope.has(String(chapter.id)))
+    .map((chapter) => String(chapter.title || `章节 #${chapter.id}`))
+})
+
+const selectedResources = computed<LearningResource[]>(() =>
+  resourcesInChapters(learningMap.value, selectedChapterIds.value),
+)
+const selectedTasks = computed<LearningTask[]>(() =>
+  tasksInChapters(learningMap.value, selectedChapterIds.value),
+)
+const selectedExams = computed(() => learningMap.value?.exams ?? [])
+const fallbackResources = computed(() =>
+  unboundResources(learningMap.value).filter(
+    (resource) => !selectedResources.value.some((item) => String(item.id) === String(resource.id)),
+  ),
+)
+
 /** 选中节点的描述/时长不在图负载里，按需拉取一次并缓存 */
 const nodeDetail = ref<KgNodeDetail | null>(null)
 const detailLoading = ref(false)
@@ -2726,6 +2912,41 @@ function numberOrNull(value: unknown): number | null {
   return value === null || value === undefined || !Number.isFinite(number) ? null : number
 }
 
+async function loadLearningMap() {
+  if (!props.courseId) return
+  try {
+    learningMap.value = (unwrap(await knowledgeApi.getLearningMap(props.courseId)) ||
+      null) as LearningMap | null
+  } catch (error) {
+    logger.error('加载课程学习地图失败', error)
+    learningMap.value = null
+  }
+}
+
+/** 从章节页带 ?chapter=<知识点章节 id> 进入时，直接落到该章节图谱。 */
+function applyChapterQuery() {
+  const raw = String(route.query.chapter ?? '')
+  if (!raw) return
+  const target = nodes.value.find(
+    (node) =>
+      String(node.id) === raw && String(node.category ?? '').toUpperCase() === 'CHAPTER',
+  )
+  if (!target) return
+  activeView.value = 'chapter'
+  selectedChapterId.value = raw
+  focusedChapterId.value = raw
+  selectedId.value = null
+}
+
+function openResource(resource: LearningResource) {
+  previewRow.value = { id: resource.id, fileName: resource.fileName, fileType: resource.fileType }
+  previewOpen.value = true
+}
+
+function goCourseTab(tab: 'chapters' | 'tasks' | 'exams') {
+  router.push(`/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/${tab}`)
+}
+
 async function loadGraph() {
   if (!props.courseId) return
   graphLoading.value = true
@@ -2754,6 +2975,7 @@ async function loadGraph() {
       focusedChapterId.value = ''
       panoramaViewBackStack.value = []
     }
+    if (String(route.query.chapter ?? '')) applyChapterQuery()
   } catch (error) {
     logger.error('加载图谱数据失败', error)
     nodes.value = []
@@ -2857,16 +3079,27 @@ function loadAll() {
   searchQuery.value = ''
   focusedChapterId.value = ''
   panoramaViewBackStack.value = []
+  activeView.value = 'panorama'
+  selectedChapterId.value = ''
+  chapterGraphBackStack.value = []
+  selectedNodeBackStack.value = []
   subGraph.value = null
   subMode.value = ''
   subNote.value = ''
   syncMode.value = ''
   syncNote.value = ''
   void loadOverview()
+  void loadLearningMap()
   void loadGraph()
 }
 
 watch(() => props.courseId, loadAll, { immediate: true })
+watch(
+  () => route.query.chapter,
+  () => {
+    if (nodes.value.length) applyChapterQuery()
+  },
+)
 </script>
 
 <style scoped>
@@ -3428,6 +3661,76 @@ watch(() => props.courseId, loadAll, { immediate: true })
 .kg-actions {
   display: flex;
   gap: 8px;
+}
+.kg-learn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.kg-learn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kg-learn-head h3 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.kg-learn-scope {
+  margin: -4px 0 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.kg-learn-group h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.kg-learn-group h4 em {
+  color: var(--ink-3);
+  font-style: normal;
+  font-weight: 500;
+}
+.kg-learn-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kg-learn-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.kg-learn-group li .text-btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.kg-learn-tag {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.kg-learn-empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 .legend {
   display: flex;
