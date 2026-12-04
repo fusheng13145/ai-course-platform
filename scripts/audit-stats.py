@@ -141,6 +141,142 @@ def count_annotations(base: str, ann: str) -> int:
     return total
 
 
+# ---------------- 文档事实块：数字只写一处 ----------------
+# 目的：结构计数、迁移清单、默认运行布局这些「代码一变就会失真」的事实，不由人抄进文档，
+# 而由本脚本生成唯一一处；其余文档只写引用。手改生成块会被 scripts/tests/test_doc_facts.py 拦下。
+DOC_BLOCK_BEGIN = "<!-- audit:facts:begin -->"
+DOC_BLOCK_END = "<!-- audit:facts:end -->"
+FACTS_DOC = os.path.join("docs", "项目手册.md")
+
+# 口径需对齐的开关：application.yaml 的 `${KEY:缺省}` 与 .env.example 的显式值。
+# 二者的差异**不一定错**（安全兜底 vs 开发模板），但必须显式登记，不允许无声漂移。
+SWITCH_KEYS = [
+    "KG_ENABLED", "RAG_ENABLED", "RAG_PROVIDER", "DG_RAG_ENABLED",
+    "FT_ENABLED", "MINIO_ENABLED", "FILE_SCAN_ENABLED",
+    "CSRF_ENABLED", "DEMO_ACCOUNTS_ENABLED",
+]
+
+
+def parse_start_all_ports(root: str) -> dict:
+    """从启动器源码解析端口表，避免本脚本再维护一份端口清单（两套必然分叉）。"""
+    text = read(os.path.join(root, "scripts", "start-all.py"))
+    m = re.search(r"(?m)^PORTS\s*=\s*\{([^}]*)\}", text)
+    if not m:
+        raise SystemExit(
+            "[audit-stats] 未能从 scripts/start-all.py 解析 PORTS。\n"
+            "  处理方式：启动器端口定义已改写法时，更新本函数；不要在本脚本里另写一份端口表。"
+        )
+    return {k: int(v) for k, v in re.findall(r'"(\w+)"\s*:\s*(\d+)', m.group(1))}
+
+
+def parse_env_values(path: str) -> dict:
+    """`.env.example` 的未注释键值（只读值用于口径比对，凭据门禁仍走 env_strength）。"""
+    if not os.path.exists(path):
+        return {}
+    out = {}
+    for m in re.finditer(r"(?m)^([A-Z0-9_]+)=(.*)$", read(path)):
+        out.setdefault(m.group(1), m.group(2).strip())
+    return out
+
+
+def parse_yaml_defaults(path: str) -> dict:
+    """`${KEY:default}` 中的缺省值；同一键出现多个不同缺省时用 `|` 拼接暴露内部冲突。"""
+    out: dict = {}
+    for m in re.finditer(r"\$\{([A-Z0-9_]+):([^}]*)\}", read(path)):
+        out.setdefault(m.group(1), set()).add(m.group(2).strip())
+    return {k: "|".join(sorted(v)) for k, v in out.items()}
+
+
+def config_divergences(root: str) -> dict:
+    yaml_defaults = parse_yaml_defaults(os.path.join(root, "backend/src/main/resources/application.yaml"))
+    env = parse_env_values(os.path.join(root, ".env.example"))
+    out = {}
+    for key in SWITCH_KEYS:
+        y, e = yaml_defaults.get(key), env.get(key)
+        if y is None or e is None:
+            continue
+        if y != e:
+            out[key] = {"yaml": y, "example": e}
+    return out
+
+
+def migration_versions(mig_files: list) -> list:
+    out = []
+    for p in mig_files:
+        m = re.match(r"V(\d+)__", os.path.basename(p))
+        if m:
+            out.append(int(m.group(1)))
+    return sorted(out)
+
+
+def migration_gaps(versions: list) -> list:
+    if not versions:
+        return []
+    seen = set(versions)
+    return [v for v in range(1, max(versions) + 1) if v not in seen]
+
+
+def effective_tables(mig_files: list) -> tuple:
+    """按版本顺序执行 CREATE/DROP，得到迁移链终态表集合与退役表集合。
+
+    不能直接数 `CREATE TABLE`：V29 已 `DROP TABLE classrooms`，而 V1 的
+    `DROP TABLE IF EXISTS` 是幂等重建前置语句（此时集合为空，不会误记为退役）。
+    """
+    ordered = sorted(mig_files, key=lambda p: int(re.match(r"V(\d+)__", os.path.basename(p)).group(1)))
+    live, retired = set(), set()
+    for p in ordered:
+        for line in read(p).splitlines():
+            s = line.strip()
+            if s.startswith("--"):
+                continue
+            mc = re.match(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?(\w+)`?", s, re.I)
+            if mc:
+                name = mc.group(1).lower()
+                live.add(name)
+                retired.discard(name)
+                continue
+            md = re.match(r"DROP TABLE\s+(?:IF EXISTS\s+)?`?(\w+)`?", s, re.I)
+            if md and md.group(1).lower() in live:
+                name = md.group(1).lower()
+                live.discard(name)
+                retired.add(name)
+    return live, retired
+
+
+def render_facts_block(d: dict) -> str:
+    lines = [
+        DOC_BLOCK_BEGIN,
+        "<!-- 本块由 `python scripts/audit-stats.py --write-docs` 生成，禁止手改；"
+        "手改会被 `pytest scripts/tests/test_doc_facts.py` 拦下。 -->",
+        "| 项 | 当前值 |",
+        "| --- | --- |",
+        f"| 后端 main Java | **{d['backend_main_java']}** |",
+        f"| 后端 test Java | **{d['backend_test_java']}** |",
+        f"| Controller 文件 | **{d['controller_files']}** |",
+        f"| 方法级 HTTP 映射 | **{d['http_ops_total']}**（GET {d['http_get']} / POST {d['http_post']} "
+        f"/ PUT {d['http_put']} / DELETE {d['http_delete']} / PATCH {d['http_patch']}） |",
+        f"| 数据表（迁移链静态：创建−退役） | **{d['tables_effective']}**"
+        f"（退役：{d['tables_retired_by_migrations']}） |",
+        f"| Flyway 结构迁移 / 演示种子 | **{d['flyway_migrations']} / {d['flyway_demo_seeds']}**"
+        f"（最高 {d['migration_latest_version']}；空洞 {d['migration_version_gaps']}） |",
+        f"| 前端 `.vue` / `.test.ts` | **{d['frontend_vue']} / {d['frontend_test_ts']}** |",
+        f"| Playwright spec | **{d['frontend_e2e_specs']}** |",
+        f"| docs Markdown | **{d['docs_markdown']}** |",
+        f"| 默认运行布局 | EngineHub **:{d['runtime_default_port']}** 单口"
+        f"（kg / deepgraph / 知识库 / fine-tune；全量端口 {d['runtime_ports']}） |",
+        DOC_BLOCK_END,
+    ]
+    return "\n".join(lines)
+
+
+def replace_facts_block(text: str, block: str):
+    """返回替换后的全文；找不到成对标记时返回 None（绝不猜位置插入）。"""
+    b, e = text.find(DOC_BLOCK_BEGIN), text.find(DOC_BLOCK_END)
+    if b < 0 or e < 0 or e < b:
+        return None
+    return text[:b] + block + text[e + len(DOC_BLOCK_END):]
+
+
 def audit() -> dict:
     d: dict = {}
 
@@ -180,6 +316,14 @@ def audit() -> dict:
     d["tables_index_sql_lag"] = len(index_lag)
     d["tables_index_sql_missing_list"] = ",".join(index_lag) or "-"
 
+    # 迁移链终态与版本连续性：缺号必须能被看见（当前 V5/V6 为历史删除、V7/V22 从未启用）
+    versions = migration_versions(mig_files)
+    d["migration_latest_version"] = f"V{max(versions)}" if versions else "-"
+    d["migration_version_gaps"] = ",".join(f"V{v}" for v in migration_gaps(versions)) or "无"
+    live_tables, retired_tables = effective_tables(mig_files)
+    d["tables_effective"] = len(live_tables)
+    d["tables_retired_by_migrations"] = ",".join(sorted(retired_tables)) or "无"
+
     # ---------------- 注解计数 ----------------
     base = os.path.join(BACK, "src/main/java")
     d["op_operation"] = count_annotations(base, "@Operation")
@@ -217,6 +361,19 @@ def audit() -> dict:
     d["frontend_routes"] = len(re.findall(r"\bpath:\s*['\"`]", read_source(route_src, "前端路由表")))
     d["frontend_route_source"] = os.path.relpath(route_src, ROOT).replace("\\", "/")
     d["frontend_e2e_specs"] = len(glob.glob(os.path.join(FRONT, "e2e/**/*.spec.ts"), recursive=True))
+
+    # ---------------- 文档与运行拓扑（生成块的事实来源） ----------------
+    d["docs_markdown"] = len(walk_files(os.path.join(ROOT, "docs"), lambda f: f.endswith(".md")))
+    ports = parse_start_all_ports(ROOT)
+    d["runtime_ports"] = ",".join(f"{k}:{v}" for k, v in ports.items())
+    d["runtime_default_port"] = ports.get("hub", "-")
+
+    # ---------------- 开关口径分歧（yaml 缺省 vs .env.example） ----------------
+    diverged = config_divergences(ROOT)
+    d["env_config_divergence_keys"] = ",".join(sorted(diverged)) or "无"
+    d["env_config_divergences"] = ",".join(
+        f"{k}(yaml={v['yaml']}/example={v['example']})" for k, v in sorted(diverged.items())
+    ) or "无"
 
     # ---------------- CI / 监控 ----------------
     d["ci_workflow_files"] = len(glob.glob(os.path.join(ROOT, ".github/workflows/*.yml")))
@@ -469,6 +626,15 @@ LABELS = {
     "frontend_routes": "前端路由 path: 条数",
     "frontend_route_source": "前端路由统计源（相对仓库根）",
     "frontend_e2e_specs": "Playwright e2e spec 文件数",
+    "docs_markdown": "docs/ Markdown 文件数",
+    "runtime_ports": "启动器端口表（源：scripts/start-all.py PORTS）",
+    "runtime_default_port": "默认运行布局端口（hub 单口）",
+    "migration_latest_version": "最高迁移版本号",
+    "migration_version_gaps": "迁移版本空洞（缺号 ≠ 丢失，须登记原因）",
+    "tables_effective": "迁移链终态表数（创建−退役，静态口径）",
+    "tables_retired_by_migrations": "迁移链中已退役的表",
+    "env_config_divergence_keys": "yaml 缺省与 .env.example 不一致的开关键",
+    "env_config_divergences": "开关口径分歧明细（须在 test_doc_facts.py 登记）",
     "ci_workflow_files": "GitHub Actions 工作流文件数（2026-12-03 起应为 0）",
     "ci_jobs": "ci.yml 作业数（工作流已移除则为 0）",
     "alert_groups": "告警规则组数",
@@ -496,9 +662,37 @@ LABELS = {
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true", help="输出 JSON")
+    ap.add_argument("--write-docs", action="store_true",
+                    help="把事实块写回 docs/项目手册.md（唯一可写入口）")
+    ap.add_argument("--check-docs", action="store_true",
+                    help="校验文档事实块是否过期；过期返回 1")
     args = ap.parse_args()
 
     d = audit()
+
+    if args.write_docs or args.check_docs:
+        path = os.path.join(ROOT, FACTS_DOC)
+        text = read(path)
+        block = render_facts_block(d)
+        updated = replace_facts_block(text, block)
+        if updated is None:
+            print(f"[audit-stats] {FACTS_DOC} 缺少成对标记：{DOC_BLOCK_BEGIN} / {DOC_BLOCK_END}")
+            return 1
+        if args.write_docs:
+            if updated == text:
+                print(f"[audit-stats] 事实块已是最新：{FACTS_DOC}")
+            else:
+                with open(path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(updated)
+                print(f"[audit-stats] 事实块已更新：{FACTS_DOC}")
+            return 0
+        if updated != text:
+            print(f"[audit-stats] 事实块过期：{FACTS_DOC}")
+            print("  处理方式：python scripts/audit-stats.py --write-docs")
+            return 1
+        print(f"[audit-stats] 事实块与读数一致：{FACTS_DOC}")
+        return 0
+
     if args.json:
         print(json.dumps(d, ensure_ascii=False, indent=2))
         return 0

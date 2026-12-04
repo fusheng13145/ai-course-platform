@@ -13,8 +13,8 @@
 | **项目** | 校级大学生创新训练项目：**基于知识图谱 + LLM 的 AI 助教系统**，以《计算机网络》为样例课程 |
 | **交付** | 系统一套 + 研究报告一份 + 数据集 + 技术文档 + 测试报告 + 软著 + 论文 |
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
-| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + **Python 三进程**（8001 KG / 8501 DeepGraph + 知识库 RAG(原 8002) / 8003 LoRA） |
-| **规模（实测）** | **622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 张表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec（13 功能 + 1 视觉）** |
+| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（默认 **EngineHub :8600 单口**承载 KG / DeepGraph / 知识库 RAG / LoRA；8001 / 8501 / 8003 为 legacy 分离布局） |
+| **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python scripts/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
 | **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
 
@@ -86,10 +86,8 @@ python scripts/audit-stats.py
 | 8081 | e2e 后端 | 不要与日常 8080 混用 |
 | **5173** | 前端 Vite | **必须用 `localhost`**，`127.0.0.1` 连不上（只绑 `[::1]`） |
 | 5174 / 5175 | e2e / 视觉 | **5176+ 会被 CORS 白名单拒登录** |
-| **8001** | Python KG 服务 | |
-| **8501** | DeepGraph 文档图谱 + 知识库 RAG（原 8002，2026-11-24 批次 3B-2 并入） | **本项目核心中的核心** |
-| 8003 | LoRA 微调 | `start-all.py` 在 `FT_ENABLED=true` 时自动编排；compose `ft` profile 另备 |
-| **8501** | DeepGraph 文档图谱 RAG（本项目自研引擎 + FastAPI 契约面） | `DG_RAG_ENABLED=false` 可整体关闭；依赖本机 Ollama（嵌入）与 Neo4j（图谱），缺失自动降级 |
+| **8600** | **EngineHub 单口（默认布局）** | `start-all.py` 的 `PORTS['hub']`；同一进程承载 `/api/v1/graph`、`/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune` 四前缀 |
+| 8001 / 8501 / 8003 | legacy 分离布局 | 仅 `ENGINE_LAYOUT` 显式选择分离时使用；8001 KG、8501 DeepGraph + 知识库（原 8002 已并入）、8003 LoRA |
 | 9000 / 9001 | 本机 MinIO | `start-all.py` 在 `MINIO_ENABLED=true` 时启动原生进程；非 Docker |
 | 11434 | 本机 Ollama | `AI_PROVIDER=ollama` 或 `FT_LLM_PROVIDER=ollama` 时自动启动；缺模型只告警 |
 | 3306 / 6379 / 7687 | MySQL / Redis / Neo4j | **Redis 为必选依赖**（用户裁定，文档已回写） |
@@ -143,10 +141,10 @@ python scripts/audit-stats.py
 | --- | --- |
 | 分支 / 基线 | 本地 `main` 与 `origin/main` 一致，均为恢复后的完整历史（以 `git log` 为准） |
 | 工作树 | 干净（`git status --short` 无输出）；`frontend/dist`、`backend/target`、`coverage` 均为忽略的构建产物 |
-| 结构 | 622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec |
+| 结构 | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（含 Java / Controller / HTTP 映射 / 表 / 迁移 / 前端文件数） |
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
-| 后端门禁 | **3995 例 / 0 失败 / 0 错误 / 1 跳过**；LINE **89.95%**、BRANCH **77.14%**（门禁 85/77）；SpotBugs 0；ArchUnit 10 |
-| 前端门禁 | Vitest 106 文件 / 1252 例；覆盖率 80.24% lines / 84.47% branches（阈值 78/82/70/78）；lint / typecheck / Prettier 0；`build` 成功；`size:gate` 通过；视觉 10/10 无像素变化 |
+| 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
+| 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2 与 [`docs/前端待办项.md`](./docs/前端待办项.md)（Vitest、覆盖率、体积门、视觉基线不在此复制） |
 | Python / 启动器 | kg 61 passed（Neo4j 7687 在线）；rag 79 passed；fine-tune 55 passed；`scripts/tests` **116 passed**（2026-11-19 本轮复核；移除已完成迁移测试前为 122） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
