@@ -1426,7 +1426,6 @@ body[data-app='ui'] .av-pane {
   grid-template-rows: 64px minmax(0, 1fr) 48px;
   min-width: 0;
   padding: 0;
-  background: radial-gradient(640px 440px at 76% 10%, rgba(96, 156, 240, 0.1), transparent 62%);
 }
 
 body[data-app='ui'] .av-top {
