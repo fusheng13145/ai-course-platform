@@ -53,12 +53,29 @@ def _mysql_pw():
 MYSQL = ["mysql", "-u", "root", "-p" + _mysql_pw(), "-N", "-s", "-e"]
 CODE = "CS-NET-DEEP"
 
-# 后端进程工作目录为 backend/（见 scripts/run-backend-for-e2e.py），
-# 故 application.yaml 的相对路径 file.upload-dir / file.chunk-dir 落在这两处。
-# 分片维度 E 要断言「磁盘即真值」，必须直接核对这两个目录。
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-UP_ROOT = os.path.join(ROOT, "backend", "uploads")
-CHUNK_ROOT = os.path.join(ROOT, "backend", "upload-chunks")
+
+
+def _env_value(key, default=""):
+    path = os.path.join(ROOT, ".env")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith(key + "="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return default
+
+
+# 运行期数据根与后端 StorageLayout 同口径：AICOURSE_DATA_DIR > ~/.aicourse-platform。
+# 后端进程 cwd 是 backend/，相对路径按 backend/ 解析；这里把相对值折成绝对路径再比对。
+DATA_ROOT = _env_value("AICOURSE_DATA_DIR") or os.path.join(os.path.expanduser("~"), ".aicourse-platform")
+if not os.path.isabs(DATA_ROOT):
+    DATA_ROOT = os.path.join(ROOT, "backend", DATA_ROOT)
+UP_ROOT = os.path.join(DATA_ROOT, "storage")
+CHUNK_ROOT = os.path.join(DATA_ROOT, "chunks")
+MINIO_ENABLED = _env_value("MINIO_ENABLED", "false").strip().lower() in ("true", "1", "yes", "on")
 
 RESULTS = []
 
@@ -189,6 +206,14 @@ def main():
         "startDate": datetime.now().strftime("%Y-%m-%dT%H:%M:%S")})
     cid = (o.get("data") or {}).get("id")
     admin.req("POST", f"/courses/{cid}/approve")
+    # 审批只生成 DRAFT 占位教学班；不启用则学生报名返回 409，后续 A/B/D/F 全维度假红。
+    st_tc, o_tc = teacher.req("GET", f"/teaching-classes/course/{cid}")
+    tc_rows = (o_tc.get("data") or [])
+    if isinstance(tc_rows, dict):
+        tc_rows = tc_rows.get("records") or tc_rows.get("list") or []
+    tclass = tc_rows[0].get("id") if tc_rows else None
+    if tclass:
+        teacher.req("PATCH", f"/teaching-classes/{tclass}", {"status": "ACTIVE"})
     st, o = teacher.req("POST", f"/teacher/courses/{cid}/chapters",
                         {"title": "第1章 深度验证", "orderIndex": 1, "isPublished": True})
     chid = (o.get("data") or {}).get("id")
@@ -220,9 +245,11 @@ def main():
         "maxAttempts": 2, "typeRules": {"SINGLE_CHOICE": 1, "TRUE_FALSE": 1}})
     paper = (o.get("data") or {}).get("id")
     teacher.req("POST", f"/exam-papers/{paper}/publish")
-    print(f"\n[fixture] courseId={cid} chapterId={chid} resourceId={rid} taskId={task} paperId={paper}")
-    if not all([cid, chid, rid, task, paper]):
-        print("fixture 创建失败，终止。")
+    # 试卷发布是两级：教师提交审核后由管理员审批；只做教师 publish 会停在 PENDING_REVIEW。
+    admin.req("PATCH", f"/exam-papers/{paper}/approve")
+    print(f"\n[fixture] courseId={cid} chapterId={chid} resourceId={rid} taskId={task} paperId={paper} classId={tclass}")
+    if not all([cid, chid, rid, task, paper, tclass]):
+        print("fixture 创建失败（含教学班未启用），终止。")
         return 1
 
     # ============ A. 多角色协同与审批闭环 ============
@@ -506,7 +533,7 @@ def main():
         f"HTTP {st} code={o.get('code')} msg={str(o.get('message'))[:60]}",
         o.get("code") == 400 and st < 500)
 
-    CH = [b"A" * 1024, b"B" * 1024, b"C" * 1024]
+    CH = [b"%PDF-1.4\n" + b"A" * 1015, b"B" * 1024, b"C" * 1024]
     codes = [put_chunk(usid, i, CH[i])[1].get("code") for i in (0, 1)]
     st, o = teacher.req("GET", f"/upload-sessions/{usid}/progress")
     prog = o.get("data") or {}
@@ -521,7 +548,7 @@ def main():
         f"HTTP {st} code={o.get('code')} msg={str(o.get('message'))[:70]}",
         o.get("code") == 400 and "缺失索引：[2]" in str(o.get("message")))
 
-    st, o = put_chunk(usid, 0, b"a" * 1024)
+    st, o = put_chunk(usid, 0, CH[0])
     st2, o2 = teacher.req("GET", f"/upload-sessions/{usid}/progress")
     prog2 = o2.get("data") or {}
     rec("E5", "同序号重传覆盖旧片，不重复推进进度", "200 且 uploaded 仍 2、磁盘仍 2048 字节",
@@ -544,14 +571,22 @@ def main():
 
     st, o = teacher.req("POST", f"/upload-sessions/{usid}/merge")
     merged = (o.get("data") or {})
-    obj_path = os.path.join(UP_ROOT, str(merged.get("uploadPath") or "")) if merged.get("uploadPath") else None
-    obj_bytes = os.path.getsize(obj_path) if obj_path and os.path.isfile(obj_path) else -1
+    # VO 不向上传者回显 uploadPath（避免暴露存储键）；以 DB 落库值为准。
+    db_path = db1(f"select upload_path from {DB}.file_upload_sessions where id={usid};")
+    if MINIO_ENABLED:
+        obj_desc = f"minio=true uploadPath={db_path}"
+        obj_ok = bool(db_path)
+    else:
+        obj_path = os.path.join(UP_ROOT, str(db_path or "")) if db_path else None
+        obj_bytes = os.path.getsize(obj_path) if obj_path and os.path.isfile(obj_path) else -1
+        obj_desc = f"objBytes={obj_bytes}"
+        obj_ok = obj_bytes == 3072
     db_status = db1(f"select status from {DB}.file_upload_sessions where id={usid};")
-    rec("E8", "齐片合并成功：对象落上传根、分片目录回收",
-        "200 且 status=COMPLETED、对象 3072 字节、分片目录已删、DB=COMPLETED",
-        f"HTTP {st} code={o.get('code')} status={merged.get('status')} objBytes={obj_bytes} "
+    rec("E8", "齐片合并成功：对象写入存储、分片目录回收",
+        "200 且 status=COMPLETED、对象已写入存储、分片目录已删、DB=COMPLETED",
+        f"HTTP {st} code={o.get('code')} status={merged.get('status')} {obj_desc} "
         f"chunkDirBytes={chunk_dir(usid)} db={db_status}",
-        o.get("code") == 200 and merged.get("status") == "COMPLETED" and obj_bytes == 3072
+        o.get("code") == 200 and merged.get("status") == "COMPLETED" and obj_ok
         and chunk_dir(usid) is None and db_status == "COMPLETED")
 
     st, o = teacher.req("POST", f"/upload-sessions/{usid}/merge")
@@ -604,32 +639,35 @@ def main():
 
     # ============ G. 资源版本 ============
     print("\n----- G. 资源版本链路 -----")
+    # 资源上传可能已自动落 version 1；断言增量而不是写死绝对版本号。
+    base_ver = int(db1(f"select coalesce(max(version_number),0) from {DB}.resource_versions where resource_id={rid};") or 0)
     st, o = teacher.req("POST", "/resource-versions", {
         "resourceId": rid, "fileName": "deep-v1.pdf", "fileType": "application/pdf",
         "url": f"/uploads/deep-{rid}.pdf", "fileUrl": f"/uploads/deep-{rid}.pdf",
         "description": "v1 首发", "fileSize": 500})
     ver1 = (o.get("data") or {}).get("versionNumber")
-    rec("G1", "创建资源首个版本", "200 且 versionNumber=1",
-        f"HTTP {st} code={o.get('code')} version={ver1}", o.get("code") == 200 and str(ver1) == "1")
+    rec("G1", "创建资源首个版本", f"200 且 versionNumber={base_ver + 1}",
+        f"HTTP {st} code={o.get('code')} version={ver1}", o.get("code") == 200 and str(ver1) == str(base_ver + 1))
 
     st, o = teacher.req("POST", "/resource-versions", {
         "resourceId": rid, "fileName": "deep.pdf", "fileType": "application/pdf",
         "url": f"/uploads/deep-{rid}.pdf", "fileUrl": f"/uploads/deep-{rid}.pdf",
         "description": "修订", "fileSize": 999})
     ver2 = (o.get("data") or {}).get("versionNumber")
-    rec("G1b", "创建第二个版本（版本号递增）", "200 且 versionNumber=2",
-        f"HTTP {st} code={o.get('code')} version={ver2}", o.get("code") == 200 and str(ver2) == "2")
+    rec("G1b", "创建第二个版本（版本号递增）", f"200 且 versionNumber={base_ver + 2}",
+        f"HTTP {st} code={o.get('code')} version={ver2}", o.get("code") == 200 and str(ver2) == str(base_ver + 2))
 
     rows = db(f"select version_number,is_active from {DB}.resource_versions where resource_id={rid} order by version_number")
     actives = [r for r in rows if r.endswith("\t1")]
     rec("G2", "版本激活态唯一", "仅最新版本 is_active=1",
-        f"版本(号,激活)={[r.replace(chr(9), ',') for r in rows]}", len(actives) == 1 and actives[0].startswith("2"))
+        f"版本(号,激活)={[r.replace(chr(9), ',') for r in rows]}",
+        len(actives) == 1 and actives[0].startswith(str(ver2)))
 
-    st, o = teacher.req("POST", f"/resource-versions/{rid}/rollback", {"versionNumber": 1})
+    st, o = teacher.req("POST", f"/resource-versions/{rid}/rollback", {"versionNumber": ver1})
     st_a, o_a = teacher.req("GET", f"/resource-versions/active/{rid}")
     act_ver = (o_a.get("data") or {}).get("versionNumber")
-    rec("G3", "回滚到历史版本", "200 且激活版本变为 1",
-        f"HTTP {st} code={o.get('code')} activeVersion={act_ver}", o.get("code") == 200 and str(act_ver) == "1")
+    rec("G3", "回滚到历史版本", f"200 且激活版本变为 {ver1}",
+        f"HTTP {st} code={o.get('code')} activeVersion={act_ver}", o.get("code") == 200 and str(act_ver) == str(ver1))
 
     # 契约修复验证：DTO 声明的必填字段是 fileUrl，只传 fileUrl 也应可用
     st, o = teacher.req("POST", "/resource-versions", {

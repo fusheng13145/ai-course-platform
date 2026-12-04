@@ -26,13 +26,16 @@ test.describe('认证页布局', () => {
         const layout = await page.evaluate(() => {
           const card = document.querySelector('.av-card')?.getBoundingClientRect()
           if (!card) throw new Error('缺少 .av-card')
+          // 桌面端是「固定品牌面 + 右侧表单区」；表单居中口径应相对表单区，而非整页视口。
+          const pane = document.querySelector('.av-pane')?.getBoundingClientRect()
+          const paneCenter = pane ? (pane.left + pane.right) / 2 : window.innerWidth / 2
           const controls = [...document.querySelectorAll('.av-control, .av-code-btn')].map((el) =>
             el.getBoundingClientRect(),
           )
           return {
             scrollWidth: document.documentElement.scrollWidth,
             viewportWidth: window.innerWidth,
-            cardCenterOffset: Math.abs((card.left + card.right) / 2 - window.innerWidth / 2),
+            cardCenterOffset: Math.abs((card.left + card.right) / 2 - paneCenter),
             cardRight: card.right,
             maxControlRight: Math.max(...controls.map((box) => box.right)),
           }

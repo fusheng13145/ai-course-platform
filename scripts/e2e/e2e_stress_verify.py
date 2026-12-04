@@ -191,6 +191,14 @@ def build_fixture() -> dict:
         "startDate": datetime.now().strftime("%Y-%m-%dT%H:%M:%S")})
     cid = (o.get("data") or {}).get("id")
     admin.req("POST", f"/courses/{cid}/approve")
+    # 审批只生成 DRAFT 占位教学班；不启用则 OPEN 选课也返回 409，压测全量失真。
+    st_tc, o_tc, _ = teacher.req("GET", f"/teaching-classes/course/{cid}")
+    tc_rows = (o_tc.get("data") or [])
+    if isinstance(tc_rows, dict):
+        tc_rows = tc_rows.get("records") or tc_rows.get("list") or []
+    tclass = tc_rows[0].get("id") if tc_rows else None
+    if tclass:
+        teacher.req("PATCH", f"/teaching-classes/{tclass}", {"status": "ACTIVE"})
     fx["cid"] = cid
 
     st, o, _ = teacher.req("POST", f"/teacher/courses/{cid}/chapters",

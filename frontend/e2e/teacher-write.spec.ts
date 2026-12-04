@@ -370,6 +370,10 @@ test.describe.serial('教师写链路（真栈）', () => {
     const created = await clickWrite(page, calls, 'POST', /\/api\/tasks$/, '新建任务', async () => {
       await panelField(panel, '标题', 'input').fill(task.title)
       await panelField(panel, '描述', 'textarea').fill('e2e 教师写链路取证任务')
+      const due = new Date(Date.now() + 7 * 86400000)
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const dueLocal = `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}T${pad(due.getHours())}:${pad(due.getMinutes())}`
+      await panelField(panel, '截止日期', 'input').fill(dueLocal)
       await panel.getByRole('button', { name: '创建' }).click()
     })
     task.id = Number(created.id)
@@ -462,6 +466,8 @@ test.describe.serial('教师写链路（真栈）', () => {
 
     const teacher = await browser.newContext({ baseURL: BASE, storageState: states!.teacher })
     const tPage = await teacher.newPage()
+    // 批阅表单有“放弃本次评分并退回重做？”确认框；默认自动 dismiss 会让退回不生效。
+    tPage.on('dialog', (dialog) => dialog.accept())
     const tCalls = watchApi(tPage)
     // 先把上一条提交的异步 AI 预批等落库，否则教师这次的退回会被那轮回写冲掉
     const settledFirst = await waitForAiPreGrade(submission.id)
@@ -472,10 +478,22 @@ test.describe.serial('教师写链路（真栈）', () => {
 
     // 退回必须排在打分之前：实测已批阅（GRADED）的提交再调 return 会被后端判 400
     await tPage.locator('.grade-row').first().click()
-    const peek = tPage.locator('.peek-panel')
-    await expect(peek.locator('input[aria-label=评分]'), '选中提交后未出现批阅表单').toBeVisible()
-    await peek.getByRole('button', { name: '退回重做' }).click()
-    await expect(peek.locator('.return-box'), '未展开退回原因表单').toBeVisible()
+    // footer 按钮在 .modal-panel 内、不在 .grade-dialog 内；容器选错会等 30s 再累计到测试超时。
+    const gradeDialog = tPage.locator('.modal-panel')
+    await expect(
+      gradeDialog.locator('input[aria-label=评分]'),
+      '选中提交后未出现批阅表单',
+    ).toBeVisible()
+    // 评分预填后 isDirty=true，startReturn 会弹原生 confirm；Playwright 默认 dismiss 会让退回静默不生效。
+    await tPage.evaluate(() => {
+      window.confirm = () => true
+    })
+    await gradeDialog.getByRole('button', { name: '退回重做' }).click()
+    const returnModal = tPage.getByRole('dialog', { name: '退回重做' })
+    await expect(
+      returnModal.locator('textarea[aria-label=退回原因]'),
+      '未展开退回原因表单',
+    ).toBeVisible()
 
     const returned = await clickWrite(
       tPage,
@@ -484,8 +502,8 @@ test.describe.serial('教师写链路（真栈）', () => {
       new RegExp(`/api/submissions/${submission.id}/return$`),
       '教师退回',
       async () => {
-        await peek.locator('textarea[aria-label=退回原因]').fill(submission.reason)
-        await peek.getByRole('button', { name: '确认退回' }).click()
+        await returnModal.locator('textarea[aria-label=退回原因]').fill(submission.reason)
+        await returnModal.getByRole('button', { name: '确认退回' }).click()
       },
     )
     expect(Number(returned.id), '退回命中的不是那条提交').toBe(submission.id)
@@ -544,7 +562,10 @@ test.describe.serial('教师写链路（真栈）', () => {
       `接口读数里本任务有 ${pendingRows.length} 条待批`,
     ).toBeVisible()
     await tPage.locator('.grade-row').first().click()
-    await expect(peek.locator('input[aria-label=评分]'), '重交后未出现批阅表单').toBeVisible()
+    await expect(
+      gradeDialog.locator('input[aria-label=评分]'),
+      '重交后未出现批阅表单',
+    ).toBeVisible()
     await tPage.locator('input[aria-label=评分]').fill(String(task.score))
     await tPage.locator('textarea[aria-label=评语]').fill(`${PREFIX}批阅评语-${STAMP}`)
     const graded = await clickWrite(
@@ -554,7 +575,7 @@ test.describe.serial('教师写链路（真栈）', () => {
       /\/api\/submissions\/\d+\/grade$/,
       '教师批阅打分',
       async () => {
-        await tPage.getByRole('button', { name: '提交批阅' }).click()
+        await tPage.getByRole('button', { name: '提交阅卷' }).click()
       },
     )
     expect(Number(graded.id), '批阅命中的提交不是学生最新那次尝试').toBe(attemptId)

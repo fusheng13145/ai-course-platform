@@ -582,20 +582,24 @@ def main():
            f"HTTP {st} code={obj.get('code')} status={g_status} score={g_score}",
            g_status == "GRADED" and g_score == "88.00")
 
-    # 逾期作业
+    # 逾期作业：发布校验拒绝“截止时间早于当前”的作业（P0-3），
+    # 因此先用未来时间发布，再把 due_date 改到过去，才能验证提交侧的逾期判定。
     st, obj, _ = teacher.req("POST", "/teacher/assignments", {
         "title": "作业2：抓包分析报告（逾期用例）", "taskType": "assignment",
         "courseId": cid, "maxScore": 100,
-        "dueDate": (datetime.now() - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S"),
+        "dueDate": (datetime.now() + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S"),
         "submissionFormat": "text", "status": "draft"})
     task2 = (obj.get("data") or {}).get("id")
-    teacher.req("PUT", f"/teacher/assignments/{task2}/publish")
+    st_pub, obj_pub, _ = teacher.req("PUT", f"/teacher/assignments/{task2}/publish")
+    if st_pub == 200 and task2:
+        db(f"update {DB}.tasks set due_date = DATE_SUB(NOW(), INTERVAL 2 HOUR) where id={task2};")
     st, obj, _ = student.req("POST", f"/student/assignments/{task2}/submit", {"content": "迟交报告"})
     late = db1(f"select is_late from {DB}.submissions where task_id={task2} and student_id=4;")
     pen = db1(f"select late_penalty from {DB}.submissions where task_id={task2} and student_id=4;")
     record("I5", "边界：截止后提交（逾期判定 + 扣分）", "is_late=1 且 late_penalty=10.00（100×10%×1天）",
-           f"HTTP {st} code={obj.get('code')} is_late={late} late_penalty={pen}",
-           late == "1" and pen == "10.00")
+           f"publish=HTTP {st_pub} code={obj_pub.get('code')} "
+           f"submit=HTTP {st} code={obj.get('code')} is_late={late} late_penalty={pen}",
+           st_pub == 200 and st == 200 and late == "1" and pen == "10.00")
 
     # ============ J. 环节9 参加考试 ============
     print("\n----- J. 环节9：学生参加考试 -----")

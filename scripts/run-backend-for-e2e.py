@@ -94,6 +94,19 @@ def main() -> int:
         "NO_PROXY": "localhost,127.0.0.1",
         "no_proxy": "localhost,127.0.0.1",
     })
+    # 运行期数据根必须与正常启动器一致：分片目录/本地存储都挂在 AICOURSE_DATA_DIR 下。
+    # 不透传会让 e2e 后端回落到 ~/.aicourse-platform，分片写入因目录权限/陈旧锁失败（2026-12-04 实测）。
+    for key in ("AICOURSE_DATA_DIR", "MINIO_DATA_DIR"):
+        value = (env_file.get(key) or "").strip()
+        if value:
+            env[key] = value
+    # hub 单口：e2e 验收必须让 Java 真正走 8600，否则 KG/DeepGraph 页面与导航会被判成空壳。
+    hub_base = "http://127.0.0.1:8600"
+    for key in ("KG_ENABLED", "DG_RAG_ENABLED", "FT_ENABLED"):
+        value = (env_file.get(key) or "").strip()
+        env[key] = value if value else "true"
+    for key in ("KG_BASE_URL", "RAG_BASE_URL", "DG_RAG_BASE_URL", "FT_BASE_URL"):
+        env[key] = hub_base
     if mode == "functional":
         env["CSRF_ENABLED"] = "false"
         env["RATELIMIT_LOGIN_LIMIT"] = "200"

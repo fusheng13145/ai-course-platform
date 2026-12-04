@@ -55,7 +55,7 @@ test('课程图谱：点数/边数与接口一致，点节点能看到它的直�
 
   // ① 概览口径：无章节结构的课程自动回退「全部」，显示数与接口总量一致
   await expect(kg).toContainText(
-    `显示 ${nodes.length} / ${nodes.length} 点 · ${links.length} / ${links.length} 边`,
+    `${nodes.length}/${nodes.length} 节点 · ${links.length}/${links.length} 边`,
     { timeout: 25000 },
   )
 

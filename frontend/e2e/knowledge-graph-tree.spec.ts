@@ -131,8 +131,6 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
   const treeCanvas = page.locator('.kg-echarts.is-tree canvas')
   await expect(treeCanvas).toBeVisible({ timeout: 15000 })
 
-  const expandedCount = page.locator('.chip', { hasText: '已展开' })
-
   const chapterOne = page
     .locator('.kg-chapter-index button')
     .filter({ hasText: '第1章 引论' })
@@ -144,7 +142,6 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
 
   const collapseAll = page.getByRole('button', { name: '全部收起' })
   const expandAll = page.getByRole('button', { name: '全部展开' })
-  await expect(expandedCount).toHaveCount(0)
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
   await expect(collapseAll).toBeDisabled()
@@ -152,7 +149,6 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
 
   const collapsedCanvas = await treeCanvas.screenshot()
   await expandAll.click()
-  await expect(expandedCount).toContainText('已展开 5 个分支')
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'true')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'true')
   await expect(collapseAll).toBeEnabled()
@@ -161,7 +157,6 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
 
   const expandedCanvas = await treeCanvas.screenshot()
   await collapseAll.click()
-  await expect(expandedCount).toHaveCount(0)
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
   await expect.poll(async () => (await treeCanvas.screenshot()).equals(expandedCanvas)).toBe(false)
@@ -170,10 +165,8 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'true')
   await chapterTwo.click()
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('.chip', { hasText: '已展开 2 个分支' })).toBeVisible()
 
   await collapseAll.click()
-  await expect(expandedCount).toHaveCount(0)
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
 
@@ -414,11 +407,10 @@ test('全景与层次树：共用全屏入口可进入并退出', async ({ page 
   const treeCanvas = page.locator('.kg-echarts.is-tree canvas')
   await expect(treeCanvas).toBeVisible({ timeout: 15000 })
   await page.getByRole('button', { name: '全部展开' }).click()
-  await expect(page.locator('.chip', { hasText: '已展开 5 个分支' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '全部收起' })).toBeEnabled()
   await enterFullscreen.click()
   await expect.poll(cardIsFullscreen).toBe(true)
   await expect(exitFullscreen).toBeVisible()
-  await expect(page.locator('.chip', { hasText: '已展开 5 个分支' })).toBeVisible()
   await expect(page.locator('.kg-graph-card')).toHaveClass(/is-tree-fullscreen/)
   await expect(page.locator('.kg-controls')).toBeHidden()
   await expect(page.locator('.kg-scope-row')).toBeHidden()

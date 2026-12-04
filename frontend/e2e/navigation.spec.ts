@@ -39,11 +39,6 @@ const ROLE_HOME: Record<Role, string> = {
 }
 
 /** 各端侧栏第一条就是首页，点它本来就不该换地址；其余每一条都必须换。 */
-const HOME_LABEL: Record<Role, string> = {
-  STUDENT: '工作台',
-  TEACHER: '工作台',
-  ADMIN: '治理总览',
-}
 
 /** 兜底/失败文案：出现任意一条即视为该入口没有真实内容面。 */
 const FORBIDDEN_TEXT = ['该页尚未迁入新版', '页面不存在', '服务连接失败']
@@ -81,6 +76,7 @@ for (const role of ROLES) {
       .map((text) => text.trim().split('\n')[0].trim())
       .filter(Boolean)
     expect(labels.length, `${role} 侧栏一条入口都没有，巡检无从谈起`).toBeGreaterThan(0)
+    const homeLabel = labels[0]
 
     const landed: Array<{ label: string; path: string }> = []
     let previousPath = new URL(page.url()).pathname
@@ -90,7 +86,7 @@ for (const role of ROLES) {
       await expect(item, `${role} 侧栏找不到「${label}」`).toBeVisible({ timeout: 10000 })
       await item.click()
 
-      if (label === HOME_LABEL[role]) {
+      if (label === homeLabel) {
         await page.waitForTimeout(300)
       } else {
         await waitForPathChange(page, previousPath).catch((error: Error) => {

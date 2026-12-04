@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-04T13:14:23Z",
+  "generated_at": "2026-12-04T15:21:41Z",
   "note": "重构棘轮基线；只在通过验证的重构批次后 --write 更新。",
   "legacy_ports": {
     "backend/src/main/java/com/aicourse/controller/DeepGraphRagController.java": 3,
@@ -89,7 +89,7 @@
     "backend/src/test/java/com/aicourse/service/impl/AIServiceImplTest.java": 44883,
     "frontend/e2e/visual/visual-helpers.ts": 50448,
     "frontend/src/ui/styles/app.css": 108870,
-    "frontend/src/ui/styles/space.css": 49975,
+    "frontend/src/ui/styles/space.css": 50776,
     "frontend/src/ui/views/course/tabs/AiCenterTab.vue": 66953,
     "frontend/src/ui/views/course/tabs/KnowledgeGraphTab.vue": 113254,
     "frontend/src/ui/views/course/tabs/TasksTab.vue": 43192,
@@ -97,7 +97,8 @@
     "python-services/deepgraph_rag/knowledge_engine.py": 48215,
     "python-services/fine_tune_service/lora_engine.py": 46406,
     "scripts/audit-computer-network-kg.py": 103880,
-    "scripts/e2e/e2e_verify_network_course.py": 43756,
+    "scripts/e2e/e2e_deep_verify.py": 42226,
+    "scripts/e2e/e2e_verify_network_course.py": 44194,
     "scripts/legacy/generate-cn-showcase-seed.py": 70398,
     "scripts/legacy/generate-seed-data.py": 84639,
     "scripts/org_mapping_inventory.py": 45182,
