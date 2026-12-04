@@ -32,15 +32,17 @@
             <option value="CANCELLED">已取消</option>
             <option value="REJECTED">已驳回</option>
           </select>
-          <input
-            v-model.number="courseId"
+          <select
+            v-model="courseId"
             class="input filter-select"
-            type="number"
-            min="1"
-            placeholder="课程 ID"
-            aria-label="按课程 ID 筛选"
-            @keyup.enter="load(true)"
-          />
+            aria-label="按课程筛选"
+            @change="load(true)"
+          >
+            <option :value="null">全部课程</option>
+            <option v-for="course in courseOptions" :key="String(course.id)" :value="course.id">
+              {{ course.name }}
+            </option>
+          </select>
           <button class="btn btn-sm" :disabled="loading" @click="load(true)">
             {{ loading ? '查询中…' : '查询' }}
           </button>
@@ -51,9 +53,9 @@
         <table>
           <thead>
             <tr>
-              <th>学生</th>
-              <th class="w-80">课程</th>
-              <th class="w-140">教学班</th>
+              <th class="w-220">学生</th>
+              <th>课程</th>
+              <th class="w-160">教学班</th>
               <th class="w-96">状态</th>
               <th class="w-140">审批人</th>
               <th class="w-140 th-actions">操作</th>
@@ -62,8 +64,7 @@
           <tbody>
             <tr v-for="row in rows" :key="String(row.id)">
               <td>
-                <b>{{ studentLabel(row) }}</b
-                ><small class="cell-sub">#{{ row.studentId }}</small>
+                <b>{{ studentLabel(row) }}</b>
               </td>
               <td>{{ courseLabel(row) }}</td>
               <td>{{ classLabel(row) }}</td>
@@ -90,15 +91,16 @@
                     驳回
                   </button>
                 </div>
-                <button
-                  v-else-if="row.approvalStatus === 'APPROVED'"
-                  class="text-btn danger"
-                  :disabled="acting === String(row.id)"
-                  @click="askCancel(row)"
-                >
-                  取消选课
-                </button>
-                <span v-else class="hint-inline">—</span>
+                <div v-else-if="row.approvalStatus === 'APPROVED'" class="row-actions">
+                  <button
+                    class="text-btn danger"
+                    :disabled="acting === String(row.id)"
+                    @click="askCancel(row)"
+                  >
+                    取消选课
+                  </button>
+                </div>
+                <span v-else class="muted">—</span>
               </td>
             </tr>
           </tbody>
@@ -186,6 +188,7 @@ const loading = ref(false)
 const status = ref('')
 const keyword = ref('')
 const courseId = ref<number | null>(null)
+const courseOptions = ref<{ id: number; name: string }[]>([])
 const acting = ref('')
 const studentNames = new Map<string, string>()
 const userNames = new Map<string, string>()
@@ -220,10 +223,10 @@ const metrics = computed<Metric[]>(() => [
     icon: 'chart',
   },
   {
-    label: '课程筛选',
-    value: courseId.value ?? '全部',
-    unit: '',
-    note: 'courseId',
+    label: '本页课程',
+    value: new Set(rows.value.map((row) => String(row.courseId ?? ''))).size,
+    unit: '门',
+    note: '当前页去重',
     icon: 'building',
   },
 ])
@@ -262,7 +265,11 @@ function courseLabel(row: EnrollmentRow): string {
 
 function classLabel(row: EnrollmentRow): string {
   if (!row.teachingClassId) return '未分班'
-  return classNames.get(`${row.teachingClassId}`) || `教学班 #${row.teachingClassId}`
+  const name = classNames.get(`${row.teachingClassId}`)
+  if (!name) return `教学班 #${row.teachingClassId}`
+  const course = courseNames.get(`${row.courseId}`)
+  if (course && name.startsWith(course)) return name.slice(course.length).trim() || name
+  return name
 }
 
 function approverLabel(row: EnrollmentRow): string {
@@ -283,7 +290,12 @@ async function loadStudentDirectory() {
     }
     for (const course of courses as Record<string, unknown>[]) {
       const id = String(course.id ?? '')
-      if (id) courseNames.set(id, String(course.name || `课程 ${id}`))
+      const numericId = Number(id)
+      if (id) {
+        const name = String(course.name || `课程 ${id}`)
+        courseNames.set(id, name)
+        if (Number.isFinite(numericId)) courseOptions.value.push({ id: numericId, name })
+      }
     }
     await Promise.all(
       (courses as Record<string, unknown>[]).map(async (course) => {

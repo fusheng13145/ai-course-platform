@@ -4849,8 +4849,16 @@ body[data-app='ui'] .table-card .card-head {
   align-items: center;
 }
 
+body[data-app='ui'] .w-32 {
+  width: 32px;
+}
+
 body[data-app='ui'] .w-60 {
   width: 60px;
+}
+
+body[data-app='ui'] .w-64 {
+  width: 64px;
 }
 
 body[data-app='ui'] .w-80 {
@@ -4861,8 +4869,20 @@ body[data-app='ui'] .w-96 {
   width: 96px;
 }
 
+body[data-app='ui'] .w-120 {
+  width: 120px;
+}
+
 body[data-app='ui'] .w-140 {
   width: 140px;
+}
+
+body[data-app='ui'] .w-160 {
+  width: 160px;
+}
+
+body[data-app='ui'] .w-180 {
+  width: 180px;
 }
 
 body[data-app='ui'] .w-220 {

@@ -17,8 +17,12 @@ const versionApi = vi.hoisted(() => ({
   rollbackVersion: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
+const adminApi = vi.hoisted(() => ({ getAllUsers: vi.fn() }))
+const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
 
 vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
+vi.mock('@/api/admin', () => ({ ...adminApi }))
+vi.mock('@/api/chapter', () => ({ ...chapterApi, default: chapterApi }))
 vi.mock('@/api/resource', () => ({ ...resourceApi, default: resourceApi }))
 vi.mock('@/api/resourceVersion', () => ({ ...versionApi, default: versionApi }))
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
@@ -90,6 +94,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   document.body.innerHTML = ''
   courseApi.getAllCourses.mockResolvedValue(COURSES)
+  adminApi.getAllUsers.mockResolvedValue([{ id: 9001, fullName: '张建国', role: 'TEACHER' }])
+  chapterApi.getChapters.mockResolvedValue(envelope([{ id: 12, title: '第1章 计算机网络概述' }]))
   resourceApi.getResourceList.mockResolvedValue(envelope(RESOURCES))
   resourceApi.toggleVisibility.mockResolvedValue(envelope(null))
   versionApi.getVersionHistory.mockResolvedValue(envelope(VERSIONS))
@@ -105,6 +111,9 @@ describe('管理端 · 资源库与版本', () => {
     expect(resourceApi.getResourceList).toHaveBeenCalledWith(4178)
     expect(wrapper.text()).toContain('第一章-概览.pdf')
     expect(wrapper.text()).toContain('实验手册.docx')
+    expect(wrapper.text()).toContain('第1章 计算机网络概述')
+    expect(wrapper.text()).toContain('课程级')
+    expect(wrapper.text()).toContain('张建国')
     expect(wrapper.text()).toContain('全员可见')
     expect(wrapper.text()).toContain('需选课/授权')
     expect(wrapper.text()).not.toContain('示例数据')

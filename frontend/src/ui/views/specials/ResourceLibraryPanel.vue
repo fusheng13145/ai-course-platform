@@ -52,26 +52,28 @@
         <table>
           <thead>
             <tr>
-              <th class="w-80">ID</th>
               <th>文件名</th>
               <th class="w-96">类型</th>
-              <th class="w-96">章节</th>
-              <th class="w-120">上传人</th>
+              <th class="w-160">章节</th>
+              <th class="w-140">上传人</th>
               <th class="w-120">可见性</th>
-              <th class="w-180">上传时间</th>
-              <th class="w-180 th-actions">操作</th>
+              <th class="w-140">上传时间</th>
+              <th class="w-160 th-actions">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in paged" :key="String(row.id)">
-              <td>{{ row.id }}</td>
               <td>
-                <b>{{ row.fileName || `资源 #${row.id}` }}</b>
+                <b class="file-name" :title="row.fileName || ''">{{
+                  row.fileName || `资源 #${row.id}`
+                }}</b>
                 <small class="cell-sub">{{ brief(row.description) }}</small>
               </td>
-              <td>{{ row.fileType || '—' }}</td>
-              <td>{{ row.chapterId != null ? `#${row.chapterId}` : '课程级' }}</td>
-              <td>{{ row.uploaderId != null ? `#${row.uploaderId}` : '—' }}</td>
+              <td>
+                <span class="chip chip-mute">{{ fileKind(row) }}</span>
+              </td>
+              <td>{{ chapterLabel(row.chapterId) }}</td>
+              <td>{{ uploaderLabel(row.uploaderId) }}</td>
               <td>
                 <span class="chip" :class="row.visibleToAll ? 'chip-ok' : 'chip-mute'">
                   {{ row.visibleToAll ? '全员可见' : '需选课/授权' }}
@@ -182,6 +184,8 @@ import Modal from '../../components/Modal.vue'
 import { useUi } from '../../composables/ui'
 import { useClientPagination } from '@/composables/useClientPagination'
 import { getAllCourses } from '@/api/course'
+import { getAllUsers } from '@/api/admin'
+import chapterApi from '@/api/chapter'
 import resourceApi from '@/api/resource'
 import resourceVersionApi from '@/api/resourceVersion'
 import { pickList, unwrap } from '@/utils/response'
@@ -224,6 +228,8 @@ const loading = ref(false)
 const listError = ref('')
 const keyword = ref('')
 const acting = ref('')
+const chapterNames = new Map<string, string>()
+const uploaderNames = new Map<string, string>()
 
 const filtered = computed(() => {
   const word = keyword.value.trim().toLowerCase()
@@ -241,12 +247,12 @@ watch(keyword, () => reset())
 
 const metrics = computed<Metric[]>(() => {
   const visible = rows.value.filter((row) => row.visibleToAll).length
-  const types = new Set(rows.value.map((row) => row.fileType).filter(Boolean)).size
+  const types = new Set(rows.value.map((row) => fileKind(row))).size
   const chapters = new Set(rows.value.map((row) => row.chapterId).filter((id) => id != null)).size
   return [
     { label: '课程资源', value: rows.value.length, unit: '个', note: '当前课程', icon: 'layers' },
     { label: '全员可见', value: visible, unit: '个', note: '无需授权', icon: 'users', tone: 'ok' },
-    { label: '资源类型', value: types, unit: '类', note: '按扩展名去重', icon: 'file' },
+    { label: '资源类型', value: types, unit: '类', note: '按文件类型去重', icon: 'file' },
     {
       label: '挂章节',
       value: chapters,
@@ -291,6 +297,78 @@ function formatBytes(value: unknown): string {
 function errorText(error: unknown, fallback: string): string {
   const err = error as { response?: { data?: { message?: string } }; message?: string } | null
   return err?.response?.data?.message || fallback
+}
+
+function chapterLabel(id: unknown): string {
+  if (id == null || id === '') return '课程级'
+  return chapterNames.get(String(id)) || `章节 #${String(id)}`
+}
+
+const FILE_KINDS: Record<string, string> = {
+  pdf: 'PDF',
+  doc: 'Word',
+  docx: 'Word',
+  ppt: 'PPT',
+  pptx: 'PPT',
+  xls: 'Excel',
+  xlsx: 'Excel',
+  csv: 'CSV',
+  zip: '压缩包',
+  rar: '压缩包',
+  png: '图片',
+  jpg: '图片',
+  jpeg: '图片',
+  gif: '图片',
+  mp4: '视频',
+  mp3: '音频',
+  md: 'Markdown',
+  txt: '文本',
+}
+
+function fileKind(row: ResourceRow): string {
+  const name = String(row.fileName || '')
+  const ext = name.includes('.') ? String(name.split('.').pop()).toLowerCase() : ''
+  if (ext && FILE_KINDS[ext]) return FILE_KINDS[ext]
+  const type = String(row.fileType || '').toLowerCase()
+  if (type.includes('word')) return 'Word'
+  if (type.includes('pdf')) return 'PDF'
+  if (type.includes('sheet') || type.includes('excel')) return 'Excel'
+  if (type.includes('presentation')) return 'PPT'
+  if (type.startsWith('image/')) return '图片'
+  if (type.startsWith('video/')) return '视频'
+  if (type.startsWith('audio/')) return '音频'
+  return ext ? ext.toUpperCase() : '文件'
+}
+
+function uploaderLabel(id: unknown): string {
+  if (id == null) return '—'
+  return uploaderNames.get(String(id)) || `用户 #${String(id)}`
+}
+
+async function loadDirectory() {
+  try {
+    const users = await getAllUsers({})
+    for (const user of users as Record<string, unknown>[]) {
+      const id = String(user.id ?? '')
+      if (id) uploaderNames.set(id, String(user.fullName || user.username || `用户 ${id}`))
+    }
+  } catch {
+    /* 目录失败不阻断列表，回退 #id 展示 */
+  }
+}
+
+async function loadChapters() {
+  chapterNames.clear()
+  if (!courseId.value) return
+  try {
+    const payload = unwrap<unknown>(await chapterApi.getChapters(courseId.value))
+    for (const chapter of pickList<Record<string, unknown>>(payload)) {
+      const id = String(chapter.id ?? '')
+      if (id) chapterNames.set(id, String(chapter.title || `章节 ${id}`))
+    }
+  } catch {
+    /* 章节名失败不阻断资源列表，回退 #id 展示 */
+  }
 }
 
 async function loadCourses() {
@@ -375,8 +453,11 @@ async function rollback(item: VersionRow) {
   }
 }
 
+watch(courseId, () => void loadChapters())
+
 onMounted(async () => {
-  await loadCourses()
+  await Promise.all([loadCourses(), loadDirectory()])
+  await loadChapters()
   await load()
 })
 </script>
@@ -397,5 +478,11 @@ onMounted(async () => {
 .search-input {
   width: 200px;
   height: 30px;
+}
+.file-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

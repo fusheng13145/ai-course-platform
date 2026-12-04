@@ -39,7 +39,7 @@
               <th class="w-140">主讲教师</th>
               <th class="w-96">人数 / 上限</th>
               <th class="w-80">状态</th>
-              <th class="w-140 th-actions">操作</th>
+              <th class="w-160 th-actions">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +61,7 @@
                   </option>
                 </select>
               </td>
-              <td>{{ row.memberCount ?? row.currentStudents ?? 0 }} / {{ row.capacity ?? '—' }}</td>
+              <td>{{ memberCounts[String(row.id)] ?? '—' }} / {{ row.capacity ?? '—' }}</td>
               <td>
                 <span class="chip" :class="row.status === 'ACTIVE' ? 'chip-ok' : 'chip-mute'">
                   {{ statusLabel(row.status) }}
@@ -93,7 +93,7 @@
       </div>
 
       <div v-if="openMembersId" class="members-panel">
-        <h3 class="members-title">教学班 #{{ openMembersId }} 成员</h3>
+        <h3 class="members-title">{{ openMembersName }} · 成员名单</h3>
         <div v-if="members.length" class="table-wrap">
           <table>
             <thead>
@@ -224,11 +224,16 @@ const loading = ref(false)
 const publishing = ref(false)
 const openMembersId = ref<string>('')
 const members = ref<MemberRow[]>([])
+const memberCounts = ref<Record<string, number>>({})
 const membersLoading = ref('')
 const studentNames = new Map<string, string>()
 const hasDraft = computed(() =>
   classes.value.some((row) => String(row.status || '').toUpperCase() === 'DRAFT'),
 )
+const openMembersName = computed(() => {
+  const row = classes.value.find((item) => String(item.id) === openMembersId.value)
+  return row?.name || (row?.code ? `教学班 ${row.code}` : '教学班')
+})
 
 const editOpen = ref(false)
 const editTarget = ref<TcRow | null>(null)
@@ -296,11 +301,34 @@ async function loadClasses() {
   try {
     const payload = unwrap(await getTeachingClassesByCourse(courseId.value))
     classes.value = pickList<TcRow>(payload)
+    memberCounts.value = {}
+    void loadMemberCounts()
   } catch (error) {
     toast(errorText(error, '教学班列表加载失败'), 'danger')
   } finally {
     loading.value = false
   }
+}
+
+/** 列表接口不含人数，按成员端点回填真实在册人数；单班失败只留空。 */
+async function loadMemberCounts() {
+  const rows = classes.value.filter((row) => row.id !== undefined && row.id !== null)
+  const pairs = await Promise.all(
+    rows.map(async (row) => {
+      try {
+        const payload = unwrap(await getTeachingClassMembers(row.id as number | string))
+        const list = pickList<MemberRow>(payload)
+        return [String(row.id), list.filter((member) => member.isActive !== false).length] as const
+      } catch {
+        return null
+      }
+    }),
+  )
+  const next: Record<string, number> = {}
+  for (const pair of pairs) {
+    if (pair) next[pair[0]] = pair[1]
+  }
+  memberCounts.value = next
 }
 
 async function publishClasses() {

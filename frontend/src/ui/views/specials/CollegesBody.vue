@@ -28,7 +28,6 @@
             <tr>
               <th>学院名称</th>
               <th class="w-140">编码</th>
-              <th class="w-140">简介</th>
               <th class="w-140 th-actions">操作</th>
             </tr>
           </thead>
@@ -36,9 +35,9 @@
             <tr v-for="row in colleges" :key="String(row.id)">
               <td>
                 <b>{{ row.name || '—' }}</b>
+                <small v-if="row.description" class="cell-sub">{{ row.description }}</small>
               </td>
               <td class="mono">{{ row.code || '—' }}</td>
-              <td>{{ row.description || '—' }}</td>
               <td>
                 <div class="row-actions">
                   <button class="text-btn" @click="openCollegeEdit(row)">编辑</button>
@@ -78,8 +77,7 @@
           <thead>
             <tr>
               <th>专业名称</th>
-              <th class="w-140">编码</th>
-              <th class="w-140">所属学院</th>
+              <th class="w-220">所属学院</th>
               <th class="w-140 th-actions">操作</th>
             </tr>
           </thead>
@@ -87,8 +85,8 @@
             <tr v-for="row in pagedMajors" :key="String(row.id)">
               <td>
                 <b>{{ row.name || '—' }}</b>
+                <small class="cell-sub mono">{{ row.code || '—' }}</small>
               </td>
-              <td class="mono">{{ row.code || '—' }}</td>
               <td>{{ collegeName(row.collegeId) }}</td>
               <td>
                 <div class="row-actions">

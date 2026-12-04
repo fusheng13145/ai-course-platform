@@ -16,7 +16,7 @@
             v-model="keyword"
             class="input search-input"
             type="search"
-            placeholder="搜索标题 / 内容 / 用户 ID"
+            placeholder="搜索标题 / 内容 / 接收人"
             aria-label="搜索提醒"
           />
           <select v-model="status" class="input filter-select" aria-label="按状态筛选">
@@ -56,11 +56,11 @@
             <tr>
               <th class="w-96">状态</th>
               <th>标题 / 内容</th>
-              <th class="w-140">接收人</th>
-              <th class="w-180">类型 / 关联</th>
-              <th class="w-180">计划发送</th>
-              <th class="w-180">截止时间</th>
-              <th class="w-140 th-actions">操作</th>
+              <th class="w-96">接收人</th>
+              <th class="w-160">类型 / 关联</th>
+              <th class="w-140">计划发送</th>
+              <th class="w-140">截止时间</th>
+              <th class="w-120 th-actions">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -74,11 +74,11 @@
                 <b>{{ row.title || '—' }}</b>
                 <small class="cell-sub">{{ brief(row.message) }}</small>
               </td>
-              <td>#{{ row.userId ?? '—' }}</td>
+              <td>{{ userLabel(row.userId) }}</td>
               <td>
                 {{ typeLabel(row.reminderType) }}
                 <small v-if="row.courseId != null || row.taskId != null" class="cell-sub">
-                  <span v-if="row.courseId != null">课程 #{{ row.courseId }}</span>
+                  <span v-if="row.courseId != null">{{ courseLabel(row.courseId) }}</span>
                   <span v-if="row.taskId != null"> · 任务 #{{ row.taskId }}</span>
                 </small>
               </td>
@@ -244,6 +244,8 @@ import Stat from '../../components/Stat.vue'
 import { useUi } from '../../composables/ui'
 import { useClientPagination } from '@/composables/useClientPagination'
 import { cancelReminder, createReminder, getTodos, sendDue, updateReminder } from '@/api/reminder'
+import { getAllUsers } from '@/api/admin'
+import { getAllCourses } from '@/api/course'
 import { pickList, unwrap } from '@/utils/response'
 import type { Metric } from '../../nav'
 
@@ -271,6 +273,8 @@ const keyword = ref('')
 const status = ref('')
 const acting = ref('')
 const sending = ref(false)
+const userNames = new Map<string, string>()
+const courseNames = new Map<string, string>()
 
 const formOpen = ref(false)
 const editingId = ref<number | string | null>(null)
@@ -294,7 +298,15 @@ const filtered = computed(() => {
   return rows.value.filter((row) => {
     if (status.value && row.status !== status.value) return false
     if (!word) return true
-    return [row.title, row.message, row.userId, row.courseId, row.taskId]
+    return [
+      row.title,
+      row.message,
+      row.userId,
+      row.courseId,
+      row.taskId,
+      userLabel(row.userId),
+      courseLabel(row.courseId),
+    ]
       .map((value) => String(value ?? '').toLowerCase())
       .some((value) => value.includes(word))
   })
@@ -322,6 +334,32 @@ function isPending(row: ReminderRow): boolean {
   return row.status === 'PENDING'
 }
 
+function userLabel(id: unknown): string {
+  if (id == null) return '—'
+  return userNames.get(String(id)) || `用户 #${String(id)}`
+}
+
+function courseLabel(id: unknown): string {
+  if (id == null) return '—'
+  return courseNames.get(String(id)) || `课程 #${String(id)}`
+}
+
+async function loadDirectory() {
+  try {
+    const [users, courses] = await Promise.all([getAllUsers({}), getAllCourses({})])
+    for (const user of users as Record<string, unknown>[]) {
+      const id = String(user.id ?? '')
+      if (id) userNames.set(id, String(user.fullName || user.username || `用户 ${id}`))
+    }
+    for (const course of courses as Record<string, unknown>[]) {
+      const id = String(course.id ?? '')
+      if (id) courseNames.set(id, String(course.name || `课程 ${id}`))
+    }
+  } catch {
+    /* 目录失败不阻断列表，回退 #id 展示 */
+  }
+}
+
 function statusLabel(value: unknown): string {
   return (
     ({ PENDING: '待发送', SENT: '已发送', CANCELLED: '已取消' } as Record<string, string>)[
@@ -341,6 +379,11 @@ function typeLabel(value: unknown): string {
         BEFORE_DEADLINE: '截止前提醒',
         DAILY_STUDY: '每日学习',
         NEW_CONTENT: '新内容提醒',
+        ASSIGNMENT_DUE: '作业截止',
+        DEADLINE: '截止提醒',
+        EXAM: '考试提醒',
+        COURSE_UPDATE: '课程更新',
+        SYSTEM: '系统通知',
       } as Record<string, string>
     )[String(value ?? '')] || String(value ?? '—')
   )
@@ -514,7 +557,10 @@ async function cancel(row: ReminderRow) {
   }
 }
 
-onMounted(() => void load())
+onMounted(async () => {
+  await loadDirectory()
+  await load()
+})
 </script>
 
 <style scoped>

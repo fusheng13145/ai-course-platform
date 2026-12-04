@@ -16,8 +16,12 @@ const reminderApi = vi.hoisted(() => ({
   sendDue: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
+const adminApi = vi.hoisted(() => ({ getAllUsers: vi.fn() }))
+const courseApi = vi.hoisted(() => ({ getAllCourses: vi.fn() }))
 
 vi.mock('@/api/reminder', () => ({ ...reminderApi, default: reminderApi }))
+vi.mock('@/api/admin', () => ({ ...adminApi }))
+vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import RemindersPanel from '../views/specials/RemindersPanel.vue'
@@ -62,6 +66,11 @@ function buttonByText(wrapper: ReturnType<typeof mount>, text: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   reminderApi.getTodos.mockResolvedValue(envelope(ROWS))
+  adminApi.getAllUsers.mockResolvedValue([
+    { id: 1001, fullName: '张三', role: 'STUDENT' },
+    { id: 1002, fullName: '李四', role: 'STUDENT' },
+  ])
+  courseApi.getAllCourses.mockResolvedValue([{ id: 4178, name: '计算机网络' }])
   reminderApi.createReminder.mockResolvedValue(envelope({ id: 503 }))
   reminderApi.updateReminder.mockResolvedValue(envelope({ id: 501 }))
   reminderApi.cancelReminder.mockResolvedValue(envelope(null))
@@ -78,8 +87,9 @@ describe('管理端 · 催交提醒', () => {
     expect(wrapper.text()).toContain('每日学习提醒')
     expect(wrapper.text()).toContain('待发送')
     expect(wrapper.text()).toContain('已发送')
-    expect(wrapper.text()).toContain('#1001')
-    expect(wrapper.text()).toContain('课程 #4178')
+    expect(wrapper.text()).toContain('张三')
+    expect(wrapper.text()).toContain('计算机网络')
+    expect(wrapper.text()).toContain('李四')
     expect(wrapper.text()).toContain('截止前提醒')
     expect(wrapper.text()).not.toContain('示例数据')
   })

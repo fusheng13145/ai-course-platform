@@ -723,7 +723,8 @@ body[data-app='ui'] .table-wrap {
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: none;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 body[data-app='ui'] table th {
   height: 36px;
