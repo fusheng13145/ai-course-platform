@@ -674,6 +674,15 @@ body[data-app='ui'][data-style][data-context] .main-inner {
   padding: 0;
 }
 
+/* 卡片内的空态不再套一层虚线卡，避免“卡中卡” */
+body[data-app='ui'] .card > .empty-state,
+body[data-app='ui'] .table-card > .empty-state {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 28px 18px;
+}
+
 /* ============================================================
    3. 页头与标题
    ============================================================ */
@@ -1711,6 +1720,29 @@ body[data-app='ui'] .create-card span {
   body[data-app='ui'] .av-pane {
     grid-template-rows: 56px minmax(0, 1fr) 44px;
     padding: 0 16px;
+  }
+
+  /* 课程头：窄屏必须让标题独占一行，否则右侧进度/动作会把标题挤成竖排 */
+  body[data-app='ui'] .course-title-line {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  body[data-app='ui'] .course-head-main {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  body[data-app='ui'] .course-hero-side {
+    width: 100%;
+    margin-left: 0;
+    padding-left: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  body[data-app='ui'] .course-hero-actions {
+    max-width: none;
   }
 }
 

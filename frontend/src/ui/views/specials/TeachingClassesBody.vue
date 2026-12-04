@@ -3,7 +3,10 @@
     <section class="card table-card">
       <header class="card-head">
         <div>
-          <h2>教学班监管</h2>
+          <h2>
+            教学班
+            <span v-if="courseId" class="chip chip-mute">{{ classes.length }} 个</span>
+          </h2>
         </div>
         <div class="filter-row class-tools">
           <select
