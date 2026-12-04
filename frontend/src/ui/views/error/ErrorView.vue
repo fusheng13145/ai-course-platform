@@ -4,9 +4,7 @@
     <header class="ev-top">
       <a class="ev-brand" href="/" aria-label="云枢 AI 助教">
         <BrandMark :size="30" />
-        <span class="ev-brand-text">
-          <b>云枢 AI 助教</b>
-        </span>
+        <b>云枢 AI 助教</b>
       </a>
       <button
         class="icon-btn"
@@ -20,8 +18,7 @@
     <main class="ev-main">
       <section class="ev-card">
         <h1>{{ code }}</h1>
-        <h2>{{ copy.title }}</h2>
-        <p class="ev-desc">{{ copy.desc }}</p>
+        <h2>{{ copy }}</h2>
         <p v-if="code === '503'" class="ev-status" role="status">{{ statusText }}</p>
         <div class="ev-actions">
           <button
@@ -32,15 +29,15 @@
           >
             {{ checking ? '检测中…' : '立即重试' }}
           </button>
-          <button class="btn btn-ghost" @click="goHome">返回工作台</button>
-          <router-link class="text-btn" to="/login">登录页</router-link>
+          <button v-else class="btn btn-primary" @click="goHome">返回工作台</button>
+          <button v-if="code === '503'" class="btn btn-ghost" @click="goHome">返回工作台</button>
+          <router-link class="text-btn" to="/login">返回登录页</router-link>
         </div>
       </section>
     </main>
 
     <footer class="ev-foot">
-      <span>云枢 AI 助教 · </span>
-      <span><a href="/login">返回登录</a></span>
+      <span>© 2026 云枢 AI 助教</span>
     </footer>
   </div>
 </template>
@@ -52,6 +49,9 @@ import { useAuthStore } from '@/stores/auth'
 import { setProbeSilence } from '@/api/request'
 import '../../styles/app.css'
 import '../../styles/components/buttons.css'
+// 独立页同样接入雾面空间与动效层，避免 404/503 退回旧蓝色主题
+import '../../styles/space.css'
+import '../../styles/motion.css'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
 import BrandMark from '../../components/BrandMark.vue'
@@ -70,13 +70,9 @@ useRoot(theme)
 
 const code = computed(() => String(route.meta.errorCode || '404'))
 const copy = computed(() => {
-  if (code.value === '403') {
-    return { title: '没有访问权限', desc: '当前账号无权访问该页面。' }
-  }
-  if (code.value === '503') {
-    return { title: '服务暂时不可用', desc: '后端可能仍在启动，或已停止运行。' }
-  }
-  return { title: '页面不存在', desc: '页面不存在或已移动。' }
+  if (code.value === '403') return '没有访问权限'
+  if (code.value === '503') return '服务暂时不可用'
+  return '页面不存在'
 })
 
 const redirectTarget = computed(() => {
@@ -179,7 +175,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 22px;
   padding: 22px clamp(18px, 4vw, 56px) 26px;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
 }
 .ev-top {
@@ -194,25 +190,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   color: inherit;
   text-decoration: none;
-}
-.ev-brand .brand-mark--logo {
-  background: transparent;
-  font-size: 16px;
-}
-.ev-brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-.ev-brand-text b {
   font-size: 14px;
-}
-.ev-brand-text small {
-  margin-top: 3px;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
 }
 .ev-main {
   flex: 1;
@@ -220,28 +198,26 @@ onBeforeUnmount(() => {
   place-items: center;
   padding: 20px 0;
 }
+/* 与登录卡同口径：玻璃面板 + white-line 边 + r-xl + 悬浮档影 */
 .ev-card {
-  width: min(560px, 100%);
-  padding: clamp(26px, 4vw, 44px);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-.ev-kicker {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
+  width: min(440px, 100%);
+  padding: clamp(30px, 5vw, 46px) clamp(24px, 4vw, 40px);
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-xl);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card-hover);
+  backdrop-filter: blur(22px) saturate(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(1.06);
+  text-align: center;
+  animation: page-enter 280ms var(--ease) backwards;
 }
 .ev-card h1 {
-  margin: 8px 0 0;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: clamp(48px, 7vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
   color: var(--accent);
 }
 .ev-card h2 {
@@ -250,48 +226,36 @@ onBeforeUnmount(() => {
   font-size: 20px;
   font-weight: 600;
 }
-.ev-desc {
-  margin: 9px 0 0;
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--ink-2);
-}
 .ev-status {
-  margin: 12px 0 0;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
+  display: inline-block;
+  margin: 16px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--white-line);
   border-radius: var(--r-ctl);
-  background: var(--surface-2);
+  background: var(--glass-wash);
   font-size: 12px;
   color: var(--ink-3);
 }
 .ev-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .ev-foot {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  justify-content: center;
   font-size: 12px;
   color: var(--ink-3);
-}
-.ev-foot a {
-  color: var(--ink-2);
-  text-decoration: none;
 }
 @media (max-width: 520px) {
   .err {
     padding: 16px 14px 20px;
   }
   .ev-card {
-    padding: 22px 18px;
+    padding: 24px 18px;
   }
 }
 </style>
