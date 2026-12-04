@@ -496,55 +496,12 @@ body[data-app='ui'] .card-head h3 {
   font-weight: 600;
   letter-spacing: -0.015em;
 }
-body[data-app='ui'] .hv-unit {
-  color: var(--ink-4);
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
 
 /* 首页：标题区与指标合并成一张账本 */
 body[data-app='ui'] .hv {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-body[data-app='ui'] .hv-head {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-body[data-app='ui'] .hv-context {
-  margin-bottom: 8px;
-  color: var(--ink-3);
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-}
-body[data-app='ui'] .hv-role {
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-body[data-app='ui'] .hv-head-main {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-body[data-app='ui'] .hv-copy h1 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-body[data-app='ui'] .hv-copy p {
-  max-width: 760px;
-  margin: 7px 0 0;
-  color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.6;
 }
 body[data-app='ui'] .hv-stats {
   display: grid;
@@ -623,14 +580,8 @@ body[data-app='ui'] .hv-courses {
 body[data-app='ui'] .hv-queue {
   grid-column: span 5;
 }
-body[data-app='ui'] .hv-chart {
-  grid-column: span 5;
-}
 body[data-app='ui'] .hv-chart.is-wide {
   grid-column: span 8;
-}
-body[data-app='ui'] .hv-weak {
-  grid-column: span 4;
 }
 body[data-app='ui'] .hv-weak.is-wide {
   grid-column: span 4;
@@ -638,17 +589,11 @@ body[data-app='ui'] .hv-weak.is-wide {
 body[data-app='ui'] .hv-weak.is-full {
   grid-column: span 12;
 }
-body[data-app='ui'] .hv-ai {
-  grid-column: span 3;
-}
 body[data-app='ui'] .hv-ai.is-full {
   grid-column: span 5;
 }
 body[data-app='ui'] .hv-feed {
   grid-column: span 4;
-}
-body[data-app='ui'] .hv-shortcuts {
-  grid-column: span 12;
 }
 body[data-app='ui'] .hv-panel {
   padding: 0;
@@ -717,9 +662,6 @@ body[data-app='ui'] .hv-course-pct {
   font-family: var(--font-mono);
   font-size: 11px;
 }
-body[data-app='ui'] .hv-course-all {
-  background: var(--accent-soft);
-}
 
 /* 列表 */
 body[data-app='ui'] .hv-task {
@@ -760,9 +702,6 @@ body[data-app='ui'] .cf-bar i {
   border-radius: var(--r-bar);
   background: var(--accent);
 }
-body[data-app='ui'] .hv-weak-bar {
-  background: var(--surface-3);
-}
 body[data-app='ui'] .hv-shortcut-grid {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
@@ -777,13 +716,6 @@ body[data-app='ui'] .hv-shortcut {
 body[data-app='ui'] .hv-shortcut:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);
-}
-body[data-app='ui'] .hv-shortcut-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 /* ============================================================
@@ -853,11 +785,6 @@ body[data-app='ui'] .course-filter select {
   height: 32px;
   font-size: 11.5px;
 }
-body[data-app='ui'] .course-view-switch {
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-}
 body[data-app='ui'] .course-view-switch button.is-active {
   background: var(--surface);
   color: var(--accent);
@@ -885,19 +812,9 @@ body[data-app='ui'] .cf:focus-visible {
   box-shadow: var(--sh-card-hover);
 }
 /* 封面/卡标/标题的最终视觉由 foundation.css 收口（tone 渐变），这里不再覆写 */
-body[data-app='ui'] .cf-body {
-  gap: 7px;
-  padding: 12px 14px;
-}
 body[data-app='ui'] .cf-chapters li {
   min-height: 21px;
   font-size: 10.5px;
-}
-body[data-app='ui'] .cf-progress {
-  padding-top: 7px;
-}
-body[data-app='ui'] .cf-foot {
-  padding: 8px 14px 10px;
 }
 body[data-app='ui'] .cf-actions .text-btn {
   font-size: 10px;
@@ -923,19 +840,6 @@ body[data-app='ui'] .course-add-card {
 body[data-app='ui'] .course-add-card:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
-}
-body[data-app='ui'] .course-add-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 17px;
 }
 body[data-app='ui'] .course-add-card b {
   color: var(--ink);
@@ -1085,13 +989,6 @@ body[data-app='ui'] .course-panel {
   body[data-app='ui'] .main-inner,
   body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
     padding: 18px 16px 36px;
-  }
-  body[data-app='ui'] .hv-head-main {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  body[data-app='ui'] .hv-copy h1 {
-    font-size: 23px;
   }
   body[data-app='ui'] .hv-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

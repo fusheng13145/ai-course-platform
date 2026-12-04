@@ -347,17 +347,8 @@ body[data-app='ui'] .side-collapse:hover {
   color: var(--accent);
 }
 
-body[data-app='ui'] .side-foot {
-  border-top: 1px solid var(--line);
-}
 
-body[data-app='ui'] .side-user {
-  color: var(--ink-2);
-}
 
-body[data-app='ui'] .side-user small {
-  color: var(--ink-3);
-}
 
 /* ============================================================
    4. 页头、分区与标题层级
@@ -396,11 +387,6 @@ body[data-app='ui'] .page-head-actions {
   gap: 8px;
 }
 
-body[data-app='ui'] .module-head,
-body[data-app='ui'] .table-head {
-  gap: 14px;
-  border-bottom: 1px solid var(--line);
-}
 
 body[data-app='ui'] .card-head {
   padding: 15px 18px;
@@ -416,11 +402,6 @@ body[data-app='ui'] .panel-head h2 {
   letter-spacing: -0.02em;
 }
 
-body[data-app='ui'] .section-title {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--ink);
-}
 
 /* ============================================================
    5. 基础控件：更紧凑，但可读
@@ -738,10 +719,6 @@ body[data-app='ui'] .course-filter {
   background: var(--surface);
 }
 
-body[data-app='ui'] .course-view-switch {
-  border-color: var(--line-strong);
-  background: var(--surface);
-}
 
 body[data-app='ui'] .course-view-switch button.is-active {
   background: var(--ink);
@@ -755,34 +732,10 @@ body[data-app='ui'] .hv {
   --hv-gap: 12px;
 }
 
-body[data-app='ui'] .hv-head {
-  padding-top: 2px;
-}
 
-body[data-app='ui'] .hv-context {
-  color: var(--ink-3);
-  font-size: 11.5px;
-}
 
-body[data-app='ui'] .hv-head-main {
-  align-items: flex-end;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
 
-body[data-app='ui'] .hv-copy h1 {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-}
 
-body[data-app='ui'] .hv-copy p {
-  max-width: 560px;
-  margin-top: 8px;
-  color: var(--ink-3);
-  font-size: 12.5px;
-}
 
 body[data-app='ui'] .hv-stats {
   gap: 10px;
@@ -846,22 +799,8 @@ body[data-app='ui'] .hv-panel {
   box-shadow: var(--sh-card);
 }
 
-body[data-app='ui'] .hv-panel-head {
-  padding-bottom: 11px;
-  border-bottom: 1px solid var(--line-soft);
-}
 
-body[data-app='ui'] .hv-panel-head h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
 
-body[data-app='ui'] .hv-unit {
-  color: var(--ink-4);
-  font-size: 10px;
-}
 
 body[data-app='ui'] .hv-course-grid {
   gap: 8px;
@@ -883,11 +822,6 @@ body[data-app='ui'] .hv-course:hover {
   box-shadow: 0 4px 14px rgba(16, 24, 40, 0.06);
 }
 
-body[data-app='ui'] .hv-course-mark {
-  width: 3px;
-  height: 17px;
-  border-radius: 0 var(--r-xs) var(--r-xs) 0;
-}
 
 body[data-app='ui'] .hv-course-name {
   margin-top: 4px;
@@ -917,10 +851,6 @@ body[data-app='ui'] .hv-course-bar i {
   background: var(--accent);
 }
 
-body[data-app='ui'] .hv-course-all {
-  border-style: dashed;
-  background: var(--surface);
-}
 
 body[data-app='ui'] .hv-task {
   min-height: 48px;
@@ -938,64 +868,16 @@ body[data-app='ui'] .hv-task-body small {
   font-size: 10.5px;
 }
 
-body[data-app='ui'] .hv-meters li {
-  min-height: 31px;
-  border-top: 1px solid var(--line-soft);
-}
 
-body[data-app='ui'] .hv-meter-label {
-  color: var(--ink-2);
-  font-size: 11.5px;
-}
 
-body[data-app='ui'] .hv-meter-track,
-body[data-app='ui'] .hv-weak-bar {
-  height: 4px;
-  border-radius: var(--r-bar);
-  background: var(--surface-3);
-}
 
-body[data-app='ui'] .hv-meter-value {
-  color: var(--ink-2);
-  font-size: 11.5px;
-}
 
-body[data-app='ui'] .hv-weak-list li {
-  min-height: 34px;
-  border-top: 1px solid var(--line-soft);
-}
 
-body[data-app='ui'] .hv-weak-label {
-  color: var(--ink-2);
-  font-size: 11.5px;
-}
 
-body[data-app='ui'] .hv-weak-list b {
-  color: var(--ink);
-  font-size: 12.5px;
-}
 
-body[data-app='ui'] .hv-ai {
-  position: relative;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  background: var(--accent-soft);
-}
 
-body[data-app='ui'] .hv-ai-mark {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 
-body[data-app='ui'] .hv-ai h2 {
-  color: var(--ink);
-  font-size: 15px;
-}
 
-body[data-app='ui'] .hv-ai p {
-  color: var(--ink-2);
-  font-size: 11.5px;
-}
 
 body[data-app='ui'] .hv-feed-list li {
   min-height: 34px;
@@ -1012,10 +894,6 @@ body[data-app='ui'] .hv-feed-list time {
   font-size: 10px;
 }
 
-body[data-app='ui'] .hv-shortcuts {
-  grid-column: span 12;
-  background: var(--surface);
-}
 
 body[data-app='ui'] .hv-shortcut-grid {
   display: grid;
@@ -1042,42 +920,14 @@ body[data-app='ui'] .hv-shortcut:hover {
   background: #ffffff;
 }
 
-body[data-app='ui'] .hv-shortcut-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--accent);
-}
 
 body[data-app='ui'] .hv-shortcut-icon .icon {
   width: 15px;
   height: 15px;
 }
 
-body[data-app='ui'] .hv-shortcut-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
 
-body[data-app='ui'] .hv-shortcut-copy b {
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
-}
 
-body[data-app='ui'] .hv-shortcut-copy small {
-  overflow: hidden;
-  color: var(--ink-4);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 body[data-app='ui'] .hv-shortcut > .icon {
   width: 13px;
@@ -1115,21 +965,7 @@ body[data-app='ui'] .cf:focus-visible {
   box-shadow: var(--focus);
 }
 
-body[data-app='ui'] .cf-cover {
-  min-height: 84px;
-  padding: 16px 18px 14px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-}
 
-body[data-app='ui'] .cf-mark {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--tone-ink);
-}
 
 body[data-app='ui'] .cf-title {
   color: var(--ink);
@@ -1137,26 +973,9 @@ body[data-app='ui'] .cf-title {
   font-weight: 650;
 }
 
-body[data-app='ui'] .cf-meta {
-  color: var(--ink-3);
-  font-size: 11px;
-}
 
-body[data-app='ui'] .cf-meta em {
-  color: var(--ink-4);
-}
 
-body[data-app='ui'] .cf-status {
-  border-color: color-mix(in srgb, var(--tone-ink) 24%, var(--line));
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--tone-ink);
-  font-size: 9.5px;
-}
 
-body[data-app='ui'] .cf-body {
-  gap: 8px;
-  padding: 12px 15px 13px;
-}
 
 body[data-app='ui'] .cf-chapters li {
   height: 21px;
@@ -1168,14 +987,7 @@ body[data-app='ui'] .cf-chapters em {
   color: var(--ink-4);
 }
 
-body[data-app='ui'] .cf-progress {
-  color: var(--ink-3);
-  font-size: 10.5px;
-}
 
-body[data-app='ui'] .cf-foot {
-  padding-top: 8px;
-}
 
 body[data-app='ui'] .cf-pending {
   color: var(--ink-4);
@@ -1581,16 +1393,7 @@ body[data-app='ui'] .pager {
   padding: 10px 14px;
 }
 
-body[data-app='ui'] .modal-card {
-  border-radius: 12px;
-  box-shadow: var(--sh-pop);
-}
 
-body[data-app='ui'] .notif-panel,
-body[data-app='ui'] .palette-panel {
-  border-radius: var(--r-card);
-  box-shadow: var(--sh-pop);
-}
 
 @media (max-width: 1240px) {
   body[data-app='ui'] {
@@ -1668,14 +1471,6 @@ body[data-app='ui'] .palette-panel {
   body[data-app='ui'] .page-head-actions {
     width: 100%;
     justify-content: flex-start;
-  }
-  body[data-app='ui'] .hv-head-main {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-  body[data-app='ui'] .hv-copy h1 {
-    font-size: 23px;
   }
   body[data-app='ui'] .hv-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
