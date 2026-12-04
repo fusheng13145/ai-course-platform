@@ -2171,38 +2171,6 @@ body[data-app='ui'] .nav-scrim {
     transform: translateY(6px);
   }
 }
-@keyframes blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-@keyframes blob {
-  0% {
-    border-radius: 48% 52% 42% 58% / 55% 42% 58% 45%;
-  }
-  100% {
-    border-radius: 58% 42% 56% 44% / 42% 58% 44% 56%;
-  }
-}
 @keyframes typing {
   0%,
   100% {
