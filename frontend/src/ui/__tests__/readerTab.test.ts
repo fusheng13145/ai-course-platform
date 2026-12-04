@@ -10,6 +10,7 @@ const learningRecordApi = vi.hoisted(() => ({
 const resourceApi = vi.hoisted(() => ({
   getResourceList: vi.fn(),
   downloadResource: vi.fn(),
+  previewResource: vi.fn(),
 }))
 
 vi.mock('@/api/chapter', () => ({ default: chapterApi }))
@@ -259,7 +260,7 @@ describe('学生阅读列 · 正文净化与目录键盘可达', () => {
 
     // F-4 前这里是 <a href="javascript:void(0)">：位点清单与伪协议都不该再出现
     expect(wrapper.findAll('.toc-panel a')).toHaveLength(0)
-    const items = wrapper.findAll('.toc-panel button')
+    const items = wrapper.findAll('.toc-panel .toc-link')
     expect(items).toHaveLength(2)
     for (const item of items) {
       expect(item.attributes('type')).toBe('button')
@@ -327,9 +328,9 @@ describe('学生阅读列 · 课程资源（PRD §3.1 资源预览/下载）', (
     const wrapper = mountReader()
     await flushPromises()
 
-    const button = wrapper.findAll('.res-list .text-btn')[0]
+    const button = findButton(wrapper, '下载')
     expect(button, '缺少下载按钮').toBeTruthy()
-    await button.trigger('click')
+    await button!.trigger('click')
     await flushPromises()
     expect(resourceApi.downloadResource).toHaveBeenCalledWith(93)
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('资源下载失败'), 'danger')

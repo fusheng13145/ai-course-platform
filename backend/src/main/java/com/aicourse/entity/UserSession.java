@@ -1,116 +1,82 @@
 package com.aicourse.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import lombok.Data;
-
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
 /**
- * 用户会话实体类
- * 对应数据表：user_sessions
+ * 在线会话记录。
+ *
+ * <p>一行对应一次登录产生的会话：凭证哈希、客户端画像、活跃时间与过期时间。
+ * 两个令牌列只用于服务端校验，序列化时一律忽略，避免接口把凭证回传给前端。</p>
+ *
+ * <p>列名采用显式映射而非依赖全局驼峰策略：会话表跨多个服务读取，
+ * 列名一旦漂移会直接导致登录态失效，显式声明可以把契约钉在代码里。</p>
  */
 @TableName("user_sessions")
-@Data
+@Getter
+@Setter
 public class UserSession {
 
-    /**
-     * 会话ID，主键自增
-     */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * 用户ID，关联users表
-     */
+    @TableField("user_id")
     private Long userId;
 
-    /**
-     * 访问令牌（JWT）
-     * 敏感凭证，禁止经任何 API 序列化返回（防止令牌泄漏后被冒用）
-     */
+    /** 访问令牌（JWT），敏感凭证，禁止序列化返回。 */
     @JsonIgnore
+    @TableField("session_token")
     private String sessionToken;
 
-    /**
-     * 刷新令牌（库内为 SHA-256 哈希值）
-     * 敏感凭证，禁止经任何 API 序列化返回
-     */
+    /** 刷新令牌（库内只存 SHA-256 哈希），敏感凭证，禁止序列化返回。 */
     @JsonIgnore
+    @TableField("refresh_token")
     private String refreshToken;
 
-    /**
-     * 设备名称
-     */
+    @TableField("device_name")
     private String deviceName;
 
-    /**
-     * 浏览器信息
-     */
     private String browser;
 
-    /**
-     * 操作系统信息
-     */
+    @TableField("operating_system")
     private String operatingSystem;
 
-    /**
-     * 登录IP地址
-     */
+    @TableField("ip_address")
     private String ipAddress;
 
-    /**
-     * 登录地理位置
-     */
     private String location;
 
-    /**
-     * 完整User-Agent字符串
-     */
+    @TableField("user_agent")
     private String userAgent;
 
-    /**
-     * 会话是否有效：0-失效，1-有效
-     */
+    /** 会话是否仍有效。 */
     @TableField("is_active")
     private Boolean isActive;
 
-    /**
-     * 是否为当前会话：0-否，1-是
-     */
+    /** 是否为当前设备会话。 */
     @TableField("is_current")
     private Boolean isCurrent;
 
-    /**
-     * 登录时间
-     */
+    @TableField("login_time")
     private LocalDateTime loginTime;
 
-    /**
-     * 最后活动时间
-     */
+    @TableField("last_activity")
     private LocalDateTime lastActivity;
 
-    /**
-     * 会话过期时间
-     */
+    @TableField("expires_at")
     private LocalDateTime expiresAt;
 
-    /**
-     * 创建时间（自动填充）
-     */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    /**
-     * 更新时间（自动填充）
-     */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
 }

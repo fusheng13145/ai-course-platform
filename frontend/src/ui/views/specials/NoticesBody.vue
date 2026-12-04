@@ -201,9 +201,9 @@
                 <td>{{ briefTime(row.publishAt || row.createdAt) }}</td>
                 <td>
                   <div class="row-actions" @click.stop>
-                    <button class="btn btn-sm btn-ghost" @click="openEdit(row)">编辑</button>
+                    <button class="text-btn" @click="openEdit(row)">编辑</button>
                     <button
-                      class="btn btn-sm btn-ghost"
+                      class="text-btn"
                       :disabled="row.status === 'WITHDRAWN'"
                       @click="togglePin(row)"
                     >
@@ -211,7 +211,7 @@
                     </button>
                     <button
                       v-if="row.status !== 'WITHDRAWN'"
-                      class="btn btn-sm btn-ghost danger-text"
+                      class="text-btn danger"
                       @click="askWithdraw(row)"
                     >
                       撤回
@@ -225,7 +225,6 @@
         <div v-else-if="loading" class="empty-state compact"><b>正在加载公告…</b></div>
         <div v-else class="empty-state compact">
           <b>暂无公告</b>
-          <p>发布后会按受众扇出到站内通知。</p>
         </div>
         <footer v-if="total > pageSize" class="card-foot">
           <span>第 {{ page }} 页 · 共 {{ total }} 条</span>
@@ -635,10 +634,5 @@ onMounted(() => {
   gap: 8px;
   align-self: end;
   padding-bottom: 8px;
-}
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 </style>

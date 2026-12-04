@@ -13,7 +13,6 @@
 
     <div v-if="!courseId" class="callout">
       <span>STEP 1 / 选择课程</span>
-      <p>选择一门课程后，即可发起签到与投票互动。</p>
     </div>
 
     <template v-else>
@@ -86,7 +85,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="check" /></span>
           <b>{{ signError ? '签到记录未能加载' : '暂无签到，点击「发起签到」' }}</b>
-          <p>{{ signError ? '请查看上方提示后重试。' : '发起后学生端即时可见。' }}</p>
         </div>
       </section>
 
@@ -138,7 +136,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="clipboard" /></span>
           <b>{{ voteError ? '投票记录未能加载' : '暂无投票，点击「发起投票」' }}</b>
-          <p>{{ voteError ? '请查看上方提示后重试。' : '至少填写 2 个选项即可发起。' }}</p>
         </div>
       </section>
     </template>
@@ -151,8 +148,8 @@
           <input v-model="signForm.title" class="input" placeholder="如：第3章课堂签到" />
         </label>
         <label class="field">
-          <span>时长（秒）</span>
-          <input v-model.number="signForm.duration" class="input" type="number" min="10" />
+          <span>时长（分钟）</span>
+          <input v-model.number="signForm.duration" class="input" type="number" min="1" />
         </label>
         <label class="field">
           <span>签到类型</span>
@@ -514,7 +511,7 @@ async function loadVoteList() {
 
 function openSignIn() {
   formError.value = ''
-  signForm.value = { title: '', duration: 300, type: 'NORMAL' }
+  signForm.value = { title: '', duration: 10, type: 'NORMAL' }
   signDialog.value = true
 }
 
@@ -533,7 +530,7 @@ async function submitSignIn() {
       await interactionApi.createSignIn({
         courseId: courseId.value,
         title: signForm.value.title.trim(),
-        duration: signForm.value.duration,
+        durationMinutes: signForm.value.duration,
         type: signForm.value.type,
       }),
     )

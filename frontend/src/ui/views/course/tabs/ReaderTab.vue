@@ -1,5 +1,5 @@
 <template>
-  <div class="reader-layout">
+  <div class="reader-layout" :class="{ 'is-focus': focusMode }">
     <aside class="card chapter-rail">
       <header class="card-head">
         <div>
@@ -29,7 +29,16 @@
     </aside>
 
     <article class="card reader-panel">
-      <nav class="breadcrumb-line">课程 / {{ activeChapter?.title || '章节' }}</nav>
+      <div class="reader-head-row">
+        <nav class="breadcrumb-line">课程 / {{ activeChapter?.title || '章节' }}</nav>
+        <button
+          class="btn btn-sm btn-ghost reader-focus-btn"
+          type="button"
+          @click="focusMode = !focusMode"
+        >
+          {{ focusMode ? '退出专注' : '专注模式' }}
+        </button>
+      </div>
       <h2 class="reader-title">{{ activeChapter?.title || '章节内容' }}</h2>
       <div class="reader-meta">
         <span>{{ activeChapter?.meta || '课程讲义' }}</span>
@@ -77,14 +86,24 @@
 
         <ul v-else-if="resources.length" class="res-list">
           <li v-for="row in resources" :key="row.id">
-            <span class="res-name" :title="row.fileName">{{ row.fileName || '未命名资源' }}</span>
+            <button
+              class="res-name res-link"
+              type="button"
+              :title="`预览 ${row.fileName || '未命名资源'}`"
+              @click="openPreview(row)"
+            >
+              {{ row.fileName || '未命名资源' }}
+            </button>
             <small class="res-meta">
               {{ formatUploadTime(row.uploadTime) }}
               <template v-if="row.chapterId"> · 章节 {{ row.chapterId }}</template>
             </small>
-            <button class="text-btn" :disabled="downloadingId === row.id" @click="download(row)">
-              {{ downloadingId === row.id ? '下载中…' : '下载' }}
-            </button>
+            <span class="res-actions">
+              <button class="text-btn" @click="openPreview(row)">预览</button>
+              <button class="text-btn" :disabled="downloadingId === row.id" @click="download(row)">
+                {{ downloadingId === row.id ? '下载中…' : '下载' }}
+              </button>
+            </span>
           </li>
         </ul>
 
@@ -93,7 +112,11 @@
       </section>
     </article>
 
-    <aside class="card toc-panel">
+    <aside class="card toc-panel reader-side">
+      <section class="reader-assoc">
+        <h2>关联知识</h2>
+        <button class="btn btn-sm" type="button" @click="openGraph">查看本章图谱</button>
+      </section>
       <h2>本节目录</h2>
       <!-- F-4：目录项原本是无 href 语义的 javascript:void(0) 链接——键盘可达性与
            CSP 收紧两头都不成立，改为真 <button>（外观由本组件 scoped 样式承接，
@@ -108,11 +131,14 @@
         {{ chapter.title }}
       </button>
     </aside>
+
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
 import learningRecordApi from '@/api/learningRecord'
 import resourceApi from '@/api/resource'
@@ -120,6 +146,7 @@ import { sanitizeHtml } from '@/utils/sanitize'
 import { pickList, unwrap } from '@/utils/response'
 import { useUi } from '../../../composables/ui'
 import { downloadResourceFile } from '../../../utils'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 
 interface ChapterRow {
   id: number
@@ -133,9 +160,15 @@ interface ChapterRow {
 
 const props = defineProps<{ courseId: number }>()
 const ui = useUi()
+const router = useRouter()
 const chapters = ref<ChapterRow[]>([])
 const activeId = ref<number | null>(null)
 const sourceNote = ref('')
+const focusMode = ref(false)
+
+function openGraph() {
+  router.push(`/student/courses/${props.courseId}/graph`)
+}
 
 interface ResourceRow {
   id: number | string
@@ -148,6 +181,8 @@ const resources = ref<ResourceRow[]>([])
 const resourceLoading = ref(false)
 const resourceError = ref('')
 const downloadingId = ref<ResourceRow['id'] | null>(null)
+const previewOpen = ref(false)
+const previewRow = ref<ResourceRow | null>(null)
 
 /** 已完成章节：由 POST /learning-records 的成功回执与挂载时的读数共同维护 */
 const doneChapterIds = ref(new Set<number>())
@@ -289,6 +324,11 @@ function formatUploadTime(value?: string | null): string {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+function openPreview(row: ResourceRow) {
+  previewRow.value = row
+  previewOpen.value = true
+}
+
 async function download(row: ResourceRow) {
   if (downloadingId.value === row.id) return
   downloadingId.value = row.id
@@ -317,6 +357,41 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.reader-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reader-focus-btn {
+  flex: 0 0 auto;
+}
+.reader-assoc {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.reader-assoc p {
+  margin: 8px 0 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.reader-assoc .btn {
+  width: 100%;
+}
+@media (min-width: 981px) {
+  .reader-layout.is-focus {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .reader-layout.is-focus > .chapter-rail,
+  .reader-layout.is-focus > .reader-side {
+    display: none;
+  }
+}
 .empty-note {
   margin: 12px 0;
   font-size: 12px;
@@ -336,6 +411,26 @@ onMounted(async () => {
   background: var(--ok-soft);
   border-color: transparent;
   color: var(--ok);
+}
+.res-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.res-link:hover,
+.res-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.res-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
 }
 .chapter-item.is-child {
   padding-left: 20px;

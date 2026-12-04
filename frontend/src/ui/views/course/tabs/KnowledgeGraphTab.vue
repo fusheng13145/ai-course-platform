@@ -1,6 +1,6 @@
 <template>
   <section class="kg">
-    <div class="course-tab-bar">
+    <div v-if="!embedded" class="course-tab-bar">
       <div>
         <h2>知识图谱</h2>
       </div>
@@ -17,10 +17,6 @@
       <p>{{ loadError }}</p>
     </div>
 
-    <div class="stat-grid kpi-grid">
-      <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" role="teacher" />
-    </div>
-
     <div class="kg-grid">
       <!-- ==================== 关系图 ==================== -->
       <section
@@ -33,17 +29,18 @@
             <h2>
               关系图
               <span v-if="activeView === 'tree' && treeHierarchy" class="chip chip-mute">
-                {{ treeHierarchy.chapterCount }} 章 ·
-                {{ treeHierarchy.sectionCount }} 节 ·
-                {{ treeHierarchy.attachedPointCount }} 个已挂接知识点
+                {{ treeHierarchy.chapterCount }} 章 · {{ treeHierarchy.sectionCount }} 节 ·
+                {{ treeHierarchy.attachedPointCount }} 点
                 <template v-if="expandedTreeChapterIds.size">
                   · 已展开 {{ expandedTreeChapterIds.size }} 个分支
                 </template>
                 <template v-if="isDenseTree"> · 密集模式，节点名称自动换行 </template>
               </span>
               <span v-else class="chip chip-mute">
-                显示 {{ visibleNodes.length }} / {{ nodes.length }} 点 · {{ visibleLinks.length }} /
-                {{ links.length }} 边
+                {{ visibleNodes.length }}/{{ nodes.length }} 节点 · {{ visibleLinks.length }}/{{
+                  links.length
+                }}
+                边
               </span>
             </h2>
           </div>
@@ -405,6 +402,12 @@
 
       <!-- ==================== 选中节点详情 / 图谱导读 ==================== -->
       <section class="card kg-side">
+        <div class="kg-side-stats" aria-label="图谱规模">
+          <div v-for="metric in sideMetrics" :key="metric.label">
+            <b>{{ metric.value }}<i v-if="metric.unit">{{ metric.unit }}</i></b>
+            <span>{{ metric.label }}</span>
+          </div>
+        </div>
         <!-- 未选中：图例与导读 -->
         <template v-if="!selectedNode">
           <header class="card-head">
@@ -682,7 +685,6 @@
         </template>
         <div v-else-if="!syncError && !subError" class="empty-state compact">
           <b>尚未与引擎交互</b>
-          <p>同步或拉取子图后，这里显示引擎返回的模式与规模。</p>
         </div>
       </section>
     </div>
@@ -692,7 +694,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import {
@@ -709,6 +710,7 @@ import {
 } from '../../../composables/knowledgeGraphView'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
+import { getGraphPalette } from '@/utils/chartTheme'
 import logger from '@/utils/logger'
 import type { Metric } from '../../../nav'
 
@@ -819,7 +821,7 @@ const CATEGORY_TEXT: Record<string, string> = {
 }
 
 // 学生复用同一张图：只读、隐藏引擎写入面板，并在选中节点时叠加「我的掌握度」
-const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
+const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student'; embedded?: boolean }>()
 const isStudent = computed(() => props.mode === 'student')
 const auth = useAuthStore()
 const { toast } = useUi()
@@ -851,7 +853,7 @@ interface PanoramaViewSnapshot {
 }
 /** 全景浏览历史：节点点击和章节聚焦都作为可返回的浏览步骤。 */
 const panoramaViewBackStack = ref<PanoramaViewSnapshot[]>([])
-/** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与已验收 DeepGraph 原型同款） */
+/** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与引擎章节图谱接口同源） */
 const activeView = ref<'panorama' | 'tree' | 'chapter'>('panorama')
 const graphCardEl = ref<HTMLElement | null>(null)
 const isGraphFullscreen = ref(false)
@@ -894,26 +896,25 @@ const subGraph = ref<SubGraph | null>(null)
 
 const loadError = computed(() => overviewError.value || graphError.value)
 
-const metrics = computed<Metric[]>(() => [
-  {
-    label: '知识点',
+const metrics = computed<Metric[]>(() => [  {
+    label: '图谱节点',
     value: display(overview.totalPoints),
     unit: '个',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'path',
   },
   {
-    label: '知识关系',
+    label: '图谱边',
     value: display(overview.totalRelations),
     unit: '条',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'graph',
   },
   {
     label: '核心知识点',
     value: display(overview.corePoints),
     unit: '个',
-    note: '课程概览',
+    note: '运行时索引',
     icon: 'award',
     tone: 'ok',
   },
@@ -921,11 +922,17 @@ const metrics = computed<Metric[]>(() => [
     label: '覆盖率',
     value:
       overview.coverageRate === null ? '—' : `${Math.round(Number(overview.coverageRate) * 100)}%`,
-    note: '已掌握口径',
+    note: '课程口径',
     icon: 'check',
     tone: 'warn',
   },
 ])
+
+/** 右侧详情栏的紧凑规模读数：与 demo 的三格统计对齐 */
+const sideMetrics = computed(() => {
+  const wanted = ['图谱节点', '图谱边', '覆盖率']
+  return metrics.value.filter((metric) => wanted.includes(metric.label))
+})
 
 /**
  * UI 骨架的唯一展示入口：保留完整接口数据，按当前交互状态裁剪出可见节点/边。
@@ -1539,12 +1546,7 @@ watch(
   { immediate: true },
 )
 
-const TREE_COLORS = {
-  root: '#4a90d9',
-  depth1: '#42b983',
-  depth2: '#f5b041',
-  deeper: '#b2b8be',
-}
+const TREE_COLORS = getGraphPalette()
 
 function findTreeChapter(
   node: KnowledgeHierarchyNode,
@@ -1698,8 +1700,8 @@ function buildTreeOption(
           ? TREE_COLORS.depth1
           : TREE_COLORS.depth2
         : node.category === 'SKILL'
-          ? '#27ae60'
-          : '#7c8a96'
+          ? TREE_COLORS.skill
+          : TREE_COLORS.subText
     return {
       id: node.id,
       name: node.name,
@@ -1717,13 +1719,13 @@ function buildTreeOption(
             : undefined,
         fontSize: isRoot ? 13 : isChapter ? (hasDenseLabels ? 10.5 : 12) : hasDenseLabels ? 9 : 10.5,
         fontWeight: isRoot ? 700 : isChapter ? 600 : 400,
-        color: isRoot ? '#ffffff' : isChapter ? '#2c3e50' : '#5d6a75',
+        color: isRoot ? '#ffffff' : isChapter ? TREE_COLORS.label : TREE_COLORS.subText,
         width: isRoot ? undefined : isChapter ? (hasDenseLabels ? 130 : 150) : hasDenseLabels ? 92 : 130,
         overflow: isRoot ? undefined : 'break',
         lineHeight: isRoot ? undefined : hasDenseLabels ? 11 : isChapter ? 16 : 14,
         rotate: 0,
       },
-      lineStyle: { color: isRoot ? '#7aa7ca' : isChapter ? '#79bea1' : '#c3cbd2' },
+      lineStyle: { color: TREE_COLORS.line },
       symbolSize: isRoot
         ? 54
         : isTopChapter
@@ -1821,7 +1823,7 @@ const chapterGraphOption = computed(() => {
         name: nodeDisplayName(chapterNode),
       category: 0,
       symbolSize: 18,
-      itemStyle: { color: '#e74c3c' },
+      itemStyle: { color: TREE_COLORS.chapter },
       label: { fontWeight: 600, fontSize: 13 },
     },
     ...childChapters.map((n) => ({
@@ -1839,7 +1841,7 @@ const chapterGraphOption = computed(() => {
         name: nodeDisplayName(n),
         category: 1,
         symbolSize: 18,
-        itemStyle: { color: '#3498db' },
+        itemStyle: { color: TREE_COLORS.entity },
       })),
   ]
   const linksIn = links.value
@@ -1866,16 +1868,16 @@ const chapterGraphOption = computed(() => {
         links: linksIn,
         categories: [{ name: '当前章节' }, { name: '知识点' }, { name: '下一层章节' }],
         force: { repulsion: 220, edgeLength: 90, gravity: 0.08 },
-        label: { show: true, fontSize: 11, color: '#2c3e50' },
+        label: { show: true, fontSize: 11, color: TREE_COLORS.label },
         edgeLabel: {
           show: true,
           fontSize: 9,
-          color: '#8a8a8a',
+          color: TREE_COLORS.subText,
           formatter: '{c}',
         },
         edgeSymbol: ['none', 'arrow'],
         edgeSymbolSize: 7,
-        lineStyle: { color: '#b2b8be', width: 1.1, curveness: 0.08 },
+        lineStyle: { color: TREE_COLORS.line, width: 1.1, curveness: 0.08 },
         emphasis: { focus: 'adjacency', lineStyle: { width: 2.2 } },
       },
     ],
@@ -2879,8 +2881,8 @@ watch(() => props.courseId, loadAll, { immediate: true })
 }
 .kg-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
   align-items: start;
 }
 .kg-graph-card {
@@ -2988,7 +2990,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface);
-  color: var(--ink-1);
+  color: var(--ink);
   font: inherit;
   font-size: 12px;
 }
@@ -3026,7 +3028,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line-strong);
   border-radius: var(--r-ctl);
   background: var(--surface);
-  box-shadow: var(--shadow-2, 0 8px 24px rgb(0 0 0 / 12%));
+  box-shadow: var(--sh-pop);
 }
 .kg-search-results button {
   display: flex;
@@ -3038,7 +3040,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
-  color: var(--ink-1);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
@@ -3122,7 +3124,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
 .kg-zoom-btn:hover:not(:disabled),
 .kg-zoom-reset:hover:not(:disabled) {
   background: var(--surface-2);
-  color: var(--ink-1);
+  color: var(--ink);
 }
 .kg-zoom-btn:disabled,
 .kg-zoom-reset:disabled {
@@ -3167,7 +3169,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--surface-2);
-  color: var(--ink-1);
+  color: var(--ink);
 }
 .kg-svg line {
   stroke: var(--line-strong, var(--line));
@@ -3209,15 +3211,15 @@ watch(() => props.courseId, loadAll, { immediate: true })
     transform 0.18s ease,
     filter 0.18s ease;
 }
-/* 分层径向：章节骨架（橙）/教材抽取实体（蓝）/技能（绿） */
+/* 分层径向：章节骨架（主色）/教材抽取实体（浅主色）/技能（绿） */
 .kg-node--chapter circle {
-  fill: #f5b041;
-  stroke: #b95c00;
+  fill: var(--accent-soft);
+  stroke: var(--accent-strong);
 }
 .kg-node--chapter text {
   font-size: 12px;
   font-weight: 600;
-  fill: #8a4a00;
+  fill: var(--accent-strong);
 }
 .kg-node--concept circle {
   stroke: var(--accent);
@@ -3227,17 +3229,37 @@ watch(() => props.courseId, loadAll, { immediate: true })
   fill: var(--ink-3);
 }
 .kg-node--skill circle {
-  fill: var(--ok-soft, #e8f7ee);
-  stroke: var(--ok, #27ae60);
+  fill: var(--ok-soft);
+  stroke: var(--ok);
 }
 .kg-node--skill text {
   font-size: 10px;
-  fill: var(--ok, #27ae60);
+  fill: var(--ok);
 }
-/* 章节骨架边（包含章节）：暖黄色实线；先修关系：青色长点划线并带方向箭头。 */
+/* 章节骨架边（包含章节）：主色框架线；先修关系：青色长点划线并带方向箭头。 */
 .kg-svg line.is-chapter-frame {
-  stroke: #e6b973;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
+  pointer-events: none;
+}
+/* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
+.kg-svg line.is-path {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+  stroke-opacity: 1;
+}
+.kg-svg line.is-hover-link {
+  stroke-width: 3;
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 45%, transparent));
+}
+.kg-svg line.kg-label-leader {
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.65;
+  pointer-events: none;
 }
 /* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
 .kg-svg line.is-path {
@@ -3267,16 +3289,16 @@ watch(() => props.courseId, loadAll, { immediate: true })
   vertical-align: middle;
 }
 .kg-dot--chapter {
-  background: #f5b041;
-  border: 1px solid #b95c00;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-strong);
 }
 .kg-dot--concept {
   background: var(--surface-3);
   border: 1.4px solid var(--accent);
 }
 .kg-dot--skill {
-  background: var(--ok-soft, #e8f7ee);
-  border: 1.4px solid var(--ok, #27ae60);
+  background: var(--ok-soft);
+  border: 1.4px solid var(--ok);
 }
 .kg-node text {
   font-size: 12px;
@@ -3325,7 +3347,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 30%, transparent));
 }
 .kg-node.is-neighbor text {
-  fill: var(--ink-1);
+  fill: var(--ink);
 }
 .kg-node.is-hover-dim {
   opacity: 0.12;
@@ -3336,6 +3358,45 @@ watch(() => props.courseId, loadAll, { immediate: true })
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.kg-side .card-head {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+.kg-side-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 0 2px;
+}
+.kg-side-stats div {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-ctl);
+  background: var(--glass-ctl, var(--surface-2));
+}
+.kg-side-stats b {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kg-side-stats b i {
+  margin-left: 2px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+}
+.kg-side-stats span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 10.5px;
 }
 .kg-detail-name {
   word-break: break-all;
@@ -3426,7 +3487,7 @@ watch(() => props.courseId, loadAll, { immediate: true })
   fill: #168b9c;
 }
 .legend-line line.is-chapter-frame {
-  stroke: #e6b973;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
   stroke-width: 1.6;
 }
 .kg-chapter-index {

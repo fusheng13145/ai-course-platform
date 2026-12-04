@@ -146,14 +146,14 @@ function formatSize(size?: number): string {
 }
 .attach-size {
   flex: none;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .attach-link,
 .attach-remove {
   flex: none;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--accent);
   cursor: pointer;
   font: inherit;
   padding: 0;
@@ -168,7 +168,7 @@ function formatSize(size?: number): string {
   gap: 10px;
 }
 .attach-hint {
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .attach-input {

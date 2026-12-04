@@ -1,20 +1,26 @@
 <template>
   <section class="module">
-    <PageHead :title="def.title">
-      <template #actions>
+    <header class="page-head">
+      <div class="page-head-main">
+        <div class="page-date">{{ roleLabel }} · {{ todayLabel }}</div>
+        <h1>{{ def.title }}</h1>
+        <p class="page-summary">{{ summaryLine }}</p>
+      </div>
+      <div class="page-head-actions">
         <select
-          v-if="role === 'student'"
+          v-if="role === 'student' && joinable.length"
           v-model="selectedCourseId"
           class="input join-course-select"
           aria-label="选择要加入的课程"
         >
-          <option value="" disabled>
-            {{ joinable.length ? '选择要加入的课程' : '暂无可加入的课程' }}
-          </option>
+          <option value="" disabled>选择要加入的课程</option>
           <option v-for="course in joinable" :key="course.id" :value="course.id">
             {{ course.name }}
           </option>
         </select>
+        <button v-if="role === 'teacher'" class="btn btn-ghost" @click="goTeachingClasses">
+          教学班名单
+        </button>
         <button v-if="role === 'admin'" class="btn btn-ghost" @click="openLibrary">课程库</button>
         <button v-if="role === 'admin'" class="btn btn-ghost" @click="managerOpen = true">
           课程管理
@@ -22,39 +28,106 @@
         <button class="btn btn-primary" :disabled="joining" @click="onPrimary">
           {{ primaryLabel }}
         </button>
-      </template>
-    </PageHead>
+      </div>
+    </header>
 
     <div class="courses-toolbar">
-      <div class="tabs" role="tablist" aria-label="课程筛选">
-        <button :class="{ 'is-active': filter === 'all' }" @click="filter = 'all'">
-          全部 {{ courses.length }}
-        </button>
-        <button :class="{ 'is-active': filter === 'active' }" @click="filter = 'active'">
-          进行中 {{ activeCount }}
-        </button>
-        <button :class="{ 'is-active': filter === 'done' }" @click="filter = 'done'">
-          已完成 {{ doneCount }}
+      <div class="filters" role="group" aria-label="课程筛选">
+        <button
+          v-for="option in filterOptions"
+          :key="option.value"
+          class="filter-chip"
+          :class="{ 'is-active': filter === option.value }"
+          @click="filter = option.value"
+        >
+          {{ option.label }} <b>{{ option.count }}</b>
         </button>
       </div>
-      <div class="table-tools"></div>
+      <div class="courses-toolbar-grow"></div>
+      <label v-if="role === 'student'" class="courses-search">
+        <Icon name="search" />
+        <input
+          ref="searchInput"
+          v-model="keyword"
+          type="search"
+          placeholder="搜索课程名或课程编号"
+          aria-label="搜索课程"
+        />
+      </label>
+      <div class="filters" role="group" aria-label="学期筛选">
+        <button
+          class="filter-chip"
+          :class="{ 'is-active': semester === '' }"
+          @click="semester = ''"
+        >
+          全部学期
+        </button>
+        <button
+          v-for="item in semesters"
+          :key="item"
+          class="filter-chip"
+          :class="{ 'is-active': semester === item }"
+          @click="semester = item"
+        >
+          {{ item }}
+        </button>
+      </div>
     </div>
 
-    <div v-if="filtered.length" class="course-grid">
+    <div v-if="loaded && courses.length" class="summary-bar" aria-label="课程汇总">
+      <span v-if="role !== 'student'"
+        ><b>{{ summaryStudents }}</b
+        >名学生</span
+      >
+      <span v-if="role !== 'student'" class="sep" aria-hidden="true"></span>
+      <span
+        ><b>{{ summaryPending }}</b
+        >项{{ role === 'student' ? '待处理' : '待批阅' }}</span
+      >
+      <span class="sep" aria-hidden="true"></span>
+      <span
+        ><b>{{ summaryCourses }}</b
+        >门课程</span
+      >
+      <span class="sep" aria-hidden="true"></span>
+      <span
+        ><b>{{ summaryProgress }}%</b>平均{{ role === 'student' ? '学习' : '教学' }}进度</span
+      >
+    </div>
+
+    <div v-if="loaded && courses.length && filtered.length" class="courses-grid-3">
       <CourseFolderCard
         v-for="course in filtered"
         :key="course.id"
         :course="course"
         :role="role"
         :dropping="dropping"
+        :spotlight="spotlightId === course.id"
         @open="open"
         @drop="askDrop"
+        @spotlight="spotlightId = $event"
       />
+      <button class="create-card" @click="onPrimary">
+        <span aria-hidden="true">+</span>
+        <b>{{ primaryLabel }}</b>
+        <span>{{
+          role === 'student'
+            ? joinable.length
+              ? `${joinable.length} 门课程可选，加入后进入课程空间`
+              : '暂无可加入课程，可联系教师确认开课'
+            : '配置学期、教师与教学班后生成课程空间'
+        }}</span>
+      </button>
     </div>
-
-    <div v-else class="card empty-state">
+    <div v-else-if="loaded" class="card empty-state">
       <span class="e-ico"><Icon name="book" /></span>
       <b>{{ emptyTitle }}</b>
+    </div>
+
+    <div v-else class="courses-skeleton" role="status" aria-label="正在加载课程">
+      <div v-for="index in 3" :key="index" class="card courses-skeleton-card" aria-hidden="true">
+        <SkeletonBlock :lines="3" :height="14" :widths="['46%', '100%', '72%']" />
+      </div>
     </div>
 
     <Modal v-model:open="managerOpen" title="课程管理" width="920px" :close-on-backdrop="false">
@@ -300,10 +373,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import PageHead from '../components/PageHead.vue'
 import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
+import SkeletonBlock from '../components/SkeletonBlock.vue'
 import studentApi from '@/api/student'
 import {
   createCourseDefinition,
@@ -320,9 +393,14 @@ import { pickList, unwrap } from '@/utils/response'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
-const { role, toast } = useUi()
+const { role, roleLabel, toast } = useUi()
 const courses = ref<CourseCard[]>([])
+const loaded = ref(false)
+const spotlightId = ref<number | null>(null)
+const searchInput = ref<HTMLInputElement | null>(null)
 const filter = ref<'all' | 'active' | 'done'>('all')
+const keyword = ref('')
+const semester = ref('')
 // 学生「加入课程」：从课程目录里挑一门未选课程，走真实选课写口（非演示动作）。
 const selectedCourseId = ref<number | ''>('')
 const joinable = ref<CourseCard[]>([])
@@ -381,15 +459,64 @@ const deleteCourseBusy = ref(false)
 const deleteCourseError = ref('')
 
 const def = computed(() => pageDef(role.value as Role, 'courses'))
-const primaryLabel = computed(() => (role.value === 'student' ? '加入课程' : '新建开课任务'))
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }).format(
+    new Date(),
+  ),
+)
+const primaryLabel = computed(() => (role.value === 'student' ? '加入课程' : '新建课程'))
 const doneCount = computed(() => courses.value.filter((course) => course.progress >= 100).length)
 const activeCount = computed(() => courses.value.length - doneCount.value)
-const filtered = computed(() => {
-  if (filter.value === 'done') return courses.value.filter((course) => course.progress >= 100)
-  if (filter.value === 'active') return courses.value.filter((course) => course.progress < 100)
-  return courses.value
+const filterOptions = computed(() => [
+  { value: 'all' as const, label: '全部', count: courses.value.length },
+  { value: 'active' as const, label: '进行中', count: activeCount.value },
+  { value: 'done' as const, label: '已完成', count: doneCount.value },
+])
+const summaryStudents = computed(() =>
+  courses.value.reduce((sum, course) => sum + (course.students || 0), 0),
+)
+const summaryPending = computed(() =>
+  courses.value.reduce((sum, course) => sum + (course.pending || 0), 0),
+)
+const summaryProgress = computed(() => {
+  if (!courses.value.length) return 0
+  const total = courses.value.reduce((sum, course) => sum + (course.progress || 0), 0)
+  return Math.round(total / courses.value.length)
 })
-const emptyTitle = computed(() => (filter.value === 'done' ? '暂无已完成课程' : '暂无课程'))
+const summaryCourses = computed(() => courses.value.length)
+const summaryLine = computed(() => {
+  if (!loaded.value || !courses.value.length) return '正在读取课程…'
+  if (role.value === 'student') {
+    return `${summaryCourses.value} 门课程在学 · 平均进度 ${summaryProgress.value}% · ${summaryPending.value} 项待处理`
+  }
+  return `${summaryCourses.value} 门课程 · ${summaryStudents.value} 名学生 · ${summaryPending.value} 项待批阅`
+})
+const semesters = computed(() =>
+  [...new Set(courses.value.map((course) => course.semester).filter(Boolean))].sort(),
+)
+const filtered = computed(() => {
+  let rows =
+    filter.value === 'done'
+      ? courses.value.filter((course) => course.progress >= 100)
+      : filter.value === 'active'
+        ? courses.value.filter((course) => course.progress < 100)
+        : [...courses.value]
+  const text = keyword.value.trim().toLowerCase()
+  if (text) {
+    rows = rows.filter((course) =>
+      `${course.name}${course.code}${course.teacher}`.toLowerCase().includes(text),
+    )
+  }
+  if (semester.value) {
+    rows = rows.filter((course) => course.semester === semester.value)
+  }
+  return rows.sort((a, b) => b.progress - a.progress)
+})
+const emptyTitle = computed(() => {
+  if (keyword.value.trim() || semester.value) return '没有匹配的课程'
+  if (filter.value === 'done') return '暂无已完成课程'
+  return '暂无课程'
+})
 
 /**
  * 课程卡在新标签页打开：列表页状态（筛选、滚动位置）不被覆盖，
@@ -485,6 +612,10 @@ async function runDrop() {
   } finally {
     dropping.value = false
   }
+}
+
+function goTeachingClasses() {
+  router.push('/teacher/advising')
 }
 
 async function onPrimary() {
@@ -655,10 +786,27 @@ async function confirmDeleteCourse() {
 }
 
 onMounted(async () => {
-  // 课程页是“我的课程”的权威入口：进入页面时强制回源，
-  // 避免后台选课数据修复后仍命中当前 SPA 会话里的旧课程缓存。
-  courses.value = await getCourses(role.value as Role, true)
-  if (role.value === 'student') await refreshJoinable()
+  try {
+    // 课程页是“我的课程”的权威入口：进入页面时强制回源，避免后台
+    // 选课数据修复后仍命中当前 SPA 会话里的旧课程缓存。
+    const rows = await getCourses(role.value as Role, true)
+    // 驾驶舱只回课程名与进度；编号/学期/教师从课程目录补齐（同源真实数据）。
+    if (role.value !== 'admin') {
+      const catalog = await getCourseCatalog()
+      const byId = new Map(catalog.map((item) => [item.id, item]))
+      courses.value = rows.map((course) => ({
+        ...course,
+        code: course.code || byId.get(course.id)?.code || '',
+        semester: course.semester || byId.get(course.id)?.semester || '',
+        teacher: course.teacher || byId.get(course.id)?.teacher || '',
+      }))
+      if (role.value === 'student') await refreshJoinable()
+    } else {
+      courses.value = rows
+    }
+  } finally {
+    loaded.value = true
+  }
 })
 </script>
 
@@ -674,7 +822,7 @@ onMounted(async () => {
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: var(--r-field, 8px);
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 .section-option small {
@@ -692,5 +840,120 @@ onMounted(async () => {
 .drop-check input {
   width: 16px;
   height: 16px;
+}
+.courses-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.courses-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.courses-skeleton-card {
+  padding: 18px;
+}
+@media (max-width: 1180px) {
+  .courses-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .courses-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.courses-toolbar-grow {
+  flex: 1;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.filter-chip {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--glass-wash);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+.filter-chip:hover {
+  color: var(--ink-2);
+  background: var(--glass-ctl);
+}
+.filter-chip.is-active {
+  border-color: var(--white-line-2);
+  background: var(--glass-ctl);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(20, 40, 36, 0.06);
+}
+.filter-chip b {
+  margin-left: 4px;
+  color: var(--ink-4);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.filter-chip.is-active b {
+  color: var(--ink-3);
+}
+.courses-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  min-width: 220px;
+  max-width: 300px;
+  flex: 1 1 220px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--glass-ctl);
+  color: var(--ink-3);
+}
+.courses-search .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.courses-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.courses-search input::placeholder {
+  color: var(--ink-4);
+}
+@media (max-width: 1180px) {
+  .courses-search {
+    max-width: none;
+  }
+}
+@media (max-width: 760px) {
+  .courses-toolbar-grow {
+    display: none;
+  }
+  .courses-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 </style>

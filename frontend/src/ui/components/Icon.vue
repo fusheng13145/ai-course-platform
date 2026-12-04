@@ -1,5 +1,5 @@
 <template>
-  <svg class="icon" :class="cls" aria-hidden="true">
+  <svg class="icon" :class="[cls, `i-${name}`]" aria-hidden="true">
     <use :href="`#i-${name}`" />
   </svg>
 </template>

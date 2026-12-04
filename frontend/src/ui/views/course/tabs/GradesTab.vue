@@ -50,7 +50,6 @@
             <b>{{ finalScoreText }}</b
             ><span v-if="hasFinalScore">/ 100</span>
           </div>
-          <p class="grade-sub">总评由教师提交批阅后确认；未出分时显示「待出分」。</p>
         </section>
         <section class="card">
           <h2>成绩口径</h2>

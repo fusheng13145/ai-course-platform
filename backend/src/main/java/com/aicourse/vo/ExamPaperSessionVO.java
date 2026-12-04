@@ -42,6 +42,9 @@ public class ExamPaperSessionVO {
     /** 得分率。 */
     private java.math.BigDecimal percentage;
 
+    /** 待人工评分题数（questionScores 中 -1 哨兵数量）。 */
+    private Integer pendingReviewCount;
+
     /**
      * 交卷时间。
      *
@@ -61,6 +64,7 @@ public class ExamPaperSessionVO {
         vo.setStatus(session.getStatus());
         vo.setTotalScore(session.getTotalScore());
         vo.setPercentage(session.getPercentage());
+        vo.setPendingReviewCount(com.aicourse.common.ExamScoreJson.countPending(session.getQuestionScores()));
         vo.setSubmitTime(session.getSubmitTime() != null ? session.getSubmitTime().toString() : null);
         return vo;
     }

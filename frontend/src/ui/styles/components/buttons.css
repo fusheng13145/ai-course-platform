@@ -1,0 +1,251 @@
+/*
+ * buttons.css · 按钮体系唯一权威定义（2026-12-01，PRD v1.0 / U-02）
+ * --------------------------------------------------------------
+ * 载入约束：必须在 app.css 之后注入（各入口按 import 顺序生效），
+ * 因此本文件只承载「按钮与图标按钮」的尺寸、变体、状态与载入态，
+ * 不再重复定义卡片、表格、页面骨架。
+ * 尺寸节奏：sm 28 / md 36 / lg 44；圆角 8；字号 12 / 13 / 14。
+ * 变体：primary / secondary / tonal / ghost / text / danger。
+ * 兼容：老类名 btn、btn-primary、btn-ghost、btn-sm、btn-danger、btn-block 全部原样可用。
+ */
+
+body[data-app='ui'] .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body[data-app='ui'] .btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  color: var(--accent);
+}
+
+body[data-app='ui'] .btn:active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+body[data-app='ui'] .btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+body[data-app='ui'] .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------------- 变体 ---------------- */
+
+body[data-app='ui'] .btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+body[data-app='ui'] .btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+body[data-app='ui'] .btn-secondary {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+body[data-app='ui'] .btn-tonal {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+body[data-app='ui'] .btn-tonal:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent-strong);
+}
+
+body[data-app='ui'] .btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .btn-ghost:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .btn-text {
+  min-height: 28px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+
+body[data-app='ui'] .btn-text:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+
+body[data-app='ui'] .btn-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+body[data-app='ui'] .btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 86%, #000000);
+  background: color-mix(in srgb, var(--danger) 86%, #000000);
+  color: #ffffff;
+}
+
+/* ---------------- 尺寸 ---------------- */
+
+body[data-app='ui'] .btn-sm {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+body[data-app='ui'] .btn-lg {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+body[data-app='ui'] .btn-block {
+  width: 100%;
+}
+
+body[data-app='ui'] .btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+body[data-app='ui'] .btn-sm .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------- 图标按钮 ---------------- */
+
+body[data-app='ui'] .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl, 8px);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body[data-app='ui'] .icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+body[data-app='ui'] .icon-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------------- 载入态：宽度不变，文字留位，仅叠一枚转圈 ---------------- */
+
+body[data-app='ui'] .btn.is-loading {
+  position: relative;
+  color: transparent !important;
+}
+
+body[data-app='ui'] .btn.is-loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid color-mix(in srgb, var(--ink-3) 35%, transparent);
+  border-top-color: var(--accent);
+  border-radius: var(--r-circle, 50%);
+  animation: btnSpin 0.7s linear infinite;
+}
+
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .btn,
+  body[data-app='ui'] .icon-btn {
+    transition-duration: 0.01ms !important;
+  }
+
+  body[data-app='ui'] .btn.is-loading::after {
+    animation-duration: 1.4s;
+  }
+}
+
+/* ---------------- 纯文字按钮：与 sm 同高节奏，保留行内观感 ---------------- */
+
+body[data-app='ui'] .text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+/* 皮肤层 .text-btn 规则特异性更高，这里同级覆盖，保持 28px 节奏 */
+body[data-app='ui'][data-style='record'] .text-btn {
+  min-height: 28px;
+}

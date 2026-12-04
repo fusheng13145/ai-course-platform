@@ -78,23 +78,19 @@
               :disabled="submitting"
             ></textarea>
           </label>
-          <label class="field">
+          <div class="field">
             <span>附件（可选）</span>
-            <input
-              type="file"
-              multiple
-              class="input"
+            <FilePicker
+              :items="attachmentItems"
+              :multiple="true"
+              :max-count="10"
+              :max-size-mb="50"
               :disabled="uploading || submitting"
+              hint="PDF / Word / 图片等，单个 ≤50MB，最多 10 个"
               @change="onFileChange"
+              @remove="removeAttachmentItem"
             />
-          </label>
-          <div v-if="form.fileUrls.length" class="uploaded">
-            <span v-for="(url, index) in form.fileUrls" :key="url" class="chip chip-mute">
-              附件 {{ index + 1 }}
-              <button type="button" class="text-btn" @click="removeAttachment(url)">移除</button>
-            </span>
           </div>
-          <p v-if="uploading" class="hint">附件上传中…</p>
           <p v-if="formError" class="form-error">{{ formError }}</p>
         </section>
         <p v-else class="callout">{{ blockedHint }}</p>
@@ -126,13 +122,14 @@
 </template>
 
 <script setup lang="ts">
-// 本页在 Shell 之外，直接引用已收敛的统一入口样式，避免依赖已删除的拆分文件。
-import '../../styles/app.css'
+// 本页在 Shell 之外，样式层同样由 main.ts 规范链承担
 
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUi } from '../../composables/ui'
 import Toasts from '../../components/Toasts.vue'
+import FilePicker from '../../components/FilePicker.vue'
+import type { PickedFile } from '../../components/FilePicker.vue'
 import { useRoot } from '../../composables/useRoot'
 import studentApi from '@/api/student'
 import submissionApi from '@/api/submission'
@@ -318,6 +315,26 @@ async function load() {
   }
 }
 
+interface AttachmentMeta {
+  id: string
+  name: string
+  size: number
+  status: 'uploading' | 'done' | 'error'
+  url?: string
+  message?: string
+}
+
+const attachmentMeta = ref<AttachmentMeta[]>([])
+const attachmentItems = computed<PickedFile[]>(() =>
+  attachmentMeta.value.map((item) => ({
+    id: item.id,
+    name: item.name,
+    size: item.size,
+    status: item.status,
+    message: item.message,
+  })),
+)
+
 async function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const files = input.files ? Array.from(input.files) : []
@@ -327,9 +344,29 @@ async function onFileChange(event: Event) {
   formError.value = ''
   try {
     for (const file of files) {
-      const data = unwrap<Record<string, string> | string>(await commonApi.uploadFile(file))
-      const url = typeof data === 'string' ? data : String(data?.url || data?.fileUrl || '')
-      if (url) form.fileUrls.push(url)
+      const meta: AttachmentMeta = {
+        id: `${file.name}-${file.size}-${Date.now()}`,
+        name: file.name,
+        size: file.size,
+        status: 'uploading',
+      }
+      attachmentMeta.value.push(meta)
+      try {
+        const data = unwrap<Record<string, string> | string>(await commonApi.uploadFile(file))
+        const url = typeof data === 'string' ? data : String(data?.url || data?.fileUrl || '')
+        if (url) {
+          form.fileUrls.push(url)
+          meta.url = url
+          meta.status = 'done'
+        } else {
+          meta.status = 'error'
+          meta.message = '服务端未返回文件地址'
+        }
+      } catch (error) {
+        meta.status = 'error'
+        meta.message = '上传失败，可移除后重试'
+        throw error
+      }
     }
   } catch (error) {
     logger.error('附件上传失败', error)
@@ -341,6 +378,13 @@ async function onFileChange(event: Event) {
 
 function removeAttachment(url: string) {
   form.fileUrls = form.fileUrls.filter((item) => item !== url)
+  attachmentMeta.value = attachmentMeta.value.filter((item) => item.url !== url)
+}
+
+function removeAttachmentItem(item: PickedFile) {
+  const meta = attachmentMeta.value.find((entry) => entry.id === item.id)
+  attachmentMeta.value = attachmentMeta.value.filter((entry) => entry.id !== item.id)
+  if (meta?.url) removeAttachment(meta.url)
 }
 
 /** 保存草稿：不计入成绩与提交次数，正式提交时服务端复用同一行转正 */
@@ -472,11 +516,6 @@ onMounted(load)
 }
 .field .input {
   width: 100%;
-}
-.uploaded {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .form-error {
   color: var(--danger);

@@ -20,6 +20,15 @@ public class AdminAiCurrentVO {
     /** 是否已配置 API Key */
     private boolean configured;
 
+    /** 实际选中的供应商（router 解析后，不含降级）。 */
+    private String effectiveProvider;
+
+    /** 主供应商是否自身可用；false + fallbackActive=true 表示靠本机 Ollama 兜底。 */
+    private boolean primaryConfigured;
+
+    /** 当前调用是否已降级到本机 Ollama。 */
+    private boolean fallbackActive;
+
     public AdminAiCurrentVO() {
     }
 

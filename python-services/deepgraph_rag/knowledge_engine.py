@@ -1,21 +1,17 @@
 """
-知识库检索引擎（混合召回：BM25 + 向量，RRF 融合）· 8002 搬迁版
+知识库检索引擎（混合召回：BM25 + 向量，RRF 融合）
 ====================================================
-**来源**：`python-services/rag_service/rag_engine.py`（平台自有实现，非上游冻结内容），
-按 Q-03「双引擎收敛」决策整体搬入 8501 服务（deepgraph_rag），作为合并服务的知识库引擎。
-搬迁原则：**除本段说明与 `data_dir()` 默认值外，逐行不改**——8002 已有的混合召回、
-HyDE、Cross-Encoder 重排、抽取式兜底等能力必须原样保留（用户裁定「只能升级不能降级」）。
-搬迁校验由 `test_merged_contract.py::test_engine_code_is_verbatim_copy` 逐行比对守护。
+本模块由平台内部 `rag_service/rag_engine.py` 迁入 8501 合并服务（Q-03「双引擎收敛」），
+承载知识库 9 个端点的检索实现；除数据目录默认值外检索语义保持不变，能力只升级不降级。
+`test_merged_contract.py` 以源码标记守卫混合召回、HyDE、重排与索引生命周期。
 
-原文档（保留以备追溯）：
-RAG 真实检索引擎（混合召回：BM25 + 向量，RRF 融合）
-为 rag_service.py 的契约端点提供真实实现。依赖策略：
+依赖策略：
 
 - 重依赖（jieba / rank_bm25 / sentence-transformers / faiss / numpy）**全部懒加载**，
-  缺失时 `engine_available()` 返回 False，rag_service 仍按契约返回降级/占位响应——
-  这样 CI（只装 fastapi/pytest）无需下载模型即可保持全绿。
+  缺失时 `engine_available()` 返回 False，服务按契约返回降级/占位响应——
+  CI（只装 fastapi/pytest）无需下载模型即可保持全绿。
 - 存储为文件持久化（JSON + numpy + faiss），目录由 `RAG_DATA_DIR` 指定，
-  默认 `python-services/rag_service/data/`（已 gitignore）。测试可用该变量隔离。
+  默认 `data/`（已 gitignore）。测试可用该变量隔离。
 
 环境变量：
   RAG_DATA_DIR        数据目录（默认 ./data）

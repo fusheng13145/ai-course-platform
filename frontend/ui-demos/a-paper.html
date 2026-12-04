@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo A · 纸面学报 — 云枢 AI 助教</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --paper: #f5f2ec;
+  --paper-deep: #efeade;
+  --ink: #171410;
+  --muted: #6e675b;
+  --faint: #948b7a;
+  --line: #d9d2c2;
+  --line-strong: #b9b09c;
+  --accent: #9e3b23;
+  --accent-ink: #ffffff;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, serif;
+  --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+
+.shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* ---------- 左侧目录 ---------- */
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  padding: 34px 28px 24px 40px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand b { font-size: 24px; font-weight: 700; letter-spacing: 0.04em; }
+.brand span { font-family: var(--sans); font-size: 10px; letter-spacing: 0.22em; color: var(--faint); }
+
+.rail-nav { margin-top: 46px; }
+.rail-label {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--faint);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.rail-list { list-style: none; margin: 0; padding: 0; }
+.rail-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  font-size: 14.5px;
+  transition: color 160ms ease, padding-left 160ms ease;
+}
+.rail-list i {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+.rail-list a:hover { color: var(--ink); padding-left: 4px; }
+.rail-list a.on { color: var(--ink); font-weight: 600; }
+.rail-list a.on i { color: var(--accent); }
+.rail-list a.on::after {
+  content: "";
+  margin-left: auto;
+  width: 22px;
+  border-top: 1px solid var(--accent);
+  transform: translateY(-4px);
+}
+.rail-count {
+  margin-left: auto;
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--accent);
+}
+.rail-foot {
+  margin-top: auto;
+  font-family: var(--sans);
+  font-size: 10px;
+  line-height: 1.9;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+
+/* ---------- 主刊头 ---------- */
+.main { padding: 38px 58px 72px 52px; min-width: 0; }
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+}
+.masthead b { font-weight: 500; letter-spacing: 0.24em; }
+
+.headline { padding: 40px 0 34px; border-bottom: 1px solid var(--line-strong); }
+.headline h1 {
+  margin: 0;
+  font-size: clamp(40px, 4.4vw, 62px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+}
+.headline h1 em { font-style: normal; color: var(--accent); }
+.headline p {
+  margin: 18px 0 0;
+  max-width: 62ch;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+/* ---------- 四栏账目 ---------- */
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--ink);
+}
+.ledger > div {
+  padding: 22px 22px 24px 0;
+  border-right: 1px solid var(--line);
+}
+.ledger > div + div { padding-left: 22px; }
+.ledger > div:last-child { border-right: 0; }
+.ledger small {
+  display: block;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.ledger strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.ledger strong u {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+  margin-left: 6px;
+  letter-spacing: 0.04em;
+}
+.ledger p {
+  margin: 10px 0 0;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* ---------- 正文两栏 ---------- */
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 56px; padding-top: 34px; }
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+}
+.sec-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.sec-head a {
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 2px;
+}
+.sec-head a:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 课程表 */
+table.courses { width: 100%; border-collapse: collapse; }
+table.courses th {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--faint);
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+table.courses th.num, table.courses td.num { text-align: right; }
+table.courses td {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: baseline;
+  font-size: 14.5px;
+}
+table.courses tr { transition: background 140ms ease; }
+table.courses tr:hover { background: var(--paper-deep); }
+td .cname { font-weight: 600; }
+td .cname span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+td.code { font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.08em; color: var(--muted); }
+td.students { font-size: 14px; color: var(--muted); }
+td.pct { width: 128px; }
+.pct-line { display: flex; align-items: center; gap: 12px; }
+.pct-line .track { flex: 1; height: 1px; background: var(--line-strong); position: relative; }
+.pct-line .track i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.pct-line b { font-family: var(--sans); font-size: 11.5px; font-weight: 500; width: 34px; text-align: right; }
+
+/* 右栏 */
+.rail-col { display: flex; flex-direction: column; gap: 40px; }
+.queue { list-style: none; margin: 0; padding: 0; }
+.queue li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.queue i { font-family: var(--sans); font-size: 10px; font-style: normal; color: var(--faint); padding-top: 3px; }
+.queue b { font-size: 13.5px; font-weight: 600; line-height: 1.55; }
+.queue span { display: block; margin-top: 3px; font-family: var(--sans); font-size: 11px; color: var(--faint); }
+.queue li:hover b { color: var(--accent); }
+
+.digest { border-top: 2px solid var(--ink); padding-top: 14px; }
+.digest b { font-size: 15px; font-weight: 600; }
+.digest p { margin: 8px 0 0; font-family: var(--sans); font-size: 12px; line-height: 1.9; color: var(--muted); }
+.digest .meta { margin-top: 10px; font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.12em; color: var(--faint); }
+
+.badge {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  font-family: var(--sans);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--faint);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+}
+
+@media (max-width: 1180px) {
+  .shell { grid-template-columns: 210px minmax(0, 1fr); }
+  .main { padding: 30px 34px 60px; }
+  .body { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+}
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; padding: 24px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .rail-foot { display: none; }
+  .main { padding: 24px 20px 56px; }
+  .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger > div:nth-child(2) { border-right: 0; }
+  .ledger > div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand"><b>云枢</b><span>AI 教学台</span></div>
+
+    <nav class="rail-nav" aria-label="主导航">
+      <div class="rail-label">教学</div>
+      <ul class="rail-list">
+        <li><a class="on" href="#"><i>01</i>学习首页</a></li>
+        <li><a href="#"><i>02</i>课程中心</a></li>
+        <li><a href="#"><i>03</i>待批阅</a></li>
+        <li><a href="#"><i>04</i>教学任务</a></li>
+        <li><a href="#"><i>05</i>我的班级</a></li>
+      </ul>
+      <div class="rail-label" style="margin-top: 22px">平台</div>
+      <ul class="rail-list">
+        <li><a href="#"><i>06</i>消息<span class="rail-count">1</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="rail-foot">
+      2026 秋 · 第 14 教学周<br />
+      知识图谱 · RAG 引擎在线
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="masthead">
+      <b>教师工作台</b>
+      <span>2026 年 12 月 3 日 · 星期四</span>
+    </div>
+
+    <header class="headline">
+      <h1>晚上好，张建国<em>。</em></h1>
+      <p>今天有 30 份作业等待批阅，其中 7 份来自《Python 程序设计》的通讯录管理系统。6 门课程的教学进度保持在 67%–73% 之间。</p>
+    </header>
+
+    <section class="ledger" aria-label="本学期概览">
+      <div>
+        <small>我的课程</small>
+        <strong>6<u>门</u></strong>
+        <p>本学期在授 · 30 名学生/班</p>
+      </div>
+      <div>
+        <small>待批阅任务</small>
+        <strong>30<u>项</u></strong>
+        <p>最早截止于 12-13 09:55</p>
+      </div>
+      <div>
+        <small>近期考试</small>
+        <strong>0<u>场</u></strong>
+        <p>本周无排考</p>
+      </div>
+      <div>
+        <small>学生总数</small>
+        <strong>210<u>人</u></strong>
+        <p>覆盖 6 门课程 · 6 个教学班</p>
+      </div>
+    </section>
+
+    <div class="body">
+      <section aria-labelledby="courses-title">
+        <div class="sec-head">
+          <h2 id="courses-title">在授课程</h2>
+          <a href="#">全部课程 →</a>
+        </div>
+        <table class="courses">
+          <thead>
+            <tr>
+              <th scope="col">课程 / 学期</th>
+              <th scope="col">编号</th>
+              <th scope="col">学生</th>
+              <th scope="col" class="num">教学进度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="cname">数据库原理与应用<span>2026 秋 · 已发布 19 项</span></span></td>
+              <td class="code">CS202</td>
+              <td class="students">30</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:73%"></i></span><b>73%</b></div></td>
+            </tr>
+            <tr>
+              <td><span class="cname">数据结构与算法<span>2026 秋 · 已发布 19 项</span></span></td>
+              <td class="code">CS201</td>
+              <td class="students">30</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:72%"></i></span><b>72%</b></div></td>
+            </tr>
+            <tr>
+              <td><span class="cname">机器学习基础<span>2026 秋 · 已发布 19 项</span></span></td>
+              <td class="code">CS301</td>
+              <td class="students">30</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:71%"></i></span><b>71%</b></div></td>
+            </tr>
+            <tr>
+              <td><span class="cname">计算机网络<span>2026 秋 · 已发布 63 项</span></span></td>
+              <td class="code">CN202</td>
+              <td class="students">60</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:69%"></i></span><b>69%</b></div></td>
+            </tr>
+            <tr>
+              <td><span class="cname">Web 前端开发<span>2026 秋 · 已发布 19 项</span></span></td>
+              <td class="code">CS102</td>
+              <td class="students">30</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:68%"></i></span><b>68%</b></div></td>
+            </tr>
+            <tr>
+              <td><span class="cname">Python 程序设计<span>2026 秋 · 已发布 19 项</span></span></td>
+              <td class="code">CS101</td>
+              <td class="students">30</td>
+              <td class="pct"><div class="pct-line"><span class="track"><i style="width:67%"></i></span><b>67%</b></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="rail-col">
+        <section aria-labelledby="queue-title">
+          <div class="sec-head">
+            <h2 id="queue-title">待批阅</h2>
+            <a href="#">全部 30 项 →</a>
+          </div>
+          <ol class="queue">
+            <li><i>01</i><div><b>通讯录管理系统</b><span>Python 程序设计 · 12-13 09:55</span></div></li>
+            <li><i>02</i><div><b>设计排序算法可视化</b><span>数据结构与算法 · 12-13 09:55</span></div></li>
+            <li><i>03</i><div><b>校园二手交易价格预测</b><span>机器学习基础 · 12-13 09:55</span></div></li>
+            <li><i>04</i><div><b>课程平台数据库建模报告</b><span>数据库原理与应用 · 12-13 09:55</span></div></li>
+            <li><i>05</i><div><b>设计小程序前端</b><span>Web 前端开发 · 12-13 09:54</span></div></li>
+          </ol>
+        </section>
+
+        <section class="digest" aria-label="最近动态">
+          <b>最近动态</b>
+          <p>《计算机网络》讨论区收到新的回复，来自第 8 章「网络上的音频/视频服务」的小组讨论。</p>
+          <div class="meta">12-03 09:31 · 未读 1 条</div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="badge">DEMO A · 纸面学报</div>
+</body>
+</html>

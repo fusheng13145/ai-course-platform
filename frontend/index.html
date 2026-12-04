@@ -2,12 +2,23 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <!-- 加载指示走浏览器标签图标的动画（见 src/utils/loadingIndicator.ts），页面内不再渲染任何浮层 -->
-    <link id="app-favicon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 浏览器图标使用项目真实 Logo；加载期间不再把标签图标换成转圈动画。
+         标签图标用纯白标志透明底（深色标签栏最清晰）；SVG 内置媒体查询，浅色系统下自动换成深墨标。 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link id="app-favicon" rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-light-64.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light-32.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!-- PWA manifest（2026-11-07 P3 批次）：可安装 + 独立窗口；不含 Service Worker（无离线承诺）。
          theme-color 与 manifest theme_color 保持一致，暗色模式由运行时主题类处理。 -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#2b7de9" />
+    <meta name="theme-color" content="#106f63" />
+    <meta
+      name="description"
+      content="云枢 AI 助教：基于课程知识图谱与检索增强生成，提供课程学习、作业考试、知识图谱与可溯源问答。"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Content Security Policy（前端兜底层）：与后端 SecurityConfig 策略一致。
          当应用不经过 Spring 后端直接由 Nginx/CDN 分发时，后端 CSP 头不可用，
@@ -18,7 +29,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'"
     />
-    <title>AI智能课程平台</title>
+    <title>云枢 AI 助教</title>
   </head>
   <body>
     <div id="app"></div>

@@ -545,7 +545,7 @@ onMounted(async () => {
   gap: 12px;
   min-height: 44px;
   padding: 0 12px;
-  background: var(--surface, #fff);
+  background: var(--surface);
 }
 
 .section-name {

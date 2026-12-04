@@ -77,7 +77,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="message" /></span>
         <b>{{ loadError ? '话题列表未能加载' : '暂无讨论话题' }}</b>
-        <p>{{ loadError ? '请查看上方提示后重试。' : '点击「发起话题」开始第一个讨论。' }}</p>
       </div>
       <footer v-if="topicsTotal > 0" class="topic-pager">
         <button class="btn btn-sm" :disabled="page <= 1 || loading" @click="turnPage(page - 1)">
@@ -812,9 +811,9 @@ watch(
   gap: 6px;
 }
 .chip-essence {
-  color: #8a6d1f;
-  background: #fff7d6;
-  border-color: #f0d27a;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 32%, transparent);
 }
 .chip-floor {
   color: var(--ink-3);
@@ -822,8 +821,8 @@ watch(
   background: transparent;
 }
 .post-item.is-nested {
-  border-left: 2px solid var(--accent, #5b7cfa);
-  background: var(--surface-1, var(--surface-2));
+  border-left: 2px solid var(--accent);
+  background: var(--surface-2);
 }
 .post-parent {
   font-size: 12px;

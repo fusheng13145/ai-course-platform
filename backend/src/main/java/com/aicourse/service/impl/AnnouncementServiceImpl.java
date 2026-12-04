@@ -10,6 +10,7 @@ import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
+import com.aicourse.common.RealtimePushPhase;
 import com.aicourse.mapper.AdminClassMapper;
 import com.aicourse.mapper.AnnouncementAttachmentMapper;
 import com.aicourse.mapper.AnnouncementMapper;
@@ -152,7 +153,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    deferred.run();
+                    RealtimePushPhase.runAfterCommit(deferred);
                 }
             });
         } else {

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>云枢 UI · 雾面空间 · 全页面预览</title>
+<style>
+  :root {
+    --bg: #101114;
+    --card: #17191d;
+    --line: rgba(255, 255, 255, 0.09);
+    --ink: #f0f1f3;
+    --muted: #9aa1ab;
+    --faint: #6c737d;
+    --teal: #63c9b8;
+    --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 52px 26px 80px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -0.02em; }
+  header p { margin: 10px 0 0; max-width: 66ch; font-size: 13px; line-height: 1.85; color: var(--muted); }
+  header .meta { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--faint); white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; margin-top: 28px; }
+  .item { border: 1px solid var(--line); background: var(--card); }
+  .item-head { display: flex; align-items: center; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+  .num { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--faint); }
+  .item-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .item-head p { margin: 0; font-size: 11.5px; color: var(--muted); }
+  .item-head a { margin-left: auto; height: 30px; padding: 0 13px; display: inline-flex; align-items: center; border: 1px solid var(--line); font-size: 11.5px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .item-head a:hover { background: rgba(255, 255, 255, 0.06); }
+  .view { position: relative; height: 420px; overflow: hidden; background: #0b0c0e; }
+  .view iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 1000px; border: 0; transform-origin: 0 0; transform: scale(0.44); pointer-events: none; }
+  .note { padding: 12px 18px 15px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.75; color: var(--muted); }
+  .note b { color: var(--ink); font-weight: 550; }
+  footer { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; gap: 18px; flex-wrap: wrap; font-size: 11.5px; color: var(--faint); }
+  footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+  footer a:hover { color: var(--ink); }
+  @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } .view { height: 300px; } .view iframe { transform: scale(0.6); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>雾面空间 · 全页面</h1>
+      <p>Direction C 的详细设计：同一套令牌、同一种形与影，覆盖教师、学生、管理员三个端与核心功能页。点「打开」按 1440 宽度查看真实排版与交互。</p>
+    </div>
+    <div class="meta">DIRECTION C · 9 PAGES</div>
+  </header>
+
+  <div class="grid">
+    <section class="item">
+      <div class="item-head"><span class="num">01</span><h2>教师工作台</h2><p>问候 · 指标 · 课程 · 待批阅</p><a href="./home-teacher.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./home-teacher.html" loading="lazy" title="教师工作台"></iframe></div>
+      <div class="note">信息密度与亲和力的平衡点：四项指标、六门课程、待批阅队列在一屏内可扫读。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">02</span><h2>课程中心</h2><p>课程卡 · 学期筛选 · 新建入口</p><a href="./courses.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./courses.html" loading="lazy" title="课程中心"></iframe></div>
+      <div class="note">课程卡承载编号、学生数、章节与进度；虚线卡保留「新建课程」的可发现性。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">03</span><h2>课程空间</h2><p>课程上下文 · 进度环 · 章节导览</p><a href="./course.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./course.html" loading="lazy" title="课程空间"></iframe></div>
+      <div class="note">侧栏切换为课程上下文（返回 / 课程身份 / 课程功能），主区以进度环与事实条建立课程首页。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">04</span><h2>AI 助手</h2><p>对话 · 来源引用 · 拒答说明</p><a href="./ai.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./ai.html" loading="lazy" title="AI 助手"></iframe></div>
+      <div class="note">回答下方直接给出来源卡片与相关度；证据不足时用暖色说明块标注「不知道」，把防幻觉做成可感知的产品行为。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">05</span><h2>知识图谱</h2><p>图谱画布 · 节点详情 · 掌握度</p><a href="./graph.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./graph.html" loading="lazy" title="知识图谱"></iframe></div>
+      <div class="note">分层布局避免随机散点；选中节点用青色环，掌握度低的节点用暖红，右侧同步展开前置 / 后续与关联题目。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">06</span><h2>待批阅</h2><p>提交列表 · 作答 · 评分</p><a href="./review.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./review.html" loading="lazy" title="待批阅"></iframe></div>
+      <div class="note">左侧按课程分组，右侧完成「看作答 → 评分 → 写评语 → 提交」闭环，评分项与总分并列可见。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">07</span><h2>学生首页</h2><p>学习概览 · 在学课程 · 建议</p><a href="./home-student.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./home-student.html" loading="lazy" title="学生首页"></iframe></div>
+      <div class="note">同一套组件换角色即可：指标改为学习时长与掌握度，右侧换成学习建议与最近问答。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">08</span><h2>登录</h2><p>品牌面 · 角色 · 表单</p><a href="./login.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./login.html" loading="lazy" title="登录"></iframe></div>
+      <div class="note">左侧深色品牌面承担产品气质，右侧表单保持纯白可读；演示账号直接写在卡内，减少答辩现场解释成本。</div>
+    </section>
+
+    <section class="item">
+      <div class="item-head"><span class="num">09</span><h2>管理端 · 用户管理</h2><p>表格 · 筛选 · 行操作</p><a href="./admin.html" target="_blank">打开 ↗</a></div>
+      <div class="view"><iframe src="./admin.html" loading="lazy" title="管理端"></iframe></div>
+      <div class="note">治理页保持高密度但不失层次：角色与状态用芯片表达，行操作低对比出现，分页与统计同一行。</div>
+    </section>
+  </div>
+
+  <footer>
+    <span>其他方向：</span>
+    <a href="./a-paper.html" target="_blank">A 纸面学报</a>
+    <a href="./b-instrument.html" target="_blank">B 仪表暗色</a>
+    <a href="./c-spatial.html" target="_blank">C 初版单页</a>
+  </footer>
+</div>
+</body>
+</html>

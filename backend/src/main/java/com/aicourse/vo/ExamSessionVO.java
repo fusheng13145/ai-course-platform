@@ -38,6 +38,8 @@ public class ExamSessionVO {
     private String optionOrders;
     private String ipAddress;
     private String userAgent;
+    /** 待人工评分题数（questionScores 中 -1 哨兵数量）。 */
+    private Integer pendingReviewCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long teachingClassId;
@@ -86,6 +88,7 @@ public class ExamSessionVO {
         vo.setOptionOrders(session.getOptionOrders());
         vo.setIpAddress(session.getIpAddress());
         vo.setUserAgent(session.getUserAgent());
+        vo.setPendingReviewCount(com.aicourse.common.ExamScoreJson.countPending(session.getQuestionScores()));
         vo.setCreatedAt(session.getCreatedAt());
         vo.setUpdatedAt(session.getUpdatedAt());
         vo.setTeachingClassId(session.getTeachingClassId());

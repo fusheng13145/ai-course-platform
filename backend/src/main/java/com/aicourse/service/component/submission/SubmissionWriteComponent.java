@@ -1,6 +1,7 @@
 package com.aicourse.service.component.submission;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.common.JsonUtils;
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
@@ -79,7 +80,7 @@ public class SubmissionWriteComponent {
         LambdaQueryWrapper<Submission> submittedWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, taskId)
                 .eq(Submission::getStudentId, studentId)
-                .ne(Submission::getStatus, "DRAFT");
+                .ne(Submission::getStatus, SubmissionStatus.DRAFT);
         long submittedCount = submissionMapper.selectCount(submittedWrapper);
 
         // 提交次数上限（maxSubmissions > 0 时生效），对标超星可配提交上限
@@ -113,7 +114,7 @@ public class SubmissionWriteComponent {
         LambdaQueryWrapper<Submission> draftWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, taskId)
                 .eq(Submission::getStudentId, studentId)
-                .eq(Submission::getStatus, "DRAFT")
+                .eq(Submission::getStatus, SubmissionStatus.DRAFT)
                 .last("LIMIT 1");
         Submission draft = submissionMapper.selectOne(draftWrapper, false);
 
@@ -136,7 +137,7 @@ public class SubmissionWriteComponent {
         }
         submission.setContent(content);
         if (fileUrls != null && !fileUrls.isEmpty()) {
-            submission.setFileUrls(String.join(",", fileUrls));
+            submission.setFileUrls(serializeFileUrls(fileUrls));
         } else if (draft != null) {
             submission.setFileUrls(draft.getFileUrls()); // 正式提交未带新附件时保留草稿期附件
         }
@@ -183,14 +184,14 @@ public class SubmissionWriteComponent {
         LambdaQueryWrapper<Submission> draftWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, taskId)
                 .eq(Submission::getStudentId, studentId)
-                .eq(Submission::getStatus, "DRAFT")
+                .eq(Submission::getStatus, SubmissionStatus.DRAFT)
                 .last("LIMIT 1");
         Submission draft = submissionMapper.selectOne(draftWrapper, false);
         if (draft == null) {
             draft = new Submission();
             draft.setTaskId(taskId);
             draft.setStudentId(studentId);
-            draft.setStatus("DRAFT");
+            draft.setStatus(SubmissionStatus.DRAFT);
             draft.setViewCount(0);
             // 草稿预占“当前最大尝试号 + 1”，避免与已提交记录撞 attempt_number（V24 唯一键）
             draft.setAttemptNumber(resolveNextAttemptNumber(taskId, studentId));
@@ -200,7 +201,7 @@ public class SubmissionWriteComponent {
         }
         draft.setContent(content);
         if (fileUrls != null && !fileUrls.isEmpty()) {
-            draft.setFileUrls(String.join(",", fileUrls));
+            draft.setFileUrls(serializeFileUrls(fileUrls));
         }
         draft.setMaxScore(task.getMaxScore());
         if (draft.getId() == null) {
@@ -235,6 +236,14 @@ public class SubmissionWriteComponent {
     }
 
     /**
+     * 附件以 JSON 数组落库：{@code submissions.file_urls} 是 JSON 列，
+     * 逗号串会触发 MySQL ERROR 3140（Invalid JSON text），导致带附件提交直接 500。
+     */
+    private String serializeFileUrls(List<String> fileUrls) {
+        return JsonUtils.toJson(fileUrls);
+    }
+
+    /**
      * 重新提交。
      * <p>Q-02：锁键由既有行反推 (taskId, studentId)，与正式提交同一命名空间 —— 重交同样在
      * 「查次数上限 → 插新 attempt 行」的读改写窗口内，不放锁会被 maxSubmissions 绕过。</p>
@@ -251,12 +260,16 @@ public class SubmissionWriteComponent {
     }
 
     private Submission doResubmit(Submission existing, String content, List<String> fileUrls) {
-        if (!SubmissionStatus.RETURNED.equals(existing.getStatus()) && !SubmissionStatus.SUBMITTED.equals(existing.getStatus())) {
+        // T-03：重交只认 RETURNED（与状态机一致）；SUBMITTED 未批改不算「退回重做」
+        if (!SubmissionStatus.RETURNED.equals(existing.getStatus())) {
             throw new BusinessException("当前状态不允许重新提交");
         }
 
-        // 获取任务信息判断逾期
+        // 获取任务信息判断逾期；任务已下架则不允许再交
         Task task = taskService.getById(existing.getTaskId());
+        if (task == null || !Boolean.TRUE.equals(task.getIsPublished())) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "作业已关闭，无法重交");
+        }
         LocalDateTime now = LocalDateTime.now();
         boolean isLate = false;
         BigDecimal latePenalty = BigDecimal.ZERO;
@@ -278,7 +291,7 @@ public class SubmissionWriteComponent {
         LambdaQueryWrapper<Submission> submittedWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, existing.getTaskId())
                 .eq(Submission::getStudentId, existing.getStudentId())
-                .ne(Submission::getStatus, "DRAFT");
+                .ne(Submission::getStatus, SubmissionStatus.DRAFT);
         long submittedCount = submissionMapper.selectCount(submittedWrapper);
         Integer maxSubmissions = task != null ? task.getMaxSubmissions() : null;
         if (maxSubmissions != null && maxSubmissions > 0 && submittedCount >= maxSubmissions) {
@@ -289,7 +302,7 @@ public class SubmissionWriteComponent {
         LambdaQueryWrapper<Submission> draftWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, existing.getTaskId())
                 .eq(Submission::getStudentId, existing.getStudentId())
-                .eq(Submission::getStatus, "DRAFT")
+                .eq(Submission::getStatus, SubmissionStatus.DRAFT)
                 .last("LIMIT 1");
         Submission draft = submissionMapper.selectOne(draftWrapper, false);
 
@@ -308,7 +321,7 @@ public class SubmissionWriteComponent {
         }
         newSubmission.setContent(content);
         if (fileUrls != null && !fileUrls.isEmpty()) {
-            newSubmission.setFileUrls(String.join(",", fileUrls));
+            newSubmission.setFileUrls(serializeFileUrls(fileUrls));
         } else if (draft != null) {
             newSubmission.setFileUrls(draft.getFileUrls()); // 未带新附件时保留草稿期附件
         }
@@ -334,6 +347,10 @@ public class SubmissionWriteComponent {
         Submission submission = submissionMapper.selectById(submissionId);
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
+        }
+        // T-02：草稿未提交，退回没有语义
+        if (SubmissionStatus.DRAFT.equals(submission.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "草稿尚未提交，不能退回");
         }
         if (SubmissionStatus.GRADED.equals(submission.getStatus())) {
             throw new BusinessException("已评分的作业无法退回");

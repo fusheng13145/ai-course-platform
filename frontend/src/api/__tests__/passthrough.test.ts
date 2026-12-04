@@ -179,6 +179,19 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
     () => interactionApi.getSignInList(3),
   ],
   [
+    'interaction.getStudentSignInDetail',
+    'get',
+    '/interaction/sign-in/5/detail',
+    () => interactionApi.getStudentSignInDetail(5),
+  ],
+  ['interaction.signIn', 'post', '/interaction/sign-in/5/sign', () => interactionApi.signIn(5, {})],
+  [
+    'interaction.getMySignIn',
+    'get',
+    '/interaction/sign-in/5/my',
+    () => interactionApi.getMySignIn(5),
+  ],
+  [
     'interaction.getSignInRecords',
     'get',
     '/interaction/sign-in/5/records',
@@ -422,7 +435,7 @@ describe('纯转发模块契约（method + URL）', () => {
     }
     expect(counts.permission).toBe(6)
     expect(counts.grade).toBe(5)
-    expect(counts.interaction).toBe(12)
+    expect(counts.interaction).toBe(15)
   })
 })
 

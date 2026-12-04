@@ -210,6 +210,9 @@
         <b>{{ scoreText }}</b>
         <small v-if="percentageText">百分制 {{ percentageText }}</small>
       </div>
+      <span class="chip" :class="resultStatusText === '阅卷完成' ? 'chip-ok' : 'chip-warn'">
+        {{ resultStatusText }}
+      </span>
       <p class="result-message">{{ resultMessage }}</p>
       <div class="row-actions">
         <button class="btn btn-ghost" @click="backToList">返回考试列表</button>
@@ -323,6 +326,7 @@ const {
   currentQuestion,
   examResult,
   resultMessage,
+  resultStatusText,
   goToQuestion,
   prevQuestion,
   nextQuestion,
@@ -506,7 +510,7 @@ function onEnter(exam: Record<string, unknown>) {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   background: var(--surface-2);
 }
 .exam-main {
@@ -548,7 +552,7 @@ function onEnter(exam: Record<string, unknown>) {
   min-width: 30px;
   padding: 4px 6px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -588,7 +592,7 @@ function onEnter(exam: Record<string, unknown>) {
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-l3, 6px);
+  border-radius: var(--r-md);
   cursor: pointer;
 }
 .q-judge {

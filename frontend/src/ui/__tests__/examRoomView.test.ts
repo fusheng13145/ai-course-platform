@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const api = vi.hoisted(() => ({
   getAllExamPapers: vi.fn(),
@@ -230,5 +232,31 @@ describe('沉浸式答题页', () => {
 
     expect(wrapper.find('.callout.danger').text()).toContain('未能进入考试')
     wrapper.unmount()
+  })
+})
+
+describe('答题页样式纪律（源码级断言）', () => {
+  // jsdom 不支持 :has，选中态只能在浏览器生效；这里钉住 scoped 样式里
+  // 必须存在的规则与降级块，防止后续改样式时把可读性关键态删掉。
+  const SOURCE = readFileSync(join(__dirname, '../views/exam/ExamRoomView.vue'), 'utf8')
+  const STYLE = SOURCE.slice(SOURCE.indexOf('<style scoped>'))
+
+  it('单选/多选选项有选中态与键盘焦点环', () => {
+    expect(STYLE).toContain('.q-options label:has(input:checked)')
+    expect(STYLE).toContain('.q-options label:focus-within')
+    expect(STYLE).toMatch(/\.q-options label:has\(input:checked\)\s*\{[^}]*--accent/)
+  })
+
+  it('倒计时在剩余不足时用危险色胶囊，题目导航有 hover 与焦点环', () => {
+    expect(STYLE).toMatch(/\.timer\.warn\s*\{[^}]*--danger-soft/)
+    expect(STYLE).toMatch(/\.qnav-btn:hover\s*\{/)
+    expect(STYLE).toMatch(/\.qnav-btn:focus-visible\s*\{[^}]*--focus/)
+    expect(STYLE).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+
+  it('阴性对照：样式缺失时断言必须判红', () => {
+    const bare = '<style scoped>.x { color: red; }</style>'
+    expect(bare.includes('.q-options label:has(input:checked)')).toBe(false)
+    expect(/\.timer\.warn\s*\{[^}]*--danger-soft/.test(bare)).toBe(false)
   })
 })

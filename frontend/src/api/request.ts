@@ -300,6 +300,9 @@ service.interceptors.response.use(
 
     /* 被主动取消的请求不提示 */
     if (axios.isCancel(error)) {
+      // 取消同样要归还加载计数：路由切换会批量取消在途请求，
+      // 漏掉这一支会让顶部进度条永远停在半程。
+      hideLoading()
       if (import.meta.env.DEV) {
         logger.log('[axios] 请求被取消:', error.message)
       }

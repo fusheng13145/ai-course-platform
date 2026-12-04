@@ -121,7 +121,7 @@ describe('章节页 · 课程资源列表', () => {
     // Resource 实体没有 fileSize：如实显示 —，不做估算
     expect(rows[0].text()).toContain('—')
     expect(rows[0].text()).toContain('2026-10-04 12:30')
-    expect(rows[0].find('.text-btn').text()).toBe('下载')
+    expect(rows[0].find('.text-btn').text()).toBe('预览')
 
     expect(rows[1].text()).toContain('实验演示.mp4')
     expect(rows[1].text()).toContain('视频')

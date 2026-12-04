@@ -70,7 +70,7 @@
             <tr v-for="row in pageRows" :key="String(row.id)">
               <td>
                 <b>{{ displayUser(row) }}</b>
-                <small class="cell-sub">会话 #{{ row.id }}</small>
+                <small v-if="userAccount(row)" class="cell-sub">@{{ userAccount(row) }}</small>
               </td>
               <td>
                 {{ deviceText(row) }}
@@ -186,6 +186,7 @@ const { toast } = useUi()
 
 const rows = ref<SessionRow[]>([])
 const userMap = ref<Record<string, string>>({})
+const userAccounts = ref<Record<string, string>>({})
 const userMapError = ref('')
 const keyword = ref('')
 const showAll = ref(false)
@@ -243,6 +244,7 @@ const visible = computed(() => {
     if (!q) return true
     return [
       displayUser(row),
+      userAccount(row),
       row.ipAddress,
       row.deviceName,
       row.browser,
@@ -284,14 +286,14 @@ const metrics = computed<Metric[]>(() => [
     label: '会话总量',
     value: listError.value ? '—' : countText(rows.value.length),
     unit: '个',
-    note: '接口返回的全部记录（含失效）',
+    note: '全部记录（含失效）',
     icon: 'layers',
   },
   {
     label: '已失效',
     value: listError.value ? '—' : countText(rows.value.length - onlineRows.value.length),
     unit: '个',
-    note: 'is_active=false 或已过期',
+    note: '失效或过期会话',
     icon: 'clock',
   },
 ])
@@ -307,6 +309,11 @@ function displayUser(row: SessionRow): string {
     userMap.value[key] ||
     (row.userId === null || row.userId === undefined ? '未知用户' : `用户 #${key}`)
   )
+}
+
+function userAccount(row: SessionRow): string {
+  const key = String(row.userId ?? '')
+  return key ? userAccounts.value[key] || '' : ''
 }
 
 function deviceText(row: SessionRow): string {
@@ -343,16 +350,20 @@ async function loadUserMap() {
   try {
     const users = await getAllUsers()
     const map: Record<string, string> = {}
+    const accounts: Record<string, string> = {}
     for (const user of (users || []) as UserLite[]) {
       const key = String(user.id ?? '')
       if (!key) continue
       map[key] = String(user.fullName || user.username || `用户 #${key}`)
+      if (user.username) accounts[key] = String(user.username)
     }
     userMap.value = map
+    userAccounts.value = accounts
     userMapError.value = ''
   } catch (error) {
     // 账号名只是展示增强：失败时按 ID 显示并在页面上说明，不阻断会话管理
     userMap.value = {}
+    userAccounts.value = {}
     userMapError.value = error instanceof Error ? error.message : '请求失败'
   }
 }
@@ -420,11 +431,11 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .scope-note {
   margin: 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 14px;
 }
 .warn-text {

@@ -220,7 +220,8 @@ def audit() -> dict:
 
     # ---------------- CI / 监控 ----------------
     d["ci_workflow_files"] = len(glob.glob(os.path.join(ROOT, ".github/workflows/*.yml")))
-    ci = read(os.path.join(ROOT, ".github/workflows/ci.yml"))
+    ci_path = os.path.join(ROOT, ".github/workflows/ci.yml")
+    ci = read(ci_path) if os.path.exists(ci_path) else ""
     # 作业键口径：jobs: 之后的顶层缩进 2 空格的键
     jobs_block = ci.split("\njobs:", 1)[1] if "\njobs:" in ci else ""
     d["ci_jobs"] = len(re.findall(r"(?m)^  ([A-Za-z][\w-]*):\s*$", jobs_block))
@@ -290,8 +291,34 @@ def audit() -> dict:
         ("REDIS_PASSWORD", None, None, False),
         ("DEEPSEEK_API_KEY", None, None, False),
     ]
-    placeholders = [re.compile(p) for p in re.findall(
-        r"(?m)^\s*'''([^']+)'''", read(os.path.join(ROOT, ".gitleaks.toml")))]
+    # 占位/历史值形态（原提取自 .gitleaks.toml allowlist；该文件 2026-12-04 删除后内联，判据不变）
+    PLACEHOLDER_PATTERNS = [
+        "ci-test-password-8f3k",
+        "ci-build-only-password-9f2k1m8x",
+        "ci-build-only-redis-7q4w2e9r",
+        "ci-build-only-jwt-secret-0123456789abcdef0123456789abcdef",
+        "ci-e2e-jwt-secret-0123456789abcdef0123456789abcdef",
+        "ci-test-neo4j-8f3k",
+        "eval-nightly-pw-7c2k",
+        "eval-nightly-jwt-secret-0123456789abcdef0123456789abcdef",
+        "REDACTED",
+        r"oZQ-[A-Za-z0-9_-]{40,}",
+        "your_strong_mysql_password",
+        "your_jwt_secret_key_change_me_at_least_32_chars",
+        "your_strong_redis_password",
+        "your_strong_monitor_password",
+        "your_strong_grafana_password",
+        "sk-your-deepseek-api-key",
+        "your-smtp-auth-code",
+        r"your-email@qq\.com",
+        r"your-domain\.example\.com",
+        "CHANGE_ME_SET_A_STRONG_ADMIN_PASSWORD",
+        "ChangeMe_Admin_pw1!",
+        "your_strong_admin_password_ChangeMe1!",
+        r"09d25e094faa6ca255[0-9a-f]{8,}",
+        r"NEO4J_AUTH=neo4j/1234",
+    ]
+    placeholders = [re.compile(p) for p in PLACEHOLDER_PATTERNS]
 
     def local_value_map(name: str) -> dict:
         p = os.path.join(ROOT, name)
@@ -354,7 +381,7 @@ def audit() -> dict:
     d["env_reused_from_history_count"] = len(reused)
 
     # example 键的「消费者存在性」：DR-63 的推广——键被列出不等于会被读取。
-    # 口径：在代码/配置类文件（排除 md、.gitleaks.toml、模板自身、归档与构建产物）的
+    # 口径：在代码/配置类文件（排除 md、模板自身、归档与构建产物）的
     # **非注释行**里找键名；零命中即该键无任何消费者（填了也无效）。
     CONSUMER_EXTS = {".yml", ".yaml", ".java", ".py", ".ts", ".js", ".cjs", ".mjs",
                      ".sh", ".bat", ".hcl", ".sql", ".properties", ".toml", ".conf"}
@@ -375,7 +402,7 @@ def audit() -> dict:
             for fn in filenames:
                 if os.path.splitext(fn)[1] not in CONSUMER_EXTS:
                     continue
-                if fn in (".env", ".env.example", ".gitleaks.toml"):
+                if fn in (".env", ".env.example"):
                     continue
                 p = os.path.join(dirpath, fn)
                 try:
@@ -442,8 +469,8 @@ LABELS = {
     "frontend_routes": "前端路由 path: 条数",
     "frontend_route_source": "前端路由统计源（相对仓库根）",
     "frontend_e2e_specs": "Playwright e2e spec 文件数",
-    "ci_workflow_files": "CI 工作流文件数",
-    "ci_jobs": "ci.yml 作业数（jobs: 下 2 空格键）",
+    "ci_workflow_files": "GitHub Actions 工作流文件数（2026-12-03 起应为 0）",
+    "ci_jobs": "ci.yml 作业数（工作流已移除则为 0）",
     "alert_groups": "告警规则组数",
     "alert_rules": "告警规则条数",
     "grafana_panels": "Grafana 面板数",

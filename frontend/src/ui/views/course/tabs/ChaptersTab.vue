@@ -106,9 +106,14 @@
           <tbody>
             <tr v-for="(row, index) in resources" :key="rowKey(row, index)">
               <td>
-                <b class="res-name" :title="row.fileName || ''">{{
-                  row.fileName || '未命名资源'
-                }}</b>
+                <button
+                  class="res-name res-link"
+                  type="button"
+                  :title="`预览 ${row.fileName || '未命名资源'}`"
+                  @click="openPreview(row)"
+                >
+                  {{ row.fileName || '未命名资源' }}
+                </button>
               </td>
               <td>
                 <span class="chip" :class="typeMeta(row.fileType).chip">{{
@@ -119,6 +124,7 @@
               <td>{{ formatTime(row.uploadTime) }}</td>
               <td>
                 <div class="row-actions">
+                  <button class="text-btn" @click="openPreview(row)">预览</button>
                   <button
                     class="text-btn"
                     :disabled="downloadingId === row.id"
@@ -136,11 +142,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="file" /></span>
         <b>{{ resourceError ? '资源列表未能加载' : '暂无课程资源' }}</b>
-        <p>
-          {{
-            resourceError ? '请查看上方提示后重试。' : '点击右上角「上传资源」上传第一份课程资料。'
-          }}
-        </p>
       </div>
     </section>
 
@@ -149,6 +150,8 @@
       :course-id="courseId"
       @success="onResourceUploaded"
     />
+
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
 
     <!-- 新增 / 编辑章节 -->
     <Modal v-model:open="dialogOpen" :title="editingId ? '编辑章节' : '新增章节'" width="600px">
@@ -228,6 +231,7 @@ import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
 import NumberBadge from '../../../components/NumberBadge.vue'
 import ResourceUploadDialog from '../ResourceUploadDialog.vue'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useUi } from '../../../composables/ui'
 import chapterApi from '@/api/chapter'
 import teachingApi from '@/api/teacher'
@@ -303,6 +307,8 @@ const resourceLoading = ref(false)
 const resourceError = ref('')
 const downloadingId = ref<number | string | null>(null)
 const uploadOpen = ref(false)
+const previewOpen = ref(false)
+const previewRow = ref<ResourceRow | null>(null)
 
 const flatCount = computed(() =>
   tree.value.reduce((sum, node) => sum + 1 + (node.children?.length || 0), 0),
@@ -387,6 +393,11 @@ function formatSize(size?: number | null): string {
 function formatTime(value?: string): string {
   if (!value) return '—'
   return String(value).replace('T', ' ').slice(0, 16)
+}
+
+function openPreview(row: ResourceRow) {
+  previewRow.value = row
+  previewOpen.value = true
 }
 
 async function download(row: ResourceRow) {
@@ -646,5 +657,19 @@ watch(
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
+}
+.res-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.res-link:hover,
+.res-link:focus-visible {
+  color: var(--brand, #4f6ef7);
+  text-decoration: underline;
 }
 </style>

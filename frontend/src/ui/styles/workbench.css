@@ -1,0 +1,1185 @@
+/*
+ * Workbench · 工作台视觉收口
+ * ------------------------------------------------------------------
+ * 在 foundation.css 的信息架构与组件结构之上收口视觉：纸白画布、
+ * 深空蓝主操作、更紧的间距、账本式指标条、左侧索引导航与课程档案卡。
+ * 只覆盖视觉与密度，不改业务数据与交互；认证页样式见 auth.css。
+ */
+
+/* ============================================================
+   1. 画布与壳层
+   ============================================================ */
+body[data-app='ui'] {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .shell {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main-inner,
+body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
+  width: 100%;
+  max-width: 1480px;
+  padding: 22px 28px 46px;
+}
+
+body[data-app='ui'] .module {
+  min-width: 0;
+}
+
+/* 页级入场统一在 motion.css（.main-inner.is-page-enter）：
+   由壳层在路由切换时重放，避免「模块自己动一次、容器再动一次」的双重位移。 */
+
+/* ============================================================
+   2. 顶栏
+   ============================================================ */
+body[data-app='ui'] .topbar {
+  height: var(--header-h);
+  padding: 0 20px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+body[data-app='ui'] .topbar-brand {
+  height: 38px;
+  padding: 0 8px 0 4px;
+  color: var(--ink);
+}
+body[data-app='ui'] .topbar-brand:hover {
+  background: var(--surface-2);
+}
+body[data-app='ui'] .topbar-brand .brand-mark--logo {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body[data-app='ui'] .topbar-brand-word {
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+body[data-app='ui'] .topbar-brand-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+}
+body[data-app='ui'] .topbar-context {
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+body[data-app='ui'] .context-root,
+body[data-app='ui'] .context-group {
+  color: var(--ink-3);
+}
+body[data-app='ui'] .context-sep {
+  color: var(--ink-4);
+}
+body[data-app='ui'] .context-page {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+body[data-app='ui'] .topbar .search-trigger {
+  min-width: 250px;
+  min-height: 32px;
+  border-color: var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+body[data-app='ui'] .topbar .search-trigger:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+body[data-app='ui'] .topbar .search-trigger kbd {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-4);
+}
+body[data-app='ui'] .topbar .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-ctl);
+  color: var(--ink-3);
+}
+body[data-app='ui'] .topbar .icon-btn:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+body[data-app='ui'] .topbar .ai-trigger {
+  min-height: 30px;
+  padding: 0 10px;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: var(--r-ctl);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11.5px;
+}
+body[data-app='ui'] .topbar .ai-trigger:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  color: var(--accent-strong);
+}
+body[data-app='ui'] .topbar .notif-dot {
+  background: var(--accent-2);
+}
+
+/* ============================================================
+   3. 侧栏：分组索引
+   ============================================================ */
+body[data-app='ui'] .shell {
+  /* 折叠/展开：更长的缓出曲线，列宽变化不再顿挫 */
+  transition: grid-template-columns 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'] .sidenav {
+  display: flex;
+  flex-direction: column;
+  width: var(--nav-w);
+  padding: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+/* 顶部手柄条：折叠按钮常驻侧栏右上角 */
+body[data-app='ui'] .nav-rail-head {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 10px 10px 2px;
+}
+body[data-app='ui'].is-collapsed .nav-rail-head {
+  justify-content: center;
+  padding: 10px 0 2px;
+}
+body[data-app='ui'] .side-collapse {
+  position: static;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-4);
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+body[data-app='ui'] .side-collapse:hover {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+body[data-app='ui'] .side-collapse .icon {
+  width: 15px;
+  height: 15px;
+  transform: rotate(180deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'].is-collapsed .side-collapse .icon {
+  transform: none;
+}
+body[data-app='ui'] .nav-scroll {
+  padding: 6px 0 16px;
+}
+body[data-app='ui'] .nav-group {
+  margin: 0 0 10px;
+}
+body[data-app='ui'] .nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 18px 5px;
+  color: var(--ink-4);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+body[data-app='ui'] .nav-item {
+  position: relative;
+  width: calc(100% - 16px);
+  height: 34px;
+  margin: 1px 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 450;
+  text-align: left;
+  transition:
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'] .nav-item .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  transition: color 0.18s ease;
+}
+body[data-app='ui'] .nav-item:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+body[data-app='ui'] .nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+/* 选中态用整块浅底表达；各层历史遗留的左侧竖线 ::before 统一关闭 */
+body[data-app='ui'] .nav-item.is-active::before {
+  content: none;
+}
+body[data-app='ui'] .nav-item.is-active .icon {
+  color: var(--accent);
+}
+body[data-app='ui'] .nav-item em {
+  margin-left: auto;
+  border-radius: var(--r-chip);
+  background: var(--surface-3);
+  color: var(--ink-3);
+  font-size: 9px;
+  font-style: normal;
+}
+body[data-app='ui'] .nav-item.is-active em {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent-strong);
+}
+
+/* 课程上下文：课程卡 + 页签索引 */
+body[data-app='ui'] .rail-back {
+  margin: 2px 10px 8px;
+  height: 30px;
+  font-size: 11px;
+}
+/* 课程上下文：单一身份行（图标 + 可切换的课程名），不再重复两遍课名 */
+body[data-app='ui'] .rail-course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+body[data-app='ui'] .rail-course-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+body[data-app='ui'] .rail-course-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-app='ui'] .course-switcher-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+body[data-app='ui'] .course-switcher {
+  width: 100%;
+  height: 22px;
+  padding: 0 16px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+body[data-app='ui'] .course-switcher-caret {
+  position: absolute;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--ink-4);
+  pointer-events: none;
+}
+body[data-app='ui'] .rail-tabs-head {
+  margin: 2px 16px 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-4);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+body[data-app='ui'] .rail-tab-group {
+  margin: 0 8px 8px;
+}
+body[data-app='ui'] .rail-tab-group-label {
+  padding: 7px 8px 3px;
+  color: var(--ink-4);
+  font-size: 9px;
+}
+body[data-app='ui'] .rail-tab {
+  position: relative;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-ctl);
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+  transition:
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'] .rail-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+body[data-app='ui'] .rail-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+body[data-app='ui'] .rail-tab.is-active .icon {
+  color: var(--accent);
+}
+body[data-app='ui'] .rail-tab .icon {
+  width: 14px;
+  height: 14px;
+}
+body[data-app='ui'] .rail-tab::before,
+body[data-app='ui'] .rail-tab.is-active::before {
+  content: none;
+}
+
+/* 卡片标题的 3px 主色竖条：与页头/侧栏同类装饰，一并下线 */
+body[data-app='ui'] .card-head h2::before {
+  content: none;
+}
+body[data-app='ui'] .pending-group::before {
+  content: none;
+}
+
+/* ============================================================
+   4. 页头、按钮、控件
+   ============================================================ */
+body[data-app='ui'] .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+}
+body[data-app='ui'] .page-head h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+body[data-app='ui'] .page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body[data-app='ui'] .btn {
+  min-height: 34px;
+  border-radius: var(--r-ctl);
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: none;
+}
+body[data-app='ui'] .btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+body[data-app='ui'] .btn-primary:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+body[data-app='ui'] .btn-ghost {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+body[data-app='ui'] .btn-ghost:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+body[data-app='ui'] .text-btn {
+  font-size: 11.5px;
+  color: var(--accent-strong);
+}
+body[data-app='ui'] .text-btn:hover {
+  color: var(--accent);
+}
+body[data-app='ui'] .input,
+body[data-app='ui'] .select,
+body[data-app='ui'] select.input,
+body[data-app='ui'] textarea {
+  border-color: var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 12px;
+}
+body[data-app='ui'] .input {
+  min-height: 34px;
+}
+body[data-app='ui'] .tabs {
+  gap: 2px;
+}
+body[data-app='ui'] .tabs button {
+  height: 34px;
+  border-radius: var(--r-ctl);
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+body[data-app='ui'] .tabs button.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* ============================================================
+   5. 卡片、指标与工作台
+   ============================================================ */
+body[data-app='ui'] .card,
+body[data-app='ui'] .hv-panel,
+body[data-app='ui'] .sh-card {
+  border-color: var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+body[data-app='ui'] .hv-panel:hover,
+body[data-app='ui'] .sh-card:hover {
+  border-color: var(--line-strong);
+}
+body[data-app='ui'] .card-head,
+body[data-app='ui'] .hv-panel-head {
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+body[data-app='ui'] .hv-panel-head h2,
+body[data-app='ui'] .card-head h2,
+body[data-app='ui'] .card-head h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+body[data-app='ui'] .hv-unit {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+/* 首页：标题区与指标合并成一张账本 */
+body[data-app='ui'] .hv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+body[data-app='ui'] .hv-head {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body[data-app='ui'] .hv-context {
+  margin-bottom: 8px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+body[data-app='ui'] .hv-role {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+body[data-app='ui'] .hv-head-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+body[data-app='ui'] .hv-copy h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+body[data-app='ui'] .hv-copy p {
+  max-width: 760px;
+  margin: 7px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+body[data-app='ui'] .hv-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 14px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+body[data-app='ui'] .hv-stat {
+  min-height: 88px;
+  padding: 14px 18px 13px;
+  border: 0;
+  border-right: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-app='ui'] .hv-stat:last-child {
+  border-right: 0;
+}
+/* 指标卡不再叠径向色斑/角落色块：层次只靠 1px 边、留白与字号对比 */
+body[data-app='ui'] .stat::before,
+body[data-app='ui'] .stat::after {
+  content: none;
+}
+body[data-app='ui'] .stat-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+body[data-app='ui'] .stat-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+body[data-app='ui'] .hv-stat dt {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+body[data-app='ui'] .hv-stat dd {
+  margin-top: 5px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+body[data-app='ui'] .hv-stat dd i {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+body[data-app='ui'] .hv-stat-note {
+  margin-top: 3px;
+  color: var(--ink-4);
+  font-size: 10px;
+}
+
+body[data-app='ui'] .hv-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+body[data-app='ui'] .hv-courses {
+  grid-column: span 7;
+}
+body[data-app='ui'] .hv-queue {
+  grid-column: span 5;
+}
+body[data-app='ui'] .hv-chart {
+  grid-column: span 5;
+}
+body[data-app='ui'] .hv-chart.is-wide {
+  grid-column: span 8;
+}
+body[data-app='ui'] .hv-weak {
+  grid-column: span 4;
+}
+body[data-app='ui'] .hv-weak.is-wide {
+  grid-column: span 4;
+}
+body[data-app='ui'] .hv-weak.is-full {
+  grid-column: span 12;
+}
+body[data-app='ui'] .hv-ai {
+  grid-column: span 3;
+}
+body[data-app='ui'] .hv-ai.is-full {
+  grid-column: span 5;
+}
+body[data-app='ui'] .hv-feed {
+  grid-column: span 4;
+}
+body[data-app='ui'] .hv-shortcuts {
+  grid-column: span 12;
+}
+body[data-app='ui'] .hv-panel {
+  padding: 0;
+  overflow: hidden;
+}
+body[data-app='ui'] .hv-empty-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 26px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body[data-app='ui'] .hv-empty-note b {
+  font-size: 13px;
+}
+body[data-app='ui'] .hv-empty-note small {
+  max-width: 42ch;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.65;
+}
+body[data-app='ui'] .hv-empty-note .text-btn {
+  margin-top: 2px;
+}
+body[data-app='ui'] .hv-panel-body,
+body[data-app='ui'] .hv-course-grid,
+body[data-app='ui'] .hv-queue-list,
+body[data-app='ui'] .hv-weak-list,
+body[data-app='ui'] .hv-feed-list,
+body[data-app='ui'] .hv-meters {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* 课程小卡：去掉整片浅色封面，改为左侧色脊 + 白底 */
+body[data-app='ui'] .hv-course-grid {
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+body[data-app='ui'] .hv-course {
+  position: relative;
+  min-height: 86px;
+  padding: 11px 12px 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+body[data-app='ui'] .hv-course:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+body[data-app='ui'] .hv-course-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+body[data-app='ui'] .hv-course-meta {
+  font-size: 11px;
+}
+body[data-app='ui'] .hv-course-pct {
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+body[data-app='ui'] .hv-course-all {
+  background: var(--accent-soft);
+}
+
+/* 列表 */
+body[data-app='ui'] .hv-task {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line-soft);
+}
+body[data-app='ui'] .hv-task:last-child {
+  border-bottom: 0;
+}
+body[data-app='ui'] .hv-task-body strong {
+  font-size: 12px;
+}
+body[data-app='ui'] .hv-task-body small {
+  font-size: 10.5px;
+}
+body[data-app='ui'] .hv-panel-foot {
+  padding: 9px 16px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--ink-4);
+  font-size: 10px;
+}
+body[data-app='ui'] .hv-feed-list li {
+  min-height: 38px;
+}
+
+/* 图表与条形 */
+body[data-app='ui'] .hv-bar-track,
+body[data-app='ui'] .hv-meter-track,
+body[data-app='ui'] .hv-course-bar,
+body[data-app='ui'] .cf-bar {
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+}
+body[data-app='ui'] .hv-bar-track i,
+body[data-app='ui'] .hv-meter-track i,
+body[data-app='ui'] .hv-course-bar i,
+body[data-app='ui'] .cf-bar i {
+  border-radius: var(--r-bar);
+  background: var(--accent);
+}
+body[data-app='ui'] .hv-weak-bar {
+  background: var(--surface-3);
+}
+body[data-app='ui'] .hv-shortcut-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+body[data-app='ui'] .hv-shortcut {
+  min-height: 58px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+body[data-app='ui'] .hv-shortcut:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+body[data-app='ui'] .hv-shortcut-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ============================================================
+   6. 表格
+   ============================================================ */
+body[data-app='ui'] .table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+body[data-app='ui'] table {
+  font-size: 12px;
+}
+body[data-app='ui'] thead th {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-4);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+body[data-app='ui'] tbody td {
+  height: 43px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink-2);
+  vertical-align: middle;
+}
+body[data-app='ui'] tbody tr:hover td {
+  background: var(--surface-2);
+}
+body[data-app='ui'] tbody tr:last-child td {
+  border-bottom: 0;
+}
+body[data-app='ui'] .chip {
+  border-radius: var(--r-chip);
+  font-size: 9.5px;
+  line-height: 18px;
+}
+
+/* ============================================================
+   7. 课程中心
+   ============================================================ */
+body[data-app='ui'] .course-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+body[data-app='ui'] .courses-toolbar {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body[data-app='ui'] .course-filters {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+body[data-app='ui'] .course-filter .input,
+body[data-app='ui'] .course-filter input,
+body[data-app='ui'] .course-filter select {
+  height: 32px;
+  font-size: 11.5px;
+}
+body[data-app='ui'] .course-view-switch {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+}
+body[data-app='ui'] .course-view-switch button.is-active {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .cf {
+  border-color: var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: none;
+}
+body[data-app='ui'] .cf::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--tone, var(--tone-1));
+}
+body[data-app='ui'] .cf:hover,
+body[data-app='ui'] .cf:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-card-hover);
+}
+/* 封面/卡标/标题的最终视觉由 foundation.css 收口（tone 渐变），这里不再覆写 */
+body[data-app='ui'] .cf-body {
+  gap: 7px;
+  padding: 12px 14px;
+}
+body[data-app='ui'] .cf-chapters li {
+  min-height: 21px;
+  font-size: 10.5px;
+}
+body[data-app='ui'] .cf-progress {
+  padding-top: 7px;
+}
+body[data-app='ui'] .cf-foot {
+  padding: 8px 14px 10px;
+}
+body[data-app='ui'] .cf-actions .text-btn {
+  font-size: 10px;
+}
+body[data-app='ui'] .course-add-card {
+  display: flex;
+  min-height: 264px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+body[data-app='ui'] .course-add-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+body[data-app='ui'] .course-add-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 17px;
+}
+body[data-app='ui'] .course-add-card b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+body[data-app='ui'] .course-add-card small {
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.5;
+}
+body[data-app='ui'] .course-add-card em {
+  margin-top: 10px;
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* ============================================================
+   8. 课程空间
+   ============================================================ */
+body[data-app='ui'] .course-head.course-hero {
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+body[data-app='ui'] .course-hero-top {
+  margin-bottom: 6px;
+}
+body[data-app='ui'] .course-back {
+  height: 26px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+body[data-app='ui'] .course-head h1 {
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+body[data-app='ui'] .course-head-meta {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+body[data-app='ui'] .course-workspace {
+  display: block;
+  margin-top: 14px;
+}
+body[data-app='ui'] .course-dock {
+  display: none;
+}
+body[data-app='ui'] .course-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink-3);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+body[data-app='ui'] .course-dock-head em {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-style: normal;
+}
+body[data-app='ui'] .course-tab-group {
+  padding: 9px 8px 2px;
+  border-bottom: 1px solid var(--line-soft);
+}
+body[data-app='ui'] .course-tab-group:last-child {
+  border-bottom: 0;
+}
+body[data-app='ui'] .course-tab-group h2 {
+  margin: 0 0 3px;
+  padding: 0 7px;
+  color: var(--ink-4);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+body[data-app='ui'] .course-tab {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-left: 2px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 11px;
+  text-align: left;
+}
+body[data-app='ui'] .course-tab.is-active {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+body[data-app='ui'] .course-tab.is-active::after {
+  display: none;
+}
+body[data-app='ui'] .course-tab .icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+}
+body[data-app='ui'] .course-tab.is-active .icon {
+  color: var(--accent);
+}
+body[data-app='ui'] .course-tab em {
+  background: var(--surface-3);
+}
+body[data-app='ui'] .course-panel,
+body[data-app='ui'] .course-body {
+  min-width: 0;
+}
+body[data-app='ui'] .course-panel {
+  margin: 0;
+}
+
+/* ============================================================
+   9. 响应式
+   ============================================================ */
+@media (max-width: 1320px) {
+  body[data-app='ui'] .course-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1180px) {
+  body[data-app='ui'] .hv-courses,
+  body[data-app='ui'] .hv-queue,
+  body[data-app='ui'] .hv-chart,
+  body[data-app='ui'] .hv-weak,
+  body[data-app='ui'] .hv-ai,
+  body[data-app='ui'] .hv-feed {
+    grid-column: span 6;
+  }
+  body[data-app='ui'] .hv-shortcut-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  body[data-app='ui'] .main-inner,
+  body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
+    padding: 18px 16px 36px;
+  }
+  body[data-app='ui'] .hv-head-main {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  body[data-app='ui'] .hv-copy h1 {
+    font-size: 23px;
+  }
+  body[data-app='ui'] .hv-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-app='ui'] .hv-stat:nth-child(2) {
+    border-right: 0;
+  }
+  body[data-app='ui'] .hv-stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line-soft);
+  }
+  body[data-app='ui'] .hv-courses,
+  body[data-app='ui'] .hv-queue,
+  body[data-app='ui'] .hv-chart,
+  body[data-app='ui'] .hv-weak,
+  body[data-app='ui'] .hv-ai,
+  body[data-app='ui'] .hv-feed {
+    grid-column: span 12;
+  }
+  body[data-app='ui'] .hv-shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-app='ui'] .course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-app='ui'] .course-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-app='ui'] .course-dock {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  body[data-app='ui'] .course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-app='ui'] .course-add-card {
+    min-height: 150px;
+  }
+  body[data-app='ui'] .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* 动效已收口到 motion.css；这里保留 reduce 兜底，确保本层单独加载时也不产生位移。 */
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .module {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   9. 数字与元信息：统一等宽口径
+   ------------------------------------------------------------
+   地位相同的关键数字（课程卡、指标卡、成绩、考试得分）共用一套
+   等宽数字与字距，避免不同页面同一层级出现不同字形宽度。
+   ============================================================ */
+body[data-app='ui'] {
+  font-variant-numeric: tabular-nums;
+}
+body[data-app='ui'] .stat-value,
+body[data-app='ui'] .hv-stat dd,
+body[data-app='ui'] .sh-stat-value,
+body[data-app='ui'] .score b,
+body[data-app='ui'] .kg-kpi-value {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+body[data-app='ui'] .card-head,
+body[data-app='ui'] .hv-panel-head {
+  align-items: center;
+}
+body[data-app='ui'] .card-head h2,
+body[data-app='ui'] .hv-panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body[data-app='ui'] .chip {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 721px) {
+  body[data-app='ui'] .page-head {
+    align-items: center;
+  }
+}

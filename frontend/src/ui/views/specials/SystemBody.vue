@@ -113,7 +113,6 @@
       <div v-else class="empty-state compact">
         <span class="e-ico"><Icon name="settings" /></span>
         <b>{{ emptyDescription() }}</b>
-        <p>{{ listError ? '请查看上方提示后重试。' : '换个关键词或分组再试。' }}</p>
       </div>
 
       <footer v-if="!listError && filtered.length > pageSize" class="card-foot">
@@ -376,11 +375,11 @@ onMounted(() => {
 }
 .scope-line {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .scope-note {
   margin: 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 14px;
 }
 .health-grid {
@@ -409,7 +408,7 @@ onMounted(() => {
 }
 .edit-field > span {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .edit-textarea {
   width: 100%;

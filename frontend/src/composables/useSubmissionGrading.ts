@@ -84,6 +84,8 @@ export interface AiSuggestionResult {
   suggestions: string
   /** AI 评语（aiFeedback 字段） */
   feedback: string
+  /** AI 逐字引用的学生原文片段（aiAnswerEvidence，后端证据校验通过才写入） */
+  answerEvidence: string
 }
 
 export interface UseSubmissionGradingOptions {
@@ -107,6 +109,7 @@ export function parseAiSuggestion(
   let suggestedScore: number | null = null
   let highlights = ''
   let suggestions = ''
+  let answerEvidence = ''
   // submissionData 是 JSON 字符串；parse 失败静默降级（共享知识 §7-5）
   const raw = submission.submissionData
   if (typeof raw === 'string' && raw.trim()) {
@@ -123,6 +126,7 @@ export function parseAiSuggestion(
         }
         if (typeof data.aiHighlights === 'string') highlights = data.aiHighlights
         if (typeof data.aiSuggestions === 'string') suggestions = data.aiSuggestions
+        if (typeof data.aiAnswerEvidence === 'string') answerEvidence = data.aiAnswerEvidence
       }
     } catch {
       // 非 JSON 或半截 JSON：按「无结构化建议」处理
@@ -131,7 +135,7 @@ export function parseAiSuggestion(
   const feedback = typeof submission.aiFeedback === 'string' ? submission.aiFeedback : ''
   // 连评语都没有则视为无有效建议
   if (suggestedScore == null && !feedback && !highlights && !suggestions) return null
-  return { suggestedScore, highlights, suggestions, feedback }
+  return { suggestedScore, highlights, suggestions, feedback, answerEvidence }
 }
 
 /** 状态标签视图（label + 色板 class），未知状态静默降级 */
@@ -141,6 +145,31 @@ export function submissionStatusView(status?: string | null): { label: string; t
     label: SUBMISSION_STATUS_LABELS[key] || '状态未知',
     tagClass: SUBMISSION_STATUS_CLASSES[key] || '',
   }
+}
+
+/**
+ * 附件字段的唯一解析出口：兼容数组、JSON 字符串与历史逗号分隔三种形态。
+ */
+export function submissionFileUrls(row: Pick<Submission, 'fileUrls'>): string[] {
+  const value = row.fileUrls
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+  }
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is string => typeof item === 'string' && Boolean(item.trim()),
+      )
+    }
+  } catch {
+    // 历史数据是逗号分隔链接，不是 JSON
+  }
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
 /**

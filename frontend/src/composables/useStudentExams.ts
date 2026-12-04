@@ -98,15 +98,35 @@ export function useStudentExams(host: ExamUiHost = {}) {
 
   /* ---- 计算属性 ---- */
 
+  /** 待人工评分题数：优先读后端字段，缺失时回退解析 questionScores 的 -1 哨兵。 */
+  const resultPendingReview = computed(() => {
+    const explicit = Number(examResult.value.pendingReviewCount)
+    if (Number.isFinite(explicit) && explicit >= 0) return explicit
+    const raw = examResult.value.questionScores
+    if (!raw) return 0
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+      return Object.values(parsed || {}).filter((score) => Number(score) < 0).length
+    } catch {
+      return 0
+    }
+  })
+
+  const resultStatusText = computed(() => {
+    if (examResult.value.totalScore == null) return '等待阅卷'
+    return resultPendingReview.value > 0 ? '客观题已判分 · 主观题待人工复核' : '阅卷完成'
+  })
+
   /** 结果提示信息（P1-21：后端 result 返回 ExamSession，学生得分字段为 totalScore 而非 score） */
   const resultMessage = computed(() => {
     const raw = examResult.value.totalScore
     const score = raw == null ? null : Number(raw)
-    if (score == null) return '成绩正在批阅中，请稍后查看...'
-    if (score >= 90) return '表现优秀！继续保持！'
-    if (score >= 75) return '良好水平，再接再厉！'
-    if (score >= 60) return '及格了，还有提升空间哦~'
-    return '未达到及格线，建议复习后再次尝试。'
+    if (score == null) return '成绩尚未生成'
+    if (resultPendingReview.value > 0) return '主观题待人工复核，当前为客观题得分'
+    if (score >= 90) return '优秀'
+    if (score >= 75) return '良好'
+    if (score >= 60) return '及格'
+    return '未及格'
   })
 
   /* ---- 方法：进入考试（会话编排） ---- */
@@ -469,6 +489,8 @@ export function useStudentExams(host: ExamUiHost = {}) {
     completedExams: list.completedExams,
     currentQuestion: sheet.currentQuestion,
     resultMessage,
+    resultPendingReview,
+    resultStatusText,
     loadExamList: list.loadExamList,
     getExamStatusType: list.getExamStatusType,
     getExamStatusLabel: list.getExamStatusLabel,

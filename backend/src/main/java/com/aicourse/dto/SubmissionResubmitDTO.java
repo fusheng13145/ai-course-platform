@@ -1,6 +1,7 @@
 package com.aicourse.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -18,5 +19,6 @@ public class SubmissionResubmitDTO {
     private String content;
 
     @Schema(description = "附件URL列表")
-    private List<String> fileUrls;
+    @Size(max = 10, message = "附件最多 10 个")
+    private List<@Pattern(regexp = "^(/uploads/|https?://).+", message = "附件地址不合法") String> fileUrls;
 }

@@ -16,60 +16,31 @@
       <span>管理员只读</span>
     </div>
 
-    <div class="stat-grid kpi-grid">
-      <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" :role="role" />
+    <div class="course-facts-strip" aria-label="课程数据">
+      <div v-for="fact in factStrip" :key="fact.label" class="course-fact">
+        <small>{{ fact.label }}</small>
+        <b
+          >{{ fact.value }}<u v-if="fact.unit">{{ fact.unit }}</u></b
+        >
+      </div>
     </div>
 
-    <div class="course-overview-grid" :class="{ 'is-admin': role === 'admin' }">
-      <section v-if="role === 'student'" class="card course-continue">
-        <h2>{{ firstChapter || '课程章节' }}</h2>
+    <div class="course-overview-cols">
+      <section v-if="role !== 'admin'" class="card course-continue">
         <div class="course-progress-row">
-          <span>已发布章节</span><b>{{ chapterCountText }}</b>
+          <span>已发布章节</span>
+          <b>{{ chapterCountText }}</b>
+        </div>
+        <div class="course-progress-row">
+          <span>起始章节</span>
+          <b>{{ firstChapter || '--' }}</b>
         </div>
         <button class="btn btn-primary" @click="goTab('chapters')">
           继续学习 <Icon name="arrow" />
         </button>
       </section>
 
-      <section v-if="role === 'teacher'" class="card">
-        <header class="card-head">
-          <div>
-            <h2>教学班概览</h2>
-          </div>
-        </header>
-        <div v-if="sections.length" class="section-list">
-          <div v-for="row in sections" :key="String(row.id)" class="section-row">
-            <b>{{ row.name || `教学班 #${row.id}` }}</b>
-            <span class="chip" :class="row.status === 'ACTIVE' ? 'chip-ok' : 'chip-mute'">
-              {{ row.status === 'ACTIVE' ? '启用' : '草稿' }}
-            </span>
-            <span class="section-cap">{{ row.capacity ?? '—' }} 人</span>
-          </div>
-        </div>
-        <div v-else class="empty-state compact">
-          <b>暂无教学班</b>
-        </div>
-      </section>
-
-      <section v-if="role === 'teacher'" class="card">
-        <header class="card-head">
-          <div>
-            <h2>待批阅</h2>
-          </div>
-          <button class="text-btn" @click="goTab('grading')">全部 <Icon name="arrow" /></button>
-        </header>
-        <div class="empty-state compact">
-          <b>{{ queueTitle }}</b>
-        </div>
-      </section>
-
-      <section
-        class="card course-facts-card"
-        :class="{
-          'overview-span': role === 'teacher' && !descriptionText,
-          'is-compact': role === 'teacher' && Boolean(descriptionText),
-        }"
-      >
+      <section class="card course-facts-card">
         <header class="card-head">
           <div>
             <h2>课程信息</h2>
@@ -82,51 +53,16 @@
           </div>
         </div>
       </section>
-
-      <section
-        v-if="descriptionText"
-        class="card overview-description"
-        :class="{ 'overview-span': role !== 'teacher' }"
-      >
-        <header class="card-head">
-          <div>
-            <h2>课程简介</h2>
-          </div>
-        </header>
-        <p>{{ descriptionText }}</p>
-        <div v-if="role === 'teacher'" class="overview-chapter-inline">
-          <div>
-            <span>已发布章节</span>
-            <b>{{ chapterCountText }}</b>
-          </div>
-          <div>
-            <span>起始章节</span>
-            <b>{{ firstChapter || '--' }}</b>
-          </div>
-        </div>
-      </section>
-
-      <section v-if="role === 'teacher' && !descriptionText" class="card overview-span">
-        <header class="card-head">
-          <div>
-            <h2>章节结构</h2>
-          </div>
-          <button class="text-btn" @click="goTab('chapters')">
-            查看章节 <Icon name="arrow" />
-          </button>
-        </header>
-        <div class="overview-chapter-summary">
-          <div>
-            <span>已发布章节</span>
-            <b>{{ chapterCountText }}</b>
-          </div>
-          <div>
-            <span>起始章节</span>
-            <b>{{ firstChapter || '--' }}</b>
-          </div>
-        </div>
-      </section>
     </div>
+
+    <section v-if="descriptionText" class="card course-description">
+      <header class="card-head">
+        <div>
+          <h2>课程简介</h2>
+        </div>
+      </header>
+      <p>{{ descriptionText }}</p>
+    </section>
 
     <section v-if="chapterPreview.length" class="card course-outline">
       <header class="card-head">
@@ -152,12 +88,9 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
-import teacherApi from '@/api/teacher'
-import { getTeachingClasses } from '@/api/teachingClass'
 import { pickList, unwrap } from '@/utils/response'
-import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
-import type { Metric, Role } from '../../../nav'
+import type { Role } from '../../../nav'
 import { approvalLabel } from '../../../utils'
 import NumberBadge from '../../../components/NumberBadge.vue'
 
@@ -178,19 +111,6 @@ interface ChapterRow {
   title: string
 }
 
-interface TeacherSummary {
-  students: number | null
-  pending: number | null
-  progress: number | null
-}
-
-interface SectionRow {
-  id?: number | string
-  name?: string
-  status?: string
-  capacity?: number | null
-}
-
 const props = defineProps<{
   courseId: number
   role: Role
@@ -202,44 +122,11 @@ const router = useRouter()
 const loading = ref(false)
 const loadError = ref('')
 const empty = ref(false)
-const summary = ref<TeacherSummary | null>(null)
 const chapterCount = ref<number | null>(null)
 const chapterRows = ref<ChapterRow[]>([])
 const firstChapter = ref('')
-const sections = ref<SectionRow[]>([])
 /** 课程切换时丢弃先发后至的旧响应，避免把上一门课读数落到当前页 */
 let loadToken = 0
-
-function toNumberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
-
-/** 教师课程汇总失败必须可见：getCourses 会吞掉异常，这里直接读原接口 */
-async function fetchTeacherSummary(): Promise<TeacherSummary | null> {
-  const payload = unwrap<unknown>(await teacherApi.getMyCourseSummaries())
-  const rows = (Array.isArray(payload) ? payload : pickList(payload)) as Array<
-    Record<string, unknown>
-  >
-  const row = rows.find((item) => Number(item.courseId ?? item.id) === props.courseId)
-  if (!row) return null
-  return {
-    students: toNumberOrNull(row.studentCount ?? row.students),
-    pending: toNumberOrNull(row.pendingGrading ?? row.pending),
-    progress: toNumberOrNull(row.avgProgress ?? row.progress ?? row.completionRate),
-  }
-}
-
-async function fetchChapters(): Promise<Array<Record<string, unknown>>> {
-  const payload = unwrap(await chapterApi.getChapters(props.courseId))
-  return pickList(payload) as Array<Record<string, unknown>>
-}
-
-async function fetchSections(): Promise<void> {
-  const payload = unwrap(await getTeachingClasses(props.courseId))
-  sections.value = pickList<SectionRow>(payload)
-}
 
 const chapterCountText = computed(() =>
   chapterCount.value == null ? '--' : `${chapterCount.value} 节`,
@@ -265,87 +152,37 @@ const chapterRemaining = computed(() =>
   Math.max(0, chapterRows.value.length - chapterPreview.value.length),
 )
 
-const queueTitle = computed(() => {
-  if (summary.value?.pending != null) return `待批阅 ${summary.value.pending} 份`
-  return '待批阅读数暂不可用'
-})
-
-const metrics = computed<Metric[]>(() => {
-  if (props.role === 'teacher') {
-    return [
-      {
-        label: '学生',
-        value: summary.value?.students ?? '--',
-        unit: summary.value?.students == null ? '' : '人',
-        icon: 'users',
-      },
-      {
-        label: '章节',
-        value: chapterCount.value ?? '--',
-        unit: chapterCount.value == null ? '' : '个',
-        icon: 'book',
-      },
-      {
-        label: '待批阅',
-        value: summary.value?.pending ?? '--',
-        unit: summary.value?.pending == null ? '' : '份',
-        icon: 'check',
-        tone: 'warn',
-      },
-      {
-        label: '平均进度',
-        value: summary.value?.progress ?? '--',
-        unit: summary.value?.progress == null ? '' : '%',
-        icon: 'chart',
-        tone: 'ok',
-      },
-    ]
-  }
-  if (props.role === 'admin') {
-    return [
-      { label: '审批', value: approvalText.value, icon: 'check', tone: 'ok' },
-      {
-        label: '学分',
-        value: props.course?.credits ?? '--',
-        unit: props.course?.credits == null ? '' : '分',
-        icon: 'award',
-      },
-      { label: '课程编号', value: props.course?.code || '--', icon: 'book' },
-      { label: '学期', value: props.course?.semester || '--', icon: 'calendar' },
-    ]
-  }
-  return [
-    {
-      label: '章节',
-      value: chapterCount.value ?? '--',
-      unit: chapterCount.value == null ? '' : '个',
-      icon: 'book',
-    },
-    {
-      label: '学分',
-      value: props.course?.credits ?? '--',
-      unit: props.course?.credits == null ? '' : '分',
-      icon: 'award',
-    },
-    { label: '学期', value: props.course?.semester || '--', icon: 'calendar' },
-    { label: '课程性质', value: props.course?.category || '--', icon: 'book' },
-  ]
-})
+const factStrip = computed(() => [
+  {
+    label: '章节',
+    value: chapterCount.value ?? '--',
+    unit: chapterCount.value == null ? '' : '个',
+  },
+  {
+    label: '学分',
+    value: props.course?.credits ?? '--',
+    unit: props.course?.credits == null ? '' : '分',
+  },
+  { label: '学期', value: props.course?.semester || '--' },
+  { label: '课程性质', value: props.course?.category || '--' },
+])
 
 function goTab(tab: string) {
   router.push(`/${props.role}/courses/${props.courseId}/${tab}`)
 }
 
+async function fetchChapters(): Promise<Array<Record<string, unknown>>> {
+  const payload = unwrap(await chapterApi.getChapters(props.courseId))
+  return pickList(payload) as Array<Record<string, unknown>>
+}
+
 async function load() {
   const token = ++loadToken
-  loading.value = false
   loadError.value = ''
   empty.value = false
-  summary.value = null
   chapterCount.value = null
   chapterRows.value = []
   firstChapter.value = ''
-  sections.value = []
   // 管理员课程空间没有课程级数据面，只展示课程档案
   if (props.role === 'admin') return
   if (!props.courseId) {
@@ -354,22 +191,16 @@ async function load() {
   }
 
   loading.value = true
-  const [summaryResult, chapterResult, sectionResult] = await Promise.allSettled([
-    props.role === 'teacher' ? fetchTeacherSummary() : Promise.resolve(null),
-    fetchChapters(),
-    props.role === 'teacher' ? fetchSections() : Promise.resolve(),
-  ])
+  const chapterResult = await Promise.allSettled([fetchChapters()])
   if (token !== loadToken) return
   loading.value = false
 
-  if (summaryResult.status === 'rejected' || chapterResult.status === 'rejected') {
-    loadError.value = '总览暂不可用：课程汇总或章节读数加载失败。'
+  if (chapterResult[0].status === 'rejected') {
+    loadError.value = '总览暂不可用：章节读数加载失败。'
     return
   }
 
-  summary.value = summaryResult.status === 'fulfilled' ? summaryResult.value : null
-  if (sectionResult.status === 'rejected') sections.value = []
-  const chapters = chapterResult.status === 'fulfilled' ? chapterResult.value : []
+  const chapters = chapterResult[0].value
   chapterCount.value = chapters.length
   chapterRows.value = chapters.map((row, index) => {
     const title = String(row.title ?? row.name ?? '').trim()
@@ -379,111 +210,138 @@ async function load() {
     }
   })
   firstChapter.value = chapterRows.value[0]?.title || ''
-  const summaryMissing = props.role === 'teacher' && !summary.value
-  empty.value = summaryMissing && chapters.length === 0
+  empty.value = chapters.length === 0 && !descriptionText.value
 }
 
 watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 </script>
 
 <style scoped>
-.course-overview-grid {
-  margin-bottom: 0;
+.course-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.course-overview-grid.is-admin {
-  grid-template-columns: minmax(0, 1fr);
+.course-facts-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.course-overview-grid.is-admin .mini-defs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.course-fact {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-.overview-span {
-  grid-column: 1 / -1;
+.course-fact small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
 }
 
-.course-facts-card .mini-defs {
-  margin-bottom: 0;
-}
-
-.course-facts-card.overview-span .mini-defs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.course-facts-card.is-compact .mini-defs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.course-facts-card .mini-defs b {
-  font-size: 14px;
-  font-weight: 500;
+.course-fact b {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
   color: var(--ink);
-  line-height: 1.5;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.overview-description p {
+.course-fact b u {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.course-overview-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.course-continue {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.course-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.course-continue .course-progress-row:first-child {
+  padding-top: 4px;
+}
+
+.course-progress-row b {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-continue .btn {
+  align-self: flex-start;
+  margin-top: 16px;
+}
+
+.mini-defs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px 14px;
+  font-size: 12px;
+}
+
+.mini-defs span {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.mini-defs b {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-description p {
   margin: 0;
   color: var(--ink-2);
   font-size: 14px;
   line-height: 1.75;
 }
 
-.overview-chapter-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.overview-chapter-inline {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.overview-chapter-summary > div,
-.overview-chapter-inline > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.overview-chapter-inline > div {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.overview-chapter-summary span,
-.overview-chapter-inline span {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.overview-chapter-summary b,
-.overview-chapter-inline b {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.course-outline {
-  margin-top: 16px;
-}
-
 .overview-outline-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 24px;
+  column-gap: 48px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -492,62 +350,39 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 .overview-outline-list li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  padding: 8px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line-soft);
 }
 
 .overview-outline-list li span {
   overflow: hidden;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .overview-outline-more {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--ink-3);
   font-size: 12px;
 }
 
-@media (max-width: 768px) {
-  .course-overview-grid.is-admin .mini-defs,
-  .course-facts-card.overview-span .mini-defs,
-  .course-facts-card.is-compact .mini-defs,
+@media (max-width: 900px) {
+  .course-facts-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .course-overview-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mini-defs {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
   .overview-outline-list {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.section-list {
-  display: grid;
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  overflow: hidden;
-}
-.section-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  background: var(--surface);
-}
-.section-row b {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.section-cap {
-  font-size: 12px;
-  color: var(--ink-3);
 }
 </style>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <section class="users-body">
     <div v-if="listError" class="callout" role="alert">
       <span>用户列表</span>
@@ -8,42 +8,41 @@
       </button>
     </div>
 
+    <div class="users-toolbar">
+      <form class="users-search" @submit.prevent="applyFilters">
+        <Icon name="search" />
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="搜索姓名、账号或邮箱"
+          aria-label="搜索姓名、账号或邮箱"
+        />
+      </form>
+      <div class="users-filters" role="group" aria-label="按角色筛选">
+        <button
+          v-for="option in roleFilters"
+          :key="option.value"
+          class="users-filter"
+          :class="{ 'is-active': roleFilter === option.value }"
+          @click="setRole(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+      <div class="users-toolbar-actions">
+        <button class="btn btn-sm btn-ghost" :disabled="loading" @click="loadUsers(true)">
+          {{ loading ? '刷新中…' : '刷新' }}
+        </button>
+        <button class="btn btn-sm btn-primary" @click="openCreate">新建用户</button>
+      </div>
+    </div>
+
     <section class="card table-card">
       <header class="card-head">
         <div>
           <h2>
             用户与账号 <span class="chip chip-mute">共 {{ total }} 人</span>
           </h2>
-        </div>
-        <div class="filter-row user-tools">
-          <label class="role-field">
-            <span>角色</span>
-            <select
-              v-model="roleFilter"
-              class="input role-select"
-              aria-label="按角色筛选"
-              @change="applyFilters"
-            >
-              <option value="">全部角色</option>
-              <option v-for="item in ROLE_OPTIONS" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select>
-          </label>
-          <form class="search-form" @submit.prevent="applyFilters">
-            <input
-              v-model="keyword"
-              class="input search-input"
-              type="search"
-              placeholder="搜索姓名 / 账号 / 邮箱"
-              aria-label="搜索姓名、账号或邮箱"
-            />
-            <button class="btn btn-sm" type="submit" :disabled="loading">查询</button>
-          </form>
-          <button class="btn btn-sm btn-ghost" :disabled="loading" @click="loadUsers(true)">
-            {{ loading ? '刷新中…' : '刷新' }}
-          </button>
-          <button class="btn btn-sm btn-primary" @click="openCreate">新建用户</button>
         </div>
       </header>
 
@@ -62,8 +61,13 @@
           <tbody>
             <tr v-for="(row, index) in rows" :key="String(row.id ?? index)">
               <td>
-                <b>{{ row.fullName || row.username || '—' }}</b>
-                <small class="cell-sub">{{ row.username || '—' }}</small>
+                <div class="user-cell">
+                  <span class="user-avatar-s">{{ initial(row) }}</span>
+                  <span class="user-cell-copy">
+                    <b>{{ row.fullName || row.username || '—' }}</b>
+                    <small class="cell-sub">{{ row.username || '—' }}</small>
+                  </span>
+                </div>
               </td>
               <td>
                 <span class="chip" :class="roleChip(row.role)">{{ roleLabel(row.role) }}</span>
@@ -279,6 +283,12 @@ const ROLE_OPTIONS = [
   { value: 'TEACHER', label: '教师' },
   { value: 'STUDENT', label: '学生' },
 ]
+const roleFilters = [
+  { value: '', label: '全部' },
+  { value: 'STUDENT', label: '学生' },
+  { value: 'TEACHER', label: '教师' },
+  { value: 'ADMIN', label: '管理员' },
+]
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: '管理员',
   TEACHER: '教师',
@@ -469,10 +479,7 @@ function roleLabel(role?: string): string {
 
 function roleChip(role?: string): string {
   const key = String(role || '').toUpperCase()
-  if (key === 'ADMIN') return 'chip-danger'
-  if (key === 'TEACHER') return 'chip-info'
-  if (key === 'STUDENT') return 'chip-ok'
-  return 'chip-mute'
+  return key ? 'chip-mute' : 'chip-mute'
 }
 
 function activeOf(row: UserRow): boolean {
@@ -504,6 +511,17 @@ async function loadUsers(resetPage = false) {
 
 function applyFilters() {
   void loadUsers(true)
+}
+
+function setRole(value: string) {
+  if (roleFilter.value === value) return
+  roleFilter.value = value
+  applyFilters()
+}
+
+function initial(row: UserRow): string {
+  const text = String(row.fullName || row.username || '?').trim()
+  return text.slice(0, 1) || '?'
 }
 
 function goPage(step: number) {
@@ -577,27 +595,108 @@ onMounted(() => {
   display: grid;
   gap: 14px;
 }
-.user-tools {
-  width: auto;
-  justify-content: flex-end;
-}
-.role-field {
-  display: inline-flex;
+.users-toolbar {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ink-3);
+  gap: 12px;
+  flex-wrap: wrap;
 }
-.role-select {
-  min-width: 110px;
-  height: 30px;
+.users-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 300px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-chip);
+  background: var(--glass-ctl, rgba(255, 255, 255, 0.72));
+  color: var(--ink-4);
 }
-.search-form {
+.users-search .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.users-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.users-search input::placeholder {
+  color: var(--ink-4);
+}
+.users-filters {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
 }
-.search-input {
-  width: 220px;
+.users-filter {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-chip);
+  background: var(--glass-wash, rgba(255, 255, 255, 0.55));
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.users-filter:hover {
+  background: var(--glass-ctl-hover, #fff);
+  color: var(--ink);
+}
+.users-filter.is-active {
+  background: var(--glass-ctl-hover, #fff);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--sh-card);
+}
+.users-toolbar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-avatar-s {
+  width: 30px;
   height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-circle);
+  background: linear-gradient(150deg, #e7eef8, #d3dfee);
+  color: #33455c;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.user-cell-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.user-cell-copy b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .users-search {
+    width: 100%;
+  }
+  .users-toolbar-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

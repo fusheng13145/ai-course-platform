@@ -45,7 +45,7 @@
         </div>
       </aside>
 
-      <div v-if="isNarrow && sideOpen" class="side-scrim" @click="closeSide"></div>
+      <div v-if="sideOpen" class="side-scrim" @click="closeSide"></div>
 
       <div class="ai-main">
         <header class="ai-top">
@@ -87,267 +87,325 @@
           </div>
         </header>
 
-        <!-- 智能答疑：两种角色共用同一对话流 -->
-        <div v-if="active === 'qa'" ref="scrollRef" class="ai-stream" @scroll="onChatScroll">
-          <p v-if="blockedNotice" class="stream-notice">
-            对话历史加载失败，请稍后重试；继续提问仍会接着这条会话。
-          </p>
+        <div class="ai-body">
+          <div class="ai-center">
+            <!-- 智能答疑：两种角色共用同一对话流 -->
+            <div v-if="active === 'qa'" ref="scrollRef" class="ai-stream" @scroll="onChatScroll">
+              <p v-if="blockedNotice" class="stream-notice">
+                对话历史加载失败，请稍后重试；继续提问仍会接着这条会话。
+              </p>
 
-          <div v-if="sessionLoading" class="stream-loading">
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span>正在加载对话…</span>
-          </div>
+              <div v-if="sessionLoading" class="stream-loading">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span>正在加载对话…</span>
+              </div>
 
-          <div v-if="!messages.length && !qaSending && !sessionLoading" class="welcome">
-            <div class="welcome-mark"><img :src="aiAvatar" alt="" /></div>
-            <h2>{{ isStudent ? '你好，我是你的 AI 学习助手' : '你好，我是你的 AI 助教' }}</h2>
-            <p>
-              {{
-                isStudent
-                  ? '可以问我本课程的概念、作业思路或复习方法。'
-                  : '可以问我本课程的备课、命题与答疑要点。'
-              }}
-            </p>
-            <div class="suggest">
-              <button
-                v-for="suggestion in suggestions"
-                :key="suggestion"
-                class="suggest-item"
-                @click="send(suggestion)"
-              >
-                {{ suggestion }}
-              </button>
+              <div v-if="!messages.length && !qaSending && !sessionLoading" class="welcome">
+                <div class="welcome-mark"><img :src="aiAvatar" alt="" /></div>
+                <h2>{{ isStudent ? '你好，我是你的 AI 学习助手' : '你好，我是你的 AI 助教' }}</h2>
+                <div class="suggest">
+                  <button
+                    v-for="suggestion in suggestions"
+                    :key="suggestion"
+                    class="suggest-item"
+                    @click="send(suggestion)"
+                  >
+                    {{ suggestion }}
+                  </button>
+                </div>
+              </div>
+
+              <div v-else class="stream-inner">
+                <article
+                  v-for="(msg, index) in messages"
+                  :key="index"
+                  :class="['turn', `turn-${msg.role}`]"
+                >
+                  <div v-if="msg.role === 'ai'" class="turn-avatar ai-avatar">
+                    <img :src="aiAvatar" alt="" />
+                  </div>
+                  <div class="turn-body">
+                    <p v-if="msg.content" class="turn-text">
+                      {{ displayContent(msg)
+                      }}<span v-if="msg.streaming" class="stream-caret"></span>
+                    </p>
+                    <div v-if="msg.streaming && !msg.content" class="thinking-inline">
+                      <span class="dot"></span>
+                      <span class="dot"></span>
+                      <span class="dot"></span>
+                      <span class="thinking-text">正在思考…</span>
+                    </div>
+                    <div v-if="msg.failed" class="turn-fail">
+                      <span>{{ msg.failure || '回答失败，请稍后重试。' }}</span>
+                      <button class="mini-btn" @click="retry(index)">重试</button>
+                    </div>
+                    <details v-if="msg.sources?.length" class="src">
+                      <summary>引用 {{ msg.sources.length }}</summary>
+                      <ul>
+                        <li v-for="(source, sIndex) in msg.sources" :key="sIndex">
+                          <button class="src-item" @click="openSource(source)">
+                            <b>{{ source.documentName || `资料 ${sIndex + 1}` }}</b>
+                            <p v-if="source.snippet">{{ source.snippet }}</p>
+                          </button>
+                        </li>
+                      </ul>
+                    </details>
+                  </div>
+                  <div v-if="msg.role === 'user'" class="turn-avatar user-avatar">
+                    <img
+                      v-if="userAvatarSrc"
+                      :src="userAvatarSrc"
+                      alt=""
+                      @error="userAvatarFailed = true"
+                    />
+                    <span v-else>{{ userInitial }}</span>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <!-- 教师端其它能力：同一工作区内按页签切换，动作与接口保持原样 -->
+            <div v-else ref="panelRef" class="ai-panel">
+              <div class="panel-inner">
+                <!-- 薄弱点分析 -->
+                <template v-if="active === 'weak'">
+                  <header class="panel-head">
+                    <h2>
+                      薄弱点分析 <span class="chip chip-mute">{{ weakPoints.length }} 项</span>
+                    </h2>
+                    <button class="btn btn-ghost" :disabled="weakLoading" @click="loadWeak">
+                      {{ weakLoading ? '分析中…' : '重新分析' }}
+                    </button>
+                  </header>
+                  <p v-if="weakError" class="form-error">{{ weakError }}</p>
+                  <p v-if="weakSummary" class="panel-summary">{{ weakSummary }}</p>
+                  <ul v-if="weakPoints.length" class="item-list">
+                    <li v-for="(item, index) in weakPoints" :key="index">
+                      <span class="nb-name">{{ itemText(item) }}</span>
+                      <span class="chip" :class="levelChip(itemLevel(item))">{{
+                        levelText(itemLevel(item))
+                      }}</span>
+                    </li>
+                  </ul>
+                  <div v-else-if="!weakLoading && !weakError" class="empty-state compact">
+                    <b>没有可报告的薄弱点</b>
+                  </div>
+                  <div v-else-if="weakLoading" class="empty-state compact"><b>正在分析…</b></div>
+                </template>
+
+                <!-- 学习建议 -->
+                <template v-else-if="active === 'advice'">
+                  <header class="panel-head">
+                    <h2>
+                      学习建议 <span class="chip chip-mute">{{ adviceItems.length }} 条</span>
+                    </h2>
+                    <button class="btn btn-ghost" :disabled="adviceLoading" @click="loadAdvice">
+                      {{ adviceLoading ? '生成中…' : '重新生成' }}
+                    </button>
+                  </header>
+                  <p v-if="adviceError" class="form-error">{{ adviceError }}</p>
+                  <p v-if="adviceSummary" class="panel-summary">{{ adviceSummary }}</p>
+                  <ol v-if="adviceItems.length" class="advice-list">
+                    <li v-for="(item, index) in adviceItems" :key="index">
+                      <div class="advice-head">
+                        <b>{{ item.title || `建议 ${index + 1}` }}</b>
+                        <span class="chip" :class="levelChip(item.level)">{{
+                          levelText(item.level)
+                        }}</span>
+                      </div>
+                      <p v-if="item.detail">{{ item.detail }}</p>
+                    </li>
+                  </ol>
+                  <div v-else-if="!adviceLoading && !adviceError" class="empty-state compact">
+                    <b>暂无建议</b>
+                  </div>
+                  <div v-else-if="adviceLoading" class="empty-state compact">
+                    <b>正在生成建议…</b>
+                  </div>
+                </template>
+
+                <!-- 作文批改 -->
+                <template v-else-if="active === 'essay'">
+                  <header class="panel-head">
+                    <h2>作文批改</h2>
+                  </header>
+                  <textarea
+                    v-model="essayText"
+                    class="textarea"
+                    rows="8"
+                    placeholder="粘贴需要批改的文本"
+                  ></textarea>
+                  <div class="panel-actions">
+                    <button
+                      class="btn btn-primary"
+                      :disabled="essayLoading || !essayText.trim()"
+                      @click="correctEssay"
+                    >
+                      {{ essayLoading ? '批改中…' : '批改' }}
+                    </button>
+                    <button
+                      class="btn btn-ghost"
+                      :disabled="polishLoading || !essayText.trim()"
+                      @click="polishEssay"
+                    >
+                      {{ polishLoading ? '润色中…' : '润色并回填' }}
+                    </button>
+                  </div>
+                  <p v-if="essayError" class="form-error">{{ essayError }}</p>
+                  <div v-if="essayResult" class="callout">
+                    <span>RESULT</span>
+                    <p class="pre-wrap">{{ essayResult }}</p>
+                  </div>
+                </template>
+
+                <!-- 学习路径 -->
+                <template v-else-if="active === 'path'">
+                  <header class="panel-head">
+                    <h2>学习路径生成</h2>
+                  </header>
+                  <div class="form-grid">
+                    <label class="field span-2">
+                      <span>学习目标 *</span>
+                      <input
+                        v-model="pathGoal"
+                        class="input"
+                        placeholder="例如：两周内补齐网络层丢包与拥塞控制"
+                      />
+                    </label>
+                  </div>
+                  <div class="panel-actions">
+                    <button
+                      class="btn btn-primary"
+                      :disabled="pathLoading || !pathGoal.trim()"
+                      @click="runPath"
+                    >
+                      {{ pathLoading ? '生成中…' : '生成路径' }}
+                    </button>
+                  </div>
+                  <p v-if="pathError" class="form-error">{{ pathError }}</p>
+                  <div v-if="pathResult" class="callout">
+                    <span>{{ pathResult.status || 'RESULT' }}</span>
+                    <p>{{ pathResult.message || '（无摘要）' }}</p>
+                  </div>
+                  <details v-if="pathRaw" class="raw">
+                    <summary>查看模型返回原文</summary>
+                    <pre>{{ pathRaw }}</pre>
+                  </details>
+                </template>
+
+                <!-- 课程语料（教师专属） -->
+                <AiCorpusTab v-else-if="active === 'corpus'" :course-id="courseId" />
+              </div>
+            </div>
+
+            <div v-if="active === 'qa'" class="composer">
+              <!-- 学生端的学习工具改成提问模板：点一下把模板问题填进输入框，仍由同一个会话回答 -->
+              <div v-if="isStudent" class="quick-prompts">
+                <button
+                  v-for="prompt in QUICK_PROMPTS"
+                  :key="prompt.key"
+                  class="quick-chip"
+                  :aria-label="`填入${prompt.label}的提问模板`"
+                  @click="fillPrompt(prompt.key)"
+                >
+                  <Icon :name="prompt.icon" />
+                  <span>{{ prompt.label }}</span>
+                </button>
+              </div>
+              <div class="composer-box">
+                <textarea
+                  ref="taRef"
+                  v-model="qaInput"
+                  class="composer-input"
+                  rows="1"
+                  maxlength="2000"
+                  placeholder="问我任何关于本课程的问题…"
+                  @input="autosize"
+                  @keydown="onComposerKey"
+                  @compositionstart="composing = true"
+                  @compositionend="composing = false"
+                ></textarea>
+                <button
+                  class="composer-send"
+                  :disabled="!canSend"
+                  aria-label="发送"
+                  @click="send()"
+                >
+                  <Icon name="arrow" />
+                </button>
+              </div>
             </div>
           </div>
 
-          <div v-else class="stream-inner">
-            <article
-              v-for="(msg, index) in messages"
-              :key="index"
-              :class="['turn', `turn-${msg.role}`]"
-            >
-              <div v-if="msg.role === 'ai'" class="turn-avatar ai-avatar">
-                <img :src="aiAvatar" alt="" />
+          <aside v-if="active === 'qa'" class="ai-rail" aria-label="会话信息">
+            <section class="rail-card">
+              <header class="rail-head"><b>本次会话</b></header>
+              <dl class="rail-meta">
+                <div>
+                  <dt>对话轮次</dt>
+                  <dd>{{ sessionTurns }} 轮</dd>
+                </div>
+                <div>
+                  <dt>引用片段</dt>
+                  <dd>{{ citationCount }} 条</dd>
+                </div>
+                <div>
+                  <dt>生成模式</dt>
+                  <dd>{{ generationMode }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="rail-card">
+              <header class="rail-head"><b>可以这样问</b></header>
+              <div class="rail-suggests">
+                <button
+                  v-for="item in suggestions"
+                  :key="item"
+                  class="rail-suggest"
+                  @click="send(item)"
+                >
+                  {{ item }}
+                </button>
               </div>
-              <div class="turn-body">
-                <p v-if="msg.content" class="turn-text">
-                  {{ displayContent(msg) }}<span v-if="msg.streaming" class="stream-caret"></span>
+            </section>
+
+            <section class="rail-card">
+              <header class="rail-head"><b>知识库</b></header>
+              <div class="rail-kb">
+                <p>
+                  <span>课程</span><b>{{ courseName || '当前课程' }}</b>
                 </p>
-                <div v-if="msg.streaming && !msg.content" class="thinking-inline">
-                  <span class="dot"></span>
-                  <span class="dot"></span>
-                  <span class="dot"></span>
-                  <span class="thinking-text">正在思考…</span>
-                </div>
-                <div v-if="msg.failed" class="turn-fail">
-                  <span>{{ msg.failure || '回答失败，请稍后重试。' }}</span>
-                  <button class="mini-btn" @click="retry(index)">重试</button>
-                </div>
-                <details v-if="msg.sources?.length" class="src">
-                  <summary>参考了 {{ msg.sources.length }} 份资料</summary>
-                  <ul>
-                    <li v-for="(source, sIndex) in msg.sources" :key="sIndex">
-                      <b>{{ source.documentName || `资料 ${sIndex + 1}` }}</b>
-                      <p v-if="source.snippet">{{ source.snippet }}</p>
-                    </li>
-                  </ul>
-                </details>
-              </div>
-              <div v-if="msg.role === 'user'" class="turn-avatar user-avatar">
-                <img
-                  v-if="userAvatarSrc"
-                  :src="userAvatarSrc"
-                  alt=""
-                  @error="userAvatarFailed = true"
-                />
-                <span v-else>{{ userInitial }}</span>
-              </div>
-            </article>
-          </div>
-        </div>
-
-        <!-- 教师端其它能力：同一工作区内按页签切换，动作与接口保持原样 -->
-        <div v-else ref="panelRef" class="ai-panel">
-          <div class="panel-inner">
-            <!-- 薄弱点分析 -->
-            <template v-if="active === 'weak'">
-              <header class="panel-head">
-                <h2>
-                  薄弱点分析 <span class="chip chip-mute">{{ weakPoints.length }} 项</span>
-                </h2>
-                <button class="btn btn-ghost" :disabled="weakLoading" @click="loadWeak">
-                  {{ weakLoading ? '分析中…' : '重新分析' }}
-                </button>
-              </header>
-              <p v-if="weakError" class="form-error">{{ weakError }}</p>
-              <p v-if="weakSummary" class="panel-summary">{{ weakSummary }}</p>
-              <ul v-if="weakPoints.length" class="item-list">
-                <li v-for="(item, index) in weakPoints" :key="index">
-                  <span class="nb-name">{{ itemText(item) }}</span>
-                  <span class="chip" :class="levelChip(itemLevel(item))">{{
-                    levelText(itemLevel(item))
-                  }}</span>
-                </li>
-              </ul>
-              <div v-else-if="!weakLoading && !weakError" class="empty-state compact">
-                <b>没有可报告的薄弱点</b>
-                <p>学习数据积累后重试。</p>
-              </div>
-              <div v-else-if="weakLoading" class="empty-state compact"><b>正在分析…</b></div>
-            </template>
-
-            <!-- 学习建议 -->
-            <template v-else-if="active === 'advice'">
-              <header class="panel-head">
-                <h2>
-                  学习建议 <span class="chip chip-mute">{{ adviceItems.length }} 条</span>
-                </h2>
-                <button class="btn btn-ghost" :disabled="adviceLoading" @click="loadAdvice">
-                  {{ adviceLoading ? '生成中…' : '重新生成' }}
-                </button>
-              </header>
-              <p v-if="adviceError" class="form-error">{{ adviceError }}</p>
-              <p v-if="adviceSummary" class="panel-summary">{{ adviceSummary }}</p>
-              <ol v-if="adviceItems.length" class="advice-list">
-                <li v-for="(item, index) in adviceItems" :key="index">
-                  <div class="advice-head">
-                    <b>{{ item.title || `建议 ${index + 1}` }}</b>
-                    <span class="chip" :class="levelChip(item.level)">{{
-                      levelText(item.level)
-                    }}</span>
-                  </div>
-                  <p v-if="item.detail">{{ item.detail }}</p>
-                </li>
-              </ol>
-              <div v-else-if="!adviceLoading && !adviceError" class="empty-state compact">
-                <b>暂无建议</b>
-              </div>
-              <div v-else-if="adviceLoading" class="empty-state compact"><b>正在生成建议…</b></div>
-            </template>
-
-            <!-- 作文批改 -->
-            <template v-else-if="active === 'essay'">
-              <header class="panel-head">
-                <h2>作文批改</h2>
-              </header>
-              <textarea
-                v-model="essayText"
-                class="textarea"
-                rows="8"
-                placeholder="粘贴需要批改的文本"
-              ></textarea>
-              <div class="panel-actions">
-                <button
-                  class="btn btn-primary"
-                  :disabled="essayLoading || !essayText.trim()"
-                  @click="correctEssay"
-                >
-                  {{ essayLoading ? '批改中…' : '批改' }}
-                </button>
-                <button
-                  class="btn btn-ghost"
-                  :disabled="polishLoading || !essayText.trim()"
-                  @click="polishEssay"
-                >
-                  {{ polishLoading ? '润色中…' : '润色并回填' }}
+                <p>
+                  <span>回答依据</span><b>{{ citationCount ? '课程资料 + 图谱' : '等待检索' }}</b>
+                </p>
+                <button class="text-btn" @click="goGraph">
+                  查看知识图谱 <Icon name="arrow" />
                 </button>
               </div>
-              <p v-if="essayError" class="form-error">{{ essayError }}</p>
-              <div v-if="essayResult" class="callout">
-                <span>RESULT</span>
-                <p class="pre-wrap">{{ essayResult }}</p>
-              </div>
-            </template>
-
-            <!-- 学习路径 -->
-            <template v-else-if="active === 'path'">
-              <header class="panel-head">
-                <h2>学习路径生成</h2>
-              </header>
-              <div class="form-grid">
-                <label class="field span-2">
-                  <span>学习目标 *</span>
-                  <input
-                    v-model="pathGoal"
-                    class="input"
-                    placeholder="例如：两周内补齐网络层丢包与拥塞控制"
-                  />
-                </label>
-              </div>
-              <div class="panel-actions">
-                <button
-                  class="btn btn-primary"
-                  :disabled="pathLoading || !pathGoal.trim()"
-                  @click="runPath"
-                >
-                  {{ pathLoading ? '生成中…' : '生成路径' }}
-                </button>
-              </div>
-              <p v-if="pathError" class="form-error">{{ pathError }}</p>
-              <div v-if="pathResult" class="callout">
-                <span>{{ pathResult.status || 'RESULT' }}</span>
-                <p>{{ pathResult.message || '（无摘要）' }}</p>
-              </div>
-              <details v-if="pathRaw" class="raw">
-                <summary>查看模型返回原文</summary>
-                <pre>{{ pathRaw }}</pre>
-              </details>
-            </template>
-
-            <!-- 课程语料（教师专属） -->
-            <AiCorpusTab v-else-if="active === 'corpus'" :course-id="courseId" />
-          </div>
-        </div>
-
-        <div v-if="active === 'qa'" class="composer">
-          <!-- 学生端的学习工具改成提问模板：点一下把模板问题填进输入框，仍由同一个会话回答 -->
-          <div v-if="isStudent" class="quick-prompts">
-            <button
-              v-for="prompt in QUICK_PROMPTS"
-              :key="prompt.key"
-              class="quick-chip"
-              :aria-label="`填入${prompt.label}的提问模板`"
-              @click="fillPrompt(prompt.key)"
-            >
-              <Icon :name="prompt.icon" />
-              <span>{{ prompt.label }}</span>
-            </button>
-          </div>
-          <div class="composer-box">
-            <textarea
-              ref="taRef"
-              v-model="qaInput"
-              class="composer-input"
-              rows="1"
-              maxlength="2000"
-              placeholder="问我任何关于本课程的问题…"
-              @input="autosize"
-              @keydown="onComposerKey"
-              @compositionstart="composing = true"
-              @compositionend="composing = false"
-            ></textarea>
-            <button class="composer-send" :disabled="!canSend" aria-label="发送" @click="send()">
-              <Icon name="arrow" />
-            </button>
-          </div>
-          <p class="composer-note">AI 回答仅供学习参考，重要结论请以课程资料为准。</p>
+            </section>
+          </aside>
         </div>
       </div>
     </div>
+    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewResource" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Icon from '../../../components/Icon.vue'
 import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../composables/ui'
 import aiApi from '@/api/ai'
 import courseApi from '@/api/course'
+import resourceApi from '@/api/resource'
+import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useAuthStore } from '@/stores/auth'
-import { unwrap } from '@/utils/response'
+import { pickList, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 import aiAvatar from '@/assets/ai-assistant.png'
 
@@ -428,7 +486,44 @@ const NARROW_QUERY = '(max-width: 900px)'
 
 // 学生复用同一套真接口，只裁掉教师专属的「作文批改」（其结论由教师采纳）
 const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
+
+const previewOpen = ref(false)
+const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
+let resourceCache: Array<{ id: number | string; fileName?: string }> | null = null
+
+async function openSource(source: { documentName?: string }) {
+  const documentName = String(source.documentName || '')
+  if (!documentName.startsWith('[资源]')) return
+  try {
+    if (!resourceCache) {
+      resourceCache = pickList<{ id: number | string; fileName?: string }>(
+        unwrap(await resourceApi.getResourceList(props.courseId)),
+      ).filter((item) => item?.id != null)
+    }
+    const name = documentName.replace(/^\[(资源|章节|课程简介)\]\s*/, '').trim()
+    const resource = resourceCache.find((item) => String(item.fileName || '').trim() === name)
+    if (!resource) {
+      toast('未找到对应课程资料', 'info')
+      return
+    }
+    previewResource.value = resource
+    previewOpen.value = true
+  } catch (error) {
+    logger.error('打开引用资料失败', error)
+    toast('资料打开失败', 'danger')
+  }
+}
 const isStudent = computed(() => props.mode === 'student')
+const sessionTurns = computed(() => messages.value.filter((item) => item.role === 'user').length)
+const citationCount = computed(() =>
+  messages.value.reduce((total, item) => total + (item.sources?.length || 0), 0),
+)
+const generationMode = computed(() => (citationCount.value ? '检索增强' : '纯对话'))
+const router = useRouter()
+function goGraph() {
+  const prefix = isStudent.value ? 'student' : 'teacher'
+  router.push(`/${prefix}/courses/${props.courseId}/graph`)
+}
 const visibleTabs = computed(() =>
   AI_TABS.filter((tab) => !('teacherOnly' in tab && tab.teacherOnly && isStudent.value)),
 )
@@ -728,7 +823,7 @@ function newChat() {
 const shellRef = ref<HTMLElement | null>(null)
 const sideRef = ref<HTMLElement | null>(null)
 const toggleRef = ref<HTMLButtonElement | null>(null)
-const sideOpen = ref(true)
+const sideOpen = ref(false)
 const isNarrow = ref(false)
 const shellHeight = ref(0)
 
@@ -1198,20 +1293,28 @@ watch(
   display: flex;
 }
 
-/* 侧栏 */
+/* 侧栏：覆盖式抽屉，不占常驻列（与 demo 的历史对话一致） */
 .ai-side {
-  flex: none;
-  width: 252px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: 272px;
   overflow: hidden;
   border-right: 1px solid var(--line);
-  transition: width 0.22s var(--ease);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--ink) 22%, transparent);
+  transform: translateX(-102%);
+  transition: transform 0.24s var(--ease);
+}
+.ai-side:not(.is-collapsed) {
+  transform: none;
 }
 .ai-side.is-collapsed {
-  width: 0;
-  border-right-color: transparent;
+  width: 272px;
 }
 .side-inner {
-  width: 252px;
+  width: 272px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1252,7 +1355,7 @@ watch(
   height: 14px;
 }
 .side-close {
-  display: none;
+  display: grid;
   width: 32px;
   height: 34px;
   place-items: center;
@@ -1340,6 +1443,116 @@ watch(
 }
 
 /* 主区 */
+.ai-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ai-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ai-rail {
+  flex: none;
+  width: 268px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.rail-card {
+  padding: 12px 14px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.rail-head b {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+.rail-meta {
+  display: grid;
+  gap: 7px;
+  margin: 9px 0 0;
+}
+.rail-meta div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.rail-meta dt {
+  color: var(--ink-3);
+}
+.rail-meta dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.rail-suggests {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+.rail-suggest {
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+.rail-suggest:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.rail-kb p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.rail-kb b {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-kb .text-btn {
+  margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+  .ai-rail {
+    display: none;
+  }
+}
+
+.side-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
 .ai-main {
   flex: 1;
   min-width: 0;
@@ -1697,6 +1910,18 @@ watch(
   border-left: 2px solid var(--line-strong);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   background: var(--surface);
+}
+.src-item {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.src li:hover {
+  border-left-color: var(--ai);
 }
 .src li b {
   display: block;

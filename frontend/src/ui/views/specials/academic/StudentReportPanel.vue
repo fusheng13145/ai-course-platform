@@ -557,7 +557,7 @@ onMounted(load)
 }
 .report-meta b {
   overflow: hidden;
-  color: var(--ink-1);
+  color: var(--ink);
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;

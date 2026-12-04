@@ -5,7 +5,7 @@ import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieva
 /**
  * DeepGraph RAG 服务接口（文档图谱检索增强，Python 微服务 8501）。
  * <p>
- * 对接 {@code python-services/deepgraph_rag/}（已验收 DeepSeek-RAG-Chatbot 原样复制 + 契约适配器）。
+ * 对接 {@code python-services/deepgraph_rag/}（本项目自研文档图谱引擎）。
  * 与 8002 {@link RAGService} 互补：本服务面向<b>整篇课程文档</b>的混合检索与 Neo4j GraphRAG
  * 关系上下文；问答主链经 {@code CourseEvidenceComponent} 把两路召回合并接地，引擎未启用/不可达时
  * 本服务返回 503 降级、上层静默忽略，行为与未集成前完全一致。

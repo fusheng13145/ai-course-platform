@@ -86,15 +86,16 @@
               </td>
               <td>{{ formatTime(member.enrolledAt) }}</td>
               <td>
-                <button
-                  v-if="canCancel(member)"
-                  class="text-btn danger"
-                  :disabled="acting === String(member.enrollmentId)"
-                  @click="askCancel(member)"
-                >
-                  取消选课
-                </button>
-                <span v-else class="hint-inline">—</span>
+                <div v-if="canCancel(member)" class="row-actions">
+                  <button
+                    class="text-btn danger"
+                    :disabled="acting === String(member.enrollmentId)"
+                    @click="askCancel(member)"
+                  >
+                    取消选课
+                  </button>
+                </div>
+                <span v-else class="muted">—</span>
               </td>
             </tr>
           </tbody>
@@ -359,7 +360,7 @@ onMounted(loadClasses)
   cursor: pointer;
 }
 .class-pill.is-active {
-  border-color: var(--brand);
+  border-color: var(--accent);
 }
 .class-pill span,
 .class-pill small {

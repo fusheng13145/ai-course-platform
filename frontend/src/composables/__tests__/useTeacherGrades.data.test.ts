@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   getAllMyCourses: vi.fn(),
   getStudentCourseProgress: vi.fn(),
   getCourseReport: vi.fn(),
-  getPendingGrading: vi.fn(),
+  getPendingGradingSummary: vi.fn(),
   push: vi.fn(),
   message: Object.assign(vi.fn(), {
     info: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock('@/api/analytics', () => ({
   default: { getStudentCourseProgress: mocks.getStudentCourseProgress },
 }))
 vi.mock('@/api/grade', () => ({ default: { getCourseReport: mocks.getCourseReport } }))
-vi.mock('@/api/task', () => ({ default: { getPendingGrading: mocks.getPendingGrading } }))
+vi.mock('@/api/task', () => ({ default: { getPendingGradingSummary: mocks.getPendingGradingSummary } }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('element-plus', () => ({ ElMessage: mocks.message }))
 vi.mock('@/utils/chartTheme', () => ({
@@ -89,9 +89,9 @@ describe('useTeacherGrades canonical data flow', () => {
         },
       ],
     })
-    mocks.getPendingGrading.mockResolvedValue({
+    mocks.getPendingGradingSummary.mockResolvedValue({
       code: 200,
-      data: [{ id: 31, courseId: 7, title: '第一章作业' }],
+      data: [{ taskId: 31, courseId: 7, taskTitle: '第一章作业', pendingCount: 8 }],
     })
   })
 
@@ -140,7 +140,7 @@ describe('useTeacherGrades canonical data flow', () => {
   })
 
   it('does not show failed pending-task data as a zero count', async () => {
-    mocks.getPendingGrading.mockRejectedValue(new Error('offline'))
+    mocks.getPendingGradingSummary.mockRejectedValue(new Error('offline'))
     const { state, wrapper } = withSetup()
     await flushPromises()
 

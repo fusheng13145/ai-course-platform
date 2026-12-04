@@ -124,7 +124,7 @@ describe('管理端 · 操作日志', () => {
     expect(opApi.getOperationLogStatistics).toHaveBeenCalledTimes(1)
     // 120 条里当前页只有 2 行——KPI 若按行数累加会显示 2，这里必须显示 120
     expect(statValues(wrapper)).toEqual(['120条', '110条', '10条', '91.7%'])
-    expect(wrapper.text()).toContain('用户 ID 1')
+    expect(wrapper.text()).toContain('admin')
     expect(wrapper.text()).toContain('ExamPaper')
     expect(wrapper.text()).toContain('更新（UPDATE）')
     expect(wrapper.text()).toContain('243 ms')

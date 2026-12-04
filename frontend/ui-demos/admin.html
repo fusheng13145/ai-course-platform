@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>用户管理 · 云枢</title>
+<link rel="stylesheet" href="./c-system.css" />
+<style>
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+  .search-local {
+    display: flex; align-items: center; gap: 9px;
+    width: 300px; height: 38px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--white-line);
+    background: rgba(255,255,255,.72); color: var(--faint); font-size: 12px;
+  }
+  .search-local input { flex: 1; border: 0; background: transparent; outline: none; font-family: inherit; font-size: 12.5px; color: var(--ink); }
+  .toolbar .grow { flex: 1; }
+  .table-panel { margin-top: 14px; overflow: hidden; }
+  .table-wrap { overflow-x: auto; }
+  .table td, .table th { padding-left: 18px; padding-right: 18px; }
+  .table th:first-child, .table td:first-child { padding-left: 22px; }
+  .table th:last-child, .table td:last-child { padding-right: 22px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .ava-s { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; background: linear-gradient(150deg, #e7eef8, #d3dfee); color: #33455c; flex: none; }
+  .who b { font-size: 12.5px; font-weight: 550; display: block; }
+  .who span { font-size: 10.5px; color: var(--faint); }
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .row-actions button {
+    height: 26px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--hair); background: transparent;
+    font-size: 10.5px; color: var(--muted); cursor: pointer;
+    transition: background var(--fast) ease, color var(--fast) ease;
+  }
+  .row-actions button:hover { background: #fff; color: var(--ink); }
+  .pager { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-top: 1px solid var(--hair); font-size: 11.5px; color: var(--muted); }
+  .pages { display: flex; gap: 4px; }
+  .pages button {
+    min-width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--hair);
+    background: transparent; font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .pages button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow-1); border-color: transparent; }
+  .pages button:hover { color: var(--ink); }
+  @media (max-width: 900px) { .search-local { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="topbar">
+    <div class="brand"><span class="orb" aria-hidden="true"></span><b>云枢</b><span>管理控制台</span></div>
+    <div class="crumb"><span>治理</span><i>/</i><b>用户管理</b></div>
+    <div class="searchbox" style="margin-left:auto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><span>搜索用户、课程或日志</span><kbd>Ctrl K</kbd></div>
+    <div class="tools"><span class="chip warm"><span class="d"></span>管理员</span><span class="avatar">李</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail" aria-label="管理导航">
+      <div class="rail-label">治理</div>
+      <a class="item on" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15 20a5 5 0 0 1 6-4.8"/></svg></span>用户管理</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>角色权限</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>学期与课程</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg></span>行政班</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="m8 12 3 3 5-6"/></svg></span>审批<span class="count">4</span></a>
+      <hr />
+      <div class="rail-label">系统</div>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span>审计日志</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span>系统设置</a>
+    </aside>
+
+    <main class="main">
+      <section class="page-head">
+        <div>
+          <div class="date">管理员 · 2026 年 12 月 3 日</div>
+          <h1>用户管理</h1>
+          <p class="sub">共 248 个账号 · 学生 210 · 教师 34 · 管理员 4</p>
+        </div>
+        <div class="head-actions"><button class="btn">批量导入</button><button class="btn primary">新建账号 →</button></div>
+      </section>
+
+      <div class="toolbar">
+        <label class="search-local">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          <input placeholder="搜索姓名、工号或学号" />
+        </label>
+        <div class="filters">
+          <button class="f on">全部 <b>248</b></button>
+          <button class="f">学生 <b>210</b></button>
+          <button class="f">教师 <b>34</b></button>
+          <button class="f">管理员 <b>4</b></button>
+        </div>
+        <div class="grow"></div>
+        <button class="btn sm">筛选</button>
+      </div>
+
+      <section class="panel table-panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>用户</th><th>角色</th><th>所属</th><th>状态</th><th>最近登录</th><th style="text-align:right">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="who"><span class="ava-s">张</span><div><b>张建国</b><span>teacher001</span></div></div></td>
+                <td><span class="chip teal">教师</span></td>
+                <td>计算机学院</td>
+                <td><span class="chip"><span class="d" style="background:#106f63"></span>正常</span></td>
+                <td>2026-12-03 09:12</td>
+                <td><div class="row-actions"><button>编辑</button><button>重置密码</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="ava-s">王</span><div><b>王志远</b><span>2023010114</span></div></div></td>
+                <td><span class="chip">学生</span></td>
+                <td>计算机 2301 班</td>
+                <td><span class="chip"><span class="d" style="background:#106f63"></span>正常</span></td>
+                <td>2026-12-03 08:40</td>
+                <td><div class="row-actions"><button>编辑</button><button>重置密码</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="ava-s">陈</span><div><b>陈思远</b><span>2023010214</span></div></div></td>
+                <td><span class="chip">学生</span></td>
+                <td>计算机 2302 班</td>
+                <td><span class="chip"><span class="d" style="background:#106f63"></span>正常</span></td>
+                <td>2026-12-02 21:40</td>
+                <td><div class="row-actions"><button>编辑</button><button>重置密码</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="ava-s">周</span><div><b>周子航</b><span>2023010231</span></div></div></td>
+                <td><span class="chip">学生</span></td>
+                <td>计算机 2302 班</td>
+                <td><span class="chip warm"><span class="d"></span>待激活</span></td>
+                <td>—</td>
+                <td><div class="row-actions"><button>编辑</button><button>发送邀请</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="ava-s">李</span><div><b>李昂</b><span>admin001</span></div></div></td>
+                <td><span class="chip warm">管理员</span></td>
+                <td>教务处</td>
+                <td><span class="chip"><span class="d" style="background:#106f63"></span>正常</span></td>
+                <td>2026-12-03 07:55</td>
+                <td><div class="row-actions"><button>编辑</button><button>查看日志</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="who"><span class="ava-s">何</span><div><b>何佳琪</b><span>2023010312</span></div></div></td>
+                <td><span class="chip">学生</span></td>
+                <td>计算机 2303 班</td>
+                <td><span class="chip red"><span class="d"></span>已停用</span></td>
+                <td>2026-11-18 14:02</td>
+                <td><div class="row-actions"><button>编辑</button><button>恢复</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>显示 1–6 / 248</span>
+          <div class="pages"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>42</button><button>›</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="badge">DIRECTION C · 管理端</div>
+</body>
+</html>

@@ -1,63 +1,72 @@
 <template>
   <AuthShell>
-    <template #form>
-      <header class="av-form-head">
-        <h2>登录</h2>
-        <router-link class="av-head-link" to="/register">创建账号</router-link>
-      </header>
+    <h1 class="av-title">登录</h1>
 
-      <form class="av-form" @submit.prevent="submit">
-        <label class="av-field">
-          <span>用户名</span>
-          <div class="av-control">
-            <Icon name="user" cls="av-control-icon" />
-            <input
-              v-model="form.username"
-              class="av-input"
-              name="username"
-              autocomplete="username"
-              placeholder="用户名 / 邮箱"
-              :disabled="submitting"
-            />
-          </div>
-        </label>
-        <label class="av-field">
-          <span>密码</span>
-          <div class="av-control has-action">
-            <Icon name="lock" cls="av-control-icon" />
-            <input
-              v-model="form.password"
-              class="av-input"
-              :type="showPassword ? 'text' : 'password'"
-              name="password"
-              autocomplete="current-password"
-              placeholder="密码"
-              :disabled="submitting"
-            />
-            <button
-              class="av-reveal"
-              type="button"
-              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-              @click="showPassword = !showPassword"
-            >
-              {{ showPassword ? '隐藏' : '显示' }}
-            </button>
-          </div>
-        </label>
-        <div class="av-row">
-          <label class="av-check">
-            <input v-model="form.remember" type="checkbox" />
-            <span class="av-check-box" aria-hidden="true"></span>
-            <span>记住我</span>
-          </label>
-          <router-link class="av-link" to="/forgot-password">忘记密码？</router-link>
+    <form class="av-form" @submit.prevent="submit">
+      <div class="av-field">
+        <label class="av-label" for="login-username">用户名</label>
+        <div class="av-control">
+          <Icon name="user" cls="av-control-icon" />
+          <input
+            id="login-username"
+            v-model="form.username"
+            class="av-input"
+            name="username"
+            autocomplete="username"
+            placeholder="用户名 / 邮箱"
+            :disabled="submitting"
+          />
         </div>
-        <p v-if="error" class="av-error" role="alert">{{ error }}</p>
-        <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="submitting">
-          {{ submitting ? '登录中…' : '登录' }}
-        </button>
-      </form>
-    </template>
+      </div>
+
+      <div class="av-field">
+        <div class="av-label-row">
+          <label class="av-label" for="login-password">密码</label>
+          <span v-if="capsOn" class="av-caps" role="status">大写锁定已开启</span>
+        </div>
+        <div class="av-control has-action">
+          <Icon name="lock" cls="av-control-icon" />
+          <input
+            id="login-password"
+            v-model="form.password"
+            class="av-input"
+            :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
+            placeholder="密码"
+            :disabled="submitting"
+            @keydown="syncCaps"
+            @keyup="syncCaps"
+            @blur="capsOn = false"
+          />
+          <button
+            class="av-reveal"
+            type="button"
+            :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+            :title="showPassword ? '隐藏密码' : '显示密码'"
+            @click="showPassword = !showPassword"
+          >
+            <Icon :name="showPassword ? 'eye-off' : 'eye'" />
+          </button>
+        </div>
+      </div>
+
+      <div class="av-row">
+        <label class="av-check">
+          <input v-model="form.remember" type="checkbox" />
+          <span>记住我</span>
+        </label>
+        <router-link class="av-link" to="/forgot-password">忘记密码？</router-link>
+      </div>
+
+      <p v-if="error" class="av-error" role="alert">{{ error }}</p>
+
+      <button class="btn btn-primary btn-block av-submit" type="submit" :disabled="submitting">
+        {{ submitting ? '登录中…' : '登录' }}
+      </button>
+    </form>
+
+    <p class="av-switch">没有账号？<router-link to="/register">创建账号</router-link></p>
   </AuthShell>
 </template>
 
@@ -81,6 +90,11 @@ const form = reactive({ username: '', password: '', remember: false })
 const submitting = ref(false)
 const showPassword = ref(false)
 const error = ref('')
+const capsOn = ref(false)
+
+function syncCaps(event: KeyboardEvent) {
+  capsOn.value = Boolean(event.getModifierState?.('CapsLock'))
+}
 
 function home(): string {
   const role = String(auth.effectiveRole || auth.userRole || 'STUDENT').toLowerCase()

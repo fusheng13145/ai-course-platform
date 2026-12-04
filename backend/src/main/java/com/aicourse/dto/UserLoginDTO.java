@@ -2,11 +2,17 @@ package com.aicourse.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
- * 用户登录请求DTO
- * 用于接收前端用户登录时的账号密码及记住我选项
+ * 登录凭据传输对象。
+ *
+ * <p>只承载认证入口所需的最小字段：账号（用户名／邮箱／手机号，由认证服务统一解析）、
+ * 口令和会话保持选项。口令只做传输，不参与日志输出。</p>
  */
+@Getter
+@Setter
 @Schema(description = "用户登录请求")
 public class UserLoginDTO {
 
@@ -21,31 +27,11 @@ public class UserLoginDTO {
     private String password;
 
     @Schema(description = "是否记住登录状态（7天有效期）", example = "false")
-    private Boolean rememberMe = false;
+    private Boolean rememberMe = Boolean.FALSE;
 
-    // ====================== Getter & Setter ======================
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public Boolean getRememberMe() {
-        return rememberMe;
-    }
-
-    public void setRememberMe(Boolean rememberMe) {
-        this.rememberMe = rememberMe;
+    /** 日志脱敏：只回显账号与会话保持选项，口令永不进入字符串输出。 */
+    @Override
+    public String toString() {
+        return "UserLoginDTO{username='" + username + "', rememberMe=" + rememberMe + "}";
     }
 }

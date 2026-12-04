@@ -44,7 +44,6 @@
         </div>
         <div v-else class="empty-state compact">
           <b>暂无注册增长记录</b>
-          <p>统计区间内没有新增用户。</p>
         </div>
       </section>
 
@@ -92,7 +91,6 @@
       </div>
       <div v-else-if="!ranking.length" class="empty-state compact">
         <b>暂无在用课程</b>
-        <p>课程启用并产生选课后，这里会出现排名。</p>
       </div>
       <div v-else class="table-wrap">
         <table>
@@ -324,7 +322,7 @@ onMounted(() => void load())
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: var(--text-mute);
+  color: var(--ink-3);
 }
 .heat-day {
   justify-content: flex-start;
@@ -337,8 +335,8 @@ onMounted(() => void load())
   min-height: 34px;
   border-radius: var(--r-ctl);
   font-size: 12px;
-  color: var(--text);
-  background: rgba(22, 163, 74, var(--heat, 0.06));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ok) calc(var(--heat, 0.06) * 100%), transparent);
 }
 @media (max-width: 900px) {
   .analytics-grid {

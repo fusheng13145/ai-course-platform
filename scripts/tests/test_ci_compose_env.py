@@ -16,9 +16,15 @@ compose 在 `config` 阶段就对**整份文件**求值，任何一个缺失都�
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "docker-compose.yml"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
+
+pytestmark = pytest.mark.skipif(
+    not CI.exists(), reason="GitHub Actions workflows removed on 2026-12-03"
+)
 
 _REQUIRED_RE = re.compile(r"\$\{([A-Z][A-Z0-9_]*):\?")
 _JOB_START_RE = re.compile(r"^  ([a-z0-9][a-z0-9-]*):\s*$")

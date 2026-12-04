@@ -7,6 +7,11 @@ import { ROLE_HOME } from './types'
 
 const Shell = () => import('./Shell.vue')
 const HomeView = () => import('./views/HomeView.vue')
+const StudentHomeView = () => import('./views/student/StudentHomeView.vue')
+const StudentSignInView = () => import('./views/student/StudentSignInView.vue')
+const StudentKnowledgeView = () => import('./views/student/StudentKnowledgeView.vue')
+const StudentAssistantView = () => import('./views/student/StudentAssistantView.vue')
+const StudentExamsView = () => import('./views/student/StudentExamsView.vue')
 const LoginView = () => import('./views/auth/LoginView.vue')
 const RegisterView = () => import('./views/auth/RegisterView.vue')
 const ForgotPasswordView = () => import('./views/auth/ForgotPasswordView.vue')
@@ -36,6 +41,9 @@ const AdminUploadsView = () => import('./views/admin/AdminUploadsView.vue')
 const CoursesView = () => import('./views/CoursesView.vue')
 const CourseView = () => import('./views/course/CourseView.vue')
 const CreateCourseView = () => import('./views/teacher/CreateCourseView.vue')
+const PendingGradingView = () => import('./views/teacher/PendingGradingView.vue')
+const AnalyticsView = () => import('./views/teacher/AnalyticsView.vue')
+const TeacherResourcesView = () => import('./views/teacher/TeacherResourcesView.vue')
 
 const page = (
   path: string,
@@ -117,33 +125,43 @@ export const routes: RouteRecordRaw[] = [
     children: [
       {
         path: 'student/home',
-        component: HomeView,
-        meta: { role: 'STUDENT', pageKey: 'home', title: '工作台' },
+        component: StudentHomeView,
+        meta: { role: 'STUDENT', pageKey: 'home', title: '学习首页' },
       },
       {
         path: 'student/courses',
         component: CoursesView,
-        meta: { role: 'STUDENT', pageKey: 'courses', title: '我的课程' },
+        meta: { role: 'STUDENT', pageKey: 'courses', title: '课程中心' },
+      },
+      {
+        path: 'student/sign-in/:id',
+        component: StudentSignInView,
+        meta: { role: 'STUDENT', pageKey: 'home', title: '课堂签到' },
       },
       {
         path: 'student/courses/:id/:tab?',
         component: CourseView,
         meta: { role: 'STUDENT', courseSpace: true, title: '课程空间' },
       },
+      page('student/tasks', 'STUDENT', 'tasks', '学习任务'),
       {
-        path: 'student/tasks',
-        redirect: '/student/courses',
-        meta: { role: 'STUDENT', pageKey: 'tasks', title: '学习任务' },
+        path: 'student/graph',
+        component: StudentKnowledgeView,
+        meta: { role: 'STUDENT', pageKey: 'graph', title: '知识图谱' },
       },
       page('student/academic', 'STUDENT', 'academic', '学业档案'),
       {
         path: 'student/exams',
-        redirect: '/student/courses',
+        component: StudentExamsView,
         meta: { role: 'STUDENT', pageKey: 'exams', title: '我的考试' },
       },
       page('student/messages', 'STUDENT', 'messages', '系统消息'),
       page('student/profile', 'STUDENT', 'profile', '个人中心'),
-      page('student/assistant', 'STUDENT', 'assistant', 'AI 助手'),
+      {
+        path: 'student/assistant',
+        component: StudentAssistantView,
+        meta: { role: 'STUDENT', pageKey: 'assistant', title: 'AI 助教' },
+      },
 
       {
         path: 'teacher/home',
@@ -164,6 +182,12 @@ export const routes: RouteRecordRaw[] = [
         path: 'teacher/courses/:id/:tab?',
         component: CourseView,
         meta: { role: 'TEACHER', courseSpace: true, title: '课程空间' },
+      },
+      {
+        // 待批阅汇总页（F-02）：工作台「待批阅任务」卡的落地页，按课程分组后直达批阅页。
+        path: 'teacher/pending',
+        component: PendingGradingView,
+        meta: { role: 'TEACHER', pageKey: 'pending', title: '待批阅' },
       },
       {
         path: 'teacher/bank',
@@ -198,13 +222,14 @@ export const routes: RouteRecordRaw[] = [
       },
       page('teacher/inbox', 'TEACHER', 'inbox', '教学任务'),
       {
+        // 学情分析（F-03）：人数口径与首页同源，均为 /teacher/dashboard 的聚合读数
         path: 'teacher/analytics',
-        redirect: '/teacher/courses',
+        component: AnalyticsView,
         meta: { role: 'TEACHER', pageKey: 'analytics', title: '学情分析' },
       },
       {
         path: 'teacher/resources',
-        redirect: '/teacher/courses',
+        component: TeacherResourcesView,
         meta: { role: 'TEACHER', pageKey: 'resources', title: '资源中心' },
       },
       page('teacher/advising', 'TEACHER', 'advising', '我的班级'),

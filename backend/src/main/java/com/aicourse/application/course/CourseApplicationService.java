@@ -17,11 +17,18 @@ import com.aicourse.service.CourseService;
 import com.aicourse.vo.CourseStatsVO;
 import com.aicourse.vo.CourseVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 课程应用服务（3E-04B）。
@@ -89,8 +96,53 @@ public class CourseApplicationService {
                 .like(keyword != null, Course::getName, keyword)
                 .orderByDesc(Course::getCreatedAt);
         applyCollegeFilter(queryWrapper, collegeId);
-        return PageSupport.toPage(courseService.page(Page.of(page, size), queryWrapper),
-                CourseVOs.CourseVO::from);
+        IPage<Course> coursePage = courseService.page(Page.of(page, size), queryWrapper);
+        List<CourseVOs.CourseVO> rows = new ArrayList<>();
+        for (Course course : coursePage.getRecords()) {
+            rows.add(CourseVOs.CourseVO.from(course));
+        }
+        fillEnrollmentStats(rows);
+        return PagedResponse.of(rows, coursePage.getTotal(), coursePage.getCurrent(), coursePage.getSize());
+    }
+
+    /**
+     * 课程列表补充在读人数与平均进度。
+     *
+     * <p>课程卡片的百分比必须来自与学情同源的在读选课记录，不能由前端回落 0；
+     * 一次 group by 补齐当页课程，避免逐课程查询。</p>
+     */
+    private void fillEnrollmentStats(List<CourseVOs.CourseVO> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        List<Long> courseIds = rows.stream().map(CourseVOs.CourseVO::getId).toList();
+        Map<Long, Long> counts = new HashMap<>();
+        Map<Long, BigDecimal> averages = new HashMap<>();
+        List<Map<String, Object>> stats = enrollmentService.listMaps(new QueryWrapper<CourseEnrollment>()
+                .select("course_id AS courseId", "COUNT(*) AS studentCount", "AVG(progress) AS avgProgress")
+                .in("course_id", courseIds)
+                .eq("is_active", true)
+                .eq("approval_status", "APPROVED")
+                .groupBy("course_id"));
+        for (Map<String, Object> row : stats) {
+            Object courseId = row.get("courseId");
+            Object count = row.get("studentCount");
+            Object average = row.get("avgProgress");
+            if (!(courseId instanceof Number id)) {
+                continue;
+            }
+            if (count instanceof Number number) {
+                counts.put(id.longValue(), number.longValue());
+            }
+            if (average instanceof Number number) {
+                averages.put(id.longValue(),
+                        BigDecimal.valueOf(number.doubleValue()).setScale(1, RoundingMode.HALF_UP));
+            }
+        }
+        for (CourseVOs.CourseVO row : rows) {
+            row.setStudentCount(counts.getOrDefault(row.getId(), 0L).intValue());
+            row.setAvgProgress(averages.getOrDefault(row.getId(), BigDecimal.ZERO));
+        }
     }
 
     /** 课程详情（院系管理员按学院限制访问）。 */

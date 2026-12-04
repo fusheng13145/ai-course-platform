@@ -1,6 +1,9 @@
 <template>
   <section class="analytics">
     <div class="course-tab-bar">
+      <div>
+        <h2>学情分析</h2>
+      </div>
       <div class="course-tab-actions">
         <select
           v-if="!courseId"
@@ -39,8 +42,15 @@
           </div>
         </header>
         <div v-if="buckets.length" class="bar-chart">
-          <div v-for="bucket in buckets" :key="bucket.range" class="bar-col">
-            <span class="bar-val">{{ bucket.count }}</span>
+          <div
+            v-for="bucket in buckets"
+            :key="bucket.range"
+            class="bar-col"
+            :class="{ 'is-peak': bucket.count > 0 && bucket.count === peakCount }"
+          >
+            <span class="bar-val">
+              {{ bucket.count }}<em>{{ bucket.pct }}%</em>
+            </span>
             <span class="bar-track">
               <i class="bar" :style="{ '--v': `${bucket.pct}%` }"></i>
             </span>
@@ -53,16 +63,15 @@
         <div v-else class="empty-state compact">
           <b>尚无人成绩可统计</b>
         </div>
-        <footer v-if="extra.count" class="card-foot">
-          <span>均分 {{ display(extra.avgScore) }}</span>
-          <span>最高 {{ display(extra.maxScore) }} · 最低 {{ display(extra.minScore) }}</span>
-        </footer>
       </section>
 
       <section class="card">
         <header class="card-head">
           <div>
-            <h2>及格与优秀</h2>
+            <h2>
+              及格与优秀
+              <span v-if="extra.count" class="chip chip-mute">{{ extra.count }} 人</span>
+            </h2>
           </div>
         </header>
         <ul v-if="extra.count" class="rate-list">
@@ -79,6 +88,20 @@
             <b class="r-num">{{ rateText(excellentRate) }}</b>
           </li>
         </ul>
+        <dl v-if="extra.count" class="score-summary">
+          <div>
+            <dt>平均分</dt>
+            <dd>{{ formatScore(extra.avgScore) }}</dd>
+          </div>
+          <div>
+            <dt>最高分</dt>
+            <dd>{{ formatScore(extra.maxScore) }}</dd>
+          </div>
+          <div>
+            <dt>最低分</dt>
+            <dd>{{ formatScore(extra.minScore) }}</dd>
+          </div>
+        </dl>
         <div v-if="!extra.count" class="empty-state compact">
           <b>暂无成绩样本</b>
         </div>
@@ -143,6 +166,7 @@ const courses = ref<{ id: number | string; name?: string; title?: string }[]>([]
 
 const passRatePct = computed(() => toPct(passRate.value))
 const excellentRatePct = computed(() => toPct(excellentRate.value))
+const peakCount = computed(() => Math.max(0, ...buckets.value.map((bucket) => bucket.count)))
 
 function toPct(value: number | null): number {
   if (value === null || value === undefined) return 0
@@ -154,6 +178,13 @@ function toPct(value: number | null): number {
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   return String(value)
+}
+
+/** 分数统一一位小数，避免 83.446 这类原始浮点直接上屏 */
+function formatScore(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  const number = Number(value)
+  return Number.isFinite(number) ? number.toFixed(1) : String(value)
 }
 
 function pctValue(value: unknown): string {
@@ -202,7 +233,7 @@ async function load() {
       },
       {
         label: '平均分',
-        value: display(a.averageScore),
+        value: formatScore(a.averageScore),
         unit: '分',
         note: '已录入成绩',
         icon: 'chart',
@@ -287,12 +318,16 @@ onMounted(() => {
   grid-template-columns: 1.4fr 1fr;
   gap: 14px;
 }
+.analytics-grid > .card {
+  display: flex;
+  flex-direction: column;
+}
 .bar-chart {
   display: flex;
   align-items: stretch;
   gap: 14px;
-  height: 190px;
-  padding: 8px 4px 0;
+  height: 210px;
+  padding: 10px 6px 0;
   border-bottom: 1px solid var(--line);
 }
 .bar-col {
@@ -302,6 +337,15 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   height: 100%;
+  min-width: 0;
+}
+.bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
 }
 .bar-col .bar {
   width: 100%;
@@ -315,15 +359,32 @@ onMounted(() => {
 .bar-col:hover .bar {
   opacity: 0.7;
 }
+.bar-col.is-peak .bar {
+  background: var(--accent-strong);
+}
 .bar-val {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
   font-family: var(--font-display);
   font-size: 14px;
   color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.bar-val em {
+  color: var(--ink-4);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-style: normal;
 }
 .bar-label {
   font-size: 12px;
   color: var(--ink-3);
   text-align: center;
+}
+.bar-col.is-peak .bar-label {
+  color: var(--ink);
+  font-weight: 600;
 }
 .rate-list {
   list-style: none;
@@ -364,6 +425,31 @@ onMounted(() => {
 .r-num {
   font-family: var(--font-display);
   font-size: 18px;
+}
+.score-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: auto 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+.score-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.score-summary dt {
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+.score-summary dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1100px) {
   .analytics-grid {

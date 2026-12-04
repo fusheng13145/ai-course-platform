@@ -230,7 +230,7 @@ export function useTeacherGrades(host: TeacherGradesHost = {}) {
     try {
       const [dataResults, pendingResults] = await Promise.all([
         Promise.allSettled(descriptors.map((descriptor) => descriptor.request)),
-        Promise.allSettled([taskApi.getPendingGrading()]),
+        Promise.allSettled([taskApi.getPendingGradingSummary()]),
       ])
       if (sequence !== loadSequence) return
 
@@ -318,9 +318,9 @@ export function useTeacherGrades(host: TeacherGradesHost = {}) {
               String(task.courseId ?? '') === String(selectedCourseId.value),
           )
           .map((task) => ({
-            id: (task.id as number | string) ?? String(task.title ?? 'pending-task'),
+            id: (task.taskId ?? task.id ?? task.title) as number | string,
             courseId: (task.courseId as number | string | null) ?? null,
-            taskName: String(task.title || task.name || '未命名任务'),
+            taskName: String(task.taskTitle || task.title || task.name || '未命名任务'),
             pendingCount: toNullableNumber(task.pendingCount as number | string | null),
           }))
       } else {

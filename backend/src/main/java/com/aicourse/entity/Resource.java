@@ -24,6 +24,16 @@ public class Resource {
     private Long id;
 
     /**
+     * 所属课程ID
+     */
+    private Long courseId;
+
+    /**
+     * 所属章节ID
+     */
+    private Long chapterId;
+
+    /**
      * 文件名称
      */
     private String fileName;
@@ -37,16 +47,6 @@ public class Resource {
      * 资源访问链接
      */
     private String url;
-
-    /**
-     * 所属课程ID
-     */
-    private Long courseId;
-
-    /**
-     * 所属章节ID
-     */
-    private Long chapterId;
 
     /**
      * 上传人用户ID

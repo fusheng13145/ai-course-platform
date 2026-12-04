@@ -1,8 +1,5 @@
 <template>
   <section class="audit-body">
-    <!-- 页面纪律：只有「查」，没有删除、改写或导出日志的入口 -->
-    <p class="scope-line">仅支持查询与筛选，不提供删除或改写日志；模块与操作按精确值匹配。</p>
-
     <div class="tabs" role="tablist" aria-label="审计视图">
       <button
         v-for="item in TABS"
@@ -99,9 +96,6 @@
                 <td>{{ formatDateTime(row.createdAt) }}</td>
                 <td>
                   <b>{{ operatorOf(row) }}</b>
-                  <small v-if="row.userId !== undefined && row.userId !== null" class="cell-sub">
-                    用户 ID {{ row.userId }}
-                  </small>
                 </td>
                 <td>
                   <b>{{ row.module || '—' }}</b>
@@ -232,9 +226,6 @@
                 <td>{{ formatDateTime(row.createdAt) }}</td>
                 <td>
                   <b>{{ row.username || '—' }}</b>
-                  <small v-if="row.userId !== undefined && row.userId !== null" class="cell-sub">
-                    用户 ID {{ row.userId }}
-                  </small>
                 </td>
                 <td>
                   <span class="chip" :class="statusChip(row.loginStatus)">
@@ -266,7 +257,6 @@
         <div v-else class="empty-state compact">
           <span class="e-ico"><Icon name="lock" /></span>
           <b>{{ loginEmpty() }}</b>
-          <p>{{ loginError ? '请查看上方提示后重试。' : '调整登录状态后再试。' }}</p>
         </div>
 
         <footer v-if="!loginError && loginTotal > LOGIN_PAGE_SIZE" class="card-foot">
@@ -654,15 +644,6 @@ onMounted(() => {
 .caveat-card {
   display: grid;
   gap: 6px;
-}
-.scope-line {
-  margin: 0;
-  color: var(--text-2);
-}
-.scope-note {
-  margin: 0;
-  color: var(--text-3);
-  font-size: 14px;
 }
 .filter-input {
   width: 132px;

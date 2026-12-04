@@ -1,0 +1,1711 @@
+/*
+ * Foundation · 应用壳层与工作台基础
+ * ------------------------------------------------------------------
+ * 作用范围：壳层、导航、页面骨架、表格、课程空间与高密度卡片。
+ * 只覆盖结构与基础视觉，不改任何业务组件的数据与交互。
+ * 认证页样式见 auth.css；当前视觉收口见 workbench.css。
+ */
+
+/* ============================================================
+   1. 壳层与画布
+   ============================================================ */
+body[data-app='ui'] {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .shell {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main-inner,
+body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
+  max-width: 1400px;
+  padding: 26px 30px 56px;
+}
+
+body[data-app='ui'] .module {
+  min-width: 0;
+}
+
+/* ============================================================
+   2. 顶栏：深墨框架、真实品牌、路径上下文
+   ============================================================ */
+body[data-app='ui'] .topbar {
+  background: var(--side-bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+  padding: 0 22px 0 18px;
+  gap: 13px;
+  color: var(--side-ink);
+}
+
+body[data-app='ui'] .topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 11px 0 5px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+body[data-app='ui'] .topbar-brand:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+body[data-app='ui'] .topbar-brand .brand-mark--logo {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+body[data-app='ui'] .topbar-brand-word {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+body[data-app='ui'] .topbar-brand-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 2px;
+  background: var(--line);
+}
+
+body[data-app='ui'] .topbar-context {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .context-root {
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .context-group {
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .context-sep {
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .context-page {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+body[data-app='ui'] .topbar-search {
+  margin-left: auto;
+}
+
+body[data-app='ui'] .search-trigger {
+  min-width: 238px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .search-trigger:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .search-trigger kbd {
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .topbar-actions {
+  gap: 8px;
+}
+
+body[data-app='ui'] .topbar .icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .topbar .icon-btn:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .ai-trigger {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .ai-trigger:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .notif-dot {
+  background: var(--accent-2);
+  box-shadow: 0 0 0 2px var(--side-bg);
+}
+
+body[data-app='ui'] .user-chip {
+  min-height: 38px;
+  padding: 0 8px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .user-chip:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+body[data-app='ui'] .user-avatar {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .user-text b {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .user-text small {
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .user-caret {
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   3. 侧栏：分组清晰、信息密度提高
+   ============================================================ */
+body[data-app='ui'] .sidenav {
+  padding: 13px 12px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--side-bg);
+}
+
+body[data-app='ui'] .nav-scroll {
+  padding: 0 2px 18px 0;
+}
+
+body[data-app='ui'] .nav-group {
+  margin: 0 0 20px;
+}
+
+body[data-app='ui'] .nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 7px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .nav-group-label::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line-soft);
+}
+
+body[data-app='ui'] .nav-item {
+  position: relative;
+  min-height: 36px;
+  margin-bottom: 2px;
+  padding: 0 10px;
+  gap: 9px;
+  border-radius: var(--r-ctl);
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 450;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+body[data-app='ui'] .nav-item .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .nav-item:hover:not(.is-active) {
+  transform: none;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .nav-item:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .nav-item:hover:not(.is-active) .icon {
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .nav-item.is-active {
+  background: var(--side-active-bg);
+  color: var(--side-active-ink);
+  font-weight: 600;
+}
+
+body[data-app='ui'] .nav-item.is-active .icon {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .nav-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--r-chip);
+  background: var(--side-badge-bg);
+  color: var(--side-badge-ink);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+body[data-app='ui'] .nav-item.is-active .nav-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .sidenav.role-admin .nav-group {
+  margin-bottom: 13px;
+}
+
+body[data-app='ui'] .sidenav.role-admin .nav-group-label {
+  padding-top: 3px;
+  padding-bottom: 6px;
+}
+
+body[data-app='ui'] .sidenav.role-admin .nav-item {
+  min-height: 31px;
+  font-size: 12px;
+}
+
+body[data-app='ui'] .side-collapse {
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .side-collapse:hover {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .side-foot {
+  border-top: 1px solid var(--line);
+}
+
+body[data-app='ui'] .side-user {
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .side-user small {
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   4. 页头、分区与标题层级
+   ============================================================ */
+body[data-app='ui'] .page-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .page-head-main {
+  min-width: 0;
+}
+
+body[data-app='ui'] .page-head h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .page-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body[data-app='ui'] .module-head,
+body[data-app='ui'] .table-head {
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .card-head {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .card-head h2,
+body[data-app='ui'] .panel-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+body[data-app='ui'] .section-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* ============================================================
+   5. 基础控件：更紧凑，但可读
+   ============================================================ */
+body[data-app='ui'] .btn {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 1px 1px rgba(16, 24, 40, 0.03);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+body[data-app='ui'] .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+body[data-app='ui'] .btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+body[data-app='ui'] .btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .btn-ghost:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .btn-sm {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .input,
+body[data-app='ui'] select,
+body[data-app='ui'] textarea {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] textarea {
+  padding: 9px 10px;
+}
+
+body[data-app='ui'] .input:focus,
+body[data-app='ui'] select:focus,
+body[data-app='ui'] textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .text-btn {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .text-btn:hover {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .chip-ok {
+  border-color: color-mix(in srgb, var(--ok) 28%, transparent);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+body[data-app='ui'] .chip-warn {
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+body[data-app='ui'] .chip-danger {
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+body[data-app='ui'] .chip-info {
+  border-color: color-mix(in srgb, var(--info) 25%, transparent);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+body[data-app='ui'] .chip-mute {
+  border-color: var(--line);
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   6. 卡片、表格、空态
+   ============================================================ */
+body[data-app='ui'] .card,
+body[data-app='ui'] .stat {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .card-head {
+  background: var(--surface);
+}
+
+body[data-app='ui'] .table-wrap {
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+body[data-app='ui'] .table-wrap table {
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .table-wrap th {
+  height: 36px;
+  padding: 0 11px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .table-wrap td {
+  height: 44px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+body[data-app='ui'] .table-wrap tbody tr:hover {
+  background: var(--surface-2);
+}
+
+body[data-app='ui'] .table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+body[data-app='ui'] .table-wrap .cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .row-actions {
+  gap: 10px;
+}
+
+body[data-app='ui'] .pager {
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+
+body[data-app='ui'] .empty-state {
+  display: flex;
+  min-height: 104px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  color: var(--ink-4);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+body[data-app='ui'] .empty-state b {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .empty-state .e-ico {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .empty-state.compact {
+  min-height: 54px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-style: solid;
+}
+
+body[data-app='ui'] .empty-state.compact b {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .callout {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+body[data-app='ui'] .callout.danger {
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  background: var(--danger-soft);
+}
+
+/* ============================================================
+   7. 页内选项卡与筛选工具条
+   ============================================================ */
+body[data-app='ui'] .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .tabs button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .tabs button:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .tabs button.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+body[data-app='ui'] .page-tabs {
+  margin-bottom: 16px;
+}
+
+body[data-app='ui'] .courses-toolbar,
+body[data-app='ui'] .table-tools,
+body[data-app='ui'] .filter-row {
+  gap: 8px;
+}
+
+body[data-app='ui'] .course-filters {
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+body[data-app='ui'] .course-filter {
+  min-height: 34px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+body[data-app='ui'] .course-view-switch {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+body[data-app='ui'] .course-view-switch button.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* ============================================================
+   8. 教师/管理员首页：高密度工作台
+   ============================================================ */
+body[data-app='ui'] .hv {
+  --hv-gap: 12px;
+}
+
+body[data-app='ui'] .hv-head {
+  padding-top: 2px;
+}
+
+body[data-app='ui'] .hv-context {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-head-main {
+  align-items: flex-end;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .hv-copy h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+body[data-app='ui'] .hv-copy p {
+  max-width: 560px;
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .hv-stats {
+  gap: 10px;
+  margin-top: 14px;
+}
+
+body[data-app='ui'] .hv-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .hv-stat:first-child {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+body[data-app='ui'] .hv-stat dt {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+body[data-app='ui'] .hv-stat dd {
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+body[data-app='ui'] .hv-stat dd i {
+  margin-left: 3px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .hv-stat-note {
+  margin-top: 5px;
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .hv-grid {
+  gap: 12px;
+  margin-top: 12px;
+}
+
+body[data-app='ui'] .hv-panel {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .hv-panel-head {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .hv-panel-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+body[data-app='ui'] .hv-unit {
+  color: var(--ink-4);
+  font-size: 10px;
+}
+
+body[data-app='ui'] .hv-course-grid {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body[data-app='ui'] .hv-course {
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+
+body[data-app='ui'] .hv-course:hover {
+  transform: none;
+  border-color: var(--accent);
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.06);
+}
+
+body[data-app='ui'] .hv-course-mark {
+  width: 3px;
+  height: 17px;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+}
+
+body[data-app='ui'] .hv-course-name {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .hv-course-meta {
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .hv-course-pct {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-course-bar {
+  height: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+}
+
+body[data-app='ui'] .hv-course-bar i {
+  background: var(--accent);
+}
+
+body[data-app='ui'] .hv-course-all {
+  border-style: dashed;
+  background: var(--surface);
+}
+
+body[data-app='ui'] .hv-task {
+  min-height: 48px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .hv-task-body strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .hv-task-body small {
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .hv-meters li {
+  min-height: 31px;
+  border-top: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .hv-meter-label {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-meter-track,
+body[data-app='ui'] .hv-weak-bar {
+  height: 4px;
+  border-radius: var(--r-bar);
+  background: var(--surface-3);
+}
+
+body[data-app='ui'] .hv-meter-value {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-weak-list li {
+  min-height: 34px;
+  border-top: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .hv-weak-label {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-weak-list b {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .hv-ai {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: var(--accent-soft);
+}
+
+body[data-app='ui'] .hv-ai-mark {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+body[data-app='ui'] .hv-ai h2 {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+body[data-app='ui'] .hv-ai p {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-feed-list li {
+  min-height: 34px;
+  border-top: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .hv-feed-title {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+body[data-app='ui'] .hv-feed-list time {
+  color: var(--ink-4);
+  font-size: 10px;
+}
+
+body[data-app='ui'] .hv-shortcuts {
+  grid-column: span 12;
+  background: var(--surface);
+}
+
+body[data-app='ui'] .hv-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body[data-app='ui'] .hv-shortcut {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  text-align: left;
+}
+
+body[data-app='ui'] .hv-shortcut:hover {
+  border-color: var(--accent);
+  background: #ffffff;
+}
+
+body[data-app='ui'] .hv-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .hv-shortcut-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+body[data-app='ui'] .hv-shortcut-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body[data-app='ui'] .hv-shortcut-copy b {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+body[data-app='ui'] .hv-shortcut-copy small {
+  overflow: hidden;
+  color: var(--ink-4);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .hv-shortcut > .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-4);
+}
+
+/* ============================================================
+   9. 课程中心与课程卡
+   ============================================================ */
+body[data-app='ui'] .course-grid {
+  gap: 14px;
+}
+
+body[data-app='ui'] .cf {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+  transition:
+    border-color var(--dur-fast) var(--ease-inout),
+    box-shadow var(--dur-move) var(--ease-inout),
+    transform var(--dur-move) var(--ease-inout);
+}
+
+body[data-app='ui'] .cf:hover,
+body[data-app='ui'] .cf:focus-visible {
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-card-hover);
+}
+
+body[data-app='ui'] .cf:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .cf-cover {
+  min-height: 84px;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+body[data-app='ui'] .cf-mark {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--tone-ink);
+}
+
+body[data-app='ui'] .cf-title {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+body[data-app='ui'] .cf-meta {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+body[data-app='ui'] .cf-meta em {
+  color: var(--ink-4);
+}
+
+body[data-app='ui'] .cf-status {
+  border-color: color-mix(in srgb, var(--tone-ink) 24%, var(--line));
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--tone-ink);
+  font-size: 9.5px;
+}
+
+body[data-app='ui'] .cf-body {
+  gap: 8px;
+  padding: 12px 15px 13px;
+}
+
+body[data-app='ui'] .cf-chapters li {
+  height: 21px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .cf-chapters em {
+  color: var(--ink-4);
+}
+
+body[data-app='ui'] .cf-progress {
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .cf-foot {
+  padding-top: 8px;
+}
+
+body[data-app='ui'] .cf-pending {
+  color: var(--ink-4);
+  font-size: 10.5px;
+}
+
+/* ============================================================
+   10. 课程空间：左侧功能坞 + 右侧内容
+   ============================================================ */
+body[data-app='ui'] .course-head {
+  margin-bottom: 14px;
+}
+
+body[data-app='ui'] .course-hero {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .course-hero-top {
+  margin-bottom: 7px;
+}
+
+body[data-app='ui'] .course-title-line h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+body[data-app='ui'] .course-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+body[data-app='ui'] .course-head-meta span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .course-dock {
+  position: sticky;
+  top: calc(var(--header-h) + 18px);
+  align-self: start;
+  max-height: calc(100vh - var(--header-h) - 40px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .course-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .course-dock-head span {
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+body[data-app='ui'] .course-dock-head em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-chip);
+  background: var(--surface-3);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-style: normal;
+}
+
+body[data-app='ui'] .course-tab-rail {
+  display: block;
+  padding: 6px;
+}
+
+body[data-app='ui'] .course-tab-group {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+body[data-app='ui'] .course-tab-group:last-child {
+  border-bottom: 0;
+}
+
+body[data-app='ui'] .course-tab-group h2 {
+  margin: 0;
+  padding: 2px 8px 5px;
+  color: var(--ink-4);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+body[data-app='ui'] .course-tab {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 33px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+}
+
+body[data-app='ui'] .course-tab .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .course-tab em {
+  margin-left: auto;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+}
+
+body[data-app='ui'] .course-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .course-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+body[data-app='ui'] .course-tab.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 3px;
+  height: 19px;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  background: var(--accent);
+}
+
+body[data-app='ui'] .course-tab.is-active .icon {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .course-body {
+  min-width: 0;
+  margin-left: 0;
+}
+
+body[data-app='ui'] .course-workspace {
+  display: block;
+}
+
+body[data-app='ui'] .course-dock {
+  display: none;
+}
+
+/* 课程上下文：把功能页签并入深色课程栏，避免双列导航挤压内容 */
+body[data-app='ui'] .rail-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+body[data-app='ui'] .rail-tabs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px 5px;
+  color: var(--ink-3);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+body[data-app='ui'] .rail-tabs-head em {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+}
+
+body[data-app='ui'] .rail-tab-group {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-app='ui'] .rail-tab-group:last-child {
+  border-bottom: 0;
+}
+
+body[data-app='ui'] .rail-tab-group-label {
+  display: block;
+  padding: 1px 8px 4px;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+body[data-app='ui'] .rail-tab {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 31px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+body[data-app='ui'] .rail-tab .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .rail-tab em {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+}
+
+body[data-app='ui'] .rail-tab:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .rail-tab:hover .icon {
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .rail-tab.is-active {
+  background: var(--side-active-bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+body[data-app='ui'] .rail-tab.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 3px;
+  height: 17px;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  background: var(--accent);
+}
+
+body[data-app='ui'] .rail-tab.is-active .icon {
+  color: var(--accent);
+}
+
+body[data-app='ui'] .rail-course {
+  margin-bottom: 8px;
+}
+
+body[data-app='ui'] .rail-course-mark {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .rail-course-name strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+body[data-app='ui'] .course-switcher {
+  height: 30px;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 10.5px;
+}
+
+body[data-app='ui'] .course-switcher:hover {
+  border-color: var(--line);
+}
+
+body[data-app='ui'] .course-overview .stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body[data-app='ui'] .course-overview .stat {
+  padding: 14px 16px;
+  background: var(--surface);
+}
+
+body[data-app='ui'] .course-overview .stat-label {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+body[data-app='ui'] .course-overview .stat-value {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+body[data-app='ui'] .sh-course-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body[data-app='ui'] .sh-course {
+  padding: 13px 14px;
+  border-color: var(--line-soft);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+
+body[data-app='ui'] .sh-course:hover {
+  transform: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+body[data-app='ui'] .sh-course-all {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: var(--accent-soft);
+}
+
+body[data-app='ui'] .sh-course-all .sh-course-icon {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+body[data-app='ui'] .sh-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* ============================================================
+   11. 其他全局页面与响应式
+   ============================================================ */
+body[data-app='ui'] .toolbar,
+body[data-app='ui'] .filter-row,
+body[data-app='ui'] .users-body .user-tools {
+  gap: 8px;
+}
+
+body[data-app='ui'] .search-form {
+  gap: 6px;
+}
+
+body[data-app='ui'] .search-input {
+  width: 230px;
+}
+
+body[data-app='ui'] .role-field {
+  gap: 5px;
+  font-size: 11px;
+}
+
+body[data-app='ui'] .pager {
+  padding: 10px 14px;
+}
+
+body[data-app='ui'] .modal-card {
+  border-radius: 12px;
+  box-shadow: var(--sh-pop);
+}
+
+body[data-app='ui'] .notif-panel,
+body[data-app='ui'] .palette-panel {
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-pop);
+}
+
+@media (max-width: 1240px) {
+  body[data-app='ui'] {
+    --nav-w: 200px;
+  }
+  body[data-app='ui'] .main-inner,
+  body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
+    padding: 24px 24px 48px;
+  }
+  body[data-app='ui'] .hv-shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  body[data-app='ui'] .course-workspace {
+    display: block;
+  }
+  body[data-app='ui'] .course-dock {
+    display: block;
+    position: static;
+    max-height: none;
+    margin-bottom: 12px;
+  }
+  body[data-app='ui'] .course-tab-rail {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: thin;
+  }
+  body[data-app='ui'] .course-tab-group {
+    display: contents;
+  }
+  body[data-app='ui'] .course-tab-group h2 {
+    display: none;
+  }
+  body[data-app='ui'] .course-tab {
+    width: auto;
+    min-height: 32px;
+    flex: none;
+    padding: 0 10px;
+  }
+  body[data-app='ui'] .course-tab.is-active::before {
+    display: none;
+  }
+  body[data-app='ui'] .course-body {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  body[data-app='ui'] .topbar-search {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  body[data-app='ui'] .main-inner,
+  body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
+    padding: 16px 14px 40px;
+  }
+  body[data-app='ui'] .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  body[data-app='ui'] .page-head h1 {
+    font-size: 22px;
+  }
+  body[data-app='ui'] .page-head-main::before {
+    height: 20px;
+  }
+  body[data-app='ui'] .page-head-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  body[data-app='ui'] .hv-head-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  body[data-app='ui'] .hv-copy h1 {
+    font-size: 23px;
+  }
+  body[data-app='ui'] .hv-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-app='ui'] .hv-stat {
+    padding: 12px 13px 12px 15px;
+  }
+  body[data-app='ui'] .hv-stat dd {
+    font-size: 25px;
+  }
+  body[data-app='ui'] .hv-shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-app='ui'] .course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-app='ui'] .course-title-line h1 {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .topbar-brand,
+  body[data-app='ui'] .nav-item,
+  body[data-app='ui'] .btn,
+  body[data-app='ui'] .cf {
+    transition-duration: 0.01ms !important;
+  }
+  body[data-app='ui'] .cf:hover,
+  body[data-app='ui'] .hv-course:hover {
+    transform: none !important;
+  }
+}

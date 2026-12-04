@@ -621,7 +621,8 @@ describe('学生全局页 · 个人中心', () => {
     expect(text).not.toContain('数据概览')
     expect(text).not.toContain('我的课程')
     expect(text).not.toContain('学习动态')
-    expect(text).not.toContain('账号安全')
+    expect(text).toContain('学习数据')
+    expect(text).toContain('账号安全')
     expect(text).not.toContain('外观主题')
     expect(text).not.toContain('示例数据')
 

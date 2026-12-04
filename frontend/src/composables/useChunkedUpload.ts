@@ -127,6 +127,19 @@ function resumeKey(file: File): string {
   return `${RESUME_KEY_PREFIX}${file.name}:${file.size}:${file.lastModified}`
 }
 
+/**
+ * 取一条人能读懂的错误文案：优先用服务端返回的 message（中文、可执行），
+ * 其次才退回运行时消息。axios 的 HTTP 失败默认只有英文
+ * 「Request failed with status code 400」，直接展示会让分片拒绝这类
+ * 明确原因变成一句没有信息量的英文。
+ */
+function readableError(err: unknown): string {
+  const client = err as { response?: { data?: { message?: unknown } } } | null
+  const serverMessage = client?.response?.data?.message
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return serverMessage.trim()
+  return err instanceof Error ? err.message : String(err)
+}
+
 function readResume(key: string): ResumeRecord | null {
   const raw = localStorage.getItem(key)
   if (!raw) return null
@@ -265,7 +278,7 @@ export function useChunkedUpload() {
       }
     } catch (err) {
       status.value = 'FAILED'
-      error.value = err instanceof Error ? err.message : String(err)
+      error.value = readableError(err)
       throw err
     } finally {
       isUploading.value = false

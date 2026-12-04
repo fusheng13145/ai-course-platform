@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>知识图谱 · 计算机网络 · 云枢</title>
+<link rel="stylesheet" href="./c-system.css" />
+<style>
+  .graph-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; margin-top: 20px; align-items: start; }
+  .canvas {
+    position: relative;
+    height: 520px;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background:
+      radial-gradient(rgba(22, 26, 33, 0.055) 1px, transparent 1px) 0 0 / 20px 20px,
+      var(--glass-2);
+    border: 1px solid var(--white-line);
+    box-shadow: var(--shadow-1);
+  }
+  .canvas-tools {
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; align-items: center; gap: 8px; z-index: 2;
+  }
+  .legend { display: flex; gap: 8px; }
+  .lg {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--white-line);
+    font-size: 10.5px; color: var(--muted);
+    backdrop-filter: blur(10px);
+  }
+  .lg i { width: 8px; height: 8px; border-radius: 50%; }
+  .lg.chapter i { background: #106f63; }
+  .lg.point i { background: #fff; border: 1.5px solid #b9c4d2; }
+  .lg.weak i { background: #b4453a; }
+  .canvas-tools .grow { flex: 1; }
+  .zoom { display: flex; gap: 4px; }
+  .zoom button {
+    width: 28px; height: 28px; display: grid; place-items: center;
+    border-radius: 9px; border: 1px solid var(--white-line);
+    background: rgba(255, 255, 255, 0.8); color: var(--muted); cursor: pointer;
+    backdrop-filter: blur(10px);
+  }
+  .zoom button:hover { background: #fff; color: var(--ink); }
+  .canvas svg { width: 100%; height: 100%; display: block; }
+  .edge { stroke: rgba(22, 26, 33, 0.18); stroke-width: 1.3; fill: none; }
+  .edge.hot { stroke: rgba(16, 111, 99, 0.5); stroke-width: 1.6; }
+  .node circle { fill: #fff; stroke: #cfd8e3; stroke-width: 1.4; transition: stroke 180ms ease, fill 180ms ease; }
+  .node text { font-family: var(--sans); font-size: 11px; fill: var(--ink-2); text-anchor: middle; }
+  .node .core { font-size: 12px; font-weight: 650; fill: var(--ink); }
+  .node.chapter circle { stroke: #9fc4bd; }
+  .node.on circle { stroke: var(--teal); stroke-width: 2.6; fill: rgba(16, 111, 99, 0.09); }
+  .node.weak circle { stroke: #d8a49e; fill: #fdf6f5; }
+  .node:hover circle { stroke: var(--teal); }
+  .node:hover text { fill: var(--ink); }
+  .hintbar {
+    position: absolute; left: 14px; bottom: 12px;
+    font-size: 10.5px; color: var(--faint);
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--white-line);
+    border-radius: 999px; padding: 5px 11px;
+    backdrop-filter: blur(10px);
+  }
+
+  .detail { display: flex; flex-direction: column; gap: 20px; }
+  .detail-head { display: flex; align-items: center; gap: 11px; padding: 18px 20px 4px; }
+  .detail-head .badge-node {
+    width: 36px; height: 36px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--teal-soft); color: var(--teal); flex: none;
+  }
+  .detail-head b { font-size: 15px; display: block; }
+  .detail-head span { font-size: 10.5px; color: var(--faint); }
+  .detail-body { padding: 10px 20px 20px; display: grid; gap: 14px; }
+  .mastery small { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 7px; }
+  .mastery small b { color: var(--ink); font-weight: 600; }
+  .kv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kv-chips .chip { cursor: pointer; }
+  .kv-chips .chip:hover { background: var(--teal-soft); color: var(--teal-ink); }
+  .rows { display: grid; gap: 10px; font-size: 12px; }
+  .rows .r { display: flex; justify-content: space-between; }
+  .rows .r span { color: var(--muted); }
+  .rows .r b { font-weight: 550; }
+  .actions { display: flex; gap: 8px; }
+  .actions .btn { flex: 1; height: 34px; font-size: 12px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 20px 18px; }
+  .stat { padding: 12px; border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--white-line); }
+  .stat b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat span { font-size: 10.5px; color: var(--faint); }
+
+  @media (max-width: 1100px) { .graph-layout { grid-template-columns: minmax(0, 1fr); } .canvas { height: 460px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="topbar">
+    <div class="brand"><span class="orb" aria-hidden="true"></span><b>云枢</b><span>AI 教学台</span></div>
+    <div class="crumb"><span>计算机网络</span><i>/</i><b>知识图谱</b></div>
+    <div class="searchbox" style="margin-left:auto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg><span>搜索节点</span><kbd>Ctrl K</kbd></div>
+    <div class="tools"><span class="avatar">王</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail" aria-label="课程导航">
+      <a class="back" href="./course.html"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>返回课程</a>
+      <div class="rail-label">课程功能</div>
+      <a class="item" href="./course.html"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>概览</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/></svg></span>章节与资料</a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h6"/></svg></span>作业<span class="count">3</span></a>
+      <a class="item" href="#"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/></svg></span>考试<span class="count">1</span></a>
+      <a class="item on" href="./graph.html"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="10" cy="18" r="2.2"/><path d="m8 6.8 8 0.9M7 8l2.4 8"/></svg></span>知识图谱</a>
+      <a class="item" href="./ai.html"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>AI 助手</a>
+    </aside>
+
+    <main class="main">
+      <section class="page-head">
+        <div>
+          <div class="date">计算机网络 · 图谱视图</div>
+          <h1>知识图谱</h1>
+          <p class="sub">59 个节点 · 55 条关系 · 覆盖 8 个章节；节点颜色表示掌握度。</p>
+        </div>
+        <div class="head-actions"><button class="btn">导出图谱</button><button class="btn primary">重新抽取 →</button></div>
+      </section>
+
+      <div class="graph-layout">
+        <section class="canvas" aria-label="知识图谱画布">
+          <div class="canvas-tools">
+            <div class="legend">
+              <span class="lg chapter"><i></i>章节</span>
+              <span class="lg point"><i></i>知识点</span>
+              <span class="lg weak"><i></i>掌握度低</span>
+            </div>
+            <div class="grow"></div>
+            <div class="zoom"><button aria-label="缩小">−</button><button aria-label="放大">＋</button><button aria-label="复位">⌖</button></div>
+          </div>
+
+          <svg viewBox="0 0 740 520" role="img" aria-label="计算机网络知识图谱">
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="rgba(22,26,33,.22)"/>
+              </marker>
+              <marker id="ar-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="rgba(16,111,99,.55)"/>
+              </marker>
+            </defs>
+
+            <!-- 中心 → 章节 -->
+            <path class="edge hot" d="M344 96 62 148" marker-end="url(#ar-hot)"/>
+            <path class="edge hot" d="M356 100 200 148" marker-end="url(#ar-hot)"/>
+            <path class="edge hot" d="M370 112 370 144" marker-end="url(#ar-hot)"/>
+            <path class="edge hot" d="M384 100 540 148" marker-end="url(#ar-hot)"/>
+            <path class="edge hot" d="M396 96 668 148" marker-end="url(#ar-hot)"/>
+
+            <!-- 网络层子节点 -->
+            <path class="edge" d="M356 208 300 276" marker-end="url(#ar)"/>
+            <path class="edge" d="M370 208 370 276" marker-end="url(#ar)"/>
+            <path class="edge" d="M384 208 440 276" marker-end="url(#ar)"/>
+            <!-- 传输层 / 应用层子节点 -->
+            <path class="edge" d="M534 208 520 276" marker-end="url(#ar)"/>
+            <path class="edge" d="M544 208 590 276" marker-end="url(#ar)"/>
+            <path class="edge" d="M672 208 646 276" marker-end="url(#ar)"/>
+            <path class="edge" d="M684 208 710 276" marker-end="url(#ar)"/>
+            <!-- 跨节点关系 -->
+            <path class="edge" d="M392 300 424 300" stroke-dasharray="3 4" marker-end="url(#ar)"/>
+
+            <!-- 第三层 -->
+            <path class="edge" d="M292 324 252 408" marker-end="url(#ar)"/>
+            <path class="edge" d="M370 324 370 408" marker-end="url(#ar)"/>
+            <path class="edge" d="M520 324 520 408" marker-end="url(#ar)"/>
+            <path class="edge" d="M646 324 646 408" marker-end="url(#ar)"/>
+
+            <g class="node chapter on">
+              <circle cx="370" cy="66" r="46"/>
+              <text class="core" x="370" y="71">计算机网络</text>
+            </g>
+            <g class="node chapter"><circle cx="58" cy="176" r="32"/><text x="58" y="180">物理层</text></g>
+            <g class="node chapter"><circle cx="196" cy="176" r="32"/><text x="196" y="180">数据链路层</text></g>
+            <g class="node chapter"><circle cx="370" cy="176" r="34"/><text class="core" x="370" y="180">网络层</text></g>
+            <g class="node chapter"><circle cx="534" cy="176" r="32"/><text x="534" y="180">传输层</text></g>
+            <g class="node chapter"><circle cx="672" cy="176" r="32"/><text x="672" y="180">应用层</text></g>
+
+            <g class="node"><circle cx="292" cy="300" r="23"/><text x="292" y="304">IP 协议</text></g>
+            <g class="node weak"><circle cx="370" cy="300" r="23"/><text x="370" y="304">子网划分</text></g>
+            <g class="node"><circle cx="448" cy="300" r="23"/><text x="448" y="304">路由算法</text></g>
+            <g class="node"><circle cx="520" cy="300" r="21"/><text x="520" y="304">TCP</text></g>
+            <g class="node"><circle cx="590" cy="300" r="21"/><text x="590" y="304">UDP</text></g>
+            <g class="node"><circle cx="646" cy="300" r="21"/><text x="646" y="304">HTTP</text></g>
+            <g class="node"><circle cx="710" cy="300" r="21"/><text x="710" y="304">DNS</text></g>
+
+            <g class="node"><circle cx="252" cy="432" r="21"/><text x="252" y="436">ARP</text></g>
+            <g class="node"><circle cx="370" cy="432" r="21"/><text x="370" y="436">CIDR</text></g>
+            <g class="node"><circle cx="520" cy="432" r="21"/><text x="520" y="436">三次握手</text></g>
+            <g class="node"><circle cx="646" cy="432" r="21"/><text x="646" y="436">HTTPS</text></g>
+          </svg>
+
+          <div class="hintbar">点击节点查看详情 · 滚轮缩放 · 拖拽移动画布</div>
+        </section>
+
+        <div class="detail">
+          <section class="panel">
+            <div class="detail-head">
+              <span class="badge-node"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="10" cy="18" r="2.2"/><path d="m8 6.8 8 0.9M7 8l2.4 8"/></svg></span>
+              <div><b>网络层</b><span>章节节点 · 第 4 章</span></div>
+            </div>
+            <div class="detail-body">
+              <div class="mastery">
+                <small><span>掌握度</span><b>62%</b></small>
+                <div class="track thin"><i style="width:62%"></i></div>
+              </div>
+              <div>
+                <small style="font-size:10.5px;letter-spacing:.1em;color:var(--faint)">前置</small>
+                <div class="kv-chips" style="margin-top:7px"><span class="chip">计算机网络</span></div>
+              </div>
+              <div>
+                <small style="font-size:10.5px;letter-spacing:.1em;color:var(--faint)">后续</small>
+                <div class="kv-chips" style="margin-top:7px"><span class="chip">IP 协议</span><span class="chip">子网划分</span><span class="chip">路由算法</span></div>
+              </div>
+              <div class="rows">
+                <div class="r"><span>关联题目</span><b>12 道</b></div>
+                <div class="r"><span>关联资源</span><b>6 份</b></div>
+                <div class="r"><span>最近错题率</span><b style="color:var(--red)">38%</b></div>
+              </div>
+              <div class="actions"><a class="btn" href="./course.html">查看章节</a><a class="btn primary" href="./ai.html">提问</a></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>图谱规模</h2><span class="aside">4178</span></div>
+            <div class="stats">
+              <div class="stat"><b>59</b><span>节点</span></div>
+              <div class="stat"><b>55</b><span>关系</span></div>
+              <div class="stat"><b>8</b><span>章节</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="badge">DIRECTION C · 知识图谱</div>
+</body>
+</html>

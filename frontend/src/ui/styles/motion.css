@@ -1,0 +1,317 @@
+/*
+ * motion.css · 全站动效层（2026-12-04）
+ * ------------------------------------------------------------------
+ * 注入顺序：theme → app → buttons → redesign → foundation → workbench → space → motion
+ * 认证页与独立页同样最后注入本层，保证「一套动效语言」。
+ *
+ * 只做三件事：
+ *   1. 页级入场与路由切换的轻转场（不做卡片滚动淡入、不做视差、不做滚动劫持）
+ *   2. 指针反馈（按压、箭头位移、行悬浮）与加载反馈（顶部进度、骨架屏）
+ *   3. 降级：prefers-reduced-motion 与低性能设备（html[data-motion]）统一瞬时化
+ *
+ * 约束：所有位移 ≤ 8px、单次时长 ≤ 560ms；无限循环只允许骨架屏扫光。
+ */
+
+/* ============================================================
+   1. 页级入场：路由切换重放，子区块轻错峰
+   ============================================================ */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-item {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* backwards 而不是 both：动画结束后必须释放 transform，
+   否则卡片 / 指标卡的 hover 位移会被动画终态永久压住。 */
+body[data-app='ui'] .main-inner.is-page-enter {
+  animation: page-enter 280ms var(--ease) backwards;
+}
+
+body[data-app='ui'] .main-inner.is-page-enter .page-head,
+body[data-app='ui'] .main-inner.is-page-enter .course-head,
+body[data-app='ui'] .main-inner.is-page-enter .courses-toolbar {
+  animation: page-item 320ms var(--ease) backwards;
+}
+
+body[data-app='ui'] .main-inner.is-page-enter :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats) > * {
+  animation: page-item 360ms var(--ease) backwards;
+}
+
+body[data-app='ui'] .main-inner.is-page-enter :is(.hv-grid, .courses-grid-3, .course-grid) {
+  animation: page-item 380ms var(--ease) 70ms backwards;
+}
+
+body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > :nth-child(1) {
+  animation-delay: 30ms;
+}
+body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > :nth-child(2) {
+  animation-delay: 70ms;
+}
+body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > :nth-child(3) {
+  animation-delay: 110ms;
+}
+body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > :nth-child(4) {
+  animation-delay: 150ms;
+}
+body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > :nth-child(5) {
+  animation-delay: 190ms;
+}
+
+/* 课程进度条：首次入场从左侧展开；数据更新只改 width，不会重放。 */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+body[data-app='ui'] .track i,
+body[data-app='ui'] .pbar i,
+body[data-app='ui'] .meter-track i {
+  transform-origin: left center;
+  animation: bar-grow 560ms var(--ease) backwards;
+}
+
+/* ============================================================
+   2. 指针反馈：按压、箭头、行悬浮
+   ============================================================ */
+body[data-app='ui'] .icon {
+  transition: transform var(--dur-fast) var(--ease-inout);
+}
+
+/* 只有「动作型」箭头会跟随指针轻移，图标按钮与静态图标不动 */
+body[data-app='ui'] .btn:hover .i-arrow,
+body[data-app='ui'] .btn:hover .i-chevron,
+body[data-app='ui'] .text-btn:hover .i-arrow,
+body[data-app='ui'] .text-btn:hover .i-chevron,
+body[data-app='ui'] .cf:hover .i-arrow,
+body[data-app='ui'] .hv-course:hover .i-arrow,
+body[data-app='ui'] .create-card:hover .i-arrow {
+  transform: translateX(2px);
+}
+
+body[data-app='ui'] .btn:active:not(:disabled),
+body[data-app='ui'] .create-card:active,
+body[data-app='ui'] .cf:active,
+body[data-app='ui'] .hv-course:active,
+body[data-app='ui'] .sh-course:active {
+  transform: translateY(1px);
+}
+
+/* 表格行：悬浮反馈必须是「底色变化」，不做位移动画 */
+body[data-app='ui'] tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+body[data-app='ui'] .chip,
+body[data-app='ui'] .text-btn {
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+/* 表单控件：聚焦时边框与阴影一起过渡，避免光标出现瞬间的硬跳 */
+body[data-app='ui'] :is(input, select, textarea) {
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+/* ============================================================
+   3. 滚动与加载反馈
+   ============================================================ */
+body[data-app='ui'] .shell {
+  transition: padding var(--dur-move) var(--ease-inout);
+}
+
+/* 顶栏在滚动后抬起一层景深，替代滚动监听里的阴影抖动 */
+body[data-app='ui'] .shell.is-scrolled .topbar {
+  box-shadow:
+    0 1px 2px rgba(28, 38, 56, 0.08),
+    0 14px 34px rgba(28, 38, 56, 0.12);
+}
+
+/* 顶部加载条：由 RouteProgress 控制显隐与 scaleX，无布局占位 */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3200;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.route-progress-bar {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent, #106f63) 55%, #ffffff),
+    var(--accent, #106f63)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent, #106f63) 45%, transparent);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+}
+
+/* 骨架屏：唯一的无限循环，2.4s 一轮扫光 */
+@keyframes sk-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.sk-line {
+  display: block;
+  border-radius: var(--r-ctl, 8px);
+  background: linear-gradient(
+    90deg,
+    var(--surface-2, #f4f6f9) 25%,
+    var(--surface-3, #eaedf2) 40%,
+    var(--surface-2, #f4f6f9) 55%
+  );
+  background-size: 220% 100%;
+  animation: sk-sweep 2.4s linear infinite;
+}
+
+.sk-stack {
+  display: grid;
+}
+
+/* ============================================================
+   4. 降级：减少动态效果 / 低性能设备
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .main-inner.is-page-enter,
+  body[data-app='ui'] .main-inner.is-page-enter .page-head,
+  body[data-app='ui'] .main-inner.is-page-enter .course-head,
+  body[data-app='ui'] .main-inner.is-page-enter .courses-toolbar,
+  body[data-app='ui']
+    .main-inner.is-page-enter
+    :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+    > *,
+  body[data-app='ui'] .main-inner.is-page-enter :is(.hv-grid, .courses-grid-3, .course-grid),
+  body[data-app='ui'] .track i,
+  body[data-app='ui'] .pbar i,
+  body[data-app='ui'] .meter-track i {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  /* 只取消「动作型图标」的悬浮位移，不能把静态旋转图标一起归零 */
+  body[data-app='ui'] .btn:hover .i-arrow,
+  body[data-app='ui'] .btn:hover .i-chevron,
+  body[data-app='ui'] .text-btn:hover .i-arrow,
+  body[data-app='ui'] .text-btn:hover .i-chevron,
+  body[data-app='ui'] .cf:hover .i-arrow,
+  body[data-app='ui'] .hv-course:hover .i-arrow,
+  body[data-app='ui'] .create-card:hover .i-arrow,
+  body[data-app='ui'] .btn:active:not(:disabled),
+  body[data-app='ui'] .create-card:active,
+  body[data-app='ui'] .cf:active,
+  body[data-app='ui'] .hv-course:active,
+  body[data-app='ui'] .sh-course:active {
+    transform: none !important;
+  }
+
+  .sk-line {
+    animation: none;
+  }
+
+  .route-progress-bar {
+    transition: none;
+  }
+}
+
+/* off 档：系统偏好或老设备，把本层定义的动画全部关掉。
+   注意只列「本层自己加动画的元素」，不能用 `.main-inner *`：
+   那会把图标旋转、图表 transform 等静态变换一起归零。 */
+html[data-motion='off'] body[data-app='ui'] .main-inner.is-page-enter,
+html[data-motion='off'] body[data-app='ui'] .main-inner.is-page-enter .page-head,
+html[data-motion='off'] body[data-app='ui'] .main-inner.is-page-enter .course-head,
+html[data-motion='off'] body[data-app='ui'] .main-inner.is-page-enter .courses-toolbar,
+html[data-motion='off']
+  body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.kpi-grid, .hv-stats, .stat-grid, .sh-stats)
+  > *,
+html[data-motion='off']
+  body[data-app='ui']
+  .main-inner.is-page-enter
+  :is(.hv-grid, .courses-grid-3, .course-grid),
+html[data-motion='off'] body[data-app='ui'] .track i,
+html[data-motion='off'] body[data-app='ui'] .pbar i,
+html[data-motion='off'] body[data-app='ui'] .meter-track i {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion='off'] body[data-app='ui'] .btn:hover .i-arrow,
+html[data-motion='off'] body[data-app='ui'] .btn:hover .i-chevron,
+html[data-motion='off'] body[data-app='ui'] .text-btn:hover .i-arrow,
+html[data-motion='off'] body[data-app='ui'] .text-btn:hover .i-chevron,
+html[data-motion='off'] body[data-app='ui'] .btn:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .create-card:active,
+html[data-motion='off'] body[data-app='ui'] .cf:active,
+html[data-motion='off'] body[data-app='ui'] .hv-course:active,
+html[data-motion='off'] body[data-app='ui'] .sh-course:active {
+  transform: none !important;
+}
+
+html[data-motion='off'] .sk-line,
+html[data-motion='off'] .route-progress-bar {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* lite 档：保留反馈，去掉昂贵的实时模糊与长位移 */
+html[data-motion='lite'] body[data-app='ui'] :is(.topbar, .sidenav, .card, .kpi, .stat, .cf) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-motion='lite'] body[data-app='ui'] .main-inner.is-page-enter {
+  animation-duration: 200ms;
+}
+
+html[data-motion='lite'] .sk-line {
+  animation-duration: 3.6s;
+}

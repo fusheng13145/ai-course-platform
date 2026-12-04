@@ -134,6 +134,8 @@ interface ExamSession {
   answers: Record<number, any>
   score?: number
   percentage?: number
+  questionScores?: string | Record<string, number>
+  pendingReviewCount?: number
   timeSpent?: number
   startedAt: string
   submittedAt?: string

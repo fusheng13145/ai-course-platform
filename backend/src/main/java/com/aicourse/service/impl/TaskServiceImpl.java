@@ -16,12 +16,16 @@ import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.vo.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
@@ -56,6 +60,24 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         }
         if (Boolean.TRUE.equals(task.getIsPublished())) {
             throw new BusinessException("任务已发布");
+        }
+
+        // P0-3：发布是状态跃迁，前置条件必须在这里拦——创建/更新对标题、满分、截止均无校验，
+        // 否则空作业会直接进学生端并触发通知。
+        if (task.getTitle() == null || task.getTitle().isBlank()) {
+            throw new BusinessException("作业标题不能为空，无法发布");
+        }
+        if (task.getCourseId() == null) {
+            throw new BusinessException("作业未关联课程，无法发布");
+        }
+        if (task.getMaxScore() == null || task.getMaxScore().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("满分必须大于 0，无法发布");
+        }
+        if (task.getDueDate() == null) {
+            throw new BusinessException("截止时间不能为空，无法发布");
+        }
+        if (!task.getDueDate().isAfter(LocalDateTime.now())) {
+            throw new BusinessException("截止时间必须晚于当前时间，无法发布");
         }
 
         task.setIsPublished(true);
@@ -115,7 +137,55 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         task.setRequirements(currentRequirements + extensionNote);
 
         this.updateById(task);
+
+        // T-05：延期后重算未批改记录的逾期状态与扣分（已批改的分数已定稿，不动）
+        recalculateLatePenalty(task);
         return task;
+    }
+
+    /**
+     * 延期后重算逾期：只处理未批改、非草稿的记录。
+     * <p>已 GRADED 的记录分数已定稿（含当时扣分），改 late_penalty 会造成分数与字段不一致。</p>
+     */
+    private void recalculateLatePenalty(Task task) {
+        if (task.getDueDate() == null) {
+            return;
+        }
+        List<Submission> submissions = submissionService.list(new LambdaQueryWrapper<Submission>()
+                .eq(Submission::getTaskId, task.getId())
+                .notIn(Submission::getStatus, SubmissionStatus.DRAFT, SubmissionStatus.GRADED));
+        if (submissions.isEmpty()) {
+            return;
+        }
+        BigDecimal maxScore = task.getMaxScore() != null ? task.getMaxScore() : new BigDecimal("100");
+        BigDecimal rate = task.getLatePenaltyPerDay() != null
+                ? task.getLatePenaltyPerDay().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)
+                : new BigDecimal("0.1");
+        int changed = 0;
+        for (Submission submission : submissions) {
+            if (submission.getSubmittedAt() == null) {
+                continue;
+            }
+            boolean late = submission.getSubmittedAt().isAfter(task.getDueDate());
+            BigDecimal penalty = BigDecimal.ZERO;
+            if (late) {
+                long lateDays = ChronoUnit.DAYS.between(task.getDueDate().toLocalDate(),
+                        submission.getSubmittedAt().toLocalDate());
+                if (lateDays < 1) {
+                    lateDays = 1;
+                }
+                penalty = maxScore.multiply(rate).multiply(BigDecimal.valueOf(lateDays));
+                if (penalty.compareTo(maxScore) > 0) {
+                    penalty = maxScore;
+                }
+                penalty = penalty.setScale(2, RoundingMode.HALF_UP);
+            }
+            submission.setIsLate(late);
+            submission.setLatePenalty(penalty);
+            submissionService.updateById(submission);
+            changed++;
+        }
+        log.info("[extendDeadline] 任务 {} 重算逾期完成，影响 {} 条未批改提交", task.getId(), changed);
     }
 
     /**
@@ -164,20 +234,27 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
                 .eq(Task::getIsPublished, true)
                 .orderByDesc(Task::getDueDate);
         List<Task> allTasks = this.list(taskWrapper);
-
-        // 筛选出有待批阅提交的任务
-        List<Task> pendingTasks = new ArrayList<>();
-        for (Task task : allTasks) {
-            LambdaQueryWrapper<Submission> submissionWrapper = new LambdaQueryWrapper<Submission>()
-                    .eq(Submission::getTaskId, task.getId())
-                    .in(Submission::getStatus, SubmissionStatus.SUBMITTED, SubmissionStatus.RESUBMITTED);
-            long pendingCount = submissionService.count(submissionWrapper);
-            if (pendingCount > 0) {
-                pendingTasks.add(task);
-            }
+        if (allTasks.isEmpty()) {
+            return new ArrayList<>();
         }
 
-        return pendingTasks;
+        // T-06：一次聚合替掉「逐任务 COUNT」的 N+1
+        List<Long> taskIds = allTasks.stream().map(Task::getId).toList();
+        List<Map<String, Object>> pendingRows = submissionService.listMaps(
+                new QueryWrapper<Submission>()
+                        .select("task_id AS taskId", "COUNT(*) AS cnt")
+                        .in("task_id", taskIds)
+                        .in("status", SubmissionStatus.SUBMITTED, SubmissionStatus.RESUBMITTED)
+                        .groupBy("task_id"));
+        Set<Long> pendingTaskIds = new HashSet<>();
+        for (Map<String, Object> row : pendingRows) {
+            Object id = row.get("taskId");
+            Object cnt = row.get("cnt");
+            if (id instanceof Number && cnt instanceof Number && ((Number) cnt).longValue() > 0) {
+                pendingTaskIds.add(((Number) id).longValue());
+            }
+        }
+        return allTasks.stream().filter(task -> pendingTaskIds.contains(task.getId())).toList();
     }
 
     /**

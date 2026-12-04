@@ -65,6 +65,17 @@ public class SubmissionJsonComponent {
     }
 
     /**
+     * 移除 JSON 中的多个字段（AI 建议重新生成失败时清掉旧建议，避免旧分数残留）。
+     */
+    public String removeJsonFields(String json, String... fieldKeys) {
+        Map<String, Object> map = parseData(json);
+        for (String key : fieldKeys) {
+            map.remove(key);
+        }
+        return serializeData(map);
+    }
+
+    /**
      * 从 JSON 中提取整数字段（兼容字符串/数字两种存储形态）
      */
     public int extractIntFromJson(String json, String fieldKey) {

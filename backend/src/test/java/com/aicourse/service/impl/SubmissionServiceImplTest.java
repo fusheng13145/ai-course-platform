@@ -92,7 +92,7 @@ class SubmissionServiceImplTest {
         SubmissionGradeComponent gradeComponent = new SubmissionGradeComponent(null, taskService,
                 notificationService, aiService, jsonSupport, writeComponent, evidenceComponent);
         SubmissionReadComponent readComponent =
-                new SubmissionReadComponent(null, plagiarismCheckService, jsonSupport);
+                new SubmissionReadComponent(null, plagiarismCheckService, jsonSupport, taskService);
         service = new SubmissionServiceImpl(writeComponent, gradeComponent, readComponent);
         ReflectionTestUtils.setField(service, "baseMapper", submissionMapper);
         // 同步 mapper 到内部组件（兼容构造器组装的真实组件初始持有 null mapper）
@@ -341,6 +341,41 @@ class SubmissionServiceImplTest {
         assertEquals("GRADED", r.getStatus());
     }
 
+    @Test
+    @DisplayName("gradeSubmission 封顶取任务满分：实体 maxScore 为空（真实库路径）仍拦超分")
+    void grade_capUsesTaskMaxScore_whenEntityFieldNull() {
+        // 真实路径复现：Submission.maxScore 是 @TableField(exist=false) 展示字段，
+        // selectById 永远不会赋值；满分必须从 tasks 表取，否则封顶恒被跳过（AC-07）。
+        submission.setMaxScore(null);
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.gradeSubmission(1L, new BigDecimal("999"), "f", 2L));
+        assertEquals(400, ex.getCode());
+    }
+
+    @Test
+    @DisplayName("gradeSubmission 百分比按任务满分计算：实体 maxScore 为空仍得 90.00")
+    void grade_percentageFromTaskMaxScore_whenEntityFieldNull() {
+        submission.setMaxScore(null);
+        submission.setIsLate(Boolean.FALSE);
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        Submission r = service.gradeSubmission(1L, new BigDecimal("90"), "f", 2L);
+        assertEquals(new BigDecimal("90.00"), r.getPercentage());
+        assertEquals(new BigDecimal("100"), r.getMaxScore());
+    }
+
+    @Test
+    @DisplayName("getSubmissionDetail 满分/百分比从任务回填：实体展示字段为空不再显示 null")
+    void detail_maxScoreAndPercentage_enrichedFromTask() {
+        submission.setMaxScore(null);
+        submission.setScore(new BigDecimal("90"));
+        submission.setStatus("GRADED");
+        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        Map<String, Object> detail = service.getSubmissionDetail(1L);
+        assertEquals(new BigDecimal("100"), detail.get("maxScore"));
+        assertEquals(new BigDecimal("90.00"), detail.get("percentage"));
+    }
+
     // ===================== gradeSubmissionByTeacher =====================
 
     @Test
@@ -430,13 +465,13 @@ class SubmissionServiceImplTest {
     }
 
     @Test
-    @DisplayName("aiGradeSubmission JSON 解析失败回退原文")
+    @DisplayName("aiGradeSubmission JSON 解析失败：丢弃自动评分并提示人工评阅")
     void ai_parseFail() {
-        submission.setContent("解答内容");
+        submission.setContent("这是一段足够长的学生作答内容，用于验证模型返回非 JSON 时的原文回退行为，确保解析失败不会丢弃模型输出。");
         when(submissionMapper.selectById(anyLong())).thenReturn(submission);
         when(aiService.generateContent(anyString(), anyString())).thenReturn("不是JSON");
         Submission r = service.aiGradeSubmission(1L);
-        assertEquals("不是JSON", r.getAiFeedback());
+        assertEquals("AI 返回格式异常，已丢弃本次自动评分。请教师人工评阅。", r.getAiFeedback());
     }
 
     // ===================== calculateLatePenalty =====================
@@ -482,18 +517,21 @@ class SubmissionServiceImplTest {
     @Test
     @DisplayName("incrementViewCount 记录不存在抛异常")
     void view_null() {
-        when(submissionMapper.selectById(anyLong())).thenReturn(null);
+        when(submissionMapper.update(isNull(), any())).thenReturn(0);
         assertThrows(BusinessException.class, () -> service.incrementViewCount(1L));
     }
 
     @Test
-    @DisplayName("incrementViewCount 正常 +1")
+    @DisplayName("incrementViewCount 原子自增（SQL 内 +1，不做读改写）")
     void view_ok() {
-        submission.setViewCount(5);
-        when(submissionMapper.selectById(anyLong())).thenReturn(submission);
+        when(submissionMapper.update(isNull(), any())).thenReturn(1);
         service.incrementViewCount(1L);
-        assertEquals(6, submission.getViewCount());
-        verify(submissionMapper).updateById(any(Submission.class));
+
+        ArgumentCaptor<Wrapper> cap = ArgumentCaptor.forClass(Wrapper.class);
+        verify(submissionMapper).update(isNull(), cap.capture());
+        String sqlSet = ((com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<?>) cap.getValue()).getSqlSet();
+        assertNotNull(sqlSet, "必须走 UPDATE ... SET，而不是整行 updateById");
+        assertTrue(sqlSet.toLowerCase().contains("view_count"), "SET 子句必须自增 view_count，实际=" + sqlSet);
     }
 
     // ===================== triggerPlagiarismCheck =====================

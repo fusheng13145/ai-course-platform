@@ -44,14 +44,26 @@
         </header>
         <div class="current-grid">
           <div class="current-item">
-            <span class="current-label">供应商</span>
+            <span class="current-label">配置供应商</span>
             <b class="current-value">{{ current.provider || '—' }}</b>
             <small class="cell-sub">{{ current.llmName || '' }}</small>
           </div>
           <div class="current-item">
-            <span class="current-label">配置状态</span>
+            <span class="current-label">实际路由</span>
+            <b class="current-value">{{ current.effectiveProvider || current.provider || '—' }}</b>
+            <small class="cell-sub">{{ current.fallbackActive ? 'Ollama 兜底' : '主链路' }}</small>
+          </div>
+          <div class="current-item">
+            <span class="current-label">主供应商</span>
+            <span class="chip" :class="current.primaryConfigured ? 'chip-ok' : 'chip-warn'">
+              {{ current.primaryConfigured ? '就绪' : '未就绪' }}
+            </span>
+            <small class="cell-sub">{{ current.configured ? '可调用' : '不可用' }}</small>
+          </div>
+          <div class="current-item">
+            <span class="current-label">调用状态</span>
             <span class="chip" :class="current.configured ? 'chip-ok' : 'chip-warn'">
-              {{ current.configured ? '已配置' : '未配置（调用将返回 503）' }}
+              {{ current.configured ? '可用' : '503' }}
             </span>
           </div>
         </div>
@@ -108,7 +120,7 @@
           </p>
           <small>供应商：{{ testResult.provider || current.provider || '—' }}</small>
         </div>
-        <p v-else class="hint">探测会向当前供应商发送一次零温度请求，成功即代表密钥与服务可用。</p>
+        <p v-else class="hint">未探测</p>
       </section>
     </template>
 
@@ -127,6 +139,9 @@ interface AdminAiCurrent {
   provider?: string | null
   llmName?: string | null
   configured?: boolean | null
+  effectiveProvider?: string | null
+  primaryConfigured?: boolean | null
+  fallbackActive?: boolean | null
 }
 
 interface AdminAiTest {
@@ -215,15 +230,6 @@ onMounted(() => {
   display: grid;
   gap: 6px;
 }
-.scope-line {
-  margin: 0;
-  color: var(--text-2);
-}
-.scope-note {
-  margin: 0;
-  color: var(--text-3);
-  font-size: 14px;
-}
 .current-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -232,15 +238,25 @@ onMounted(() => {
 }
 .current-item {
   display: grid;
+  grid-auto-rows: min-content;
   gap: 4px;
+  min-width: 0;
+}
+.current-item > .chip {
+  align-self: start;
+  justify-self: start;
+  width: auto;
 }
 .current-label {
   font-size: 12px;
-  color: var(--text-3);
+  line-height: 20px;
+  color: var(--ink-3);
 }
 .current-value {
+  font-family: var(--font-mono);
   font-size: 20px;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .provider-grid {
   display: grid;
@@ -262,7 +278,7 @@ onMounted(() => {
     box-shadow 0.15s;
 }
 .provider-btn small {
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 .provider-btn:hover:not(:disabled) {
@@ -280,16 +296,16 @@ onMounted(() => {
   border: 1px solid var(--line);
 }
 .test-result.ok {
-  border-color: color-mix(in srgb, var(--ok, #16a34a) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--ok, var(--ok)) 45%, var(--line));
 }
 .test-result.bad {
-  border-color: color-mix(in srgb, var(--danger, #dc2626) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 45%, var(--line));
 }
 .test-result p {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .test-result small {
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 </style>

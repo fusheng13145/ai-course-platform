@@ -5,25 +5,37 @@ import com.aicourse.common.ActivityTargetsPayload;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.PageSupport;
 import com.aicourse.common.PagedResponse;
+import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.ActivityTargetDTO;
 import com.aicourse.dto.TaskSaveDTO;
+import com.aicourse.entity.Course;
+import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ActivityTargetService;
+import com.aicourse.service.CourseService;
+import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.util.LenientDateTimeParser;
+import com.aicourse.vo.PendingGradingItemVO;
 import com.aicourse.vo.TaskCompletionStatsVO;
 import com.aicourse.vo.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 作业任务应用服务（3E-04A）。
@@ -50,15 +62,21 @@ public class TaskApplicationService {
     private final CourseAccessControl courseAccessControl;
     private final ActivityVisibilityGuard activityVisibilityGuard;
     private final ActivityTargetService activityTargetService;
+    private final SubmissionService submissionService;
+    private final CourseService courseService;
 
     public TaskApplicationService(TaskService taskService,
                                   CourseAccessControl courseAccessControl,
                                   ActivityVisibilityGuard activityVisibilityGuard,
-                                  ActivityTargetService activityTargetService) {
+                                  ActivityTargetService activityTargetService,
+                                  SubmissionService submissionService,
+                                  CourseService courseService) {
         this.taskService = taskService;
         this.courseAccessControl = courseAccessControl;
         this.activityVisibilityGuard = activityVisibilityGuard;
         this.activityTargetService = activityTargetService;
+        this.submissionService = submissionService;
+        this.courseService = courseService;
     }
 
     // ===================== 查询 =====================
@@ -105,6 +123,68 @@ public class TaskApplicationService {
     public TaskCompletionStatsVO completionStats(Long id, Authentication auth) {
         Task existing = requireManageableTask(id, auth);
         return taskService.getTaskCompletionStats(existing.getId());
+    }
+
+    /**
+     * 待批阅汇总（F-02）：按课程分组的「哪个任务还压着几份没批」。
+     *
+     * <p>与 {@link #pendingGrading} 的分工：那边回答「哪些任务有待批」（用于工作台卡片），
+     * 这边回答「各多少份、属于哪门课」（用于待批阅汇总页）。汇总页要给行做分组标题、
+     * 要给卡片报总数，前端拿旧口径只能对每个任务再发一次 Count，任务一多就是 N+1。</p>
+     *
+     * <p>计数走一条 group by，课程名一次 listByIds，两次查询封顶；口径与
+     * {@code TaskServiceImpl#getPendingGradingTasks} 保持一致（SUBMITTED / RESUBMITTED 才算待批）。</p>
+     */
+    public List<PendingGradingItemVO> pendingGradingSummary(Authentication auth) {
+        Long teacherId = (Long) auth.getPrincipal();
+        List<Task> published = taskService.list(new LambdaQueryWrapper<Task>()
+                .eq(Task::getCreatorId, teacherId)
+                .eq(Task::getIsPublished, true));
+        if (published.isEmpty()) {
+            return List.of();
+        }
+        List<Long> taskIds = published.stream().map(Task::getId).toList();
+        Map<Long, Long> pendingCounts = new HashMap<>();
+        for (Map<String, Object> row : submissionService.listMaps(new QueryWrapper<Submission>()
+                .select("task_id AS taskId", "COUNT(*) AS cnt")
+                .in("task_id", taskIds)
+                .in("status", SubmissionStatus.SUBMITTED, SubmissionStatus.RESUBMITTED)
+                .groupBy("task_id"))) {
+            Object taskId = row.get("taskId");
+            Object count = row.get("cnt");
+            if (taskId instanceof Number && count instanceof Number && ((Number) count).longValue() > 0) {
+                pendingCounts.put(((Number) taskId).longValue(), ((Number) count).longValue());
+            }
+        }
+        if (pendingCounts.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> courseIds = new LinkedHashSet<>();
+        for (Task task : published) {
+            if (pendingCounts.containsKey(task.getId()) && task.getCourseId() != null) {
+                courseIds.add(task.getCourseId());
+            }
+        }
+        Map<Long, String> courseNames = new HashMap<>();
+        if (!courseIds.isEmpty()) {
+            for (Course course : courseService.listByIds(courseIds)) {
+                courseNames.put(course.getId(), course.getName());
+            }
+        }
+        List<PendingGradingItemVO> items = new ArrayList<>();
+        for (Task task : published) {
+            Long pending = pendingCounts.get(task.getId());
+            if (pending == null) {
+                continue;
+            }
+            items.add(new PendingGradingItemVO(task.getCourseId(), courseNames.get(task.getCourseId()),
+                    task.getId(), task.getTitle(), task.getTaskType(), task.getDueDate(), pending));
+        }
+        items.sort(Comparator
+                .comparing(PendingGradingItemVO::getCourseName, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(PendingGradingItemVO::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(PendingGradingItemVO::getTaskId));
+        return items;
     }
 
     // ===================== 目标教学班 =====================

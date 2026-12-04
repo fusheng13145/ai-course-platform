@@ -48,8 +48,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # ft(8003) 于 2026-11-16 入编排（原 D5「存在但未入编排」）：LoRA 引擎懒加载重依赖，
 # 端口起来即代表服务活；引擎是否真可用由 /fine-tune/health 的 engine_available 如实上报，
 # 缺依赖时该服务仍能起（降级为 STRUCTURE），不阻断 KG 主链。
-# deepgraph(8501) 于 2026-11-21 入编排：已验收 DeepSeek-RAG-Chatbot 原样复制
-# + api_server.py 契约适配器；**2026-11-24（批次 3B-2）起同时承载知识库 9 端点**（原 8002），
+# deepgraph(8501) 于 2026-11-21 入编排：本项目文档图谱引擎 + api_server.py 契约服务；
+# **2026-11-24（批次 3B-2）起同时承载知识库 9 端点**（原 8002），
 # 因此它的导出名单同时包含 deepgraph 与知识库两套键。
 ORDER = ("neo4j", "kg", "deepgraph", "ft")
 # 8002 已退役：`rag` 仍是可用的逻辑名，但解析到 8501 的那一个进程（不再单起）。
@@ -144,7 +144,7 @@ ENGINE_EXPORTS = {
     # `rag` 不再是独立服务项（8002 已退役）：它的旋钮已并入下面的 "deepgraph"，
     # 保留这个名字在 RETIRED_SERVICES 里只用于把 `--only rag` 解析到 8501。
 
-    # deepgraph_rag（8501，2026-11-21 接入）。键名依据复制内容 config.py / llm_client.py /
+    # deepgraph_rag（8501，2026-11-21 接入）。键名依据引擎 config.py / llm_client.py /
     # neo4j_handler.py 的 os.getenv 实读点（DR-63 同型：不导出则 .env 配了也不生效）。
     # DEEPSEEK_API_KEY 走 api_key 通道（见 engine_env），占位值一律不转；
     # CROSS_ENCODER_MODEL 允许用平台缓存的中文重排模型覆盖默认英文模型。
@@ -311,7 +311,7 @@ def engine_env(base: dict, *, service: str, neo4j_uri=None, api_key=None, offlin
         if value is not None and str(value).strip():
             env[key] = str(value).strip()
     if service == "deepgraph":
-        # 已验收复制内容 llm_client.call_llm 需要 DeepSeek 密钥（LLM_PROVIDER=deepseek 时）；
+        # 生成层 llm_client.call_llm 需要 DeepSeek 密钥（LLM_PROVIDER=deepseek 时）；
         # 占位值不转（effective_api_key 已过滤）。
         # 离线位同样必须转：本进程内含知识库的 sentence-transformers / Cross-Encoder，
         # 缺 HF_HUB_OFFLINE 时无外网会挂死（§18.5 同型，2026-11-24 合并后同进程生效）。

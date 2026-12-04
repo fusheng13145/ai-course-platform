@@ -164,8 +164,8 @@ def test_prefer_own_dev_port_negative_nothing_listening_is_none():
 def test_expected_app_title_reads_the_real_index_html():
     """认主标记取自 frontend/index.html 本身；本例同时钉住"脚本里没有第二份字面量"的口径。"""
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8", errors="replace")
-    assert sa.expected_app_title(html) == "AI智能课程平台"
-    assert sa.read_app_title() == "AI智能课程平台"
+    assert sa.expected_app_title(html) == "云枢 AI 助教"
+    assert sa.read_app_title() == "云枢 AI 助教"
 
 
 def test_expected_app_title_negative_html_without_title_is_empty():

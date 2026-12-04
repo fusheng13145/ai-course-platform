@@ -51,20 +51,17 @@
             <h2>本地文件分片上传</h2>
           </div>
         </header>
-        <input
-          ref="fileInputRef"
-          type="file"
-          class="file-input"
-          aria-label="选择要分片上传的本地文件"
+        <FilePicker
+          ref="pickerRef"
+          :items="pickerItems"
+          :multiple="false"
+          :max-size-mb="2048"
+          hint="任意文件类型；超过阈值自动分片，单个上限 2GB"
+          :disabled="isUploading"
           @change="onFilePicked"
+          @remove="clearPicked"
         />
         <div class="filter-row">
-          <button class="btn" :disabled="isUploading" @click="pickFile">
-            {{ pickedFile ? '重新选择' : '选择本地文件' }}
-          </button>
-          <span class="picked">{{
-            pickedFile ? `${pickedFile.name} · ${formatUploadSize(pickedFile.size)}` : '未选择文件'
-          }}</span>
           <label class="knob">
             分片大小(MB)
             <input
@@ -93,20 +90,19 @@
             data-testid="upload-start"
             @click="startUpload"
           >
-            {{ uploadStatus === 'FAILED' ? '按磁盘真值续传' : '开始上传' }}
+            {{ startButtonLabel }}
           </button>
           <button v-if="isUploading" class="btn btn-danger" @click="cancelUploadFlow">
             取消本次上传
           </button>
         </div>
         <div class="upload-state">
-          <ProgressBar :value="percentage" label="上传进度" />
+          <ProgressBar v-if="uploadStatus !== 'FAILED'" :value="percentage" label="上传进度" />
           <p class="plan-hint">
             计划 {{ totalChunks }} 片 · 服务端已落盘 {{ uploadedChunks }} 片
             <template v-if="sessionId">· 会话 {{ sessionId }}</template>
           </p>
         </div>
-        <p v-if="uploadError" class="form-error">{{ uploadError }}</p>
         <p v-if="mergedUrl" class="result-line" data-testid="upload-result">
           合并完成，直链：<a :href="mergedUrl" target="_blank" rel="noopener">{{ mergedUrl }}</a>
         </p>
@@ -257,6 +253,8 @@ import ProgressBar from '../../components/ProgressBar.vue'
 import Modal from '../../components/Modal.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
+import FilePicker from '../../components/FilePicker.vue'
+import type { PickedFile } from '../../components/FilePicker.vue'
 import ResourceLibraryPanel from '../specials/ResourceLibraryPanel.vue'
 import { useUi } from '../../composables/ui'
 import { useListFeedback } from '@/composables/useListFeedback'
@@ -378,7 +376,7 @@ function chipOf(status?: string): string {
 }
 
 /* ---- 本地分片上传入口 ---- */
-const fileInputRef = ref<HTMLInputElement | null>(null)
+const pickerRef = ref<InstanceType<typeof FilePicker> | null>(null)
 const pickedFile = ref<File | null>(null)
 const chunkSizeMb = ref(5)
 const thresholdMb = ref(5)
@@ -399,8 +397,41 @@ const {
 // 浏览器同站请求由 HttpOnly 认证 Cookie 自动携带。
 const mergedUrl = computed(() => (uploadPath.value ? `/api/uploads/${uploadPath.value}` : ''))
 
-function pickFile() {
-  fileInputRef.value?.click()
+/** 服务端硬拒绝（内容与扩展名不符、类型不允许等）后不再提供「续传」入口。 */
+const uploadRejected = ref(false)
+
+/** 取服务端可读文案；HTTP 失败时 axios 自带的是英文，不能直接上屏。 */
+function uploadMessage(err: unknown): string {
+  const client = err as { response?: { data?: { message?: unknown } } } | null
+  const serverMessage = client?.response?.data?.message
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return serverMessage.trim()
+  return err instanceof Error ? err.message : String(err)
+}
+
+const startButtonLabel = computed(() => {
+  if (uploadRejected.value) return '重新上传'
+  return uploadStatus.value === 'FAILED' ? '按磁盘真值续传' : '开始上传'
+})
+
+/** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
+const pickerItems = computed<PickedFile[]>(() => {
+  const file = pickedFile.value
+  if (!file) return []
+  return [
+    {
+      id: `${file.name}-${file.size}`,
+      name: file.name,
+      size: file.size,
+      status: isUploading.value ? 'uploading' : uploadError.value ? 'error' : 'ready',
+      progress: percentage.value,
+      message: uploadError.value || undefined,
+    },
+  ]
+})
+
+function clearPicked() {
+  pickedFile.value = null
+  pickerRef.value?.reset()
 }
 
 function onFilePicked(event: Event) {
@@ -411,6 +442,7 @@ function onFilePicked(event: Event) {
 async function startUpload() {
   const file = pickedFile.value
   if (!file) return
+  uploadRejected.value = false
   try {
     await upload(file, {
       chunkSize: chunkSizeMb.value * MB,
@@ -418,10 +450,15 @@ async function startUpload() {
     })
     notify.success(`会话 ${sessionId.value} 已合并完成`)
     await refreshList()
-  } catch {
-    // 服务端原因（缺片、摘要不符、类型不允许）已由 request.ts 拦截器提示，
-    // 这里只给动作口径：可原地点「按磁盘真值续传」，不必重头再传一遍。
-    notify.error('上传未完成，可点「按磁盘真值续传」补齐缺失分片')
+  } catch (err) {
+    // 服务端原因（缺片、摘要不符、内容与扩展名不符）已由 request.ts 拦截器提示。
+    // 硬拒绝时不再劝「续传」——分片已被回收，续传必然失败；可续传的（网络中断、
+    // 缺片）才保留这条动作口径。
+    const message = uploadMessage(err)
+    uploadRejected.value = /拒绝|不符|不允许|非法/.test(message)
+    if (!uploadRejected.value) {
+      notify.error('上传未完成，可点「按磁盘真值续传」补齐缺失分片')
+    }
   }
 }
 
@@ -623,9 +660,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.file-input {
-  display: none;
-}
 .knob {
   display: inline-flex;
   align-items: center;
@@ -636,14 +670,6 @@ onUnmounted(() => {
 .knob .num {
   width: 72px;
   height: 30px;
-}
-.picked {
-  font-size: 12px;
-  color: var(--ink-2);
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .plan-hint {
   margin: 8px 0 0;

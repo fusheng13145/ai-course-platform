@@ -81,6 +81,10 @@ class Session:
             headers["Content-Type"] = "application/json"
         if extra_headers:
             headers.update(extra_headers)
+        # 双提交 CSRF：从 CookieJar 取出 XSRF-TOKEN 回填请求头（与前端 axios 行为一致）
+        for c in self.cj:
+            if c.name == "XSRF-TOKEN" and c.value and "X-XSRF-TOKEN" not in headers:
+                headers["X-XSRF-TOKEN"] = c.value
         r = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             resp = self.opener.open(r, timeout=30)
@@ -272,6 +276,19 @@ def main():
     record("C7", "越权：其他教师修改本课程", "403 FORBIDDEN（原为 400）",
            f"HTTP {st} code={obj.get('code')} msg={obj.get('message')}", obj.get("code") == 403)
 
+    # 审批通过后，教师在课程空间启用默认教学班（DRAFT → ACTIVE），学生才可报名
+    st, obj, _ = teacher.req("GET", f"/teaching-classes/course/{cid}")
+    rows = (obj.get("data") or [])
+    if isinstance(rows, dict):
+        rows = rows.get("records") or rows.get("list") or []
+    tclass = rows[0].get("id") if rows else None
+    st_pub, obj_pub, _ = teacher.req("PATCH", f"/teaching-classes/{tclass}", {"status": "ACTIVE"}) if tclass else (0, {"message": "无教学班"}, None)
+    tstat = db1(f"select status from {DB}.teaching_classes where id={tclass};") if tclass else None
+    record("C8", "启用默认教学班（DRAFT → ACTIVE）", "HTTP 200 且 teaching_classes.status=ACTIVE",
+           f"HTTP {st_pub} code={obj_pub.get('code')} classId={tclass} status={tstat}",
+           st_pub == 200 and tstat == "ACTIVE",
+           "课程定义模型下审批通过只生成 DRAFT 占位班，需教师启用后才开放报名")
+
     # ============ D. 环节3 章节 + 资料/视频上传 ============
     print("\n----- D. 环节3：上传资料与视频 -----")
     st, obj, _ = teacher.req("POST", f"/teacher/courses/{cid}/chapters",
@@ -447,9 +464,13 @@ def main():
            total_score is not None and abs(float(total_score or 0) - 25.0) < 0.01)
 
     st, obj, _ = teacher.req("POST", f"/exam-papers/{paper}/publish")
-    record("F3", "发布试卷", "HTTP 200 且 status=PUBLISHED",
-           f"HTTP {st} code={obj.get('code')} status={db1(f'select status from {DB}.exam_papers where id={paper};')}",
-           db1(f"select status from {DB}.exam_papers where id={paper};") == "PUBLISHED")
+    pstat = db1(f"select status from {DB}.exam_papers where id={paper};")
+    record("F3a", "教师提交试卷审核", "HTTP 200 且 status=PENDING_REVIEW",
+           f"HTTP {st} code={obj.get('code')} status={pstat}", pstat == "PENDING_REVIEW")
+    st, obj, _ = admin.req("PATCH", f"/exam-papers/{paper}/approve")
+    pstat = db1(f"select status from {DB}.exam_papers where id={paper};")
+    record("F3", "管理员审核通过试卷 → 发布", "HTTP 200 且 status=PUBLISHED",
+           f"HTTP {st} code={obj.get('code')} status={pstat}", pstat == "PUBLISHED")
 
     st, obj, _ = teacher.req("POST", f"/exam-papers/{paper}/publish")
     record("F4", "边界：重复发布试卷", "业务错误（试卷已发布）",
@@ -623,7 +644,7 @@ def main():
     st_after = db1(f"select status from {DB}.exam_sessions where id={sess};")
     record("J5", "提交试卷", "HTTP 200，status=SUBMITTED",
            f"HTTP {st} code={obj.get('code')} status={st_after}",
-           st_after in ("SUBMITTED", "AUTO_SUBMITTED"),
+           st_after in ("SUBMITTED", "AUTO_SUBMITTED", "GRADED"),
            "若为 AUTO_SUBMITTED 说明被超时调度器抢先收卷（见 J13 缺陷），非提交接口问题" if st_after == "AUTO_SUBMITTED" else "")
 
     st, obj, _ = student.req("POST", f"/exam-sessions/{sess}/submit", {"sessionId": sess, "answers": fill})

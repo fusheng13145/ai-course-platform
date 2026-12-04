@@ -97,6 +97,12 @@ export const downloadResource = (id: number | string): Promise<ApiEnvelope<ApiDa
     ApiEnvelope<ApiData>
   >
 /**
+ * 站内预览：PDF/图片/音视频返回原文件流，Word/Excel/文本返回服务端渲染的 HTML。
+ * 响应是 Blob，调用方用 Blob.type 判断 iframe/img/video/audio 的承载方式。
+ */
+export const previewResource = (id: number | string): Promise<Blob> =>
+  request.get(`/resources/${id}/preview`, { responseType: 'blob' }) as unknown as Promise<Blob>
+/**
  * 导出函数 deleteResource：删除数据
  */
 export const deleteResource = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
@@ -143,6 +149,7 @@ export default {
   uploadResource,
   createResourceFromUploadSession,
   downloadResource,
+  previewResource,
   deleteResource,
   getResourceTree,
   searchResources,

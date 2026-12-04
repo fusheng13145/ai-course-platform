@@ -84,10 +84,10 @@
                 <b class="s-name">{{ row.studentName }}</b>
               </td>
               <td v-if="!selectedCourseId">{{ row.courseName }}</td>
-              <td>{{ display(row.homeworkScore) }}</td>
-              <td>{{ display(row.examScore) }}</td>
+              <td>{{ formatScore(row.homeworkScore) }}</td>
+              <td>{{ formatScore(row.examScore) }}</td>
               <td>
-                <b>{{ display(row.totalScore) }}</b>
+                <b>{{ formatScore(row.totalScore) }}</b>
               </td>
               <td>
                 <span class="chip" :class="levelChip(row.gradeLevel)">{{
@@ -145,7 +145,6 @@
         </header>
         <div v-if="pendingUnavailable" class="empty-state compact">
           <b>待批阅任务暂不可用</b>
-          <p>暂无数据，成绩表不受影响。</p>
         </div>
         <div v-else-if="!pendingTasks.length" class="empty-state compact">
           <b>没有待批阅任务</b>
@@ -248,7 +247,7 @@
           </div>
           <div>
             <dt>总评</dt>
-            <dd>{{ display(currentStudent.totalScore) }}</dd>
+            <dd>{{ formatScore(currentStudent.totalScore) }}</dd>
           </div>
           <div>
             <dt>等级</dt>
@@ -268,9 +267,9 @@
           <tbody>
             <tr v-for="detail in currentStudent.details" :key="detail.taskName">
               <td>{{ detail.taskName }}</td>
-              <td>{{ display(detail.score) }}</td>
+              <td>{{ formatScore(detail.score) }}</td>
               <td>{{ display(detail.weight) }}</td>
-              <td>{{ display(detail.contribution) }}</td>
+              <td>{{ formatScore(detail.contribution) }}</td>
               <td>
                 <span class="chip" :class="detail.graded ? 'chip-ok' : 'chip-warn'">
                   {{ detail.graded ? '已评分' : '待评分' }}
@@ -281,7 +280,6 @@
         </table>
         <div v-else class="empty-state compact">
           <b>该课程尚无成绩构成项</b>
-          <p>可能尚未配置成绩方案。</p>
         </div>
         <div v-if="currentStudent.warnings.length" class="callout">
           <span>WARNINGS</span>
@@ -501,14 +499,14 @@ async function savePolicy() {
 const metrics = computed<Metric[]>(() => [
   {
     label: '平均分',
-    value: overview.value.avgScore ?? '—',
+    value: formatScore(overview.value.avgScore),
     unit: '分',
     note: '当前范围',
     icon: 'chart',
   },
   {
     label: '最高分',
-    value: overview.value.maxScore ?? '—',
+    value: formatScore(overview.value.maxScore),
     unit: '分',
     note: '当前范围',
     icon: 'award',
@@ -516,7 +514,7 @@ const metrics = computed<Metric[]>(() => [
   },
   {
     label: '最低分',
-    value: overview.value.minScore ?? '—',
+    value: formatScore(overview.value.minScore),
     unit: '分',
     note: '当前范围',
     icon: 'alert',
@@ -558,6 +556,13 @@ const distribution = computed(() => {
 function display(value: number | string | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—'
   return String(value)
+}
+
+function formatScore(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—'
+  const num = Number(value)
+  if (!Number.isFinite(num)) return '—'
+  return num.toFixed(1)
 }
 
 function levelChip(level: string): string {

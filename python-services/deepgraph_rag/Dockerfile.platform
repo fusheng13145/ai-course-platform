@@ -1,7 +1,7 @@
 # 平台侧镜像定义（本项目自有）。
 #
 # 引擎以 FastAPI 契约服务形态运行（api_server:app，端口 8501），镜像内不安装任何
-# UI 框架（第三方内容清零后 Streamlit 已从依赖清单移除）。
+# 不安装 UI 框架：8501 是 FastAPI 服务，Streamlit 已从依赖清单移除。
 #
 # 构建：docker build -f Dockerfile.platform -t aicourse/deepgraph-service:local .
 # 运行：uvicorn 直接拉起契约服务。

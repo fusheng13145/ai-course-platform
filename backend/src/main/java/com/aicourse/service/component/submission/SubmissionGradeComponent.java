@@ -23,9 +23,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 提交评分组件：教师评分 / 教师端批改 / AI 智能评分 / 逾期扣分重算。
@@ -35,6 +33,11 @@ import java.util.Map;
 @Slf4j
 @Component
 public class SubmissionGradeComponent {
+
+    /** 少于该字数不调用模型：信息量不足时任何评分/亮点都缺乏证据。 */
+    private static final int AI_MIN_ANSWER_CHARS = 30;
+    /** 模型必须逐字引用学生原文，至少这么长才视为可核验。 */
+    private static final int AI_MIN_EVIDENCE_CHARS = 6;
 
     private final SubmissionMapper submissionMapper;
     private final TaskService taskService;
@@ -68,6 +71,25 @@ public class SubmissionGradeComponent {
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
         }
+        // T-02：草稿未提交，不参与批改。否则教师可给一条学生还没交的记录打分并置 GRADED。
+        if (SubmissionStatus.DRAFT.equals(submission.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "草稿尚未提交，不能批改");
+        }
+
+        // P0-1：评分不得超过任务满分。GradeDTO 只能给外层护栏（0~1000），
+        // 具体满分只有服务端拿得到；不在这里拦，100 分制会出现 999 分与 >100% 的百分比。
+        // 注意：Submission.maxScore 是 @TableField(exist=false) 的展示字段，selectById 永不赋值；
+        // 满分的唯一权威来源是 tasks.max_score，必须经 taskService 取，否则真实路径封顶恒被跳过。
+        Task task = taskService.getById(submission.getTaskId());
+        BigDecimal maxScore = task != null && task.getMaxScore() != null
+                ? task.getMaxScore() : submission.getMaxScore();
+        if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+                && score.compareTo(maxScore) > 0) {
+            throw new BusinessException(ApiCode.BAD_REQUEST,
+                    "分数不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
+        }
+        // 回填展示字段（不落库），使批改响应 VO 携带满分与百分比
+        submission.setMaxScore(maxScore);
 
         // 计算实际得分（扣除逾期扣分）
         BigDecimal finalScore = score;
@@ -85,9 +107,9 @@ public class SubmissionGradeComponent {
         submission.setGradedAt(LocalDateTime.now());
         submission.setStatus(SubmissionStatus.GRADED);
 
-        // 计算百分比
-        if (submission.getMaxScore() != null && submission.getMaxScore().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal percentage = finalScore.divide(submission.getMaxScore(), 4, RoundingMode.HALF_UP)
+        // 计算百分比（用已解析的任务满分；percentage 同为展示字段，不落库）
+        if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal percentage = finalScore.divide(maxScore, 4, RoundingMode.HALF_UP)
                     .multiply(new BigDecimal("100"))
                     .setScale(2, RoundingMode.HALF_UP);
             submission.setPercentage(percentage);
@@ -105,7 +127,6 @@ public class SubmissionGradeComponent {
 
         // 修复 P1-1：作业批阅完成后自动通知学生（铃铛不再失效）
         try {
-            Task task = taskService.getById(submission.getTaskId());
             notificationService.publishEvent(
                     new com.aicourse.event.NotificationEvent.SubmissionGraded(
                             submission.getStudentId(), task != null ? task.getTitle() : "", submission.getId()),
@@ -152,6 +173,13 @@ public class SubmissionGradeComponent {
             throw new BusinessException("提交内容为空，无法进行AI评分");
         }
 
+        String answer = normalizeAnswer(submission.getContent());
+        int answerChars = answer.codePointCount(0, answer.length());
+        if (answerChars < AI_MIN_ANSWER_CHARS) {
+            return markInsufficient(submission,
+                    "学生作答仅 " + answerChars + " 字，信息不足，AI 未生成评分/亮点。请教师人工评阅。");
+        }
+
         try {
             Task task = taskService.getById(submission.getTaskId());
             String maxScoreStr = task != null && task.getMaxScore() != null
@@ -189,16 +217,25 @@ public class SubmissionGradeComponent {
             }
 
             // 结构化提示词：要求 LLM 返回 JSON，包含评分、评语、亮点、改进建议
+            // 关键约束：作业要求/课程资料只是评分口径，学生答案才是唯一事实来源；
+            // evidence 必须逐字引用学生原文，否则后端会丢弃整份 AI 建议。
             String prompt = "请以一位严格的大学教师身份批改以下学生作业，满分" + maxScoreStr + "分。\n"
-                    + "【作业要求】\n" + requirements + "\n"
-                    + "【学生提交内容】\n" + submission.getContent() + "\n"
+                    + "【作业要求（仅用于判断对错，不是学生答案）】\n" + requirements + "\n"
+                    + "【学生提交内容（唯一评分依据）】\n" + answer + "\n"
                     + evidenceContext
+                    + "\n评分纪律：\n"
+                    + "1. 只依据【学生提交内容】评分；不得把作业要求、课程资料或你的常识补充当成学生已写的内容。\n"
+                    + "2. 学生没有写到的概念、步骤、结论，不得写入评语、亮点或建议。\n"
+                    + "3. 若学生作答不足以判断，score 返回 null，并在 feedback 说明信息不足。\n"
+                    + "4. evidence 必须逐字摘录【学生提交内容】中至少 " + AI_MIN_EVIDENCE_CHARS
+                    + " 个连续字符；无法摘录则返回 null。\n"
                     + "\n请返回纯JSON（不要Markdown代码块）：\n"
                     + "{\n"
-                    + "  \"score\": 数字分数(0-" + maxScoreStr + "),\n"
-                    + "  \"feedback\": \"总体评语（100字以内）\",\n"
-                    + "  \"highlights\": \"亮点分析（50字以内）\",\n"
-                    + "  \"suggestions\": \"改进建议（100字以内）\"\n"
+                    + "  \"score\": 数字分数(0-" + maxScoreStr + ")或null,\n"
+                    + "  \"feedback\": \"总体评语（100字以内，必须能由学生答案支撑）\",\n"
+                    + "  \"highlights\": \"亮点分析（50字以内，必须引用学生答案中的依据）\",\n"
+                    + "  \"suggestions\": \"改进建议（100字以内）\",\n"
+                    + "  \"evidence\": \"逐字摘录学生答案中的原文片段，无法摘录则为null\"\n"
                     + "}";
 
             String aiResponse = aiService.generateContent("homework_grading", prompt);
@@ -208,26 +245,43 @@ public class SubmissionGradeComponent {
             String aiFeedback = null;
             String highlights = null;
             String suggestions = null;
+            String answerEvidence = null;
             try {
                 // LLM 常把 JSON 包进 ```json 栅栏；不先剥壳就会解析失败并走到下面的"原始文本当评语"
                 // 分支——那是把 ``` 连同栅栏一起存进学生可见的 aiFeedback，且分数丢失（DR-87 同族）。
                 JsonNode root = jsonSupport.readTree(JsonUtils.extractJsonObject(aiResponse));
-                if (root.has("score")) {
+                if (root.has("score") && !root.get("score").isNull()) {
                     aiScore = new BigDecimal(root.get("score").asText());
                 }
-                if (root.has("feedback")) {
+                if (root.has("feedback") && !root.get("feedback").isNull()) {
                     aiFeedback = root.get("feedback").asText();
                 }
-                if (root.has("highlights")) {
+                if (root.has("highlights") && !root.get("highlights").isNull()) {
                     highlights = root.get("highlights").asText();
                 }
-                if (root.has("suggestions")) {
+                if (root.has("suggestions") && !root.get("suggestions").isNull()) {
                     suggestions = root.get("suggestions").asText();
                 }
+                if (root.has("evidence") && !root.get("evidence").isNull()) {
+                    answerEvidence = root.get("evidence").asText();
+                }
             } catch (Exception parseEx) {
-                // JSON 解析失败时使用原始文本作为评语
-                log.warn("AI评分JSON解析失败，使用原始文本: {}", parseEx.getMessage());
-                aiFeedback = aiResponse;
+                log.warn("AI评分JSON解析失败: {}", parseEx.getMessage());
+                return markEvidenceRejected(submission,
+                        "AI 返回格式异常，已丢弃本次自动评分。请教师人工评阅。");
+            }
+
+            // 分数越界视为无效，不把模型异常输出变成教师可一键采纳的建议分。
+            BigDecimal maxScore = new BigDecimal(maxScoreStr);
+            if (aiScore != null
+                    && (aiScore.compareTo(BigDecimal.ZERO) < 0 || aiScore.compareTo(maxScore) > 0)) {
+                aiScore = null;
+            }
+
+            // 证据校验：引用必须真的出现在学生原文里；否则丢弃分数/亮点/建议，只留失败提示。
+            if (!containsAnswerEvidence(answer, answerEvidence)) {
+                return markEvidenceRejected(submission,
+                        "AI 未能引用学生原文，已丢弃本次自动评分。请教师人工评阅。");
             }
 
             // 保存 AI 评语到 aiFeedback 字段
@@ -246,7 +300,9 @@ public class SubmissionGradeComponent {
             if (suggestions != null) {
                 existingData = jsonSupport.updateJsonField(existingData, "aiSuggestions", suggestions);
             }
+            existingData = jsonSupport.updateJsonField(existingData, "aiAnswerEvidence", answerEvidence);
             // 记录本次批改实际依据的证据名（无证据则不写该字段，避免伪造溯源）
+            existingData = jsonSupport.removeJsonFields(existingData, "aiEvidence", "aiInsufficient");
             List<String> names = evidence.evidenceNames(sources, matched.isEmpty() ? points : matched);
             if (!names.isEmpty()) {
                 existingData = jsonSupport.updateJsonField(existingData, "aiEvidence", String.join("、", names));
@@ -262,11 +318,50 @@ public class SubmissionGradeComponent {
         } catch (RuntimeException e) {
             // AI评分失败不影响主流程，仅记录错误信息；同样只写 AI 列，不用陈旧实体整行更新
             log.error("AI评分失败: submissionId={}", submissionId, e);
-            String failureFeedback = "AI评分失败：" + e.getMessage();
-            submission.setAiFeedback(failureFeedback);
-            updateAiColumns(submissionId, failureFeedback, null);
+            return markEvidenceRejected(submission, "AI评分失败：" + e.getMessage() + "。请教师人工评阅。");
         }
 
+        return submission;
+    }
+
+    /** 去掉 HTML 标签与多余空白，只保留学生真正写下的文本。 */
+    private String normalizeAnswer(String content) {
+        return content.replaceAll("(?s)<[^>]+>", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    /** 引用片段必须能在学生原文中逐字找到，避免模型引用作业要求或课程资料。 */
+    private boolean containsAnswerEvidence(String answer, String evidence) {
+        if (evidence == null || evidence.isBlank()) {
+            return false;
+        }
+        String compactEvidence = evidence.replaceAll("\\s+", "");
+        String compactAnswer = answer.replaceAll("\\s+", "");
+        return compactEvidence.length() >= AI_MIN_EVIDENCE_CHARS && compactAnswer.contains(compactEvidence);
+    }
+
+    /** 作答过短：不调用模型，清掉旧 AI 建议，只留可解释的人工评阅提示。 */
+    private Submission markInsufficient(Submission submission, String message) {
+        return clearAiSuggestion(submission, message, true);
+    }
+
+    /** 证据不足/模型异常：丢弃所有可采纳字段，避免旧建议分继续被教师一键采纳。 */
+    private Submission markEvidenceRejected(Submission submission, String message) {
+        return clearAiSuggestion(submission, message, false);
+    }
+
+    private Submission clearAiSuggestion(Submission submission, String message, boolean insufficient) {
+        String data = submission.getSubmissionData() != null ? submission.getSubmissionData() : "{}";
+        data = jsonSupport.removeJsonFields(data, "aiSuggestedScore", "aiHighlights",
+                "aiSuggestions", "aiAnswerEvidence", "aiEvidence", "aiInsufficient");
+        data = jsonSupport.updateJsonField(data, "aiGradedAt", LocalDateTime.now().toString());
+        if (insufficient) {
+            data = jsonSupport.updateJsonField(data, "aiInsufficient", "true");
+        }
+        submission.setAiFeedback(message);
+        submission.setSubmissionData(data);
+        updateAiColumns(submission.getId(), message, data);
         return submission;
     }
 

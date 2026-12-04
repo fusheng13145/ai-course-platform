@@ -1,5 +1,6 @@
 <template>
   <AppErrorBoundary ref="errorBoundaryRef">
+    <RouteProgress />
     <router-view />
   </AppErrorBoundary>
 </template>
@@ -7,6 +8,7 @@
 <script setup>
 import { ref, onErrorCaptured } from 'vue'
 import AppErrorBoundary from '@/ui/components/AppErrorBoundary.vue'
+import RouteProgress from '@/ui/components/RouteProgress.vue'
 
 const errorBoundaryRef = ref(null)
 
@@ -29,6 +31,5 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 </style>

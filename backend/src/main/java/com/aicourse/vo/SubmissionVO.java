@@ -1,6 +1,7 @@
 package com.aicourse.vo;
 
 import com.aicourse.entity.Submission;
+import com.aicourse.entity.User;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -46,6 +47,25 @@ public class SubmissionVO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long teachingClassId;
+
+    /** 提交人姓名（列表/详情用；服务端按 studentId 批量回填，学生侧本人提交同样回填）。 */
+    private String studentName;
+    /** 提交人学号（没有学号的学生为 null，前端回落到姓名）。 */
+    private String studentNo;
+
+    /**
+     * 回填提交人身份信息。
+     *
+     * <p>为什么不在 {@code from(Submission)} 里查：那是一对一转换，逐条查用户就是 N+1；
+     * 姓名只在「列表/详情」这类出参场景需要，由应用服务层按 {@code studentId} 批量取一次再回填。</p>
+     */
+    public SubmissionVO withStudent(User student) {
+        if (student != null) {
+            this.studentName = student.getFullName() != null ? student.getFullName() : student.getUsername();
+            this.studentNo = student.getStudentId();
+        }
+        return this;
+    }
 
     /** 实体 → 出参。 */
     public static SubmissionVO from(Submission submission) {

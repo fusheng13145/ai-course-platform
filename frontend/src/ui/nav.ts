@@ -9,6 +9,8 @@ const PATHS: Record<Role, Record<string, string>> = {
     home: '/student/home',
     courses: '/student/courses',
     tasks: '/student/tasks',
+    graph: '/student/graph',
+    assistant: '/student/assistant',
     academic: '/student/academic',
     exams: '/student/exams',
     messages: '/student/messages',
@@ -17,6 +19,7 @@ const PATHS: Record<Role, Record<string, string>> = {
   teacher: {
     home: '/teacher/home',
     courses: '/teacher/courses',
+    pending: '/teacher/pending',
     bank: '/teacher/bank',
     exams: '/teacher/exams',
     grades: '/teacher/grades',
@@ -92,26 +95,7 @@ export function navGroups(role: Role): NavGroup[] {
     })),
   }))
   // 侧栏只保留全局入口：课程内的作业、考试、成绩、互动、知识点等一律由课程空间页签承接。
-  if (role === 'admin') {
-    const insertAt = groups.findIndex((group) => group.label === '平台')
-    groups.splice(insertAt >= 0 ? insertAt : groups.length, 0, {
-      label: '内容与资源',
-      items: [
-        {
-          id: 'adminQuestions',
-          label: '题库管理',
-          icon: 'file',
-          path: PATHS.admin.adminQuestions,
-        },
-        {
-          id: 'adminUploads',
-          label: '上传会话',
-          icon: 'upload',
-          path: PATHS.admin.adminUploads,
-        },
-      ],
-    })
-  }
+  // 管理员的内容治理入口已直接写入 nav.json 的「内容与 AI」组，避免运行期再插入一组重复项。
   // 本轮判为不提供的页面：导航不留入口，避免点进去只有示例读数（判据见前端待办项 §11.8.3）。
   for (const group of groups) {
     group.items = group.items.filter((item) => pageDisposition(role, item.id) !== 'hidden')
@@ -143,6 +127,43 @@ export function courseTabs(role: Role): CourseTab[] {
   return tabs.filter((tab) => !courseTabHidden(role, tab.id))
 }
 
+export interface CourseTabSection {
+  label: string
+  items: CourseTab[]
+}
+
+const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>> = {
+  student: [
+    { label: '学习', ids: ['overview', 'chapters', 'tasks', 'exams', 'practice'] },
+    { label: '复盘', ids: ['grades', 'discussion'] },
+    { label: '智能', ids: ['graph', 'ai'] },
+    { label: '通知', ids: ['notices'] },
+  ],
+  teacher: [
+    { label: '教学运行', ids: ['overview', 'classes', 'chapters', 'tasks', 'interaction'] },
+    { label: '评估与成绩', ids: ['exams', 'grading', 'analytics', 'grades', 'bank'] },
+    { label: '智能与内容', ids: ['graph', 'knowledge', 'ai'] },
+    { label: '课程管理', ids: ['settings', 'notices'] },
+  ],
+  admin: [
+    { label: '概览', ids: ['overview'] },
+    { label: '运行', ids: ['classes', 'content', 'exams', 'grades', 'analytics'] },
+    { label: '资源与智能', ids: ['bank', 'graph', 'aiUsage'] },
+    { label: '审批', ids: ['approval'] },
+  ],
+}
+
+/** 课程功能按「运行 / 评估 / 智能 / 管理」分组，侧栏和移动端共用一套顺序。 */
+export function courseTabSections(role: Role): CourseTabSection[] {
+  const tabs = courseTabs(role)
+  return (COURSE_TAB_SECTIONS[role] || [])
+    .map((section) => ({
+      label: section.label,
+      items: tabs.filter((tab) => section.ids.includes(tab.id)),
+    }))
+    .filter((section) => section.items.length > 0)
+}
+
 export function courseTabPath(role: Role, courseId: number | string, tab: string): string {
   return `/${role}/courses/${courseId}/${tab}`
 }
@@ -154,6 +175,8 @@ export interface Metric {
   note?: string
   tone?: string
   icon?: string
+  /** 有值即渲染为可点击卡片（F-01/F-04）：鼠标、键盘与读屏都能进入对应页面。 */
+  to?: string
 }
 
 export type Cell = string | { text?: string; chip?: string } | null
@@ -179,6 +202,10 @@ const STUDENT_PAGES: Record<string, PageDef> = {
     title: '学习任务',
     special: 'tasks',
   },
+  graph: {
+    title: '知识图谱',
+    special: 'graph',
+  },
   academic: {
     title: '学业档案',
     special: 'academic',
@@ -195,11 +222,9 @@ const STUDENT_PAGES: Record<string, PageDef> = {
     title: '个人中心',
     special: 'profile',
   },
-  // 全局 AI 助手页已判下线（M-30）：导航不挂入口，深链接落到「待扩展」空态。
-  // 原 special: 'assistant' 指向的 AiTab 是硬编码示例面板（自带「示例回答」章），
-  // 随本次死码清理删除；页面定义保留，只为让空态的标题/描述仍取自本表。
+  // 全局 AI 助手页由 StudentAssistantView 承接；学生侧栏保留一级入口。
   assistant: {
-    title: 'AI 助手',
+    title: 'AI 助教',
     special: 'assistant',
   },
 }
@@ -214,6 +239,9 @@ const TEACHER_PAGES: Record<string, PageDef> = {
   },
   createCourse: {
     title: '创建课程',
+  },
+  pending: {
+    title: '待批阅',
   },
   bank: {
     title: '题库管理',

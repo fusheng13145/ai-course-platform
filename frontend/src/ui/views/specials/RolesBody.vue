@@ -55,10 +55,9 @@
                 <th>权限名称</th>
                 <th class="w-140">权限 Key</th>
                 <th class="w-80">类型</th>
-                <th>资源 / 接口路径</th>
                 <th class="w-140">上级权限</th>
                 <th class="w-80">状态</th>
-                <th class="w-220 th-actions">操作</th>
+                <th class="w-140 th-actions">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -67,9 +66,11 @@
                   <b>{{ row.permissionName || '—' }}</b>
                   <small class="cell-sub">{{ row.description || '—' }}</small>
                 </td>
-                <td class="mono">{{ row.permissionKey || '—' }}</td>
+                <td class="mono">
+                  {{ row.permissionKey || '—' }}
+                  <small v-if="row.resourcePath" class="cell-sub">{{ row.resourcePath }}</small>
+                </td>
                 <td>{{ permissionTypeLabel(row.permissionType) }}</td>
-                <td class="mono">{{ row.resourcePath || '—' }}</td>
                 <td>{{ parentName(row) }}</td>
                 <td>
                   <span class="chip" :class="activeOf(row) ? 'chip-ok' : 'chip-mute'">

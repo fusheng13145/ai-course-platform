@@ -37,7 +37,9 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -81,12 +83,13 @@ class SubmissionGradeGroundingTest {
         submission.setId(1L);
         submission.setTaskId(1L);
         submission.setStudentId(11L);
-        submission.setContent("我的答案：函数可以复用代码");
+        submission.setContent("我的答案：函数可以复用代码，模块可以把相关函数组织在一起，便于维护和复用。");
 
-        when(submissionMapper.selectById(1L)).thenReturn(submission);
-        when(taskService.getById(1L)).thenReturn(task);
-        when(aiService.generateContent(eq("homework_grading"), anyString()))
-                .thenReturn("{\"score\":85,\"feedback\":\"ok\",\"highlights\":\"h\",\"suggestions\":\"s\"}");
+        lenient().when(submissionMapper.selectById(1L)).thenReturn(submission);
+        lenient().when(taskService.getById(1L)).thenReturn(task);
+        lenient().when(aiService.generateContent(eq("homework_grading"), anyString()))
+                .thenReturn("{\"score\":85,\"feedback\":\"ok\",\"highlights\":\"h\",\"suggestions\":\"s\","
+                        + "\"evidence\":\"函数可以复用代码\"}");
     }
 
     private static KnowledgePoint point(Long id, String name, String description, Integer importance) {
@@ -96,6 +99,39 @@ class SubmissionGradeGroundingTest {
         point.setDescription(description);
         point.setImportance(importance);
         return point;
+    }
+
+    @Test
+    @DisplayName("作答过短：不调用模型，不生成建议分，并清掉旧 AI 建议")
+    void aiGrade_shortAnswer_rejectsWithoutCallingModel() {
+        submission.setContent("已完成本次作业，提交内容含解题过程与总结。");
+
+        Submission result = component.aiGradeSubmission(1L);
+
+        verifyNoInteractions(aiService);
+        assertTrue(result.getAiFeedback().contains("信息不足"));
+        String data = result.getSubmissionData();
+        assertNotNull(data);
+        assertTrue(data.contains("\"aiInsufficient\":\"true\""));
+        assertFalse(data.contains("aiSuggestedScore"));
+        assertFalse(data.contains("aiHighlights"));
+        verify(submissionMapper).update(isNull(), any());
+    }
+
+    @Test
+    @DisplayName("模型引用不在学生原文：丢弃分数/亮点，禁止把作业要求当学生答案")
+    void aiGrade_invalidEvidence_discardsSuggestion() {
+        when(aiService.generateContent(eq("homework_grading"), anyString()))
+                .thenReturn("{\"score\":85,\"feedback\":\"ok\",\"highlights\":\"DNS 解析清晰\","
+                        + "\"suggestions\":\"s\",\"evidence\":\"请说明函数与模块的用法\"}");
+
+        Submission result = component.aiGradeSubmission(1L);
+
+        assertTrue(result.getAiFeedback().contains("未能引用学生原文"));
+        String data = result.getSubmissionData();
+        assertNotNull(data);
+        assertFalse(data.contains("aiSuggestedScore"));
+        assertFalse(data.contains("aiHighlights"));
     }
 
     @Test

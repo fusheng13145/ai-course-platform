@@ -271,14 +271,17 @@ describe('管理员 / 用户与账号', () => {
     expect(wrapper.text()).not.toContain('示例数据')
     expect(adminApi.getUsers).toHaveBeenCalledWith(expect.objectContaining({ page: 1, size: 10 }))
 
-    await wrapper.find('select.role-select').setValue('TEACHER')
+    await wrapper
+      .findAll('.users-filter')
+      .find((node) => node.text() === '教师')!
+      .trigger('click')
     await flushPromises()
     expect(adminApi.getUsers).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, role: 'TEACHER' }),
     )
 
-    await wrapper.find('input.search-input').setValue('张')
-    await wrapper.find('form.search-form').trigger('submit')
+    await wrapper.find('input[type="search"]').setValue('张')
+    await wrapper.find('form.users-search').trigger('submit')
     await flushPromises()
     expect(adminApi.getUsers).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, role: 'TEACHER', keyword: '张' }),

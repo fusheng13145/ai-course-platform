@@ -83,7 +83,7 @@ public class DeepGraphRagController {
     /**
      * 上传 PDF/DOCX/TXT 原文入库（教师/管理员，且教师须是本课程）。
      * <p>Java 只做课程 ACL 与容器魔数校验，不把二进制文本化；字节以 raw body 转发 8501，
-     * 由复制内容 load_single_file 解析。限制：50MB（与 spring.servlet.multipart 对齐）。</p>
+     * 由引擎侧 load_single_file 解析。限制：50MB（与 spring.servlet.multipart 对齐）。</p>
      */
     @PostMapping("/documents/upload")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")

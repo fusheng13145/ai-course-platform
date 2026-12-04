@@ -155,10 +155,11 @@ describe('课程空间 · 总览三态与去示例兜底', () => {
     wrapper.unmount()
   })
 
-  it('教学班无数据时只显示空态，不写示例班级与假进度', async () => {
+  it('总览不再堆教学班与待批阅面板，教学班数据只在教学班页签', async () => {
     const wrapper = mountOverview('teacher')
     await flushPromises()
-    expect(wrapper.text()).toContain('暂无教学班')
+    expect(wrapper.text()).not.toContain('教学班概览')
+    expect(wrapper.text()).not.toContain('暂无教学班')
     expect(wrapper.html()).not.toContain('示例数据：教学班')
     wrapper.unmount()
   })

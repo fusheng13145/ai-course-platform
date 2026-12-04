@@ -15,7 +15,7 @@
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
 | **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + **Python 三进程**（8001 KG / 8501 DeepGraph + 知识库 RAG(原 8002) / 8003 LoRA） |
 | **规模（实测）** | **622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 张表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec（13 功能 + 1 视觉）** |
-| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 已对齐 `origin/main`（`812531f7`，PR #127 已合并），当前无 open PR |
+| **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
 
 **一句话记住优先级**：`PRD > 泛化课程平台 > 多课程 > 软著`，但**结题材料（三指标 + 数据集 + 报告 + 论文）排在最前**。
@@ -49,10 +49,10 @@ start.bat status       :: 只报全量服务状态，不起进程
 
 > 8080 被别的项目占用时用 `API_PORT=8081`；启动器会同时改 `SERVER_PORT` 与 `VITE_PROXY_TARGET`。
 
-Linux / macOS 用同目录的 `start.sh`，子命令与开关完全一致
-（`./start.sh` / `backend` / `frontend` / `status`；`--no-color`）。
+Linux / macOS 直接跑 `python scripts/start-all.py`，子命令与开关完全一致
+（`all` / `backend` / `frontend` / `status`；`--no-color`）。
 
-判定逻辑在 `scripts/start-all.py`；`start.bat` 与 `start.sh` 都只是薄壳。
+判定逻辑在 `scripts/start-all.py`；`start.bat` 只是薄壳。
 
 ### 2.2 验证（改什么跑什么）
 
@@ -89,7 +89,7 @@ python scripts/audit-stats.py
 | **8001** | Python KG 服务 | |
 | **8501** | DeepGraph 文档图谱 + 知识库 RAG（原 8002，2026-11-24 批次 3B-2 并入） | **本项目核心中的核心** |
 | 8003 | LoRA 微调 | `start-all.py` 在 `FT_ENABLED=true` 时自动编排；compose `ft` profile 另备 |
-| **8501** | DeepGraph 文档图谱 RAG（已验收 DeepSeek-RAG-Chatbot 契约适配接入，复制内容不改） | `DG_RAG_ENABLED=false` 可整体关闭；依赖本机 Ollama（嵌入）与 Neo4j（图谱），缺失自动降级 |
+| **8501** | DeepGraph 文档图谱 RAG（本项目自研引擎 + FastAPI 契约面） | `DG_RAG_ENABLED=false` 可整体关闭；依赖本机 Ollama（嵌入）与 Neo4j（图谱），缺失自动降级 |
 | 9000 / 9001 | 本机 MinIO | `start-all.py` 在 `MINIO_ENABLED=true` 时启动原生进程；非 Docker |
 | 11434 | 本机 Ollama | `AI_PROVIDER=ollama` 或 `FT_LLM_PROVIDER=ollama` 时自动启动；缺模型只告警 |
 | 3306 / 6379 / 7687 | MySQL / Redis / Neo4j | **Redis 为必选依赖**（用户裁定，文档已回写） |
@@ -141,16 +141,16 @@ python scripts/audit-stats.py
 
 | 项 | 当前事实 |
 | --- | --- |
-| 分支 / 基线 | 本地分支 `main`，已对齐 `origin/main` = **`812531f7`**（PR #127 squash 合并）；V-SCAN 提交 `e991cfee` + 合并提交 `f4e9a91a` 在本地（`ahead 10`，未推送）；当前无 open PR |
+| 分支 / 基线 | 本地 `main` 与 `origin/main` 一致，均为恢复后的完整历史（以 `git log` 为准） |
 | 工作树 | 干净（`git status --short` 无输出）；`frontend/dist`、`backend/target`、`coverage` 均为忽略的构建产物 |
 | 结构 | 622 main Java / 293 test Java；71 Controller / 519 方法级 HTTP 映射；61 表；95 `.vue` / 106 `.test.ts` / 14 Playwright spec |
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | **3995 例 / 0 失败 / 0 错误 / 1 跳过**；LINE **89.95%**、BRANCH **77.14%**（门禁 85/77）；SpotBugs 0；ArchUnit 10 |
 | 前端门禁 | Vitest 106 文件 / 1252 例；覆盖率 80.24% lines / 84.47% branches（阈值 78/82/70/78）；lint / typecheck / Prettier 0；`build` 成功；`size:gate` 通过；视觉 10/10 无像素变化 |
 | Python / 启动器 | kg 61 passed（Neo4j 7687 在线）；rag 79 passed；fine-tune 55 passed；`scripts/tests` **116 passed**（2026-11-19 本轮复核；移除已完成迁移测试前为 122） |
-| CI | `ci.yml` 13 job；PR 跑核心 3 spec；PR #120/#123 检查结果以 Actions 当前 run 为准 |
-| 分支保护 | GitHub 当前记录 `protected=true`（2026-11-19）；无必填 review / required checks，按团队约定以可执行 job 全绿为准 |
-| Compose | 16 服务 / 17 卷 / 9 healthcheck；CI 已构建镜像，目标环境未 `up` |
+| CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
+| 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
+| Compose | 16 服务 / 17 卷 / 9 healthcheck；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
 | 存储 | 运行期数据根为项目 `data/aicourse-platform`（`minio-data` / `storage`）；冷备统一在 `data/backups`（`storage.migrated-20261118-203354`、`drill`、`uploads-migration`）；MinIO bucket `aicourse-uploads` 共 **174 对象**；资源行 32；本机原生 MinIO 已起（非 Docker）；分片仍写 `chunks` |
 | 文档 | `docs` 22 个 Markdown + `assets/` + `operations/`；`接管材料` 11 项（00–10 共 11 个 Markdown） |
 
@@ -231,8 +231,8 @@ python scripts/audit-stats.py
 
 | 不能这么说 | 原因 |
 | --- | --- |
-| "CI 已绿 / 受 CI 门禁保护" | Actions 页面可观测，但匿名 API 受限流；`main` 无分支保护/required checks；`frontend-e2e` PR 只跑核心 3 spec，完整套件在 main／手动 |
-| "集成层本机验证过" | 本机只跑 `-DskipITs`，16 例 IT 由 CI 取数 |
+| "CI 已绿 / 受 CI 门禁保护" | 2026-12-03 起 `.github/workflows` 已删除，无远端 CI；只有本地命令读数 |
+| "集成层本机验证过" | 本机只跑 `-DskipITs`，16 例 IT 需本地 Docker 取数；原 CI 已移除 |
 | "依赖无漏洞" | Trivy 漏洞库侧只在 CI 有读数 |
 | "无障碍已达标 / WCAG 合规" | 只有近似控制台读数，非 axe、非门禁 |
 | "全站无视觉回归" | 基线只覆盖 5 个锚点页（10 张） |
@@ -323,6 +323,18 @@ python scripts/audit-stats.py
 - 中文沟通；结论先行、简短；待拍板事项**摆代价 + 给推荐**，不代替项目主决定，不堆选项。
 - 收尾摘要写四段：改了什么（表格／清单）、**实跑了什么与没跑什么**、行为变化、下一步建议。未验证的事不写进结论。
 
+### 10.7 代码格式与提交约定（原 `.github` 工作流迁入，2026-12-03）
+
+> `.github/workflows` 已移除，不再有远端 CI 强制门禁；以下改为本地约定，提交前按改动面自检。
+
+- **编辑器统一口径**：UTF-8、LF、文件末尾换行、去行尾空白；Java/XML/YAML/SQL 4 空格，JS/TS/Vue/JSON/CSS/HTML 2 空格；`.bat`/`.cmd` 必须 CRLF（`.gitattributes` 保障）；Markdown 保留行尾双空格。原根 `.editorconfig` 已于 2026-12-04 删除，约定保留为文字。
+- **前端格式**：Prettier 以 `frontend/.prettierrc.json` 为准——单引号、无分号、2 空格、行宽 100、尾逗号 `all`、箭头函数参数总是括号、LF、Vue 脚本/样式不额外缩进。改完跑 `npm run format`（写入）与 `npm run format:check`；e2e 跑 `npm run format:check:e2e`。
+- **前端静态检查**：`npm run lint`（ESLint）与 `npm run typecheck`；条件允许时再跑 `npm run build`。
+- **后端格式**：不强制自动格式化，沿用现有 4 空格与 import 分组；以 Maven 编译、ArchUnit、SpotBugs 为准。
+- **提交信息**：沿用现有 Conventional Commits 前缀——`feat|fix|docs|style|refactor|perf|test|chore|ci`，可带 scope，摘要用中文；一个提交只做一件事。
+- **分支命名**：`feat/`、`fix/`、`docs/`、`style/`、`refactor/`、`chore/`；不再设 PR/required checks 门禁。
+- **提交前**：不提交 `.env`、密钥、`target/`、`dist/`、`node_modules/`、日志与测试产物；密钥纪律见 §10.5。
+
 ---
 
 ## 11. 验证命令全集（原 `AGENT.md` §4.3 并入，按需取用）
@@ -330,7 +342,7 @@ python scripts/audit-stats.py
 ```bash
 # 后端：单元口径 + JaCoCo + SpotBugs + ArchUnit（同一轮全过）
 cd backend && mvn -B -o clean verify -DskipITs
-# 含集成层（需 Docker；本机自 2026-10-08 不跑，权威读数在 CI）
+# 含集成层（需 Docker；本机自 2026-10-08 不跑；2026-12-03 起无 CI，需本地 Docker 取数）
 cd backend && mvn -B -o clean verify
 # 单个测试类（PowerShell 下必须 --%）
 mvn --% -Dtest=RagEngineModeTest -Djacoco.skip=true test
@@ -364,11 +376,11 @@ python scripts/seed-rag-corpus.py
 python scripts/sync-kg-to-python.py <courseId>
 ```
 
-### 11.1 CI 与门禁位置
+### 11.1 CI 与门禁位置（2026-12-03 更新）
 
-- `.github/workflows/ci.yml` 14 个作业；另有 `deploy.yml`（1）、`eval-nightly.yml`（1）、`release.yml`（4）三个辅助工作流；`frontend-e2e` 在 PR 跑核心 3 spec，push `main`／`workflow_dispatch` 跑完整流程套件。
-- push 事件对 `docs/**`、`archive/**`、`*.md` 走 `paths-ignore` ⇒ **纯文档改动不触发 CI**，不能拿“CI 没红”当验证。
-- `main` 记录为受保护（2026-11-19，GitHub `protected=true`）；required checks 与评审要求以仓库实际设置为准，团队约定是“CI 可执行 job 全绿后合并”。
+- `.github/workflows/` 已于 2026-12-03 删除，仓库不再有 GitHub Actions 工作流；原工作流中的格式/质量命令已迁入 §10.7 与 §11，改为本地约定。
+- 推送 `main` 不再受 required checks 限制；`main-protection` ruleset 已移除，当前无分支保护。不再要求 PR 才能合并。
+- 纯文档改动没有自动验证，仍需按 §11 手动跑相关检查；不能拿“没有 CI 红灯”当验证。
 - 开 PR 走浏览器；GitHub MCP 的写类工具在本仓历史实测报 schema 错且真的没生效，用之前先做一次无害写入复验。
 
 ---
@@ -377,9 +389,9 @@ python scripts/sync-kg-to-python.py <courseId>
 
 | 不能这么说 | 原因 | 出处 |
 | --- | --- | --- |
-| “CI 已绿／受 CI 门禁保护” | Actions 页面可观测，但匿名 API 受限流；`main` 无分支保护/required checks；`frontend-e2e` PR 只跑核心 3 spec，完整套件在 main／手动 | `docs/测试文档.md` §7、§11 |
-| “集成层本机验证过” | 本机自 2026-10-08 只跑 `-DskipITs`；16 例 IT 由 CI 取数 | `docs/测试文档.md` §2.1 |
-| “依赖无漏洞” | Trivy 漏洞库侧只在 CI 有读数 | `docs/后端待办项.md` I-05 |
+| “CI 已绿／受 CI 门禁保护” | 2026-12-03 起 `.github/workflows` 已删除，无远端 CI；只有本地命令读数 | AGENTS §11 |
+| “集成层本机验证过” | 本机自 2026-10-08 只跑 `-DskipITs`；16 例 IT 需本地 Docker 取数（原 CI 已移除） | `docs/测试文档.md` §2.1 |
+| “依赖无漏洞” | Trivy 漏洞库侧原只在 CI 有读数；CI 已于 2026-12-03 移除，当前无该读数 | `docs/后端待办项.md` I-05 |
 | “无障碍已达标／WCAG 合规” | 只有近似控制台读数，非 axe、非门禁 | `docs/测试文档.md` §4.5 |
 | “全站无视觉回归” | 基线只覆盖 5 个锚点页（10 张，明暗各一） | `docs/前端待办项.md` §1 |
 | “生产可承载 N QPS” | 压力是笔记本单实例 | `docs/测试文档.md` §6 |
@@ -388,7 +400,7 @@ python scripts/sync-kg-to-python.py <courseId>
 | “跨设备完成率” | 引导三态只落本地 `localStorage` | `docs/前端待办项.md` §4 |
 | “知识图谱已构建” / “IREM 已实现” | `irem.py` 明写不得如此表述（B6 后仍成立） | `docs/PRD产品规划.md` §8 R-C1 |
 | “三指标已达标” | 目前**零实测** | `docs/PRD产品规划.md` §8 R-K1/K2/K3 |
-| “Compose clamav 编排已验证” / “CI E2E 覆盖病毒扫描” | Compose 未实跑（2026-11-20 明确不用 Docker）；CI 以 `FILE_SCAN_ENABLED=false` 运行 | `docs/测试文档.md` §3.3、`docs/安全与质量审查报告-2026-11-20.md` §R2.2c |
+| “Compose clamav 编排已验证” / “CI E2E 覆盖病毒扫描” | Compose 未实跑（2026-11-20 明确不用 Docker）；历史 CI 曾以 `FILE_SCAN_ENABLED=false` 运行，且 CI 已于 2026-12-03 移除 | `docs/测试文档.md` §3.3、`docs/安全与质量审查报告-2026-11-20.md` §R2.2c |
 | “已具备恶意文件防护” | 只判已知特征，不剥离 Office 宏/嵌入对象（无 CDR） | 同上 |
 
 ---
@@ -397,9 +409,9 @@ python scripts/sync-kg-to-python.py <courseId>
 
 **一句话**：页面靠布局自解释，不靠解释性文字。像 Linear 官网／苹果备忘录那样干净，同时改善 UX、DX、AX。
 
-- 一页 = `PageHead(title)` + 动作 + 内容；页头没有副标题／kicker／来源章，`PageDef` 没有 `desc`。
+- 一页 = 页头（标题 + 动作）+ 内容；页头没有解释性副标题／kicker／来源章，`PageDef` 没有 `desc`。工作台与课程中心可加日期行和一行数据摘要（真实读数），`PageHead` 组件仍只接收 `title`。
 - 加文案先过三问：动作标签？数据？改不了的事实（不可撤回／仅查询）？都不是就删。删了看不懂就改布局，不要加回一句话。
 - 空态一行 `<b>`，错误态一行 + 重试；不写「XX 会出现在这里」。
-- 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题、无渐变／入场动画／hover 位移／辉光，分隔只用 1px 线。
+- 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题；`space.css` 是唯一氛围层（浅色渐变地 + 玻璃面板 + 青绿单色 `#106f63`，整页 1380 居中、左右 22px，面板 22／卡片 16／控件 12／浮层 26／芯片 999），基础层 app/workbench 仍无渐变／辉光；动效边界——入场仅页级轻浮现，卡片悬浮 2–3px + 阴影，`prefers-reduced-motion` 统一降级。
 - 退役类名（模板出现即红）：`page-kicker`／`page-sub`／`card-kicker`／`card-sub`／`card-hint`／`ai-caveat`／`eyebrow`／`lede`／`av-*`（story／feat／motto）。
 - 守卫：`frontend/src/ui/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）。规则全文见 `docs/开发规范.md` §8.2。

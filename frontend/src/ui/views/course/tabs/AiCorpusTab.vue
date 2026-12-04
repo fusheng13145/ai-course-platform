@@ -289,12 +289,6 @@ onMounted(() => {
   margin-left: 6px;
   vertical-align: 2px;
 }
-.row-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 .composer-body {
   display: grid;
   gap: 8px;
@@ -310,7 +304,7 @@ onMounted(() => {
   gap: 10px;
 }
 .form-error {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--danger));
   font-size: 12px;
 }
 .cell-excerpt {
@@ -318,7 +312,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

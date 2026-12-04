@@ -1,0 +1,466 @@
+/*
+ * auth.css · 认证页唯一样式来源（登录 / 注册 / 找回密码）
+ * ------------------------------------------------------------------
+ * 布局：左侧品牌面 + 居中单列表单；主题切换固定在表单内右上角 → 页脚（协议）。
+ * 视觉：沿用全站令牌；单一字族、四档字号（22 / 14 / 13 / 12）、1px 分隔线；
+ *      无渐变、入场动画、hover 位移与辉光。
+ * 注入：样式层规范链已在 main.ts 单点收口（theme → … → workbench → auth → space →
+ * motion），本文件不得由组件自行 import；app.css / redesign.css 不再承载认证规则。
+ * 级联纪律：本文件只保留 space.css 未定义的认证页专属规则；页面骨架与卡片的最终
+ * 视觉值（列宽、玻璃面、圆角、输入控件形制）由 space.css 单一承担——两者对同一
+ * 选择器不得写同一属性，否则 SPA 跳转时 space.css 可能先于本文件注入（刷新则不会），
+ * 同优先级下旧值会翻盘，表现为「登录页有时不居中、刷新才恢复」。
+ */
+
+/* ============================================================
+   1. 页面骨架（几何与背景由 space.css .auth 承担）
+   ============================================================ */
+body[data-app='ui'] .auth {
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+body[data-app='ui'] .av-card {
+  position: relative;
+}
+
+/* 主题切换收进表单右上角：不占标题行高，也不随品牌面宽度移动 */
+body[data-app='ui'] .av-card-theme {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+body[data-app='ui'] .av-card-theme:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .av-card-theme:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] .av-card-theme .icon {
+  width: 16px;
+  height: 16px;
+}
+
+body[data-app='ui'] .av-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .av-foot a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+body[data-app='ui'] .av-foot a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+body[data-app='ui'] .av-foot em {
+  font-style: normal;
+}
+
+/* ============================================================
+   2. 标题、表单与字段
+   ============================================================ */
+body[data-app='ui'] .av-title {
+  margin: 0 0 var(--space-5);
+  padding-right: 36px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+body[data-app='ui'] .av-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+body[data-app='ui'] .av-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+body[data-app='ui'] .av-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+body[data-app='ui'] .av-label-row {
+  display: flex;
+  min-height: 18px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body[data-app='ui'] .av-label {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+body[data-app='ui'] .av-caps {
+  color: var(--warn);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .av-control {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body[data-app='ui'] .av-control:hover {
+  border-color: var(--ink-4);
+}
+
+body[data-app='ui'] .av-control-icon {
+  position: absolute;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-4);
+  pointer-events: none;
+}
+
+body[data-app='ui'] .av-input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px 0 38px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+body[data-app='ui'] .av-control.has-action .av-input {
+  padding-right: 40px;
+}
+
+body[data-app='ui'] .av-input::placeholder {
+  color: var(--ink-4);
+}
+
+body[data-app='ui'] .av-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+body[data-app='ui'] .av-input:-webkit-autofill,
+body[data-app='ui'] .av-input:-webkit-autofill:hover,
+body[data-app='ui'] .av-input:-webkit-autofill:focus {
+  caret-color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+}
+
+body[data-app='ui'] .av-reveal {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+body[data-app='ui'] .av-reveal .icon {
+  width: 16px;
+  height: 16px;
+}
+
+body[data-app='ui'] .av-reveal:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .av-reveal:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+body[data-app='ui'] .av-code-row {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+
+body[data-app='ui'] .av-code-row .av-control {
+  flex: 1;
+  min-width: 0;
+}
+
+body[data-app='ui'] .av-code-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+body[data-app='ui'] .av-code-btn:hover:not(:disabled) {
+  border-color: var(--ink-4);
+  color: var(--ink);
+}
+
+body[data-app='ui'] .av-code-btn:disabled {
+  color: var(--ink-4);
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   3. 辅助行：记住我、协议勾选、密码强度、错误
+   ============================================================ */
+body[data-app='ui'] .av-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+body[data-app='ui'] .av-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+body[data-app='ui'] .av-check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+body[data-app='ui'] .av-check input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+body[data-app='ui'] .av-agree {
+  align-items: flex-start;
+  color: var(--ink-3);
+}
+
+body[data-app='ui'] .av-agree input {
+  margin-top: 3px;
+}
+
+body[data-app='ui'] .av-link {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+body[data-app='ui'] .av-link:hover {
+  text-decoration: underline;
+}
+
+body[data-app='ui'] .av-strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .av-strength-ticks {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+}
+
+body[data-app='ui'] .av-strength-ticks i {
+  height: 3px;
+  flex: 1;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  transition: background 0.15s ease;
+}
+
+body[data-app='ui'] .av-strength-ticks i.is-on {
+  background: var(--accent);
+}
+
+body[data-app='ui'] .av-strength b {
+  min-width: 2em;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-align: right;
+}
+
+body[data-app='ui'] .av-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--r-ctl);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   4. 提交与切换入口
+   ============================================================ */
+body[data-app='ui'] .av-submit {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+body[data-app='ui'] .av-switch {
+  margin: var(--space-5) 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 行内链接不能只靠颜色区分 */
+body[data-app='ui'] .av-switch a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+body[data-app='ui'] .av-switch a:hover {
+  color: var(--accent-strong);
+}
+
+/* ============================================================
+   5. 找回密码步骤
+   ============================================================ */
+body[data-app='ui'] .av-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+body[data-app='ui'] .av-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+body[data-app='ui'] .av-step:not(:last-child) {
+  flex: 1;
+}
+
+/* 已完成与当前步骤之间用 1px 线连接，线随剩余宽度伸展 */
+body[data-app='ui'] .av-step:not(:last-child)::after {
+  height: 1px;
+  flex: 1;
+  margin-left: 10px;
+  background: var(--line-strong);
+  content: '';
+}
+
+body[data-app='ui'] .av-step.is-active {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+body[data-app='ui'] .av-step.is-done {
+  color: var(--ink);
+}
+
+/* ============================================================
+   6. 响应式与运动降级
+   ============================================================ */
+@media (max-width: 520px) {
+  body[data-app='ui'] .auth {
+    padding: 0 var(--space-4);
+  }
+
+  body[data-app='ui'] .av-main {
+    align-items: start;
+    padding-top: var(--space-5);
+  }
+
+  body[data-app='ui'] .av-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-app='ui'] .av-steps {
+    gap: 6px;
+  }
+
+  body[data-app='ui'] .av-step {
+    gap: 6px;
+  }
+
+  body[data-app='ui'] .av-step:not(:last-child)::after {
+    margin-left: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-app='ui'] .av-control,
+  body[data-app='ui'] .av-code-btn,
+  body[data-app='ui'] .av-strength-ticks i {
+    transition: none;
+  }
+}

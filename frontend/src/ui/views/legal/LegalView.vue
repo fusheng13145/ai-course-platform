@@ -3,7 +3,7 @@
   <div class="legal">
     <header class="lv-top">
       <a class="lv-brand" href="/" aria-label="云枢 AI 助教">
-        <span class="brand-mark">枢</span>
+        <BrandMark :size="30" />
         <span class="lv-brand-text">
           <b>云枢 AI 助教</b>
         </span>
@@ -43,9 +43,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import '../../styles/app.css'
 import Sprite from '../../components/Sprite.vue'
 import Icon from '../../components/Icon.vue'
+import BrandMark from '../../components/BrandMark.vue'
 import { sanitizeLegalHtml } from '@/utils/sanitize'
 import { useUi } from '../../composables/ui'
 import { useRoot } from '../../composables/useRoot'
@@ -70,7 +70,7 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
   flex-direction: column;
   gap: 22px;
   padding: 22px clamp(18px, 4vw, 56px) 26px;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
 }
 .lv-top {
@@ -86,15 +86,8 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
   color: inherit;
   text-decoration: none;
 }
-.lv-brand .brand-mark {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-ctl);
-  background: var(--brand-mark-bg);
-  color: #fff;
-  font-weight: 600;
+.lv-brand .brand-mark--logo {
+  background: transparent;
   font-size: 14px;
 }
 .lv-brand-text {
@@ -126,11 +119,14 @@ const safeHtml = computed(() => sanitizeLegalHtml(doc.value.html))
 }
 .lv-doc {
   width: min(860px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-card);
+  background: var(--glass-2, var(--surface));
+  border: 1px solid var(--white-line, var(--line));
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-card-hover);
+  backdrop-filter: blur(20px) saturate(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
   padding: clamp(24px, 4vw, 42px);
+  animation: page-enter 280ms var(--ease) backwards;
 }
 .lv-head {
   padding-bottom: 18px;

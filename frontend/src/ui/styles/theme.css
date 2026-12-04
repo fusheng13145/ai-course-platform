@@ -1,0 +1,206 @@
+/*
+ * 全局主题令牌 · 纯白工作台
+ * ------------------------------------------------------------------
+ * 纯白画布 + 深空蓝主操作，课程色只做小面积标识。
+ * 卡片以细描边分区，弱阴影；数字与表格优先，标题克制。
+ */
+
+/* ---------- 浅色（默认） ---------- */
+body[data-app='ui'] {
+  /* 画布与表面：画布用极浅冷灰，让白色表面靠明度差自然分层 */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #f0f2f5;
+  --input-bg: #ffffff;
+
+  /* 文本 */
+  --ink: #17181c;
+  --ink-2: #4a4f58;
+  --ink-3: #767c85;
+  --ink-4: #a1a7b0;
+
+  /* 描边 */
+  --line: #e6e8ec;
+  --line-soft: #f0f2f5;
+  --line-strong: #d4d8de;
+
+  /* 主色：深空蓝 */
+  --accent: #2f55d4;
+  --accent-strong: #2445b4;
+  --accent-ink: #ffffff;
+  --accent-soft: #eef3ff;
+  --on-solid: #ffffff;
+
+  /* 辅助强调：珊瑚 */
+  --accent-2: #d96b55;
+  --accent-2-strong: #b45540;
+  --accent-2-soft: #fbefeb;
+
+  /* 场景辅助色 */
+  --graph: #6f62c9;
+  --graph-soft: #f1effb;
+  --ai: #2b8a95;
+  --ai-soft: #e9f5f6;
+  --task: #946200;
+  --task-soft: #f7efdf;
+
+  /* 状态色 */
+  --ok: #197a5b;
+  --warn: #946200;
+  --danger: #b43b47;
+  --info: #2f6fd0;
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 11%, transparent);
+  --mute-soft: color-mix(in srgb, var(--ink-3) 10%, transparent);
+
+  /* 课程分类色 */
+  --tone-1: #edf1fe;
+  --tone-1-ink: #3148b6;
+  --tone-2: #fbeee9;
+  --tone-2-ink: #a54833;
+  --tone-3: #e9f4f0;
+  --tone-3-ink: #146c56;
+  --tone-4: #f7efdf;
+  --tone-4-ink: #7a5a22;
+  --tone-5: #f7eaee;
+  --tone-5-ink: #8f3d4c;
+
+  /* 侧栏 */
+  --side-bg: #ffffff;
+  --side-ink: #17181c;
+  --side-ink-2: #767c85;
+  --side-line: #e6e8ec;
+  --side-hover: #f7f8fa;
+  --side-active-bg: #edf2ff;
+  --side-active-ink: #1f3f9e;
+  --side-badge-bg: #eef0f3;
+  --side-badge-ink: #4a4f58;
+  --brand-mark-bg: #17181c;
+
+  /* 字体 */
+  --font-body:
+    'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+  --fs-title: 26px;
+  --fs-section: 16px;
+  --fs-body: 14px;
+  --fs-ui: 13px;
+  --fs-meta: 12px;
+
+  /* 圆角：一套形状阶——卡片 10 / 控件 8 / 小块 6 / 徽标 3，嵌套时外层恒大于内层 */
+  --r-none: 0px;
+  --r-card: 10px;
+  --r-ctl: 8px;
+  --r-chip: 6px;
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-circle: 50%;
+  --r-bubble: 10px;
+  --r-xl: 8px;
+  --r-bar: 999px;
+  --r-pill: 999px;
+
+  /* 间距 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  /* 阴影 */
+  --sh-card: 0 1px 1px rgba(16, 24, 40, 0.04);
+  --sh-card-hover: 0 10px 26px rgba(16, 24, 40, 0.09), 0 2px 6px rgba(16, 24, 40, 0.05);
+  --sh-pop: 0 20px 56px rgba(16, 24, 40, 0.14);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+
+  /* 运动节奏：hover/按压用 fast，悬浮层与位移用 move */
+  --dur-fast: 150ms;
+  --dur-move: 240ms;
+  --ease-inout: cubic-bezier(0.45, 0, 0.25, 1);
+
+  --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 44%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ink-2) 62%, transparent);
+
+  --nav-w: 208px;
+  --header-h: 58px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- 暗色 ---------- */
+body[data-theme='light'] {
+  color-scheme: light;
+}
+body[data-theme='dark'] {
+  color-scheme: dark;
+}
+body[data-style='record'][data-theme='dark'] {
+  --bg: #0f1117;
+  --surface: #151821;
+  --surface-2: #1b1f2a;
+  --surface-3: #242936;
+  --input-bg: #1b1f2a;
+  --ink: #f2f4f8;
+  --ink-2: #c3c8d2;
+  --ink-3: #8c94a3;
+  --ink-4: #667080;
+  --line: #262b37;
+  --line-soft: #202530;
+  --line-strong: #343b4a;
+  --accent: #7d9bff;
+  --accent-strong: #a0b6ff;
+  --accent-ink: #101625;
+  --accent-soft: #1d2742;
+  --on-solid: #ffffff;
+  --accent-2: #e08a76;
+  --accent-2-strong: #eea992;
+  --accent-2-soft: #38231e;
+  --graph: #aeb2ff;
+  --graph-soft: #25294a;
+  --ai: #6bc7cf;
+  --ai-soft: #173033;
+  --task: #e3b25c;
+  --task-soft: #342814;
+  --ok: #63c59f;
+  --warn: #e3b25c;
+  --danger: #ef8a8e;
+  --info: #8fb0ff;
+  --ok-soft: color-mix(in srgb, var(--ok) 14%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+  --tone-1: #1d2742;
+  --tone-1-ink: #aebeff;
+  --tone-2: #38231e;
+  --tone-2-ink: #eea992;
+  --tone-3: #173033;
+  --tone-3-ink: #8bd5dc;
+  --tone-4: #342814;
+  --tone-4-ink: #e6bb77;
+  --tone-5: #35242c;
+  --tone-5-ink: #eda8b9;
+  --side-bg: #0b0d12;
+  --side-ink: #f2f4f8;
+  --side-ink-2: #8c94a3;
+  --side-line: #232834;
+  --side-hover: #151923;
+  --side-active-bg: #7d9bff;
+  --side-active-ink: #0d1220;
+  --side-badge-bg: #7d9bff;
+  --side-badge-ink: #0d1220;
+  --brand-mark-bg: #f2f4f8;
+  --sh-card: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --sh-card-hover: 0 14px 36px rgba(0, 0, 0, 0.48);
+  --sh-pop: 0 24px 80px rgba(0, 0, 0, 0.58);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}

@@ -4,111 +4,221 @@
       <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" :role="role" />
     </div>
 
-    <div class="grading-layout">
-      <section class="card queue-panel">
-        <header class="card-head">
-          <div>
-            <h2>待批阅队列</h2>
-          </div>
-          <select
-            v-if="tasks.length"
-            class="input task-select"
-            :value="selectedTaskId ?? ''"
-            aria-label="选择作业"
-            @change="onTaskChange(($event.target as HTMLSelectElement).value)"
-          >
-            <option v-for="task in tasks" :key="task.id" :value="task.id">
-              {{ task.title || `作业 #${task.id}` }}
-            </option>
-          </select>
-        </header>
-
-        <div class="tabs grade-filter" role="tablist" aria-label="提交状态筛选">
-          <button
-            v-for="option in filters"
-            :key="option.value"
-            :class="{ 'is-active': statusFilter === option.value }"
-            @click="statusFilter = option.value"
-          >
-            {{ option.label }}
-          </button>
+    <section class="card queue-panel">
+      <header class="card-head">
+        <div>
+          <h2>待批阅队列</h2>
         </div>
+        <select
+          v-if="tasks.length"
+          class="input task-select"
+          :value="selectedTaskId ?? ''"
+          aria-label="选择作业"
+          @change="onTaskChange(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="task in tasks" :key="task.id" :value="task.id">
+            {{ task.title || `作业 #${task.id}` }}
+          </option>
+        </select>
+      </header>
 
-        <div v-if="filteredSubmissions.length" class="grade-list">
-          <button
-            v-for="row in filteredSubmissions"
-            :key="row.id"
-            class="grade-row"
-            :class="{ 'is-active': selected?.id === row.id }"
-            @click="select(row)"
-          >
-            <span class="grade-avatar">{{ initial(row) }}</span>
-            <span class="grade-main">
-              <b>{{ studentName(row) }}</b>
-              <small>{{ selectedTask?.title || '作业' }} · {{ formatDate(row.submittedAt) }}</small>
-            </span>
-            <span class="grade-ai">{{ aiScore(row) }}</span>
-            <span class="chip" :class="statusChip(row).cls">{{ statusChip(row).text }}</span>
-          </button>
-        </div>
-        <div v-else class="empty-state compact">
-          <span class="e-ico"><Icon name="check" /></span>
-          <b>{{
-            loading ? '正在加载提交…' : tasks.length ? '当前筛选下没有提交' : '该课程还没有作业'
-          }}</b>
-          <p>
-            {{
-              tasks.length
-                ? '切换筛选或稍后刷新。'
-                : '旧版的作业管理仍可创建任务；新版后续批次接入。'
-            }}
-          </p>
-        </div>
+      <div class="tabs grade-filter" role="tablist" aria-label="提交状态筛选">
+        <button
+          v-for="option in filters"
+          :key="option.value"
+          :class="{ 'is-active': statusFilter === option.value }"
+          @click="statusFilter = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
 
-        <footer class="card-foot">
-          <span>{{ submissions.length }} 份提交 · {{ pendingCount }} 待批阅</span>
-          <button class="text-btn" @click="reload">刷新</button>
-        </footer>
-      </section>
+      <div
+        v-if="filteredSubmissions.length"
+        class="grade-list"
+        @keydown.down.prevent="moveSelection(1)"
+        @keydown.up.prevent="moveSelection(-1)"
+      >
+        <button
+          v-for="row in filteredSubmissions"
+          :key="row.id"
+          class="grade-row"
+          :class="{ 'is-active': selected?.id === row.id }"
+          :aria-current="selected?.id === row.id ? 'true' : undefined"
+          @click="select(row)"
+        >
+          <span class="grade-avatar">{{ initial(row) }}</span>
+          <span class="grade-main">
+            <b>{{ studentName(row) }}</b>
+            <small>{{ selectedTask?.title || '作业' }} · {{ formatDate(row.submittedAt) }}</small>
+          </span>
+          <span class="grade-ai">{{ aiScore(row) }}</span>
+          <span class="chip" :class="statusChip(row).cls">{{ statusChip(row).text }}</span>
+        </button>
+      </div>
+      <div v-else class="empty-state compact">
+        <span class="e-ico"><Icon name="check" /></span>
+        <b>{{
+          loading ? '正在加载提交…' : tasks.length ? '当前筛选下没有提交' : '该课程还没有作业'
+        }}</b>
+        <p>
+          {{
+            tasks.length ? '切换筛选或稍后刷新。' : '旧版的作业管理仍可创建任务；新版后续批次接入。'
+          }}
+        </p>
+      </div>
 
-      <aside class="card peek-panel">
-        <template v-if="selected">
-          <div class="peek-head">
-            <span class="peek-avatar">{{ initial(selected) }}</span>
-            <div>
-              <h3>{{ studentName(selected) }}</h3>
-              <p>{{ selectedTask?.title || '作业' }} · {{ formatDate(selected.submittedAt) }}</p>
-            </div>
-            <span class="chip" :class="statusChip(selected).cls">{{
-              statusChip(selected).text
-            }}</span>
+      <footer class="card-foot">
+        <span>{{ submissions.length }} 份提交 · {{ pendingCount }} 待批阅</span>
+        <span class="queue-hint">↑ ↓ 切换 · Enter 打开</span>
+        <button class="text-btn" @click="reload">刷新</button>
+      </footer>
+    </section>
+
+    <Modal
+      :open="gradeModal.visible"
+      :title="selected ? studentName(selected) : '批阅'"
+      width="min(920px, 92vw)"
+      body-flush
+      mobile-full
+      @update:open="onDialogToggle"
+    >
+      <template #head>
+        <div v-if="selected" class="dialog-head">
+          <span class="dialog-avatar">{{ initial(selected) }}</span>
+          <div class="dialog-title">
+            <b>{{ studentName(selected) }}</b>
+            <small>
+              {{ selectedTask?.title || '作业' }} · 第 {{ selected.attemptNumber ?? 1 }} 次提交 ·
+              {{ formatDate(selected.submittedAt) }}
+            </small>
           </div>
-          <div class="peek-score">
-            <span>AI 建议分</span>
-            <b>{{ suggestion?.suggestedScore ?? '—' }}</b>
-            <small>/ {{ maxScore }} · 待教师确认</small>
-          </div>
-          <div class="peek-grid">
-            <div>
-              <span>提交附件</span><b>{{ attachments(selected).length }} 个</b>
-            </div>
-            <div>
-              <span>查重</span>
-              <b v-if="plagiarism.loading" class="cell-sub">检测中…</b>
-              <b
-                v-else-if="plagiarism.percent !== null"
-                :class="{ 'text-warn': plagiarism.percent >= 40 }"
+          <span class="chip" :class="statusChip(selected).cls">{{
+            statusChip(selected).text
+          }}</span>
+        </div>
+        <h2 v-else>批阅</h2>
+      </template>
+
+      <div v-if="selected" class="grade-dialog">
+        <div class="grade-dialog-col grade-answer">
+          <section class="dialog-section">
+            <h3>作答内容</h3>
+            <dl class="answer-meta">
+              <div>
+                <dt>字数</dt>
+                <dd>{{ contentLength }}</dd>
+              </div>
+              <div>
+                <dt>是否逾期</dt>
+                <dd>{{ selected.isLate ? '逾期提交' : '按时提交' }}</dd>
+              </div>
+              <div>
+                <dt>本作业已交</dt>
+                <dd>{{ submissions.length }} 份</dd>
+              </div>
+              <div>
+                <dt>查重</dt>
+                <dd v-if="plagiarism.loading">检测中…</dd>
+                <dd
+                  v-else-if="plagiarism.percent !== null"
+                  :class="{ 'text-warn': plagiarism.percent >= 40 }"
+                >
+                  {{ plagiarism.percent }}%
+                </dd>
+                <dd v-else class="cell-sub">未检测</dd>
+              </div>
+            </dl>
+            <pre v-if="selected.content" class="answer-text">{{ selected.content }}</pre>
+            <p v-else class="cell-sub">学生未填写文字作答。</p>
+          </section>
+
+          <section v-if="attachments(selected).length" class="dialog-section">
+            <h3>附件</h3>
+            <ul class="answer-files">
+              <li v-for="file in attachments(selected)" :key="file">
+                <a :href="file" target="_blank" rel="noopener">{{ fileName(file) }}</a>
+              </li>
+            </ul>
+          </section>
+
+          <section class="dialog-section">
+            <h3>查重</h3>
+            <div class="dialog-actions">
+              <button
+                class="btn btn-secondary"
+                :disabled="plagiarism.loading || plagiarism.checking"
+                @click="runPlagiarismCheck"
               >
-                {{ plagiarism.percent }}%
-              </b>
-              <b v-else class="cell-sub">未检测</b>
+                {{ plagiarism.checking ? '查重检测中…' : '查重检测' }}
+              </button>
+              <button
+                v-if="plagiarism.result"
+                class="text-btn"
+                @click="plagiarism.detailOpen = !plagiarism.detailOpen"
+              >
+                {{ plagiarism.detailOpen ? '收起明细' : '查看明细' }}
+              </button>
             </div>
-            <div>
-              <span>已交</span><b>{{ submissions.length }} 份</b>
+            <div v-if="plagiarism.detailOpen && plagiarism.result" class="plagiarism-detail">
+              <p class="detail-summary">
+                {{
+                  plagiarism.result.resultSummary ||
+                  `最高相似度 ${plagiarism.percent ?? '—'}%，高相似匹配 ${plagiarism.result.highSimilarityCount ?? 0} 处`
+                }}
+              </p>
+              <ul v-if="plagiarism.matches.length" class="match-list">
+                <li v-for="(match, index) in plagiarism.matches" :key="index" class="match-item">
+                  <div class="match-head">
+                    <b
+                      >与提交 #{{ match.matchedSubmissionId ?? '—' }} 相似
+                      {{ formatPercent(match.similarity) }}</b
+                    >
+                    <span class="chip chip-mute">{{ match.matchType || 'TEXT' }}</span>
+                  </div>
+                  <p v-if="match.matchedText" class="match-text">{{ match.matchedText }}</p>
+                </li>
+              </ul>
+              <p v-else class="detail-summary">未发现达到阈值的相似片段。</p>
             </div>
-          </div>
+          </section>
+        </div>
+
+        <div class="grade-dialog-col grade-score">
+          <section class="dialog-section">
+            <h3>AI 建议</h3>
+            <template v-if="suggestion">
+              <p v-if="suggestion.suggestedScore !== null" class="ai-score">
+                <b>{{ suggestion.suggestedScore }}</b>
+                <small>/ {{ maxScore }} · 待教师确认</small>
+              </p>
+              <p v-if="suggestion.highlights" class="ai-line">亮点：{{ suggestion.highlights }}</p>
+              <p v-if="suggestion.suggestions" class="ai-line">
+                建议：{{ suggestion.suggestions }}
+              </p>
+              <p
+                v-if="suggestion.feedback"
+                class="ai-line"
+                :class="{ 'text-warn': !hasAdoptableSuggestion }"
+              >
+                {{ suggestion.feedback }}
+              </p>
+              <p v-if="suggestion.answerEvidence" class="ai-line ai-evidence">
+                依据原文：{{ suggestion.answerEvidence }}
+              </p>
+              <button
+                v-if="hasAdoptableSuggestion"
+                class="btn btn-secondary"
+                @click="applyAiSuggestion"
+              >
+                采纳建议
+              </button>
+            </template>
+            <p v-else class="cell-sub">尚未生成建议</p>
+          </section>
+
           <label class="field">
-            <span>评分</span>
+            <span>评分（0–{{ maxScore }}）</span>
             <input
               v-model="gradeModal.form.score"
               class="input"
@@ -116,98 +226,70 @@
               aria-label="评分"
             />
           </label>
+
           <label class="field">
             <span>评语</span>
             <textarea
               v-model="gradeModal.form.feedback"
               class="textarea"
-              rows="3"
+              rows="6"
               aria-label="评语"
             ></textarea>
           </label>
-          <div class="peek-actions">
-            <button class="btn btn-ghost" @click="startReturn">退回重做</button>
-            <button class="btn btn-ghost" :disabled="gradeModal.aiLoading" @click="runAiPreview">
-              {{ gradeModal.aiLoading ? 'AI 预批中…' : 'AI 预批' }}
-            </button>
-            <button class="btn btn-primary" @click="commitGrade">提交批阅</button>
-          </div>
 
-          <div v-if="suggestion" class="ai-suggest">
-            <p><b>AI 建议</b> {{ suggestion.suggestedScore ?? '—' }} 分</p>
-            <p v-if="suggestion.highlights">亮点：{{ suggestion.highlights }}</p>
-            <p v-if="suggestion.suggestions">建议：{{ suggestion.suggestions }}</p>
-            <button class="text-btn" @click="applyAiSuggestion">采纳建议</button>
-          </div>
-
-          <div class="peek-actions">
-            <button
-              class="btn btn-ghost"
-              :disabled="plagiarism.loading || plagiarism.checking"
-              @click="runPlagiarismCheck"
-            >
-              {{ plagiarism.checking ? '查重检测中…' : '查重检测' }}
-            </button>
-            <button
-              v-if="plagiarism.result"
-              class="text-btn"
-              @click="plagiarism.detailOpen = !plagiarism.detailOpen"
-            >
-              {{ plagiarism.detailOpen ? '收起明细' : '查看明细' }}
-            </button>
-          </div>
-
-          <div v-if="plagiarism.detailOpen && plagiarism.result" class="plagiarism-detail">
-            <p class="detail-summary">
-              {{
-                plagiarism.result.resultSummary ||
-                `最高相似度 ${plagiarism.percent ?? '—'}%，高相似匹配 ${plagiarism.result.highSimilarityCount ?? 0} 处`
-              }}
-            </p>
-            <ul v-if="plagiarism.matches.length" class="match-list">
-              <li v-for="(match, index) in plagiarism.matches" :key="index" class="match-item">
-                <div class="match-head">
-                  <b
-                    >与提交 #{{ match.matchedSubmissionId ?? '—' }} 相似
-                    {{ formatPercent(match.similarity) }}</b
-                  >
-                  <span class="chip chip-mute">{{ match.matchType || 'TEXT' }}</span>
-                </div>
-                <p v-if="match.matchedText" class="match-text">{{ match.matchedText }}</p>
-              </li>
-            </ul>
-            <p v-else class="detail-summary">未发现达到阈值的相似片段。</p>
-          </div>
-
-          <div v-if="returnModal.row" class="return-box">
-            <label class="field">
-              <span>退回原因</span>
-              <textarea
-                v-model="returnModal.form.reason"
-                class="textarea"
-                rows="2"
-                aria-label="退回原因"
-              ></textarea>
-            </label>
-            <div class="peek-actions">
-              <button class="btn btn-ghost" @click="cancelReturn">取消</button>
-              <button class="btn btn-primary" @click="commitReturn">确认退回</button>
-            </div>
-          </div>
           <p class="hint">AI 只回填建议分，提交后才写入成绩。</p>
-        </template>
-        <div v-else class="empty-state">
-          <span class="e-ico"><Icon name="file" /></span>
-          <b>选择一份提交</b>
-          <p>左侧队列选中后，在这里查看 AI 建议、评分与评语。</p>
         </div>
-      </aside>
-    </div>
+      </div>
+
+      <template #footer>
+        <button class="btn btn-ghost" @click="startReturn">退回重做</button>
+        <span class="dialog-foot-spacer" />
+        <button
+          class="btn btn-secondary"
+          :disabled="gradeModal.aiLoading || !gradeRowHasContent"
+          @click="runAiPreview"
+        >
+          {{ gradeModal.aiLoading ? 'AI 预批中…' : 'AI 预批' }}
+        </button>
+        <button class="btn btn-primary" @click="commitGrade">提交阅卷</button>
+      </template>
+    </Modal>
+
+    <Modal
+      :open="returnModal.visible"
+      title="退回重做"
+      width="min(520px, 92vw)"
+      @update:open="onReturnToggle"
+    >
+      <div v-if="returnModal.row" class="return-body">
+        <p class="cell-sub">
+          {{ studentName(returnModal.row) }} ·
+          {{
+            returnModal.row.attemptNumber
+              ? `第 ${returnModal.row.attemptNumber} 次提交`
+              : '本次提交'
+          }}
+        </p>
+        <label class="field">
+          <span>退回原因</span>
+          <textarea
+            v-model="returnModal.form.reason"
+            class="textarea"
+            rows="4"
+            aria-label="退回原因"
+          ></textarea>
+        </label>
+      </div>
+      <template #footer>
+        <button class="btn btn-ghost" @click="cancelReturn">取消</button>
+        <button class="btn btn-primary" @click="commitReturn">确认退回</button>
+      </template>
+    </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import taskApi from '@/api/task'
 import submissionApi from '@/api/submission'
@@ -215,10 +297,12 @@ import {
   useSubmissionGrading,
   parseAiSuggestion,
   submissionStatusView,
+  submissionFileUrls,
   SUBMISSION_FILTER_OPTIONS,
   type Submission,
 } from '@/composables/useSubmissionGrading'
 import Stat from '../../../components/Stat.vue'
+import Modal from '../../../components/Modal.vue'
 import { getPlagiarismResult, checkPlagiarism } from '@/api/submission'
 import { unwrap } from '@/utils/response'
 import Icon from '../../../components/Icon.vue'
@@ -250,8 +334,10 @@ const selected = computed(
   () => submissions.value.find((row) => row.id === selectedId.value) || null,
 )
 
+const contentLength = computed(() => String(selected.value?.content || '').trim().length)
+
 /**
- * 查重（2026-11-07 P3 批次：查重结果进批阅页）：peek 面板的「查重」读数此前是写死的
+ * 查重（2026-11-07 P3 批次：查重结果进批阅页）：读数此前是写死的
  * 「未发现异常」假读数；现按选中提交懒加载真实结果（GET /submissions/{id}/plagiarism），
  * 教师可手动触发检测（POST check-plagiarism，同学任务内逐对比对）。后端无记录/执行中/
  * 已完成三态均如实展示，不编造「未发现异常」。
@@ -363,6 +449,7 @@ const {
   filteredSubmissions,
   pendingCount,
   gradeModal,
+  gradeRowHasContent,
   returnModal,
   runAiPreview,
   applyAiSuggestion,
@@ -383,6 +470,13 @@ statusFilter.value = 'PENDING'
 const suggestion = computed(() => {
   if (gradeModal.aiResult) return gradeModal.aiResult
   return parseAiSuggestion(selected.value)
+})
+
+// 只有建议分或结构化建议才算「可采纳」；仅有 aiFeedback（可能是失败提示）不算
+const hasAdoptableSuggestion = computed(() => {
+  const item = suggestion.value
+  if (!item) return false
+  return item.suggestedScore != null || Boolean(item.highlights) || Boolean(item.suggestions)
 })
 
 const maxScore = computed(() => Number(selected.value?.maxScore ?? 100))
@@ -416,6 +510,86 @@ const metrics = computed<Metric[]>(() => [
   },
 ])
 
+/**
+ * 未提交改动追踪（F-07）：打开弹窗时记下基线，关闭前比对；
+ * 有改动就必须二次确认，避免误触 ESC/遮罩丢掉已写评语。
+ */
+const openedSnapshot = reactive<{ score: number | string | null; feedback: string }>({
+  score: null,
+  feedback: '',
+})
+
+const isDirty = computed(() => {
+  if (!gradeModal.row) return false
+  const scoreChanged = String(gradeModal.form.score ?? '') !== String(openedSnapshot.score ?? '')
+  const feedbackChanged = gradeModal.form.feedback !== openedSnapshot.feedback
+  return scoreChanged || feedbackChanged
+})
+
+function snapshotForm() {
+  openedSnapshot.score = gradeModal.form.score
+  openedSnapshot.feedback = gradeModal.form.feedback
+}
+
+function select(row: Submission) {
+  selectedId.value = row.id
+  openGrade(row)
+  snapshotForm()
+}
+
+function resetGradeState() {
+  gradeModal.visible = false
+  gradeModal.row = null
+  gradeModal.form.score = null
+  gradeModal.form.feedback = ''
+  gradeModal.aiResult = null
+  openedSnapshot.score = null
+  openedSnapshot.feedback = ''
+}
+
+function requestCloseDialog() {
+  if (isDirty.value && !window.confirm('放弃本次评分？未提交的分数与评语会丢失。')) return
+  resetGradeState()
+}
+
+function onDialogToggle(value: boolean) {
+  if (!value) requestCloseDialog()
+}
+
+function onReturnToggle(value: boolean) {
+  if (!value) cancelReturn()
+}
+
+/** ↑/↓ 切换提交：弹窗打开时先按 F-08 做未保存确认。 */
+function moveSelection(delta: number) {
+  const rows = filteredSubmissions.value
+  if (!rows.length) return
+  const currentIndex = rows.findIndex((row) => row.id === selectedId.value)
+  let nextIndex: number
+  if (currentIndex < 0) nextIndex = delta > 0 ? 0 : rows.length - 1
+  else nextIndex = Math.min(Math.max(currentIndex + delta, 0), rows.length - 1)
+  const next = rows[nextIndex]
+  if (!next || next.id === selectedId.value) return
+  if (gradeModal.visible && isDirty.value) {
+    if (!window.confirm('放弃当前未提交的评分并切换？')) return
+  }
+  select(next)
+}
+
+function onWindowKey(event: KeyboardEvent) {
+  if (!gradeModal.visible) return
+  const target = event.target as HTMLElement | null
+  const tag = target?.tagName?.toLowerCase()
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    moveSelection(1)
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    moveSelection(-1)
+  }
+}
+
 function studentName(row: Submission): string {
   return row.studentName || row.studentNo || `学生 #${row.studentId ?? row.id}`
 }
@@ -444,26 +618,17 @@ function aiScore(row: Submission): string {
 }
 
 function attachments(row: Submission): string[] {
-  const value = row.fileUrls
-  if (Array.isArray(value))
-    return value.filter((item) => typeof item === 'string' && item.trim()) as string[]
-  if (typeof value !== 'string' || !value.trim()) return []
-  try {
-    const parsed = JSON.parse(value)
-    if (Array.isArray(parsed))
-      return parsed.filter((item) => typeof item === 'string' && item.trim())
-  } catch {
-    // Legacy submissions store comma-separated links rather than a JSON array.
-  }
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
+  return submissionFileUrls(row)
 }
 
-function select(row: Submission) {
-  selectedId.value = row.id
-  openGrade(row)
+function fileName(url: string): string {
+  const clean = url.split('?')[0]
+  const name = clean.split('/').filter(Boolean).pop() || clean
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return name
+  }
 }
 
 async function loadTasks() {
@@ -516,9 +681,13 @@ function reload() {
   loadSubmissions()
 }
 
+/** 退回重做：先确认未保存改动，再关掉批阅弹窗、打开退回弹窗（避免两层弹窗叠放）。 */
 function startReturn() {
-  if (!selected.value) return
-  openReturn(selected.value)
+  const row = selected.value
+  if (!row) return
+  if (isDirty.value && !window.confirm('放弃本次评分并退回重做？')) return
+  resetGradeState()
+  openReturn(row)
 }
 
 function cancelReturn() {
@@ -530,6 +699,8 @@ async function commitGrade() {
   const ok = await submitGrade()
   if (ok) {
     selectedId.value = null
+    openedSnapshot.score = null
+    openedSnapshot.feedback = ''
     ui.toast('批阅已提交，成绩以教师确认为准', 'ok')
   }
 }
@@ -542,7 +713,29 @@ async function commitReturn() {
   }
 }
 
-onMounted(loadTasks)
+// 从待批阅汇总页（/teacher/pending）跳进来时 query 会变，但组件可能已被复用：
+// 显式按 query.taskId 切换作业，避免「点了某任务却停在上一份作业」。
+watch(
+  () => route.query.taskId,
+  (value) => {
+    const id = Number(value)
+    if (!id) return
+    if (!tasks.value.some((task) => task.id === id)) return
+    if (selectedTaskId.value === id) return
+    selectedTaskId.value = id
+    selectedId.value = null
+    void loadSubmissions()
+  },
+)
+
+onMounted(() => {
+  window.addEventListener('keydown', onWindowKey)
+  void loadTasks()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onWindowKey)
+})
 </script>
 
 <style scoped>
@@ -552,37 +745,197 @@ onMounted(loadTasks)
 .grade-filter {
   margin-bottom: 8px;
 }
-.ai-suggest {
-  margin-top: 10px;
-  padding: 9px 11px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-ctl);
+.queue-hint {
+  margin-left: auto;
+  color: var(--ink-4);
   font-size: 12px;
-  line-height: 1.7;
-  color: var(--ink-2);
 }
-.ai-suggest p {
-  margin: 0 0 4px;
+.grade-list {
+  display: grid;
+  gap: 2px;
 }
-.return-box {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+.grade-list .grade-row {
+  border-radius: var(--r-md);
 }
-</style>
+.grade-list .grade-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
 
-<style scoped>
+/* ---- 中央批阅弹窗（F-05/F-06/F-09） ---- */
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.dialog-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-circle);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.dialog-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dialog-title b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.dialog-title small {
+  color: var(--ink-3);
+}
+.grade-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  height: min(66vh, 720px);
+}
+.grade-dialog-col {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+.grade-dialog-col::-webkit-scrollbar {
+  width: 8px;
+}
+.grade-dialog-col::-webkit-scrollbar-thumb {
+  border-radius: var(--r-circle);
+  background: var(--line-strong);
+}
+.grade-answer {
+  border-right: 1px solid var(--line);
+}
+.grade-score {
+  background: var(--surface-2);
+}
+.dialog-section {
+  display: grid;
+  gap: 10px;
+}
+.dialog-section h3 {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.answer-text {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.answer-files {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.answer-files a {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.answer-files a:hover {
+  border-color: var(--accent);
+}
+.answer-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.answer-meta dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.answer-meta dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ai-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+.ai-score b {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ai-score small {
+  color: var(--ink-3);
+}
+.ai-line {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+}
+.dialog-foot-spacer {
+  flex: 1 1 auto;
+}
+.return-body {
+  display: grid;
+  gap: 12px;
+}
+.hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .plagiarism-detail {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+  background: var(--surface);
 }
 .detail-summary {
   margin: 0;
-  font-size: 14px;
-  color: var(--text-2);
+  font-size: 13px;
+  color: var(--ink-3);
 }
 .match-list {
   list-style: none;
@@ -603,20 +956,34 @@ onMounted(loadTasks)
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .match-text {
   margin: 0;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--ink-3);
   white-space: pre-wrap;
 }
 .text-warn {
-  color: var(--warn, #d97706);
+  color: var(--warn);
 }
 .cell-sub {
+  color: var(--ink-3);
   font-size: 12px;
-  color: var(--text-3);
   font-weight: 400;
+}
+
+@media (max-width: 767px) {
+  .grade-dialog {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .grade-answer {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .answer-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

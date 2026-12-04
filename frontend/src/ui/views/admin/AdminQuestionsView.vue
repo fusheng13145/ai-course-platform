@@ -66,20 +66,18 @@
         <table>
           <thead>
             <tr>
-              <th class="w-80">ID</th>
               <th>题干</th>
               <th class="w-96">题型</th>
               <th class="w-96">难度</th>
-              <th class="w-220">所属课程</th>
+              <th class="w-180">所属课程</th>
               <th class="w-96">审核</th>
-              <th class="w-220 th-actions">操作</th>
+              <th class="w-160 th-actions">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(row, index) in rows" :key="rowKey(row, index)">
-              <td>{{ row.id }}</td>
               <td>
-                <b class="q-text">{{ rowText(row) }}</b>
+                <b class="q-text" :title="rowText(row)">{{ rowText(row) }}</b>
               </td>
               <td>
                 <span class="chip chip-info">{{ questionTypeLabel(row.type) }}</span>
@@ -470,7 +468,8 @@ function rowText(row?: { content?: string; stem?: string }): string {
 
 function difficultyLabel(value: unknown): string {
   const map: Record<string, string> = { EASY: '简单', MEDIUM: '中等', HARD: '困难' }
-  return map[String(value)] || String(value ?? '—')
+  const key = String(value ?? '').toUpperCase()
+  return map[key] || String(value ?? '—')
 }
 
 function reviewText(row: QuestionRow): string {

@@ -3,6 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "license": "MIT",
+  "author": "江苏科技大学「基于知识图谱 + LLM 的 AI 助教系统」项目组",
   "scripts": {
     "preview": "vite preview",
     "build": "vite build",

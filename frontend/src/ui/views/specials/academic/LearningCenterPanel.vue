@@ -70,7 +70,6 @@
       <div v-else-if="recordsLoading" class="empty-state compact"><b>正在加载记录…</b></div>
       <div v-else-if="!records.length" class="empty-state compact">
         <b>还没有学习记录</b>
-        <p>在课程「章节与资料」里标记完成后，这里会出现记录。</p>
       </div>
       <div v-else class="table-wrap">
         <table>
@@ -311,7 +310,7 @@ onMounted(() => {
 }
 .lc-cell.is-l3 {
   background: color-mix(in srgb, var(--accent) 52%, transparent);
-  color: var(--on-brand);
+  color: var(--on-solid);
 }
 table td.num,
 table th.num {

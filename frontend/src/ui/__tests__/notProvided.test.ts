@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { appRouter as router } from '../router'
 import { courseTabs, navGroups } from '../nav'
 import { courseTabHidden, pageDisposition } from '../notProvided'
 
@@ -47,10 +48,11 @@ describe('不提供清单的判定', () => {
     }
   })
 
-  it('学生侧栏不再出现跨课程作业/考试入口', () => {
-    expect(navIds('student')).not.toContain('assistant')
-    expect(navIds('student')).not.toContain('tasks')
-    expect(navIds('student')).not.toContain('exams')
+  it('学生侧栏保留学习任务、我的考试与 AI 助教一级入口', () => {
+    expect(navIds('student')).toContain('assistant')
+    expect(navIds('student')).toContain('tasks')
+    expect(navIds('student')).toContain('graph')
+    expect(navIds('student')).toContain('exams')
   })
 
   it('管理端侧栏摘掉本轮不迁入的治理页，保留已转真的页面', () => {
@@ -82,11 +84,21 @@ describe('不提供清单的判定', () => {
     }
   })
 
-  it('教师班主任那组入口不再占侧栏，页面能力与 disposition 仍保留', () => {
+  it('教师资源中心是跨课程聚合页，侧栏入口可达', () => {
     const ids = navIds('teacher')
-    expect(ids).not.toContain('advising')
-    expect(ids).not.toContain('resources')
+    expect(ids).toContain('advising')
+    expect(ids).toContain('resources')
     expect(pageDisposition('teacher', 'advising')).toBe('provided')
+    expect(pageDisposition('teacher', 'resources')).toBe('provided')
+    const leaf = router.resolve('/teacher/resources').matched.slice(-1)[0]
+    expect(leaf.redirect).toBeUndefined()
+    expect(leaf.components?.default).toBeTruthy()
+  })
+
+  it('学生考试中心是全局聚合页，不再重定向到课程中心', () => {
+    const leaf = router.resolve('/student/exams').matched.slice(-1)[0]
+    expect(leaf.redirect).toBeUndefined()
+    expect(leaf.components?.default).toBeTruthy()
   })
 
   it('空掉的分组不再渲染标题', () => {

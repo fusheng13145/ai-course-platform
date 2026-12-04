@@ -92,6 +92,8 @@ export function installRouterGuard(router: Router, resolvePaths: ResolveGuardPat
   })
 
   router.afterEach(() => {
-    hideLoading()
+    // 导航结束即视为「本轮页面切换」完成：强制归零，避免旧页被取消的请求
+    // 与新页请求交错时计数残留，顶部进度条停在半程。
+    hideLoading(true)
   })
 }

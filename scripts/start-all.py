@@ -81,7 +81,7 @@ LOG_DIR = ROOT / "logs"
 # KG → DeepGraph(8501，内嵌原 8002 知识库) → LoRA 微调 → Java → 前端（代理要能打到 API）
 ENGINE_SERVICES = ("neo4j", "kg", "deepgraph", "ft", "hub")
 SERVICES = ("ollama", "minio", *ENGINE_SERVICES, "api", "web")
-# deepgraph(8501)：已验收 DeepSeek-RAG-Chatbot 原样复制 + api_server.py 契约适配器（2026-11-21 接入）；
+# deepgraph(8501)：本项目文档图谱引擎 + api_server.py 契约服务；
 # 2026-11-24（批次 3B-2）起同一进程同时承载知识库 9 端点（原 8002 已退役，不再有独立端口）。
 PORTS = {"ollama": 11434, "minio": 9000, "neo4j": 7687, "kg": 8001, "deepgraph": 8501, "ft": 8003,
          "hub": 8600, "api": 8080}

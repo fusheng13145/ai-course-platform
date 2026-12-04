@@ -89,26 +89,33 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
   })
 
-  it('教师侧栏只保留工作台/我的课程/系统消息，课程能力全部落到课程页签', () => {
+  it('教师侧栏只保留跨课程入口，课程级工具全部归课程空间', () => {
     const ids = navGroups('teacher')
       .map((group) => group.items.map((item) => item.id))
       .flat()
-    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'messages']))
-    for (const retired of [
-      'bank',
-      'exams',
-      'grades',
-      'interaction',
-      'knowledge',
-      'inbox',
-      'analytics',
-      'resources',
-      'advising',
-      'advisingProfile',
-      'advisingAlerts',
-      'advisingNotices',
-    ]) {
-      expect(ids, `教师侧栏仍保留课程/班级入口 ${retired}`).not.toContain(retired)
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'home',
+        'courses',
+        'pending',
+        'inbox',
+        'advising',
+        'resources',
+        'messages',
+      ]),
+    )
+    // 层级划分：题库/考试/成绩/互动/知识/学情属于具体课程，不得再占全局侧栏；
+    // 资源中心是跨课程聚合页（2026-12-04 起由 TeacherResourcesView 承接），保留全局入口。
+    for (const moved of ['bank', 'exams', 'grades', 'interaction', 'knowledge', 'analytics']) {
+      expect(ids, `教师侧栏不应再有课程级入口 ${moved}（应归入课程空间）`).not.toContain(moved)
+    }
+    // 是移动而不是删除：课程空间页签仍提供这些能力
+    const tabs = courseTabs('teacher').map((tab) => tab.id)
+    for (const kept of ['bank', 'exams', 'grades', 'interaction', 'knowledge', 'analytics']) {
+      expect(tabs, `课程空间缺少 ${kept} 页签`).toContain(kept)
+    }
+    for (const nested of ['advisingProfile', 'advisingAlerts', 'advisingNotices']) {
+      expect(ids, `教师侧栏不应重复展开班级子页 ${nested}`).not.toContain(nested)
     }
   })
 
@@ -121,13 +128,17 @@ describe('导航与路由一致性', () => {
     ).toBe(true)
   })
 
-  it('学生侧栏只保留学业档案等全局入口，考试归入课程页签', () => {
+  it('学生侧栏保留学习任务、知识图谱、AI 助教与考试入口', () => {
     const ids = navGroups('student')
       .map((group) => group.items.map((item) => item.id))
       .flat()
-    expect(ids).toEqual(expect.arrayContaining(['home', 'courses', 'academic', 'messages']))
-    expect(ids).not.toContain('tasks')
-    expect(ids).not.toContain('exams')
+    expect(ids).toEqual(
+      expect.arrayContaining(['home', 'courses', 'academic', 'messages', 'profile']),
+    )
+    expect(ids).toContain('tasks')
+    expect(ids).toContain('graph')
+    expect(ids).toContain('assistant')
+    expect(ids).toContain('exams')
     expect(courseTabs('student').map((tab) => tab.id)).toContain('exams')
     expect(pageDef('student', 'messages').title).toBe('系统消息')
   })

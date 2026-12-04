@@ -32,9 +32,6 @@
           清空索引
         </button>
       </div>
-      <p class="scope-note">
-        文档与索引由 Python RAG 服务持有；引擎不可达时按 503 如实透出，不伪装成功。
-      </p>
     </section>
 
     <div v-if="engineNote" class="callout danger" role="alert">
@@ -129,18 +126,15 @@
       </div>
       <div v-else-if="!courseId" class="empty-state compact">
         <b>请先选择课程</b>
-        <p>RAG 文档按课程隔离，先选课程再管理文档。</p>
       </div>
       <div v-else-if="loading && !rows.length" class="empty-state compact">
         <b>正在加载知识库文档…</b>
       </div>
       <div v-else-if="!rows.length" class="empty-state compact">
         <b>该课程还没有知识库文档</b>
-        <p>可新增文档，或从课程简介 / 章节 / 资源一键构建。</p>
       </div>
       <div v-else-if="!filtered.length" class="empty-state compact">
         <b>没有匹配的文档</b>
-        <p>换个关键词再试。</p>
       </div>
       <div v-else class="table-wrap">
         <table>
@@ -359,7 +353,7 @@ function scoreText(value: unknown): string {
 
 function errorText(error: unknown, fallback: string): string {
   const err = error as { response?: { data?: { message?: string } }; message?: string } | null
-  return err?.response?.data?.message || fallback
+  return err?.response?.data?.message || err?.message || fallback
 }
 
 function isUnavailable(message: string): boolean {
@@ -390,7 +384,10 @@ async function load() {
     const payload = unwrap<unknown>(await ragListDocuments(courseId.value))
     rows.value = pickList<DocumentRow>(payload)
   } catch (error) {
-    listError.value = errorText(error, '知识库文档加载失败，请稍后重试')
+    const detail = errorText(error, '')
+    listError.value = detail
+      ? `知识库文档加载失败：${detail}`
+      : '知识库文档加载失败，请稍后重试'
     toast(listError.value, 'danger')
   } finally {
     loading.value = false
@@ -590,11 +587,6 @@ onMounted(async () => {
   width: 220px;
   height: 30px;
 }
-.scope-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-3);
-}
 .class-tools {
   width: auto;
   justify-content: flex-end;
@@ -621,7 +613,7 @@ onMounted(async () => {
   margin-top: 10px;
 }
 .retrieval-item {
-  border: 1px solid var(--line, #e5e7eb);
+  border: 1px solid var(--line, var(--line));
   border-radius: var(--r-card);
   padding: 10px 12px;
 }
@@ -633,7 +625,7 @@ onMounted(async () => {
 }
 .retrieval-item p {
   margin: 6px 0 0;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -642,7 +634,7 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-3);
+  color: var(--ink-3);
   font-size: 12px;
 }
 </style>

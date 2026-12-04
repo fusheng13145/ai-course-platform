@@ -89,6 +89,12 @@ export const copyTask = (
 export const getPendingGrading = (teacherId?: number): Promise<ApiEnvelope<ApiData>> =>
   request.get('/tasks/pending-grading', { params: { teacherId } }) as Promise<ApiEnvelope<ApiData>>
 /**
+ * 待批阅汇总（按课程分组，含每任务待批数）：GET /tasks/pending-grading/summary。
+ * 工作台「待批阅任务」卡跳转的汇总页数据源（F-02）。
+ */
+export const getPendingGradingSummary = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/tasks/pending-grading/summary') as Promise<ApiEnvelope<ApiData>>
+/**
  * 导出函数 getCompletionStats：获取/查询数据
  */
 export const getCompletionStats = (id: number): Promise<ApiEnvelope<ApiData>> =>
@@ -109,5 +115,6 @@ export default {
   extendDeadline,
   copyTask,
   getPendingGrading,
+  getPendingGradingSummary,
   getCompletionStats,
 }

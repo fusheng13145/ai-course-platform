@@ -2,10 +2,9 @@
 DeepGraph RAG 文档图谱服务（8501）· FastAPI 契约服务
 ====================================================
 
-**归属：本项目自有代码。** 2026-11-25 阶段3「第三方内容清零」后，本目录内的
-`config.py` / `backend.py` / `neo4j_handler.py` / `utils/*` 全部为本项目自研实现，
-仅保留 FastAPI 契约面（端点路径、请求/响应字段、降级语义）不变——
-契约是平台侧的验收基线，实现不再依赖任何上游仓库代码。
+本目录内的 `config.py` / `backend.py` / `neo4j_handler.py` / `utils/*`
+全部为本项目自研实现；FastAPI 契约面（端点路径、请求/响应字段、降级语义）
+由本服务对外提供，并与平台侧 `ContractPaths` 保持同步。
 
 分层：
 - `config.py`        运行配置（只读环境变量，不内置任何凭据）
@@ -139,13 +138,13 @@ except Exception as _import_exc:  # 重依赖缺失（CI/瘦环境）：契约�
 app = FastAPI(title="AI Course DeepGraph RAG Service", version="1.0.0")
 
 
-# ---------------- 数据目录 ASCII 重定位（适配器侧运行期配置，不改复制文件） ----------------
+# ---------------- 数据目录 ASCII 重定位（运行期部署配置） ----------------
 def _relocate_data_dir_if_non_ascii() -> None:
     """FAISS 的 C++ 文件 API 在含中文的绝对路径上必然读写失败（实测：本仓库位于
     “大创赛”目录；平台 rag_engine 同样因此改用内存序列化写字节）。
-    已验收复制内容的 persistence.py 以模块常量计算数据目录——这里仅在**非 ASCII
+    persistence.py 以模块常量计算数据目录——这里仅在**非 ASCII
     安装路径**下把这些模块常量重定位到用户目录下的 ASCII 路径（等价于把服务
-    安装到纯 ASCII 目录，属部署配置而非实现修改）；ASCII 路径下保持原样。
+    安装到纯 ASCII 目录，属部署配置）；ASCII 路径下保持原样。
     """
     try:
         persistence.ensure_dirs()
@@ -171,13 +170,13 @@ def _relocate_data_dir_if_non_ascii() -> None:
 _relocate_data_dir_if_non_ascii()
 
 
-# ---------------- 大文档嵌入批处理垫片（适配器侧运行期兼容，复制代码不动） ----------------
+# ---------------- 大文档嵌入批处理垫片（运行期兼容层） ----------------
 # 现象：langchain_ollama 的 OllamaEmbeddings.embed_documents 把**全部**分块塞进一次
 # /api/embed 请求（整本教材≈1300 块），Ollama 0.40 的内嵌 runner 在 tokenize 巨批时
 # 直接崩溃（ResponseError: Post http://127.0.0.1:<runner>/tokenize ... refused），
 # 教材级文档因此无法入库（小块语料 140 块可过）。
 # 处置：运行期包装 embed_documents 按 DG_EMBED_BATCH（默认 32）分批调用原实现——
-# 复制代码 doc_handler 的调用方式不变，仅传输层分批。
+# doc_handler 的调用方式不变，仅传输层分批。
 _EMBED_BATCH = max(1, int(os.getenv("DG_EMBED_BATCH", "32") or "32"))
 
 
@@ -211,7 +210,7 @@ _install_embed_batching_shim()
 # ---------------- 课程知识图谱桥接（deepgraph 抽取结果 → kg_service 8001） ----------------
 # 为什么要桥接：平台「知识图谱」页读的是 kg_service（:Kp 节点，course_id 隔离），
 # 而本引擎的三元组此前只落在本服务自有的 Neo4j :Entity 子图里——平台侧看不见。
-# 本桥把已验收复制代码真实抽取出的实体/关系（build_chapter_knowledge_graph）
+# 本桥把章节抽取得到的实体/关系（build_chapter_knowledge_graph）
 # 与层次大纲（build_hierarchical_graph）以**增量**方式并入课程图谱：
 # 实体按名去重（kg_service create_node 不查重，须调用方自行幂等），
 # 关系依赖 kg_service Cypher MERGE 的三元组幂等。任何失败只降级本桥，不影响主链。
@@ -291,7 +290,7 @@ def _kg_add_relation(course_id: int, source_id: int, target_id: int,
 
 
 def _edge_evidence(data: dict) -> str:
-    """取关系溯源文本的首段（复制代码 source_chunks 溯源结构），无则空。"""
+    """取关系溯源文本的首段（source_chunks 溯源结构），无则空。"""
     chunks = (data or {}).get("source_chunks") or []
     for item in chunks:
         text = (item or {}).get("text") or ""
@@ -303,7 +302,7 @@ def _edge_evidence(data: dict) -> str:
 def sync_chapter_graph_to_course_kg(course_id: int, kg, source_doc: str) -> dict:
     """把章节/全局图谱的实体关系并入课程知识图谱（kg_service 8001）。
 
-    kg 为 NetworkX 图（复制代码 build_chapter_knowledge_graph 产物，边带 label
+    kg 为 NetworkX 图（build_chapter_knowledge_graph 产物，边带 label
     与 source_chunks 溯源）。返回 {added_nodes, added_relations, skipped} 供契约断言。
     """
     if not _kg_sync_enabled() or course_id is None or kg is None or kg.number_of_edges() == 0:
@@ -329,10 +328,10 @@ def sync_chapter_graph_to_course_kg(course_id: int, kg, source_doc: str) -> dict
 
 
 def sync_hierarchical_tree_to_course_kg(course_id: int, tree: dict, source_doc: str) -> dict:
-    """把层次大纲树（章→节，复制代码 build_hierarchical_graph 产物）并入课程图谱。
+    """把层次大纲树（章→节，build_hierarchical_graph 产物）并入课程图谱。
 
     树边统一以 relation_type=「包含章节」落库，节点 type=CHAPTER，供平台知识图谱
-    页呈现教材的章级骨架（与已验收 UI 的「层次知识图谱」同一数据来源语义）。
+    页呈现教材的章级骨架（与前端「层次知识图谱」视图使用同一数据来源）。
     """
     if not _kg_sync_enabled() or course_id is None or not tree:
         return {"added_nodes": 0, "added_relations": 0, "skipped": "disabled_or_empty"}
@@ -632,7 +631,7 @@ def _course_doc_names(course_id: int) -> List[str]:
 
 
 def _chunks_from_faiss(faiss_db) -> list:
-    """从已验收项目持久化的 FAISS 索引中取回原文块（真实 docstore，仅适配器侧读回）。"""
+    """从引擎持久化的 FAISS 索引中取回原文块（真实 docstore，仅适配器侧读回）。"""
     try:
         docs = []
         for internal_id in list(faiss_db.index_to_docstore_id.values()):
@@ -747,7 +746,7 @@ def _sync_session_state(course_id: Optional[int], pipeline: Optional[dict]) -> N
                 if doc_names:
                     STATE["doc_names"] = doc_names
                     STATE.setdefault("current_source", doc_names[-1])
-            # 开关默认值与已验收 app.py 的侧边栏初始值一致（HyDE 默认关、GraphRAG/重排默认开）
+            # 开关默认值与产品默认一致（HyDE 默认关、GraphRAG/重排默认开）
             STATE.setdefault("enable_hyde", os.getenv("DG_ENABLE_HYDE", "0") == "1")
             STATE.setdefault("enable_graph_rag", True)
             STATE.setdefault("enable_reranking", True)
@@ -1161,7 +1160,7 @@ def _retrieve_impl(req: RetrieveRequest, pipeline: dict) -> dict:
     }
 
 
-# ---------------- 问答（真实 generate_llm_response，上下文按已验收格式组装） ----------------
+# ---------------- 问答（真实 generate_llm_response，上下文按平台约定格式组装） ----------------
 @app.post("/api/v1/deepgraph/qa")
 def qa(req: QaRequest):
     if not engine_available():
