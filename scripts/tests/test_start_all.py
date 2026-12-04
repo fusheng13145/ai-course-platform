@@ -184,27 +184,28 @@ def test_todo_and_adopt_splits_by_status_and_want():
     want = dict.fromkeys(sa.SERVICES, True)
     todo, adopted = sa.todo_and_adopt(status, want)
     assert adopted == ["neo4j"]
-    # 【端口统一】SERVICES 增加 hub（:8600 单口）；依赖序不变，hub 排在三个引擎名之后
-    assert todo == ["ollama", "minio", "kg", "deepgraph", "ft", "hub", "api", "web"]
+    # legacy 退役后引擎只剩 hub（:8600 单口），依赖序是 neo4j -> hub -> api -> web
+    assert todo == ["ollama", "minio", "hub", "api", "web"]
 
 
 def test_todo_and_adopt_negative_disabled_service_in_neither_list():
     """阴性对照：.env 显式关掉的服务既不起也不接管（否则会把用户主动关上的东西当"已就绪"报出来）。"""
     status = dict.fromkeys(sa.SERVICES, False)
-    status.update({"kg": True, "deepgraph": True, "api": True, "web": True})
+    status.update({"hub": True, "minio": True, "api": True, "web": True})
     want = dict.fromkeys(sa.SERVICES, False)
-    want.update({"neo4j": True, "kg": True, "api": True, "web": True})
+    want.update({"neo4j": True, "hub": True, "api": True, "web": True})
     todo, adopted = sa.todo_and_adopt(status, want)
-    assert "deepgraph" not in todo and "deepgraph" not in adopted
+    assert "minio" not in todo and "minio" not in adopted
     assert todo == ["neo4j"]
+    assert adopted == ["hub", "api", "web"]
 
 
 def test_kill_targets_excludes_adopted_pids():
     """收尸清单只含本启动器真正起的子进程；接管的（proc=None）一律不进，同事的进程绝不碰。"""
     children = {
         "neo4j": None,
-        "kg": type("P", (), {"pid": 111})(),
-        "rag": None,
+        "hub": type("P", (), {"pid": 111})(),
+        "minio": None,
         "api": type("P", (), {"pid": 222})(),
         "web": type("P", (), {"pid": 333})(),
     }
@@ -305,23 +306,32 @@ def test_path_assign_detector_negative_control():
 # --------------------------------------------------- 引擎在册状态（真跑第二轮暴露的时序坑）
 
 
-def test_engine_flags_are_probed_live_not_from_the_opening_snapshot():
+def test_engine_flags_are_probed_live_not_from_the_opening_snapshot(monkeypatch):
     """一键启动的价值在于"起后端那一刻引擎已经在册"，Java 才会进 mode=ENGINE。
     开场的 status 在冷启动时必然全是 False，照它注入就等于把 §18.5 的"要重启后端才切 ENGINE"
     固化进了一键脚本。"""
-    flags = sa.engine_flags(lambda p: p == 8001)
-    # hub（8600）不在听 -> 走端口判定，hub/rag 均为 False（rag 与 deepgraph 同进程）
-    assert flags == {"kg": True, "deepgraph": False, "rag": False, "hub": False}
+    monkeypatch.setattr(sa.eng, "http_json", lambda url, timeout=2.0: {
+        "code": 200, "mode": "ENGINE_HUB", "status": "ok",
+        "services": [
+            {"capability": "kg", "ready": True, "skipped": False, "error": None},
+            {"capability": "deepgraph", "ready": False, "skipped": False, "error": "x"},
+            {"capability": "rag", "ready": False, "skipped": False, "error": "x"},
+            {"capability": "ft", "ready": False, "skipped": True, "error": None},
+        ],
+    })
+    flags = sa.engine_flags(lambda p: p == 8600)
+    assert flags == {"kg": True, "deepgraph": False, "rag": False, "hub": True}
 
 
 def test_engine_flags_negative_control_all_down():
+    # hub 端口不在听 -> 不发起 HTTP 探测，四能力必须全 False（legacy 端口不再参与判定）
     assert sa.engine_flags(lambda p: False) == {
         "kg": False, "deepgraph": False, "rag": False, "hub": False,
     }
 
 
 def test_engine_flags_reads_hub_capabilities(monkeypatch):
-    """【端口统一】hub 布局下 8001/8501/8003 本来就不在听：在册状态只能读 hub 的 /health。
+    """【端口统一】legacy 端口退役后本来就不在听：在册状态只能读 hub 的 /health。
 
     只按端口判定 = 后端永远进不了 mode=ENGINE（一键启动出来即降级），这条把口径钉住。
     """
@@ -349,13 +359,27 @@ def test_engine_flags_hub_unhealthy_is_honest(monkeypatch):
 def test_backend_env_injects_single_port_urls_for_hub():
     """形态守卫：hub 在听时四个 base-url 必须全部改指 hub。
 
-    漏注入 = 后端按 application.yaml 默认值打 localhost:8001/8501/8003，
-    而这些端口在合并后恰好不在听 —— KG_ENABLED=true 却永远连不上。
+    漏注入 = 后端只能依赖 application.yaml 的默认值，一旦它与启动器实际布局不一致，
+    就是 KG_ENABLED=true 却永远连不上的静默降级。
     """
     body = function_source("backend_env")
     for key in ("KG_BASE_URL", "RAG_BASE_URL", "DG_RAG_BASE_URL", "FT_BASE_URL"):
         assert f'env["{key}"] = hub_base' in body, f"{key} 未在 hub 布局下改指单口"
     assert "hub_up=hub_up" not in body  # backend_env 只接收，不传递
+    # legacy 退役后不得再出现"分离布局就把地址写回旧端口"的第二分支
+    assert "separate" not in body and "engine_layout" not in body
+
+
+def test_launcher_exposes_only_the_single_port_topology():
+    """legacy 退役守卫：服务表/端口表不得再含 8001/8501/8003，也不得保留布局开关。
+
+    阴性对照：这些端口号在历史注释里仍可能被提及（解释为什么退役），所以这里钉的是
+    可执行常量与函数，不是全文零命中——否则守卫会把说明文字判成违规。
+    """
+    assert set(sa.PORTS) == {"ollama", "minio", "neo4j", "hub", "api"}
+    assert sa.ENGINE_SERVICES == ("neo4j", "hub")
+    assert "kg" not in sa.SERVICES and "deepgraph" not in sa.SERVICES and "ft" not in sa.SERVICES
+    assert not hasattr(sa.eng, "engine_layout")
 
 
 def test_main_probes_engine_flags_right_before_starting_api():
@@ -608,20 +632,18 @@ def test_parse_args_negative_control_for_a_typo_in_a_known_mode():
 
 def test_wanted_services_scopes_every_service_by_subcommand():
     assert sa.wanted_services(sa.MODE_ALL) == {
-        "ollama": True, "minio": True, "neo4j": True, "kg": True,
-        "deepgraph": True, "ft": True, "api": True, "web": True,
+        "ollama": True, "minio": True, "neo4j": True, "hub": True, "api": True, "web": True,
     }
     backend = sa.wanted_services(sa.MODE_BACKEND)
     assert backend["api"] is True and backend["web"] is False
-    # 引擎/存储/AI/微调跟着后端走：backend 模式仍要拉全量，这是旧 start-backend.bat 第 5 步的语义
-    assert backend["kg"] is True and backend["deepgraph"] is True
-    assert backend["ft"] is True and backend["minio"] is True and backend["ollama"] is True
+    # 引擎/存储/AI 跟着后端走：backend 模式仍要拉全量，这是旧 start-backend.bat 第 5 步的语义
+    assert backend["hub"] is True
+    assert backend["minio"] is True and backend["ollama"] is True
     frontend = sa.wanted_services(sa.MODE_FRONTEND)
     assert frontend["web"] is True and frontend["api"] is False
-    assert frontend["neo4j"] is False and frontend["kg"] is False
-    # 8002 退役后知识库与 deepgraph 同口：这一格 False 同时代表「知识库不会偷起来」
-    assert frontend["deepgraph"] is False
-    assert frontend["ft"] is False and frontend["minio"] is False and frontend["ollama"] is False
+    assert frontend["neo4j"] is False and frontend["hub"] is False
+    # hub False 同时代表「KG/DeepGraph/知识库/LoRA 都不会偷起来」
+    assert frontend["minio"] is False and frontend["ollama"] is False
 
 
 def test_wanted_services_negative_control():
@@ -647,8 +669,8 @@ def test_build_want_cuts_the_backend_and_engines_out_of_frontend_mode():
     """子命令说不要的服务，`.env` 里写了开关也不准偷偷起来。"""
     want = sa.build_want({"KG_ENABLED": "true", "RAG_ENABLED": "true"}, _SinkStub(), sa.MODE_FRONTEND)
     assert want["api"] is False
-    assert want["kg"] is False and want["deepgraph"] is False and want["neo4j"] is False
-    assert want["ft"] is False and want["minio"] is False and want["ollama"] is False
+    assert want["hub"] is False and want["neo4j"] is False
+    assert want["minio"] is False and want["ollama"] is False
     assert want["web"] is True
 
 
@@ -808,16 +830,12 @@ def test_engine_namespace_conflicts_detects_foreign_engine():
     """端口在听不等于本项目：/health 自报其他 namespace 必须报冲突，缺字段才视为旧版本放行。"""
     mod = _load_module()
     env = {"PROJECT_NAMESPACE": "aicourse-platform"}
-    bodies = {
-        "http://127.0.0.1:8600/health": {"namespace": "other-project"},
-        "http://127.0.0.1:8001/api/v1/graph/health": {"namespace": "aicourse-platform"},
-    }
+    body = {"namespace": "other-project"}
 
-    def in_use(port):
-        return port in (8600, 8001)
-
-    conflicts = mod.engine_namespace_conflicts(env, in_use, bodies.get)
+    conflicts = mod.engine_namespace_conflicts(env, lambda p: p == 8600, lambda url: body)
     assert conflicts == [("hub", 8600, "other-project")]
 
     # 旧引擎没有 namespace：不能误伤滚动升级
-    assert mod.engine_namespace_conflicts(env, in_use, lambda url: {"status": "ok"}) == []
+    assert mod.engine_namespace_conflicts(env, lambda p: p == 8600, lambda url: {"status": "ok"}) == []
+    # 阴性对照：hub 不在听就不该发起冲突判定
+    assert mod.engine_namespace_conflicts(env, lambda p: False, lambda url: body) == []

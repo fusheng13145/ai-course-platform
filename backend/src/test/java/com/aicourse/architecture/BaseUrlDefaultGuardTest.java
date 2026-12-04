@@ -26,12 +26,12 @@ import org.junit.jupiter.api.Test;
  * {@code :8600}，但 5 个类在 {@code @Value} 注解里又各写了一份
  * {@code "${xxx.base-url:http://localhost:8001}"} 这类兜底字面量（共 8 处）。
  * 配置缺失时注解兜底即生效，于是同一个基址有了两个来源：改 yaml 的人以为改全了，
- * 缺配置的那条路径仍打旧端口 —— 分离布局下端口不在听，表现为"开关是 true、地址打空"，
+ * 缺配置的那条路径仍打旧端口 —— 与启动器实际布局不一致时表现为"开关是 true、地址打空"，
  * 与端口统一前完全同型的静默降级。这就是 {@code AGENTS.md} §4.3「引第二套看起来一样的实现」。</p>
  *
  * <p><b>修法口径</b>：兜底值统一引用 {@code ContractPaths.*_DEFAULT_BASE_URL}（编译期常量，
- * 注解允许常量拼接），让"默认地址"只有一个事实源；分离布局由启动器注入环境变量覆盖，
- * 不回改常量。</p>
+ * 注解允许常量拼接），让"默认地址"只有一个事实源；legacy 分离布局退役后，
+ * 默认值不再需要按布局改写。</p>
  *
  * <p><b>检测口径</b>：只扫 {@code @Value} 注解内、键名含 {@code base-url} 或 {@code .url} 的片段，
  * 因此注释里提到的 {@code localhost:8501}、以及 {@code server.port} 之类的非基址配置都不会误报。
@@ -95,7 +95,7 @@ class BaseUrlDefaultGuardTest {
                 .as("走常量的写法不得被判违规")
                 .isEmpty();
 
-        String commentOnly = "    // 分离布局下默认 http://localhost:8501，由启动器注入覆盖\n"
+        String commentOnly = "    // 历史注释里提到旧端口 http://localhost:8501，但注解本身不写端口\n"
                 + "    @Value(\"${rag.enabled:true}\") boolean enabled,";
         assertThat(hardcodedBaseUrls(commentOnly))
                 .as("只在注释里提到旧端口、注解本身不写端口的写法不得被判违规")

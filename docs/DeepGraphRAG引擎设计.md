@@ -1,6 +1,6 @@
 # DeepGraph 文档图谱 RAG 引擎设计
 
-> 适用代码：`python-services/deepgraph_rag/`（FastAPI，端口 8501）
+> 适用代码：`python-services/deepgraph_rag/`（FastAPI，由 EngineHub :8600 承载）
 > 最后更新：2026-12-03
 
 ## 1. 定位与边界
@@ -73,7 +73,7 @@ Java 侧对应 `com.aicourse.integration.deepgraph`（契约接口 + HTTP 实现
 ## 6. 降级语义
 
 - 引擎不可用：HTTP 503，响应体 `code=503`、`mode=UNAVAILABLE`，不返回伪造的成功结果。
-- Java 合并层：8002 证据在前，8501 结果去重后补充，合并上限 5 条；第二引擎异常一律跳过。
+- Java 合并层：知识库证据在前，DeepGraph 结果去重后补充，合并上限 5 条；第二引擎异常一律跳过。
 - 索引缺失 / 文档未入库：`/retrieve`、`/qa` 明确报不可用，不编造引用来源。
 - Neo4j 未配置：图相关端点降级，检索仍可走 FAISS + BM25。
 
@@ -82,7 +82,7 @@ Java 侧对应 `com.aicourse.integration.deepgraph`（契约接口 + HTTP 实现
 | 变量 | 说明 |
 | --- | --- |
 | `DG_RAG_ENABLED` | Java 侧是否启用第二检索源（默认 false） |
-| `DG_RAG_BASE_URL` | 引擎基址（默认 `http://localhost:8501`） |
+| `DG_RAG_BASE_URL` | 引擎基址（默认 `http://localhost:8600`，EngineHub 单口） |
 | `DG_DATA_DIR` | 落盘目录；未设置时用包内 `data/` |
 | `DG_EMBED_BATCH` | 嵌入批大小（教材级文档默认 32，避免单请求过大） |
 | `EMBEDDING_PROVIDER` | `ollama` / `openai` 兼容接口 |
@@ -96,6 +96,6 @@ Java 侧对应 `com.aicourse.integration.deepgraph`（契约接口 + HTTP 实现
 - `test_deepgraph_contract.py`：契约形状、内部认证、降级语义、参数校验。
 - `test_engine_impl.py`：持久化、层次解析、规则三元组、图召回、存储降级、混合检索开关。
 - `test_engine_ownership.py`：引擎自包含守卫（不依赖 UI 框架、不内置口令、契约符号齐全）。
-- 启动：`scripts/start-engines.py`（独立布局）或 `scripts/start-all.py`（整套编排，
-  8501 监听时自动置 `DG_RAG_ENABLED=true`）。
+- 启动：`scripts/start-engines.py`（EngineHub）或 `scripts/start-all.py`（整套编排，
+  hub 能力就绪时自动置 `DG_RAG_ENABLED=true`）。
 - 健康：`GET /api/v1/deepgraph/health` 与 Java `/api/rag/deepgraph/health` 双视角核对。

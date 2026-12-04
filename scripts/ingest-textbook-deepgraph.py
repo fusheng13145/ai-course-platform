@@ -46,7 +46,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
-DEFAULT_BASE_URL = "http://127.0.0.1:8501"
+DEFAULT_BASE_URL = "http://127.0.0.1:8600"
 DEFAULT_COURSE_ID = 4178
 DEFAULT_EXPECTED_CHAPTERS = 9
 MIN_CHAPTER_BODY_CHARS = 20

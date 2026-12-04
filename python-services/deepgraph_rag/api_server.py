@@ -207,7 +207,7 @@ def _install_embed_batching_shim() -> None:
 _install_embed_batching_shim()
 
 
-# ---------------- 课程知识图谱桥接（deepgraph 抽取结果 → kg_service 8001） ----------------
+# ---------------- 课程知识图谱桥接（deepgraph 抽取结果 → EngineHub KG 能力） ----------------
 # 为什么要桥接：平台「知识图谱」页读的是 kg_service（:Kp 节点，course_id 隔离），
 # 而本引擎的三元组此前只落在本服务自有的 Neo4j :Entity 子图里——平台侧看不见。
 # 本桥把章节抽取得到的实体/关系（build_chapter_knowledge_graph）
@@ -215,7 +215,7 @@ _install_embed_batching_shim()
 # 实体按名去重（kg_service create_node 不查重，须调用方自行幂等），
 # 关系依赖 kg_service Cypher MERGE 的三元组幂等。任何失败只降级本桥，不影响主链。
 
-_KG_BASE_URL = (os.getenv("KG_BASE_URL") or "http://localhost:8001").rstrip("/")
+_KG_BASE_URL = (os.getenv("KG_BASE_URL") or "http://localhost:8600").rstrip("/")
 
 
 def _kg_sync_enabled() -> bool:
@@ -300,7 +300,7 @@ def _edge_evidence(data: dict) -> str:
 
 
 def sync_chapter_graph_to_course_kg(course_id: int, kg, source_doc: str) -> dict:
-    """把章节/全局图谱的实体关系并入课程知识图谱（kg_service 8001）。
+    """把章节/全局图谱的实体关系并入课程知识图谱（EngineHub KG 能力）。
 
     kg 为 NetworkX 图（build_chapter_knowledge_graph 产物，边带 label
     与 source_chunks 溯源）。返回 {added_nodes, added_relations, skipped} 供契约断言。

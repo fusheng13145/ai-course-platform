@@ -279,9 +279,9 @@ def test_export_zips_adapter_and_reports_real_bytes(tmp_path):
     (adir / "adapter_config.json").write_text('{"r": 8}', encoding="utf-8")
     (adir / "adapter_model.safetensors").write_bytes(b"\0" * 4096)
     le.update_task(t["task_id"], status="completed")
-    out = le.export_weights(t["task_id"], public_base="http://localhost:8003")
+    out = le.export_weights(t["task_id"], public_base="http://localhost:8600")
     assert out["format"] == "peft_lora"
-    assert out["download_url"] == f"http://localhost:8003/weights/{t['task_id']}.zip"
+    assert out["download_url"] == f"http://localhost:8600/weights/{t['task_id']}.zip"
     assert out["file_size"] == le.format_size(out["size_bytes"])
     assert Path(out["local_path"]).exists() and out["size_bytes"] > 0
 

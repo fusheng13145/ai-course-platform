@@ -268,7 +268,10 @@ def write_baseline(root: Path) -> None:
         **data,
     }
     path = baseline_path(root)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # 显式 newline="\n"：Windows 文本模式的默认换行翻译会把基线写成 CRLF，
+    # 与仓库 LF 约定冲突（每次 --write 都产生整文件 diff）。
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
     print(f"已写入基线：{path}")
     print(f"  legacy 端口引用文件 {len(data['legacy_ports'])} 个")
     print(f"  超大文件 {len(data['large_files'])} 个")

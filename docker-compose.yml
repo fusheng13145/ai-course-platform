@@ -3,7 +3,6 @@
 # 服务：mysql / redis / minio / backend / frontend
 #       + engine-hub（Python 引擎单端口 8600，承载 KG / DeepGraph+知识库 / LoRA 微调；profiles: python）
 #       + neo4j（图库，随 python/rag profile）
-#       + kg-service / deepgraph-service（**回滚口**，profiles: legacy-engines，默认不拉起）
 #       + mysql-backup（备份守护，profiles: ops）
 #       + prometheus / grafana / loki / promtail（监控+日志，profiles: monitor）
 #
@@ -419,8 +418,6 @@ services:
       RAG_BASE_URL: ${RAG_BASE_URL:-http://engine-hub:8600}
       DG_RAG_BASE_URL: ${DG_RAG_BASE_URL:-http://engine-hub:8600}
       # 微调能力：FT_ENABLED 仍默认关闭（torch 重依赖按需），但地址同样走 hub。
-      # 要回到「8003 独立进程」的回滚口径：docker compose --profile ft up -d fine-tune-service
-      # 并置 FT_BASE_URL=http://fine-tune-service:8003。
       FT_ENABLED: ${FT_ENABLED:-false}
       FT_BASE_URL: ${FT_BASE_URL:-http://engine-hub:8600}
       TZ: Asia/Shanghai
@@ -467,9 +464,7 @@ services:
   #     与 exception_handler（503 降级体/422/存储损坏降级体）原样生效；
   #   · 三套 requirements 并集装在同一镜像（engine_hub/requirements-hub.txt 用 -r 引用三份，
   #     版本号只有一处事实源）。
-  # 回滚口径（逐服务拆回，profile legacy-engines）：
-  #   docker compose --profile legacy-engines up -d kg-service deepgraph-service \
-  #     && 把 KG_BASE_URL/RAG_BASE_URL 改回 http://kg-service:8001 / http://deepgraph-service:8501
+  # legacy 三端口编排已于 2026-12-04 退役：本服务是唯一引擎入口，不保留回滚 profile。
   engine-hub:
     build:
       context: ./python-services
@@ -552,173 +547,11 @@ services:
       retries: 5
       start_period: 180s
 
-  # ---------------- Python 微服务（D-A4=②，2026-11-05：KG/RAG 随编排上线） ----------------
-  # 【2026-11-24 端口统一】以下三个服务默认**不再随 python profile 拉起**，改为回滚口：
-  #   kg-service / deepgraph-service → profiles: ["legacy-engines"]
-  #   fine-tune-service 仍是独立 profile "ft"（按需单起，与 python profile 不冲突）
-  # 需要拆回三端口形态时：docker compose --profile legacy-engines up -d kg-service deepgraph-service
-  # 并把 backend 的 KG_BASE_URL/RAG_BASE_URL/DG_RAG_BASE_URL 指回 8001/8501。
-  # C 路径不受影响：scripts/start-engines.py 默认起 hub（8600），`--layout separate` 起原三进程。
-  # ----------------
-  kg-service:
-    build:
-      context: ./python-services/kg_service
-    image: aicourse/kg-service:local
-    container_name: aicourse-kg-service
-    # 资源上限（docker compose v2 非 Swarm 也生效）：防单服务失控拖垮宿主，按 2026-11-07 验收整改批统一定额
-    deploy:
-      resources:
-        limits:
-          memory: 384m
-    labels:
-      <<: *labels-python
-      aicourse.role: kg
-    restart: unless-stopped
-    # 【端口统一】默认由 engine-hub 承载，本服务只在回滚时按 profile 拉起
-    profiles: ["legacy-engines"]
-    depends_on:
-      neo4j:
-        condition: service_healthy
-    environment:
-      KG_BACKEND: ${KG_BACKEND:-neo4j}
-      NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD 必须设置（请 cp .env.example .env 后填入）}
-      # 服务间内部认证：与 backend 的 INTERNAL_API_KEY 一致（为空不校验）。
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
-      TZ: Asia/Shanghai
-    ports:
-      - "${KG_HOST_BIND:-127.0.0.1}:${KG_HOST_PORT:-8001}:8001"
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/graph/health', timeout=3)",
-        ]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-
-  # 【2026-11-25 阶段3 清理】rag-service 已删除：知识库端点早已并入 deepgraph-service(8501)，
-  # 原 8002 处于「收敛只做路由、未删代码」的孤儿状态，且能力更弱（缺 2 个 DELETE 端点）。
-  # 回滚口径：RAG_BASE_URL 指向 8501（默认已是），不再有第二套知识库进程。
-
-  deepgraph-service:
-    build:
-      context: ./python-services/deepgraph_rag
-      dockerfile: Dockerfile.platform
-    image: aicourse/deepgraph-service:local
-    container_name: aicourse-deepgraph-service
-    # 资源上限：Q-03 收敛后本服务同时承载 deepgraph（torch + faiss + cross-encoder）
-    # 与知识库引擎（jieba/rank_bm25/faiss/embedding），2g 会 OOM-Kill 建索引，故提到 3g
-    deploy:
-      resources:
-        limits:
-          memory: 3g
-    labels:
-      <<: *labels-python
-      aicourse.role: deepgraph
-    restart: unless-stopped
-    # 【端口统一】默认由 engine-hub 承载，本服务只在回滚时按 profile 拉起
-    profiles: ["legacy-engines"]
-    depends_on:
-      neo4j:
-        condition: service_healthy
-      # 知识库 /ask 的图谱增强（R3）走 kg_service；8002 时代即依赖 kg 健康后启动，收敛后不降级
-      kg-service:
-        condition: service_healthy
-        required: false
-    environment:
-      DG_DATA_DIR: /app/data
-      # Q-03 收敛：知识库语料单独落在 /app/data/rag，与 deepgraph 的 metadata/faiss 互不覆盖。
-      # 迁移：把原 8002 的 rag-data 卷内容拷进 dg-data:/app/data/rag 即可延续既有语料
-      #（本地裸跑则默认沿用 python-services/rag_service/data，见 knowledge_engine.data_dir()）。
-      RAG_DATA_DIR: /app/data/rag
-      RAG_GRAPH_ENABLED: ${RAG_GRAPH_ENABLED:-true}
-      KG_BASE_URL: ${KG_BASE_URL:-http://kg-service:8001}
-      # 知识库端点限流：0=关闭（与 8002 口径一致；Java 侧已有方法级 QPS 限制）
-      RAG_RATE_LIMIT_PER_MINUTE: ${RAG_RATE_LIMIT_PER_MINUTE:-0}
-      HF_HOME: /models/hf
-      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
-      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
-      # GraphRAG 关系上下文（与 kg-service 共用同一 Neo4j）
-      NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD 必须设置（请 cp .env.example .env 后填入）}
-      # 生成后端与 8002 对齐
-      AI_PROVIDER: ${AI_PROVIDER:-deepseek}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}
-      OLLAMA_BASE_URL: ${DG_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      # 服务间内部认证：与 backend 的 INTERNAL_API_KEY 一致（为空不校验）。
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
-      TZ: Asia/Shanghai
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    ports:
-      - "${DG_HOST_BIND:-127.0.0.1}:${DG_HOST_PORT:-8501}:8501"
-    volumes:
-      - dg-data:/app/data
-      # 知识库语料（原 8002 的 rag-data 卷）在收敛后挂到主数据卷的子目录，单一挂载点更不易配错
-      - rag-data:/app/data/rag
-      - hf-cache:/models/hf
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/api/v1/deepgraph/health', timeout=5)",
-        ]
-      interval: 30s
-      timeout: 8s
-      retries: 5
-      start_period: 120s
-
-  fine-tune-service:
-    build:
-      context: ./python-services/fine_tune_service
-    image: aicourse/fine-tune-service:local
-    container_name: aicourse-fine-tune-service
-    # 资源上限：torch 推理 + 小样本训练的基础余量；正式训练建议在宿主机独占环境跑（README 已注明）
-    deploy:
-      resources:
-        limits:
-          memory: 2g
-    labels:
-      <<: *labels-python
-      aicourse.role: fine-tune
-    restart: unless-stopped
-    profiles: ["ft"]
-    environment:
-      FT_DATA_DIR: /app/data
-      # engine=LoRA 真实推理；ollama=宿主机 Ollama（容器内 localhost 指自身，须用 host-gateway）
-      FT_LLM_PROVIDER: ${FT_LLM_PROVIDER:-engine}
-      OLLAMA_BASE_URL: ${FT_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      # 服务间内部认证：与 backend 的 INTERNAL_API_KEY 一致（为空不校验）。
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
-      TZ: Asia/Shanghai
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    ports:
-      - "${FT_HOST_BIND:-127.0.0.1}:${FT_HOST_PORT:-8003}:8003"
-    volumes:
-      - ft-data:/app/data
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/api/v1/fine-tune/health', timeout=3)",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
+  # ---------------- legacy 三引擎服务已于 2026-12-04 退役 ----------------
+  # kg-service(8001) / deepgraph-service(8501) / fine-tune-service(8003) 不再保留
+  # `legacy-engines` / `ft` 回滚 profile：能力全部由 engine-hub(8600) 承载，
+  # 保留第二套编排会让导出名单、健康检查与端口假设重新分叉（AGENTS §4.3）。
+  # 需要单能力调试时直接用 `python -m uvicorn` 起对应服务目录，不进入 compose。
 
   # ---------------- MySQL 定时备份守护（profiles: ops） ----------------
   mysql-backup:
@@ -1011,7 +844,7 @@ services:
         max-file: "3"
 
   # ===================== 知识图谱存储 Neo4j（Python 侧，profile: rag）=====================
-  # kg_service（8001）的 Neo4j 后端；凭据参数化至 .env
+  # Engine Hub 的 KG 能力（Neo4j 后端）；凭据参数化至 .env
   # 启动方式：docker compose --profile rag up -d
   neo4j:
     image: neo4j:5-community
@@ -1024,7 +857,7 @@ services:
     labels:
       <<: *labels-infra
       aicourse.role: graph-store
-    # rag profile 保留（只起图库）；python profile 下 kg-service 依赖它。
+    # rag profile 保留（只起图库）；python profile 下 engine-hub 依赖它。
     profiles: ["rag", "python"]
     ports:
       - "${NEO4J_HOST_BIND:-127.0.0.1}:${NEO4J_HTTP_PORT:-7474}:7474"   # Neo4j Browser (HTTP)

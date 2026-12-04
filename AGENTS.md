@@ -13,7 +13,7 @@
 | **项目** | 校级大学生创新训练项目：**基于知识图谱 + LLM 的 AI 助教系统**，以《计算机网络》为样例课程 |
 | **交付** | 系统一套 + 研究报告一份 + 数据集 + 技术文档 + 测试报告 + 软著 + 论文 |
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
-| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（默认 **EngineHub :8600 单口**承载 KG / DeepGraph / 知识库 RAG / LoRA；8001 / 8501 / 8003 为 legacy 分离布局） |
+| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**EngineHub :8600 单口**承载 KG / DeepGraph / 知识库 RAG / LoRA；8001 / 8501 / 8003 分离布局已于 2026-12-04 退役） |
 | **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python scripts/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
 | **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
@@ -41,7 +41,7 @@
 ### 2.1 启动
 
 ```bat
-start.bat              :: 全栈单窗口（依赖自愈 + Ollama/MinIO/Neo4j/KG/RAG/FT/API/Web，8 路日志、Ctrl+C 收子树）
+start.bat              :: 全栈单窗口（依赖自愈 + Ollama/MinIO/Neo4j/EngineHub/API/Web，各路日志、Ctrl+C 收子树）
 start.bat backend      :: 除前端外的全量后端栈
 start.bat frontend     :: 只起 Vite
 start.bat status       :: 只报全量服务状态，不起进程
@@ -87,7 +87,7 @@ python scripts/audit-stats.py
 | **5173** | 前端 Vite | **必须用 `localhost`**，`127.0.0.1` 连不上（只绑 `[::1]`） |
 | 5174 / 5175 | e2e / 视觉 | **5176+ 会被 CORS 白名单拒登录** |
 | **8600** | **EngineHub 单口（默认布局）** | `start-all.py` 的 `PORTS['hub']`；同一进程承载 `/api/v1/graph`、`/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune` 四前缀 |
-| 8001 / 8501 / 8003 | legacy 分离布局 | 仅 `ENGINE_LAYOUT` 显式选择分离时使用；8001 KG、8501 DeepGraph + 知识库（原 8002 已并入）、8003 LoRA |
+| 8001 / 8501 / 8003 | **已退役（2026-12-04）** | 不得再启动或引用；能力统一在 hub :8600，`ENGINE_LAYOUT` 开关与 compose legacy profile 均已删除 |
 | 9000 / 9001 | 本机 MinIO | `start-all.py` 在 `MINIO_ENABLED=true` 时启动原生进程；非 Docker |
 | 11434 | 本机 Ollama | `AI_PROVIDER=ollama` 或 `FT_LLM_PROVIDER=ollama` 时自动启动；缺模型只告警 |
 | 3306 / 6379 / 7687 | MySQL / Redis / Neo4j | **Redis 为必选依赖**（用户裁定，文档已回写） |
@@ -145,10 +145,10 @@ python scripts/audit-stats.py
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
 | 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2 与 [`docs/前端待办项.md`](./docs/前端待办项.md)（Vitest、覆盖率、体积门、视觉基线不在此复制） |
-| Python / 启动器 | kg 61 passed（Neo4j 7687 在线）；rag 79 passed；fine-tune 55 passed；`scripts/tests` **116 passed**（2026-11-19 本轮复核；移除已完成迁移测试前为 122） |
+| Python / 启动器 | kg 61 passed（Neo4j 在线；离线为 60+1 skip）；deepgraph_rag **100 passed**；fine-tune **54 passed / 1 skipped**；engine_hub **10 passed**；`scripts/tests` **178 passed / 3 skipped**（2026-12-04 本轮实测） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
-| Compose | 16 服务 / 17 卷 / 9 healthcheck；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
+| Compose | 15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
 | 存储 | 运行期数据根为项目 `data/aicourse-platform`（`minio-data` / `storage`）；冷备统一在 `data/backups`（`storage.migrated-20261118-203354`、`drill`、`uploads-migration`）；MinIO bucket `aicourse-uploads` 共 **174 对象**；资源行 32；本机原生 MinIO 已起（非 Docker）；分片仍写 `chunks` |
 | 文档 | `docs` 22 个 Markdown + `assets/` + `operations/`；`接管材料` 11 项（00–10 共 11 个 Markdown） |
 
@@ -176,9 +176,9 @@ python scripts/audit-stats.py
 ### 5.3 双引擎的真实含义（**M-13，别搞错**）
 
 - **Java 侧没有任何 RAG 引擎实现**：`integration/rag` 只有 `HttpRagProvider` / `DisabledRagProvider` / `RagContract`，全仓无 BM25 实现类。
-- 因此"双引擎" = **Python 知识库 RAG（8501，原 8002）** ↔ **纯 LLM（无检索）**，不是"Java 也有一套检索"。
+- 因此"双引擎" = **EngineHub :8600 内的知识库 RAG** ↔ **纯 LLM（无检索）**，不是"Java 也有一套检索"。
 - 切换键：
-  - `RAG_PROVIDER=python`（默认）→ 调 Python 8501 的 `/api/v1/rag/*`，不可达自动降级为纯 LLM
+  - `RAG_PROVIDER=python`（默认）→ 调 EngineHub :8600 的 `/api/v1/rag/*`，不可达自动降级为纯 LLM
   - `RAG_PROVIDER=java` → 不调 Python，直接纯 LLM（**唯一回退手段，无需改代码**）
   - `RAG_ENABLED` 仅在 `rag.provider` 未配置时生效（老配置兼容）
 
@@ -218,7 +218,7 @@ python scripts/audit-stats.py
 | 重排模型报 `Unrecognized processing class` | 未设 `HF_ENDPOINT`，AutoProcessor 去官方站取 model info 超时 | 设 `HF_ENDPOINT=https://hf-mirror.com`（引擎已 `setdefault`） |
 | 问答只出 `EXTRACTIVE`、HyDE 恒 `QUERY` | **DeepSeek 账户欠费（402 Payment Required）** | 看日志里的 `402`；这不是代码问题 |
 | `/retrieve` 返回里没有 `retrieval` / `rerank_score` | Pydantic 响应模型未声明字段，引擎写好也被静默裁掉 | 检查 `knowledge_api.py:RagSource`（2026-11-15 B5 已修并加契约断言） |
-| HyDE 一直不生效（`hyde.llm_ready=false`） | `provider=ollama` 时需显式放行 `RAG_HYDE_ALLOW_OLLAMA=true`（默认 false 是性能权衡：本地 8B 单次 5–15s） | 本地演示要 HyDE 时在 `.env` 打开并重启 8501（知识库随该进程） |
+| HyDE 一直不生效（`hyde.llm_ready=false`） | `provider=ollama` 时需显式放行 `RAG_HYDE_ALLOW_OLLAMA=true`（默认 false 是性能权衡：本地 8B 单次 5–15s） | 本地演示要 HyDE 时在 `.env` 打开并重启 EngineHub :8600（知识库随该进程） |
 | Ollama 抽取“0 条候选”或术语名全是“术语/名称/概念” | ① deepseek-r1 思考过程吃光 `num_predict`（给 800 时最终 JSON 永远出不来）；② 模型复读 prompt 里的格式示例 | 必须 `format:"json"` + `num_predict≥2500`；`think:false` 在 Ollama **0.40.14 不生效**（`ipa.py` 文档串记录） |
 | IREM 五类几乎全判 SIBLING，理由写“同一章节相邻” | 候选对的 evidence 只有位置信息，模型把“相邻”直接当“并列”，甚至自述“证据不足但必须五类选一” | 已修 `_CLASS_PROMPT`：明确“相邻不是语义证据、不足时必须判 OTHER”；8B 判关系能力仍弱 → **必须人工抽检，不得当作已具备 IREM 能力** |
 | `curl` 取 ClamAV 病毒库恒 403 | `database.clamav.net` 对普通 curl UA/协议拒绝 | 用 `freshclam` 取库（自带 UA/协议，本机实测成功）；库为 `main.cvd`/`daily.cvd`/`bytecode.cvd` |

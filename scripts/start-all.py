@@ -9,8 +9,8 @@
   ②③④ scripts/start-engines.py 的 `spawn_detached()` 用 `CREATE_NEW_CONSOLE` 给
      Neo4j console / KG / RAG 各开一个新窗口
   ⑤ start-frontend.bat 自己（Vite 前台）
-现在把 **Ollama / MinIO / Neo4j / KG / RAG / LoRA 微调 / Spring Boot / Vite** 全部收进
-同一控制台，逐行加服务前缀，同时各自落一份 `logs/<name>.log`（仓库根 `.gitignore`
+现在把 **Ollama / MinIO / Neo4j / EngineHub（KG+DeepGraph+知识库+LoRA）/ Spring Boot / Vite**
+全部收进同一控制台，逐行加服务前缀，同时各自落一份 `logs/<name>.log`（仓库根 `.gitignore`
 已忽略 `*.log`）。MySQL 与 Redis 仍是本机服务，但脚本会在端口未监听时**尝试启动
 Windows 服务/Linux systemd 服务**，不再要求用户先手动起库。
 
@@ -29,8 +29,9 @@ importlib 显式加载），`.env` 解析、`sk-` 形状门、离线位门、"�
     因此 Ctrl+C 走 `taskkill /T /F`。
   - **依赖可自愈**：MySQL(3306)/Redis(6379) 端口未监听时先尝试启动本机服务；仍失败才
     fail-fast 并回项目主，绝不拉容器（本阶段 Docker 搁置，§17）。
-  - **全量服务**：`all/backend` 默认编排 MinIO、Ollama（当 AI/FT 需要时）、Neo4j、KG、
-    RAG、LoRA 微调、Spring Boot；`frontend` 只起 Vite。
+  - **全量服务**：`all/backend` 默认编排 MinIO、Ollama（当 AI/FT 需要时）、Neo4j、
+    EngineHub :8600（KG / DeepGraph / 知识库 / LoRA 四能力同进程）、Spring Boot；
+    `frontend` 只起 Vite。legacy 三端口布局已退役，不存在第二套编排分支。
   - **就绪判据**：引擎=端口在听**且**探针有响应（uvicorn 先绑口后装载）；MinIO=`/minio/health/live`
     200；Ollama=`/api/tags` 200；后端=`/probe` 返 200（复合 `/health` 无 Key 恒 503，
     拿它判存活会把健康后端判成死，DR-28）；前端=5173/5174/5175 双栈探测。
@@ -38,7 +39,7 @@ importlib 显式加载），`.env` 解析、`sk-` 形状门、离线位门、"�
 
 用法（仓库根双击 `start.bat`，或手动）：
     python scripts\\start-all.py               # = all：拉起缺的，接管在跑的，一个窗口看全部日志
-    python scripts\\start-all.py backend       # 引擎 + MinIO + 微调 + 后端
+    python scripts\\start-all.py backend       # EngineHub + MinIO + 后端
     python scripts\\start-all.py frontend      # 只起 Vite（原 start-frontend.bat 的姿态）
     python scripts\\start-all.py status        # 只报全量服务状态，不起任何进程、不注入环境（同 --status）
     python scripts\\start-all.py --no-color     # 控制台不支持 ANSI 时用纯文本前缀
@@ -75,18 +76,13 @@ ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "logs"
 
 # 依赖序即启动序：Ollama（AI/FT 本地生成）→ MinIO（对象存储）→ Neo4j →
-# KG → DeepGraph(8501，内嵌原 8002 知识库) → LoRA 微调 → Java → 前端（代理要能打到 API）
-ENGINE_SERVICES = ("neo4j", "kg", "deepgraph", "ft", "hub")
+# EngineHub :8600（KG / DeepGraph / 知识库 / LoRA 同进程）→ Java → 前端（代理要能打到 API）
+# 【2026-12-04 legacy 拓扑退役】三端口分离布局与 `ENGINE_LAYOUT` 开关已删除，
+# 引擎只剩 hub 一个进程；kg/deepgraph/rag/ft 是 hub 内的能力视图，不是服务。
+ENGINE_SERVICES = ("neo4j", "hub")
 SERVICES = ("ollama", "minio", *ENGINE_SERVICES, "api", "web")
-# deepgraph(8501)：本项目文档图谱引擎 + api_server.py 契约服务；
-# 2026-11-24（批次 3B-2）起同一进程同时承载知识库 9 端点（原 8002 已退役，不再有独立端口）。
-PORTS = {"ollama": 11434, "minio": 9000, "neo4j": 7687, "kg": 8001, "deepgraph": 8501, "ft": 8003,
-         "hub": 8600, "api": 8080}
-
-# 【2026-11-24 端口统一】默认布局是 hub（:8600 单口承载 kg/deepgraph/知识库/ft）；
-# 布局口径由 start-engines.py 的 engine_layout() 决定（ENGINE_LAYOUT=separate 才拆回三进程）。
+PORTS = {"ollama": 11434, "minio": 9000, "neo4j": 7687, "hub": 8600, "api": 8080}
 HUB_PORT = PORTS["hub"]
-HUB_EMBEDDED = ("kg", "deepgraph", "ft")
 WEB_PORTS = (5173, 5174, 5175)
 DB_PORT, CACHE_PORT = 3306, 6379
 
@@ -135,7 +131,7 @@ def parse_args(argv: list) -> tuple:
 def wanted_services(mode: str) -> dict:
     """子命令该管哪些服务——依赖门、接管判定与收尸清单都按这张表收窄。
 
-    全量后端链包含 Ollama / MinIO / Neo4j / KG / DeepGraph（内嵌知识库）/ LoRA / Spring Boot；
+    全量后端链包含 Ollama / MinIO / Neo4j / EngineHub（KG+DeepGraph+知识库+LoRA）/ Spring Boot；
     `frontend` 只保留 Vite，不能因为 .env 写了 KG_ENABLED=true 就把后端偷拉起来。
     """
     managed = mode in (MODE_ALL, MODE_BACKEND)
@@ -143,9 +139,7 @@ def wanted_services(mode: str) -> dict:
         "ollama": managed,
         "minio": managed,
         "neo4j": managed,
-        "kg": managed,
-        "deepgraph": managed,
-        "ft": managed,
+        "hub": managed,
         "api": managed,
         "web": mode in (MODE_ALL, MODE_FRONTEND),
     }
@@ -160,7 +154,7 @@ def color_enabled(flags: list, vt_available: bool) -> bool:
 def usage(sink: "Sink") -> None:
     sink.info("用法：start.bat [all|backend|frontend|status] [--no-color]")
     sink.info("      all       起缺的、接管在跑的：Ollama/MinIO/Neo4j/EngineHub(:8600 含 KG+DeepGraph+知识库+LoRA)/API/Web")
-    sink.info("      backend   起 Ollama/MinIO/引擎/LoRA/API，不起 Vite")
+    sink.info("      backend   起 Ollama/MinIO/Neo4j/EngineHub :8600/API，不起 Vite")
     sink.info("      frontend  只起 Vite（5173/5174/5175 择口）")
     sink.info("      status    只报全量服务状态，不起任何进程")
 
@@ -187,7 +181,7 @@ eng = _load_engines()
 def take_lines(buffers: dict, name: str, chunk: str) -> list:
     """把管道里任意切分的 chunk 组装成整行；半行留在 buffers 里等下一段。
 
-    八路流各自一个 buffers 槽，所以一个服务的残段不会影响另一个服务的行。
+    各路流各自一个 buffers 槽，所以一个服务的残段不会影响另一个服务的行。
     行尾认 `\\n` 与 `\\r\\n`，行内残留的裸 `\\r` 原样留在正文里（不当行尾：npm/Vite 的进度
     输出只用裸 `\\r` 复位光标，当行尾会把一行刷成几十行）。上限兜底见 MAX_PENDING。
     """
@@ -435,7 +429,8 @@ def engine_flags(in_use, ports=PORTS) -> dict:
     `KG_ENABLED`/`RAG_ENABLED` 就等于把"要重启后端才切 mode=ENGINE"（§18.5）
     固化进一键脚本——Java 的 `@Value` 只在启动那一刻读端口，之后不会再改。
 
-    8002 退役后知识库与 deepgraph 是同一个端口，"知识库可用"= 8501 在听。
+    legacy 退役后只有 hub :8600 一个口：四能力是否在册只能读它 `/health` 的
+    services[]；端口在听但能力加载失败时必须如实为 False（否则后端标 ENGINE 却打空）。
     """
     hub_up = bool(in_use(ports["hub"]))
     capability_ready = {}
@@ -445,9 +440,9 @@ def engine_flags(in_use, ports=PORTS) -> dict:
             for item in body.get("services") or []:
                 capability_ready[item.get("capability")] = bool(item.get("ready"))
     return {
-        "kg": bool(in_use(ports["kg"])) or (hub_up and capability_ready.get("kg", False)),
-        "deepgraph": bool(in_use(ports["deepgraph"])) or (hub_up and capability_ready.get("deepgraph", False)),
-        "rag": bool(in_use(ports["deepgraph"])) or (hub_up and capability_ready.get("rag", False)),
+        "kg": hub_up and capability_ready.get("kg", False),
+        "deepgraph": hub_up and capability_ready.get("deepgraph", False),
+        "rag": hub_up and capability_ready.get("rag", False),
         "hub": hub_up,
     }
 
@@ -459,8 +454,8 @@ def backend_env(base: dict, dotenv: dict, *, redis_open: bool, kg_up: bool, rag_
     刻意与 .bat 同口径：整份 `.env` 都进进程环境（非只读那两把钥匙），否则同一台机器
     上分步起和一键起拿到的配置不同，故障就没法复现了。
 
-    `rag_up` 现在的含义是「知识库能用」，判据就是 8501 在听（8002 已退役、不再单起）：
-    Java 侧 `RAG_BASE_URL` 已指向 8501，若这里漏置位，后端的 RAG 会停在 native 而降级。
+    `rag_up` 现在的含义是「知识库能力在 hub 内已就绪」：Java 侧 `RAG_BASE_URL`
+    已指向 hub :8600，若这里漏置位，后端的 RAG 会停在 native 而降级。
     """
     for key in REQUIRED_KEYS:
         if not (dotenv.get(key) or "").strip():
@@ -524,13 +519,6 @@ def backend_env(base: dict, dotenv: dict, *, redis_open: bool, kg_up: bool, rag_
         env["RAG_BASE_URL"] = hub_base
         env["DG_RAG_BASE_URL"] = hub_base
         env["FT_BASE_URL"] = hub_base
-    elif eng.engine_layout(env) == "separate":
-        # 回滚布局：application.yaml 默认已改成 8600（新形态优先），所以这里必须把旧端口写回去，
-        # 否则 separate 起完三进程、后端却打 8600。
-        env["KG_BASE_URL"] = f"http://127.0.0.1:{PORTS['kg']}"
-        env["RAG_BASE_URL"] = f"http://127.0.0.1:{PORTS['deepgraph']}"
-        env["DG_RAG_BASE_URL"] = f"http://127.0.0.1:{PORTS['deepgraph']}"
-        env["FT_BASE_URL"] = f"http://127.0.0.1:{PORTS['ft']}"
     return env
 
 
@@ -581,9 +569,7 @@ COLORS = {
     "ollama": "35",
     "minio": "36",
     "neo4j": "36",
-    "kg": "32",
-    "rag": "33",
-    "ft": "31",
+    "hub": "32",
     "api": "34",
     "web": "35",
 }
@@ -599,7 +585,7 @@ def format_line(name, line: str, color_on: bool) -> str:
 
 
 class Sink:
-    """单写者队列：八个读管道线程 + 主线程都往这里投，只有一个线程真正 print。
+    """单写者队列：各路读管道线程 + 主线程都往这里投，只有一个线程真正 print。
 
     多线程各自 print 会把两行日志在控制台上咬成一行，那比丢色难查得多。
     """
@@ -858,7 +844,6 @@ def build_want(env: dict, sink: Sink, mode: str = MODE_ALL) -> dict:
     """
     scope = wanted_services(mode)
     neo4j_home = eng.discover_neo4j_home(env)
-    layout = eng.engine_layout(env)
     hub_caps = (
         eng.should_start(env.get("KG_ENABLED")),
         eng.should_start(env.get("DG_RAG_ENABLED")),
@@ -868,17 +853,12 @@ def build_want(env: dict, sink: Sink, mode: str = MODE_ALL) -> dict:
         "ollama": scope["ollama"] and ollama_needed(env) and eng.should_start(env.get("OLLAMA_AUTOSTART")),
         "minio": scope["minio"] and minio_enabled(env),
         "neo4j": scope["neo4j"] and bool(neo4j_home) and eng.should_start(env.get("NEO4J_ENABLED")),
-        # hub 布局：三套引擎由 hub 一个进程承载；显式 false 的能力由 ENGINE_HUB_SKIP 下发（进程内不 import）
-        "hub": scope["kg"] and layout == "hub" and any(hub_caps),
-        # separate 布局（回滚口）：原三进程各自起，端口与原来一致
-        "kg": scope["kg"] and layout == "separate" and eng.should_start(env.get("KG_ENABLED")),
-        # 8002 退役：知识库随 deepgraph 进程起，不再有独立开关
-        "deepgraph": scope["deepgraph"] and layout == "separate" and eng.should_start(env.get("DG_RAG_ENABLED")),
-        "ft": scope["ft"] and layout == "separate" and eng.should_start(env.get("FT_ENABLED")),
+        # 四能力由 hub 一个进程承载；显式 false 的能力由 ENGINE_HUB_SKIP 下发（进程内不 import）
+        "hub": scope["hub"] and any(hub_caps),
         "api": scope["api"],
         "web": scope["web"],
     }
-    if not neo4j_home and scope["kg"]:
+    if not neo4j_home and scope["hub"]:
         sink.info(
             "[WARN] 找不到 Neo4j 安装目录（.env 的 NEO4J_HOME 或本机默认位）。"
             "KG 会回落内存图，重启即丢；把 NEO4J_HOME=<安装目录> 写进 .env。"
@@ -893,12 +873,8 @@ def snapshot(api_port_value: int = DEFAULT_API_PORT, app_title: str = "") -> dic
         "ollama": port_in_use(PORTS["ollama"]),
         "minio": port_in_use(PORTS["minio"]),
         "neo4j": port_in_use(PORTS["neo4j"]),
-        "kg": port_in_use(PORTS["kg"]),
         # hub（:8600）：单口承载 kg/deepgraph/知识库/ft；它是否就位决定后端 base-url 注入哪一套
         "hub": port_in_use(PORTS["hub"]),
-        # 知识库（原 8002）与 deepgraph 同口：一个 bool 就是两者的存活
-        "deepgraph": port_in_use(PORTS["deepgraph"]),
-        "ft": port_in_use(PORTS["ft"]),
         # 端口在听不等于本项目后端：只认 /probe 200，避免把 8080 上别人的应用接管成自己的
         "api": api_is_up(api_port_value),
         # 同理，5173-5175 只认标题；只看端口会把隔壁项目的 Vite 当成本项目已就绪
@@ -910,20 +886,13 @@ def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_v
     sink.info("-" * 62)
     for dep, port in (("mysql", DB_PORT), ("redis", CACHE_PORT)):
         sink.info(f"{dep:6s} :{port}  {'UP' if port_in_use(port) else 'DOWN'}")
-    for name in ("ollama", "minio", "neo4j", "hub", "kg", "deepgraph", "ft"):
+    for name in ("ollama", "minio", "neo4j", "hub"):
         if not status.get(name):
-            # hub 在听时，三套引擎端口本来就不在听（合并的必然结果），不能报 DOWN 制造假故障
-            if name in HUB_EMBEDDED and status.get("hub"):
-                sink.info(f"{name:6s} :{PORTS[name]}  合并在 hub :{HUB_PORT} 内（该端口不再单独监听）")
-                continue
             sink.info(f"{name:6s} :{PORTS[name]}  DOWN")
             continue
         if name == "hub":
+            # hub 的 /health 已给出四能力明细（ok / 降级 / 跳过），不再另列一行假端口
             detail = eng.describe("hub", status["hub"])
-        elif name in ("kg", "ft"):
-            detail = eng.describe(name, status[name])
-        elif name == "deepgraph":
-            detail = eng.describe(name, status[name]) + "｜" + eng.describe("rag", status[name])
         elif name == "minio":
             detail = "UP (health 200)" if health_ok(http_probe_status(MINIO_HEALTH_URL)) else \
                 "UP (端口在听，/minio/health/live 未返 200)"
@@ -977,7 +946,6 @@ def start_engine(name: str, env: dict, sink: Sink):
 
     exported = eng.engine_env(
         dict(os.environ),
-        service=name,
         neo4j_uri=(env.get("KG_NEO4J_URI") or env.get("NEO4J_URI") or "bolt://127.0.0.1:7687").strip(),
         api_key=eng.effective_api_key(env.get("DEEPSEEK_API_KEY")),
         offline=eng.offline_flags(env),
@@ -986,9 +954,9 @@ def start_engine(name: str, env: dict, sink: Sink):
     workdir = ROOT / "python-services" / eng.SERVICE_DIRS[name]
     python_exe = eng.engine_python(name)
     if eng.venv_python(name) is None:
-        sink.put(name, f"[WARN] {name} 没有自己的 .venv，回落当前解释器 {python_exe}"
-                       "（重依赖缺失时会静默降级，请在服务目录建 venv 后重跑）")
-    sink.put(name, f"启动 {name.upper()} 引擎（:{PORTS[name]}，本窗口内，解释器 {python_exe}）")
+        sink.put(name, f"[WARN] hub 没有可用的重依赖 venv，回落当前解释器 {python_exe}"
+                       "（重依赖缺失时会静默降级，请在 python-services/<svc> 建 venv 后重跑）")
+    sink.put(name, f"启动 ENGINE HUB（:{PORTS[name]}，KG/DeepGraph/知识库/LoRA 同进程，解释器 {python_exe}）")
     proc = spawn_captured(
         eng.uvicorn_command(eng.APP_MODULES[name], PORTS[name], python_exe),
         workdir, exported, name, sink,
@@ -1053,7 +1021,7 @@ def cleanup(children: dict, sink: Sink) -> None:
 def engine_namespace_conflicts(env: dict, in_use, http_json) -> list:
     """引擎端口在听也要认主：/health 自报 namespace 与本项目不一致时返回冲突列表。
 
-    端口监听只能证明“有进程”，不能证明“是本项目的进程”。共用 8600/8501/8001/8003 时
+    端口监听只能证明“有进程”，不能证明“是本项目的进程”。共用 8600 时
     接管到隔壁项目的引擎，图谱与知识库会串台，比端口冲突更隐蔽。
     旧版本引擎没有 namespace 字段时不判冲突（滚动升级兼容），由后端健康探针标 legacy。
     """
@@ -1062,9 +1030,6 @@ def engine_namespace_conflicts(env: dict, in_use, http_json) -> list:
         return []
     targets = (
         ("hub", HUB_PORT, "http://127.0.0.1:8600/health"),
-        ("kg", PORTS["kg"], "http://127.0.0.1:8001/api/v1/graph/health"),
-        ("deepgraph", PORTS["deepgraph"], "http://127.0.0.1:8501/api/v1/deepgraph/health"),
-        ("ft", PORTS["ft"], "http://127.0.0.1:8003/api/v1/fine-tune/health"),
     )
     conflicts = []
     for name, port, url in targets:
@@ -1162,14 +1127,15 @@ def main(argv=None) -> int:
     if scope["api"]:
         try:
             # 这一次只为 fail-fast 校验密钥并给前端备环境；后端的开关在下面按"当下在册引擎"重算
+            opening_flags = engine_flags(port_in_use)
             run_env = backend_env(
                 dict(os.environ),
                 env,
                 redis_open=not redis_needs_auth(),
-                kg_up=status["kg"],
-                rag_up=status["deepgraph"],
-                deepgraph_up=status["deepgraph"],
-                hub_up=status["hub"],
+                kg_up=opening_flags["kg"],
+                rag_up=opening_flags["rag"],
+                deepgraph_up=opening_flags["deepgraph"],
+                hub_up=opening_flags["hub"],
             )
         except MissingCredential as exc:
             sink.info(f"[ERROR] {exc}")
@@ -1252,14 +1218,11 @@ def main(argv=None) -> int:
     print_status(sink, final, env, app_title, api_port_value)
 
     engines_just_up = any(children[name] is not None for name in ENGINE_SERVICES)
-    layout = eng.engine_layout(env)
     if scope["api"] and engines_just_up and children["api"] is None and final["api"]:
         sink.info("[WARN] 后端是本次之前就在跑的，而引擎刚起：Java 只在启动那一刻探测引擎端口，"
                   "需重启本启动器（start.bat backend）才会切到 mode=ENGINE。")
-    if (final["kg"] or (final["hub"] and layout == "hub")) and not final["neo4j"]:
+    if final["hub"] and not final["neo4j"]:
         sink.info("[INFO] Neo4j 未起 -> KG 只能走内存图，图谱重启即丢。")
-    if want.get("ft") and not final["ft"]:
-        sink.info("[WARN] LoRA 微调 :8003 未就绪；检查 logs/ft.log 与 python-services/fine_tune_service/.venv。")
     if want.get("hub") and not final["hub"]:
         sink.info("[WARN] 引擎集线器 :8600 未就绪；KG/DeepGraph/知识库/FT 全部不可用。"
                   "检查 logs/hub.log 与 python-services/engine_hub/。")

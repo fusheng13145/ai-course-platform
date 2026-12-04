@@ -29,7 +29,7 @@ echo  AI Course Platform - unified launcher
 echo  subcommand: !SUB!
 echo  ports: Ollama 11434 / MinIO 9000 / Neo4j 7687 / EngineHub 8600 (KG+DeepGraph+RAG+LoRA in ONE process)
 echo         API 8080 (API_PORT=8081 for parallel) / Web 5173-5175
-echo  ENGINE_LAYOUT=separate falls back to the old 8001/8501/8003 three-process layout.
+echo  legacy 8001/8501/8003 topology is retired; EngineHub 8600 is the only engine process.
 echo  services already listening are adopted, never restarted, never killed.
 echo  Ctrl+C terminates only the processes this launcher started.
 echo  Local MySQL 3306 and Redis 6379: auto-started if down (never Docker).

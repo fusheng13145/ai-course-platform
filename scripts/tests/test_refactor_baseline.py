@@ -8,6 +8,7 @@
 """
 
 import importlib.util
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,3 +91,20 @@ def test_real_repo_matches_baseline():
     current = rb.scan(ROOT)
     result = rb.check(baseline, current)
     assert result["violations"] == [], "\n".join(result["violations"])
+
+
+LEGACY_COMPOSE_SERVICE = re.compile(r"(?m)^  (kg-service|deepgraph-service|fine-tune-service):\s*$")
+LEGACY_COMPOSE_PROFILE = re.compile(r'profiles:\s*\[\s*"legacy-engines"\s*\]')
+
+
+def test_compose_does_not_resurrect_the_legacy_engine_services():
+    """legacy 退役必须同时覆盖编排：三服务与 legacy-engines profile 不得再定义。
+
+    阴性对照：检测器对人造旧写法必须命中，否则"零命中"只是扫描器失效。
+    """
+    for rel in ("docker-compose.yml", "deploy/docker-compose.ghcr.yml"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert LEGACY_COMPOSE_SERVICE.findall(text) == [], rel
+        assert LEGACY_COMPOSE_PROFILE.findall(text) == [], rel
+    assert LEGACY_COMPOSE_SERVICE.findall("  kg-service:\n    image: x") != []
+    assert LEGACY_COMPOSE_PROFILE.findall('    profiles: ["legacy-engines"]') != []

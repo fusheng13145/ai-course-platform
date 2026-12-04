@@ -132,58 +132,59 @@ def test_should_start_respects_explicit_disabled_switch():
 
 
 def test_plan_starts_only_what_is_down_and_in_dependency_order():
-    # 2026-11-24（批次 3B-2）：8002 退役，ORDER 收敛为四项（知识库并入 deepgraph）
+    # 2026-12-04 legacy 退役：唯一顺序是 neo4j -> hub（四能力同进程）
     plan = eng.plan(
-        status={"neo4j": False, "kg": False, "deepgraph": False, "ft": False},
-        want={"neo4j": True, "kg": True, "deepgraph": True, "ft": True},
+        status={"neo4j": False, "hub": False},
+        want={"neo4j": True, "hub": True},
     )
-    assert plan == ["neo4j", "kg", "deepgraph", "ft"]
+    assert plan == ["neo4j", "hub"]
 
     # 已在跑的绝不重启：双实例共用一套库却各自计限流（DR-36）
     plan = eng.plan(
-        status={"neo4j": True, "kg": True, "deepgraph": False, "ft": False},
-        want={"neo4j": True, "kg": True, "deepgraph": True, "ft": True},
+        status={"neo4j": True, "hub": False},
+        want={"neo4j": True, "hub": True},
     )
-    assert plan == ["deepgraph", "ft"]
+    assert plan == ["hub"]
 
-    # 图库起不来时 KG 照起（回落内存图），知识库（并进 8501）与图库无关
+    # 图库起不来时 hub 照起（KG 回落内存图），知识库/deepgraph 与图库无关
     plan = eng.plan(
-        status={"neo4j": False, "kg": False, "deepgraph": False, "ft": False},
-        want={"neo4j": False, "kg": True, "deepgraph": True, "ft": False},
+        status={"neo4j": False, "hub": False},
+        want={"neo4j": False, "hub": True},
     )
-    assert plan == ["kg", "deepgraph"]
+    assert plan == ["hub"]
 
-    # ft 关掉（.env 写 FT_ENABLED=false）时不得被默认拉起来
+    # hub 关掉（三能力都写 false）时不得被默认拉起来
     plan = eng.plan(
-        status={"neo4j": True, "kg": True, "deepgraph": True, "ft": False},
-        want={"neo4j": True, "kg": True, "deepgraph": True, "ft": False},
+        status={"neo4j": True, "hub": False},
+        want={"neo4j": True, "hub": False},
     )
     assert plan == []
 
 
 def test_plan_is_empty_when_everything_is_already_up():
-    assert (
-        eng.plan(
-            status={"neo4j": True, "kg": True, "deepgraph": True, "ft": True},
-            want={"neo4j": True, "kg": True, "deepgraph": True, "ft": True},
-        )
-        == []
-    )
+    assert eng.plan(status={"neo4j": True, "hub": True}, want={"neo4j": True, "hub": True}) == []
 
 
-def test_retired_8002_service_no_longer_has_a_port_or_a_launch_entry():
-    """3B-2 退役守卫：8002 不得再出现在端口表/服务目录/模块表里，否则启动器会拉起第二套知识库。
+def test_legacy_topology_is_fully_retired():
+    """legacy 退役守卫：8001/8501/8003 不得再出现在端口表/服务目录/模块表里。
 
-    同时钉住「退役不是能力丢失」：`rag` 仍能解析，只是解析到 8501 的那一个进程。
+    同时钉住「退役不是能力丢失」：`--only kg|deepgraph|rag|ft` 仍能解析，只是全部
+    解析到 hub 这一个进程；知识库旋钮仍在 hub 的导出名单里（少一个＝hub 内静默降级）。
     """
-    assert "rag" not in eng.PORTS and "rag" not in eng.ORDER
-    assert "rag" not in eng.SERVICE_DIRS and "rag" not in eng.APP_MODULES
-    assert eng.RETIRED_SERVICES == {"rag": "deepgraph"}
-    # 知识库旋钮不许随退役消失：它必须在 deepgraph 的导出名单里（少一个＝8501 里静默降级）
-    exported = set(eng.ENGINE_EXPORTS["deepgraph"])
+    assert set(eng.PORTS) == {"neo4j", "hub"}
+    assert eng.ORDER == ("neo4j", "hub")
+    assert set(eng.SERVICE_DIRS) == {"hub"} and set(eng.APP_MODULES) == {"hub"}
+    assert eng.CAPABILITY_ALIASES == {
+        "kg": "hub", "deepgraph": "hub", "rag": "hub", "ft": "hub",
+    }
+    assert set(eng.ENGINE_EXPORTS) == {"hub"}
+    exported = set(eng.ENGINE_EXPORTS["hub"])
     for knob in ("RAG_EMBED_MODEL", "RAG_DATA_DIR", "RAG_CHUNK_SIZE", "RAG_RERANK_ENABLED", "RAG_HYDE_ENABLED"):
         assert knob in exported
-    assert "rag" not in eng.ENGINE_EXPORTS
+    # 阴性对照：模块里不得再有第二个进程的启动入口
+    assert "kg_service:app" not in eng.APP_MODULES.values()
+    assert "api_server:app" not in eng.APP_MODULES.values()
+    assert "lora_service:app" not in eng.APP_MODULES.values()
 
 
 # --------------------------------------------------------------- 子进程环境
@@ -192,35 +193,31 @@ def test_retired_8002_service_no_longer_has_a_port_or_a_launch_entry():
 def test_engine_env_exports_uri_and_never_a_placeholder_key():
     base = {"DEEPSEEK_API_KEY": "  # placeholder", "JWT_SECRET": "keepme"}
 
-    kg_env = eng.engine_env(base, service="kg", neo4j_uri="bolt://127.0.0.1:7687", api_key=None)
-    assert kg_env["NEO4J_URI"] == "bolt://127.0.0.1:7687"
+    hub_env = eng.engine_env(base, neo4j_uri="bolt://127.0.0.1:7687", api_key=None)
+    assert hub_env["NEO4J_URI"] == "bolt://127.0.0.1:7687"
     # 占位值不得转给引擎：引擎拿它会去调 LLM 再失败，问答比导出为空更慢更难判
-    assert "DEEPSEEK_API_KEY" not in kg_env
-    assert kg_env["JWT_SECRET"] == "keepme"
+    assert "DEEPSEEK_API_KEY" not in hub_env
+    assert hub_env["JWT_SECRET"] == "keepme"
 
-    rag_env = eng.engine_env(base, service="rag", neo4j_uri=None, api_key="sk-real")
-    assert rag_env["DEEPSEEK_API_KEY"] == "sk-real"
-    assert "NEO4J_URI" not in rag_env
-    # `rag` 是能力别名：导出名单实际就是 deepgraph 那一套（同一进程两套路由）
-    assert set(eng.ENGINE_EXPORTS[eng.RETIRED_SERVICES["rag"]]) == set(eng.ENGINE_EXPORTS["deepgraph"])
+    hub_env = eng.engine_env(base, neo4j_uri=None, api_key="sk-real")
+    assert hub_env["DEEPSEEK_API_KEY"] == "sk-real"
+    assert "NEO4J_URI" not in hub_env
 
-    rag_env = eng.engine_env(base, service="rag", neo4j_uri=None, api_key=None)
-    assert "DEEPSEEK_API_KEY" not in rag_env
+    hub_env = eng.engine_env(base, neo4j_uri=None, api_key=None)
+    assert "DEEPSEEK_API_KEY" not in hub_env
 
     # 原 dict 不能被改坏（父进程环境还要给后端用）
     assert base["DEEPSEEK_API_KEY"] == "  # placeholder"
 
 
 def test_engine_env_merges_offline_flags_for_the_knowledge_hosting_service():
-    """离线位必须跟着知识库走：它现在跑在 8501 进程里（含 sentence-transformers），
-    缺 HF_HUB_OFFLINE 时无外网会挂死（§18.5 同型）。`rag` 别名同样要拿到。"""
+    """离线位必须跟着知识库走：它现在跑在 hub 进程里（含 sentence-transformers），
+    缺 HF_HUB_OFFLINE 时无外网会挂死（§18.5 同型）。"""
     base = {"PATH": "x"}
     offline = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
-    rag_env = eng.engine_env(base, service="rag", neo4j_uri=None, api_key=None, offline=offline)
-    assert rag_env["HF_HUB_OFFLINE"] == "1"
-
-    kg_env = eng.engine_env(base, service="kg", neo4j_uri="bolt://x", api_key=None, offline=offline)
-    assert "HF_HUB_OFFLINE" not in kg_env
+    hub_env = eng.engine_env(base, neo4j_uri="bolt://x", api_key=None, offline=offline)
+    assert hub_env["HF_HUB_OFFLINE"] == "1"
+    assert hub_env["TRANSFORMERS_OFFLINE"] == "1"
 
 
 def test_engines_never_read_dotenv_so_the_helper_must_export_both_keys():
@@ -248,27 +245,22 @@ def test_engine_env_forwards_the_dotenv_knobs_the_engines_actually_read():
         "NEO4J_URI": "bolt://127.0.0.1:7687",
     }
 
-    rag_env = eng.engine_env({}, service="rag", api_key=None, dotenv=dotenv)
-    assert rag_env["RAG_EMBED_MODEL"] == "BAAI/bge-m3"
-    assert rag_env["RAG_CHUNK_SIZE"] == "500"
-    assert rag_env["DEEPSEEK_MODEL"] == "deepseek-reasoner"
-    # 8002 退役后知识库跑在 8501 进程里，该进程本来就要 Neo4j 认证（图谱能力），
-    # 所以 NEO4J_PASSWORD 出现在这里属于**同期同进程**的正当导出，不再是「串服务」。
-    assert rag_env["NEO4J_PASSWORD"] == "not-a-real-secret"
-
-    kg_env = eng.engine_env(
-        {}, service="kg", neo4j_uri="bolt://127.0.0.1:7687", api_key=None, dotenv=dotenv
+    hub_env = eng.engine_env(
+        {}, neo4j_uri="bolt://127.0.0.1:7687", api_key=None, dotenv=dotenv
     )
-    assert kg_env["NEO4J_USERNAME"] == "kg_reader"
-    assert kg_env["NEO4J_PASSWORD"] == "not-a-real-secret"
-    assert kg_env["KG_BACKEND"] == "neo4j"
-    assert "RAG_CHUNK_SIZE" not in kg_env
+    # hub 一个进程同时读 kg / deepgraph / 知识库三套旋钮，少一个就是该能力静默降级
+    assert hub_env["RAG_EMBED_MODEL"] == "BAAI/bge-m3"
+    assert hub_env["RAG_CHUNK_SIZE"] == "500"
+    assert hub_env["DEEPSEEK_MODEL"] == "deepseek-reasoner"
+    assert hub_env["NEO4J_USERNAME"] == "kg_reader"
+    assert hub_env["NEO4J_PASSWORD"] == "not-a-real-secret"
+    assert hub_env["KG_BACKEND"] == "neo4j"
 
     # 空串/纯空白不导出：否则会把引擎自身的默认值盖成空（int() 直接抛 ValueError）
-    blank = eng.engine_env({}, service="rag", dotenv={"RAG_CHUNK_SIZE": "   ", "RAG_DATA_DIR": ""})
+    blank = eng.engine_env({}, dotenv={"RAG_CHUNK_SIZE": "   ", "RAG_DATA_DIR": ""})
     assert "RAG_CHUNK_SIZE" not in blank and "RAG_DATA_DIR" not in blank
     # 不传 dotenv 仍是旧行为（base 有什么就是什么），保持调用方可用
-    assert "RAG_CHUNK_SIZE" not in eng.engine_env({}, service="rag", api_key=None)
+    assert "RAG_CHUNK_SIZE" not in eng.engine_env({}, api_key=None)
     # 父进程 dict 不能被改坏
     assert dotenv["RAG_CHUNK_SIZE"] == "500"
 
@@ -279,7 +271,7 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     read = set()
     for rel in (
         "python-services/kg_service/kg_store.py",
-        # 8002 退役后知识库的实读点就在 8501 的这两个模块里。
+        # 8002 退役后知识库的实读点就在 deepgraph_rag 的这两个模块里。
         # 退役副本 rag_service/ 已物理删除，扫描清单随之收敛，避免守着一个不存在的路径。
         "python-services/deepgraph_rag/knowledge_engine.py",
         "python-services/deepgraph_rag/knowledge_api.py",
@@ -304,34 +296,34 @@ def test_engine_export_list_covers_every_var_the_engines_read():
 
 
 def test_uvicorn_command_uses_current_interpreter_and_loopback_only():
-    cmd = eng.uvicorn_command("kg_service:app", 8001, python_exe=r"C:\py\python.exe")
+    cmd = eng.uvicorn_command("hub:app", 8600, python_exe=r"C:\py\python.exe")
     assert cmd[:3] == [r"C:\py\python.exe", "-m", "uvicorn"]
-    assert "kg_service:app" in cmd
+    assert "hub:app" in cmd
     # 两个引擎都无鉴权，绑 0.0.0.0 等于把图谱写接口开放到局域网
     assert "127.0.0.1" in cmd and "--host" in cmd
     assert "0.0.0.0" not in cmd
 
 
-def test_venv_python_points_at_the_service_local_venv():
-    """重依赖只装在服务自己的 `.venv` 里；用系统解释器起 8501 会让知识库静默降级
+def test_venv_python_points_at_the_hub_capable_venv():
+    """重依赖只装在服务自己的 `.venv` 里；用系统解释器起 hub 会让四能力静默降级
     （端口在听、检索恒空）。
 
-    因此解释器选择必须是「优先服务 venv」，且 venv 缺失时**显式返回 None** 让调用方上报，
+    因此解释器选择必须是「优先 hub 可用 venv」，且 venv 缺失时**显式返回 None** 让调用方上报，
     不允许悄悄换回 `sys.executable` 而仍宣称引擎真实可用。
     """
-    path = eng.venv_python("deepgraph", exists=lambda p: True)
+    path = eng.venv_python("hub", exists=lambda p: True, probe_hub=lambda p: True)
     assert path is not None
-    assert str(ROOT / "python-services" / "deepgraph_rag") in path
+    assert str(ROOT / "python-services" / "engine_hub") in path
     if os.name == "nt":
         assert path.endswith(r".venv\Scripts\python.exe")
     else:  # pragma: no cover - 本机为 Windows，这里只是不炸
         assert path.endswith(".venv/bin/python")
 
-    # `rag` 别名解析到同一服务目录：退役后不另建第二份 venv
-    assert eng.venv_python("rag", exists=lambda p: True) == path
-
-    # 阴性对照：venv 缺失必须返回 None（KG 本机就没有 .venv，这是被允许的降级）
-    assert eng.venv_python("deepgraph", exists=lambda p: False) is None
+    # 阴性对照：venv 缺失必须返回 None
+    assert eng.venv_python("hub", exists=lambda p: False) is None
+    # legacy 能力名不得再走独立 venv 选择：单进程后那是调用错误，必须显式失败
+    with pytest.raises(ValueError):
+        eng.venv_python("kg", exists=lambda p: True)
 
 
 def test_venv_python_checks_the_file_system_with_a_file_test(tmp_path):
@@ -339,18 +331,18 @@ def test_venv_python_checks_the_file_system_with_a_file_test(tmp_path):
     拿它判 `python.exe` 会恒为 False —— 启动器就会一直静默回落到系统解释器（2026-11-13 实测踩中）。
     """
     sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
-    exe = tmp_path.joinpath("python-services", "deepgraph_rag", ".venv", *sub)
+    exe = tmp_path.joinpath("python-services", "engine_hub", ".venv", *sub)
     exe.parent.mkdir(parents=True)
     exe.write_text("", encoding="utf-8")
-    assert eng.venv_python("deepgraph", root=tmp_path) == str(exe)
-    # 只有目录、没有解释器文件时仍然返回 None
-    assert eng.venv_python("kg", root=tmp_path) is None
+    assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: True) == str(exe)
+    # 只有目录、没有解释器文件时仍然返回 None（默认 exists 是 is_file，不是 is_dir）
+    exe.unlink()
+    assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: True) is None
 
 
 def test_engine_python_is_the_shared_decision_both_launchers_use():
     """`start-all.py` 也构造 uvicorn 命令；解释器的裁决只准有一处（否则两条路径会分叉）。"""
-    assert eng.engine_python("kg") == (eng.venv_python("kg") or sys.executable)
-    assert eng.engine_python("deepgraph") == (eng.venv_python("deepgraph") or sys.executable)
+    assert eng.engine_python("hub") == (eng.venv_python("hub") or sys.executable)
 
 
 def test_hub_venv_skips_candidates_without_heavy_deps(tmp_path):
@@ -414,13 +406,15 @@ def test_is_port_listening_sees_a_real_listener(tmp_path):
 
 
 def test_service_urls_are_the_documented_probe_paths():
-    # 8002 已退役：知识库探针改指 8501 的 /api/v1/rag/documents
-    # （该路由从来没有 /health，拿 /health 探会把活引擎判成死的）
-    assert eng.probe_url("kg") == "http://127.0.0.1:8001/api/v1/graph/health"
-    assert eng.probe_url("rag") == "http://127.0.0.1:8501/api/v1/rag/documents"
-    assert eng.probe_url("deepgraph") == "http://127.0.0.1:8501/api/v1/deepgraph/health"
+    # legacy 退役后所有能力探针都走 hub :8600 的原始 path 前缀，不存在第二组端口
+    assert eng.probe_url("hub") == "http://127.0.0.1:8600/health"
+    assert eng.probe_url("kg") == "http://127.0.0.1:8600/api/v1/graph/health"
+    assert eng.probe_url("rag") == "http://127.0.0.1:8600/api/v1/rag/documents"
+    assert eng.probe_url("deepgraph") == "http://127.0.0.1:8600/api/v1/deepgraph/health"
+    assert eng.probe_url("ft") == "http://127.0.0.1:8600/api/v1/fine-tune/health"
     # 阴性对照：退役端口不得再被任何探针引用
-    assert all("8002" not in eng.probe_url(name) for name in ("kg", "rag", "deepgraph", "ft"))
+    urls = " ".join(eng.probe_url(name) for name in ("hub", "kg", "rag", "deepgraph", "ft"))
+    assert not any(port in urls for port in ("8001", "8002", "8003", "8501"))
 
 
 @pytest.mark.parametrize("bad", ["", None])
@@ -469,14 +463,11 @@ def test_effective_api_key_rejects_non_ascii_value():
     assert eng.effective_api_key("sk-0123456789abcdef") == "sk-0123456789abcdef"
 
 
-def test_plan_respects_layout_order_hub_layout_never_pulls_legacy_engines():
-    """回归守卫（2026-11-24 真跑踩中）：`plan()` 曾写死全局 ORDER，
-    于是 hub 布局下 want 只有 {neo4j, hub}，其余名字落到 `want.get(name, True)` 的 True 分支，
-    `--only hub` 实际拉起了 8001/8501/8003 三套旧引擎 —— 用户看到"单口启动却开了三个端口"。
-    钉住：plan 的顺序必须由调用方按布局传入。"""
-    status = {"neo4j": False, "hub": False, "kg": False, "deepgraph": False, "ft": False}
-    want = {"neo4j": True, "hub": True}
-    assert eng.plan(status, want, eng.ORDER_HUB) == ["neo4j", "hub"]
-    # 阴性对照：不传 order 时按全局 ORDER 走，会多出旧引擎名（这就是本用例存在的理由）
-    legacy = eng.plan(status, want)
-    assert set(legacy) - {"neo4j"} == {"kg", "deepgraph", "ft"}, "旧行为已变则对照失效"
+def test_plan_never_pulls_a_service_outside_the_single_port_order():
+    """回归守卫：`plan()` 只按 ORDER=(neo4j, hub) 决策，不得因为 want 里多写了能力名
+    就拉起别的进程（2026-11-24 曾出现"单口启动却开了三个旧端口"）。"""
+    status = {"neo4j": False, "hub": False}
+    want = {"neo4j": True, "hub": True, "kg": True, "deepgraph": True, "ft": True}
+    assert eng.plan(status, want) == ["neo4j", "hub"]
+    # 阴性对照：把旧服务名塞进 order 才会被 plan 收下，证明过滤来自 ORDER 而非 want
+    assert eng.plan(status, want, ("neo4j", "hub", "kg")) == ["neo4j", "hub", "kg"]

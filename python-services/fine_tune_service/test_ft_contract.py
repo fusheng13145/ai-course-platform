@@ -186,7 +186,7 @@ def test_exported_zip_is_really_downloadable_and_bytes_match(client):
 
     body = client.get(f"{P}/tasks/{tid}/export").json()
     assert body["code"] == 200 and body["mode"] == "ENGINE" and body["format"] == "peft_lora"
-    assert body["download_url"] == f"http://localhost:8003/weights/{tid}.zip"
+    assert body["download_url"] == f"http://localhost:8600/weights/{tid}.zip"
     assert body["file_size"] == le.format_size(body["size_bytes"])
     assert "local_path" not in body                              # 服务器路径不出契约
 

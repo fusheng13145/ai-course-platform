@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Java→引擎集成 E2E：登录 admin，走 /api/rag/deepgraph/* 与 /api/ai/qa/stream。
 
-目标端口不写死在文案里：端口统一后默认经 Engine Hub 单口 :8600 转发，
-回滚布局（ENGINE_LAYOUT=separate）下是 :8501 的独立进程 —— 两种布局下本脚本同样适用。
+目标端口不写死在文案里：legacy 退役后引擎只有 Engine Hub 单口 :8600，
+四条契约前缀由 hub 原样转发。
 
 阶段一（无索引）：deepgraph retrieve 按契约 503 降级、SSE 问答照常（knowledge 接地）。
 阶段二（ingest 后）：SSE 终帧 sources 来自 deepgraph 引擎（集成主证明）。

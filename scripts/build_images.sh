@@ -6,11 +6,10 @@
 # 原 .github/workflows/ci.yml 的 "Docker Images Build" 作业（工作流已于 2026-12-03 移除）。
 # 本机未构建、未验证，不得把本脚本的存在当成“镜像已构建通过”。
 #
-# 构建范围（docker-compose.yml 中带 build: 的四个服务）：
-#   - backend      （Spring Boot，Java 21）
-#   - frontend     （Vite 构建 + nginx 运行）
-#   - kg-service   （profile: python）
-#   - rag-service  （profile: python）
+# 构建范围（docker-compose.yml 中带 build: 的三个服务）：
+#   - backend      （Spring Boot，Java 21，profile: full）
+#   - frontend     （Vite 构建 + nginx 运行，profile: full）
+#   - engine-hub   （Python 四能力单口 :8600，profile: python）
 #
 # 用法（在仓库根目录、有 Docker 且 .env 已填六个必填键的机器上）：
 #   ./scripts/build_images.sh
@@ -55,9 +54,9 @@ done
 echo "[1/3] 校验 compose 插值"
 docker compose -f docker-compose.yml config -q
 
-# backend/frontend 在 profiles: ["full"]，kg/rag 在 profiles: ["python"]；
+# backend/frontend 在 profiles: ["full"]，engine-hub 在 profiles: ["python"]；
 # 只写 --profile python 会跳过 backend/frontend，必须两个 profile 同时启用。
-echo "[2/3] 构建 backend / frontend / kg-service / rag-service"
+echo "[2/3] 构建 backend / frontend / engine-hub"
 if [ "$NO_PULL" -eq 0 ]; then
     docker compose --profile full --profile python build --pull
 else
@@ -65,6 +64,6 @@ else
 fi
 
 echo "[3/3] 本机构建产物"
-docker image ls --format '{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.Size}}' | grep -E 'backend|frontend|kg-service|rag-service' || true
+docker image ls --format '{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.Size}}' | grep -E 'backend|frontend|engine-hub' || true
 
 echo "[DONE] 构建命令执行完毕。原 CI Docker 作业已于 2026-12-03 移除，镜像构建以本机命令为准。"

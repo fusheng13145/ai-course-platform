@@ -32,12 +32,13 @@ CHECKS = {
                 "ok_status": {200, 401}, "name": "后端 API"},
     "frontend": {"port": 5173, "host": "localhost", "url": "http://localhost:5173/",
                  "ok_status": {200}, "contains": "<div id=\"app\">", "name": "前端 Vite"},
-    "kg": {"port": 8001, "url": "http://127.0.0.1:8001/api/v1/graph/health",
-           "ok_status": {200}, "name": "知识图谱服务"},
-    "rag": {"port": 8501, "url": "http://127.0.0.1:8501/api/v1/rag/health",
-            "ok_status": {200}, "name": "RAG 服务（知识库，已并入 8501）"},
-    "fine_tune": {"port": 8003, "url": "http://127.0.0.1:8003/api/v1/fine-tune/health",
-                  "ok_status": {200}, "name": "微调服务（可选）"},
+    # legacy 三端口已退役：四能力统一走 EngineHub :8600 的原始 path 前缀。
+    "kg": {"port": 8600, "url": "http://127.0.0.1:8600/api/v1/graph/health",
+           "ok_status": {200}, "name": "知识图谱服务（hub）"},
+    "rag": {"port": 8600, "url": "http://127.0.0.1:8600/api/v1/rag/health",
+            "ok_status": {200}, "name": "RAG 服务（知识库，hub 内）"},
+    "fine_tune": {"port": 8600, "url": "http://127.0.0.1:8600/api/v1/fine-tune/health",
+                  "ok_status": {200}, "name": "微调服务（hub 内，可选）"},
 }
 DEFAULT_REQUIRED = ["backend", "frontend", "kg", "rag"]
 

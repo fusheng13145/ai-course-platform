@@ -32,7 +32,7 @@ LoRA 真实微调引擎（PEFT 低秩适配：数据集构建 → 训练 → 导
   FT_ALLOW_DOWNLOAD    0=基座未本地缓存即失败（默认）；1=允许首次联网拉取。
                        按次判定，无需重启：已缓存时按本地 snapshot 目录加载，压根不发 Hub 请求。
   FT_DEVICE            训练/推理设备（默认自动：有 cuda 用 cuda）
-  FT_PUBLIC_BASE       download_url 拼接基址（默认 http://localhost:8003，容器/反代须覆盖）
+  FT_PUBLIC_BASE       download_url 拼接基址（默认 http://localhost:8600，经 EngineHub 转发）
   FT_ENGINE_READY      CI 结构开关（默认 0）：**只**影响 /start 是否启动训练线程
 """
 from __future__ import annotations
@@ -993,7 +993,7 @@ def export_weights(task_id: str, public_base: Optional[str] = None) -> dict:
                 zf.write(f, arcname=f.relative_to(adir).as_posix())
     os.replace(tmp, zip_path)
     size = zip_path.stat().st_size
-    base = (public_base or os.getenv("FT_PUBLIC_BASE", "http://localhost:8003")).rstrip("/")
+    base = (public_base or os.getenv("FT_PUBLIC_BASE", "http://localhost:8600")).rstrip("/")
     return {"download_url": f"{base}/weights/{task_id}.zip", "file_size": format_size(size),
             "size_bytes": size, "format": "peft_lora", "task_id": task_id,
             "local_path": str(zip_path), "code": 200, "mode": "ENGINE"}

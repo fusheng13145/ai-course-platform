@@ -9,8 +9,6 @@
 #   `up -d --no-build` 时退回基础文件的 aicourse/xxx:local（不存在 → pull denied）。
 #   · backend / frontend          （profile full）
 #   · engine-hub                  （profile python，8600 单口引擎）
-#   · kg-service / deepgraph-service（profile legacy-engines，回滚口）
-#   · fine-tune-service           （profile ft）
 #
 # 用法（在仓库根执行）：
 #   export GHCR_REPO=ghcr.io/<owner>/<repo>
@@ -33,15 +31,5 @@ services:
   engine-hub:
     image: ${GHCR_REPO:?请设置 GHCR_REPO，例如 ghcr.io/owner/repo}/engine-hub:${IMAGE_TAG:?请设置 IMAGE_TAG，例如 v1.5.0}
 
-  # 回滚口（profiles: legacy-engines）：拆回三端口布局时才需要，保持与 release 的推送一致。
-  kg-service:
-    image: ${GHCR_REPO:?请设置 GHCR_REPO，例如 ghcr.io/owner/repo}/kg-service:${IMAGE_TAG:?请设置 IMAGE_TAG，例如 v1.5.0}
-
-  deepgraph-service:
-    image: ${GHCR_REPO:?请设置 GHCR_REPO，例如 ghcr.io/owner/repo}/deepgraph-service:${IMAGE_TAG:?请设置 IMAGE_TAG，例如 v1.5.0}
-
-  fine-tune-service:
-    image: ${GHCR_REPO:?请设置 GHCR_REPO，例如 ghcr.io/owner/repo}/fine-tune-service:${IMAGE_TAG:?请设置 IMAGE_TAG，例如 v1.5.0}
-
-  # 【2026-11-25 阶段3】rag-service 镜像已停止发布：知识库能力随 engine-hub(8600) 交付。
-  # 若仍需临时回滚到 8002，请使用历史 tag 手工指定 image，勿改本清单。
+  # legacy kg-service / deepgraph-service / fine-tune-service 已于 2026-12-04 退役：
+  # 能力全部随 engine-hub(8600) 交付，本覆盖层不再保留它们的镜像名。

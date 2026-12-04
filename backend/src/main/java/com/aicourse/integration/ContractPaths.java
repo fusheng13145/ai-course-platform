@@ -5,9 +5,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 /**
  * 集成契约常量（调用约定的唯一事实来源）。
  * <p>
- * 知识图谱（KG）、知识库 RAG 与微调（FT）三个能力域由 Python 侧承载。默认部署为
- * 单进程 Engine Hub（8600，{@code ENGINE_LAYOUT=hub}）；{@code ENGINE_LAYOUT=separate}
- * 时回退为 8001 / 8501 / 8003 三进程布局。本端（Java 后端）实现<b>消费侧</b>与<b>标准化对接契约</b>。本类集中定义：
+ * 知识图谱（KG）、知识库 RAG、DeepGraph 与微调（FT）四个能力域由 Python 侧承载。
+ * 唯一部署形态是单进程 Engine Hub（8600）：legacy 8001 / 8501 / 8003 分离布局已于
+ * 2026-12-04 退役。本端（Java 后端）实现<b>消费侧</b>与<b>标准化对接契约</b>。本类集中定义：
  * <ul>
  *   <li>配置键（{@code knowledge-graph.*} / {@code rag.*} / {@code fine-tune.*}），用于按 {@code enabled} 切换本地占位 / 远端 Python；</li>
  *   <li>HTTP 方法 + 路径（端点契约）；</li>
@@ -30,7 +30,7 @@ public final class ContractPaths {
     public static final String KG_BASE_URL = "knowledge-graph.base-url";
     /**
      * KG：基址默认值。**端口统一的唯一事实源**（2026-11-24 起默认走 Engine Hub 单口 8600）。
-     * 分离布局（ENGINE_LAYOUT=separate）由启动器注入 KG_BASE_URL=8001 覆盖，不回改这里。
+     * legacy 分离布局已退役，不存在由启动器注入旧端口的覆盖路径。
      */
     public static final String KG_DEFAULT_BASE_URL = "http://localhost:8600";
 
@@ -40,7 +40,7 @@ public final class ContractPaths {
     public static final String RAG_BASE_URL = "rag.base-url";
     /**
      * RAG：基址默认值。8002 已于批次 3B-2 退役，知识库端点并入 deepgraph 进程；
-     * 端口统一后与 KG/FT 同址（Engine Hub 8600），分离布局指 8501。
+     * 端口统一后与 KG/FT 同址（Engine Hub 8600）。
      */
     public static final String RAG_DEFAULT_BASE_URL = "http://localhost:8600";
 
@@ -48,11 +48,11 @@ public final class ContractPaths {
     public static final String FT_ENABLED = "fine-tune.enabled";
     /** FT：Python 微调微服务基址。 */
     public static final String FT_BASE_URL = "fine-tune.base-url";
-    /** FT：基址默认值。端口统一后走 Engine Hub 8600；分离布局由启动器注入 8003。 */
+    /** FT：基址默认值。端口统一后走 Engine Hub 8600；legacy 8003 已退役。 */
     public static final String FT_DEFAULT_BASE_URL = "http://localhost:8600";
 
     /**
-     * DeepGraph RAG：是否启用文档图谱 RAG 微服务（deepgraph_rag，端口 8501，默认 false → 不参与问答链）。
+     * DeepGraph RAG：是否启用文档图谱 RAG 能力（deepgraph_rag，由 Engine Hub 承载，默认 false → 不参与问答链）。
      * <p>该服务由 {@code python-services/deepgraph_rag/} 提供，经 {@code api_server.py}
      * 暴露契约，作为 8002 知识点语料检索之外的<b>第二检索源</b>
      * （整篇课程文档的 FAISS+BM25 混合召回 + Neo4j GraphRAG 关系上下文 + HyDE/重排）。</p>
@@ -60,17 +60,17 @@ public final class ContractPaths {
     public static final String DEEPGRAPH_ENABLED = "deepgraph-rag.enabled";
     /** DeepGraph RAG：微服务基址。 */
     public static final String DEEPGRAPH_BASE_URL = "deepgraph-rag.base-url";
-    /** DeepGraph RAG：基址默认值。端口统一后走 Engine Hub 8600；分离布局由启动器注入 8501。 */
+    /** DeepGraph RAG：基址默认值。端口统一后走 Engine Hub 8600；legacy 8501 已退役。 */
     public static final String DEEPGRAPH_DEFAULT_BASE_URL = "http://localhost:8600";
 
-    // ===================== KG（8001）端点：HTTP 方法 + 路径 =====================
+    // ===================== KG（/api/v1/graph）端点：HTTP 方法 + 路径 =====================
 
     public static final String KG_HEALTH = "/api/v1/graph/health";
     public static final String KG_PATH_PLAN = "/api/v1/graph/path/plan";
     public static final String KG_INGEST = "/api/v1/graph/ingest";
     public static final String KG_SUBGRAPH = "/api/v1/graph/subgraph";
 
-    // ===================== RAG（原 8002，现随 Engine Hub 8600 / 分离布局 8501）端点 =====================
+    // ===================== RAG（原 8002，现随 Engine Hub 8600）端点 =====================
 
     public static final String RAG_HEALTH = "/api/v1/rag/health";
     public static final String RAG_ASK = "/api/v1/rag/ask";
@@ -79,7 +79,7 @@ public final class ContractPaths {
     public static final String RAG_INDEX_BUILD = "/api/v1/rag/index/build/{courseId}";
     public static final String RAG_INDEX = "/api/v1/rag/index/{courseId}";
 
-    // ===================== FT（8003）端点：HTTP 方法 + 路径 =====================
+    // ===================== FT（/api/v1/fine-tune）端点：HTTP 方法 + 路径 =====================
 
     public static final String FT_HEALTH = "/api/v1/fine-tune/health";
     public static final String FT_START = "/api/v1/fine-tune/start";
@@ -90,7 +90,7 @@ public final class ContractPaths {
     public static final String FT_TASK_EXPORT = "/api/v1/fine-tune/tasks/{taskId}/export";
     public static final String FT_TASK = "/api/v1/fine-tune/tasks/{taskId}";
 
-    // ===================== DeepGraph RAG（8501）端点：HTTP 方法 + 路径 =====================
+    // ===================== DeepGraph RAG（/api/v1/deepgraph）端点：HTTP 方法 + 路径 =====================
 
     public static final String DEEPGRAPH_HEALTH = "/api/v1/deepgraph/health";
     public static final String DEEPGRAPH_RETRIEVE = "/api/v1/deepgraph/retrieve";
@@ -132,7 +132,7 @@ public final class ContractPaths {
     public static final String R_ERROR = "error";
     public static final String R_CODE = "code";
 
-    // DeepGraph RAG 响应扩展字段（8501 契约）
+    // DeepGraph RAG 响应扩展字段（Engine Hub 契约）
     /** 检索响应：Neo4j GraphRAG 关系上下文（“- 实体 (关系) 实体”行集合）。 */
     public static final String R_GRAPH_CONTEXT = "graph_context";
     /** 问答响应：发给大模型的完整 Prompt（可解释/排查用）。 */

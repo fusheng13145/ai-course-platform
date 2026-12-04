@@ -80,8 +80,14 @@ def test_unknown_prefix_is_404_with_prefix_list(client):
     body = response.json()
     assert body["code"] == 404
     assert set(body["prefixes"]) == {
-        "/api/v1/graph", "/api/v1/deepgraph", "/api/v1/rag", "/api/v1/fine-tune",
+        "/api/v1/graph", "/api/v1/deepgraph", "/api/v1/rag", "/api/v1/fine-tune", "/weights",
     }
+
+
+def test_ft_weight_download_route_is_forwarded():
+    """legacy 分离布局退役后 `/weights/{name}` 只能由 hub 转发；漏了它 export 的 download_url 直接 404。"""
+    assert any(prefix == "/weights" and capability == "ft"
+               for prefix, capability, _ in hub._ROUTES)
 
 
 def test_route_table_has_no_crossing_prefixes():
@@ -94,7 +100,7 @@ def test_route_table_has_no_crossing_prefixes():
 
 
 def test_all_services_share_one_port():
-    """合并的意义：所有能力都在同一端口暴露（回滚口 separate 布局才有各自的端口）。"""
+    """合并的意义：所有能力都在同一端口暴露（legacy separate 布局已退役）。"""
     assert hub.DEFAULT_PORT == 8600
     body = TestClient(hub.app).get("/health").json()
     assert body["port"] == 8600

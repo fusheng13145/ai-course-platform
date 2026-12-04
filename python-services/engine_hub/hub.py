@@ -65,6 +65,9 @@ _ROUTES: Tuple[Tuple[str, str, str], ...] = (
     ("/api/v1/deepgraph", "deepgraph", "api_server"),
     ("/api/v1/rag", "deepgraph", "api_server"),   # Q-03 收敛：知识库 9 端点已并入 8501
     ("/api/v1/fine-tune", "ft", "lora_service"),
+    # LoRA 权重下载路由是根路径（/weights/{name}），不属于 /api/v1/fine-tune 前缀；
+    # legacy 分离布局退役后必须由 hub 原样转发，否则 export 返回的 download_url 直接 404。
+    ("/weights", "ft", "lora_service"),
 )
 
 _LOAD_ERRORS: Dict[str, str] = {}

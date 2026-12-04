@@ -1077,7 +1077,7 @@ def graph_sources(course_id: int, question: str, limit: int = 5) -> list:
         return []
     import httpx
 
-    base = os.getenv("KG_BASE_URL", "http://localhost:8001").strip().rstrip("/")
+    base = os.getenv("KG_BASE_URL", "http://localhost:8600").strip().rstrip("/")
     try:
         resp = httpx.get(f"{base}/api/v1/graph/course/{course_id}", timeout=2.0,
                          trust_env=_trust_env_for(base))

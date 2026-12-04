@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-知识图谱同步：MySQL(ai_course_platform) -> Python KG 服务（8001，Neo4j 后端）
+知识图谱同步：MySQL(ai_course_platform) -> EngineHub :8600 的 KG 能力（Neo4j 后端）
 ==============================================================================
 Java 端知识点 ID 以 MySQL 为权威，本脚本按 ID 对齐推送（kg_service 的
 POST /api/v1/graph/nodes 支持显式 id），使 Java 端 `knowledge-graph.enabled=true`
@@ -8,7 +8,7 @@ POST /api/v1/graph/nodes 支持显式 id），使 Java 端 `knowledge-graph.enab
 
 用法：
     python scripts/sync-kg-to-python.py [course_id ...]   # 缺省同步全部课程
-前置：KG 服务（8001）已启动；本机 mysql CLI 可用（口令从仓库根 .env 的
+前置：EngineHub :8600 已启动；本机 mysql CLI 可用（口令从仓库根 .env 的
       MYSQL_ROOT_PASSWORD 读取，不落命令行）。
 """
 import json
@@ -27,7 +27,7 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 ROOT = Path(__file__).resolve().parent.parent
-KG_BASE = os.getenv("KG_BASE_URL", "http://localhost:8001")
+KG_BASE = os.getenv("KG_BASE_URL", "http://localhost:8600")
 DB = os.getenv("DB_NAME", "ai_course_platform")
 
 

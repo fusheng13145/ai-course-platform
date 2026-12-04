@@ -73,7 +73,7 @@
 | 质量门禁 | JaCoCo / SpotBugs / ArchUnit | LINE ≥85% 且 BRANCH ≥77%（阻断）／0 bug（阻断）／8 条架构守护 |
 | 实时通信 | Spring WebSocket | 通知与监考 |
 | 限流熔断 | Sentinel | 下游流控 + 慢调用熔断 |
-| AI 引擎 | Python FastAPI | **Engine Hub 8600**（单进程承载 KG / DeepGraph + 知识库 / LoRA 微调；旧分离布局 8001·8501·8003 由 `ENGINE_LAYOUT=separate` 回滚启用） |
+| AI 引擎 | Python FastAPI | **Engine Hub 8600**（单进程承载 KG / DeepGraph + 知识库 / LoRA 微调；旧分离布局 8001·8501·8003 已于 2026-12-04 退役） |
 | 图数据库（可选） | Neo4j | 5.26，本机独立实例；缺失时 KG 自动回落内存图 |
 
 数据面口径：当前库表 **61** 张（2026-11-19 `audit-stats.py`）；`index.sql` 与迁移链由结构守卫对齐；以脚本输出为准，不在本 README 维护第二套计数。
@@ -85,21 +85,21 @@
 Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 微服务对接（`ContractPaths` 是调用约定的唯一事实来源）：
 
 > **端口统一（2026-11-24）**：KG / DeepGraph+知识库 / LoRA 三套引擎默认由 `python-services/engine_hub/`
-> 合成**一个进程、一个端口 `:8600`**（`ENGINE_LAYOUT=hub`）。hub 按原始 path 前缀（`/api/v1/graph`、
+> 合成**一个进程、一个端口 `:8600`**（唯一形态）。hub 按原始 path 前缀（`/api/v1/graph`、
 > `/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune`）原样分发、**不剥前缀**，因此四个
 > `*_BASE_URL` 指同一个地址即可，Java 契约与前端零改动；`/health` 汇总四能力 ready，
-> 未知前缀返回 404 并列出可用前缀。下表"端口"列是**分离布局**下的原始端口，也是回滚口的端口。
+> 未知前缀返回 404 并列出可用前缀。下表"端口"列全部是 hub 的 `8600`；8001/8501/8003 已退役。
 
 | 服务 | 目录 | 端口 | 说明 |
 | --- | --- | --- | --- |
-| 知识图谱 | `python-services/kg_service/` | 8001 | 11 个契约端点；`kg_store.py` 支持 Neo4j 与内存双后端（不可达时自动回落内存图）；多跳路径规划在图库侧完成，Java 侧只做本地 BFS 兜底；契约护栏 `test_kg_contract.py` |
-| RAG 检索（知识库） | `python-services/deepgraph_rag/knowledge_engine.py`（引擎）+ `knowledge_api.py`（端点） | 8501 | **原 8002 已退役（批次 3B-2）**：`rag_engine.py` 逐字搬进 `knowledge_engine.py`，9 个 `/api/v1/rag/*` 端点同名挂在 8501 上与 deepgraph 同进程。混合检索（BM25 + 向量 + RRF + **HyDE + Cross-Encoder 重排**，`ENGINE_VERSION=1.1`）能力不变。⚠️ 语料落在 `python-services/deepgraph_rag/data/knowledge/`（gitignore），换机或重建环境时用 `python scripts/seed-rag-corpus.py <courseId>` 从 `scripts/rag_corpus.json` 重放并重建索引（当前有效语料：课程 1 七篇 + 样例课 **4178《计算机网络》十篇**，共 49 chunks） |
-| 文档图谱 RAG | `python-services/deepgraph_rag/` | 8501 | **本项目自有实现**：`config/backend/neo4j_handler/utils/*` 为引擎内核，`api_server.py` 为 FastAPI 契约服务：整篇课程文档（PDF/DOCX/TXT）的 FAISS+BM25 混合召回、Neo4j GraphRAG 关系上下文、HyDE、Cross-Encoder 重排、章节图谱与学习路径；问答主链（`/ai/qa/*`）在 `DG_RAG_ENABLED`（8501 监听时自动置位）下自动合并其召回，引擎缺失时静默跳过；契约护栏 `test_deepgraph_contract.py` |
-| LoRA 微调 | `python-services/fine_tune_service/` | 8003 | 八条契约端点 + 数据集／语料六端点，真实 PEFT 训练／导出／推理；`FT_ENABLED=true` 时由 `start-all.py` 编排。 |
+| 知识图谱 | `python-services/kg_service/` | 8600 | 11 个契约端点；`kg_store.py` 支持 Neo4j 与内存双后端（不可达时自动回落内存图）；多跳路径规划在图库侧完成，Java 侧只做本地 BFS 兜底；契约护栏 `test_kg_contract.py` |
+| RAG 检索（知识库） | `python-services/deepgraph_rag/knowledge_engine.py`（引擎）+ `knowledge_api.py`（端点） | 8600 | **原 8002 已退役（批次 3B-2）**：`rag_engine.py` 逐字搬进 `knowledge_engine.py`，9 个 `/api/v1/rag/*` 端点同名挂在 8501 上与 deepgraph 同进程。混合检索（BM25 + 向量 + RRF + **HyDE + Cross-Encoder 重排**，`ENGINE_VERSION=1.1`）能力不变。⚠️ 语料落在 `python-services/deepgraph_rag/data/knowledge/`（gitignore），换机或重建环境时用 `python scripts/seed-rag-corpus.py <courseId>` 从 `scripts/rag_corpus.json` 重放并重建索引（当前有效语料：课程 1 七篇 + 样例课 **4178《计算机网络》十篇**，共 49 chunks） |
+| 文档图谱 RAG | `python-services/deepgraph_rag/` | 8600 | **本项目自有实现**：`config/backend/neo4j_handler/utils/*` 为引擎内核，`api_server.py` 为 FastAPI 契约服务：整篇课程文档（PDF/DOCX/TXT）的 FAISS+BM25 混合召回、Neo4j GraphRAG 关系上下文、HyDE、Cross-Encoder 重排、章节图谱与学习路径；问答主链（`/ai/qa/*`）在 `DG_RAG_ENABLED`（hub 能力就绪时自动置位）下自动合并其召回，引擎缺失时静默跳过；契约护栏 `test_deepgraph_contract.py` |
+| LoRA 微调 | `python-services/fine_tune_service/` | 8600 | 八条契约端点 + 数据集／语料六端点，真实 PEFT 训练／导出／推理；`FT_ENABLED=true` 时由 `start-all.py` 编排。 |
 
 - `max_hops` 自 2026-10-05 起**只用于"是否采纳"判定，不参与遍历剪枝**，上限不足时仍回传真实最短跳数（语义见 `docs/系统架构设计.md`）。
 - **AI 面失败不伪装成功**：大模型调用失败一律返回 HTTP 503 + `code=503`，`message` 指认病因（凭据被拒／额度／未配置／空响应）。没有有效凭据时 AI 端点就是不可用——这比"200 带一句客套话"更该先知道（DR-74）。
-- 文档图谱引擎（`python-services/deepgraph_rag/`，8501）由团队实现并维护：`config/backend/neo4j_handler/utils/*` 承担配置、生成、图谱存储、文档接入与混合检索，`api_server.py` 承担契约面；端点路径、字段与降级语义由 `ContractPaths` 与 `docs/DeepGraphRAG引擎设计.md` 约束，Java 消费侧见 `com.aicourse.integration.deepgraph`。
+- 文档图谱引擎（`python-services/deepgraph_rag/`，由 hub :8600 承载）由团队实现并维护：`config/backend/neo4j_handler/utils/*` 承担配置、生成、图谱存储、文档接入与混合检索，`api_server.py` 承担契约面；端点路径、字段与降级语义由 `ContractPaths` 与 `docs/DeepGraphRAG引擎设计.md` 约束，Java 消费侧见 `com.aicourse.integration.deepgraph`。
 
 ---
 
@@ -108,7 +108,7 @@ Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 微服务
 ### 依赖纪律（先看这条）
 
 - **必要**：JDK 21、Node 20.19+、本机在跑的 MySQL 8.4（3306）与 Redis（6379）。两份 `.bat` 启动时自检，缺失即报错退出。
-- **可选**：Neo4j（7687／7474）、Engine Hub 8600（内嵌 KG / DeepGraph + 知识库 / LoRA；分离布局下分别是 8001／8501／8003）——缺失只降级不阻塞（`KG_ENABLED`／`RAG_ENABLED` 关闭时走 Java 本地 Provider 与 BFS 兜底）。
+- **可选**：Neo4j（7687／7474）、Engine Hub 8600（内嵌 KG / DeepGraph + 知识库 / LoRA；旧 8001／8501／8003 分离布局已退役）——缺失只降级不阻塞（`KG_ENABLED`／`RAG_ENABLED` 关闭时走 Java 本地 Provider 与 BFS 兜底）。
 - 本机缺**必要**依赖时：**上报项目主**，不要自行 `docker pull`、也不要安装替代物。启动器（`start.bat` → `scripts/start-all.py`）已不含任何 docker 分支（原"探测 3307 则切数据源"的路径已删除）。
 
 ### 三步起栈

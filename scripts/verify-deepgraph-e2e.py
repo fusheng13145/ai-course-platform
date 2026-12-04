@@ -2,7 +2,7 @@
 """DeepGraph RAG 集成端到端验证脚本（2026-11-21 接入验收）。
 
 用法：
-  python scripts/verify-deepgraph-e2e.py            # 直连 8501（引擎级验证）
+  python scripts/verify-deepgraph-e2e.py            # 直连 8600（EngineHub 单口，引擎级验证）
   python scripts/verify-deepgraph-e2e.py --via-api  # 走 Java 后端 /api/rag/deepgraph/*（集成级验证，需登录）
 
 验证内容（全部真实链路，无模拟）：
@@ -22,7 +22,7 @@ import urllib.parse
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-BASE = "http://127.0.0.1:8501"
+BASE = "http://127.0.0.1:8600"
 API_BASE = "http://127.0.0.1:8080/api"
 COURSE_ID = 4178
 CORPUS = r"C:\Users\ASUS\Desktop\大创赛\ai-course-platform\scripts\rag_corpus.json"
@@ -123,7 +123,7 @@ def main():
     # 1) 健康
     status, health = http_json("GET", health_url)
     engine = (health.get("engine") or {}) if isinstance(health, dict) else {}
-    results.append(step("健康检查 8501 引擎可达", status == 200,
+    results.append(step("健康检查 8600 EngineHub 可达", status == 200,
                         f"provider={engine.get('provider')} reranker_loaded={engine.get('reranker_loaded')}"))
     neo4j = (health.get("neo4j") or {})
     print(f"       engine.available={engine.get('available')} provider_detail={engine.get('provider_detail')}")

@@ -32,8 +32,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# 8002 退役后真正的引擎实现在 8501 的 knowledge_engine（由 rag_engine 逐字搬迁）；
-# 探针要验的必须是**线上这一份**，否则测的是已退役代码。
+# 8002 退役后真正的引擎实现在 deepgraph_rag 的 knowledge_engine（由 rag_engine 逐字搬迁，
+# 现由 EngineHub :8600 承载）；探针要验的必须是**线上这一份**，否则测的是已退役代码。
 RAG_DIR = ROOT / "python-services" / "deepgraph_rag"
 JAR = ROOT / "backend" / "target" / "backend-0.0.1-SNAPSHOT.jar"
 PROBE_PORT = os.getenv("PROBE_PORT", "8081")  # DR-86：一键启动的后端在 8080，写死 8081 会让 chains 连不上并被误读成"后端没起来"
@@ -78,7 +78,7 @@ def probe_engine() -> int:
     sys.path.insert(0, str(RAG_DIR))
     env = dotenv()
     key = engines().effective_api_key(env.get("DEEPSEEK_API_KEY"))
-    exported = engines().engine_env(dict(os.environ), service="rag", api_key=key,
+    exported = engines().engine_env(dict(os.environ), api_key=key,
                                     dotenv=env, offline=engines().offline_flags(env))
     for k in ("DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
         if k in exported:

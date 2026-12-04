@@ -162,8 +162,8 @@ class SafetyGateTest(unittest.TestCase):
             ingest.validate_batch_id("../../prod")
 
     def test_loopback_target_gate(self):
-        self.assertTrue(ingest.target_is_loopback("http://127.0.0.1:8501"))
-        self.assertTrue(ingest.target_is_loopback("http://localhost:8501"))
+        self.assertTrue(ingest.target_is_loopback("http://127.0.0.1:8600"))
+        self.assertTrue(ingest.target_is_loopback("http://localhost:8600"))
         self.assertFalse(ingest.target_is_loopback("https://course.example.edu"))
 
 
