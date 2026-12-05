@@ -22,7 +22,14 @@
           >
             <span aria-hidden="true">{{ titleTyped }}</span>
           </h1>
-          <div v-if="statusVisible || courseMetaItems.length" class="course-head-meta">
+          <!-- 这排是纯展示的课程信息，不是可点按钮：用 title/aria 明确语义，
+               并让鼠标不要表现成可点（视觉保持不变，避免动到视觉基线） -->
+          <div
+            v-if="statusVisible || courseMetaItems.length"
+            class="course-head-meta"
+            title="课程信息"
+            aria-label="课程信息"
+          >
             <span v-if="statusVisible" class="course-status" :class="statusChip.cls">
               {{ statusChip.text }}
             </span>

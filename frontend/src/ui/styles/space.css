@@ -176,7 +176,9 @@ html[data-ui='1']:has(body[data-app='ui']:not([data-context='auth'])) {
 /* 壳层停位常量：顶栏 sticky 停位与高度、侧栏与顶栏的固定间隙。
    三者同源，滚动时顶栏与侧栏的相对关系才不会漂移（间隙曾从 20px 缩到 14px）。 */
 body[data-app='ui'][data-style] {
-  --shell-head-top: 14px;
+  /* 顶栏的初始文档位置就是 shell 的 padding-top（18px）：sticky 停位必须与它一致，
+     否则滚动时顶栏会先上移几像素，间隙随之变化——那正是「往下滑缝隙变窄」的另一半根因。 */
+  --shell-head-top: 18px;
   --shell-head-h: 56px;
   --shell-rail-gap: 20px;
 }
@@ -380,6 +382,22 @@ body[data-app='ui'][data-style] .layout > .sidenav {
   overflow: hidden;
 }
 
+/* 课程标题下的元信息（学期/代码/学分/人数）是纯展示，不是可点按钮：
+   鼠标不要表现成可点，避免与右侧三个真按钮混淆（视觉保持不变）。 */
+body[data-app='ui'] .course-head-meta {
+  cursor: default;
+}
+
+/* 移动端触控目标：侧栏折叠手柄与课程返回键在桌面端是 26px 的小控件，
+   手指点不准；只在窄屏放大，不动桌面视觉基线。 */
+@media (max-width: 900px) {
+  body[data-app='ui'] .side-collapse,
+  body[data-app='ui'] .course-back {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
 /* 桌面端侧栏固定定位：课程页签有 16+ 个，侧栏内容本身就接近一屏高，
    留在文档流里做 sticky 时可用行程会被内容吃光——页面滚到底，侧栏会脱离停位
    往上跑、与顶栏重叠（实测间隙 20px → −20px），整窗跟着抖。
@@ -392,6 +410,11 @@ body[data-app='ui'][data-style] .layout > .sidenav {
     width: var(--nav-w);
     height: calc(100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px);
     max-height: none;
+  }
+  /* 侧栏改 fixed 后脱离 grid 流，.main 会自动前移占据第一列（被压成窄条、
+     文字全挤在左侧）。这里把它钉回第二列，主区继续吃剩余宽度。 */
+  body[data-app='ui'][data-style] .layout > .main {
+    grid-column: 2;
   }
 }
 
