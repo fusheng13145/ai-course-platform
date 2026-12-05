@@ -5,12 +5,7 @@
     <ConfirmHost />
     <header class="learn-topbar">
       <div class="learn-topbar-left">
-        <button
-          class="learn-back"
-          type="button"
-          aria-label="返回课程"
-          @click="backToCourse"
-        >
+        <button class="learn-back" type="button" aria-label="返回课程" @click="backToCourse">
           <Icon name="chevron" />
           <span>返回课程</span>
         </button>
@@ -55,6 +50,37 @@
     </div>
 
     <div v-else class="learn-layout">
+      <!--
+        超星式三栏：左=章节目录（常驻），中=任务点正文，右=互动（讨论/笔记/标注）。
+        目录此前是右栏的第一个页签，与互动挤在 320px 里，导致两者都放不下；
+        现在目录独立成左栏，互动独占右栏。
+      -->
+      <aside class="learn-toc" :class="{ 'is-open': tocOpen }" aria-label="章节导航">
+        <header class="learn-toc-head">
+          <b>互动</b>
+          <button
+            class="learn-toc-close"
+            type="button"
+            aria-label="收起目录"
+            @click="tocOpen = false"
+          >
+            <Icon name="x" />
+          </button>
+        </header>
+        <div class="learn-toc-body">
+          <LearnTocPanel
+            :items="payload.items"
+            :chapters="outlineChapters"
+            :current-chapter-id="chapterId"
+            :active-item-id="activeItemId"
+            :keyword="tocKeyword"
+            @update:keyword="tocKeyword = $event"
+            @jump="jumpTo"
+            @go-chapter="goChapter"
+          />
+        </div>
+      </aside>
+
       <main class="learn-main">
         <article
           v-for="(item, index) in payload.items"
@@ -195,7 +221,7 @@
             <Icon name="x" />
           </button>
         </header>
-        <div class="learn-rail-tabs" role="tablist" aria-label="学习侧栏">
+        <div class="learn-rail-tabs" role="tablist" aria-label="学习互动">
           <button
             v-for="tab in railTabs"
             :key="tab.id"
@@ -210,57 +236,8 @@
         </div>
 
         <div class="learn-rail-body">
-          <template v-if="railTab === 'toc'">
-            <input
-              v-model="tocKeyword"
-              type="search"
-              class="input learn-rail-search"
-              placeholder="搜索本章任务点"
-              aria-label="搜索本章任务点"
-            />
-            <ul class="learn-toc">
-              <li v-for="row in tocRows" :key="`${row.item.id}-${row.index}`">
-                <button
-                  type="button"
-                  class="learn-toc-row"
-                  :class="{ 'is-active': activeItemId === row.item.id }"
-                  @click="jumpTo(row.item)"
-                >
-                  <span
-                    class="learn-toc-dot"
-                    :class="{ 'is-task': row.item.isTaskPoint, 'is-done': row.item.completed }"
-                    aria-hidden="true"
-                  >
-                    <Icon v-if="row.item.completed" name="check" />
-                  </span>
-                  <span class="learn-toc-title">{{ row.item.title }}</span>
-                  <em v-if="row.item.isTaskPoint">{{
-                    row.item.completed ? '完成' : completionCondition(row.item)
-                  }}</em>
-                </button>
-              </li>
-            </ul>
-            <h3 class="learn-rail-sub">全部章节</h3>
-            <ul class="learn-toc">
-              <li v-for="chapter in outlineChapters" :key="chapter.id">
-                <button
-                  type="button"
-                  class="learn-toc-row"
-                  :class="{ 'is-current': chapter.id === chapterId }"
-                  @click="goChapter(chapter.id)"
-                >
-                  <span class="learn-toc-number">{{ chapter.number }}</span>
-                  <span class="learn-toc-title">{{ chapter.title }}</span>
-                  <em v-if="chapter.taskPointTotal"
-                    >{{ chapter.taskPointDone }}/{{ chapter.taskPointTotal }}</em
-                  >
-                </button>
-              </li>
-            </ul>
-          </template>
-
           <DiscussionTab
-            v-else-if="railTab === 'discussion'"
+            v-if="railTab === 'discussion'"
             compact
             :course-id="courseId"
             :chapter-id="chapterId"
@@ -425,17 +402,32 @@
 
     <!-- 遮罩：点空白关闭抽屉，并把背景从「还能点」变成「明确被遮挡」 -->
     <div v-if="railOpen" class="learn-rail-scrim" @click="railOpen = false"></div>
-    <button
-      class="learn-rail-toggle"
-      :class="{ 'is-open': railOpen }"
-      type="button"
-      :aria-expanded="railOpen"
-      :aria-label="railOpen ? '收起侧栏' : '打开侧栏'"
-      @click="railOpen = !railOpen"
-    >
-      <Icon :name="railOpen ? 'x' : 'menu'" />
-      {{ railOpen ? '收起' : '目录' }}
-    </button>
+    <!-- 目录抽屉遮罩（窄屏才出现）：目录在宽屏是常驻左栏，窄屏收成左侧抽屉 -->
+    <div v-if="tocOpen" class="learn-toc-scrim" @click="tocOpen = false"></div>
+    <div class="learn-floaters" :class="{ 'is-locked': railOpen || tocOpen }">
+      <button
+        class="learn-float-btn learn-toc-toggle"
+        :class="{ 'is-open': tocOpen }"
+        type="button"
+        :aria-expanded="tocOpen"
+        :aria-label="tocOpen ? '收起目录' : '打开目录'"
+        @click="tocOpen = !tocOpen"
+      >
+        <Icon :name="tocOpen ? 'x' : 'menu'" />
+        {{ tocOpen ? '收起' : '目录' }}
+      </button>
+      <button
+        class="learn-float-btn learn-rail-toggle"
+        :class="{ 'is-open': railOpen }"
+        type="button"
+        :aria-expanded="railOpen"
+        :aria-label="railOpen ? '收起互动栏' : '打开互动栏'"
+        @click="railOpen = !railOpen"
+      >
+        <Icon :name="railOpen ? 'x' : 'message'" />
+        {{ railOpen ? '收起' : '互动' }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -452,12 +444,12 @@ import noteApi from '@/api/note'
 import { useUi } from '../../composables/ui'
 import { confirmWith } from '../../composables/confirm'
 import { useRoot } from '../../composables/useRoot'
+import { useMediaQuery } from '../../composables/useMediaQuery'
 import { sanitizeHtml } from '@/utils/sanitize'
 import { unwrap } from '@/utils/response'
 import { aiTutorLocation } from '@/utils/aiTutor'
 import {
   chapterLearnPath,
-  completionCondition,
   isVideoItem,
   ITEM_TYPE_ICON,
   normalizeChapterItems,
@@ -478,6 +470,7 @@ import {
 import ChapterQuizBlock from './ChapterQuizBlock.vue'
 import ResourceEmbed from './ResourceEmbed.vue'
 import DiscussionTab from '../course/tabs/DiscussionTab.vue'
+import LearnTocPanel from './LearnTocPanel.vue'
 
 /**
  * 沉浸式章节学习页（学习通式「章节详情」）：深色顶栏 + 任务点正文流 + 右栏（目录 / 讨论 / 笔记 / 标注）。
@@ -509,8 +502,13 @@ const activeItemId = ref<number | null>(null)
 
 const outlineChapters = ref<Array<OutlineChapter & { number: string }>>([])
 const railOpen = ref(false)
-const railTab = ref<'toc' | 'discussion' | 'notes' | 'marks'>('toc')
+/** 目录抽屉（窄屏 / 中屏时目录是抽屉形态，宽屏是常驻左栏） */
+const tocOpen = ref(false)
+/** 右栏只剩互动：目录已独立成左栏，这里不再有 'toc' */
+const railTab = ref<'discussion' | 'notes' | 'marks'>('discussion')
 const tocKeyword = ref('')
+/** 宽屏（>980px）互动栏是常驻右栏，只有窄屏才是抽屉 */
+const isNarrow = useMediaQuery('(max-width: 980px)')
 
 const doneCount = computed(
   () => payload.value?.items.filter((item) => item.isTaskPoint && item.completed).length || 0,
@@ -554,20 +552,12 @@ const annotationSaving = ref(false)
 
 const railTabs = computed(() =>
   [
-    { id: 'toc' as const, label: '目录', count: 0 },
     { id: 'discussion' as const, label: '讨论', count: 0 },
     { id: 'notes' as const, label: '笔记', count: notes.value.length },
     { id: 'marks' as const, label: '标注', count: annotations.value.length },
     // 笔记与标注是学生本人的学习数据：教师 / 管理员进来看预览时没有这两栏
-  ].filter((tab) => canLearn.value || tab.id === 'toc' || tab.id === 'discussion'),
+  ].filter((tab) => canLearn.value || tab.id === 'discussion'),
 )
-
-const tocRows = computed(() => {
-  const needle = tocKeyword.value.trim().toLowerCase()
-  return (payload.value?.items || [])
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => !needle || item.title.toLowerCase().includes(needle))
-})
 
 function sanitized(html: string): string {
   return sanitizeHtml(html || '')
@@ -788,7 +778,8 @@ async function loadNotes() {
 
 function startNote(item: OutlineItem) {
   railTab.value = 'notes'
-  railOpen.value = true
+  // 宽屏互动栏常驻右侧，开抽屉无意义；窄屏才需要把它拉出来
+  if (isNarrow.value) railOpen.value = true
   resetNoteForm()
   noteForm.value.itemId = item.id
 }
@@ -982,7 +973,7 @@ function onContentClick(event: MouseEvent) {
   if (!mark?.dataset.annotationId) return
   focusMarkId.value = Number(mark.dataset.annotationId)
   railTab.value = 'marks'
-  railOpen.value = true
+  if (isNarrow.value) railOpen.value = true
 }
 
 function openAnnotationNote() {
@@ -1099,8 +1090,18 @@ watch(
 // 打开笔记栏 / 标注栏就重新拉一次，保证栏内是最新数据而不是进页时的快照
 // 抽屉打开时背景不可滚动：否则手指在遮罩上滑动会连带滚走正文，
 // 抽屉内容与正文互相「穿帮」。关闭时恢复原样。
+// 两个抽屉互斥：窄屏目录与互动都是抽屉，同时打开会互相压住
+watch(tocOpen, (open) => {
+  if (open) railOpen.value = false
+})
 watch(railOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) tocOpen.value = false
+})
+
+watch([railOpen, tocOpen], ([rail, toc]) => {
+  // 抽屉打开时背景不可滚动：否则手指在遮罩上滑动会连带滚走正文，
+  // 抽屉内容与正文互相「穿帮」。关闭时恢复原样。
+  document.body.style.overflow = rail || toc ? 'hidden' : ''
 })
 
 watch(railTab, (tab) => {
@@ -1113,6 +1114,8 @@ watch(
   () => [courseId.value, chapterId.value, routeItemId.value],
   () => {
     window.scrollTo({ top: 0 })
+    tocOpen.value = false
+    railOpen.value = false
     void load()
   },
 )
@@ -1133,7 +1136,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .learn-page {
-  --learn-rail-w: 320px;
+  --learn-rail-w: 300px;
+  --learn-toc-w: 248px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -1235,15 +1239,78 @@ onBeforeUnmount(() => {
   width: 13px;
   height: 13px;
 }
+/* 超星式三栏：左=章节目录（常驻），中=正文，右=互动。
+   目录此前挤在右栏里与讨论/笔记/标注争 320px，现已独立成左栏。 */
 .learn-layout {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) var(--learn-rail-w);
+  grid-template-columns: var(--learn-toc-w) minmax(0, 1fr) var(--learn-rail-w);
   gap: 16px;
   width: 100%;
-  max-width: 1380px;
+  max-width: 1560px;
   margin: 0 auto;
   padding: 16px 22px 40px;
+}
+.learn-toc {
+  position: sticky;
+  top: 68px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: calc(100vh - 84px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.learn-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.learn-toc-head b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* 关闭键只在抽屉形态下有意义：宽屏目录是常驻列，没有「收起」这一说 */
+.learn-toc-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.learn-toc-close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.learn-toc-close .icon {
+  width: 14px;
+  height: 14px;
+}
+.learn-toc-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+/* 目录抽屉遮罩（窄屏） */
+.learn-toc-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  background: rgba(9, 12, 18, 0.44);
+  backdrop-filter: blur(4px);
 }
 .learn-main {
   display: grid;
@@ -1257,7 +1324,9 @@ onBeforeUnmount(() => {
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--sh-card);
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
 }
 .learn-block-head {
   display: flex;
@@ -1405,7 +1474,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .learn-rail-tabs button:focus-visible,
-.learn-toc-row:focus-visible,
 .learn-rail-close:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -1421,89 +1489,6 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow: auto;
   padding: 12px;
-}
-.learn-page .input.learn-rail-search {
-  height: 32px;
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-.learn-toc {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.learn-toc-row {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-.learn-toc-row:hover,
-.learn-toc-row.is-active {
-  background: var(--accent-soft);
-  color: var(--ink);
-}
-.learn-toc-row.is-current {
-  font-weight: 600;
-}
-.learn-toc-dot {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  flex: none;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-circle);
-  background: var(--surface);
-  color: var(--surface);
-}
-.learn-toc-dot.is-task {
-  border-color: var(--ink-4);
-}
-.learn-toc-dot.is-done {
-  border-color: var(--ok);
-  background: var(--ok);
-}
-.learn-toc-dot .icon {
-  width: 10px;
-  height: 10px;
-}
-.learn-toc-number {
-  width: 20px;
-  flex: none;
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.learn-toc-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.learn-toc-row em {
-  color: var(--ink-3);
-  font-size: 12px;
-  font-style: normal;
-  white-space: nowrap;
-}
-.learn-rail-sub {
-  margin: 14px 0 4px;
-  padding: 0 8px;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
 }
 .learn-note-form {
   display: grid;
@@ -1724,12 +1709,19 @@ html[data-motion='off'] .learn-annot-bar {
   background: rgba(9, 12, 18, 0.44);
   backdrop-filter: blur(4px);
 }
-.learn-rail-toggle {
+/* 浮动入口组：目录与互动各一枚，窄屏才出现 */
+.learn-floaters {
   position: fixed;
   right: 14px;
   bottom: 14px;
   z-index: 30;
   display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.learn-float-btn {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 36px;
@@ -1743,15 +1735,54 @@ html[data-motion='off'] .learn-annot-bar {
   box-shadow: var(--sh-pop);
   cursor: pointer;
 }
-.learn-rail-toggle .icon {
+.learn-float-btn .icon {
   width: 14px;
   height: 14px;
 }
-/* 窄桌面（981–1180）：右栏固定 320px 会把正文压到 630px 上下，阅读宽度不足；
-   这里只收窄右栏，把宽度让回正文，布局骨架不变 */
+/* 窄桌面（981–1180）：三栏会把正文压到阅读宽度以下，
+   这里只收窄两栏，把宽度让回正文，布局骨架不变 */
 @media (min-width: 981px) and (max-width: 1180px) {
   .learn-page {
-    --learn-rail-w: 280px;
+    --learn-rail-w: 260px;
+    --learn-toc-w: 210px;
+  }
+}
+/* 中屏（≤1280）：三栏并排已放不下，目录收成左侧抽屉，正文占满；
+   目录内容与宽屏同一份组件，只是换了停靠位置 */
+@media (max-width: 1280px) {
+  .learn-layout {
+    grid-template-columns: minmax(0, 1fr) var(--learn-rail-w);
+  }
+  .learn-toc {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
+    width: min(300px, 86vw);
+    max-height: none;
+    border-radius: 0 var(--r-card) var(--r-card) 0;
+    transform: translateX(-100%);
+    transition: transform 0.25s var(--ease);
+  }
+  .learn-toc.is-open {
+    transform: none;
+  }
+  .learn-toc-scrim {
+    display: block;
+  }
+  .learn-toc-close {
+    display: inline-flex;
+  }
+  /* 目录在中屏已是抽屉：入口按钮在此就要出现（互动按钮到 ≤980 才出现） */
+  .learn-floaters {
+    display: flex;
+  }
+  .learn-toc-toggle {
+    display: inline-flex;
+  }
+  .learn-rail-toggle {
+    display: none;
   }
 }
 @media (max-width: 980px) {
@@ -1783,12 +1814,19 @@ html[data-motion='off'] .learn-annot-bar {
   .learn-rail-scrim {
     display: block;
   }
-  .learn-rail-toggle {
-    display: inline-flex;
+  .learn-floaters {
+    display: flex;
+  }
+  .learn-float-btn {
     height: 44px;
   }
-  /* 抽屉打开时浮动按钮让位：它原本 z-index 高于抽屉，会压住抽屉右下角内容 */
-  .learn-rail-toggle.is-open {
+  /* ≤1280 段把互动按钮关掉了（那时正文只让出右栏，互动仍常驻）；
+     到 ≤980 互动也收成抽屉，入口按钮要重新出现 */
+  .learn-rail-toggle {
+    display: inline-flex;
+  }
+  /* 抽屉打开时整组浮动按钮让位：它们 z-index 高于抽屉，会压住抽屉内容 */
+  .learn-floaters.is-locked {
     display: none;
   }
   /* 进度信息不能丢：横向放不下整条进度，就改成顶栏底边一条细线
@@ -1803,8 +1841,7 @@ html[data-motion='off'] .learn-annot-bar {
   }
   /* 触控目标：手机上一次点不准是最常见的「操作不便」 */
   .learn-back,
-  .learn-rail-tabs button,
-  .learn-toc-row {
+  .learn-rail-tabs button {
     min-height: 40px;
   }
   /* scoped 下裸类名只会命中本组件模板内的元素：用后代选择器明确限定在本页范围内 */
