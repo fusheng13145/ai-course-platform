@@ -58,6 +58,61 @@ body[data-app='ui'] ::selection {
   color: var(--accent-ink);
 }
 
+  --ok: #0b6a4c;
+  --warn: #8f5a05;
+  --danger: #b8303e;
+  --info: #2a60c4;
+  --ok-soft: color-mix(in srgb, var(--ok) 13%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 13%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 12%, transparent);
+  --mute-soft: color-mix(in srgb, var(--ink-3) 12%, transparent);
+  --font-body:
+    'Segoe UI Variable Display', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 单一字族：标题与读数不再另起衬线，跨机器字形一致，少两套字体回退链 */
+  --font-display: var(--font-body);
+  --font-mono: 'Cascadia Code', 'Consolas', monospace;
+  --r-none: 0px;
+  --r-card: 8px;
+  --r-ctl: 6px;
+  --r-chip: 6px;
+  --r-xs: 5px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  /* 对话面：气泡与大输入容器需要比卡片更柔的圆角，集中出令牌以免 .vue 里写字面量 */
+  --r-bubble: 18px;
+  --r-xl: 22px;
+  --r-circle: 50%;
+  --r-bar: 6px 6px 2px 2px;
+  /* V3b：滚动条色阶（令牌出生地；dark 经 --ink-3 覆写自动适配） */
+  --scrollbar-thumb: color-mix(in srgb, var(--ink-3) 55%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--ink-2) 75%, transparent);
+  --sh-card: none;
+  --sh-pop: 0 16px 48px rgba(15, 18, 25, 0.16);
+  --nav-w: 240px;
+  --header-h: 56px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  --tone-1: #e8f0ff;
+  --tone-1-ink: #2f5ec4;
+  --tone-2: #ede9ff;
+  --tone-2-ink: #5947b8;
+  --tone-3: #fff1db;
+  --tone-3-ink: #8a5a10;
+  --tone-4: #e3f4f2;
+  --tone-4-ink: #24675f;
+  --tone-5: #ffe9e9;
+  --tone-5-ink: #9b3e46;
+  --side-bg: #f7f8fa;
+  --side-ink: #24282f;
+  --side-ink-2: #666d78;
+  --side-line: #e5e7eb;
+  --side-hover: #eef0f3;
+  --side-active-bg: #eceff5;
+  --side-active-ink: #2447b8;
+  --side-badge-bg: #eceef2;
+  --side-badge-ink: #556172;
 body[data-app='ui'] .skip-link {
   position: fixed;
   left: 16px;

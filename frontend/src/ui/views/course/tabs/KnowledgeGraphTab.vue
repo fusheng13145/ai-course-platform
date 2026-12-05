@@ -31,6 +31,10 @@
               <span v-if="activeView === 'tree' && treeHierarchy" class="chip chip-mute">
                 {{ treeHierarchy.chapterCount }} 章 · {{ treeHierarchy.sectionCount }} 节 ·
                 {{ treeHierarchy.attachedPointCount }} 点
+                <template v-if="expandedTreeChapterIds.size">
+                  · 已展开 {{ expandedTreeChapterIds.size }} 个分支
+                </template>
+                <template v-if="isDenseTree"> · 密集模式，节点名称自动换行 </template>
               </span>
               <span v-else class="chip chip-mute">
                 {{ visibleNodes.length }}/{{ nodes.length }} 节点 · {{ visibleLinks.length }}/{{
@@ -3500,6 +3504,25 @@ watch(
 }
 .kg-svg line.kg-label-leader {
   stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 3;
+  stroke-opacity: 0.65;
+  pointer-events: none;
+}
+/* 路径高亮放在关系样式之后，确保命中的边不会被章节或先修样式覆盖。 */
+.kg-svg line.is-path {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+  stroke-opacity: 1;
+}
+.kg-svg line.is-hover-link {
+  stroke-width: 3;
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 45%, transparent));
+}
+.kg-svg line.kg-label-leader {
+  stroke: #d9a24d;
   stroke-width: 0.8;
   stroke-dasharray: 2 3;
   stroke-opacity: 0.65;
