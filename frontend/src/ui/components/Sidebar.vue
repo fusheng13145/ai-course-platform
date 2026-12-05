@@ -214,7 +214,7 @@ const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
  * 课程页签分组的折叠状态。
  *
  * 口径：
- * - 键是「角色 + 组名」，换角色不串味；
+ * - 键是「角色 + 组内首个页签 id」，换角色不串味、改组名也不丢状态；
  * - 只记「显式折叠」的组：没被记过的组默认展开，
  *   这样新加分组默认可见，不需要用户先点一次才看到；
  * - 当前页签所在的组永远展开——折叠着切页会让人找不到自己在哪。
@@ -222,8 +222,14 @@ const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
 const GROUP_KEY = 'ai-course:rail-group-collapsed:v1'
 const collapsedGroups = ref<string[]>([])
 
-function groupKey(section: { label: string }): string {
-  return `${role.value}:${section.label}`
+/**
+ * 折叠状态的键：用「角色 + 组内首个页签 id」而不是组名。
+ * 组名是给人看的，改个措辞就把已折叠状态弄丢了；
+ * 页签 id 稳定，组名随便改都不影响已记下的折叠状态。
+ */
+function groupKey(section: { label: string; items: Array<{ id: string }> }): string {
+  const anchor = section.items[0]?.id || section.label
+  return `${role.value}:${anchor}`
 }
 
 function readCollapsed(): string[] {

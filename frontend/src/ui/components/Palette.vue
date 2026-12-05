@@ -77,7 +77,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import { useUi } from '../composables/ui'
-import { courseTabs, navGroups, type Role } from '../nav'
+import { courseTabSections, navGroups, type Role } from '../nav'
 import { getCourses } from '../data/api'
 import { searchAll } from '@/api/search'
 
@@ -147,15 +147,22 @@ const items = computed<Item[]>(() => {
     }
   }
   const courseId = Number(route.params.id)
-  const tabs = courseTabs(role.value)
-  for (const tab of tabs) {
-    list.push({
-      label: tab.label,
-      meta: courseId ? '课程页签' : '课程页签（进入课程后可用）',
-      icon: tab.icon || 'dashboard',
-      path: courseId ? `/${role.value}/courses/${courseId}/${tab.id}` : `/${role.value}/courses`,
-      group: 'local',
-    })
+  // 按侧栏的分组顺序列出（courseTabSections），不另排一套：
+  // 同一份页签若在侧栏分组、在命令面板平铺，两处顺序会不一致。
+  for (const section of courseTabSections(role.value)) {
+    for (const tab of section.items) {
+      list.push({
+        label: tab.label,
+        meta: section.label
+          ? `${section.label} · 课程页签`
+          : courseId
+            ? '课程页签'
+            : '课程页签（进入课程后可用）',
+        icon: tab.icon || 'dashboard',
+        path: courseId ? `/${role.value}/courses/${courseId}/${tab.id}` : `/${role.value}/courses`,
+        group: 'local',
+      })
+    }
   }
   for (const course of courses.value) {
     list.push({
