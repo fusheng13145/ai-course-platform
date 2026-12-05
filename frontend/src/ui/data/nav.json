@@ -268,73 +268,29 @@
   "course_tabs": {
     "student": [
       {
-        "id": "overview",
-        "label": "概览",
-        "icon": "dashboard"
+        "id": "ai",
+        "label": "AI 助教",
+        "icon": "sparkle"
+      },
+      {
+        "id": "graph",
+        "label": "课程图谱",
+        "icon": "graph"
+      },
+      {
+        "id": "points",
+        "label": "任务",
+        "icon": "target"
       },
       {
         "id": "chapters",
-        "label": "章节与资料",
+        "label": "章节",
         "icon": "book"
-      },
-      {
-        "id": "tasks",
-        "label": "作业",
-        "icon": "check",
-        "badge": "3"
-      },
-      {
-        "id": "exams",
-        "label": "考试",
-        "icon": "clipboard",
-        "badge": "1"
-      },
-      {
-        "id": "practice",
-        "label": "刷题",
-        "icon": "check"
-      },
-      {
-        "id": "grades",
-        "label": "成绩",
-        "icon": "award"
       },
       {
         "id": "discussion",
         "label": "讨论",
         "icon": "message"
-      },
-      {
-        "id": "graph",
-        "label": "知识图谱",
-        "icon": "graph"
-      },
-      {
-        "id": "notices",
-        "label": "通知",
-        "icon": "bell"
-      },
-      {
-        "id": "ai",
-        "label": "AI 助手",
-        "icon": "sparkle"
-      }
-    ],
-    "teacher": [
-      {
-        "id": "overview",
-        "label": "概览",
-        "icon": "dashboard"
-      },
-      {
-        "id": "classes",
-        "label": "教学班",
-        "icon": "users"
-      },
-      {
-        "id": "chapters",
-        "label": "章节与资源",
-        "icon": "book"
       },
       {
         "id": "tasks",
@@ -347,10 +303,86 @@
         "icon": "clipboard"
       },
       {
+        "id": "resources",
+        "label": "资料",
+        "icon": "file"
+      },
+      {
+        "id": "wrongbook",
+        "label": "错题集",
+        "icon": "alert"
+      },
+      {
+        "id": "practice",
+        "label": "刷题",
+        "icon": "layers"
+      },
+      {
+        "id": "records",
+        "label": "学习记录",
+        "icon": "clock"
+      },
+      {
+        "id": "overview",
+        "label": "概览",
+        "icon": "dashboard"
+      },
+      {
+        "id": "grades",
+        "label": "成绩",
+        "icon": "award"
+      },
+      {
+        "id": "notices",
+        "label": "通知",
+        "icon": "bell"
+      }
+    ],
+    "teacher": [
+      {
+        "id": "ai",
+        "label": "AI 助教",
+        "icon": "sparkle"
+      },
+      {
+        "id": "graph",
+        "label": "课程图谱",
+        "icon": "graph"
+      },
+      {
+        "id": "chapters",
+        "label": "章节",
+        "icon": "book"
+      },
+      {
+        "id": "discussion",
+        "label": "讨论",
+        "icon": "message"
+      },
+      {
+        "id": "tasks",
+        "label": "作业",
+        "icon": "check"
+      },
+      {
+        "id": "exams",
+        "label": "考试",
+        "icon": "clipboard"
+      },
+      {
+        "id": "classes",
+        "label": "教学班",
+        "icon": "users"
+      },
+      {
         "id": "grading",
         "label": "批阅",
-        "icon": "check",
-        "badge": "22"
+        "icon": "eye"
+      },
+      {
+        "id": "interaction",
+        "label": "课堂互动",
+        "icon": "play"
       },
       {
         "id": "analytics",
@@ -361,21 +393,6 @@
         "id": "grades",
         "label": "成绩管理",
         "icon": "award"
-      },
-      {
-        "id": "discussion",
-        "label": "讨论",
-        "icon": "message"
-      },
-      {
-        "id": "interaction",
-        "label": "课堂互动",
-        "icon": "check"
-      },
-      {
-        "id": "graph",
-        "label": "知识图谱",
-        "icon": "graph"
       },
       {
         "id": "knowledge",
@@ -393,9 +410,9 @@
         "icon": "bell"
       },
       {
-        "id": "ai",
-        "label": "AI 助教",
-        "icon": "sparkle"
+        "id": "overview",
+        "label": "概览",
+        "icon": "dashboard"
       }
     ]
   },

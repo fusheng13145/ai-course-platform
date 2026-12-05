@@ -21,6 +21,8 @@ const ErrorView = () => import('./views/error/ErrorView.vue')
 const ExamRoomView = () => import('./views/exam/ExamRoomView.vue')
 const AssignmentView = () => import('./views/task/AssignmentView.vue')
 const ExamReviewView = () => import('./views/teacher/ExamReviewView.vue')
+/** 沉浸式章节学习页：同样挂在 Shell 之外；学生在此完成学习，教师进入为预览 */
+const ChapterLearnView = () => import('./views/learn/ChapterLearnView.vue')
 
 function homeFor(roleValue: unknown): string {
   const role = String(roleValue || '')
@@ -112,6 +114,13 @@ export const routes: RouteRecordRaw[] = [
     path: '/assignment/:taskId',
     component: AssignmentView,
     meta: { requiresAuth: true, role: 'STUDENT', title: '作业提交' },
+  },
+  {
+    // 沉浸式章节学习：任务点正文流 + 右栏（目录 / 讨论 / 笔记 / 标注）。
+    // 不限定单一角色：学生产生学习数据，教师 / 管理员进入为只读预览（写端点在服务端按角色拦截）。
+    path: '/learn/:courseId/:chapterId/:itemId?',
+    component: ChapterLearnView,
+    meta: { requiresAuth: true, title: '章节学习' },
   },
   {
     path: '/',

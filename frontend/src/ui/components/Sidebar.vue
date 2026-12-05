@@ -39,12 +39,16 @@
           <strong v-else class="rail-course-name">{{ courseLabel }}</strong>
         </div>
 
-        <nav class="rail-tabs" aria-label="课程功能">
-          <div class="rail-tabs-head">
+        <nav class="rail-tabs" :class="{ 'is-flat': !courseTabGrouped }" aria-label="课程功能">
+          <div v-if="courseTabGrouped" class="rail-tabs-head">
             <span>课程功能</span>
           </div>
-          <section v-for="section in courseTabRows" :key="section.label" class="rail-tab-group">
-            <span class="rail-tab-group-label">{{ section.label }}</span>
+          <section
+            v-for="section in courseTabRows"
+            :key="section.label || 'all'"
+            class="rail-tab-group"
+          >
+            <span v-if="section.label" class="rail-tab-group-label">{{ section.label }}</span>
             <button
               v-for="tab in section.items"
               :key="tab.id"
@@ -188,6 +192,8 @@ const termHint = computed(() => {
   return `${label} · 第 ${week} 教学周`
 })
 const courseTabRows = computed(() => courseTabSections(role.value))
+// 学生 / 教师的课程页签是学习通式单列：不渲染「课程功能」标题与分组标题
+const courseTabGrouped = computed(() => courseTabRows.value.length > 1)
 const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
 
 function isActive(path: string): boolean {
