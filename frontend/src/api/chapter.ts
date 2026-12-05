@@ -51,6 +51,121 @@ export const importChaptersExcel = (
     ApiEnvelope<ApiData>
   >
 }
+
+// ---------------------------------------------------------------------------
+// 章节任务点（V46，ChapterItemController / StudentChapterLearningController）
+// 章节 → 任务点（PAGE 图文 / VIDEO 视频 / DOCUMENT 文档 / QUIZ 章节测验 / ASSIGNMENT 作业）
+// ---------------------------------------------------------------------------
+
+export interface ChapterItemSavePayload {
+  itemType: 'PAGE' | 'VIDEO' | 'DOCUMENT' | 'QUIZ' | 'ASSIGNMENT' | string
+  title?: string
+  content?: string | null
+  resourceId?: number | string | null
+  taskId?: number | string | null
+  questionIds?: Array<number | string>
+  questionScores?: Record<string, number>
+  maxAttempts?: number
+  isTaskPoint?: boolean
+  /** 完成阈值：视频为百分比（50–100），图文 / 文档为停留秒数；测验与作业不传 */
+  requiredValue?: number | null
+  orderIndex?: number
+  isPublished?: boolean
+}
+
+export interface ChapterItemProgressPayload {
+  position?: number
+  totalDuration?: number
+  playbackSpeed?: number
+  ended?: boolean
+  dwellSeconds?: number
+}
+
+/** 教师 / 管理员：课程章节大纲（含任务点、各任务点完成人数与完成率） */
+export const getTeacherOutline = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/chapters/course/${courseId}/outline`) as Promise<ApiEnvelope<ApiData>>
+/** 章节学习页数据：本章任务点 + 上一节 / 下一节；学生附本人进度，教师附完成统计 */
+export const getChapterItems = (chapterId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/chapters/${chapterId}/items`) as Promise<ApiEnvelope<ApiData>>
+export const createChapterItem = (
+  chapterId: number | string,
+  data: ChapterItemSavePayload,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/chapters/${chapterId}/items`, data) as Promise<ApiEnvelope<ApiData>>
+/** 修改会整条覆盖：前端必须回传完整任务点，未带的可空字段会被清空 */
+export const updateChapterItem = (
+  itemId: number | string,
+  data: ChapterItemSavePayload,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/chapters/items/${itemId}`, data) as Promise<ApiEnvelope<ApiData>>
+export const deleteChapterItem = (itemId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/chapters/items/${itemId}`) as Promise<ApiEnvelope<ApiData>>
+export const reorderChapterItems = (
+  chapterId: number | string,
+  orderList: Array<{ id: number | string; orderIndex: number }>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/chapters/${chapterId}/items/reorder`, { orderList }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+// ---- 学生章节学习（/student 前缀，写端点要求已审批选课） ----
+
+/** 课程章节大纲：已发布章节 + 可见任务点 + 本人完成态 + 已完成任务点 x/y */
+export const getStudentOutline = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/student/courses/${courseId}/outline`) as Promise<ApiEnvelope<ApiData>>
+/** 学习进度上报：视频心跳或图文 / 文档停留时长；完成判定只认服务端累计值 */
+export const reportItemProgress = (
+  courseId: number | string,
+  itemId: number | string,
+  data: ChapterItemProgressPayload,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/student/courses/${courseId}/items/${itemId}/progress`, data) as Promise<
+    ApiEnvelope<ApiData>
+  >
+/** 章节测验取题：题面不带答案，答案只随提交结果返回 */
+export const getChapterQuiz = (
+  courseId: number | string,
+  itemId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/student/courses/${courseId}/items/${itemId}/quiz`) as Promise<ApiEnvelope<ApiData>>
+export const submitChapterQuiz = (
+  courseId: number | string,
+  itemId: number | string,
+  data: { answers: Record<string, string>; timeSpent?: number },
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/student/courses/${courseId}/items/${itemId}/quiz-submit`, data) as Promise<
+    ApiEnvelope<ApiData>
+  >
+export const getChapterQuizAttempt = (
+  courseId: number | string,
+  itemId: number | string,
+  attemptId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/student/courses/${courseId}/items/${itemId}/quiz/attempts/${attemptId}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
+export const listChapterAnnotations = (
+  courseId: number | string,
+  chapterId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/student/courses/${courseId}/chapters/${chapterId}/annotations`) as Promise<
+    ApiEnvelope<ApiData>
+  >
+export const addChapterAnnotation = (
+  courseId: number | string,
+  itemId: number | string,
+  data: { quote: string; prefix?: string; suffix?: string; note?: string; color?: string },
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/student/courses/${courseId}/items/${itemId}/annotations`, data) as Promise<
+    ApiEnvelope<ApiData>
+  >
+export const deleteChapterAnnotation = (
+  courseId: number | string,
+  annotationId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/student/courses/${courseId}/annotations/${annotationId}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -62,4 +177,18 @@ export default {
   deleteChapter,
   batchReorder,
   importChaptersExcel,
+  getTeacherOutline,
+  getChapterItems,
+  createChapterItem,
+  updateChapterItem,
+  deleteChapterItem,
+  reorderChapterItems,
+  getStudentOutline,
+  reportItemProgress,
+  getChapterQuiz,
+  submitChapterQuiz,
+  getChapterQuizAttempt,
+  listChapterAnnotations,
+  addChapterAnnotation,
+  deleteChapterAnnotation,
 }

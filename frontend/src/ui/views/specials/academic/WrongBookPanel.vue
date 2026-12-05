@@ -23,6 +23,7 @@
           </button>
         </div>
         <select
+          v-if="!props.courseId"
           v-model="courseFilter"
           class="input wb-filter"
           aria-label="按课程筛选错题"
@@ -254,7 +255,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   generateMyWrongPractice,
   getMyWrongGroups,
@@ -291,12 +292,16 @@ const SOURCE_LABEL: Record<string, string> = {
   EXAM: '考试',
   HOMEWORK: '作业',
   PRACTICE: '练习',
+  QUIZ: '章节测验',
 }
+
+/** 不传 courseId＝「错题集」全局页（可切课程）；传入＝课程空间内只看这一门课，筛选器隐藏。 */
+const props = defineProps<{ courseId?: number | string }>()
 
 const { toast } = useUi()
 const rows = ref<WrongRow[]>([])
 const courses = ref<{ id?: number | string; name?: string; title?: string }[]>([])
-const courseFilter = ref<number | string | null>(null)
+const courseFilter = ref<number | string | null>(props.courseId ?? null)
 const page = ref(1)
 const total = ref(0)
 const totalPages = ref(1)
@@ -479,6 +484,7 @@ async function load() {
 }
 
 async function loadCourses() {
+  if (props.courseId != null) return
   try {
     const body = unwrap(await getAllMyCourses())
     courses.value = Array.isArray(body) ? (body as { id?: number; name?: string }[]) : []
@@ -544,6 +550,15 @@ async function remove(row: WrongRow) {
     busyId.value = null
   }
 }
+
+// 课程空间内切换课程时组件被复用（同一 v-else-if 分支），筛选与分页要跟着重置
+watch(
+  () => props.courseId,
+  (next) => {
+    courseFilter.value = next ?? null
+    reload()
+  },
+)
 
 onMounted(() => {
   void loadCourses()

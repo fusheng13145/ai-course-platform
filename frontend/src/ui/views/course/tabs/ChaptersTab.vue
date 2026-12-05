@@ -45,12 +45,24 @@
           <div v-if="isOpen(node.id)" class="ct-children">
             <div v-for="child in node.children" :key="rowKey(child, 1)" class="ct-child">
               <div class="ct-row ct-row--child">
-                <span class="ct-title ct-title--child">{{
-                  child.title || `小节 #${child.id}`
-                }}</span>
+                <span
+                  class="ct-caret ct-caret--child"
+                  :class="{ 'is-open': isOpen(child.id) }"
+                  @click="toggle(child.id)"
+                >
+                  <Icon name="chevron" />
+                </span>
+                <button
+                  class="ct-title ct-title--child ct-title-btn"
+                  type="button"
+                  @click="toggle(child.id)"
+                >
+                  {{ child.title || `小节 #${child.id}` }}
+                </button>
                 <span class="ct-meta"
                   >资料 {{ chapterLearning(child.id).resources.length }} · 作业
-                  {{ chapterLearning(child.id).tasks.length }}</span
+                  {{ chapterLearning(child.id).tasks.length }} · 任务点
+                  {{ child.taskCount || 0 }}</span
                 >
                 <span class="chip" :class="child.isPublished ? 'chip-ok' : 'chip-mute'">
                   {{ child.isPublished ? '已发布' : '草稿' }}
@@ -63,56 +75,25 @@
                   <button class="text-btn danger" @click="askRemove(child)">删除</button>
                 </span>
               </div>
-              <div v-if="child.taskPoints?.length" class="ct-tags">
-                <span
-                  v-for="point in child.taskPoints"
-                  :key="rowKey(point, 2)"
-                  class="chip chip-info"
-                >
-                  {{ point.title || `任务点 #${point.id}` }}
-                  <em>{{ point.taskType || '' }}</em>
-                </span>
+              <div v-if="isOpen(child.id)" class="ct-learning">
+                <ChapterItemEditor
+                  :course-id="courseId"
+                  :chapter-id="Number(child.id)"
+                  :resources="resources"
+                  @changed="refresh"
+                />
               </div>
             </div>
           </div>
 
-          <!-- 章节学习内容：与图谱、资料、作业同一份章节归属，展开即可看到本章有什么 -->
+          <!-- 章节学习内容：任务点清单是单一事实源（图文 / 视频 / 文档 / 章节测验 / 作业），展开即可编排 -->
           <div v-if="isOpen(node.id)" class="ct-learning">
-            <section class="ct-learning-block">
-              <header>
-                <h3>本章资料</h3>
-                <button class="text-btn" @click="openUpload(node)">上传资料</button>
-              </header>
-              <ul v-if="chapterLearning(node.id).resources.length" class="ct-learning-list">
-                <li
-                  v-for="resource in chapterLearning(node.id).resources"
-                  :key="`res-${resource.id}`"
-                >
-                  <button class="res-link" @click="openPreview(resource)">
-                    {{ resource.fileName || '未命名资料' }}
-                  </button>
-                  <span class="chip chip-mute">{{
-                    RESOURCE_KIND_LABEL[resourceKindOf(resource.fileType, resource.fileName)]
-                  }}</span>
-                </li>
-              </ul>
-              <p v-else class="ct-learning-empty">本章暂无资料，可在下方资源表设置归属章节</p>
-            </section>
-            <section class="ct-learning-block">
-              <header>
-                <h3>本章作业</h3>
-                <button class="text-btn" @click="openTasks">去作业页</button>
-              </header>
-              <ul v-if="chapterLearning(node.id).tasks.length" class="ct-learning-list">
-                <li v-for="task in chapterLearning(node.id).tasks" :key="`task-${task.id}`">
-                  <button class="res-link" @click="openTasks">
-                    {{ task.title || '未命名作业' }}
-                  </button>
-                  <span class="ct-learning-due">{{ formatDue(task.dueDate) }}</span>
-                </li>
-              </ul>
-              <p v-else class="ct-learning-empty">本章暂无作业</p>
-            </section>
+            <ChapterItemEditor
+              :course-id="courseId"
+              :chapter-id="Number(node.id)"
+              :resources="resources"
+              @changed="refresh"
+            />
           </div>
         </article>
       </div>
@@ -232,15 +213,6 @@
           <span>时长（分钟）</span>
           <input v-model.number="form.duration" class="input" type="number" min="0" />
         </label>
-        <label class="field span-2">
-          <span>章节内容</span>
-          <textarea
-            v-model="form.content"
-            class="textarea"
-            rows="4"
-            placeholder="章节简介或讲义要点"
-          ></textarea>
-        </label>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
       <template #footer>
@@ -297,6 +269,7 @@ import Icon from '../../../components/Icon.vue'
 import NumberBadge from '../../../components/NumberBadge.vue'
 import ResourceUploadDialog from '../ResourceUploadDialog.vue'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
+import ChapterItemEditor from './ChapterItemEditor.vue'
 import { useUi } from '../../../composables/ui'
 import chapterApi from '@/api/chapter'
 import teachingApi from '@/api/teacher'
@@ -307,9 +280,6 @@ import logger from '@/utils/logger'
 import { downloadResourceFile } from '../../../utils'
 import {
   descendantChapterIds,
-  formatDue,
-  RESOURCE_KIND_LABEL,
-  resourceKindOf,
   resourcesInChapters,
   tasksInChapters,
   type LearningMap,
@@ -317,12 +287,6 @@ import {
   type LearningTask,
 } from '@/utils/learningMap'
 import { aiTutorLocation } from '@/utils/aiTutor'
-
-interface TaskPoint {
-  id?: number | string
-  title?: string
-  taskType?: string
-}
 
 interface ChapterNode {
   id: number | string
@@ -333,7 +297,6 @@ interface ChapterNode {
   isPublished?: boolean
   taskCount?: number
   completionRate?: number | string
-  taskPoints?: TaskPoint[]
   children?: ChapterNode[]
 }
 
@@ -374,7 +337,7 @@ const dialogMode = ref<'create' | 'edit'>('create')
 const editingId = ref<number | string | null>(null)
 const saving = ref(false)
 const formError = ref('')
-const form = reactive({ title: '', content: '', orderIndex: 0, duration: 0 })
+const form = reactive({ title: '', orderIndex: 0, duration: 0 })
 
 const importOpen = ref(false)
 const importing = ref(false)
@@ -503,14 +466,15 @@ async function loadLearningMap() {
   }
 }
 
+/** 任务点清单变更后：章节行的任务点计数与资料 / 作业归属都要跟着对账结果走。 */
+async function refresh() {
+  await Promise.all([load(), loadLearningMap()])
+}
+
 function openUpload(node?: ChapterNode) {
   uploadChapterId.value = node ? Number(node.id) : null
   uploadChapterTitle.value = node ? String(node.title || '') : ''
   uploadOpen.value = true
-}
-
-function openTasks() {
-  router.push(`/teacher/courses/${props.courseId}/tasks`)
 }
 
 /** 章节 → 图谱：用后端给出的教材章节节点 id 聚焦，不再让用户在图里自己找。 */
@@ -605,7 +569,6 @@ async function onResourceUploaded() {
 
 function resetForm() {
   form.title = ''
-  form.content = ''
   form.orderIndex = 0
   form.duration = 0
   editingId.value = null
@@ -623,7 +586,6 @@ function openEdit(node: ChapterNode) {
   dialogMode.value = 'edit'
   editingId.value = node.id
   form.title = node.title || ''
-  form.content = node.content || ''
   form.orderIndex = node.orderIndex ?? 0
   form.duration = node.duration ?? 0
   dialogOpen.value = true
@@ -636,9 +598,10 @@ async function save() {
   }
   saving.value = true
   try {
+    // 章节正文不再在这里编辑：正文是「图文」任务点（章节任务点清单里编排）。
+    // 这里不带 content，服务端 updateById 会跳过 null，旧正文列原样保留。
     const payload = {
       title: form.title.trim(),
-      content: form.content,
       orderIndex: form.orderIndex,
       duration: form.duration,
     }
@@ -805,66 +768,27 @@ watch(
 .ct-child {
   border-top: 1px solid var(--line);
 }
-.ct-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 10px 12px;
+.ct-caret--child {
+  cursor: pointer;
 }
-.ct-tags em {
-  font-style: normal;
-  opacity: 0.7;
+.ct-title-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ct-title-btn:hover {
+  color: var(--accent);
 }
 .ct-learning {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 12px;
   border-top: 1px dashed var(--line);
   background: var(--surface-1);
-}
-.ct-learning-block header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.ct-learning-block h3 {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 600;
-}
-.ct-learning-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ct-learning-list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 12px;
-}
-.ct-learning-list .res-link {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ct-learning-due {
-  flex: none;
-  color: var(--ink-3);
-  font-size: 11px;
-}
-.ct-learning-empty {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 12px;
 }
 .ct-bind-select {
   min-width: 150px;

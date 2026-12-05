@@ -234,6 +234,11 @@ interface DiscussionTopic {
   content: string
   creatorId?: number | string
   creatorRole?: string
+  /** 发起人姓名（V46 起服务端带入；匿名话题按viewer 可见性给真名或「匿名用户」） */
+  creatorName?: string | null
+  anonymous?: boolean | null
+  viewCount?: number | null
+  type?: string | null
   authorId?: number | string
   authorName?: string | null
   status?: string

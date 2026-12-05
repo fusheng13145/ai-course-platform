@@ -96,6 +96,119 @@ describe('chapter.importChaptersExcel - 文件上传', () => {
   })
 })
 
+describe('chapter 章节任务点契约（V46：任务点编排 / 学生进度 / 章节测验 / 标注）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.get.mockResolvedValue({ code: 200, data: {} })
+    mocks.post.mockResolvedValue({ code: 200, data: {} })
+    mocks.put.mockResolvedValue({ code: 200, data: {} })
+    mocks.delete.mockResolvedValue({ code: 200, data: {} })
+  })
+
+  /** [导出名, 方法, 期望 URL, 调用实参, 期望传给 request 的完整实参] */
+  const TASK_POINT_CONTRACT: Array<
+    [keyof typeof chapterApi, 'get' | 'post' | 'put' | 'delete', string, unknown[], unknown[]]
+  > = [
+    ['getTeacherOutline', 'get', '/chapters/course/3/outline', [3], []],
+    ['getChapterItems', 'get', '/chapters/7/items', [7], []],
+    [
+      'createChapterItem',
+      'post',
+      '/chapters/7/items',
+      [7, { itemType: 'PAGE' }],
+      [{ itemType: 'PAGE' }],
+    ],
+    [
+      'updateChapterItem',
+      'put',
+      '/chapters/items/9',
+      [9, { itemType: 'VIDEO' }],
+      [{ itemType: 'VIDEO' }],
+    ],
+    ['deleteChapterItem', 'delete', '/chapters/items/9', [9], []],
+    [
+      'reorderChapterItems',
+      'put',
+      '/chapters/7/items/reorder',
+      [7, [{ id: 9, orderIndex: 0 }]],
+      [{ orderList: [{ id: 9, orderIndex: 0 }] }],
+    ],
+    ['getStudentOutline', 'get', '/student/courses/3/outline', [3], []],
+    [
+      'reportItemProgress',
+      'post',
+      '/student/courses/3/items/9/progress',
+      [3, 9, { dwellSeconds: 15 }],
+      [{ dwellSeconds: 15 }],
+    ],
+    ['getChapterQuiz', 'get', '/student/courses/3/items/9/quiz', [3, 9], []],
+    [
+      'submitChapterQuiz',
+      'post',
+      '/student/courses/3/items/9/quiz-submit',
+      [3, 9, { answers: { 101: 'B' }, timeSpent: 42 }],
+      [{ answers: { 101: 'B' }, timeSpent: 42 }],
+    ],
+    ['getChapterQuizAttempt', 'get', '/student/courses/3/items/9/quiz/attempts/5', [3, 9, 5], []],
+    ['listChapterAnnotations', 'get', '/student/courses/3/chapters/7/annotations', [3, 7], []],
+    [
+      'addChapterAnnotation',
+      'post',
+      '/student/courses/3/items/9/annotations',
+      [3, 9, { quote: '三次握手', color: 'yellow' }],
+      [{ quote: '三次握手', color: 'yellow' }],
+    ],
+    ['deleteChapterAnnotation', 'delete', '/student/courses/3/annotations/4', [3, 4], []],
+  ]
+
+  // 阴性对照：契约表不是空的，循环确实在跑用例
+  it('契约表覆盖了全部 14 个任务点接口', () => {
+    expect(TASK_POINT_CONTRACT).toHaveLength(14)
+    for (const [name] of TASK_POINT_CONTRACT) {
+      expect(typeof (chapterApi as unknown as Record<string, Function>)[name as string]).toBe(
+        'function',
+      )
+    }
+  })
+
+  for (const [name, method, url, callArgs, requestArgs] of TASK_POINT_CONTRACT) {
+    it(`${String(name)} 走 ${method.toUpperCase()} ${url}`, async () => {
+      const fn = (chapterApi as unknown as Record<string, Function>)[name as string]
+      await fn(...callArgs)
+      expect(mocks[method]).toHaveBeenCalledTimes(1)
+      expect(mocks[method]).toHaveBeenCalledWith(url, ...requestArgs)
+    })
+  }
+
+  it('重排接口把列表包进 orderList 字段，而不是裸数组', async () => {
+    await chapterApi.reorderChapterItems('7', [
+      { id: '9', orderIndex: 1 },
+      { id: 10, orderIndex: 2 },
+    ])
+    expect(mocks.put).toHaveBeenCalledWith('/chapters/7/items/reorder', {
+      orderList: [
+        { id: '9', orderIndex: 1 },
+        { id: 10, orderIndex: 2 },
+      ],
+    })
+  })
+
+  it('进度上报原样透传视频心跳字段，不在前端换算或截断', async () => {
+    await chapterApi.reportItemProgress(3, 9, {
+      position: 61.8,
+      totalDuration: 300,
+      playbackSpeed: 1.5,
+      ended: false,
+    })
+    expect(mocks.post).toHaveBeenCalledWith('/student/courses/3/items/9/progress', {
+      position: 61.8,
+      totalDuration: 300,
+      playbackSpeed: 1.5,
+      ended: false,
+    })
+  })
+})
+
 describe('chapter 模块导出完整性', () => {
   it('默认导出应包含全部具名接口', () => {
     const named = Object.keys(chapterApi).filter((k) => k !== 'default')
