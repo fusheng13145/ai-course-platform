@@ -75,8 +75,10 @@ body[data-app='ui'] .skip-link:focus {
   top: 12px;
 }
 body[data-app='ui'] :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  /* 焦点指示统一用柔和光环（--focus），不用硬边实线 outline：
+     原来点任意控件都会套一个方框，视觉上像报错框，不像可交互元素。 */
+  outline: none;
+  box-shadow: var(--focus);
 }
 body[data-app='ui'] .shell:focus {
   outline: none;

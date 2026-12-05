@@ -186,3 +186,18 @@ function openAssistant() {
   router.push(aiPath.value || ROLE_HOME[roleValue.value])
 }
 </script>
+
+<style scoped>
+/* 顶栏「AI 助教 / AI 助手」入口：原为 inline 布局，
+   图标按文字基线对齐导致图标中心比文字中心高 4px（实测 delta=4px）。
+   改为 inline-flex + 垂直居中，让图标与文字中心线重合。 */
+.ai-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+.ai-trigger .icon {
+  flex: none;
+}
+</style>

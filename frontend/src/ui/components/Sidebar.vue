@@ -21,21 +21,16 @@
 
         <div class="rail-course">
           <span class="rail-course-mark" aria-hidden="true"><Icon name="book" /></span>
-          <label v-if="courses.length" class="course-switcher-wrap">
-            <span class="sr-only">切换课程</span>
-            <select
-              class="course-switcher"
-              :value="courseId"
-              aria-label="切换课程"
-              :tabindex="sidebarCollapsed ? -1 : 0"
-              @change="switchCourse(($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="course in courses" :key="course.id" :value="course.id">
-                {{ course.name }}{{ course.code ? ` · ${course.code}` : '' }}
-              </option>
-            </select>
-            <Icon name="chevron" class="course-switcher-caret" />
-          </label>
+          <!-- 原生 select 展开后是系统默认样式，与本站风格不搭；换成自定义下拉。
+               折叠态下整个切换器不渲染（只留书籍图标）：旧实现靠
+               .is-collapsed .course-switcher-wrap{display:none} 隐藏，
+               换成组件后该类名已失效，不处理会在折叠侧栏顶部留一个空方块。 -->
+          <CourseSwitcher
+            v-if="courses.length && !sidebarCollapsed"
+            :courses="courses"
+            :model-value="courseId"
+            @change="switchCourse"
+          />
           <strong v-else class="rail-course-name">{{ courseLabel }}</strong>
         </div>
 
@@ -112,6 +107,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
+import CourseSwitcher from './CourseSwitcher.vue'
 import { useUi } from '../composables/ui'
 import { courseTabSections, navGroups } from '../nav'
 import { getCourses, type CourseCard } from '../data/api'
