@@ -21,8 +21,12 @@ async function box(page: Page, selector: string) {
     if (!el) return null
     const r = el.getBoundingClientRect()
     return {
-      x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
-      right: Math.round(r.right), bottom: Math.round(r.bottom),
+      x: Math.round(r.x),
+      y: Math.round(r.y),
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      right: Math.round(r.right),
+      bottom: Math.round(r.bottom),
       display: getComputedStyle(el).display,
     }
   }, selector)
@@ -34,33 +38,46 @@ test.describe('章节学习页 · 布局护栏', () => {
     await dismissOnboarding(page)
   })
 
-  test('桌面：右栏在正文右侧、两栏不重叠、进度条可见', async ({ page }) => {
+  test('桌面：三栏（目录 / 正文 / 互动）不重叠、进度条可见', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(LEARN, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1200)
 
+    const toc = await box(page, '.learn-toc')
     const main = await box(page, '.learn-main')
     const rail = await box(page, '.learn-rail')
+    expect(toc).not.toBeNull()
     expect(main).not.toBeNull()
     expect(rail).not.toBeNull()
-    // 右栏在正文右侧，且两块不重叠
+    // 三栏依次排开且互不重叠：目录 | 正文 | 互动
+    expect(toc!.right).toBeLessThanOrEqual(main!.x + 1)
     expect(rail!.x).toBeGreaterThanOrEqual(main!.right - 1)
     expect(rail!.display).toBe('flex')
+    // 目录在宽屏是常驻左栏（不是抽屉），且有真实内容
+    expect(toc!.display).toBe('flex')
+    expect(toc!.w).toBeGreaterThan(150)
+    expect(await page.locator('.toc-row').count()).toBeGreaterThan(0)
     // 进度条可见（移动端才改成顶栏细线）
     const bar = await box(page, '.learn-progress-bar')
     expect(bar!.display).not.toBe('none')
     expect(bar!.w).toBeGreaterThan(0)
   })
 
-  test('窄桌面（1024）：右栏收窄，把宽度让回正文', async ({ page }) => {
+  test('窄桌面（1024）：目录收成抽屉，右栏收窄把宽度让回正文', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
     await page.goto(LEARN, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1200)
 
     const main = await box(page, '.learn-main')
     const rail = await box(page, '.learn-rail')
+    const toc = await box(page, '.learn-toc')
     expect(rail!.w).toBeLessThanOrEqual(280)
     expect(main!.w).toBeGreaterThanOrEqual(640)
+    // ≤1280 时目录收成左侧抽屉：不在文档流里、不占正文宽度
+    expect(toc!.display).toBe('flex')
+    expect(toc!.x + toc!.w).toBeLessThanOrEqual(1)
+    // 抽屉入口按钮出现
+    await expect(page.locator('.learn-toc-toggle')).toBeVisible()
   })
 
   test('移动端（390/360）：无横向溢出、抽屉收起时完全出屏、顶栏不折行', async ({ page }) => {
@@ -92,11 +109,13 @@ test.describe('章节学习页 · 布局护栏', () => {
     }
   })
 
-  test('移动端：抽屉打开时有全屏遮罩，浮动按钮让位', async ({ page }) => {
+  test('移动端：抽屉打开时有全屏遮罩，浮动按钮整组让位', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(LEARN, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1200)
 
+    // 目录与互动各一枚入口按钮
+    await expect(page.locator('.learn-toc-toggle')).toBeVisible()
     const toggle = page.locator('.learn-rail-toggle')
     await expect(toggle).toBeVisible()
     await toggle.click()
@@ -111,7 +130,41 @@ test.describe('章节学习页 · 布局护栏', () => {
     const rail = await box(page, '.learn-rail')
     expect(rail!.bottom).toBeGreaterThanOrEqual(830)
 
-    // 浮动按钮在抽屉打开时隐藏，不再压住抽屉内容
-    await expect(toggle).toBeHidden()
+    // 浮动按钮整组在抽屉打开时隐藏，不再压住抽屉内容
+    await expect(page.locator('.learn-floaters')).toBeHidden()
+  })
+
+  test('移动端：目录抽屉与互动抽屉互斥，不会同时打开', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(LEARN, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
+
+    // 先开目录抽屉
+    await page.locator('.learn-toc-toggle').click()
+    await page.waitForTimeout(400)
+    expect(
+      await page.evaluate(() =>
+        document.querySelector('.learn-toc')?.classList.contains('is-open'),
+      ),
+    ).toBe(true)
+    expect(
+      await page.evaluate(() =>
+        document.querySelector('.learn-rail')?.classList.contains('is-open'),
+      ),
+    ).toBe(false)
+
+    // 再开互动抽屉：目录必须让位
+    await page.locator('.learn-rail-toggle').click()
+    await page.waitForTimeout(400)
+    expect(
+      await page.evaluate(() =>
+        document.querySelector('.learn-rail')?.classList.contains('is-open'),
+      ),
+    ).toBe(true)
+    expect(
+      await page.evaluate(() =>
+        document.querySelector('.learn-toc')?.classList.contains('is-open'),
+      ),
+    ).toBe(false)
   })
 })
