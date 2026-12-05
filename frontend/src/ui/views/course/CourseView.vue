@@ -50,30 +50,6 @@
     </header>
 
     <div class="course-workspace">
-      <aside class="course-dock" aria-label="课程功能导航">
-        <div class="course-dock-head">
-          <span>课程功能</span>
-          <em>{{ tabs.length }}</em>
-        </div>
-        <nav class="course-tab-rail" aria-label="课程功能页签">
-          <section v-for="section in tabSections" :key="section.label" class="course-tab-group">
-            <h2>{{ section.label }}</h2>
-            <button
-              v-for="tab in section.items"
-              :key="tab.id"
-              class="course-tab"
-              :class="{ 'is-active': currentTab === tab.id }"
-              :aria-current="currentTab === tab.id ? 'page' : undefined"
-              @click="goTab(tab.id)"
-            >
-              <Icon :name="tab.icon || 'dashboard'" />
-              <span>{{ tab.label }}</span>
-              <em v-if="tab.badge">{{ tab.badge }}</em>
-            </button>
-          </section>
-        </nav>
-      </aside>
-
       <div class="course-body">
         <CourseOverviewTab
           v-if="currentTab === 'overview'"
@@ -152,6 +128,23 @@
           v-else-if="currentTab === 'discussion' && (role === 'teacher' || role === 'student')"
           :course-id="courseId"
           :role="role"
+          :topic-id="topicId"
+        />
+        <TaskPointsTab
+          v-else-if="currentTab === 'points' && role === 'student'"
+          :course-id="courseId"
+        />
+        <CourseResourcesTab
+          v-else-if="currentTab === 'resources' && role === 'student'"
+          :course-id="courseId"
+        />
+        <LearningRecordsTab
+          v-else-if="currentTab === 'records' && role === 'student'"
+          :course-id="courseId"
+        />
+        <WrongBookPanel
+          v-else-if="currentTab === 'wrongbook' && role === 'student'"
+          :course-id="courseId"
         />
         <InteractionView
           v-else-if="currentTab === 'interaction' && role === 'teacher'"
@@ -190,11 +183,15 @@ import KnowledgeManagementView from '../teacher/KnowledgeManagementView.vue'
 import ChaptersTab from './tabs/ChaptersTab.vue'
 import TasksTab from './tabs/TasksTab.vue'
 import DiscussionTab from './tabs/DiscussionTab.vue'
+import TaskPointsTab from './tabs/TaskPointsTab.vue'
+import CourseResourcesTab from './tabs/CourseResourcesTab.vue'
+import LearningRecordsTab from './tabs/LearningRecordsTab.vue'
 import KnowledgeGraphTab from './tabs/KnowledgeGraphTab.vue'
 import AiCenterTab from './tabs/AiCenterTab.vue'
 import StudentExamPanel from '../exam/StudentExamPanel.vue'
 import StudentPracticeTab from './tabs/StudentPracticeTab.vue'
-import { courseTabSections, courseTabs, type Role } from '../../nav'
+import WrongBookPanel from '../specials/academic/WrongBookPanel.vue'
+import { courseTabs, type Role } from '../../nav'
 import Icon from '../../components/Icon.vue'
 import ProgressRing from '../../components/ProgressRing.vue'
 import { useUi } from '../../composables/ui'
@@ -217,8 +214,12 @@ const currentTab = computed(() => {
   return LEGACY_TAB_TARGETS[raw]?.tab || raw
 })
 const tabs = computed(() => courseTabs(role.value as Role))
-const tabSections = computed(() => courseTabSections(role.value as Role))
 const validTab = computed(() => tabs.value.some((tab) => tab.id === currentTab.value))
+// 讨论深链：学习页右栏「讨论」与通知把 ?topic=<id> 带进课程页时直接展开该话题
+const topicId = computed(() => {
+  const raw = String(route.query.topic || '')
+  return raw ? raw : null
+})
 
 // 管理员在这些页签没有任何接口数据面；渲染示例读数会让学生/教师读数被误当成平台事实。
 const ADMIN_READONLY_TABS = new Set([

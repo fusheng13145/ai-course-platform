@@ -10,6 +10,7 @@ import com.aicourse.mapper.DiscussionPostMapper;
 import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.DiscussionService;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -49,6 +50,9 @@ class DiscussionServiceImplTest {
     @Mock private DiscussionReportMapper reportMapper;
     @Mock private NotificationService notificationService;
     @Mock private CourseAccessControl courseAccessControl;
+    // V46：发起人姓名批量解析与话题关联章节的归属校验
+    @Mock private com.aicourse.service.UserService userService;
+    @Mock private com.aicourse.service.CourseChapterService chapterService;
     @InjectMocks private DiscussionServiceImpl service;
 
     @BeforeEach
@@ -58,6 +62,7 @@ class DiscussionServiceImplTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPost.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionTopic.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionPostLike.class);
     }
 
     private DiscussionTopic topic(Long id, String status) {
@@ -275,6 +280,215 @@ class DiscussionServiceImplTest {
     void getTopicDetail_notFound() {
         when(topicMapper.selectById(9L)).thenReturn(null);
         assertThrows(BusinessException.class, () -> service.getTopicDetail(9L));
+    }
+
+    // ==================== V46：学习通式讨论增强 ====================
+
+    @Test
+    @DisplayName("话题范围-教师发起只按 creator_role 过滤")
+    void listTopics_teacherScopeFiltersCreatorRole() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 2L, "TEACHER", null, 1, 20), null);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("creator_role"), "教师发起应按发起角色过滤");
+        assertFalse(sql.contains("EXISTS"), "教师发起不应扫描回复表");
+    }
+
+    @Test
+    @DisplayName("话题排序-最热按回复数与浏览数，默认按最后回复时间")
+    void listTopics_sortHotAndDefault() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, null, null, "HOT", 1, 20), null);
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, null, null, null, 1, 20), null);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper, times(2)).selectPage(any(), captor.capture());
+        String hot = captor.getAllValues().get(0).getSqlSegment();
+        String latest = captor.getAllValues().get(1).getSqlSegment();
+        assertTrue(hot.contains("ORDER BY") && hot.contains("reply_count") && hot.contains("view_count"),
+                "最热排序应包含回复数与浏览数");
+        // 置顶、精华恒在最前：两种排序都要带
+        assertTrue(hot.indexOf("is_pinned") < hot.indexOf("reply_count"), "置顶应先于回复数");
+        assertFalse(latest.contains("reply_count"), "默认排序不应引入回复数");
+    }
+
+    @Test
+    @DisplayName("话题排序-待回复只取尚无回复的话题")
+    void listTopics_sortUnrepliedFiltersZeroReplies() {
+        when(topicMapper.selectPage(any(), any())).thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>());
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, null, null, "UNREPLIED", 1, 20), null);
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<DiscussionTopic>> captor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper.class);
+        verify(topicMapper).selectPage(any(), captor.capture());
+        assertTrue(captor.getValue().getSqlSegment().contains("reply_count"), "待回复应带回复数条件");
+        assertTrue(captor.getValue().getParamNameValuePairs().containsValue(0), "待回复条件应为回复数 = 0");
+    }
+
+    @Test
+    @DisplayName("匿名话题-学生看不到发起人，身份显示为匿名用户")
+    void listTopics_anonymousHiddenFromStudent() {
+        DiscussionTopic anonymous = topic(5L, "OPEN");
+        anonymous.setAnonymous(true);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(anonymous));
+        when(topicMapper.selectPage(any(), any())).thenReturn(page);
+        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 2L, null, null, 1, 20),
+                auth(2L, "STUDENT"));
+
+        assertNull(anonymous.getCreatorId(), "匿名话题不得向学生泄露发起人ID");
+        assertNull(anonymous.getCreatorRole());
+        assertEquals(DiscussionTopic.ANONYMOUS_NAME, anonymous.getCreatorName());
+    }
+
+    @Test
+    @DisplayName("匿名话题-课程教师可见发起人，并回填发起人姓名")
+    void listTopics_anonymousVisibleToManager() {
+        DiscussionTopic anonymous = topic(5L, "OPEN");
+        anonymous.setAnonymous(true);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(anonymous));
+        when(topicMapper.selectPage(any(), any())).thenReturn(page);
+        com.aicourse.entity.User teacher = new com.aicourse.entity.User();
+        teacher.setId(1L);
+        teacher.setFullName("李老师");
+        when(userService.listByIds(any())).thenReturn(List.of(teacher));
+
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 9L, null, null, 1, 20),
+                auth(9L, "TEACHER"));
+
+        assertEquals(1L, anonymous.getCreatorId(), "课程教师应能看到的匿名话题发起人");
+        assertEquals("李老师", anonymous.getCreatorName());
+    }
+
+    @Test
+    @DisplayName("匿名话题-发起人本人始终能看到自己的身份")
+    void listTopics_anonymousVisibleToCreator() {
+        DiscussionTopic anonymous = topic(5L, "OPEN");
+        anonymous.setAnonymous(true);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(anonymous));
+        when(topicMapper.selectPage(any(), any())).thenReturn(page);
+        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+
+        service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 1L, "MINE", null, 1, 20),
+                auth(1L, "STUDENT"));
+
+        assertEquals(1L, anonymous.getCreatorId(), "「我的话题」里本人必须仍能认出自己发起的匿名话题");
+        verify(courseAccessControl, never()).assertCanManageCourse(any(), any());
+    }
+
+    @Test
+    @DisplayName("讨论详情-非发起人打开：浏览数 +1，回填作者姓名与点赞态")
+    void getTopicDetail_nonCreator_countsViewAndFillsNames() {
+        DiscussionTopic t = topic(1L, "OPEN");
+        t.setViewCount(4);
+        when(topicMapper.selectById(1L)).thenReturn(t);
+        DiscussionPost p = post(1L);
+        when(postMapper.selectList(any())).thenReturn(List.of(p));
+        com.aicourse.entity.User creator = new com.aicourse.entity.User();
+        creator.setId(1L);
+        creator.setFullName("发起人");
+        com.aicourse.entity.User author = new com.aicourse.entity.User();
+        author.setId(2L);
+        author.setUsername("student02");
+        when(userService.listByIds(any())).thenReturn(List.of(creator, author));
+        DiscussionPostLike like = new DiscussionPostLike();
+        like.setPostId(1L);
+        when(postLikeMapper.selectList(any())).thenReturn(List.of(like));
+
+        com.aicourse.vo.TopicDetailVO detail = service.getTopicDetail(1L, 2L, auth(2L, "STUDENT"));
+
+        verify(topicMapper).update(isNull(), any());
+        assertEquals(5, detail.getTopic().getViewCount());
+        assertEquals("发起人", detail.getTopic().getCreatorName());
+        assertEquals("student02", detail.getPosts().get(0).getAuthorName(), "无姓名时回退登录名");
+        assertEquals(Boolean.TRUE, detail.getPosts().get(0).getLiked());
+    }
+
+    @Test
+    @DisplayName("讨论详情-发起人自己打开不计浏览（点赞态照常回填）")
+    void getTopicDetail_creatorView_doesNotCount() {
+        DiscussionTopic t = topic(1L, "OPEN");
+        t.setViewCount(3);
+        when(topicMapper.selectById(1L)).thenReturn(t);
+        when(postMapper.selectList(any())).thenReturn(List.of(post(1L)));
+        when(postLikeMapper.selectList(any())).thenReturn(List.of());
+
+        com.aicourse.vo.TopicDetailVO detail = service.getTopicDetail(1L, 1L, auth(1L, "STUDENT"));
+
+        verify(topicMapper, never()).update(any(), any());
+        assertEquals(3, detail.getTopic().getViewCount(), "发起人反复打开自己的话题不应虚增浏览数");
+        assertEquals(Boolean.FALSE, detail.getPosts().get(0).getLiked());
+    }
+
+    @Test
+    @DisplayName("重新打开-与关闭同一套管理权：作者可重开")
+    void reopenTopic_ok() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, DiscussionTopic.STATUS_CLOSED));
+        when(topicMapper.updateById(any(DiscussionTopic.class))).thenReturn(1);
+
+        DiscussionTopic reopened = service.reopenTopic(1L, auth(1L, "STUDENT"));
+
+        assertEquals(DiscussionTopic.STATUS_OPEN, reopened.getStatus());
+        verify(topicMapper).updateById(any(DiscussionTopic.class));
+    }
+
+    @Test
+    @DisplayName("重新打开-非作者学生被课程 ACL 拒绝")
+    void reopenTopic_nonManager_forbidden() {
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, DiscussionTopic.STATUS_CLOSED));
+        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+
+        assertThrows(BusinessException.class, () -> service.reopenTopic(1L, auth(2L, "STUDENT")));
+        verify(topicMapper, never()).updateById(any(DiscussionTopic.class));
+    }
+
+    @Test
+    @DisplayName("创建讨论-章节不属于本课程时拒绝，不落库")
+    void createTopic_rejectsForeignChapter() {
+        DiscussionTopic t = topic(null, null);
+        t.setChapterId(66L);
+        com.aicourse.entity.CourseChapter foreign = new com.aicourse.entity.CourseChapter();
+        foreign.setId(66L);
+        foreign.setCourseId(2L);
+        when(chapterService.getById(66L)).thenReturn(foreign);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.createTopic(t, 1L, "STUDENT"));
+
+        assertEquals("章节不属于该课程", ex.getMessage());
+        verify(topicMapper, never()).insert(any(DiscussionTopic.class));
+    }
+
+    @Test
+    @DisplayName("创建讨论-类型归一为 NORMAL / QA，非法类型 400；匿名缺省 false、浏览数从 0 起")
+    void createTopic_normalizesTypeAndDefaults() {
+        when(topicMapper.insert(any(DiscussionTopic.class))).thenReturn(1);
+
+        DiscussionTopic typed = topic(null, null);
+        typed.setType(" qa ");
+        DiscussionTopic saved = service.createTopic(typed, 1L, "STUDENT");
+        assertEquals(DiscussionTopic.TYPE_QA, saved.getType());
+        assertEquals(Boolean.FALSE, saved.getAnonymous());
+        assertEquals(0, saved.getViewCount());
+
+        DiscussionTopic plain = topic(null, null);
+        assertEquals(DiscussionTopic.TYPE_NORMAL, service.createTopic(plain, 1L, "STUDENT").getType());
+
+        DiscussionTopic bad = topic(null, null);
+        bad.setType("DISCUSSION");
+        assertThrows(BusinessException.class, () -> service.createTopic(bad, 1L, "STUDENT"));
     }
 
     @Test

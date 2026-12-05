@@ -1,0 +1,139 @@
+package com.aicourse.service.impl;
+
+import com.aicourse.dto.ChapterAnnotationSaveDTO;
+import com.aicourse.dto.ChapterItemProgressDTO;
+import com.aicourse.dto.ChapterItemReorderDTO;
+import com.aicourse.dto.ChapterItemSaveDTO;
+import com.aicourse.dto.ChapterQuizSubmitDTO;
+import com.aicourse.entity.ChapterItem;
+import com.aicourse.service.ChapterLearningService;
+import com.aicourse.service.component.chapter.ChapterAnnotationComponent;
+import com.aicourse.service.component.chapter.ChapterItemManageComponent;
+import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
+import com.aicourse.service.component.chapter.ChapterItemReconcileComponent;
+import com.aicourse.service.component.chapter.ChapterItemViewComponent;
+import com.aicourse.service.component.chapter.ChapterOutlineComponent;
+import com.aicourse.service.component.chapter.ChapterQuizComponent;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 章节任务点学习流门面：对账 / 大纲 / 编排 / 进度 / 测验 / 标注职责委托给协作者组件。
+ * 事务边界落在各组件方法上，本类不做装配以外的逻辑。
+ */
+@Service
+public class ChapterLearningServiceImpl implements ChapterLearningService {
+
+    private final ChapterItemReconcileComponent reconcileComponent;
+    private final ChapterOutlineComponent outlineComponent;
+    private final ChapterItemViewComponent view;
+    private final ChapterItemManageComponent manageComponent;
+    private final ChapterItemProgressComponent progressComponent;
+    private final ChapterQuizComponent quizComponent;
+    private final ChapterAnnotationComponent annotationComponent;
+
+    public ChapterLearningServiceImpl(ChapterItemReconcileComponent reconcileComponent,
+                                      ChapterOutlineComponent outlineComponent,
+                                      ChapterItemViewComponent view,
+                                      ChapterItemManageComponent manageComponent,
+                                      ChapterItemProgressComponent progressComponent,
+                                      ChapterQuizComponent quizComponent,
+                                      ChapterAnnotationComponent annotationComponent) {
+        this.reconcileComponent = reconcileComponent;
+        this.outlineComponent = outlineComponent;
+        this.view = view;
+        this.manageComponent = manageComponent;
+        this.progressComponent = progressComponent;
+        this.quizComponent = quizComponent;
+        this.annotationComponent = annotationComponent;
+    }
+
+    @Override
+    public void reconcile(Long courseId) {
+        reconcileComponent.reconcileCourse(courseId);
+    }
+
+    @Override
+    public Map<String, Object> teacherOutline(Long courseId) {
+        return outlineComponent.teacherOutline(courseId);
+    }
+
+    @Override
+    public void assertStudentReadable(Long userId, Long courseId) {
+        outlineComponent.assertStudentReadable(userId, courseId);
+    }
+
+    @Override
+    public Map<String, Object> studentOutline(Long userId, Long courseId) {
+        return outlineComponent.studentOutline(userId, courseId);
+    }
+
+    @Override
+    public Map<String, Object> chapterItems(Long chapterId, boolean studentView, Long userId) {
+        return outlineComponent.chapterItems(chapterId, studentView, userId);
+    }
+
+    @Override
+    public Map<String, Object> createItem(Long chapterId, ChapterItemSaveDTO dto, Authentication auth) {
+        return itemView(manageComponent.create(chapterId, dto, auth));
+    }
+
+    @Override
+    public Map<String, Object> updateItem(Long itemId, ChapterItemSaveDTO dto, Authentication auth) {
+        return itemView(manageComponent.update(itemId, dto, auth));
+    }
+
+    @Override
+    public void deleteItem(Long itemId, Authentication auth) {
+        manageComponent.delete(itemId, auth);
+    }
+
+    @Override
+    public void reorderItems(Long chapterId, ChapterItemReorderDTO dto, Authentication auth) {
+        manageComponent.reorder(chapterId, dto, auth);
+    }
+
+    @Override
+    public Map<String, Object> reportProgress(Long userId, Long courseId, Long itemId, ChapterItemProgressDTO dto) {
+        return progressComponent.report(userId, courseId, itemId, dto);
+    }
+
+    @Override
+    public Map<String, Object> getQuiz(Long userId, Long courseId, Long itemId) {
+        return quizComponent.getForStudent(userId, courseId, itemId);
+    }
+
+    @Override
+    public Map<String, Object> submitQuiz(Long userId, Long courseId, Long itemId, ChapterQuizSubmitDTO dto) {
+        return quizComponent.submit(userId, courseId, itemId, dto);
+    }
+
+    @Override
+    public Map<String, Object> getQuizAttempt(Long userId, Long courseId, Long itemId, Long attemptId) {
+        return quizComponent.getAttempt(userId, courseId, itemId, attemptId);
+    }
+
+    @Override
+    public List<Map<String, Object>> listAnnotations(Long userId, Long courseId, Long chapterId) {
+        return annotationComponent.list(userId, courseId, chapterId);
+    }
+
+    @Override
+    public Map<String, Object> addAnnotation(Long userId, Long courseId, Long itemId,
+                                             ChapterAnnotationSaveDTO dto) {
+        return annotationComponent.add(userId, courseId, itemId, dto);
+    }
+
+    @Override
+    public void deleteAnnotation(Long userId, Long annotationId) {
+        annotationComponent.delete(userId, annotationId);
+    }
+
+    /** 写接口的回显：带正文与引用信息，供编辑器直接回填。 */
+    private Map<String, Object> itemView(ChapterItem item) {
+        return view.toMap(item, view.resolve(List.of(item), true), true);
+    }
+}

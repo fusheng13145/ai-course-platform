@@ -58,10 +58,10 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements No
     }
 
 
-    /** 查询笔记 */
+    /** 查询笔记（itemId 非空时只取挂在该章节任务点上的笔记） */
     @Override
-    public List<Note> listNotes(Long userId, Long courseId, Long chapterId,
-                                 Long knowledgePointId, Boolean favorite, String keyword) {
+    public List<Note> listNotes(Long userId, Long courseId, Long chapterId, Long itemId,
+                                Long knowledgePointId, Boolean favorite, String keyword) {
         LambdaQueryWrapper<Note> q = new LambdaQueryWrapper<Note>()
                 .eq(Note::getUserId, userId);
         if (courseId != null) {
@@ -69,6 +69,9 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements No
         }
         if (chapterId != null) {
             q.eq(Note::getChapterId, chapterId);
+        }
+        if (itemId != null) {
+            q.eq(Note::getItemId, itemId);
         }
         if (knowledgePointId != null) {
             q.eq(Note::getKnowledgePointId, knowledgePointId);
@@ -134,6 +137,7 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements No
     private void applyDto(Note note, NoteRequestDTO dto) {
         note.setCourseId(dto.getCourseId());
         note.setChapterId(dto.getChapterId());
+        note.setItemId(dto.getItemId());
         note.setKnowledgePointId(dto.getKnowledgePointId());
         note.setTitle(dto.getTitle());
         note.setContent(dto.getContent());

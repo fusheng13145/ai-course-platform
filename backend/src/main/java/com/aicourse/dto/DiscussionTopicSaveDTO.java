@@ -25,14 +25,17 @@ public class DiscussionTopicSaveDTO {
     @Schema(description = "标题")
     private String title;
 
-    @Schema(description = "正文（HTML 会被转义）")
+    @Schema(description = "正文（纯文本，前端负责转义）")
     private String content;
 
-    @Schema(description = "话题类型，如 QUESTION/DISCUSSION", example = "DISCUSSION")
+    @Schema(description = "话题类型：NORMAL-讨论 / QA-问答", example = "NORMAL")
     private String type;
 
     @Schema(description = "限定教学班ID（可选，空表示全课程可见）")
     private Long teachingClassId;
+
+    @Schema(description = "是否匿名：学生侧隐藏发起人，课程教师 / 管理员仍可见（V46）")
+    private Boolean anonymous;
 
     public DiscussionTopic toEntity() {
         DiscussionTopic topic = new DiscussionTopic();
@@ -42,6 +45,7 @@ public class DiscussionTopicSaveDTO {
         topic.setContent(content);
         topic.setType(type);
         topic.setTeachingClassId(teachingClassId);
+        topic.setAnonymous(Boolean.TRUE.equals(anonymous));
         return topic;
     }
 }

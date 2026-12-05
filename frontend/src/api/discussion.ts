@@ -7,8 +7,11 @@ export interface DiscussionTopicQuery {
   keyword?: string
   chapterId?: number | string
   essence?: boolean | string
-  /** ALL/MINE/PARTICIPATED；MINE=我发起，PARTICIPATED=我发起或回复过 */
-  scope?: 'ALL' | 'MINE' | 'PARTICIPATED' | string
+  /** ALL/MINE/PARTICIPATED/TEACHER；MINE=我发起，PARTICIPATED=我发起或回复过，TEACHER=教师与管理员发起 */
+  scope?: 'ALL' | 'MINE' | 'PARTICIPATED' | 'TEACHER' | string
+  /** LATEST=最新回复在前（缺省）；HOT=按回复数 / 浏览数 / 最后回复排序；UNREPLIED=只看无人回复 */
+  sort?: 'LATEST' | 'HOT' | 'UNREPLIED' | string
+  type?: string
   page?: number
   size?: number
 }
@@ -16,8 +19,12 @@ export interface DiscussionTopicQuery {
 export interface CreateDiscussionTopicPayload {
   courseId: number | string
   chapterId?: number | string
+  /** NORMAL=讨论，QA=问答；缺省为讨论 */
+  type?: 'NORMAL' | 'QA' | string
   title: string
   content: string
+  /** 匿名发言：对课程教师 / 管理员以外的读者隐藏姓名 */
+  anonymous?: boolean
 }
 
 export interface ReplyDiscussionTopicPayload {
@@ -46,10 +53,20 @@ function roleLabel(role?: string): string | null {
 
 /** 将后端实体字段映射为讨论组件共享的展示字段。 */
 export function normalizeDiscussionTopic(topic: DiscussionTopic): DiscussionTopic {
+  const anonymous = topic.anonymous === true
+  const creatorName = String(topic.creatorName ?? '').trim()
+  const legacyName = String(topic.authorName ?? '').trim()
+  const viewCount = Number(topic.viewCount ?? 0)
   return {
     ...topic,
+    anonymous,
     authorId: topic.authorId ?? topic.creatorId,
-    authorName: topic.authorName?.trim() || roleLabel(topic.creatorRole),
+    // 匿名话题的姓名由服务端决定可见性：作者本人与课程教师拿到真名，其他读者拿到「匿名用户」
+    authorName: anonymous
+      ? creatorName || '匿名用户'
+      : legacyName || creatorName || roleLabel(topic.creatorRole) || '匿名用户',
+    // 非数字（NaN）不能流进模板：页面会画出一个 "NaN"
+    viewCount: Number.isFinite(viewCount) ? viewCount : 0,
     pinned: topic.pinned ?? topic.isPinned ?? false,
     closed: topic.closed ?? topic.status === 'CLOSED',
     essence: topic.essence ?? topic.isEssence ?? false,
@@ -57,7 +74,7 @@ export function normalizeDiscussionTopic(topic: DiscussionTopic): DiscussionTopi
   }
 }
 
-/** 归一化回复点赞数与后端只提供的作者角色。 */
+/** 归一化回复点赞数与作者姓名（服务端已带 authorName；旧数据回退到角色名）。 */
 export function normalizeDiscussionPost(post: DiscussionPost): DiscussionPost {
   return {
     ...post,
@@ -91,6 +108,9 @@ export const likePost = (postId: number | string): Promise<ApiEnvelope<ApiData>>
 // 关闭话题
 export const closeTopic = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/discussion/topic/${id}/close`) as Promise<ApiEnvelope<ApiData>>
+// 重新打开已关闭的话题（独立端点，不再借用关闭接口）
+export const reopenTopic = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/discussion/topic/${id}/reopen`) as Promise<ApiEnvelope<ApiData>>
 // 置顶/取消 body 放查询 ?pinned=true|false
 export const pinTopic = (id: number | string, pinned: boolean): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/discussion/topic/${id}/pin`, null, { params: { pinned } }) as Promise<
@@ -125,6 +145,7 @@ export default {
   replyTopic,
   likePost,
   closeTopic,
+  reopenTopic,
   pinTopic,
   markEssence,
   deleteTopic,

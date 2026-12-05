@@ -121,7 +121,9 @@ class DemoSeedMigrationIsolationTest {
             // V44（2026-11-30）：4178 计算机网络统一为教材 9 章主纲 —— 纯 DML，无演示数据
             "V44__unify_computer_network_textbook_chapters.sql",
             // V45（2026-12-01，L3）：submissions(task_id, status) 复合索引 —— 结构迁移（原 V36 与通知迁移撞号，整合时后移）
-            "V45__submission_task_status_index.sql");
+            "V45__submission_task_status_index.sql",
+            // V46（2026-12-05）：章节任务点学习流 —— 4 张新表 + notes / discussion_topics 加性列，结构迁移
+            "V46__chapter_task_points.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

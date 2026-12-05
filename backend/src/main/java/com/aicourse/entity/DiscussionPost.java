@@ -75,4 +75,12 @@ public class DiscussionPost {
     /** 前端传入的@提及用户ID（不入库，仅用于创建时发通知/落库到 mentions 列） */
     @TableField(exist = false)
     private java.util.List<Long> mentionUserIds;
+
+    /** 作者姓名（出参用，不入库，V46） */
+    @TableField(exist = false)
+    private String authorName;
+
+    /** 当前查看者是否已点赞（出参用，不入库，V46） */
+    @TableField(exist = false)
+    private Boolean liked;
 }

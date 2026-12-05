@@ -106,6 +106,7 @@ public final class KnowledgeVOs {
         private Long userId;
         private Long courseId;
         private Long chapterId;
+        private Long itemId;
         private Long knowledgePointId;
         private String title;
         private String content;
@@ -122,6 +123,7 @@ public final class KnowledgeVOs {
             vo.setUserId(note.getUserId());
             vo.setCourseId(note.getCourseId());
             vo.setChapterId(note.getChapterId());
+            vo.setItemId(note.getItemId());
             vo.setKnowledgePointId(note.getKnowledgePointId());
             vo.setTitle(note.getTitle());
             vo.setContent(note.getContent());

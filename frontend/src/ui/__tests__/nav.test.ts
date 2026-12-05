@@ -4,6 +4,7 @@ import {
   ADMIN_COURSE_TABS,
   COURSE_TABS,
   PAGE_DEFS,
+  courseTabSections,
   courseTabs,
   navGroups,
   pageDef,
@@ -73,7 +74,7 @@ describe('导航与路由一致性', () => {
   })
 
   it('课程页签数量与原型 IA 对齐，监考与语料已并入考试/AI 助教', () => {
-    expect(COURSE_TABS.student).toHaveLength(10)
+    expect(COURSE_TABS.student).toHaveLength(14)
     expect(COURSE_TABS.teacher).toHaveLength(15)
     expect(ADMIN_COURSE_TABS).toHaveLength(10)
     const teacherTabs = courseTabs('teacher').map((tab) => tab.id)
@@ -87,6 +88,57 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('teacher').find((tab) => tab.id === 'ai')?.label).toBe('AI 助教')
     expect(courseTabs('student').map((tab) => tab.id)).not.toContain('proctor')
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
+  })
+
+  it('课程页签按学习通顺序单列排列：学生端任务 / 资料 / 错题集 / 学习记录在位，不再带写死的角标', () => {
+    const studentIds = COURSE_TABS.student.map((tab) => tab.id)
+    expect(studentIds).toEqual([
+      'ai',
+      'graph',
+      'points',
+      'chapters',
+      'discussion',
+      'tasks',
+      'exams',
+      'resources',
+      'wrongbook',
+      'practice',
+      'records',
+      'overview',
+      'grades',
+      'notices',
+    ])
+    // 教师端同序，保留教学班 / 批阅等教师专属项（「课程题库」由 courseTabs 在考试前补入）
+    expect(COURSE_TABS.teacher.map((tab) => tab.id)).toEqual([
+      'ai',
+      'graph',
+      'chapters',
+      'discussion',
+      'tasks',
+      'exams',
+      'classes',
+      'grading',
+      'interaction',
+      'analytics',
+      'grades',
+      'knowledge',
+      'settings',
+      'notices',
+      'overview',
+    ])
+    // 学生 / 教师都是单列：只有一个分组且没有分组标题，顺序原样透传给侧栏
+    for (const role of ['student', 'teacher'] as const) {
+      const sections = courseTabSections(role)
+      expect(sections, `${role} 应为单列`).toHaveLength(1)
+      expect(sections[0].label).toBe('')
+      expect(sections[0].items.map((tab) => tab.id)).toEqual(courseTabs(role).map((tab) => tab.id))
+    }
+    // 管理员课程页仍按治理环节分组，不受学生 / 教师单列化影响
+    expect(courseTabSections('admin').length).toBeGreaterThan(1)
+    // 角标曾是写死的示例数字（"3" / "1" / "22"）；真实读数由各页签自己拉，导航不再伪造
+    expect([...COURSE_TABS.student, ...COURSE_TABS.teacher].filter((tab) => tab.badge)).toEqual([])
+    // 阴性对照：顺序断言确实对换位敏感，不是恒真
+    expect([...studentIds].reverse()).not.toEqual(studentIds)
   })
 
   it('教师一级入口在侧栏、路由标题与页面定义中同名', () => {

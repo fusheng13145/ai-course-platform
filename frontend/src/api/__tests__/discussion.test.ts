@@ -9,11 +9,13 @@ const requestMocks = vi.hoisted(() => ({
 vi.mock('@/api/request', () => ({ default: requestMocks }))
 
 import discussionApi, {
+  createTopic,
   deleteTopic,
   getTopics,
   markEssence,
   normalizeDiscussionPost,
   normalizeDiscussionTopic,
+  reopenTopic,
   replyTopic,
 } from '@/api/discussion'
 
@@ -112,5 +114,84 @@ describe('discussion API response normalization', () => {
     expect(requestMocks.delete).toHaveBeenCalledWith('/discussion/28')
     expect(discussionApi.markEssence).toBe(markEssence)
     expect(discussionApi.deleteTopic).toBe(deleteTopic)
+  })
+
+  it('重新打开走独立端点，不再借用关闭接口', async () => {
+    requestMocks.post.mockClear()
+    requestMocks.post.mockResolvedValue({ code: 200 })
+    await reopenTopic(28)
+    expect(requestMocks.post).toHaveBeenCalledTimes(1)
+    expect(requestMocks.post).toHaveBeenCalledWith('/discussion/topic/28/reopen')
+    expect(discussionApi.reopenTopic).toBe(reopenTopic)
+  })
+
+  it('发话题带上类型、所属章节与匿名标记；未勾选匿名时不带该字段', async () => {
+    requestMocks.post.mockClear()
+    requestMocks.post.mockResolvedValue({ code: 200 })
+    await createTopic({
+      courseId: 4007,
+      chapterId: 7,
+      type: 'QA',
+      title: '求解',
+      content: '为什么需要三次握手？',
+      anonymous: true,
+    })
+    expect(requestMocks.post).toHaveBeenCalledWith('/discussion/topic', {
+      courseId: 4007,
+      chapterId: 7,
+      type: 'QA',
+      title: '求解',
+      content: '为什么需要三次握手？',
+      anonymous: true,
+    })
+  })
+
+  it('话题列表透传教师范围、最热排序、问答类型与章节', async () => {
+    requestMocks.get.mockClear()
+    requestMocks.get.mockResolvedValue({ code: 200, data: { records: [] } })
+    await getTopics(4007, { scope: 'TEACHER', sort: 'HOT', type: 'QA', chapterId: 7 })
+    expect(requestMocks.get).toHaveBeenCalledWith('/discussion/topic/course/4007', {
+      params: { scope: 'TEACHER', sort: 'HOT', type: 'QA', chapterId: 7 },
+    })
+  })
+
+  /** 归一化只读它关心的字段；样本只列这些字段，其余由断言补齐 */
+  const topicOf = (patch: Record<string, unknown>) =>
+    normalizeDiscussionTopic({
+      id: 1,
+      title: '话题',
+      content: '正文',
+      status: 'OPEN',
+      ...patch,
+    } as unknown as DiscussionTopic)
+
+  it('匿名话题：姓名只认服务端下发的 creatorName，缺失即「匿名用户」，不拿旧字段或角色名顶替', () => {
+    const visible = topicOf({ anonymous: true, creatorName: ' 张三 ', creatorRole: 'STUDENT' })
+    expect(visible.anonymous).toBe(true)
+    expect(visible.authorName).toBe('张三')
+
+    // 服务端对无权看真名的读者不下发 creatorName：此时即便带着旧 authorName 也不得显示
+    const hidden = topicOf({
+      anonymous: true,
+      authorName: '不该出现的旧名',
+      creatorRole: 'STUDENT',
+    })
+    expect(hidden.anonymous).toBe(true)
+    expect(hidden.authorName).toBe('匿名用户')
+  })
+
+  it('实名话题：旧 authorName 优先，其次 creatorName，再退回角色名', () => {
+    expect(topicOf({ authorName: '李老师', creatorName: '王老师' }).authorName).toBe('李老师')
+    expect(topicOf({ creatorName: '王老师', creatorRole: 'ADMIN' }).authorName).toBe('王老师')
+    expect(topicOf({ creatorRole: 'ADMIN' }).authorName).toBe('管理员')
+    // 角色不认识且没有任何姓名字段：不显示 undefined
+    expect(topicOf({ creatorRole: 'GHOST' }).authorName).toBe('匿名用户')
+  })
+
+  it('浏览数按数字归一：数字串照收，缺省与非数字都回落为 0（NaN 不进模板）', () => {
+    expect(topicOf({ viewCount: '12' }).viewCount).toBe(12)
+    expect(topicOf({ viewCount: 12.0 }).viewCount).toBe(12)
+    expect(topicOf({}).viewCount).toBe(0)
+    expect(topicOf({ viewCount: 'abc' }).viewCount).toBe(0)
   })
 })

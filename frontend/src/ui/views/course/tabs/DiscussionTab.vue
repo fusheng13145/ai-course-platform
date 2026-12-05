@@ -1,6 +1,6 @@
 <template>
-  <section class="discussion">
-    <div class="course-tab-bar">
+  <section class="discussion" :class="{ 'is-compact': compact }">
+    <div v-if="!compact" class="course-tab-bar">
       <div>
         <h2>
           课程讨论 <span class="chip chip-mute">{{ topicsTotal }} 个话题</span>
@@ -20,17 +20,19 @@
     <section class="card">
       <header class="card-head">
         <div>
-          <h2>话题列表</h2>
+          <h2>{{ chapterFilter ? '本章讨论' : '话题列表' }}</h2>
         </div>
         <div class="filter-row">
           <input
+            v-if="!compact"
             v-model="filter.keyword"
             class="input filter-search"
             type="search"
             placeholder="搜索标题或正文…"
             @keyup.enter="searchTopics"
           />
-          <button class="btn btn-sm" @click="searchTopics">查询</button>
+          <button v-if="!compact" class="btn btn-sm" @click="searchTopics">查询</button>
+          <button v-else class="btn btn-sm btn-primary" @click="openCreate">发起话题</button>
         </div>
       </header>
 
@@ -51,23 +53,46 @@
         >
           精华
         </button>
+        <button
+          v-for="item in sortOptions"
+          :key="item.value"
+          class="chip chip-filter"
+          :class="{ 'is-active': sort === item.value }"
+          @click="setSort(item.value)"
+        >
+          {{ item.label }}
+        </button>
+        <select
+          v-if="!lockedChapter && chapterOptions.length"
+          v-model="chapterScope"
+          class="input discussion-chapter-pick"
+          aria-label="按章节筛选"
+          @change="searchTopics"
+        >
+          <option value="">全部章节</option>
+          <option v-for="chapter in chapterOptions" :key="chapter.id" :value="chapter.id">
+            {{ chapter.title }}
+          </option>
+        </select>
       </div>
 
       <ul v-if="topics.length" class="topic-list">
         <li v-for="(topic, index) in topics" :key="rowKey(topic, index)" class="topic-item">
+          <span class="topic-avatar" aria-hidden="true">{{ avatarOf(topic) }}</span>
           <div class="topic-main" @click="openDetail(topic)">
             <div class="topic-title-line">
               <span v-if="topic.pinned" class="chip chip-accent">置顶</span>
               <span v-if="topic.essence" class="chip chip-essence">精华</span>
+              <span v-if="topic.type === 'QA'" class="chip chip-mute">问答</span>
               <span v-if="topic.closed" class="chip chip-mute">已关闭</span>
               <b class="topic-title">{{ topic.title || '（无标题）' }}</b>
             </div>
             <p class="topic-excerpt">{{ excerpt(topic.content) }}</p>
             <div class="topic-meta">
-              <span>{{ topic.authorName || topic.author || '匿名' }}</span>
+              <span>{{ topic.authorName || '匿名用户' }}</span>
               <span>{{ fmt(topic.createdAt) || '—' }}</span>
               <span>回复 {{ topic.replyCount ?? 0 }}</span>
-              <span>赞 {{ topic.likeCount ?? 0 }}</span>
+              <span>浏览 {{ topic.viewCount ?? 0 }}</span>
             </div>
           </div>
           <button class="text-btn" @click="openDetail(topic)">进入话题</button>
@@ -105,6 +130,22 @@
             placeholder="一句话说明讨论什么"
           />
         </label>
+        <label class="field">
+          <span>类型</span>
+          <select v-model="createForm.type" class="input">
+            <option value="NORMAL">讨论</option>
+            <option value="QA">问答</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>所属章节</span>
+          <select v-model="createForm.chapterId" class="input">
+            <option value="">不关联章节</option>
+            <option v-for="chapter in chapterOptions" :key="chapter.id" :value="chapter.id">
+              {{ chapter.title }}
+            </option>
+          </select>
+        </label>
         <label class="field span-2">
           <span>正文 *</span>
           <textarea
@@ -113,6 +154,10 @@
             rows="5"
             placeholder="补充背景与你的观点"
           ></textarea>
+        </label>
+        <label class="field span-2 discussion-anon">
+          <input v-model="createForm.anonymous" type="checkbox" />
+          <span>匿名发布</span>
         </label>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
@@ -146,6 +191,10 @@
         <span v-if="detail.essence" class="chip chip-essence">精华</span>
         <span v-if="detail.closed" class="chip chip-mute">话题已关闭</span>
       </div>
+      <p class="topic-byline">
+        {{ detail.authorName || '匿名用户' }} · {{ fmt(detail.createdAt) || '—' }} · 浏览
+        {{ detail.viewCount ?? 0 }}
+      </p>
       <p v-if="detail.content" class="topic-body">{{ detail.content }}</p>
 
       <div v-if="detailLoading" class="empty-state compact"><b>正在加载回复…</b></div>
@@ -289,6 +338,7 @@ import discussionApi, {
   normalizeDiscussionTopic,
   type DiscussionLikeResult,
 } from '@/api/discussion'
+import chapterApi from '@/api/chapter'
 import { pickList, readTotal, unwrap } from '@/utils/response'
 import { buildDiscussionThread } from '@/utils/discussionThread'
 import logger from '@/utils/logger'
@@ -318,9 +368,19 @@ interface MentionCandidate {
   label: string
 }
 
-const props = withDefaults(defineProps<{ courseId: number; role?: Role }>(), {
-  role: 'teacher',
-})
+const props = withDefaults(
+  defineProps<{
+    courseId: number
+    role?: Role
+    /** 嵌在章节学习页右栏时：去掉页头，只看本章，发起的话题默认挂到本章 */
+    compact?: boolean
+    /** 锁定章节：传入后列表只显示该章话题，且不提供章节切换 */
+    chapterId?: number | string | null
+    /** 深链：进入后直接打开该话题（课程页签用 ?topic= 传入） */
+    topicId?: number | string | null
+  }>(),
+  { role: 'teacher', compact: false, chapterId: null, topicId: null },
+)
 const { toast } = useUi()
 const auth = useAuthStore()
 const currentUserId = computed(() => Number(auth.userId) || null)
@@ -335,27 +395,49 @@ function canManageTopic(row: Row): boolean {
 function canDeletePost(post: Row): boolean {
   return canGovern.value || isAuthor(post)
 }
+function avatarOf(topic: Row): string {
+  return String(topic.authorName || '匿').slice(0, 1)
+}
 
 const topics = ref<Row[]>([])
 const loading = ref(false)
 const loadError = ref('')
 const filter = reactive({ keyword: '' })
-const scope = ref<'' | 'MINE' | 'PARTICIPATED'>('')
+type ScopeKey = '' | 'MINE' | 'PARTICIPATED' | 'TEACHER'
+const scope = ref<ScopeKey>('')
 const essenceOnly = ref(false)
+const sort = ref<'' | 'HOT' | 'UNREPLIED'>('')
 const scopeOptions = [
   { value: '', label: '全部' },
   { value: 'MINE', label: '我的话题' },
   { value: 'PARTICIPATED', label: '我参与' },
+  { value: 'TEACHER', label: '教师' },
+] as const
+const sortOptions = [
+  { value: 'HOT', label: '最热' },
+  { value: 'UNREPLIED', label: '未回复' },
 ] as const
 const page = ref(1)
 const size = 20
 const topicsTotal = ref(0)
 const pageCount = computed(() => Math.max(1, Math.ceil(topicsTotal.value / size)))
 
+const lockedChapter = computed(() => props.chapterId != null && props.chapterId !== '')
+const chapterScope = ref<number | string>('')
+/** 列表的章节过滤：学习页右栏锁定本章，课程页签里由下拉切换 */
+const chapterFilter = computed(() => (lockedChapter.value ? props.chapterId : chapterScope.value))
+const chapterOptions = ref<Array<{ id: number | string; title: string }>>([])
+
 const createOpen = ref(false)
 const saving = ref(false)
 const formError = ref('')
-const createForm = reactive({ title: '', content: '' })
+const createForm = reactive({
+  title: '',
+  content: '',
+  type: 'NORMAL',
+  anonymous: false,
+  chapterId: '' as '' | number,
+})
 
 const detailOpen = ref(false)
 const detailLoading = ref(false)
@@ -445,12 +527,16 @@ async function loadTopics() {
       keyword?: string
       page: number
       size: number
-      scope?: 'MINE' | 'PARTICIPATED'
+      scope?: 'MINE' | 'PARTICIPATED' | 'TEACHER'
       essence?: boolean
+      sort?: string
+      chapterId?: number | string
     } = { page: page.value, size }
     if (filter.keyword.trim()) params.keyword = filter.keyword.trim()
     if (scope.value) params.scope = scope.value
     if (essenceOnly.value) params.essence = true
+    if (sort.value) params.sort = sort.value
+    if (chapterFilter.value) params.chapterId = chapterFilter.value
     const body = unwrap(await discussionApi.getTopics(props.courseId, params))
     const rows = pickList<Row>(body).map(
       (row) => normalizeDiscussionTopic(row as DiscussionTopic) as unknown as Row,
@@ -472,7 +558,7 @@ function searchTopics() {
   void loadTopics()
 }
 
-function setScope(value: '' | 'MINE' | 'PARTICIPATED') {
+function setScope(value: ScopeKey) {
   if (scope.value === value) return
   scope.value = value
   searchTopics()
@@ -481,6 +567,30 @@ function setScope(value: '' | 'MINE' | 'PARTICIPATED') {
 function toggleEssence() {
   essenceOnly.value = !essenceOnly.value
   searchTopics()
+}
+
+/** 最热 / 未回复是单选开关：再点一次回到默认（最新回复在前）。 */
+function setSort(value: 'HOT' | 'UNREPLIED') {
+  sort.value = sort.value === value ? '' : value
+  searchTopics()
+}
+
+/** 章节下拉的选项：只列已发布章节；接口返回平铺或两级树都能吃。 */
+async function loadChapters() {
+  try {
+    const body = unwrap(await chapterApi.getChapters(props.courseId))
+    const options: Array<{ id: number | string; title: string }> = []
+    const walk = (rows: Array<Record<string, unknown>>) =>
+      rows.forEach((row) => {
+        if (row.isPublished === false) return
+        options.push({ id: Number(row.id), title: String(row.title || `章节 ${row.id}`) })
+        if (Array.isArray(row.children)) walk(row.children as Array<Record<string, unknown>>)
+      })
+    walk(pickList<Record<string, unknown>>(body))
+    chapterOptions.value = options
+  } catch {
+    chapterOptions.value = []
+  }
 }
 
 function turnPage(next: number) {
@@ -494,6 +604,9 @@ function openCreate() {
   formError.value = ''
   createForm.title = ''
   createForm.content = ''
+  createForm.type = 'NORMAL'
+  createForm.anonymous = false
+  createForm.chapterId = lockedChapter.value ? Number(props.chapterId) : ''
   createOpen.value = true
 }
 
@@ -508,9 +621,16 @@ async function createTopic() {
       courseId: props.courseId,
       title: createForm.title.trim(),
       content: createForm.content.trim(),
+      type: createForm.type,
+      anonymous: createForm.anonymous || undefined,
+      chapterId: createForm.chapterId === '' ? undefined : createForm.chapterId,
     })
     toast('话题已发布', 'ok')
     createOpen.value = false
+    // 列表正按别的章节筛选时，新话题会被滤掉；把筛选切到它所属的章节，让人看得到刚发的内容
+    if (!lockedChapter.value && createForm.chapterId !== '')
+      chapterScope.value = createForm.chapterId
+    page.value = 1
     await loadTopics()
   } catch (error) {
     formError.value = '发布失败，请稍后重试'
@@ -672,7 +792,12 @@ function askToggleClose() {
   confirm.note = '话题状态可随时切换'
   confirm.action = async () => {
     try {
-      await discussionApi.closeTopic(currentTopicId.value as number | string)
+      // 关闭与重开是两个端点：重开必须真的落到服务端，不能只翻转本地状态
+      if (detail.closed) {
+        await discussionApi.reopenTopic(currentTopicId.value as number | string)
+      } else {
+        await discussionApi.closeTopic(currentTopicId.value as number | string)
+      }
       detail.closed = !detail.closed
       toast(detail.closed ? '话题已关闭' : '话题已重新打开', 'ok')
       confirm.open = false
@@ -738,10 +863,18 @@ async function runConfirm() {
 }
 
 watch(
-  () => props.courseId,
+  () => [props.courseId, props.chapterId],
   () => {
     page.value = 1
     void loadTopics()
+  },
+  { immediate: true },
+)
+void loadChapters()
+watch(
+  () => props.topicId,
+  (id) => {
+    if (id != null && id !== '') void openDetail({ id } as Row)
   },
   { immediate: true },
 )
@@ -778,12 +911,54 @@ watch(
 }
 .topic-item {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-2);
+}
+.topic-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: 2px;
+  border-radius: var(--r-circle);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.discussion-chapter-pick {
+  width: auto;
+  min-width: 120px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.discussion-anon {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.discussion-anon input {
+  width: auto;
+}
+.topic-byline {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.discussion.is-compact {
+  gap: 0;
+}
+.discussion.is-compact .card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .topic-main {
   flex: 1;

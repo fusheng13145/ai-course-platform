@@ -21,6 +21,7 @@ public interface NoteMapper extends BaseMapper<Note> {
             " user_id BIGINT NOT NULL," +
             " course_id BIGINT NULL," +
             " chapter_id BIGINT NULL," +
+            " item_id BIGINT NULL," +
             " knowledge_point_id BIGINT NULL," +
             " title VARCHAR(255) NULL," +
             " content TEXT NOT NULL," +
@@ -28,6 +29,7 @@ public interface NoteMapper extends BaseMapper<Note> {
             " created_at DATETIME NULL," +
             " updated_at DATETIME NULL," +
             " KEY idx_notes_user_id (user_id)," +
+            " KEY idx_notes_item_id (item_id)," +
             " KEY idx_notes_knowledge_point_id (knowledge_point_id)" +
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")
     void createTableIfNotExists();

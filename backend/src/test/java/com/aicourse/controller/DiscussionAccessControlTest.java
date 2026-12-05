@@ -68,7 +68,7 @@ class DiscussionAccessControlTest extends ControllerTestBase {
 
         verify(courseAccessControl).assertCanReadCourse(eq(4060L), any());
         verify(discussionService, org.mockito.Mockito.never())
-                .listTopics(anyLong(), any(), any(), any(), anyLong(), anyLong(), any(), any());
+                .listTopics(any(DiscussionService.TopicListQuery.class), any());
     }
 
     @Test
@@ -76,8 +76,7 @@ class DiscussionAccessControlTest extends ControllerTestBase {
     void enrolledStudentCanListOwnCourseTopics() throws Exception {
         doNothing().when(courseAccessControl).assertCanReadCourse(anyLong(), any());
         doReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 0))
-                .when(discussionService).listTopics(anyLong(), any(), any(), any(), anyLong(), anyLong(),
-                        any(), any());
+                .when(discussionService).listTopics(any(DiscussionService.TopicListQuery.class), any());
 
         mockMvc.perform(withUser(get("/discussion/topic/course/4007"), 5001L, "STUDENT"))
                 .andExpect(status().isOk())
@@ -99,7 +98,7 @@ class DiscussionAccessControlTest extends ControllerTestBase {
                 .andExpect(status().isForbidden());
 
         verify(courseAccessControl).assertCanReadCourse(eq(4060L), any());
-        verify(discussionService, org.mockito.Mockito.never()).getTopicDetail(anyLong());
+        verify(discussionService, org.mockito.Mockito.never()).getTopicDetail(anyLong(), any(), any());
     }
 
     @Test

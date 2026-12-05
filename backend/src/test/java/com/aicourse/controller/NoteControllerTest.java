@@ -37,13 +37,25 @@ class NoteControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /notes - 认证后返回200且列表透传，委托 listNotes")
     void list_authorized_returns_200() throws Exception {
-        when(noteService.listNotes(any(), any(), any(), any(), any(), any()))
+        when(noteService.listNotes(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(List.of(sampleNote(1L)));
         mockMvc.perform(get("/notes").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data[0].id").value(1));
-        verify(noteService).listNotes(eq(1L), isNull(), isNull(), isNull(), isNull(), isNull());
+        verify(noteService).listNotes(eq(1L), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
+    }
+
+    @Test
+    @DisplayName("GET /notes?itemId= - 按章节任务点筛选笔记（V46），itemId 透传")
+    void list_byItem_passesItemId() throws Exception {
+        when(noteService.listNotes(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(List.of(sampleNote(3L)));
+        mockMvc.perform(get("/notes").param("courseId", "4178").param("itemId", "88")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(3));
+        verify(noteService).listNotes(eq(1L), eq(4178L), isNull(), eq(88L), isNull(), isNull(), isNull());
     }
 
     @Test

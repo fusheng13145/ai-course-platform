@@ -60,10 +60,14 @@ function inspectVHtmlSite(raw: string): string[] {
 /** 判据 3：javascript: 伪协议写在 href 上 */
 const javascriptHref = (raw: string) => /href\s*=\s*"?\s*javascript:/i.test(stripComments(raw))
 
-/** 处置前的三个位点；新增 v-html 位点必须先在这里登记并说明净化档位，否则本条判红 */
+/**
+ * 登记在册的三个位点；新增 v-html 位点必须先在这里登记并说明净化档位，否则本条判红。
+ * 章节正文（图文任务点）的位点 2026-12-05 从目录页 ReaderTab 迁到沉浸式学习页 ChapterLearnView，
+ * 仍只经 utils/sanitize 的 sanitizeHtml 档位。
+ */
 const KNOWN_V_HTML_SITES = [
   'ui/components/Table.vue',
-  'ui/views/course/tabs/ReaderTab.vue',
+  'ui/views/learn/ChapterLearnView.vue',
   'ui/views/legal/LegalView.vue',
 ]
 const files = sourceFiles(srcRoot)

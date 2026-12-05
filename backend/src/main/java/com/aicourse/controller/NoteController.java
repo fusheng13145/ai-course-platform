@@ -43,17 +43,19 @@ public class NoteController {
         return (Long) auth.getPrincipal();
     }
 
-    /** 查询当前用户自己的笔记列表，支持按课程/章节/知识点/收藏/关键词筛选 */
+    /** 查询当前用户自己的笔记列表，支持按课程/章节/任务点/知识点/收藏/关键词筛选 */
     @GetMapping
     @Operation(summary = "获取我的笔记列表")
     public ApiResponse<List<KnowledgeVOs.NoteVO>> list(Authentication auth,
                                          @RequestParam(required = false) Long courseId,
                                          @RequestParam(required = false) Long chapterId,
+                                         @RequestParam(required = false) Long itemId,
                                          @RequestParam(required = false) Long knowledgePointId,
                                          @RequestParam(required = false) Boolean favorite,
                                          @RequestParam(required = false) String keyword) {
         Long userId = currentUserId(auth);
-        return ApiResponse.success(KnowledgeVOs.NoteVO.from(noteService.listNotes(userId, courseId, chapterId, knowledgePointId, favorite, keyword)));
+        return ApiResponse.success(KnowledgeVOs.NoteVO.from(noteService.listNotes(
+                userId, courseId, chapterId, itemId, knowledgePointId, favorite, keyword)));
     }
 
     /** 获取当前用户自己的一条笔记详情 */

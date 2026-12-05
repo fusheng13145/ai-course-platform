@@ -133,18 +133,10 @@ export interface CourseTabSection {
 }
 
 const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>> = {
-  student: [
-    { label: '学习', ids: ['overview', 'chapters', 'tasks', 'exams', 'practice'] },
-    { label: '复盘', ids: ['grades', 'discussion'] },
-    { label: '智能', ids: ['graph', 'ai'] },
-    { label: '通知', ids: ['notices'] },
-  ],
-  teacher: [
-    { label: '教学运行', ids: ['overview', 'classes', 'chapters', 'tasks', 'interaction'] },
-    { label: '评估与成绩', ids: ['exams', 'grading', 'analytics', 'grades', 'bank'] },
-    { label: '智能与内容', ids: ['graph', 'knowledge', 'ai'] },
-    { label: '课程管理', ids: ['settings', 'notices'] },
-  ],
+  // 学生 / 教师按学习通式单列排列：顺序以 nav.json 的 course_tabs 为准，不分组、不带分组标题。
+  // ids 留空即「单列」；管理员课程页仍按治理环节分组。
+  student: [{ label: '', ids: [] }],
+  teacher: [{ label: '', ids: [] }],
   admin: [
     { label: '概览', ids: ['overview'] },
     { label: '运行', ids: ['classes', 'content', 'exams', 'grades', 'analytics'] },
@@ -153,10 +145,15 @@ const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>>
   ],
 }
 
-/** 课程功能按「运行 / 评估 / 智能 / 管理」分组，侧栏和移动端共用一套顺序。 */
+/** 课程页签的分组结果；单列角色的 `label` 为空串，调用方据此不渲染分组标题。 */
 export function courseTabSections(role: Role): CourseTabSection[] {
   const tabs = courseTabs(role)
-  return (COURSE_TAB_SECTIONS[role] || [])
+  const sections = COURSE_TAB_SECTIONS[role] || []
+  const [only] = sections
+  if (sections.length === 1 && only.ids.length === 0) {
+    return [{ label: '', items: tabs }]
+  }
+  return sections
     .map((section) => ({
       label: section.label,
       items: tabs.filter((tab) => section.ids.includes(tab.id)),

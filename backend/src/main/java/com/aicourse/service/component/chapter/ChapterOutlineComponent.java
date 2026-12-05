@@ -1,0 +1,462 @@
+package com.aicourse.service.component.chapter;
+
+import com.aicourse.common.ApiCode;
+import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.entity.ChapterItem;
+import com.aicourse.entity.ChapterItemProgress;
+import com.aicourse.entity.ChapterQuizAttempt;
+import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseChapter;
+import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.Submission;
+import com.aicourse.entity.TaskCompletion;
+import com.aicourse.exception.BusinessException;
+import com.aicourse.mapper.ChapterItemProgressMapper;
+import com.aicourse.mapper.ChapterQuizAttemptMapper;
+import com.aicourse.mapper.TaskCompletionMapper;
+import com.aicourse.service.CourseChapterService;
+import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.service.CourseService;
+import com.aicourse.service.SubmissionService;
+import com.aicourse.service.component.chapter.ChapterItemViewComponent.Resolved;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * 章节学习大纲协作者：章节树 + 任务点 + 完成度，教师视角与学生视角共用一套组装。
+ *
+ * <p>「已完成任务点 x / y」只数<b>计入任务点</b>且对学生可见的任务点；章节 / 任务点的可见性规则在
+ * {@link ChapterItemViewComponent#visibleToStudents}。学生完成态以 {@code chapter_item_progress} 为准，
+ * 作业型任务点兼容既有的提交记录与 {@code task_completions}（迁移后历史完成不丢）。</p>
+ */
+@Component
+public class ChapterOutlineComponent {
+
+    private static final Comparator<CourseChapter> CHAPTER_ORDER = Comparator
+            .comparing((CourseChapter chapter) -> chapter.getOrderIndex() == null
+                    ? Integer.valueOf(Integer.MAX_VALUE) : chapter.getOrderIndex())
+            .thenComparing(chapter -> chapter.getId() == null ? Long.valueOf(Long.MAX_VALUE) : chapter.getId());
+
+    private final CourseChapterService chapterService;
+    private final ChapterItemReconcileComponent reconcileComponent;
+    private final ChapterItemViewComponent view;
+    private final ChapterItemProgressMapper progressMapper;
+    private final ChapterQuizAttemptMapper attemptMapper;
+    private final SubmissionService submissionService;
+    private final TaskCompletionMapper taskCompletionMapper;
+    private final CourseEnrollmentService enrollmentService;
+    private final CourseService courseService;
+
+    public ChapterOutlineComponent(CourseChapterService chapterService,
+                                   ChapterItemReconcileComponent reconcileComponent,
+                                   ChapterItemViewComponent view,
+                                   ChapterItemProgressMapper progressMapper,
+                                   ChapterQuizAttemptMapper attemptMapper,
+                                   SubmissionService submissionService,
+                                   TaskCompletionMapper taskCompletionMapper,
+                                   CourseEnrollmentService enrollmentService,
+                                   CourseService courseService) {
+        this.chapterService = chapterService;
+        this.reconcileComponent = reconcileComponent;
+        this.view = view;
+        this.progressMapper = progressMapper;
+        this.attemptMapper = attemptMapper;
+        this.submissionService = submissionService;
+        this.taskCompletionMapper = taskCompletionMapper;
+        this.enrollmentService = enrollmentService;
+        this.courseService = courseService;
+    }
+
+    /** 教师 / 管理员视角：全部章节（含未发布）与全部任务点，附班级完成人数。 */
+    @Transactional(readOnly = true)
+    public Map<String, Object> teacherOutline(Long courseId) {
+        List<CourseChapter> chapters = chaptersOf(courseId);
+        Map<Long, List<ChapterItem>> itemsByChapter = reconcileComponent.itemsByChapter(courseId);
+        List<ChapterItem> items = itemsByChapter.values().stream().flatMap(List::stream).toList();
+        Resolved resolved = view.resolve(items, false);
+        Map<Long, Long> completedByItem = completedCountByItem(items);
+        Map<Long, Long> submittedByTask = submittedStudentCountByTask(items);
+        long studentCount = approvedStudentCount(courseId);
+
+        int taskPointTotal = 0;
+        List<Map<String, Object>> tree = new ArrayList<>();
+        for (CourseChapter chapter : chapters) {
+            List<Map<String, Object>> itemMaps = new ArrayList<>();
+            for (ChapterItem item : itemsByChapter.getOrDefault(chapter.getId(), Collections.emptyList())) {
+                Map<String, Object> itemMap = view.toMap(item, resolved, false);
+                long done = ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType())
+                        ? submittedByTask.getOrDefault(item.getTaskId(), 0L)
+                        : completedByItem.getOrDefault(item.getId(), 0L);
+                itemMap.put("completedCount", done);
+                itemMap.put("completionRate", studentCount > 0 ? round(done * 100.0 / studentCount) : 0);
+                itemMaps.add(itemMap);
+            }
+            long chapterTaskPoints = itemMaps.stream().filter(map -> Boolean.TRUE.equals(map.get("isTaskPoint"))).count();
+            taskPointTotal += (int) chapterTaskPoints;
+            Map<String, Object> node = chapterNode(chapter);
+            node.put("items", itemMaps);
+            node.put("taskPointTotal", chapterTaskPoints);
+            tree.add(node);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("courseId", courseId);
+        result.put("studentCount", studentCount);
+        result.put("taskPointTotal", taskPointTotal);
+        result.put("chapters", buildTree(tree));
+        return result;
+    }
+
+    /**
+     * 学生可读：已审批选课，或课程仍开放可见（ACTIVE 且未停用）——与 {@code GET /chapters/course/{id}} 同口径，
+     * 不另写一份成员关系规则。未选课的访问者能看大纲，但没有完成态。
+     */
+    public void assertStudentReadable(Long userId, Long courseId) {
+        Course course = courseId == null ? null : courseService.getById(courseId);
+        if (course == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "课程不存在");
+        }
+        boolean enrolled = enrollmentService.hasApprovedEnrollment(userId, courseId);
+        boolean open = "ACTIVE".equals(course.getStatus()) && Boolean.TRUE.equals(course.getIsActive());
+        if (!enrolled && !open) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "尚未加入该课程，无权查看课程章节");
+        }
+    }
+
+    /** 学生视角：已发布章节 + 可见任务点，附本人完成态与课程级完成度。 */
+    @Transactional(readOnly = true)
+    public Map<String, Object> studentOutline(Long userId, Long courseId) {
+        List<CourseChapter> chapters = chaptersOf(courseId).stream()
+                .filter(chapter -> Boolean.TRUE.equals(chapter.getIsPublished()))
+                .toList();
+        Map<Long, List<ChapterItem>> itemsByChapter = reconcileComponent.itemsByChapter(courseId);
+        List<ChapterItem> visible = chapters.stream()
+                .flatMap(chapter -> itemsByChapter.getOrDefault(chapter.getId(), Collections.emptyList()).stream())
+                .toList();
+        Resolved resolved = view.resolve(visible, false);
+        Map<Long, Map<String, Object>> states = studentStates(userId, courseId,
+                visible.stream().filter(item -> view.visibleToStudents(item, resolved)).toList(), resolved);
+
+        int total = 0;
+        int done = 0;
+        List<Map<String, Object>> tree = new ArrayList<>();
+        for (CourseChapter chapter : chapters) {
+            List<Map<String, Object>> itemMaps = new ArrayList<>();
+            int chapterTotal = 0;
+            int chapterDone = 0;
+            for (ChapterItem item : itemsByChapter.getOrDefault(chapter.getId(), Collections.emptyList())) {
+                if (!view.visibleToStudents(item, resolved)) {
+                    continue;
+                }
+                Map<String, Object> itemMap = view.toMap(item, resolved, false);
+                itemMap.putAll(states.getOrDefault(item.getId(), Collections.emptyMap()));
+                if (Boolean.TRUE.equals(itemMap.get("isTaskPoint"))) {
+                    chapterTotal++;
+                    if (Boolean.TRUE.equals(itemMap.get("completed"))) {
+                        chapterDone++;
+                    }
+                }
+                itemMaps.add(itemMap);
+            }
+            total += chapterTotal;
+            done += chapterDone;
+            Map<String, Object> node = chapterNode(chapter);
+            node.put("items", itemMaps);
+            node.put("taskPointTotal", chapterTotal);
+            node.put("taskPointDone", chapterDone);
+            node.put("allDone", chapterTotal > 0 && chapterDone == chapterTotal);
+            tree.add(node);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("courseId", courseId);
+        result.put("taskPointTotal", total);
+        result.put("taskPointDone", done);
+        result.put("completionPercent", total == 0 ? 0 : Math.round(done * 100.0 / total));
+        result.put("chapters", buildTree(tree));
+        return result;
+    }
+
+    /**
+     * 章节学习页数据：本章任务点（教师取全量并附完成人数；学生取可见项并附本人进度）+ 上一节 / 下一节。
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> chapterItems(Long chapterId, boolean studentView, Long userId) {
+        CourseChapter chapter = chapterService.getById(chapterId);
+        if (chapter == null) {
+            return null;
+        }
+        List<ChapterItem> items = reconcileComponent.itemsByChapter(chapter.getCourseId())
+                .getOrDefault(chapterId, Collections.emptyList());
+        Resolved resolved = view.resolve(items, false);
+        List<Map<String, Object>> itemMaps = new ArrayList<>();
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (studentView) {
+            List<ChapterItem> visible = items.stream().filter(item -> view.visibleToStudents(item, resolved)).toList();
+            Map<Long, Map<String, Object>> states = studentStates(userId, chapter.getCourseId(), visible, resolved);
+            for (ChapterItem item : visible) {
+                Map<String, Object> itemMap = view.toMap(item, resolved, true);
+                itemMap.putAll(states.getOrDefault(item.getId(), Collections.emptyMap()));
+                itemMaps.add(itemMap);
+            }
+        } else {
+            Map<Long, Long> completedByItem = completedCountByItem(items);
+            Map<Long, Long> submittedByTask = submittedStudentCountByTask(items);
+            long studentCount = approvedStudentCount(chapter.getCourseId());
+            for (ChapterItem item : items) {
+                Map<String, Object> itemMap = view.toMap(item, resolved, true);
+                long done = ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType())
+                        ? submittedByTask.getOrDefault(item.getTaskId(), 0L)
+                        : completedByItem.getOrDefault(item.getId(), 0L);
+                itemMap.put("completedCount", done);
+                itemMap.put("completionRate", studentCount > 0 ? round(done * 100.0 / studentCount) : 0);
+                itemMaps.add(itemMap);
+            }
+            result.put("studentCount", studentCount);
+        }
+        result.put("chapter", chapterNode(chapter));
+        result.put("items", itemMaps);
+        List<Long> sequence = chapterSequence(chapter.getCourseId(), studentView);
+        int index = sequence.indexOf(chapterId);
+        result.put("prevChapterId", index > 0 ? sequence.get(index - 1) : null);
+        result.put("nextChapterId", index >= 0 && index < sequence.size() - 1 ? sequence.get(index + 1) : null);
+        return result;
+    }
+
+    // ---------------------------------------------------------------- 学生完成态
+
+    /** 每个任务点的学生态：完成标记、媒体进度、作业提交态、测验作答概况。 */
+    public Map<Long, Map<String, Object>> studentStates(Long userId, Long courseId,
+                                                        List<ChapterItem> items, Resolved resolved) {
+        Map<Long, Map<String, Object>> states = new HashMap<>();
+        if (userId == null || items == null || items.isEmpty()) {
+            return states;
+        }
+        List<Long> itemIds = items.stream().map(ChapterItem::getId).filter(Objects::nonNull).toList();
+        Map<Long, ChapterItemProgress> progress = new HashMap<>();
+        if (!itemIds.isEmpty()) {
+            for (ChapterItemProgress row : progressMapper.selectList(new LambdaQueryWrapper<ChapterItemProgress>()
+                    .eq(ChapterItemProgress::getStudentId, userId)
+                    .in(ChapterItemProgress::getItemId, itemIds))) {
+                progress.put(row.getItemId(), row);
+            }
+        }
+
+        // 作业：提交即完成；展示最近一次提交的状态与得分
+        List<Long> taskIds = items.stream()
+                .filter(item -> ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null)
+                .map(ChapterItem::getTaskId).distinct().toList();
+        Map<Long, Submission> latestByTask = new HashMap<>();
+        Set<Long> submittedTasks = new HashSet<>();
+        if (!taskIds.isEmpty()) {
+            for (Submission submission : submissionService.list(new LambdaQueryWrapper<Submission>()
+                    .eq(Submission::getStudentId, userId)
+                    .in(Submission::getTaskId, taskIds)
+                    .ne(Submission::getStatus, SubmissionStatus.DRAFT))) {
+                submittedTasks.add(submission.getTaskId());
+                Submission current = latestByTask.get(submission.getTaskId());
+                if (current == null || newer(submission, current)) {
+                    latestByTask.put(submission.getTaskId(), submission);
+                }
+            }
+            // 旧任务点链路留下的完成态同样算完成，历史不丢
+            for (TaskCompletion completion : taskCompletionMapper.selectList(new LambdaQueryWrapper<TaskCompletion>()
+                    .eq(TaskCompletion::getStudentId, userId)
+                    .in(TaskCompletion::getTaskId, taskIds)
+                    .eq(TaskCompletion::getCompleted, true))) {
+                submittedTasks.add(completion.getTaskId());
+            }
+        }
+
+        // 章节测验：作答次数、最好成绩、最近一次成绩
+        List<Long> quizItemIds = items.stream()
+                .filter(item -> ChapterItem.TYPE_QUIZ.equals(item.getItemType()))
+                .map(ChapterItem::getId).filter(Objects::nonNull).toList();
+        Map<Long, List<ChapterQuizAttempt>> attemptsByItem = new HashMap<>();
+        if (!quizItemIds.isEmpty()) {
+            for (ChapterQuizAttempt attempt : attemptMapper.selectList(new LambdaQueryWrapper<ChapterQuizAttempt>()
+                    .eq(ChapterQuizAttempt::getStudentId, userId)
+                    .in(ChapterQuizAttempt::getItemId, quizItemIds)
+                    .orderByAsc(ChapterQuizAttempt::getAttemptNo))) {
+                attemptsByItem.computeIfAbsent(attempt.getItemId(), key -> new ArrayList<>()).add(attempt);
+            }
+        }
+
+        for (ChapterItem item : items) {
+            if (item.getId() == null) {
+                continue;
+            }
+            ChapterItemProgress row = progress.get(item.getId());
+            boolean completed = false;
+            Map<String, Object> state = new LinkedHashMap<>();
+            if (row != null) {
+                completed = Boolean.TRUE.equals(row.getCompleted());
+                state.put("completedAt", row.getCompletedAt() != null ? row.getCompletedAt().toString() : null);
+                state.put("watchedSeconds", nz(row.getWatchedSeconds()));
+                state.put("lastPosition", nz(row.getLastPosition()));
+                state.put("totalDuration", nz(row.getTotalDuration()));
+                state.put("dwellSeconds", nz(row.getDwellSeconds()));
+            } else {
+                state.put("completedAt", null);
+                state.put("watchedSeconds", 0);
+                state.put("lastPosition", 0);
+                state.put("totalDuration", 0);
+                state.put("dwellSeconds", 0);
+            }
+            if (ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null) {
+                boolean submitted = submittedTasks.contains(item.getTaskId());
+                completed = completed || submitted;
+                Submission latest = latestByTask.get(item.getTaskId());
+                state.put("submitted", submitted);
+                state.put("submissionStatus", latest != null ? latest.getStatus() : null);
+                state.put("submissionScore", latest != null ? latest.getScore() : null);
+            }
+            if (ChapterItem.TYPE_QUIZ.equals(item.getItemType())) {
+                List<ChapterQuizAttempt> attempts = attemptsByItem.getOrDefault(item.getId(), Collections.emptyList());
+                BigDecimal best = null;
+                BigDecimal last = null;
+                for (ChapterQuizAttempt attempt : attempts) {
+                    if (attempt.getTotalScore() != null && (best == null || attempt.getTotalScore().compareTo(best) > 0)) {
+                        best = attempt.getTotalScore();
+                    }
+                    last = attempt.getTotalScore();
+                }
+                int maxAttempts = item.getMaxAttempts() == null ? 0 : item.getMaxAttempts();
+                state.put("attemptCount", attempts.size());
+                state.put("bestScore", best);
+                state.put("lastScore", last);
+                state.put("canRetake", maxAttempts == 0 || attempts.size() < maxAttempts);
+            }
+            state.put("completed", completed);
+            states.put(item.getId(), state);
+        }
+        return states;
+    }
+
+    private boolean newer(Submission candidate, Submission current) {
+        if (candidate.getAttemptNumber() != null || current.getAttemptNumber() != null) {
+            int candidateAttempt = candidate.getAttemptNumber() == null ? 0 : candidate.getAttemptNumber();
+            int currentAttempt = current.getAttemptNumber() == null ? 0 : current.getAttemptNumber();
+            return candidateAttempt > currentAttempt;
+        }
+        return true;
+    }
+
+    // ---------------------------------------------------------------- 统计
+
+    /** 每个任务点的完成人数（{@code chapter_item_progress.completed = 1}）。 */
+    public Map<Long, Long> completedCountByItem(List<ChapterItem> items) {
+        List<Long> itemIds = items.stream().map(ChapterItem::getId).filter(Objects::nonNull).toList();
+        if (itemIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Long> counts = new HashMap<>();
+        for (Map<String, Object> row : progressMapper.selectMaps(new QueryWrapper<ChapterItemProgress>()
+                .select("item_id AS itemId", "COUNT(*) AS cnt")
+                .in("item_id", itemIds)
+                .eq("completed", 1)
+                .groupBy("item_id"))) {
+            counts.put(((Number) row.get("itemId")).longValue(), ((Number) row.get("cnt")).longValue());
+        }
+        return counts;
+    }
+
+    /** 每份作业的已提交人数（非草稿提交的去重学生数）。 */
+    public Map<Long, Long> submittedStudentCountByTask(List<ChapterItem> items) {
+        List<Long> taskIds = items.stream()
+                .filter(item -> ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null)
+                .map(ChapterItem::getTaskId).distinct().toList();
+        if (taskIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Long> counts = new HashMap<>();
+        for (Map<String, Object> row : submissionService.listMaps(new QueryWrapper<Submission>()
+                .select("task_id AS taskId", "COUNT(DISTINCT student_id) AS cnt")
+                .in("task_id", taskIds)
+                .ne("status", SubmissionStatus.DRAFT)
+                .groupBy("task_id"))) {
+            counts.put(((Number) row.get("taskId")).longValue(), ((Number) row.get("cnt")).longValue());
+        }
+        return counts;
+    }
+
+    public long approvedStudentCount(Long courseId) {
+        return enrollmentService.count(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getCourseId, courseId)
+                .eq(CourseEnrollment::getIsActive, true)
+                .eq(CourseEnrollment::getApprovalStatus, "APPROVED"));
+    }
+
+    // ---------------------------------------------------------------- 树
+
+    /** 已发布（或全部）章节的前序序列，供「上一节 / 下一节」。 */
+    public List<Long> chapterSequence(Long courseId, boolean publishedOnly) {
+        return chaptersOf(courseId).stream()
+                .filter(chapter -> !publishedOnly || Boolean.TRUE.equals(chapter.getIsPublished()))
+                .map(CourseChapter::getId).filter(Objects::nonNull).toList();
+    }
+
+    private List<CourseChapter> chaptersOf(Long courseId) {
+        return chapterService.list(new LambdaQueryWrapper<CourseChapter>()
+                        .eq(CourseChapter::getCourseId, courseId))
+                .stream().sorted(CHAPTER_ORDER).toList();
+    }
+
+    private Map<String, Object> chapterNode(CourseChapter chapter) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("id", chapter.getId());
+        node.put("title", chapter.getTitle());
+        node.put("orderIndex", chapter.getOrderIndex() != null ? chapter.getOrderIndex() : Integer.valueOf(0));
+        node.put("duration", chapter.getDuration());
+        node.put("isPublished", Boolean.TRUE.equals(chapter.getIsPublished()));
+        node.put("parentId", chapter.getParentId());
+        node.put("hasLegacyContent", chapter.getContent() != null && !chapter.getContent().isBlank());
+        return node;
+    }
+
+    /** 平铺节点 → 两级树；父章节缺失时提升为根，避免节点从树上消失。 */
+    private List<Map<String, Object>> buildTree(List<Map<String, Object>> nodes) {
+        Map<Long, Map<String, Object>> byId = nodes.stream()
+                .filter(node -> node.get("id") != null)
+                .collect(Collectors.toMap(node -> ((Number) node.get("id")).longValue(), Function.identity(), (a, b) -> a, LinkedHashMap::new));
+        List<Map<String, Object>> roots = new ArrayList<>();
+        for (Map<String, Object> node : nodes) {
+            Object rawParent = node.get("parentId");
+            Long parentId = rawParent instanceof Number number ? number.longValue() : null;
+            Map<String, Object> parent = parentId != null && parentId > 0 ? byId.get(parentId) : null;
+            if (parent != null && parent != node) {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> children = (List<Map<String, Object>>) parent.computeIfAbsent("children", key -> new ArrayList<Map<String, Object>>());
+                children.add(node);
+            } else {
+                roots.add(node);
+            }
+        }
+        for (Map<String, Object> node : byId.values()) {
+            node.computeIfAbsent("children", key -> new ArrayList<Map<String, Object>>());
+        }
+        return roots;
+    }
+
+    private static int nz(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private static double round(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+}
