@@ -9,10 +9,12 @@ import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamQuestionService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
+import com.aicourse.service.component.exam.ExamSessionShuffleComponent;
 import com.aicourse.util.WrongQuestionSnapshotUtil;
 import com.aicourse.vo.AutoGradeResultVO;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,19 +42,34 @@ public class ExamSessionGradingService {
     private final ExamPaperService examPaperService;
     private final ObjectMapper objectMapper;
     private final ExamSessionMapper examSessionMapper;
+    private final ExamSessionShuffleComponent shuffleComponent;
 
+    /** 兼容旧测试的六参构造：无乱序依赖时判分口径与历史完全一致。 */
     public ExamSessionGradingService(ExamQuestionService examQuestionService,
                                      QuestionService questionService,
                                      WrongQuestionService wrongQuestionService,
                                      ExamPaperService examPaperService,
                                      ObjectMapper objectMapper,
                                      ExamSessionMapper examSessionMapper) {
+        this(examQuestionService, questionService, wrongQuestionService, examPaperService,
+                objectMapper, examSessionMapper, null);
+    }
+
+    @Autowired
+    public ExamSessionGradingService(ExamQuestionService examQuestionService,
+                                     QuestionService questionService,
+                                     WrongQuestionService wrongQuestionService,
+                                     ExamPaperService examPaperService,
+                                     ObjectMapper objectMapper,
+                                     ExamSessionMapper examSessionMapper,
+                                     ExamSessionShuffleComponent shuffleComponent) {
         this.examQuestionService = examQuestionService;
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
         this.examPaperService = examPaperService;
         this.objectMapper = objectMapper;
         this.examSessionMapper = examSessionMapper;
+        this.shuffleComponent = shuffleComponent;
     }
 
     /**
@@ -76,6 +93,14 @@ public class ExamSessionGradingService {
         Map<String, Object> studentAnswers = parseJsonToMap(session.getAnswers());
         if (studentAnswers == null || studentAnswers.isEmpty()) {
             throw new BusinessException("未找到学生作答记录");
+        }
+
+        // W-07：把「展示位字母」按会话固化映射反解为「原题字母」再判分。
+        // 仅在会话存在 optionOrders 且启用了乱序时生效；历史会话无映射时原样返回，口径不变。
+        if (shuffleComponent != null && session.getOptionOrders() != null
+                && !session.getOptionOrders().isBlank()) {
+            studentAnswers = restoreDisplayedAnswers(studentAnswers,
+                    shuffleComponent.readOptionOrders(session.getOptionOrders()));
         }
 
         // 查询试卷关联的所有题目
@@ -328,6 +353,78 @@ public class ExamSessionGradingService {
     }
 
     // ==================== 私有辅助方法 ====================
+
+    /**
+     * 把学生提交的展示位答案反解回原题字母（W-07）。
+     *
+     * <p>答案 Map 的 key 是原始 questionId，保持不变；只改写 value 中的选择题字母：
+     * 单选/判断是单字母，多选题是逗号串或 List。无该题映射时 value 原样保留，
+     * 因此判断题的 true/false、主观题文本、历史会话均不受影响。</p>
+     */
+    private Map<String, Object> restoreDisplayedAnswers(Map<String, Object> answers,
+                                                         Map<Long, int[]> optionOrders) {
+        if (optionOrders.isEmpty()) {
+            return answers;
+        }
+        Map<String, Object> restored = new HashMap<>(answers);
+        for (Map.Entry<String, Object> entry : answers.entrySet()) {
+            Long questionId = parseQuestionId(entry.getKey());
+            if (questionId == null) {
+                continue;
+            }
+            int[] mapping = optionOrders.get(questionId);
+            if (mapping == null) {
+                continue;
+            }
+            Object value = entry.getValue();
+            if (value instanceof Collection<?> collection) {
+                List<String> mapped = new ArrayList<>();
+                for (Object item : collection) {
+                    String single = restoreOne(String.valueOf(item), mapping);
+                    if (single != null) mapped.add(single);
+                }
+                restored.put(entry.getKey(), mapped);
+            } else {
+                String raw = String.valueOf(value);
+                // 多选题以逗号串落库时逐段反解；单字母走同一分支
+                if (raw.contains(",") || raw.contains("，")) {
+                    String[] parts = raw.split("[,，]");
+                    StringJoiner joiner = new StringJoiner(",");
+                    for (String part : parts) {
+                        String single = restoreOne(part, mapping);
+                        joiner.add(single == null ? part.trim() : single);
+                    }
+                    restored.put(entry.getKey(), joiner.toString());
+                } else {
+                    String single = restoreOne(raw, mapping);
+                    if (single != null) {
+                        restored.put(entry.getKey(), single);
+                    }
+                }
+            }
+        }
+        return restored;
+    }
+
+    /** 单个字母反解；非单字母（true/false、主观文本）返回 null 表示不改写。 */
+    private String restoreOne(String raw, int[] mapping) {
+        if (raw == null) return null;
+        String value = raw.trim();
+        if (value.length() != 1 || value.charAt(0) < 'A' || value.charAt(0) > 'Z') {
+            return null;
+        }
+        return shuffleComponent.restoreLetter(value, mapping);
+    }
+
+    private Long parseQuestionId(String key) {
+        if (key == null) return null;
+        try {
+            return Long.valueOf(key.trim());
+        } catch (NumberFormatException e) {
+            log.warn("作答答案键非题目 ID，跳过乱序反解: {}", key);
+            return null;
+        }
+    }
 
     /**
      * 判断题型是否可被人工阅卷改写（自动判分对其写 -1 待评哨兵）。

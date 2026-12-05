@@ -97,6 +97,23 @@ export const getExamQuestions = (id: number | string): Promise<ApiEnvelope<ApiDa
     ...res,
     data: normalizeExamQuestions(res && res.data),
   })) as Promise<ApiEnvelope<ApiData>>
+
+/**
+ * 会话题目归一化（W-07 防作弊乱序）。
+ *
+ * 选项重排由服务端一次性完成（出卷时按固化的 optionOrders 返回展示顺序的 options），
+ * 前端只复用试卷级的扁平化把 question 提到顶层，不维护第二套重排逻辑（DRY）。
+ * 作答页仍用 letter(i) 生成展示位字母提交，后端判分时按同一映射反解回原题字母。
+ */
+export const normalizeSessionQuestions = (payload: unknown): ApiData[] =>
+  normalizeExamQuestions(payload)
+
+/** 获取本场考试会话题目（含乱序方案，按展示顺序返回） */
+export const getSessionQuestions = (sessionId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/exam-sessions/${sessionId}/questions`).then((res: ApiData) => ({
+    ...res,
+    data: normalizeSessionQuestions(res && res.data),
+  })) as Promise<ApiEnvelope<ApiData>>
 /** 开始考试 */
 export const startExam = (examPaperId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post('/exam-sessions/start', { examPaperId }) as Promise<ApiEnvelope<ApiData>>
@@ -192,6 +209,7 @@ export default {
   autoComposeExamPaper,
   saveExamQuestions,
   getExamQuestions,
+  getSessionQuestions,
   startExam,
   submitExam,
   getExamResult,

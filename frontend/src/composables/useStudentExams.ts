@@ -199,7 +199,7 @@ export function useStudentExams(host: ExamUiHost = {}) {
       if (resumed && resumed.id !== undefined && resumed.id !== null) {
         // ---- 恢复流程：复用既有会话，不新建 ----
         sessionId.value = resumed.id
-        await sheet.loadQuestions(paperId)
+        await sheet.loadQuestions(paperId, resumed.id)
         currentExamPaper.value = exam
         sheet.restoreAnswers(sheet.parseSavedAnswers(resumed.answers))
 
@@ -224,7 +224,7 @@ export function useStudentExams(host: ExamUiHost = {}) {
       }
       sessionId.value = sid
 
-      await sheet.loadQuestions(paperId)
+      await sheet.loadQuestions(paperId, sid)
       currentExamPaper.value = exam
 
       timers.totalSeconds.value = duration * 60

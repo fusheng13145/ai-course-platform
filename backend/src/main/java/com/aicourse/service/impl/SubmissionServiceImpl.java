@@ -79,7 +79,6 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
     @Override
     @Transactional(rollbackFor = Exception.class)
     @Caching(evict = {
-            @CacheEvict(cacheNames = "analytics", key = "'platform'"),
             @CacheEvict(cacheNames = "analytics", key = "'overview'"),
             @CacheEvict(cacheNames = "analytics", key = "'teacher_' + #graderId")
     })

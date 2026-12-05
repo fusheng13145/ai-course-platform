@@ -60,10 +60,16 @@ export function useStudentExamSheet() {
   /** 当前题目 */
   const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
 
-  async function loadQuestions(paperId: string | number) {
+  /**
+   * 装载题目。传入 sessionId 时走会话级接口，拿到的是已按乱序方案排好的题目与选项（W-07）；
+   * 仅传 paperId 时回退试卷级接口（兼容教师预览等无会话场景）。
+   */
+  async function loadQuestions(paperId: string | number, sessionId?: string | number | null) {
     questionsLoading.value = true
     try {
-      const res = await examApi.getExamQuestions(paperId)
+      const res = sessionId !== undefined && sessionId !== null
+        ? await examApi.getSessionQuestions(sessionId)
+        : await examApi.getExamQuestions(paperId)
       const data = res.data || res || []
       if (!Array.isArray(data) || data.length === 0) {
         throw new Error('该试卷暂无可用题目，请联系老师确认后重试')

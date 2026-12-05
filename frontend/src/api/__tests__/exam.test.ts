@@ -3,8 +3,10 @@ import {
   approveExam,
   autoComposeExamPaper,
   getExamQuestions,
+  getSessionQuestions,
   listByCourse,
   normalizeExamQuestions,
+  normalizeSessionQuestions,
   rejectExam,
   saveExamQuestions,
 } from '@/api/exam'
@@ -311,5 +313,60 @@ describe('试卷审核端点契约', () => {
     const examApi = (await import('@/api/exam')).default
     expect(typeof examApi.approveExam).toBe('function')
     expect(typeof examApi.rejectExam).toBe('function')
+  })
+})
+
+/**
+ * W-07 防作弊乱序契约：会话级接口 GET /exam-sessions/{id}/questions 返回的选项
+ * 已由服务端重排为展示顺序；前端只做扁平化，保留 questionId 供判分取值。
+ */
+describe('会话题目与选项乱序契约', () => {
+  const shuffledPayload = {
+    code: 200,
+    message: 'success',
+    data: [
+      {
+        questionId: 6,
+        orderIndex: 0,
+        points: 5.0,
+        optionOrder: [2, 0, 3, 1],
+        question: {
+          id: 6,
+          type: 'SINGLE_CHOICE',
+          content: '题干',
+          // 服务端已按 optionOrder 重排为展示顺序
+          options: '["二叉树","栈","图","队列"]',
+        },
+      },
+    ],
+  }
+
+  it('normalizeSessionQuestions 扁平化并把分值取自关联行，选项保持服务端展示顺序', () => {
+    const list = normalizeSessionQuestions(shuffledPayload.data)
+    expect(list).toHaveLength(1)
+    expect(list[0].id).toBe(6) // 真实题目 id，不是关联行 id
+    expect(list[0].score).toBe(5.0)
+    expect(JSON.parse(list[0].options)).toEqual(['二叉树', '栈', '图', '队列'])
+  })
+
+  it('optionOrder 缺失时选项原样返回（兼容未开启乱序的历史会话）', () => {
+    const noOrder = normalizeSessionQuestions([{
+      ...shuffledPayload.data[0],
+      optionOrder: null,
+      question: { ...shuffledPayload.data[0].question, options: '["栈","队列","二叉树","图"]' },
+    }])
+    expect(JSON.parse(noOrder[0].options)).toEqual(['栈', '队列', '二叉树', '图'])
+  })
+
+  it('getSessionQuestions 走会话级端点并把包装结构归一化', async () => {
+    mocks.get.mockResolvedValueOnce(shuffledPayload)
+    const res = await getSessionQuestions(42)
+    expect(mocks.get).toHaveBeenCalledWith('/exam-sessions/42/questions')
+    expect(JSON.parse(res.data![0].options)).toEqual(['二叉树', '栈', '图', '队列'])
+  })
+
+  it('getSessionQuestions 已登记在默认导出对象', async () => {
+    const examApi = (await import('@/api/exam')).default
+    expect(typeof examApi.getSessionQuestions).toBe('function')
   })
 })

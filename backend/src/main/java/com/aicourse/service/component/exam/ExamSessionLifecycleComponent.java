@@ -2,22 +2,33 @@ package com.aicourse.service.component.exam;
 
 import com.aicourse.constant.ExamSessionStatus;
 import com.aicourse.entity.ExamPaper;
+import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
+import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.service.ExamPaperService;
+import com.aicourse.service.ExamQuestionService;
+import com.aicourse.service.QuestionService;
 import com.aicourse.service.component.org.TeachingClassSnapshotResolver;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 考试会话生命周期组件：开始 / 自动保存 / 提交 / 强制交卷 / 超时收卷 / 剩余时间 / 最新会话。
@@ -31,15 +42,34 @@ public class ExamSessionLifecycleComponent {
     private final ExamSessionMapper examSessionMapper;
     private final TeachingClassSnapshotResolver teachingClassSnapshotResolver;
     private final ObjectMapper objectMapper;
+    private final ExamQuestionService examQuestionService;
+    private final QuestionService questionService;
+    private final ExamSessionShuffleComponent shuffleComponent;
 
     public ExamSessionLifecycleComponent(ExamPaperService examPaperService,
                                          ExamSessionMapper examSessionMapper,
                                          TeachingClassSnapshotResolver teachingClassSnapshotResolver,
                                          ObjectMapper objectMapper) {
+        // 兼容旧测试构造：乱序依赖缺省时退化为「不生成乱序方案」，既有开考行为不变
+        this(examPaperService, examSessionMapper, teachingClassSnapshotResolver, objectMapper,
+                null, null, null);
+    }
+
+    @Autowired
+    public ExamSessionLifecycleComponent(ExamPaperService examPaperService,
+                                         ExamSessionMapper examSessionMapper,
+                                         TeachingClassSnapshotResolver teachingClassSnapshotResolver,
+                                         ObjectMapper objectMapper,
+                                         ExamQuestionService examQuestionService,
+                                         QuestionService questionService,
+                                         ExamSessionShuffleComponent shuffleComponent) {
         this.examPaperService = examPaperService;
         this.examSessionMapper = examSessionMapper;
         this.teachingClassSnapshotResolver = teachingClassSnapshotResolver;
         this.objectMapper = objectMapper;
+        this.examQuestionService = examQuestionService;
+        this.questionService = questionService;
+        this.shuffleComponent = shuffleComponent;
     }
 
     /**
@@ -107,6 +137,9 @@ public class ExamSessionLifecycleComponent {
         session.setAttemptNumber(attemptNumber);
         session.setIpAddress(ipAddress);
         session.setUserAgent(userAgent);
+        // W-07：按试卷开关生成并固化乱序方案，出卷与判分此后都只读会话里这两段 JSON。
+        // 依赖缺失（旧测试构造）或题目为空时保持 null——出卷按原序、判分按原题字母，行为与历史一致。
+        applyShufflePlan(session, examPaper);
         try {
             examSessionMapper.insert(session);
         } catch (DuplicateKeyException e) {
@@ -280,6 +313,86 @@ public class ExamSessionLifecycleComponent {
                 .set(ExamSession::getSubmitTime, now)
                 .set(ExamSession::getTimeSpent, (int) ChronoUnit.SECONDS.between(session.getStartTime(), now));
         examSessionMapper.update(null, updateWrapper);
+    }
+
+    /**
+     * 生成并固化本次考试的乱序方案（W-07）。
+     *
+     * <p>题目乱序与选项乱序各自独立由试卷开关控制；只有试卷确实关联了题目时才落方案。
+     * 选项乱序只统计选择题的原题选项个数，判断题/主观题不进映射（避免语义反转）。</p>
+     */
+    private void applyShufflePlan(ExamSession session, ExamPaper paper) {
+        if (shuffleComponent == null || examQuestionService == null) {
+            return;
+        }
+        List<ExamQuestion> examQuestions = examQuestionService.list(
+                new LambdaQueryWrapper<ExamQuestion>()
+                        .eq(ExamQuestion::getExamPaperId, paper.getId())
+                        .orderByAsc(ExamQuestion::getOrderIndex));
+        if (examQuestions == null || examQuestions.isEmpty()) {
+            return;
+        }
+
+        List<Long> questionIds = examQuestions.stream()
+                .map(ExamQuestion::getQuestionId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (questionIds.isEmpty()) {
+            return;
+        }
+
+        boolean shuffleQuestions = Boolean.TRUE.equals(paper.getShuffleQuestions());
+        boolean shuffleOptions = Boolean.TRUE.equals(paper.getShuffleOptions());
+        if (!shuffleQuestions && !shuffleOptions) {
+            return;
+        }
+
+        if (shuffleQuestions) {
+            session.setQuestionOrder(shuffleComponent.generateQuestionOrder(questionIds));
+        }
+
+        if (shuffleOptions) {
+            Map<Long, Integer> optionCounts = new HashMap<>();
+            if (questionService != null) {
+                List<Question> questions = questionService.listByIds(questionIds);
+                if (questions != null) {
+                    for (Question q : questions) {
+                        if (q == null || q.getId() == null || !shuffleComponent.isChoiceType(q.getType())) {
+                            continue;
+                        }
+                        List<String> options = parseOptions(q.getOptions());
+                        if (options.size() >= 2) {
+                            optionCounts.put(q.getId(), options.size());
+                        }
+                    }
+                }
+            }
+            session.setOptionOrders(shuffleComponent.generateOptionOrders(optionCounts));
+        }
+    }
+
+    /** 解析题目选项 JSON：数组直接用，字符串按换行切分，异常回退空列表。 */
+    private List<String> parseOptions(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Collections.emptyList();
+        }
+        String value = raw.trim();
+        try {
+            if (value.startsWith("[")) {
+                List<String> parsed = objectMapper.readValue(value, new TypeReference<List<String>>() {});
+                return parsed == null ? Collections.emptyList() : parsed;
+            }
+        } catch (JsonProcessingException e) {
+            log.warn("题目选项非标准 JSON，按换行切分兜底: {}", e.getMessage());
+            // 落到下方的纯文本切分
+        }
+        List<String> lines = new ArrayList<>();
+        for (String line : value.split("\\r?\\n")) {
+            if (!line.isBlank()) {
+                lines.add(line.trim());
+            }
+        }
+        return lines;
     }
 
     /**

@@ -5,12 +5,14 @@ import com.aicourse.entity.Course;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
+import com.aicourse.entity.Question;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamQuestionService;
+import com.aicourse.service.QuestionService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.ActiveExamSessionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -18,6 +20,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -25,8 +28,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -44,19 +49,37 @@ public class ExamSessionQueryComponent {
     private final ObjectMapper objectMapper;
     private final CourseService courseService;
     private final UserService userService;
+    private final QuestionService questionService;
+    private final ExamSessionShuffleComponent shuffleComponent;
 
+    /** 兼容旧测试的六参构造：不注入乱序依赖时退化为原始顺序出卷。 */
     public ExamSessionQueryComponent(ExamPaperService examPaperService,
                                      ExamQuestionService examQuestionService,
                                      ExamSessionMapper examSessionMapper,
                                      ObjectMapper objectMapper,
                                      CourseService courseService,
                                      UserService userService) {
+        this(examPaperService, examQuestionService, examSessionMapper, objectMapper,
+                courseService, userService, null, null);
+    }
+
+    @Autowired
+    public ExamSessionQueryComponent(ExamPaperService examPaperService,
+                                     ExamQuestionService examQuestionService,
+                                     ExamSessionMapper examSessionMapper,
+                                     ObjectMapper objectMapper,
+                                     CourseService courseService,
+                                     UserService userService,
+                                     QuestionService questionService,
+                                     ExamSessionShuffleComponent shuffleComponent) {
         this.examPaperService = examPaperService;
         this.examQuestionService = examQuestionService;
         this.examSessionMapper = examSessionMapper;
         this.objectMapper = objectMapper;
         this.courseService = courseService;
         this.userService = userService;
+        this.questionService = questionService;
+        this.shuffleComponent = shuffleComponent;
     }
 
     /**
@@ -206,22 +229,126 @@ public class ExamSessionQueryComponent {
     }
 
     /**
-     * 获取会话题目列表（试卷下题目按顺序映射为 questionId/orderIndex/score）
+     * 获取会话题目列表。
+     *
+     * <p>兼容契约：仍含 questionId / orderIndex / score 三键。W-07 起附加两个键：</p>
+     * <ul>
+     *   <li>{@code question}：已隐藏正确答案的题目对象（与试卷级 GET 同口径），供前端直接消费；</li>
+     *   <li>{@code optionOrder}：展示位→原题选项下标的 int[]，前端按它重排选项后渲染。</li>
+     * </ul>
+     * <p>题目顺序由会话固化的 questionOrder 决定；方案缺失/损坏时回退原 orderIndex 顺序。
+     * 乱序依赖缺失（旧测试构造）时行为与历史完全一致。</p>
      */
     public List<Map<String, Object>> getSessionQuestions(Long sessionId) {
         ExamSession session = examSessionMapper.selectById(sessionId);
         if (session == null) return Collections.emptyList();
-        return examQuestionService.list(
-            new LambdaQueryWrapper<ExamQuestion>()
-                .eq(ExamQuestion::getExamPaperId, session.getExamPaperId())
-                .orderByAsc(ExamQuestion::getOrderIndex))
-            .stream().map(eq -> {
-                Map<String, Object> item = new HashMap<>();
-                item.put("questionId", eq.getQuestionId());
-                item.put("orderIndex", eq.getOrderIndex());
-                item.put("score", eq.getPoints());
-                return item;
-            }).collect(Collectors.toList());
+        List<ExamQuestion> examQuestions = examQuestionService.list(
+                new LambdaQueryWrapper<ExamQuestion>()
+                        .eq(ExamQuestion::getExamPaperId, session.getExamPaperId())
+                        .orderByAsc(ExamQuestion::getOrderIndex));
+        if (examQuestions == null || examQuestions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> actualIds = examQuestions.stream()
+                .map(ExamQuestion::getQuestionId)
+                .filter(Objects::nonNull)
+                .toList();
+        List<Long> displayOrder = shuffleComponent == null ? null
+                : shuffleComponent.readQuestionOrder(session.getQuestionOrder(), actualIds);
+        Map<Long, int[]> optionOrders = shuffleComponent == null
+                ? Collections.emptyMap() : shuffleComponent.readOptionOrders(session.getOptionOrders());
+
+        Map<Long, ExamQuestion> byQuestionId = new LinkedHashMap<>();
+        for (ExamQuestion eq : examQuestions) {
+            if (eq.getQuestionId() != null) {
+                byQuestionId.putIfAbsent(eq.getQuestionId(), eq);
+            }
+        }
+
+        Map<Long, Question> questionById = Collections.emptyMap();
+        if (shuffleComponent != null && questionService != null && !actualIds.isEmpty()) {
+            questionById = new HashMap<>();
+            List<Question> qs = questionService.listByIds(actualIds);
+            if (qs != null) {
+                for (Question q : qs) {
+                    if (q != null && q.getId() != null) {
+                        questionById.put(q.getId(), q);
+                    }
+                }
+            }
+        }
+
+        List<Long> orderedIds = displayOrder != null ? displayOrder : actualIds;
+        List<Map<String, Object>> result = new ArrayList<>(orderedIds.size());
+        for (Long questionId : orderedIds) {
+            ExamQuestion eq = byQuestionId.get(questionId);
+            if (eq == null) continue;
+            Map<String, Object> item = new HashMap<>();
+            item.put("questionId", eq.getQuestionId());
+            item.put("orderIndex", eq.getOrderIndex());
+            item.put("score", eq.getPoints());
+            if (shuffleComponent != null) {
+                Question q = questionById.get(questionId);
+                if (q != null) {
+                    Question safe = toAnswerHidden(q);
+                    // 服务端一次性重排选项为展示顺序，前端无需第二套重排逻辑（DRY）。
+                    // 判分用同一 optionOrders 反解展示位字母，出卷与判分恒用同一份映射。
+                    int[] mapping = optionOrders.get(questionId);
+                    if (mapping != null) {
+                        List<String> reordered = shuffleComponent.applyOptionOrder(
+                                parseOptionsJson(safe.getOptions()), mapping);
+                        try {
+                            safe.setOptions(objectMapper.writeValueAsString(reordered));
+                        } catch (JsonProcessingException e) {
+                            log.warn("重排选项序列化失败，保留原选项顺序: questionId={}, err={}",
+                                    questionId, e.getMessage());
+                        }
+                    }
+                    item.put("question", safe);
+                }
+                item.put("optionOrder", optionOrders.get(questionId));
+            }
+            result.add(item);
+        }
+        return result;
+    }
+
+    /** 解析题库选项 JSON；字符串按换行兜底，异常返回空列表（此时乱序映射不生效）。 */
+    private List<String> parseOptionsJson(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Collections.emptyList();
+        }
+        String value = raw.trim();
+        if (value.startsWith("[")) {
+            try {
+                List<String> parsed = objectMapper.readValue(value, new TypeReference<List<String>>() {});
+                return parsed == null ? Collections.emptyList() : parsed;
+            } catch (JsonProcessingException e) {
+                log.warn("出卷选项非标准 JSON，跳过乱序: {}", e.getMessage());
+                return Collections.emptyList();
+            }
+        }
+        List<String> lines = new ArrayList<>();
+        for (String line : value.split("\\r?\\n")) {
+            if (!line.isBlank()) lines.add(line.trim());
+        }
+        return lines;
+    }
+
+    /** 出卷口径与学生端试卷接口一致：题干/选项可见，正确答案与解析不外泄。 */
+    private Question toAnswerHidden(Question q) {
+        Question safe = new Question();
+        safe.setId(q.getId());
+        safe.setCourseId(q.getCourseId());
+        safe.setType(q.getType());
+        safe.setContent(q.getContent());
+        safe.setOptions(q.getOptions());
+        safe.setDifficulty(q.getDifficulty());
+        safe.setScore(q.getScore());
+        safe.setUsageCount(q.getUsageCount());
+        safe.setCorrectRate(q.getCorrectRate());
+        return safe;
     }
 
     /**

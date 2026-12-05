@@ -53,20 +53,18 @@ public class CacheConfig {
                 .withCacheConfiguration("courses", config.entryTtl(Duration.ofHours(1)))
                 .withCacheConfiguration("knowledgePoints", config.entryTtl(Duration.ofHours(2)))
                 .withCacheConfiguration("systemConfig", config.entryTtl(Duration.ofHours(24)))
-                .withCacheConfiguration("verificationCode", config.entryTtl(Duration.ofMinutes(5)))
                 .withCacheConfiguration("analytics", config.entryTtl(Duration.ofMinutes(5)))
                 .withCacheConfiguration("examPapers", config.entryTtl(Duration.ofMinutes(30)))
-                .withCacheConfiguration("rag", config.entryTtl(Duration.ofMinutes(10)))
                 .withCacheConfiguration("permissions", config.entryTtl(Duration.ofMinutes(30)))
                 // 以下缓存名此前在服务层已使用但未显式注册（走默认 30min），现统一显式声明 TTL
                 .withCacheConfiguration("users", config.entryTtl(Duration.ofMinutes(30)))
-                .withCacheConfiguration("questions", config.entryTtl(Duration.ofMinutes(10)))
                 // 2026-11-17 B-04：题库搜索/详情实际使用这两个缓存名，此前未显式注册而落到默认 30min；
                 // 显式登记后 TTL 与题库写侧失效节奏一致（写入即 evict，不依赖 TTL 兜底）。
                 .withCacheConfiguration("questionSearch", config.entryTtl(Duration.ofMinutes(10)))
                 .withCacheConfiguration("questionDetail", config.entryTtl(Duration.ofMinutes(10)))
                 .withCacheConfiguration("proctor-config", config.entryTtl(Duration.ofHours(1)))
-                .withCacheConfiguration("rag-retrieve", config.entryTtl(Duration.ofMinutes(10)))
+                // 2026-12-05：删除 rag / rag-retrieve / questions / verificationCode 四个空壳缓存注册
+                // （全仓 @Cacheable 零使用；verificationCode 实际走数据库 + 原生键 auth:vc:attempt:*）。
                 .build();
         log.info("[CacheConfig] Redis 缓存管理器初始化完成，已为 courses/knowledgePoints/systemConfig 等缓存名注册差异化 TTL");
         return redisCacheManager;

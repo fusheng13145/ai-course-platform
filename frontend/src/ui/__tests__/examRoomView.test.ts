@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   getMyExamSession: vi.fn(),
   startExam: vi.fn(),
   getExamQuestions: vi.fn(),
+  getSessionQuestions: vi.fn(),
   getRemainingTime: vi.fn(),
   submitExam: vi.fn(),
   getExamResult: vi.fn(),
@@ -41,6 +42,12 @@ function mountRoom() {
   return mount(ExamRoomView, { global: { stubs } })
 }
 
+/** 同时设置试卷级与会话级题目 mock：有会话后作答页走会话接口（W-07）。 */
+function mockQuestions(data: unknown) {
+  api.getExamQuestions.mockResolvedValue({ data })
+  api.getSessionQuestions.mockResolvedValue({ data })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   api.getExamPaperById.mockResolvedValue({
@@ -54,23 +61,24 @@ beforeEach(() => {
   api.autoSaveAnswers.mockResolvedValue({ data: {} })
   api.submitExam.mockResolvedValue({ data: { totalScore: 85 } })
   api.getExamResult.mockResolvedValue({ data: { totalScore: 85, percentage: 85 } })
-  api.getExamQuestions.mockResolvedValue({
-    data: [
-      {
-        id: 7001,
-        type: 'SINGLE_CHOICE',
-        content: '网络层协议?',
-        options: '["HTTP","IP","TCP","ARP"]',
-        score: 5,
-      },
-      {
-        id: 7002,
-        type: 'MULTIPLE_CHOICE',
-        content: '属于路由协议?',
-        options: '["RIP","OSPF","BGP","SMTP"]',
-      },
-    ],
-  })
+  const questions = [
+    {
+      id: 7001,
+      type: 'SINGLE_CHOICE',
+      content: '网络层协议?',
+      options: '["HTTP","IP","TCP","ARP"]',
+      score: 5,
+    },
+    {
+      id: 7002,
+      type: 'MULTIPLE_CHOICE',
+      content: '属于路由协议?',
+      options: '["RIP","OSPF","BGP","SMTP"]',
+    },
+  ]
+  api.getExamQuestions.mockResolvedValue({ data: questions })
+  // W-07：作答页有会话后走会话级接口；无 optionOrder 时应与试卷级接口等价
+  api.getSessionQuestions.mockResolvedValue({ data: questions })
 })
 
 describe('沉浸式答题页', () => {
@@ -82,6 +90,40 @@ describe('沉浸式答题页', () => {
     expect(wrapper.text()).toContain('期中测验')
     expect(wrapper.text()).toContain('网络层协议')
     expect(wrapper.find('.timer').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('W-07：走会话接口取题，按 optionOrder 渲染乱序选项并提交展示位字母', async () => {
+    // mock 直接给归一化后的形态（真实链路中由 normalizeSessionQuestions 完成重排）
+    mockQuestions([{
+      id: 7101,
+      type: 'SINGLE_CHOICE',
+      content: '乱序题',
+      options: JSON.stringify(['错误2', '错误1', '错误3', '正确项']),
+      score: 5,
+      displayOrder: [2, 0, 3, 1],
+    }])
+
+    const wrapper = mountRoom()
+    await flushPromises()
+
+    // 确实走了会话级接口
+    expect(api.getSessionQuestions).toHaveBeenCalledWith(999)
+    // 选项按展示位重排：第 0 项显示原题下标 2 的内容
+    const labels = wrapper.findAll('.q-options label')
+    expect(labels[0].text()).toContain('错误2')
+    expect(labels[1].text()).toContain('错误1')
+    expect(labels[3].text()).toContain('正确项')
+
+    // 学生按看到的顺序点第 4 项（展示位 D），提交的是展示位字母 D
+    await wrapper.findAll('.q-options input')[3].setValue(true)
+    await wrapper.findAll('.sheet-foot button').at(-1)?.trigger('click')
+    await flushPromises()
+    const confirm = wrapper.findAll('.modal-stub button')
+    await confirm[confirm.length - 1].trigger('click')
+    await flushPromises()
+
+    expect(api.submitExam.mock.calls[0][1].answers).toEqual({ '7101': 'D' })
     wrapper.unmount()
   })
 
@@ -126,17 +168,15 @@ describe('沉浸式答题页', () => {
   })
 
   it('填空题按题干占位符渲染多空输入，交卷按分隔符合并', async () => {
-    api.getExamQuestions.mockResolvedValue({
-      data: [
-        {
-          id: 7003,
-          type: 'FILL_BLANK',
-          content: 'TCP 建立连接需要 __ 次握手，断开需要 __ 次挥手',
-          options: '[]',
-          score: 10,
-        },
-      ],
-    })
+    mockQuestions([
+      {
+        id: 7003,
+        type: 'FILL_BLANK',
+        content: 'TCP 建立连接需要 __ 次握手，断开需要 __ 次挥手',
+        options: '[]',
+        score: 10,
+      },
+    ])
 
     const wrapper = mountRoom()
     await flushPromises()
@@ -160,17 +200,15 @@ describe('沉浸式答题页', () => {
   })
 
   it('论述题提供多行输入并计入已作答', async () => {
-    api.getExamQuestions.mockResolvedValue({
-      data: [
-        {
-          id: 7004,
-          type: 'ESSAY',
-          content: '简述 Python 中列表与元组的区别及各自适用场景',
-          options: '[]',
-          score: 10,
-        },
-      ],
-    })
+    mockQuestions([
+      {
+        id: 7004,
+        type: 'ESSAY',
+        content: '简述 Python 中列表与元组的区别及各自适用场景',
+        options: '[]',
+        score: 10,
+      },
+    ])
 
     const wrapper = mountRoom()
     await flushPromises()
@@ -189,17 +227,15 @@ describe('沉浸式答题页', () => {
     api.getMyExamSession.mockResolvedValue({
       data: { id: 556, status: 'STARTED', answers: '{"7003":"三；四"}' },
     })
-    api.getExamQuestions.mockResolvedValue({
-      data: [
-        {
-          id: 7003,
-          type: 'FILL_BLANK',
-          content: 'TCP 建立连接需要 __ 次握手，断开需要 __ 次挥手',
-          options: '[]',
-          score: 10,
-        },
-      ],
-    })
+    mockQuestions([
+      {
+        id: 7003,
+        type: 'FILL_BLANK',
+        content: 'TCP 建立连接需要 __ 次握手，断开需要 __ 次挥手',
+        options: '[]',
+        score: 10,
+      },
+    ])
 
     const wrapper = mountRoom()
     await flushPromises()
@@ -212,9 +248,7 @@ describe('沉浸式答题页', () => {
   })
 
   it('未识别题型不静默：给出明示且不渲染作答控件', async () => {
-    api.getExamQuestions.mockResolvedValue({
-      data: [{ id: 8001, type: 'UNKNOWN_TYPE', content: '异常题', options: '[]' }],
-    })
+    mockQuestions([{ id: 8001, type: 'UNKNOWN_TYPE', content: '异常题', options: '[]' }])
 
     const wrapper = mountRoom()
     await flushPromises()

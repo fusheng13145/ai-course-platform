@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   startExam: vi.fn(),
   getMyExamSession: vi.fn(),
   getExamQuestions: vi.fn(),
+  getSessionQuestions: vi.fn(),
   getRemainingTime: vi.fn(),
   autoSaveAnswers: vi.fn(),
   submitExam: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@/api/exam', () => ({
     startExam: mocks.startExam,
     getMyExamSession: mocks.getMyExamSession,
     getExamQuestions: mocks.getExamQuestions,
+    getSessionQuestions: mocks.getSessionQuestions,
     getRemainingTime: mocks.getRemainingTime,
     autoSaveAnswers: mocks.autoSaveAnswers,
     submitExam: mocks.submitExam,
@@ -99,6 +101,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   mocks.confirm.mockResolvedValue(undefined)
   mocks.getExamQuestions.mockResolvedValue({ code: 200, data: QUESTIONS })
+  mocks.getSessionQuestions.mockResolvedValue({ code: 200, data: QUESTIONS })
   mocks.autoSaveAnswers.mockResolvedValue({ code: 200, data: null })
   mocks.submitExam.mockResolvedValue({ code: 200, data: { id: 77, status: 'SUBMITTED' } })
   mocks.getExamResult.mockResolvedValue({ code: 200, data: { totalScore: 88 } })
@@ -272,6 +275,7 @@ describe('useStudentExams - 退出与提交', () => {
     mocks.getMyExamSession.mockResolvedValue({ code: 200, data: null })
     mocks.startExam.mockResolvedValue({ code: 200, data: { id: 401, status: 'STARTED' } })
     mocks.getExamQuestions.mockResolvedValue({ code: 200, data: [] })
+    mocks.getSessionQuestions.mockResolvedValue({ code: 200, data: [] })
 
     const state = useStudentExams()
     await state.enterExam(EXAM)
