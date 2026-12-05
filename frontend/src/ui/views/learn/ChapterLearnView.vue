@@ -43,7 +43,16 @@
       <span>{{ error }}</span>
       <button class="btn btn-sm" type="button" @click="load">重试</button>
     </div>
-    <p v-else-if="!payload" class="learn-state">章节加载中…</p>
+    <div v-else-if="!payload" class="learn-state learn-state-loading">
+      <SkeletonBlock
+        label="章节加载中"
+        :lines="4"
+        :height="14"
+        :gap="12"
+        :widths="['92%', '84%', '70%', '56%']"
+      />
+      <p>章节加载中…</p>
+    </div>
 
     <div v-else class="learn-layout">
       <main class="learn-main">
@@ -437,6 +446,7 @@ import Modal from '../../components/Modal.vue'
 import Toasts from '../../components/Toasts.vue'
 import ConfirmHost from '../../components/ConfirmHost.vue'
 import Icon from '../../components/Icon.vue'
+import SkeletonBlock from '../../components/SkeletonBlock.vue'
 import chapterApi, { type ChapterItemProgressPayload } from '@/api/chapter'
 import noteApi from '@/api/note'
 import { useUi } from '../../composables/ui'
@@ -477,7 +487,7 @@ const HEARTBEAT_MS = 15000
 
 const route = useRoute()
 const router = useRouter()
-const { role } = useUi()
+const { role, toast } = useUi()
 const theme = ref<'light' | 'dark'>(localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
 useRoot(theme, 'learn')
 
@@ -825,6 +835,7 @@ async function saveNote() {
     } else {
       notes.value = [row, ...notes.value]
     }
+    toast('笔记已保存', 'ok')
     resetNoteForm()
   } catch {
     noteError.value = '笔记保存失败，请稍后重试'
@@ -999,6 +1010,7 @@ async function annotate(color: string, note: string) {
       ) as Record<string, unknown>,
     )
     annotations.value = [...annotations.value, saved]
+    toast('标注已保存', 'ok')
     paintMarks()
     annotationModal.value = false
     pendingSelection = null
@@ -1594,6 +1606,15 @@ onBeforeUnmount(() => {
   color: var(--ink-3);
   font-size: 13px;
 }
+/* 骨架屏要撑满正文宽度：百分比行宽才有参照 */
+.learn-state-loading {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.learn-state-loading .sk-stack {
+  width: 100%;
+}
 .learn-annot-bar {
   position: fixed;
   z-index: 40;
@@ -1606,6 +1627,22 @@ onBeforeUnmount(() => {
   border-radius: var(--r-ctl);
   background: var(--surface);
   box-shadow: var(--sh-pop);
+  /* 划线浮条是 v-if 挂载的：用入场动画而不是过渡，才会在「出现」这一步有反馈 */
+  animation: learn-annot-in 0.14s var(--ease);
+}
+@keyframes learn-annot-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 关掉动效偏好时不做位移动画 */
+html[data-motion='off'] .learn-annot-bar {
+  animation: none;
 }
 .learn-annot-swatch {
   position: relative;
