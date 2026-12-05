@@ -131,6 +131,19 @@ body[data-app='ui'] .sh-course:active {
   transform: translateY(1px);
 }
 
+/* 其余可点控件的按压反馈：此前只有 .btn 与课程卡有按下位移，
+   图标按钮、侧栏页签、全局导航项、文字按钮点了完全没有反应——
+   同一套界面里「有的按下去会动、有的不会」，手感不统一。
+   位移统一 1px（与 .btn 同口径），只对可聚焦可点的控件生效，禁用态不动。 */
+body[data-app='ui'] .icon-btn:active:not(:disabled),
+body[data-app='ui'] .rail-tab:active:not(:disabled),
+body[data-app='ui'] .nav-item:active:not(:disabled),
+body[data-app='ui'] .text-btn:active:not(:disabled),
+body[data-app='ui'] .course-tab:active:not(:disabled),
+body[data-app='ui'] .user-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 /* 表格行：悬浮反馈必须是「底色变化」，不做位移动画 */
 body[data-app='ui'] tbody tr {
   transition: background-color var(--dur-fast) ease;
@@ -245,6 +258,12 @@ body[data-app='ui'] .shell.is-scrolled .topbar {
   body[data-app='ui'] .hv-course:hover .i-arrow,
   body[data-app='ui'] .create-card:hover .i-arrow,
   body[data-app='ui'] .btn:active:not(:disabled),
+  body[data-app='ui'] .icon-btn:active:not(:disabled),
+  body[data-app='ui'] .rail-tab:active:not(:disabled),
+  body[data-app='ui'] .nav-item:active:not(:disabled),
+  body[data-app='ui'] .text-btn:active:not(:disabled),
+  body[data-app='ui'] .course-tab:active:not(:disabled),
+  body[data-app='ui'] .user-chip:active:not(:disabled),
   body[data-app='ui'] .create-card:active,
   body[data-app='ui'] .cf:active,
   body[data-app='ui'] .hv-course:active,
@@ -289,6 +308,12 @@ html[data-motion='off'] body[data-app='ui'] .btn:hover .i-chevron,
 html[data-motion='off'] body[data-app='ui'] .text-btn:hover .i-arrow,
 html[data-motion='off'] body[data-app='ui'] .text-btn:hover .i-chevron,
 html[data-motion='off'] body[data-app='ui'] .btn:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .icon-btn:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .rail-tab:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .nav-item:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .text-btn:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .course-tab:active:not(:disabled),
+html[data-motion='off'] body[data-app='ui'] .user-chip:active:not(:disabled),
 html[data-motion='off'] body[data-app='ui'] .create-card:active,
 html[data-motion='off'] body[data-app='ui'] .cf:active,
 html[data-motion='off'] body[data-app='ui'] .hv-course:active,
