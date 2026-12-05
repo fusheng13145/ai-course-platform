@@ -1,0 +1,102 @@
+[
+  {
+    "id": 7003001,
+    "title": "第1章 网络概述与体系结构",
+    "content": "网络概述与分层体系结构",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 1,
+    "isPublished": true
+  },
+  {
+    "id": 7003002,
+    "title": "第2章 物理层",
+    "content": "物理层与数据通信基础",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 2,
+    "isPublished": true
+  },
+  {
+    "id": 7003003,
+    "title": "第3章 数据链路层与以太网",
+    "content": "数据链路层、CSMA/CD 与以太网",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 3,
+    "isPublished": true
+  },
+  {
+    "id": 7003005,
+    "title": "路由算法与协议",
+    "content": "距离矢量、链路状态、BGP 与 SDN。",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": 7003004,
+    "orderIndex": 1,
+    "isPublished": true
+  },
+  {
+    "id": 7003004,
+    "title": "第4章 网络层",
+    "content": "网络层服务、IP 数据报、IPv4 编址、子网划分、ICMP 与路由算法。",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 4,
+    "isPublished": true
+  },
+  {
+    "id": 7003006,
+    "title": "第5章 运输层",
+    "content": "UDP 与 TCP：连接管理、流量控制与拥塞控制。",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 5,
+    "isPublished": true
+  },
+  {
+    "id": 7003007,
+    "title": "第6章 应用层",
+    "content": "DNS、HTTP、邮件协议与 Socket 网络编程。",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 6,
+    "isPublished": true
+  },
+  {
+    "id": 7003008,
+    "title": "第7章 网络安全",
+    "content": "密码学、TLS、防火墙与 VPN。",
+    "courseId": 4178,
+    "duration": 3600,
+    "parentId": null,
+    "orderIndex": 7,
+    "isPublished": true
+  },
+  {
+    "id": 7003009,
+    "title": "第8章 互联网上的音频/视频服务",
+    "content": "流式存储音频/视频、交互式音频/视频、实时流媒体与 RTP/RTCP。",
+    "courseId": 4178,
+    "duration": 320,
+    "parentId": null,
+    "orderIndex": 8,
+    "isPublished": true
+  },
+  {
+    "id": 7003010,
+    "title": "第9章 无线网络和移动网络",
+    "content": "无线局域网、802.11、移动 IP 与无线网络通信。",
+    "courseId": 4178,
+    "duration": 320,
+    "parentId": null,
+    "orderIndex": 9,
+    "isPublished": true
+  }
+]
