@@ -134,6 +134,8 @@ spring:
         - classpath:db/migration/V44__unify_computer_network_textbook_chapters.sql
         # V45（2026-12-01，L3）：submissions(task_id, status) 待批阅查询复合索引（原 V36 与通知迁移撞号，整合时后移）
         - classpath:db/migration/V45__submission_task_status_index.sql
+        # V46（2026-12-05）：章节任务点学习流（任务点 / 进度 / 测验作答 / 标注 4 表 + notes.item_id + 讨论匿名与浏览数）
+        - classpath:db/migration/V46__chapter_task_points.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

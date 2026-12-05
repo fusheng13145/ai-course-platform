@@ -61,4 +61,10 @@ DROP TABLE IF EXISTS notification_event_outbox;
 DROP TABLE IF EXISTS notifications_archive;
 DROP TABLE IF EXISTS notification_unread_state;
 
+-- V46__chapter_task_points.sql（先子后父）
+DROP TABLE IF EXISTS chapter_annotations;
+DROP TABLE IF EXISTS chapter_quiz_attempts;
+DROP TABLE IF EXISTS chapter_item_progress;
+DROP TABLE IF EXISTS chapter_items;
+
 SET FOREIGN_KEY_CHECKS = 1;

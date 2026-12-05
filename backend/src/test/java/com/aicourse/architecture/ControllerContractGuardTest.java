@@ -87,6 +87,16 @@ class ControllerContractGuardTest {
         // 3B-2 已有 DTO：审批链字段同样不得入参（自批自审）
         FORBIDDEN_DTO_FIELDS.put("CourseSaveDTO", Set.of(
                 "approvalStatus", "approvedBy", "approvalComment", "approvalTime", "completedAt"));
+        // V46 章节任务点学习流：归属、作答序号、判分结果、完成态全部由服务端产生
+        FORBIDDEN_DTO_FIELDS.put("ChapterItemSaveDTO", Set.of(
+                "id", "chapterId", "courseId", "fromLegacyContent", "createdBy", "createdAt", "updatedAt"));
+        FORBIDDEN_DTO_FIELDS.put("ChapterItemProgressDTO", Set.of(
+                "id", "studentId", "itemId", "courseId", "chapterId", "completed", "completedAt"));
+        FORBIDDEN_DTO_FIELDS.put("ChapterQuizSubmitDTO", Set.of(
+                "id", "itemId", "courseId", "chapterId", "studentId", "attemptNo",
+                "totalScore", "fullScore", "correctCount", "result", "submittedAt"));
+        FORBIDDEN_DTO_FIELDS.put("ChapterAnnotationSaveDTO", Set.of(
+                "id", "studentId", "itemId", "courseId", "chapterId", "createdAt", "updatedAt"));
     }
 
     @Test

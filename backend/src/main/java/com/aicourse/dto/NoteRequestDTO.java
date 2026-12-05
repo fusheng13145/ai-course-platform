@@ -30,6 +30,12 @@ public class NoteRequestDTO {
     private Long chapterId;
 
     /**
+     * 笔记挂靠的章节任务点ID（V46，可空）
+     */
+    @Schema(description = "笔记挂靠的章节任务点ID（可空）")
+    private Long itemId;
+
+    /**
      * 关联知识点ID
      */
     @Schema(description = "关联知识点ID")

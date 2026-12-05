@@ -41,6 +41,11 @@ public class Note {
     private Long chapterId;
 
     /**
+     * 笔记挂靠的章节任务点ID（V46，可空）：章节学习页在某一个任务点上「写笔记」时落此列
+     */
+    private Long itemId;
+
+    /**
      * 关联知识点ID（可空）
      */
     private Long knowledgePointId;

@@ -22,7 +22,16 @@ public interface NoteService extends IService<Note> {
     /**
      * 查询当前用户的笔记列表，支持按课程/章节/知识点/收藏/关键词过滤
      */
-    List<Note> listNotes(Long userId, Long courseId, Long chapterId, Long knowledgePointId, Boolean favorite, String keyword);
+    default List<Note> listNotes(Long userId, Long courseId, Long chapterId, Long knowledgePointId,
+                                 Boolean favorite, String keyword) {
+        return listNotes(userId, courseId, chapterId, null, knowledgePointId, favorite, keyword);
+    }
+
+    /**
+     * 查询当前用户的笔记列表；{@code itemId} 非空时只取挂在该章节任务点上的笔记（V46）。
+     */
+    List<Note> listNotes(Long userId, Long courseId, Long chapterId, Long itemId, Long knowledgePointId,
+                         Boolean favorite, String keyword);
 
     /**
      * 获取单条笔记（校验归属，不存在或无权限抛 NOT_FOUND）
