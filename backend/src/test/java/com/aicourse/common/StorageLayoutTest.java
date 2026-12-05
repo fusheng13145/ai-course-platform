@@ -94,6 +94,55 @@ class StorageLayoutTest {
     }
 
     @Test
+    @DisplayName("后缀、公开 URL 与非法写入的边界")
+    void suffixPublicUrlAndInvalidWriteAreGuarded() throws IOException {
+        assertEquals(".pdf", StorageLayout.suffixOf("A.PDF"));
+        assertEquals("", StorageLayout.suffixOf("README"));
+        assertEquals("", StorageLayout.suffixOf(null));
+        assertEquals("/uploads/a.pdf", StorageLayout.publicUrl("a.pdf"));
+        assertThrows(IllegalArgumentException.class, () -> StorageLayout.publicUrl("../escape.pdf"));
+        assertThrows(IOException.class, () -> StorageLayout.writeBytes("../escape.pdf", new byte[] {1}));
+        assertFalse(StorageLayout.deleteByUrl("../escape.pdf"));
+        assertNull(StorageLayout.resolveKey(tempDir, "../escape.pdf"));
+        assertNull(StorageLayout.openRead("/uploads/__never_exists__.pdf"));
+    }
+
+    @Test
+    @DisplayName("显式根覆盖、移动入根与空白对象名")
+    void explicitRootsMoveAndBlankKeys() throws IOException {
+        Path explicit = tempDir.resolve("explicit-root");
+        Path written = StorageLayout.writeBytes(explicit.toString(), "nested/note.txt",
+                "x".getBytes());
+        assertTrue(written.startsWith(explicit.toAbsolutePath().normalize()));
+        try (var in = StorageLayout.openRead(explicit.toString(), "/uploads/nested/note.txt")) {
+            assertNotNull(in);
+            assertEquals("x", new String(in.readAllBytes()));
+        }
+        assertTrue(StorageLayout.deleteByUrl(explicit.toString(), "/uploads/nested/note.txt"));
+
+        Path source = tempDir.resolve("source.bin");
+        Files.write(source, "moved".getBytes());
+        Path moved = StorageLayout.moveIntoUploadRoot(source, "moved.bin");
+        assertTrue(Files.isRegularFile(moved));
+        assertEquals("moved", Files.readString(moved));
+        assertThrows(IOException.class,
+                () -> StorageLayout.moveIntoUploadRoot(source, "../escape.bin"));
+
+        assertEquals(tempDir.resolve("storage").toAbsolutePath().normalize(),
+                StorageLayout.uploadRoot("   "));
+        assertEquals(tempDir.resolve("chunks").toAbsolutePath().normalize(),
+                StorageLayout.chunkRoot(""));
+        assertNull(StorageLayout.objectKey("   "));
+        assertNull(StorageLayout.objectKey("uploads/"));
+        assertNull(StorageLayout.objectKey(".."));
+        assertNull(StorageLayout.objectKey("a/.."));
+        assertNull(StorageLayout.objectKey("..."));
+        assertNull(StorageLayout.resolveUrl("../escape.pdf"));
+        assertNull(StorageLayout.openRead("../escape.pdf"));
+        assertEquals(".gitignore", StorageLayout.suffixOf(".gitignore"));
+    }
+
+    @Test
     @DisplayName("不存在的对象解析为外部根路径，不回退仓库 uploads/")
     void missingObjectStaysInExternalRoot() {
         Path missing = StorageLayout.resolveUrl("/uploads/__never_exists__.pdf");

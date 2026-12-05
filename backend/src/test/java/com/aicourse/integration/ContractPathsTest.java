@@ -40,6 +40,12 @@ class ContractPathsTest {
     }
 
     @Test
+    void non_503_code_and_null_mode_are_not_unavailable() throws Exception {
+        assertFalse(ContractPaths.isUnavailable(json("{\"code\":500}")));
+        assertFalse(ContractPaths.isUnavailable(json("{\"mode\":null,\"results\":[]}")));
+    }
+
+    @Test
     void null_non_object_and_empty_are_not_unavailable() throws Exception {
         assertFalse(ContractPaths.isUnavailable(null));
         assertFalse(ContractPaths.isUnavailable(json("[1,2]")));
