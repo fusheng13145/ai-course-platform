@@ -247,8 +247,8 @@ describe('章节学习页 · 结构与净化', () => {
       '任务点未完成',
     ])
     // 右栏目录列出本章任务点与全部章节
-    expect(wrapper.findAll('.learn-toc-title').map((node) => node.text())).toContain('第一章 绪论')
-    expect(wrapper.findAll('.learn-toc-number').map((node) => node.text())).toEqual(['1', '2'])
+    expect(wrapper.findAll('.toc-title').map((node) => node.text())).toContain('第一章 绪论')
+    expect(wrapper.findAll('.toc-number').map((node) => node.text())).toEqual(['1', '2'])
     wrapper.unmount()
   })
 
@@ -470,10 +470,12 @@ describe('章节学习页 · 进度心跳（完成判定在服务端）', () => 
     await flushPromises()
     expect(api.chapter.reportItemProgress).not.toHaveBeenCalled()
 
+    // 目录已上移为常驻左栏，右栏只剩互动页签
     expect(wrapper.findAll('.learn-rail-tabs [role="tab"]').map((node) => node.text())).toEqual([
-      '目录',
       '讨论',
     ])
+    // 目录在左栏独立渲染
+    expect(wrapper.findAll('.learn-toc .toc-row').length).toBeGreaterThan(0)
     expect(wrapper.find('.learn-note-btn').exists()).toBe(false)
     expect(wrapper.find('.learn-assignment a').exists()).toBe(false)
     expect(textOf(wrapper, '.learn-assignment')).toContain('未提交')
@@ -501,7 +503,8 @@ describe('章节学习页 · 笔记', () => {
     expect(textOf(wrapper, '.learn-rail-body')).toContain('还没有笔记')
 
     await wrapper.findAll('.learn-note-btn')[0].trigger('click')
-    expect(wrapper.find('.learn-rail').classes()).toContain('is-open')
+    // 三栏重构后右栏在宽屏常驻：点「写笔记」切到笔记页签，不再是「打开抽屉」
+    expect(wrapper.find('.learn-note-form').exists()).toBe(true)
     await wrapper.find('.learn-note-form input[type="text"]').setValue('三次握手')
     await wrapper.find('.learn-note-form textarea').setValue('三次握手用于同步序号')
     await wrapper.find('.learn-note-form').trigger('submit')
@@ -648,7 +651,7 @@ describe('章节学习页 · 标注', () => {
     expect(mark.text()).toBe('正常正文')
 
     await mark.trigger('click')
-    expect(wrapper.find('.learn-rail').classes()).toContain('is-open')
+    // 三栏重构后右栏在宽屏常驻：点高亮切到标注页签
     expect(wrapper.findAll('.learn-mark')).toHaveLength(1)
     expect(textOf(wrapper, '.learn-mark')).toContain('重点')
     wrapper.unmount()
@@ -822,7 +825,7 @@ describe('章节学习页 · 跳转与失败态', () => {
 
     // 右栏目录：点任务点滚到该块，点章节进到那一章（按标题找，不钉行序）
     const tocRow = (title: string) =>
-      wrapper.findAll('.learn-toc-row').find((row) => row.text().includes(title))
+      wrapper.findAll('.toc-row').find((row) => row.text().includes(title))
     api.push.mockClear()
     await tocRow('课程导学')?.trigger('click')
     expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()

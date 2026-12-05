@@ -14,6 +14,14 @@ const CSS = readFileSync(join(__dirname, '../styles/app.css'), 'utf8').replace(
   /data-app='ui'/g,
   'data-app="ui"',
 )
+const FOUNDATION = readFileSync(join(__dirname, '../styles/foundation.css'), 'utf8').replace(
+  /data-app='ui'/g,
+  'data-app="ui"',
+)
+const WORKBENCH = readFileSync(join(__dirname, '../styles/workbench.css'), 'utf8').replace(
+  /data-app='ui'/g,
+  'data-app="ui"',
+)
 
 /** 从 from 起的第一个 `{` 做花括号配平，返回整段块（含外层花括号）。 */
 function balancedBlock(from: number): string {
@@ -43,12 +51,19 @@ describe('视觉纪律：静态即完整', () => {
   })
 
   it('进度条是实色，不是渐变', () => {
+    // 钉当前在用的进度条类：
+    // 旧代 .course-bar 已随四代样式清理整条删除（docs/前端样式清理清单-2026-12-05.md），
+    // 仍在用的进度条在 .weak-bar i（app.css）与 .hv-course-bar i / .bar i / .cf-bar i（其它层）。
     const barRule = CSS.slice(
-      CSS.indexOf('body[data-app="ui"] .course-bar i {'),
-      CSS.indexOf('}', CSS.indexOf('body[data-app="ui"] .course-bar i {')),
+      CSS.indexOf('body[data-app="ui"] .weak-bar i {'),
+      CSS.indexOf('}', CSS.indexOf('body[data-app="ui"] .weak-bar i {')),
     )
-    expect(barRule, '课程进度条又变成渐变').not.toContain('linear-gradient')
-    expect(barRule).toContain('background: var(--accent)')
+    expect(barRule, '进度条又变成渐变').not.toContain('linear-gradient')
+    expect(barRule).toContain('background: var(--tone, var(--accent))')
+    // 课程进度条（.hv-course-bar）在 foundation/workbench 层，同样必须是实色
+    for (const file of [FOUNDATION, WORKBENCH]) {
+      expect(file, '课程进度条用了渐变').not.toMatch(/\.hv-course-bar i\s*\{[^}]*linear-gradient/)
+    }
   })
 
   it('卡片没有 hover 辉光与位移动效', () => {

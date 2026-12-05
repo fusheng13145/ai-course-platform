@@ -108,8 +108,12 @@ describe('工作台视觉规范', () => {
     expect(MAIN.indexOf('styles/redesign.css')).toBeGreaterThan(
       MAIN.indexOf('styles/components/buttons.css'),
     )
-    expect(MAIN.indexOf('styles/foundation.css')).toBeGreaterThan(MAIN.indexOf('styles/redesign.css'))
-    expect(MAIN.indexOf('styles/workbench.css')).toBeGreaterThan(MAIN.indexOf('styles/foundation.css'))
+    expect(MAIN.indexOf('styles/foundation.css')).toBeGreaterThan(
+      MAIN.indexOf('styles/redesign.css'),
+    )
+    expect(MAIN.indexOf('styles/workbench.css')).toBeGreaterThan(
+      MAIN.indexOf('styles/foundation.css'),
+    )
     expect(MAIN.indexOf('styles/auth.css')).toBeGreaterThan(MAIN.indexOf('styles/workbench.css'))
     expect(MAIN.indexOf('styles/space.css')).toBeGreaterThan(MAIN.indexOf('styles/auth.css'))
     expect(MAIN.indexOf('styles/motion.css')).toBeGreaterThan(MAIN.indexOf('styles/space.css'))
@@ -151,9 +155,17 @@ describe('工作台视觉规范', () => {
     expect(WORKBENCH).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stats")
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stat")
-    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-shortcut-grid")
-    expect(WORKBENCH).toContain("body[data-app='ui'] .course-dock")
-    expect(WORKBENCH).toContain("body[data-app='ui'] .course-add-card")
+    // 课程卡：当前形态是 .cf（课程文件夹卡）
+    expect(WORKBENCH).toContain("body[data-app='ui'] .cf")
+    // 旧代课程空间壳层与工作台快捷入口已随四代样式清理整条删除
+    // （docs/前端样式清理清单-2026-12-05.md），不得回潮：
+    for (const gone of [
+      "body[data-app='ui'] .hv-shortcut-grid",
+      "body[data-app='ui'] .course-dock",
+      "body[data-app='ui'] .course-add-card",
+    ]) {
+      expect(WORKBENCH, `旧代样式又回来了：${gone}`).not.toContain(gone)
+    }
   })
 
   it('认证页是品牌面 + 单列表单：两栏骨架、带可见标签的表单与页脚', () => {

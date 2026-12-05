@@ -23,13 +23,16 @@
  *   会把整个文件清成 NUL 字节。这里改为「解析出区间下标 → 按区间切片删除」，
  *   未删除的部分原样保留，注释与空行都不会被动。
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 前端源码根：仓库根下的 frontend/src（脚本放在仓库根 scripts/） */
 const SRC = join(ROOT, 'frontend', 'src')
+/** e2e 与 index.html 也要计入引用：仓库规定「类名在 src、e2e、index.html
+ *  中全部零引用才可删」，漏掉这两处会误删被测试用到的类。 */
+const EXTRA_SCAN = [join(ROOT, 'frontend', 'e2e'), join(ROOT, 'frontend', 'index.html')]
 const DRY = process.env.DRY !== '0'
 
 function walk(dir, out = []) {
@@ -55,6 +58,27 @@ function collectUsed() {
     for (const m of src.matchAll(/\b([a-z][a-z0-9-]{2,})\s*:/g)) used.add(m[1])
     for (const m of src.matchAll(/['"`]([a-zA-Z][A-Za-z0-9_ -]{2,})['"`]/g))
       for (const c of m[1].split(/\s+/)) if (/^[a-z][a-z0-9-]*$/.test(c)) used.add(c)
+  }
+  // e2e 目录与 index.html
+  for (const target of EXTRA_SCAN) {
+    if (!existsSync(target)) continue
+    if (statSync(target).isDirectory()) {
+      for (const f of walk(target)) {
+        if (!/\.(vue|ts|js|html)$/.test(f)) continue
+        const src = readFileSync(f, 'utf8')
+        for (const m of src.matchAll(/class="([^"]*)"/g))
+          for (const c of m[1].split(/\s+/)) if (c) used.add(c)
+        for (const m of src.matchAll(/className:\s*['"`]([^'"`]+)['"`]/g))
+          for (const c of m[1].split(/\s+/)) if (c) used.add(c)
+        for (const m of src.matchAll(/['"`]([a-zA-Z][A-Za-z0-9_-]*)['"`]/g)) used.add(m[1])
+        for (const m of src.matchAll(/\b([a-z][a-z0-9-]{2,})\s*:/g)) used.add(m[1])
+      }
+    } else {
+      const src = readFileSync(target, 'utf8')
+      for (const m of src.matchAll(/class="([^"]*)"/g))
+        for (const c of m[1].split(/\s+/)) if (c) used.add(c)
+      for (const m of src.matchAll(/['"`]([a-zA-Z][A-Za-z0-9_-]*)['"`]/g)) used.add(m[1])
+    }
   }
   return used
 }
