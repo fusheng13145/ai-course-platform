@@ -1,0 +1,139 @@
+"""Contract tests for the course 4178 knowledge-graph demo package."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+from collections import Counter
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULE_PATH = ROOT / "scripts" / "knowledge-graph-demo-data.py"
+PACKAGE = ROOT / "demo-data" / "knowledge-graph" / "computer-network-4178"
+
+
+def _load_module():
+    spec = importlib.util.spec_from_file_location("knowledge_graph_demo_data", MODULE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+kg = _load_module()
+
+
+def _json(name: str):
+    return json.loads((PACKAGE / name).read_text(encoding="utf-8"))
+
+
+def _walk_keys(value):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield key
+            yield from _walk_keys(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_keys(child)
+
+
+def test_package_validation_and_manifest_hashes_pass():
+    report = kg.validate_package(PACKAGE)
+    assert report["ok"], report["errors"]
+
+
+def test_package_has_the_expected_computer_network_snapshot():
+    points = _json("knowledge-points.json")
+    relations = _json("relations.json")
+    chapters = _json("chapters.json")
+    chapter_points = _json("chapter-points.json")
+
+    assert len(chapters) == 10
+    assert len(points) == 466
+    assert len(relations) == 1997
+    assert len(chapter_points) == 385
+    assert Counter(row["pointType"] for row in points) == {
+        "CHAPTER": 10,
+        "CONCEPT": 414,
+        "MODULE": 12,
+        "PRINCIPLE": 17,
+        "SKILL": 13,
+    }
+    assert Counter(row["relationType"] for row in relations) == {
+        "BELONGS_TO": 1292,
+        "CONTAINS": 181,
+        "CONTAINS_CHAPTER": 120,
+        "PREREQUISITE": 105,
+        "RELATED": 299,
+    }
+
+
+def test_all_relationships_and_links_resolve_inside_the_package():
+    point_ids = {row["id"] for row in _json("knowledge-points.json")}
+    chapter_ids = {row["id"] for row in _json("chapters.json")}
+    relations = _json("relations.json")
+    links = _json("chapter-points.json")
+
+    assert all(row["sourceId"] in point_ids for row in relations)
+    assert all(row["targetId"] in point_ids for row in relations)
+    assert all(row["chapterId"] in chapter_ids for row in links)
+    assert all(row["knowledgePointId"] in point_ids for row in links)
+    assert {row["sourceId"] for row in relations} | {
+        row["targetId"] for row in relations
+    } == point_ids
+
+
+def test_package_excludes_identity_account_grade_and_conversation_fields():
+    forbidden = {
+        "teacherid",
+        "teacher_id",
+        "userid",
+        "user_id",
+        "studentid",
+        "student_id",
+        "password",
+        "token",
+        "grade",
+        "score",
+        "conversation",
+    }
+    payloads = [
+        _json("course.json"),
+        _json("chapters.json"),
+        _json("knowledge-points.json"),
+        _json("relations.json"),
+        _json("chapter-points.json"),
+    ]
+    found = {
+        key
+        for payload in payloads
+        for key in _walk_keys(payload)
+        if kg._normalise_key(key) in forbidden
+    }
+    assert not found
+
+
+def test_duplicate_display_name_is_two_intentionally_distinct_node_types():
+    points = _json("knowledge-points.json")
+    duplicates = [
+        row for row in points if row["name"] == "路由算法与协议"
+    ]
+    assert {row["pointType"] for row in duplicates} == {"MODULE", "CHAPTER"}
+    assert len({row["id"] for row in duplicates}) == 2
+
+
+def test_import_sql_is_transactional_and_idempotent_by_unique_keys():
+    sql = kg.build_import_sql(PACKAGE, 4178)
+    assert sql.count("START TRANSACTION;") == 1
+    assert sql.count("COMMIT;") == 1
+    assert sql.count("ON DUPLICATE KEY UPDATE") == 4
+    assert "INSERT INTO knowledge_point_relations" in sql
+    assert "INSERT INTO chapter_knowledge_points" in sql
+
+
+def test_every_manifest_content_hash_matches_disk():
+    manifest = _json("manifest.json")
+    for name, metadata in manifest["files"].items():
+        actual = hashlib.sha256((PACKAGE / name).read_bytes()).hexdigest()
+        assert actual == metadata["sha256"], name
