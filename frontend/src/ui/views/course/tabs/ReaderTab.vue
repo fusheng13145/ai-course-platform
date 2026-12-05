@@ -53,6 +53,7 @@
       </template>
       <div class="reader-actions">
         <button class="btn btn-ghost" @click="step(-1)">上一节</button>
+        <button class="btn btn-ghost" :disabled="!activeChapter" @click="openAi">问 AI 本章</button>
         <button
           class="btn btn-primary"
           :class="{ 'is-done': activeDone }"
@@ -74,7 +75,7 @@
           <button
             class="btn btn-sm btn-ghost"
             :disabled="resourceLoading"
-            @click="loadResources(); loadLearningMap()"
+            @click="refreshResources"
           >
             {{ resourceLoading ? '刷新中…' : '刷新' }}
           </button>
@@ -190,6 +191,7 @@ import {
   unboundResources,
   type LearningMap,
 } from '@/utils/learningMap'
+import { aiTutorLocation } from '@/utils/aiTutor'
 import { useUi } from '../../../composables/ui'
 import { downloadResourceFile } from '../../../utils'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
@@ -227,6 +229,23 @@ function openGraph() {
 
 function goTasks() {
   router.push(`/student/courses/${props.courseId}/tasks`)
+}
+
+/** 本章 → AI：带上章节上下文，回答可直接引用本章资料与作业。 */
+function openAi() {
+  const chapter = activeChapter.value
+  if (!chapter) return
+  router.push(
+    aiTutorLocation('student', props.courseId, {
+      chapterId: chapter.id,
+      ask: `请讲解「${chapter.title}」的核心知识点，并给出一个例子。`,
+    }),
+  )
+}
+
+function refreshResources() {
+  void loadResources()
+  void loadLearningMap()
 }
 
 interface ResourceRow {

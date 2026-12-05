@@ -80,6 +80,9 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
+    @MockitoBean
+    private com.aicourse.application.ai.AiTutorContextService tutorContextService;
+
     // ==================== 智能问答 ====================
 
     @Test
@@ -146,6 +149,69 @@ class AIControllerTest extends ControllerTestBase {
 
         // 落库的也必须是原文：被转义的文本会把实体码带进下一轮上下文
         verify(aiChatSessionService).appendMessage(eq("sess-1"), eq("assistant"), eq(raw));
+    }
+
+    @Test
+    @DisplayName("POST /ai/qa/ask - 携带章节上下文：提示词增强、原问题落库、上下文回传")
+    void qaAsk_withChapterContext_enrichesPromptAndReturnsContext() throws Exception {
+        AiChatSession session = new AiChatSession();
+        session.setUserId(1L);
+        session.setSessionId("sess-ctx");
+        when(aiChatSessionService.createSession(anyLong(), any(), any())).thenReturn(session);
+        when(aiService.ragAsk(anyString(), eq(2L))).thenReturn(new QaAnswerVO("本章答案", List.of(),
+                ContractPaths.MODE_ENGINE));
+        when(tutorContextService.resolve(eq(2L), eq(10L), isNull(), any())).thenReturn(
+                new com.aicourse.application.ai.AiTutorContextService.ResolvedContext(
+                        2L,
+                        Map.of("chapterId", 10L, "chapterTitle", "第3章 传输层"),
+                        "【课程学习上下文】\n当前章节：第3章 传输层"));
+
+        MvcResult mvc = mockMvc.perform(post("/ai/qa/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"这一章讲什么\",\"courseId\":\"2\",\"chapterId\":10}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(mvc))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.answer").value("本章答案"))
+                .andExpect(jsonPath("$.data.context.chapterTitle").value("第3章 传输层"));
+
+        verify(aiService).ragAsk(argThat(question ->
+                question.contains("当前章节：第3章 传输层")
+                        && question.endsWith("用户问题：这一章讲什么")), eq(2L));
+        // 上下文只进提示词，会话历史仍保存用户原问题
+        verify(aiChatSessionService).appendMessage("sess-ctx", "user", "这一章讲什么");
+    }
+
+    @Test
+    @DisplayName("GET /ai/qa/stream - 携带知识点上下文：上下文帧先于增量帧")
+    void streamChat_withPointContext_emitsContextFrame() {
+        AiChatSession session = new AiChatSession();
+        session.setUserId(1L);
+        session.setSessionId("s1");
+        session.setCourseId(2L);
+        when(aiChatSessionService.getBySessionId("s1")).thenReturn(session);
+        when(aiChatSessionService.getMessages("s1")).thenReturn(Collections.emptyList());
+        when(tutorContextService.resolve(eq(2L), isNull(), eq(101L), any())).thenReturn(
+                new com.aicourse.application.ai.AiTutorContextService.ResolvedContext(
+                        2L,
+                        Map.of("knowledgePointId", 101L, "knowledgePointName", "TCP 拥塞控制"),
+                        "【课程学习上下文】\n当前知识点：TCP 拥塞控制"));
+        when(aiService.streamChat(contains("当前知识点：TCP 拥塞控制"), eq(2L), anyList()))
+                .thenReturn(new QaStreamVO(Flux.just("答"), List.of()));
+
+        AIController controller = new AIController(aiService, aiChatSessionService,
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+        Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
+
+        List<String> frames = controller.streamChat("讲解一下", 2L, "s1", null, 101L, auth)
+                .collectList().block();
+
+        assertNotNull(frames);
+        assertEquals(4, frames.size());
+        assertTrue(frames.get(0).contains("\"sessionId\":\"s1\""));
+        assertTrue(frames.get(1).contains("\"knowledgePointName\":\"TCP 拥塞控制\""));
+        // 原问题落库，拼接前缀不进入历史
+        verify(aiChatSessionService).appendMessage("s1", "user", "讲解一下");
     }
 
     @Test
@@ -413,10 +479,11 @@ class AIControllerTest extends ControllerTestBase {
                 .thenReturn(new QaStreamVO(Flux.just("新", "回答"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl));
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
-        List<String> frames = controller.streamChat("新问题", 2L, "s1", auth).collectList().block();
+        List<String> frames = controller.streamChat("新问题", 2L, "s1", null, null, auth)
+                .collectList().block();
 
         assertNotNull(frames);
         assertTrue(frames.get(0).contains("\"sessionId\":\"s1\""));

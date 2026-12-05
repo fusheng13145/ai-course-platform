@@ -56,6 +56,7 @@ class AIControllerSessionOwnershipTest {
     @Mock private LearningRecommendationService learningRecommendationService;
     @Mock private com.aicourse.service.KnowledgePointService knowledgePointService;
     @Mock private com.aicourse.security.CourseAccessControl courseAccessControl;
+    @Mock private com.aicourse.application.ai.AiTutorContextService tutorContextService;
     @Mock private Authentication auth;
 
     private AIController controller;
@@ -63,7 +64,7 @@ class AIControllerSessionOwnershipTest {
     @BeforeEach
     void setUp() {
         controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl));
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
         when(auth.getPrincipal()).thenReturn(5001L);
     }
 

@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.application.ai.AiTutorContextService;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.JsonUtils;
@@ -57,13 +58,16 @@ public class AIController {
     private final AIService aiService;
     private final AiChatSessionService aiChatSessionService;
     private final AIAccessSupport aiAccessSupport;
+    private final AiTutorContextService tutorContextService;
 
     public AIController(AIService aiService,
                         AiChatSessionService aiChatSessionService,
-                        AIAccessSupport aiAccessSupport) {
+                        AIAccessSupport aiAccessSupport,
+                        AiTutorContextService tutorContextService) {
         this.aiService = aiService;
         this.aiChatSessionService = aiChatSessionService;
         this.aiAccessSupport = aiAccessSupport;
+        this.tutorContextService = tutorContextService;
     }
 
     // ==================== 智能问答（3个接口） ====================
@@ -97,12 +101,22 @@ public class AIController {
         final String question = body.getQuestion();
         final Long cid = aiAccessSupport.parseCourseId(body.getCourseId());
         final String providedSid = body.getSessionId();
+        final Long chapterId = body.getChapterId();
+        final Long knowledgePointId = body.getKnowledgePointId();
         return () -> {
-            if (globalOnly && cid != null) {
+            if (globalOnly && (chapterId != null || knowledgePointId != null)) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "全局 AI 助手不能携带课程上下文");
+            }
+            // 章节/知识点上下文由后端统一解析课程归属，避免前端传错 courseId 后越权读取他课
+            final AiTutorContextService.ResolvedContext context = globalOnly
+                    ? null
+                    : tutorContextService.resolve(cid, chapterId, knowledgePointId, auth);
+            final Long effectiveCid = context != null ? context.courseId() : cid;
+            if (globalOnly && effectiveCid != null) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "全局 AI 助手不能指定课程");
             }
-            if (!globalOnly && cid != null && userId != null) {
-                aiAccessSupport.assertCourseReadable(cid, auth);
+            if (!globalOnly && effectiveCid != null && userId != null) {
+                aiAccessSupport.assertCourseReadable(effectiveCid, auth);
             }
             AiChatSession session = (providedSid != null) ? aiChatSessionService.getBySessionId(providedSid) : null;
             assertSessionOwned(session, userId);
@@ -112,22 +126,26 @@ public class AIController {
                 if (globalOnly && session.getCourseId() != null) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "全局 AI 助手不能继续课程会话");
                 }
-                if (cid == null && session.getCourseId() != null) {
+                if (effectiveCid == null && session.getCourseId() != null) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "课程会话必须携带课程ID");
                 }
-                if (cid != null && session.getCourseId() != null && !cid.equals(session.getCourseId())) {
+                if (effectiveCid != null && session.getCourseId() != null
+                        && !effectiveCid.equals(session.getCourseId())) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "会话所属课程与本次请求不一致");
                 }
             }
             if (session == null) {
-                session = aiChatSessionService.createSession(userId, null, cid);
+                session = aiChatSessionService.createSession(userId, null, effectiveCid);
             }
             final String sessionId = session.getSessionId();
-            final String scene = cid == null ? "QA_GLOBAL" : "QA_ASK";
-            return AiCallContext.run(userId, cid, scene, () -> {
+            final String scene = effectiveCid == null ? "QA_GLOBAL" : "QA_ASK";
+            // 上下文只增强本轮提示词，落库仍保存用户原问题，避免历史记录里出现拼接前缀
+            final String enrichedQuestion = context == null
+                    ? question : context.promptText() + "\n\n用户问题：" + question;
+            return AiCallContext.run(userId, effectiveCid, scene, () -> {
                 // 纯文本契约：用户输入与 AI 回答均按原文落库、原文下发，不做 HTML 转义
                 aiChatSessionService.appendMessage(sessionId, "user", question);
-                QaAnswerVO qa = aiService.ragAsk(question, cid);
+                QaAnswerVO qa = aiService.ragAsk(enrichedQuestion, effectiveCid);
                 String answer = qa != null && qa.getAnswer() != null ? qa.getAnswer() : "";
                 aiChatSessionService.appendMessage(sessionId, "assistant", answer);
                 Map<String, Object> resp = new LinkedHashMap<>();
@@ -136,6 +154,8 @@ public class AIController {
                 resp.put("sources", qa != null && qa.getSources() != null ? qa.getSources() : List.of());
                 // mode：ENGINE=真实引擎召回 + 本端大模型生成，LOCAL=引擎不可用时的接地降级。
                 resp.put("mode", qa != null ? qa.getMode() : null);
+                // 上下文回传：前端据此渲染「围绕哪一章/哪个知识点」以及资料/作业/图谱跳转
+                resp.put("context", context == null ? null : context.payload());
                 return ApiResponse.success(resp);
             });
         };
@@ -259,12 +279,18 @@ public class AIController {
     public Flux<String> streamChat(@RequestParam @NotBlank(message = "提问内容不能为空") String question,
                                    @RequestParam(required = false) Long courseId,
                                    @RequestParam(required = false) String sessionId,
+                                   @RequestParam(required = false) Long chapterId,
+                                   @RequestParam(required = false) Long knowledgePointId,
                                    Authentication auth) {
         final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
+        // 章节/知识点上下文用于增强本轮检索与提示词；课程归属以解析结果为准
+        final AiTutorContextService.ResolvedContext context =
+                tutorContextService.resolve(courseId, chapterId, knowledgePointId, auth);
+        final Long resolvedCourseId = context != null ? context.courseId() : courseId;
         // courseId 可选：null 表示全局助手流式通道（不读课程资料）；非空必须先过课程 ACL，
         // 否则任何登录用户都能借流式端点读取他课知识库。
-        if (courseId != null) {
-            aiAccessSupport.assertCourseReadable(courseId, auth);
+        if (resolvedCourseId != null) {
+            aiAccessSupport.assertCourseReadable(resolvedCourseId, auth);
         }
 
         AiChatSession session;
@@ -275,10 +301,11 @@ public class AIController {
             }
             assertSessionOwned(session, userId);
             Long sessionCourseId = session.getCourseId();
-            if (sessionCourseId == null && courseId != null) {
+            if (sessionCourseId == null && resolvedCourseId != null) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "该会话不属于课程，不能带课程ID继续");
             }
-            if (sessionCourseId != null && (courseId == null || !sessionCourseId.equals(courseId))) {
+            if (sessionCourseId != null
+                    && (resolvedCourseId == null || !sessionCourseId.equals(resolvedCourseId))) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "会话所属课程与本次请求不一致");
             }
             // 已存在的课程会话在权限被收回后也不能继续成为绕过 ACL 的通道
@@ -286,11 +313,14 @@ public class AIController {
                 aiAccessSupport.assertCourseReadable(sessionCourseId, auth);
             }
         } else {
-            session = aiChatSessionService.createSession(userId, null, courseId);
+            session = aiChatSessionService.createSession(userId, null, resolvedCourseId);
         }
 
         final String sid = session.getSessionId();
         final Long effectiveCourseId = session.getCourseId();
+        // 上下文只增强提示词与检索，用户提问仍按原问题落库
+        final String enrichedQuestion = context == null
+                ? question : context.promptText() + "\n\n用户问题：" + question;
 
         // 历史只取最近 20 条，防止长会话把提示词撑爆；本轮问题在读取后单独追加，避免重复
         List<Map<String, String>> history = new ArrayList<>();
@@ -313,7 +343,7 @@ public class AIController {
 
         // 作用域仅覆盖 Tomcat 线程内的服务编排：AiDialogueComponent 在其中捕获归属快照供流式落库
         QaStreamVO stream = AiCallContext.run(userId, effectiveCourseId, "QA_STREAM",
-                () -> aiService.streamChat(question, effectiveCourseId, history));
+                () -> aiService.streamChat(enrichedQuestion, effectiveCourseId, history));
 
         // 出处与 /qa/ask 同口径：原文下发，不做 HTML 转义
         List<QaSourceVO> sources = stream.getSources() != null ? stream.getSources() : List.of();
@@ -330,8 +360,12 @@ public class AIController {
                 })
                 .map(this::tokenFrame);
 
-        // 首帧告知前端会话ID（新会话据此在侧栏落记录），随后才是增量与出处
-        return Flux.concat(Flux.just(sessionFrame(sid)), tokenFrames, Flux.just(sourcesFrame(sources)));
+        // 首帧告知前端会话ID（新会话据此在侧栏落记录），上下文帧紧随其后，再是增量与出处
+        Flux<String> contextFlux = context == null
+                ? Flux.empty()
+                : Flux.just(contextFrame(context));
+        return Flux.concat(Flux.just(sessionFrame(sid)), contextFlux, tokenFrames,
+                Flux.just(sourcesFrame(sources)));
     }
 
     /**
@@ -374,6 +408,16 @@ public class AIController {
         } catch (Exception e) {
             log.debug("SSE 出处帧序列化失败，降级为空出处: {}", e.getMessage());
             return "{\"sources\":[]}";
+        }
+    }
+
+    /** 上下文帧：{"context":{...}}；前端据此显示本轮问答围绕的章节/知识点与学习内容。 */
+    private String contextFrame(AiTutorContextService.ResolvedContext context) {
+        try {
+            return JsonUtils.toJson(Map.of("context", context.payload()));
+        } catch (Exception e) {
+            log.debug("SSE 上下文帧序列化失败，跳过上下文展示: {}", e.getMessage());
+            return "{\"context\":{}}";
         }
     }
 

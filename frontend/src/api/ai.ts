@@ -1,5 +1,6 @@
 import request from './request'
 import { type ApiEnvelope, type ApiData } from '@/utils/response'
+import type { AiTutorContextPayload } from '@/utils/aiTutor'
 
 /**
  * AI 端点专用超时：本地 Ollama / 长上下文生成经常超过全局 30s。
@@ -86,10 +87,11 @@ export interface QaSourcePayload {
  * 通过 onToken 回调逐片段传递 delta 文本，前端按需拼装 UI。
  * 后端每帧均为 JSON：增量帧 {"token":"..."}，末帧 {"sources":[...]}。
  *
- * @param {{ question: string, courseId?: number|string, sessionId?: number, context?: string }} params
+ * @param {{ question: string, courseId?: number|string, sessionId?: number, chapterId?: number|string, knowledgePointId?: number|string }} params
  * @param {Object} callbacks
  * @param {(token: string) => void} callbacks.onToken   - 每收到一个 delta 片段时调用
  * @param {(sources: QaSourcePayload[]) => void} callbacks.onSources - 收到出处末帧时调用（无出处处为空数组）
+ * @param {(context: AiTutorContextPayload) => void} callbacks.onContext - 收到学习上下文帧时调用
  * @param {(error: Error) => void}  callbacks.onError   - 流中断时调用
  * @param {() => void}              callbacks.onDone    - 流正常结束时调用
  * @returns {AbortController} 可用于中途取消流
@@ -99,18 +101,22 @@ export function qaStream(
     question: string
     courseId?: number | string
     sessionId?: string | number
+    chapterId?: number | string
+    knowledgePointId?: number | string
     context?: string
     [key: string]: string | number | boolean | undefined
   },
   {
     onToken,
     onSources,
+    onContext,
     onError,
     onDone,
     onSession,
   }: {
     onToken?: (token: string) => void
     onSources?: (sources: QaSourcePayload[]) => void
+    onContext?: (context: AiTutorContextPayload) => void
     onError?: (error: Error) => void
     onDone?: () => void
     onSession?: (sessionId: string) => void
@@ -172,6 +178,9 @@ export function qaStream(
               if (typeof parsed?.sessionId === 'string' && parsed.sessionId) {
                 // 首帧：服务端会话ID，供前端建立/续接历史记录
                 onSession?.(parsed.sessionId)
+              } else if (parsed?.context && typeof parsed.context === 'object') {
+                // 上下文帧：本轮问答围绕的章节/知识点与学习内容
+                onContext?.(parsed.context as AiTutorContextPayload)
               } else if (Array.isArray(parsed.sources)) {
                 // 出处末帧：与增量帧互斥，收到即回调 onSources（空数组也算，表示本次无溯源）
                 onSources?.(parsed.sources)

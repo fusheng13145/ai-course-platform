@@ -510,6 +510,7 @@
               >
                 返回上一层
               </button>
+              <button class="text-btn" type="button" @click="goAskAi">问 AI 讲解</button>
               <button class="text-btn" @click="select(null)">取消选中</button>
             </div>
           </header>
@@ -790,6 +791,7 @@ import {
   type LearningResource,
   type LearningTask,
 } from '@/utils/learningMap'
+import { aiTutorLocation } from '@/utils/aiTutor'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import type { Metric } from '../../../nav'
 
@@ -2945,6 +2947,19 @@ function openResource(resource: LearningResource) {
 
 function goCourseTab(tab: 'chapters' | 'tasks' | 'exams') {
   router.push(`/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/${tab}`)
+}
+
+/** 图谱节点 → AI：带上知识点上下文，回答可结合先修/后继与本章资料。 */
+function goAskAi() {
+  const node = selectedNode.value
+  if (!node) return
+  const name = String(node.name || `知识点 #${node.id}`)
+  router.push(
+    aiTutorLocation(isStudent.value ? 'student' : 'teacher', props.courseId, {
+      knowledgePointId: node.id,
+      ask: `请讲解「${name}」的核心概念，并结合先修知识给出一个例子。`,
+    }),
+  )
 }
 
 async function loadGraph() {

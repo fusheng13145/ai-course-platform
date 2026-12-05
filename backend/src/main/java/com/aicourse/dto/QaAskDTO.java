@@ -22,4 +22,8 @@ public class QaAskDTO {
     private String question;
     private String courseId;
     private String sessionId;
+    /** 可选学习上下文：当前章节；与 knowledgePointId 至少一个非空时由后端解析课程上下文。 */
+    private Long chapterId;
+    /** 可选学习上下文：当前知识点。 */
+    private Long knowledgePointId;
 }

@@ -35,6 +35,7 @@
             </span>
             <span class="row-actions" @click.stop>
               <button class="text-btn" @click="openChapterGraph(node)">章节图谱</button>
+              <button class="text-btn" @click="openChapterAi(node)">问 AI</button>
               <button class="text-btn" @click="openUpload(node)">上传资料</button>
               <button class="text-btn" @click="openEdit(node)">编辑</button>
               <button class="text-btn danger" @click="askRemove(node)">删除</button>
@@ -56,6 +57,7 @@
                 </span>
                 <span class="row-actions" @click.stop>
                   <button class="text-btn" @click="openChapterGraph(child)">章节图谱</button>
+                  <button class="text-btn" @click="openChapterAi(child)">问 AI</button>
                   <button class="text-btn" @click="openUpload(child)">上传资料</button>
                   <button class="text-btn" @click="openEdit(child)">编辑</button>
                   <button class="text-btn danger" @click="askRemove(child)">删除</button>
@@ -103,7 +105,9 @@
               </header>
               <ul v-if="chapterLearning(node.id).tasks.length" class="ct-learning-list">
                 <li v-for="task in chapterLearning(node.id).tasks" :key="`task-${task.id}`">
-                  <button class="res-link" @click="openTasks">{{ task.title || '未命名作业' }}</button>
+                  <button class="res-link" @click="openTasks">
+                    {{ task.title || '未命名作业' }}
+                  </button>
                   <span class="ct-learning-due">{{ formatDue(task.dueDate) }}</span>
                 </li>
               </ul>
@@ -312,6 +316,7 @@ import {
   type LearningResource,
   type LearningTask,
 } from '@/utils/learningMap'
+import { aiTutorLocation } from '@/utils/aiTutor'
 
 interface TaskPoint {
   id?: number | string
@@ -522,6 +527,17 @@ function openChapterGraph(node: ChapterNode) {
   router.push(`/teacher/courses/${props.courseId}/graph?chapter=${knowledgeChapterId}`)
 }
 
+/** 章节 → AI：带着本章上下文提问，避免 AI 助手脱离章节单独使用。 */
+function openChapterAi(node: ChapterNode) {
+  const title = String(node.title || '本章')
+  router.push(
+    aiTutorLocation('teacher', props.courseId, {
+      chapterId: node.id,
+      ask: `请总结「${title}」的重点，并说明需要先掌握哪些知识。`,
+    }),
+  )
+}
+
 /** 资源归属章节：写回后同时刷新资源表与学习地图，章节展开区立即同步。 */
 async function bindChapter(row: ResourceRow, event: Event) {
   const value = String((event.target as HTMLSelectElement).value || '')
@@ -703,7 +719,7 @@ async function runImport() {
     importResult.value = `导入 ${body.importedCount ?? 0} 节，跳过 ${body.skippedCount ?? 0} 行，失败 ${body.failedCount ?? 0} 行`
     if (body.importedCount) {
       await load()
-    await loadLearningMap()
+      await loadLearningMap()
     } else {
       toast('没有章节被导入，请检查文件内容', 'warn')
     }

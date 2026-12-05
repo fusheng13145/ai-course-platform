@@ -112,6 +112,9 @@ class AIControllerCoverageTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
+    @MockitoBean
+    private com.aicourse.application.ai.AiTutorContextService tutorContextService;
+
     /**
      * 会话夹具。owner 必须显式给出：库里 ai_chat_sessions.user_id 是 NOT NULL，
      * 且控制器自 2026-11-06 起做归属比对（见 AIController#assertSessionOwned），
@@ -469,10 +472,11 @@ class AIControllerCoverageTest extends ControllerTestBase {
                 .thenReturn(new QaStreamVO(reactor.core.publisher.Flux.just("答"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl));
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
-        List<String> frames = controller.streamChat("新问题", null, "history-1", auth).collectList().block();
+        List<String> frames = controller.streamChat("新问题", null, "history-1", null, null, auth)
+                .collectList().block();
 
         assertEquals(3, frames.size());
         verify(aiService).streamChat(eq("新问题"), isNull(), argThat(history ->
@@ -495,10 +499,11 @@ class AIControllerCoverageTest extends ControllerTestBase {
                 .when(aiChatSessionService).appendMessage("save-1", "assistant", "A");
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl));
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
-        List<String> frames = controller.streamChat("hi", null, "save-1", auth).collectList().block();
+        List<String> frames = controller.streamChat("hi", null, "save-1", null, null, auth)
+                .collectList().block();
 
         assertEquals(3, frames.size());
         assertTrue(frames.get(1).contains("A"));

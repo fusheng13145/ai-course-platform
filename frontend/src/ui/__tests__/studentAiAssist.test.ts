@@ -24,6 +24,11 @@ const knowledgeApi = vi.hoisted(() => ({
   ingestKnowledgeGraph: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
+vi.mock('vue-router', () => ({
+  useRouter: () => router,
+  useRoute: () => ({ query: {} }),
+}))
 const ragApi = vi.hoisted(() => ({
   ragListDocuments: vi.fn(),
   ragAddDocument: vi.fn(),

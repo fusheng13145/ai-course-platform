@@ -89,6 +89,26 @@
 
         <div class="ai-body">
           <div class="ai-center">
+            <!-- 学习上下文：从章节页/阅读页/图谱节点进入时，明确告诉用户这一问围绕什么 -->
+            <div v-if="active === 'qa' && hasTutorContext" class="tutor-context" role="status">
+              <span class="tutor-context-label">学习上下文</span>
+              <b class="tutor-context-title">{{ tutorContextTitle }}</b>
+              <span v-if="tutorPayload?.knowledgePoints?.length" class="tutor-context-meta">
+                本章 {{ tutorPayload.knowledgePoints.length }} 个知识点
+              </span>
+              <span class="tutor-context-actions">
+                <button class="text-btn" type="button" @click="openTutorChapter">章节页</button>
+                <button
+                  v-if="tutorGraphChapterId"
+                  class="text-btn"
+                  type="button"
+                  @click="openTutorGraph"
+                >
+                  本章图谱
+                </button>
+                <button class="text-btn" type="button" @click="clearTutorContext">清除</button>
+              </span>
+            </div>
             <!-- 智能答疑：两种角色共用同一对话流 -->
             <div v-if="active === 'qa'" ref="scrollRef" class="ai-stream" @scroll="onChatScroll">
               <p v-if="blockedNotice" class="stream-notice">
@@ -107,7 +127,7 @@
                 <h2>{{ isStudent ? '你好，我是你的 AI 学习助手' : '你好，我是你的 AI 助教' }}</h2>
                 <div class="suggest">
                   <button
-                    v-for="suggestion in suggestions"
+                    v-for="suggestion in activeSuggestions"
                     :key="suggestion"
                     class="suggest-item"
                     @click="send(suggestion)"
@@ -362,7 +382,7 @@
               <header class="rail-head"><b>可以这样问</b></header>
               <div class="rail-suggests">
                 <button
-                  v-for="item in suggestions"
+                  v-for="item in activeSuggestions"
                   :key="item"
                   class="rail-suggest"
                   @click="send(item)"
@@ -396,7 +416,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Icon from '../../../components/Icon.vue'
 import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../composables/ui'
@@ -407,6 +427,12 @@ import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pickList, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
+import {
+  aiTutorChapterGraphId,
+  aiTutorQuery,
+  aiTutorTitle,
+  type AiTutorContextPayload,
+} from '@/utils/aiTutor'
 import aiAvatar from '@/assets/ai-assistant.png'
 
 interface Source {
@@ -520,6 +546,72 @@ const citationCount = computed(() =>
 )
 const generationMode = computed(() => (citationCount.value ? '检索增强' : '纯对话'))
 const router = useRouter()
+const route = useRoute()
+/** 从章节页/阅读页/图谱节点带进来的学习上下文；只影响本轮提问，不改课程归属。 */
+const tutorTarget = ref<{ chapterId?: number; knowledgePointId?: number } | null>(null)
+const tutorPayload = ref<AiTutorContextPayload | null>(null)
+const hasTutorContext = computed(() => Boolean(tutorTarget.value))
+const tutorContextTitle = computed(() => aiTutorTitle(tutorPayload.value, tutorTarget.value))
+const tutorGraphChapterId = computed(() => aiTutorChapterGraphId(tutorPayload.value))
+let lastAutoAsk = ''
+
+function readQueryNumber(value: unknown): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (raw == null || raw === '') return undefined
+  const num = Number(raw)
+  return Number.isFinite(num) && num > 0 ? num : undefined
+}
+
+/**
+ * 解析 URL 上的 chapter/point/ask：ask 只自动发送一次，发送后从 URL 移除，
+ * 保留上下文参数让刷新/切页返回时仍能看到「围绕哪一章」。
+ */
+function applyRouteTutorContext() {
+  const chapterId = readQueryNumber(route.query.chapter)
+  const knowledgePointId = readQueryNumber(route.query.point)
+  if (!chapterId && !knowledgePointId) {
+    tutorTarget.value = null
+    tutorPayload.value = null
+    return
+  }
+  const same =
+    tutorTarget.value?.chapterId === chapterId &&
+    tutorTarget.value?.knowledgePointId === knowledgePointId
+  if (!same) {
+    tutorPayload.value = null
+  }
+  tutorTarget.value = { chapterId, knowledgePointId }
+  active.value = 'qa'
+  const ask = typeof route.query.ask === 'string' ? route.query.ask.trim() : ''
+  if (!ask) return
+  const key = `${chapterId ?? ''}:${knowledgePointId ?? ''}:${ask}`
+  if (lastAutoAsk === key) return
+  lastAutoAsk = key
+  void nextTick(() => {
+    void router.replace({ query: aiTutorQuery({ chapterId, knowledgePointId }) })
+    void send(ask)
+  })
+}
+
+function clearTutorContext() {
+  tutorTarget.value = null
+  tutorPayload.value = null
+  lastAutoAsk = ''
+  void router.replace({ query: {} })
+}
+
+function openTutorChapter() {
+  router.push(`/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/chapters`)
+}
+
+function openTutorGraph() {
+  if (!tutorGraphChapterId.value) return
+  const chapter = encodeURIComponent(tutorGraphChapterId.value)
+  router.push(
+    `/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/graph?chapter=${chapter}`,
+  )
+}
+
 function goGraph() {
   const prefix = isStudent.value ? 'student' : 'teacher'
   router.push(`/${prefix}/courses/${props.courseId}/graph`)
@@ -530,6 +622,16 @@ const visibleTabs = computed(() =>
 // 教师端六个能力共用同一工作区，页签由顶栏承载；学生端的学习工具是提问模板，不占页签
 const showTabs = computed(() => !isStudent.value && visibleTabs.value.length > 1)
 const suggestions = computed(() => (isStudent.value ? STUDENT_SUGGESTIONS : TEACHER_SUGGESTIONS))
+// 有学习上下文时，建议问题聚焦当前章节/知识点，避免把通用模板当成本章提问
+const activeSuggestions = computed(() => {
+  if (!hasTutorContext.value) return suggestions.value
+  const focus = tutorPayload.value?.knowledgePointName || tutorPayload.value?.chapterTitle || ''
+  return [
+    focus ? `请讲解「${focus}」的核心概念，并给出一个例子` : '请总结本章的重点内容',
+    '本章资料里哪些内容最值得先看？',
+    '用 3 道题检验我对本章的掌握情况',
+  ]
+})
 const { toast } = useUi()
 const auth = useAuthStore()
 // 用户头像来自登录信息；落库形态是 /uploads/xxx，静态映射挂在 /api/uploads/**
@@ -991,11 +1093,17 @@ async function requestAnswer(text: string) {
       question: text,
       courseId: props.courseId,
       sessionId: sessionId.value || undefined,
+      // 上下文只增强本轮检索与提示词；课程归属仍以 courseId 为准，由后端二次校验
+      chapterId: tutorTarget.value?.chapterId,
+      knowledgePointId: tutorTarget.value?.knowledgePointId,
     },
     {
       onSession: (id) => {
         sessionId.value = String(id)
         ensureSession()
+      },
+      onContext: (context) => {
+        tutorPayload.value = context
       },
       onToken: (token) => {
         reply.content += token
@@ -1241,6 +1349,9 @@ onMounted(() => {
   void loadRemoteSessions()
   void nextTick(autosize)
 })
+
+// 章节/图谱入口通过 query 带上下文；AI 页不重新挂载也能响应跳转
+watch(() => route.query, applyRouteTutorContext, { immediate: true, flush: 'post' })
 
 onBeforeUnmount(() => {
   abortStream()
@@ -1677,6 +1788,43 @@ watch(
   border-bottom-color: var(--accent);
 }
 /* 对话流 */
+.tutor-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 20px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tutor-context-label {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.tutor-context-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tutor-context-meta {
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tutor-context-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
 .ai-stream {
   flex: 1;
   min-height: 0;
@@ -2178,6 +2326,13 @@ watch(
   }
   .ai-stream {
     padding: 16px 14px 8px;
+  }
+  .tutor-context {
+    flex-wrap: wrap;
+    margin: 10px 14px 0;
+  }
+  .tutor-context-actions {
+    margin-left: 0;
   }
   .ai-panel {
     padding: 16px 14px 20px;

@@ -240,6 +240,36 @@ describe('ai.qaStream - SSE 流式解析', () => {
     expect(onSources).toHaveBeenCalledWith([])
   })
 
+  it('context 帧：回调 onContext，与 token / sources 互不干扰', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          makeSSEResponse([
+            'data: {"context":{"chapterId":10,"chapterTitle":"第3章 传输层","knowledgeChapterIds":[100]}}\n\n',
+            'data: {"token":"答"}\n\n',
+            'data: {"sources":[]}\n\n',
+          ]),
+        ),
+    )
+    const onContext = vi.fn()
+    const onToken = vi.fn()
+    const onSources = vi.fn()
+
+    aiApi.qaStream({ question: 'q' }, { onContext, onToken, onSources })
+    await flush()
+
+    expect(onContext).toHaveBeenCalledTimes(1)
+    expect(onContext).toHaveBeenCalledWith({
+      chapterId: 10,
+      chapterTitle: '第3章 传输层',
+      knowledgeChapterIds: [100],
+    })
+    expect(onToken).toHaveBeenCalledWith('答')
+    expect(onSources).toHaveBeenCalledWith([])
+  })
+
   it('非 JSON 的 data 走纯文本回落，仍回调 onToken', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(makeSSEResponse(['data: 纯文本片段\n\n'])))
     const onToken = vi.fn()
@@ -313,12 +343,24 @@ describe('ai.qaStream - SSE 流式解析', () => {
     const fetchMock = vi.fn().mockResolvedValue(makeSSEResponse([]))
     vi.stubGlobal('fetch', fetchMock)
 
-    aiApi.qaStream({ question: '搜索', sessionId: 12, context: undefined, flag: true }, {})
+    aiApi.qaStream(
+      {
+        question: '搜索',
+        sessionId: 12,
+        chapterId: 10,
+        knowledgePointId: 101,
+        context: undefined,
+        flag: true,
+      },
+      {},
+    )
     await flush()
 
     const url = fetchMock.mock.calls[0][0]
     expect(url.searchParams.get('question')).toBe('搜索')
     expect(url.searchParams.get('sessionId')).toBe('12')
+    expect(url.searchParams.get('chapterId')).toBe('10')
+    expect(url.searchParams.get('knowledgePointId')).toBe('101')
     expect(url.searchParams.get('flag')).toBe('true')
     expect(url.searchParams.has('context')).toBe(false)
   })
