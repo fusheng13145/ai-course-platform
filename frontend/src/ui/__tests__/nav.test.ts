@@ -89,6 +89,24 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
   })
 
+  it('教师一级入口在侧栏、路由标题与页面定义中同名', () => {
+    const labels = new Map(
+      navGroups('teacher').flatMap((group) => group.items.map((item) => [item.id, item.label])),
+    )
+    const entries = [
+      ['/teacher/home', 'home', '工作台'],
+      ['/teacher/courses', 'courses', '课程中心'],
+      ['/teacher/pending', 'pending', '待批阅'],
+      ['/teacher/inbox', 'inbox', '教学任务'],
+      ['/teacher/advising', 'advising', '我的班级'],
+    ] as const
+    for (const [path, pageKey, title] of entries) {
+      expect(router.resolve(path).meta.title, path).toBe(title)
+      expect(pageDef('teacher', pageKey).title, pageKey).toBe(title)
+      expect(labels.get(pageKey), pageKey).toBe(title)
+    }
+  })
+
   it('教师侧栏只保留跨课程入口，课程级工具全部归课程空间', () => {
     const ids = navGroups('teacher')
       .map((group) => group.items.map((item) => item.id))

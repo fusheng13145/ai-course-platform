@@ -166,12 +166,12 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'teacher/home',
         component: HomeView,
-        meta: { role: 'TEACHER', pageKey: 'home', title: '教学工作台' },
+        meta: { role: 'TEACHER', pageKey: 'home', title: '工作台' },
       },
       {
         path: 'teacher/courses',
         component: CoursesView,
-        meta: { role: 'TEACHER', pageKey: 'courses', title: '我的课程' },
+        meta: { role: 'TEACHER', pageKey: 'courses', title: '课程中心' },
       },
       {
         path: 'teacher/courses/create',

@@ -921,7 +921,7 @@ body[data-app='ui'] .cf:focus-within {
     gap: 0;
     font-size: 12px;
   }
-  body[data-app='ui'] .topbar-context .context-root,
+  body[data-app='ui'] .topbar-context .context-group,
   body[data-app='ui'] .topbar-context .context-sep {
     display: none;
   }

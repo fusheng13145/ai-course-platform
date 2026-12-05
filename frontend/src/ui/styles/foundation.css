@@ -95,10 +95,6 @@ body[data-app='ui'] .topbar-context {
   white-space: nowrap;
 }
 
-body[data-app='ui'] .context-root {
-  color: var(--ink-3);
-}
-
 body[data-app='ui'] .context-group {
   color: var(--ink-3);
 }

@@ -56,6 +56,14 @@ describe('topbar AI entry', () => {
     wrapper.unmount()
   })
 
+  it('教师顶栏只显示当前位置，不重复侧栏主导航', () => {
+    ui.role.value = 'teacher'
+    const wrapper = mountTopbar()
+    expect(wrapper.find('.topbar-nav').exists()).toBe(false)
+    expect(wrapper.find('.topbar-context').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('学生不显示已判下线的全局 AI 助手入口', () => {
     ui.role.value = 'student'
     const wrapper = mountTopbar()

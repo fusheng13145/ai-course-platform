@@ -195,7 +195,7 @@ export interface PageDef {
 const STUDENT_PAGES: Record<string, PageDef> = {
   home: { title: '工作台' },
   courses: {
-    title: '我的课程',
+    title: '课程中心',
     special: 'courses',
   },
   tasks: {
@@ -231,10 +231,10 @@ const STUDENT_PAGES: Record<string, PageDef> = {
 
 const TEACHER_PAGES: Record<string, PageDef> = {
   home: {
-    title: '教学工作台',
+    title: '工作台',
   },
   courses: {
-    title: '我的课程',
+    title: '课程中心',
     special: 'courses',
   },
   createCourse: {

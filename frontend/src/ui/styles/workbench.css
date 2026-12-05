@@ -80,7 +80,6 @@ body[data-app='ui'] .topbar-context {
   color: var(--ink-3);
   font-size: 11px;
 }
-body[data-app='ui'] .context-root,
 body[data-app='ui'] .context-group {
   color: var(--ink-3);
 }

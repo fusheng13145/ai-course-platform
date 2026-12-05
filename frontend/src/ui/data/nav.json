@@ -68,7 +68,7 @@
         "items": [
           {
             "id": "home",
-            "label": "学习首页",
+            "label": "工作台",
             "icon": "dashboard"
           },
           {

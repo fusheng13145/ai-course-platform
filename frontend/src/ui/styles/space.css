@@ -296,40 +296,6 @@ body[data-app='ui'][data-style] .topbar .user-caret {
 }
 
 /* 头像收起文字后 user-menu 只剩 34px 宽；下拉必须自己定宽，否则中文一字一列 */
-body[data-app='ui'][data-style] .topbar-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-}
-
-body[data-app='ui'][data-style] .topbar-nav-item {
-  height: 32px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-  transition:
-    background 0.16s ease,
-    color 0.16s ease;
-}
-
-body[data-app='ui'][data-style] .topbar-nav-item:hover {
-  background: var(--glass-ctl);
-  color: var(--ink);
-}
-
-body[data-app='ui'][data-style] .topbar-nav-item.is-active {
-  background: var(--glass-ctl-hover);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(28, 38, 56, 0.08);
-}
-
 body[data-app='ui'][data-style] .topbar .user-dropdown {
   width: auto;
   min-width: 172px;
@@ -1995,10 +1961,6 @@ body[data-app='ui'] .create-card span {
 
   body[data-app='ui'] .topbar-context,
   body[data-app='ui'] .topbar-brand-divider {
-    display: none;
-  }
-
-  body[data-app='ui'][data-style] .topbar-nav {
     display: none;
   }
 
