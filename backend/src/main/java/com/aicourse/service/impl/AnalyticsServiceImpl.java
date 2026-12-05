@@ -31,6 +31,11 @@ import java.util.stream.Collectors;
  * </ul>
  * 课程级学生学情（{@link #getStudentCourseProgressList} / {@link #getStudentCourseDetail}）
  * 暂无组件承接，保留在本门面内。</p>
+ *
+ * <p><b>完成态口径（V47 起）</b>：这两个接口的「完成任务数 / 完成度」只认
+ * {@code chapter_item_progress}，统计单位是<b>已发布章节内计入任务点（is_task_point）的任务点</b>，
+ * 不再按 {@code tasks} 表的作业条数计。旧表 {@code task_completions} 的完成态已退役，
+ * 历史完成记录由 V47 迁移搬入新表。</p>
  */
 @Service
 @Slf4j
@@ -48,7 +53,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final UserService userService;
     private final CourseEnrollmentService enrollmentService;
     private final TaskService taskService;
-    private final com.aicourse.mapper.TaskCompletionMapper taskCompletionMapper;
+    private final com.aicourse.mapper.ChapterItemMapper chapterItemMapper;
+    private final com.aicourse.mapper.ChapterItemProgressMapper chapterItemProgressMapper;
     private final SubmissionService submissionService;
     private final ExamSessionService examSessionService;
     private final ExamPaperService examPaperService;
@@ -63,7 +69,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             UserService userService,
             CourseEnrollmentService enrollmentService,
             TaskService taskService,
-            com.aicourse.mapper.TaskCompletionMapper taskCompletionMapper,
+            com.aicourse.mapper.ChapterItemMapper chapterItemMapper,
+            com.aicourse.mapper.ChapterItemProgressMapper chapterItemProgressMapper,
             SubmissionService submissionService,
             ExamSessionService examSessionService,
             ExamPaperService examPaperService,
@@ -77,7 +84,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         this.userService = userService;
         this.enrollmentService = enrollmentService;
         this.taskService = taskService;
-        this.taskCompletionMapper = taskCompletionMapper;
+        this.chapterItemMapper = chapterItemMapper;
+        this.chapterItemProgressMapper = chapterItemProgressMapper;
         this.submissionService = submissionService;
         this.examSessionService = examSessionService;
         this.examPaperService = examPaperService;
@@ -258,17 +266,33 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                     .filter(e -> e.getStudentId() != null)
                     .collect(Collectors.toMap(CourseEnrollment::getStudentId, e -> e, (a, b) -> a));
 
-            // 课程任务点（视频/文档/测验/作业等全部任务）
+            // 课程任务点（已发布章节内、计入任务点的任务点）——V47 起的完成态统计单位
+            Set<Long> publishedChapterIds = courseChapterService.list(new LambdaQueryWrapper<CourseChapter>()
+                            .eq(CourseChapter::getCourseId, courseId)
+                            .eq(CourseChapter::getIsPublished, true))
+                    .stream().map(CourseChapter::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+            List<ChapterItem> taskPoints = publishedChapterIds.isEmpty() ? Collections.emptyList()
+                    : chapterItemMapper.selectList(new LambdaQueryWrapper<ChapterItem>()
+                            .in(ChapterItem::getChapterId, publishedChapterIds)
+                            .eq(ChapterItem::getIsTaskPoint, true)
+                            .eq(ChapterItem::getIsPublished, true));
+            long totalTasks = taskPoints.size();
+            Set<Long> taskPointIds = taskPoints.stream().map(ChapterItem::getId)
+                    .filter(Objects::nonNull).collect(Collectors.toSet());
+
+            // 课程作业（成绩均分用；完成态不再由提交记录直接判定）
             List<Task> courseTasks = taskService.list(
                     new LambdaQueryWrapper<Task>().eq(Task::getCourseId, courseId));
-            long totalTasks = courseTasks.size();
             Set<Long> taskIds = courseTasks.stream().map(Task::getId).collect(Collectors.toSet());
 
             // 批量拉取全量数据，内存聚合，避免按学生循环查库（N+1）
-            List<com.aicourse.entity.TaskCompletion> completions = taskIds.isEmpty() ? Collections.emptyList()
-                    : taskCompletionMapper.selectList(new LambdaQueryWrapper<com.aicourse.entity.TaskCompletion>()
-                            .in(com.aicourse.entity.TaskCompletion::getTaskId, taskIds)
-                            .eq(com.aicourse.entity.TaskCompletion::getCompleted, true));
+            // 完成态只认 chapter_item_progress（V47 起唯一真相源）
+            List<ChapterItemProgress> completions = taskPointIds.isEmpty() || studentIds.isEmpty()
+                    ? Collections.emptyList()
+                    : chapterItemProgressMapper.selectList(new LambdaQueryWrapper<ChapterItemProgress>()
+                            .in(ChapterItemProgress::getItemId, taskPointIds)
+                            .in(ChapterItemProgress::getStudentId, studentIds)
+                            .eq(ChapterItemProgress::getCompleted, true));
             List<Submission> submissions = taskIds.isEmpty() || studentIds.isEmpty() ? Collections.emptyList()
                     : submissionService.list(new LambdaQueryWrapper<Submission>()
                             .in(Submission::getTaskId, taskIds)
@@ -301,16 +325,11 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 User u = userMap.get(sid);
                 CourseEnrollment en = enrollMap.get(sid);
 
-                // 完成任务点 = 完成的 task_completions ∪ 已提交/已批改作业
+                // 完成任务点 = 该学生在 chapter_item_progress 中已完成的课程任务点
                 Set<Long> done = completions.stream()
                         .filter(c -> sid.equals(c.getStudentId()))
-                        .map(com.aicourse.entity.TaskCompletion::getTaskId)
+                        .map(ChapterItemProgress::getItemId)
                         .collect(Collectors.toSet());
-                submissions.stream()
-                        .filter(s -> sid.equals(s.getStudentId())
-                                && isSubmittedStatus(s.getStatus()))
-                        .map(Submission::getTaskId)
-                        .forEach(done::add);
 
                 // 作业均分（仅统计已提交/已批改且批改有分的提交）
                 List<Submission> myScored = submissions.stream()
@@ -332,7 +351,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
                 // 最后活跃时间（完成记录/提交/考试会话的最大时间）
                 LocalDateTime lastActive = null;
-                for (com.aicourse.entity.TaskCompletion c : completions) {
+                for (ChapterItemProgress c : completions) {
                     if (!sid.equals(c.getStudentId())) continue;
                     LocalDateTime t = c.getUpdatedAt() != null ? c.getUpdatedAt() : c.getCreatedAt();
                     if (t != null && (lastActive == null || t.isAfter(lastActive))) lastActive = t;
@@ -387,57 +406,71 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             result.put("progress", en != null ? en.getProgress() : null);
             result.put("finalScore", en != null ? en.getFinalScore() : null);
 
-            // ---- 1) 章节任务点完成明细（按章节分组） ----
+            // ---- 1) 章节任务点完成明细（按章节分组；完成态只认 chapter_item_progress） ----
             List<CourseChapter> chapters = courseChapterService.list(
                     new LambdaQueryWrapper<CourseChapter>().eq(CourseChapter::getCourseId, courseId));
             chapters.sort(Comparator.comparingInt((CourseChapter c) ->
                             c.getOrderIndex() == null ? 0 : c.getOrderIndex())
                     .thenComparingLong(CourseChapter::getId));
+            Set<Long> publishedChapterIds = chapters.stream()
+                    .filter(c -> Boolean.TRUE.equals(c.getIsPublished()))
+                    .map(CourseChapter::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+            List<ChapterItem> taskPoints = publishedChapterIds.isEmpty() ? Collections.emptyList()
+                    : chapterItemMapper.selectList(new LambdaQueryWrapper<ChapterItem>()
+                            .in(ChapterItem::getChapterId, publishedChapterIds)
+                            .eq(ChapterItem::getIsTaskPoint, true)
+                            .eq(ChapterItem::getIsPublished, true));
+            Set<Long> taskPointIds = taskPoints.stream().map(ChapterItem::getId)
+                    .filter(Objects::nonNull).collect(Collectors.toSet());
+
+            Set<Long> done = taskPointIds.isEmpty() ? Collections.emptySet()
+                    : chapterItemProgressMapper.selectList(new LambdaQueryWrapper<ChapterItemProgress>()
+                            .in(ChapterItemProgress::getItemId, taskPointIds)
+                            .eq(ChapterItemProgress::getStudentId, studentId)
+                            .eq(ChapterItemProgress::getCompleted, true))
+                    .stream().map(ChapterItemProgress::getItemId).collect(Collectors.toSet());
+
+            // 作业成绩明细仍按提交记录取（成绩不是完成态）
             List<Task> tasks = taskService.list(
                     new LambdaQueryWrapper<Task>().eq(Task::getCourseId, courseId));
             Set<Long> taskIds = tasks.stream().map(Task::getId).collect(Collectors.toSet());
-
-            Set<Long> done = taskIds.isEmpty() ? Collections.emptySet()
-                    : taskCompletionMapper.selectList(new LambdaQueryWrapper<com.aicourse.entity.TaskCompletion>()
-                            .in(com.aicourse.entity.TaskCompletion::getTaskId, taskIds)
-                            .eq(com.aicourse.entity.TaskCompletion::getStudentId, studentId)
-                            .eq(com.aicourse.entity.TaskCompletion::getCompleted, true))
-                    .stream().map(com.aicourse.entity.TaskCompletion::getTaskId).collect(Collectors.toSet());
+            Map<Long, Task> taskById = tasks.stream()
+                    .collect(Collectors.toMap(Task::getId, t -> t, (a, b) -> a));
             List<Submission> mySubmissions = taskIds.isEmpty() ? Collections.emptyList()
                     : submissionService.list(new LambdaQueryWrapper<Submission>()
                             .in(Submission::getTaskId, taskIds)
                             .eq(Submission::getStudentId, studentId));
-            mySubmissions.stream()
-                    .filter(s -> isSubmittedStatus(s.getStatus()))
-                    .map(Submission::getTaskId).forEach(done::add);
 
             List<Map<String, Object>> chapterList = new ArrayList<>();
-            Map<Long, List<Task>> tasksByChapter = tasks.stream()
-                    .filter(t -> t.getChapterId() != null)
-                    .collect(Collectors.groupingBy(Task::getChapterId));
+            Map<Long, List<ChapterItem>> itemsByChapter = taskPoints.stream()
+                    .filter(i -> i.getChapterId() != null)
+                    .collect(Collectors.groupingBy(ChapterItem::getChapterId));
             for (CourseChapter ch : chapters) {
                 Map<String, Object> cm = new LinkedHashMap<>();
                 cm.put("chapterId", ch.getId());
                 cm.put("title", ch.getTitle());
-                List<Task> chTasks = tasksByChapter.getOrDefault(ch.getId(), Collections.emptyList());
-                chTasks.sort(Comparator.comparingLong(Task::getId));
+                List<ChapterItem> chItems = itemsByChapter.getOrDefault(ch.getId(), Collections.emptyList());
+                chItems.sort(Comparator.comparingLong(ChapterItem::getId));
                 List<Map<String, Object>> taskList = new ArrayList<>();
-                for (Task t : chTasks) {
+                for (ChapterItem item : chItems) {
                     Map<String, Object> tm = new LinkedHashMap<>();
-                    tm.put("taskId", t.getId());
-                    tm.put("title", t.getTitle());
-                    tm.put("taskType", t.getTaskType());
-                    tm.put("completed", done.contains(t.getId()));
-                    tm.put("dueDate", t.getDueDate() != null ? t.getDueDate().toString() : null);
+                    Task linkedTask = item.getTaskId() != null ? taskById.get(item.getTaskId()) : null;
+                    tm.put("itemId", item.getId());
+                    tm.put("taskId", item.getTaskId());
+                    tm.put("title", item.getTitle());
+                    tm.put("taskType", item.getItemType());
+                    tm.put("completed", done.contains(item.getId()));
+                    tm.put("dueDate", linkedTask != null && linkedTask.getDueDate() != null
+                            ? linkedTask.getDueDate().toString() : null);
                     taskList.add(tm);
                 }
                 cm.put("tasks", taskList);
-                cm.put("totalTasks", chTasks.size());
-                cm.put("completedTasks", (int) chTasks.stream().filter(t -> done.contains(t.getId())).count());
+                cm.put("totalTasks", chItems.size());
+                cm.put("completedTasks", (int) chItems.stream().filter(i -> done.contains(i.getId())).count());
                 chapterList.add(cm);
             }
             result.put("chapters", chapterList);
-            result.put("totalTasks", tasks.size());
+            result.put("totalTasks", taskPoints.size());
             result.put("completedTasks", done.size());
 
             // ---- 2) 作业成绩 ----

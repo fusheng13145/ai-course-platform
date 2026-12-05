@@ -9,11 +9,9 @@ import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.TaskCompletion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
-import com.aicourse.mapper.TaskCompletionMapper;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
@@ -42,8 +40,10 @@ import java.util.stream.Collectors;
  * 章节学习大纲协作者：章节树 + 任务点 + 完成度，教师视角与学生视角共用一套组装。
  *
  * <p>「已完成任务点 x / y」只数<b>计入任务点</b>且对学生可见的任务点；章节 / 任务点的可见性规则在
- * {@link ChapterItemViewComponent#visibleToStudents}。学生完成态以 {@code chapter_item_progress} 为准，
- * 作业型任务点兼容既有的提交记录与 {@code task_completions}（迁移后历史完成不丢）。</p>
+ * {@link ChapterItemViewComponent#visibleToStudents}。<b>完成态只有 {@code chapter_item_progress} 一个真相源</b>
+ * （V47 起）：旧表 {@code task_completions} / {@code learning_records} 已降级为只读历史，其历史完成态
+ * 由 V47 迁移与对账时的回填搬进本表，不再被直接读取；作业型任务点的提交记录只用于展示
+ * （提交状态 / 得分），不再参与完成判定。</p>
  */
 @Component
 public class ChapterOutlineComponent {
@@ -59,7 +59,6 @@ public class ChapterOutlineComponent {
     private final ChapterItemProgressMapper progressMapper;
     private final ChapterQuizAttemptMapper attemptMapper;
     private final SubmissionService submissionService;
-    private final TaskCompletionMapper taskCompletionMapper;
     private final CourseEnrollmentService enrollmentService;
     private final CourseService courseService;
 
@@ -69,7 +68,6 @@ public class ChapterOutlineComponent {
                                    ChapterItemProgressMapper progressMapper,
                                    ChapterQuizAttemptMapper attemptMapper,
                                    SubmissionService submissionService,
-                                   TaskCompletionMapper taskCompletionMapper,
                                    CourseEnrollmentService enrollmentService,
                                    CourseService courseService) {
         this.chapterService = chapterService;
@@ -78,7 +76,6 @@ public class ChapterOutlineComponent {
         this.progressMapper = progressMapper;
         this.attemptMapper = attemptMapper;
         this.submissionService = submissionService;
-        this.taskCompletionMapper = taskCompletionMapper;
         this.enrollmentService = enrollmentService;
         this.courseService = courseService;
     }
@@ -91,7 +88,6 @@ public class ChapterOutlineComponent {
         List<ChapterItem> items = itemsByChapter.values().stream().flatMap(List::stream).toList();
         Resolved resolved = view.resolve(items, false);
         Map<Long, Long> completedByItem = completedCountByItem(items);
-        Map<Long, Long> submittedByTask = submittedStudentCountByTask(items);
         long studentCount = approvedStudentCount(courseId);
 
         int taskPointTotal = 0;
@@ -100,9 +96,8 @@ public class ChapterOutlineComponent {
             List<Map<String, Object>> itemMaps = new ArrayList<>();
             for (ChapterItem item : itemsByChapter.getOrDefault(chapter.getId(), Collections.emptyList())) {
                 Map<String, Object> itemMap = view.toMap(item, resolved, false);
-                long done = ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType())
-                        ? submittedByTask.getOrDefault(item.getTaskId(), 0L)
-                        : completedByItem.getOrDefault(item.getId(), 0L);
+                // 完成人数只认 chapter_item_progress（V47 起唯一完成态真相源）
+                long done = completedByItem.getOrDefault(item.getId(), 0L);
                 itemMap.put("completedCount", done);
                 itemMap.put("completionRate", studentCount > 0 ? round(done * 100.0 / studentCount) : 0);
                 itemMaps.add(itemMap);
@@ -215,13 +210,11 @@ public class ChapterOutlineComponent {
             }
         } else {
             Map<Long, Long> completedByItem = completedCountByItem(items);
-            Map<Long, Long> submittedByTask = submittedStudentCountByTask(items);
             long studentCount = approvedStudentCount(chapter.getCourseId());
             for (ChapterItem item : items) {
                 Map<String, Object> itemMap = view.toMap(item, resolved, true);
-                long done = ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType())
-                        ? submittedByTask.getOrDefault(item.getTaskId(), 0L)
-                        : completedByItem.getOrDefault(item.getId(), 0L);
+                // 完成人数只认 chapter_item_progress（V47 起唯一完成态真相源）
+                long done = completedByItem.getOrDefault(item.getId(), 0L);
                 itemMap.put("completedCount", done);
                 itemMap.put("completionRate", studentCount > 0 ? round(done * 100.0 / studentCount) : 0);
                 itemMaps.add(itemMap);
@@ -256,7 +249,7 @@ public class ChapterOutlineComponent {
             }
         }
 
-        // 作业：提交即完成；展示最近一次提交的状态与得分
+        // 作业：展示最近一次提交的状态与得分（完成态只认 chapter_item_progress，提交记录仅作展示）
         List<Long> taskIds = items.stream()
                 .filter(item -> ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null)
                 .map(ChapterItem::getTaskId).distinct().toList();
@@ -272,13 +265,6 @@ public class ChapterOutlineComponent {
                 if (current == null || newer(submission, current)) {
                     latestByTask.put(submission.getTaskId(), submission);
                 }
-            }
-            // 旧任务点链路留下的完成态同样算完成，历史不丢
-            for (TaskCompletion completion : taskCompletionMapper.selectList(new LambdaQueryWrapper<TaskCompletion>()
-                    .eq(TaskCompletion::getStudentId, userId)
-                    .in(TaskCompletion::getTaskId, taskIds)
-                    .eq(TaskCompletion::getCompleted, true))) {
-                submittedTasks.add(completion.getTaskId());
             }
         }
 
@@ -318,8 +304,10 @@ public class ChapterOutlineComponent {
                 state.put("dwellSeconds", 0);
             }
             if (ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null) {
+                // 完成态只认 chapter_item_progress：作业型任务点「提交即完成」的回写见
+                // ChapterItemProgressComponent#markAssignmentSubmitted；历史完成态由 V47 迁移
+                // 与对账回填搬入新表。提交记录在这里只用于展示提交状态与得分。
                 boolean submitted = submittedTasks.contains(item.getTaskId());
-                completed = completed || submitted;
                 Submission latest = latestByTask.get(item.getTaskId());
                 state.put("submitted", submitted);
                 state.put("submissionStatus", latest != null ? latest.getStatus() : null);
@@ -371,25 +359,6 @@ public class ChapterOutlineComponent {
                 .eq("completed", 1)
                 .groupBy("item_id"))) {
             counts.put(((Number) row.get("itemId")).longValue(), ((Number) row.get("cnt")).longValue());
-        }
-        return counts;
-    }
-
-    /** 每份作业的已提交人数（非草稿提交的去重学生数）。 */
-    public Map<Long, Long> submittedStudentCountByTask(List<ChapterItem> items) {
-        List<Long> taskIds = items.stream()
-                .filter(item -> ChapterItem.TYPE_ASSIGNMENT.equals(item.getItemType()) && item.getTaskId() != null)
-                .map(ChapterItem::getTaskId).distinct().toList();
-        if (taskIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        Map<Long, Long> counts = new HashMap<>();
-        for (Map<String, Object> row : submissionService.listMaps(new QueryWrapper<Submission>()
-                .select("task_id AS taskId", "COUNT(DISTINCT student_id) AS cnt")
-                .in("task_id", taskIds)
-                .ne("status", SubmissionStatus.DRAFT)
-                .groupBy("task_id"))) {
-            counts.put(((Number) row.get("taskId")).longValue(), ((Number) row.get("cnt")).longValue());
         }
         return counts;
     }

@@ -7,7 +7,9 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 启动时自愈式 schema 迁移。
  * 仅对"新增的可空列"做幂等补齐（先查 information_schema，缺失才 ALTER），
- * 不影响既有数据，也不破坏已存在的列。与 task_completions 的 @PostConstruct 自检思路一致。
+ * 不影响既有数据，也不破坏已存在的列。
+ * <p>（V47：旧 {@code task_completions} 的 @PostConstruct 自检建表已随完成态退役删除，
+ * 旧表不再由应用侧创建或补列，只作为只读历史保留。）</p>
  */
 @Component
 @Slf4j

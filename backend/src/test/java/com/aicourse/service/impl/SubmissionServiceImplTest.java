@@ -68,6 +68,7 @@ class SubmissionServiceImplTest {
     @Mock private SubmissionMapper submissionMapper;
     @Mock private RAGService ragService;
     @Mock private KnowledgePointService knowledgePointService;
+    @Mock private com.aicourse.service.component.chapter.ChapterItemProgressComponent chapterItemProgressComponent;
 
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
@@ -86,6 +87,7 @@ class SubmissionServiceImplTest {
                 new SubmissionWriteComponent(null, taskService, jsonSupport,
                         org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class),
                         new com.aicourse.service.component.submission.SubmissionSubmitGuard((org.springframework.data.redis.core.StringRedisTemplate) null),
+                        chapterItemProgressComponent,
                         meterRegistry);
         CourseEvidenceComponent evidenceComponent =
                 new CourseEvidenceComponent(ragService, knowledgePointService);

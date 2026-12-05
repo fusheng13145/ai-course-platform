@@ -6,7 +6,6 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.QuestionService;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
 import com.aicourse.vo.QuestionPracticeResultVO;
 import com.aicourse.vo.QuestionPracticeVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -38,18 +37,15 @@ class QuestionPracticeServiceImplTest {
     @Mock private QuestionService questionService;
     @Mock private CourseService courseService;
     @Mock private CourseAccessControl courseAccessControl;
-    @Mock private StudentTaskCompletionComponent taskCompletionComponent;
     @Mock private Authentication auth;
 
     private QuestionPracticeServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new QuestionPracticeServiceImpl(questionService, courseService, courseAccessControl, taskCompletionComponent);
+        service = new QuestionPracticeServiceImpl(questionService, courseService, courseAccessControl);
         when(auth.getPrincipal()).thenReturn(2L);
         when(courseAccessControl.isStudent(auth)).thenReturn(true);
-        when(taskCompletionComponent.normalize(anyString()))
-                .thenAnswer(inv -> inv.getArgument(0, String.class).trim().toUpperCase());
         Course course = new Course();
         course.setId(1L);
         course.setQuestionPracticeEnabled(false);

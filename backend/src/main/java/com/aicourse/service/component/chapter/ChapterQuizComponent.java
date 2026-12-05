@@ -11,7 +11,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
+import com.aicourse.util.AnswerNormalizer;
 import com.aicourse.util.JsonColumnNormalizer;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -52,7 +52,6 @@ public class ChapterQuizComponent {
     /** 作答序号冲突重试上限：并发双击提交时按最新次数重算，超过即让客户端稍后重试。 */
     private static final int MAX_ATTEMPT_NO_RETRIES = 3;
 
-    private final StudentTaskCompletionComponent taskSupport;
     private final ChapterItemManageComponent manage;
     private final ChapterItemProgressComponent progressComponent;
     private final ChapterItemViewComponent view;
@@ -60,14 +59,12 @@ public class ChapterQuizComponent {
     private final QuestionService questionService;
     private final WrongQuestionService wrongQuestionService;
 
-    public ChapterQuizComponent(StudentTaskCompletionComponent taskSupport,
-                                ChapterItemManageComponent manage,
+    public ChapterQuizComponent(ChapterItemManageComponent manage,
                                 ChapterItemProgressComponent progressComponent,
                                 ChapterItemViewComponent view,
                                 ChapterQuizAttemptMapper attemptMapper,
                                 QuestionService questionService,
                                 WrongQuestionService wrongQuestionService) {
-        this.taskSupport = taskSupport;
         this.manage = manage;
         this.progressComponent = progressComponent;
         this.view = view;
@@ -240,7 +237,7 @@ public class ChapterQuizComponent {
         if (isBooleanKey(expected)) {
             return boolToken(expected).equals(boolToken(actual));
         }
-        return taskSupport.normalize(expected).equals(taskSupport.normalize(actual));
+        return AnswerNormalizer.normalize(expected).equals(AnswerNormalizer.normalize(actual));
     }
 
     private boolean isBooleanKey(String answer) {

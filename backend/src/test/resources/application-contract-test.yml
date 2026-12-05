@@ -136,6 +136,8 @@ spring:
         - classpath:db/migration/V45__submission_task_status_index.sql
         # V46（2026-12-05）：章节任务点学习流（任务点 / 进度 / 测验作答 / 标注 4 表 + notes.item_id + 讨论匿名与浏览数）
         - classpath:db/migration/V46__chapter_task_points.sql
+        # V47（2026-12-05）：完成态统一到 chapter_item_progress（旧 task_completions / learning_records 历史完成态回填；不建新表）
+        - classpath:db/migration/V47__unify_completion_state.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

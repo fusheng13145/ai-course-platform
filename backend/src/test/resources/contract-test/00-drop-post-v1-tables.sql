@@ -67,4 +67,7 @@ DROP TABLE IF EXISTS chapter_quiz_attempts;
 DROP TABLE IF EXISTS chapter_item_progress;
 DROP TABLE IF EXISTS chapter_items;
 
+-- V47__unify_completion_state.sql：只做历史完成态回填（INSERT ... ON DUPLICATE KEY UPDATE），
+-- 不建任何新表 → 本清单无需新增 DROP 条目（旧表 task_completions / learning_records 由 V1 建、由 V1 清理）。
+
 SET FOREIGN_KEY_CHECKS = 1;

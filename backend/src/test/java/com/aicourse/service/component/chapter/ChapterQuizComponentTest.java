@@ -11,7 +11,6 @@ import com.aicourse.service.QuestionService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -73,7 +72,7 @@ class ChapterQuizComponentTest {
     @BeforeEach
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), ChapterQuizAttempt.class);
-        component = new ChapterQuizComponent(new StudentTaskCompletionComponent(null, null, null, null),
+        component = new ChapterQuizComponent(
                 manage, progressComponent,
                 new ChapterItemViewComponent(resourceService, taskService, questionService),
                 attemptMapper, questionService, wrongQuestionService);

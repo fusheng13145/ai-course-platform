@@ -8,7 +8,7 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.QuestionPracticeService;
 import com.aicourse.service.QuestionService;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
+import com.aicourse.util.AnswerNormalizer;
 import com.aicourse.util.JsonColumnNormalizer;
 import com.aicourse.vo.QuestionPracticeResultVO;
 import com.aicourse.vo.QuestionPracticeVO;
@@ -26,16 +26,13 @@ public class QuestionPracticeServiceImpl implements QuestionPracticeService {
     private final QuestionService questionService;
     private final CourseService courseService;
     private final CourseAccessControl courseAccessControl;
-    private final StudentTaskCompletionComponent taskCompletionComponent;
 
     public QuestionPracticeServiceImpl(QuestionService questionService,
                                        CourseService courseService,
-                                       CourseAccessControl courseAccessControl,
-                                       StudentTaskCompletionComponent taskCompletionComponent) {
+                                       CourseAccessControl courseAccessControl) {
         this.questionService = questionService;
         this.courseService = courseService;
         this.courseAccessControl = courseAccessControl;
-        this.taskCompletionComponent = taskCompletionComponent;
     }
 
     @Override
@@ -78,8 +75,8 @@ public class QuestionPracticeServiceImpl implements QuestionPracticeService {
         assertPracticeAllowed(question.getCourseId(), auth);
         String correctAnswer = JsonColumnNormalizer.toPlainAnswer(question.getCorrectAnswers());
         String studentAnswer = JsonColumnNormalizer.toPlainAnswer(answer);
-        boolean correct = taskCompletionComponent.normalize(correctAnswer)
-                .equals(taskCompletionComponent.normalize(studentAnswer));
+        boolean correct = AnswerNormalizer.normalize(correctAnswer)
+                .equals(AnswerNormalizer.normalize(studentAnswer));
         return new QuestionPracticeResultVO(question.getId(), correct, correctAnswer, question.getExplanation());
     }
 

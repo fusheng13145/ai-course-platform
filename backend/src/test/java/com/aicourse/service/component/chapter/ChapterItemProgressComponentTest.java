@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -83,6 +84,76 @@ class ChapterItemProgressComponentTest {
         when(enrollmentService.hasApprovedEnrollment(STUDENT, COURSE)).thenReturn(true);
         when(manage.requireChapter(1L)).thenReturn(publishedChapter());
         when(progressMapper.insert(any(ChapterItemProgress.class))).thenReturn(1);
+    }
+
+    // ===================== 作业提交即完成（V47） =====================
+
+    /** 作业型任务点：作业 ID 挂在任务点上。 */
+    private ChapterItem assignmentItem() {
+        ChapterItem item = new ChapterItem();
+        item.setId(7L);
+        item.setChapterId(1L);
+        item.setCourseId(COURSE);
+        item.setItemType(ChapterItem.TYPE_ASSIGNMENT);
+        item.setTaskId(21L);
+        item.setIsTaskPoint(true);
+        item.setIsPublished(true);
+        return item;
+    }
+
+    @Test
+    @DisplayName("作业提交-首次提交写入完成态（完成态落 chapter_item_progress）")
+    void markAssignmentSubmitted_createsCompletedProgress() {
+        when(itemMapper.selectOne(any())).thenReturn(assignmentItem());
+        when(progressMapper.selectOne(any())).thenReturn(null);
+
+        component.markAssignmentSubmitted(STUDENT, 21L);
+
+        ArgumentCaptor<ChapterItemProgress> captor = ArgumentCaptor.forClass(ChapterItemProgress.class);
+        verify(progressMapper).insert(captor.capture());
+        ChapterItemProgress saved = captor.getValue();
+        assertEquals(STUDENT, saved.getStudentId());
+        assertEquals(7L, saved.getItemId());
+        assertEquals(COURSE, saved.getCourseId());
+        assertEquals(Boolean.TRUE, saved.getCompleted());
+        assertNotNull(saved.getCompletedAt());
+    }
+
+    @Test
+    @DisplayName("作业提交-已有进度行时走更新分支，不重复插入")
+    void markAssignmentSubmitted_updatesExisting() {
+        when(itemMapper.selectOne(any())).thenReturn(assignmentItem());
+        ChapterItemProgress existing = new ChapterItemProgress();
+        existing.setId(31L);
+        existing.setStudentId(STUDENT);
+        existing.setItemId(7L);
+        existing.setCourseId(COURSE);
+        existing.setCompleted(false);
+        when(progressMapper.selectOne(any())).thenReturn(existing);
+
+        component.markAssignmentSubmitted(STUDENT, 21L);
+
+        verify(progressMapper, never()).insert(any(ChapterItemProgress.class));
+        verify(progressMapper).updateById(any(ChapterItemProgress.class));
+    }
+
+    @Test
+    @DisplayName("作业提交-作业没挂章节任务点时什么都不做")
+    void markAssignmentSubmitted_withoutItemDoesNothing() {
+        when(itemMapper.selectOne(any())).thenReturn(null);
+
+        component.markAssignmentSubmitted(STUDENT, 999L);
+
+        verify(progressMapper, never()).insert(any(ChapterItemProgress.class));
+        verify(progressMapper, never()).updateById(any(ChapterItemProgress.class));
+    }
+
+    @Test
+    @DisplayName("作业提交-完成态回写失败不影响提交本身（异常被吞并记日志）")
+    void markAssignmentSubmitted_swallowsFailure() {
+        when(itemMapper.selectOne(any())).thenThrow(new IllegalStateException("db down"));
+
+        assertDoesNotThrow(() -> component.markAssignmentSubmitted(STUDENT, 21L));
     }
 
     private CourseChapter publishedChapter() {

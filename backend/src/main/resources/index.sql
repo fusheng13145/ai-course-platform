@@ -22,6 +22,9 @@
 --      表数 51 → 55，与 db/migration 现行 schema 对齐
 --   9. 2026-11-06 回补 V13（B-12/P-08 WP3）：courses 加 college_id 与索引；
 --      新增 course_approval_records 审批流水表；表数 55 → 56
+--  10. 2026-12-05 回补 V47：完成态统一到 chapter_item_progress —— 本脚本末尾追加三条历史完成态
+--      回填（旧表 task_completions / learning_records / submissions → chapter_item_progress，
+--      幂等）。不新增表：V47 不改表结构，旧表保留为只读历史。
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -1813,3 +1816,99 @@ CREATE TABLE announcement_reads (
   CONSTRAINT fk_announcement_reads_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE,
   CONSTRAINT fk_announcement_reads_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告独立已读记录';
+-- ====================================================================
+-- V47（2026-12-05）：完成态统一到 chapter_item_progress —— 历史完成态回填
+-- ====================================================================
+-- 与 db/migration/V47__unify_completion_state.sql 同源（幂等，重复执行不报错、不重复插入）。
+-- 旧表 task_completions / learning_records 保留为只读历史，不再参与完成判定；
+-- 迁移之后才对账出任务点的课程，由 LegacyCompletionBackfillComponent 在对账时补搬。
+
+-- 回填 A：旧完成表 task_completions（completed = 1）→ 作业型任务点
+INSERT INTO chapter_item_progress
+    (student_id, course_id, chapter_id, item_id, watched_seconds, last_position, total_duration,
+     dwell_seconds, completed, completed_at, created_at, updated_at)
+SELECT tc.student_id,
+       ci.course_id,
+       ci.chapter_id,
+       ci.id,
+       COALESCE(tc.watched_duration, 0),
+       COALESCE(tc.last_position, 0),
+       COALESCE(tc.total_duration, 0),
+       0,
+       1,
+       COALESCE(tc.completed_at, tc.updated_at, tc.created_at, CURRENT_TIMESTAMP),
+       COALESCE(tc.created_at, CURRENT_TIMESTAMP),
+       COALESCE(tc.updated_at, CURRENT_TIMESTAMP)
+FROM task_completions tc
+JOIN users u ON u.id = tc.student_id
+JOIN chapter_items ci ON ci.task_id = tc.task_id
+WHERE tc.completed = 1
+ON DUPLICATE KEY UPDATE
+    chapter_item_progress.completed = 1,
+    chapter_item_progress.completed_at =
+        COALESCE(chapter_item_progress.completed_at, VALUES(completed_at)),
+    chapter_item_progress.watched_seconds =
+        GREATEST(chapter_item_progress.watched_seconds, VALUES(watched_seconds)),
+    chapter_item_progress.last_position =
+        GREATEST(chapter_item_progress.last_position, VALUES(last_position)),
+    chapter_item_progress.total_duration =
+        GREATEST(chapter_item_progress.total_duration, VALUES(total_duration)),
+    chapter_item_progress.updated_at = VALUES(updated_at);
+
+-- 回填 B：learning_records 的 complete 行为 → 该章节的 PAGE 型任务点
+INSERT INTO chapter_item_progress
+    (student_id, course_id, chapter_id, item_id, watched_seconds, last_position, total_duration,
+     dwell_seconds, completed, completed_at, created_at, updated_at)
+SELECT lr.user_id,
+       ci.course_id,
+       ci.chapter_id,
+       ci.id,
+       0,
+       0,
+       0,
+       COALESCE(lr.duration, 0),
+       1,
+       COALESCE(lr.created_at, CURRENT_TIMESTAMP),
+       COALESCE(lr.created_at, CURRENT_TIMESTAMP),
+       COALESCE(lr.created_at, CURRENT_TIMESTAMP)
+FROM learning_records lr
+JOIN users u ON u.id = lr.user_id
+JOIN chapter_items ci
+  ON ci.chapter_id = lr.chapter_id
+ AND ci.item_type = 'PAGE'
+ AND ci.is_published = 1
+WHERE lr.action_type = 'complete'
+  AND lr.chapter_id IS NOT NULL
+ON DUPLICATE KEY UPDATE
+    chapter_item_progress.completed = 1,
+    chapter_item_progress.completed_at =
+        COALESCE(chapter_item_progress.completed_at, VALUES(completed_at)),
+    chapter_item_progress.dwell_seconds =
+        GREATEST(chapter_item_progress.dwell_seconds, VALUES(dwell_seconds)),
+    chapter_item_progress.updated_at = VALUES(updated_at);
+
+-- 回填 C：作业提交记录 submissions（非草稿）→ 作业型任务点
+INSERT INTO chapter_item_progress
+    (student_id, course_id, chapter_id, item_id, watched_seconds, last_position, total_duration,
+     dwell_seconds, completed, completed_at, created_at, updated_at)
+SELECT s.student_id,
+       ci.course_id,
+       ci.chapter_id,
+       ci.id,
+       0,
+       0,
+       0,
+       0,
+       1,
+       COALESCE(s.submitted_at, s.created_at, CURRENT_TIMESTAMP),
+       COALESCE(s.created_at, CURRENT_TIMESTAMP),
+       COALESCE(s.updated_at, s.created_at, CURRENT_TIMESTAMP)
+FROM submissions s
+JOIN users u ON u.id = s.student_id
+JOIN chapter_items ci ON ci.task_id = s.task_id
+WHERE s.status <> 'DRAFT'
+ON DUPLICATE KEY UPDATE
+    chapter_item_progress.completed = 1,
+    chapter_item_progress.completed_at =
+        COALESCE(chapter_item_progress.completed_at, VALUES(completed_at)),
+    chapter_item_progress.updated_at = VALUES(updated_at);

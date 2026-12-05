@@ -5,7 +5,8 @@ import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 
 import com.aicourse.entity.*;
-import com.aicourse.mapper.TaskCompletionMapper;
+import com.aicourse.mapper.ChapterItemMapper;
+import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.*;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,10 @@ import static org.mockito.Mockito.*;
  * AnalyticsServiceImpl（门面）单元测试。
  * <p>统计聚合逻辑已拆分至四个协作者组件（Admin/Course/Learner/Teaching，各有独立测试覆盖），
  * 本测试锁定门面的「委派透传」契约 + 保留在门面的课程级学情方法逻辑。</p>
+ *
+ * <p><b>V47（2026-12-05）</b>：课程级学情的「完成任务数 / 完成度」改读
+ * {@code chapter_item_progress}，统计单位是「已发布章节内计入任务点的任务点」，
+ * 不再按 {@code tasks} 表的作业条数计。</p>
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -43,7 +48,8 @@ class AnalyticsServiceImplTest {
     @Mock private UserService userService;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private TaskService taskService;
-    @Mock private TaskCompletionMapper taskCompletionMapper;
+    @Mock private ChapterItemMapper chapterItemMapper;
+    @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
     @Mock private SubmissionService submissionService;
     @Mock private ExamSessionService examSessionService;
     @Mock private ExamPaperService examPaperService;
@@ -56,7 +62,7 @@ class AnalyticsServiceImplTest {
         analyticsService = new AnalyticsServiceImpl(
                 adminAnalyticsComponent, courseAnalyticsComponent, learnerAnalyticsComponent, teachingAnalyticsComponent,
                 learningRiskService,
-                userService, enrollmentService, taskService, taskCompletionMapper,
+                userService, enrollmentService, taskService, chapterItemMapper, chapterItemProgressMapper,
                 submissionService, examSessionService, examPaperService, courseChapterService);
     }
 
@@ -68,6 +74,28 @@ class AnalyticsServiceImplTest {
         e.setFinalScore(finalScore);
         e.setIsActive(true);
         return e;
+    }
+
+    /** 已发布章节 + 计入任务点的任务点（V47 后的完成度统计单位）。 */
+    private void stubTaskPoints(int count) {
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(1L);
+        chapter.setCourseId(1L);
+        chapter.setIsPublished(true);
+        when(courseChapterService.list(any(Wrapper.class))).thenReturn(List.of(chapter));
+        List<ChapterItem> items = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            ChapterItem item = new ChapterItem();
+            item.setId((long) i);
+            item.setChapterId(1L);
+            item.setCourseId(1L);
+            item.setItemType(ChapterItem.TYPE_VIDEO);
+            item.setIsTaskPoint(true);
+            item.setIsPublished(true);
+            items.add(item);
+        }
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(items);
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
     }
 
     // ===================== 委派透传契约 =====================
@@ -159,15 +187,14 @@ class AnalyticsServiceImplTest {
     }
 
     @Test
-    @DisplayName("getStudentCourseProgressList - 正常聚合进度并排序")
+    @DisplayName("getStudentCourseProgressList - 正常聚合进度并排序（完成度按任务点计）")
     void progressList_aggregatesAndSorts() {
         List<CourseEnrollment> enrollments = Arrays.asList(
                 enrollment(1L, 10L, new BigDecimal("100"), new BigDecimal("90")),
                 enrollment(1L, 11L, new BigDecimal("40"), new BigDecimal("50")));
         when(enrollmentService.list(any(Wrapper.class))).thenReturn(enrollments);
         when(userService.listByIds(anyCollection())).thenReturn(Arrays.asList(user(10L, "甲"), user(11L, "乙")));
-        when(taskService.list(any(Wrapper.class))).thenReturn(Collections.singletonList(task(1L)));
-        when(taskCompletionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        stubTaskPoints(1);
         when(submissionService.list(any(Wrapper.class))).thenReturn(Collections.emptyList());
         when(examSessionService.list(any(Wrapper.class))).thenReturn(Collections.emptyList());
 
@@ -176,7 +203,7 @@ class AnalyticsServiceImplTest {
         // 进度降序：100 的在前
         assertEquals(10L, result.get(0).get("studentId"));
         assertEquals(11L, result.get(1).get("studentId"));
-        assertEquals(1L, result.get(0).get("totalTasks"));
+        assertEquals(1L, result.get(0).get("totalTasks"), "分母是已发布章节内的任务点数");
     }
 
     @Test
@@ -185,8 +212,7 @@ class AnalyticsServiceImplTest {
         when(enrollmentService.list(any(Wrapper.class)))
                 .thenReturn(Collections.singletonList(enrollment(1L, 10L, new BigDecimal("60"), null)));
         when(userService.listByIds(anyCollection())).thenReturn(Collections.singletonList(user(10L, "张三")));
-        when(taskService.list(any(Wrapper.class))).thenReturn(Collections.singletonList(task(1L)));
-        when(taskCompletionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        stubTaskPoints(1);
         when(submissionService.list(any(Wrapper.class))).thenReturn(Collections.emptyList());
         when(examPaperService.list(any(Wrapper.class))).thenThrow(new IllegalStateException("exam data offline"));
 
@@ -219,11 +245,5 @@ class AnalyticsServiceImplTest {
         u.setId(id);
         u.setFullName(name);
         return u;
-    }
-
-    private Task task(Long id) {
-        Task t = new Task();
-        t.setId(id);
-        return t;
     }
 }

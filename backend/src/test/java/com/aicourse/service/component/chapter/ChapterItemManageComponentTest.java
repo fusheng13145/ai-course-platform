@@ -77,6 +77,7 @@ class ChapterItemManageComponentTest {
     @Mock private TaskService taskService;
     @Mock private QuestionService questionService;
     @Mock private CourseAccessControl courseAccessControl;
+    @Mock private LegacyCompletionBackfillComponent legacyBackfill;
     @InjectMocks private ChapterItemManageComponent component;
 
     private final ObjectMapper json = new ObjectMapper();

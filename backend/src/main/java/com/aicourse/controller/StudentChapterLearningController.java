@@ -25,9 +25,10 @@ import java.util.Map;
  * 学生章节学习接口控制器（V46）
  * 基础路径：/api/student（与既有 StudentLearningController 共享 /student 前缀，端点互补）
  *
- * <p>与 {@code /student/courses/{id}/tasks/{taskId}/**} 那套按作业计的任务点端点并存：
- * 本控制器按<b>章节任务点</b>计（图文 / 视频 / 文档 / 章节测验 / 作业），完成态落
- * {@code chapter_item_progress}。所有写端点都要求已审批选课（见各协作者的访问判定）。</p>
+ * <p>本控制器是学生端<b>唯一的章节任务点</b>入口（图文 / 视频 / 文档 / 章节测验 / 作业），
+ * 完成态落 {@code chapter_item_progress}（V47 起唯一完成态真相源）。原先按作业计的那套
+ * {@code /student/courses/{id}/tasks/{taskId}/**} 端点已随 V47 一并下线，避免对外出现两套完成度口径。
+ * 所有写端点都要求已审批选课（见各协作者的访问判定）。</p>
  */
 @RestController
 @RequestMapping("/student")

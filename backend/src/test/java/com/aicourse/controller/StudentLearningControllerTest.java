@@ -22,6 +22,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * 注意：本控制器类级 @PreAuthorize("hasRole('STUDENT')")，故所有端点仅 STUDENT 可访问，
  * 额外为每个端点补充 TEACHER 越权 403 测试。
+ *
+ * <p><b>V47（2026-12-05）</b>：学习中心 / 进度摘要 / 标记完成 / 视频状态 / 视频心跳 / 测验提交
+ * 6 个端点已下线（完成态统一到 chapter_item_progress），本文件新增「已下线端点返回 404」的
+ * 回归断言，防止它们被误加回来。</p>
  */
 @WebMvcTest(StudentLearningController.class)
 class StudentLearningControllerTest extends ControllerTestBase {
@@ -55,156 +59,6 @@ class StudentLearningControllerTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("GET /student/courses/1/learning-center - STUDENT返回200且data透传学习中心")
-    void learningCenter_authorized_returns_success() throws Exception {
-        when(studentLearningService.getCourseLearningCenter(any(), any())).thenReturn(Map.of("courseId", 1L));
-        mockMvc.perform(get("/student/courses/1/learning-center").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.courseId").value(1));
-        verify(studentLearningService).getCourseLearningCenter(eq(1L), eq(1L));
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/learning-center - 未认证返回401")
-    void learningCenter_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(get("/student/courses/1/learning-center"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/learning-center - TEACHER角色返回403")
-    void learningCenter_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(get("/student/courses/1/learning-center").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/progress-summary - STUDENT返回200且data透传")
-    void progressSummary_authorized_returns_success() throws Exception {
-        when(studentLearningService.getCourseProgressSummary(any(), any())).thenReturn(Map.of("completed", 1, "total", 2));
-        mockMvc.perform(get("/student/courses/1/progress-summary").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.total").value(2));
-        verify(studentLearningService).getCourseProgressSummary(eq(1L), eq(1L));
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/progress-summary - 未认证返回401")
-    void progressSummary_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(get("/student/courses/1/progress-summary"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/progress-summary - TEACHER角色返回403")
-    void progressSummary_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(get("/student/courses/1/progress-summary").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/complete - STUDENT返回200且data透传完成态")
-    void completeTask_authorized_returns_success() throws Exception {
-        when(studentLearningService.markTaskComplete(any(), any(), any(), any())).thenReturn(Map.of("completed", true));
-        mockMvc.perform(post("/student/courses/1/tasks/1/complete").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.completed").value(true));
-        verify(studentLearningService).markTaskComplete(eq(1L), eq(1L), eq(1L), any());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/complete - 未认证返回401")
-    void completeTask_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/complete").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/complete - TEACHER角色返回403")
-    void completeTask_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/complete").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/tasks/1/video-state - STUDENT返回200且data透传")
-    void videoState_authorized_returns_success() throws Exception {
-        when(studentLearningService.getVideoState(any(), any(), any())).thenReturn(Map.of("positionSeconds", 10));
-        mockMvc.perform(get("/student/courses/1/tasks/1/video-state").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.positionSeconds").value(10));
-        verify(studentLearningService).getVideoState(eq(1L), eq(1L), eq(1L));
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/tasks/1/video-state - 未认证返回401")
-    void videoState_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(get("/student/courses/1/tasks/1/video-state"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("GET /student/courses/1/tasks/1/video-state - TEACHER角色返回403")
-    void videoState_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(get("/student/courses/1/tasks/1/video-state").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/video-heartbeat - STUDENT返回200且data透传")
-    void videoHeartbeat_authorized_returns_success() throws Exception {
-        when(studentLearningService.reportVideoHeartbeat(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(Map.of("updated", true));
-        mockMvc.perform(post("/student/courses/1/tasks/1/video-heartbeat").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.updated").value(true));
-        verify(studentLearningService).reportVideoHeartbeat(eq(1L), eq(1L), eq(1L), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/video-heartbeat - 未认证返回401")
-    void videoHeartbeat_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/video-heartbeat").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/video-heartbeat - TEACHER角色返回403")
-    void videoHeartbeat_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/video-heartbeat").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/quiz-submit - STUDENT返回200且data透传判分")
-    void quizSubmit_authorized_returns_success() throws Exception {
-        when(studentLearningService.submitQuiz(any(), any(), any(), any())).thenReturn(Map.of("total", 0));
-        mockMvc.perform(post("/student/courses/1/tasks/1/quiz-submit").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.total").value(0));
-        verify(studentLearningService).submitQuiz(eq(1L), eq(1L), eq(1L), any());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/quiz-submit - 未认证返回401")
-    void quizSubmit_unauthorized_returns_401() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/quiz-submit").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("POST /student/courses/1/tasks/1/quiz-submit - TEACHER角色返回403")
-    void quizSubmit_teacher_forbidden_403() throws Exception {
-        mockMvc.perform(post("/student/courses/1/tasks/1/quiz-submit").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "TEACHER")))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
     @DisplayName("GET /student/grades - STUDENT返回200且data透传成绩")
     void grades_authorized_returns_success() throws Exception {
         when(studentLearningService.getGrades(any())).thenReturn(Map.of("gpa", 3.5));
@@ -227,5 +81,52 @@ class StudentLearningControllerTest extends ControllerTestBase {
     void grades_teacher_forbidden_403() throws Exception {
         mockMvc.perform(get("/student/grades").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GET /student/analytics/visualization - STUDENT返回200且data透传学情")
+    void visualization_authorized_returns_success() throws Exception {
+        when(studentLearningService.getVisualizationData(any())).thenReturn(Map.of("durationTrend", List.of()));
+        mockMvc.perform(get("/student/analytics/visualization").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").exists());
+        verify(studentLearningService).getVisualizationData(eq(1L));
+    }
+
+    @Test
+    @DisplayName("GET /student/analytics/visualization - 未认证返回401")
+    void visualization_unauthorized_returns_401() throws Exception {
+        mockMvc.perform(get("/student/analytics/visualization"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET /student/analytics/visualization - TEACHER角色返回403")
+    void visualization_teacher_forbidden_403() throws Exception {
+        mockMvc.perform(get("/student/analytics/visualization").with(withUser(1L, "TEACHER")))
+                .andExpect(status().isForbidden());
+    }
+
+    // ===================== V47：已下线端点不再存在 =====================
+
+    @Test
+    @DisplayName("V47-已下线的完成度与完成态端点一律 404（不得被误加回来）")
+    void retiredEndpoints_areGone() throws Exception {
+        mockMvc.perform(get("/student/courses/1/learning-center").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/student/courses/1/progress-summary").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/student/courses/1/tasks/1/complete")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/student/courses/1/tasks/1/video-state").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/student/courses/1/tasks/1/video-heartbeat")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/student/courses/1/tasks/1/quiz-submit")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
     }
 }

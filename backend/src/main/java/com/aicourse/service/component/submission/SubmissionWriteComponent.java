@@ -8,6 +8,7 @@ import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.TaskService;
+import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
 import com.aicourse.service.component.org.TeachingClassSnapshotResolver;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.micrometer.core.instrument.Counter;
@@ -35,6 +36,7 @@ public class SubmissionWriteComponent {
     private final SubmissionJsonComponent jsonSupport;
     private final TeachingClassSnapshotResolver teachingClassSnapshotResolver;
     private final SubmissionSubmitGuard submitGuard;
+    private final ChapterItemProgressComponent chapterItemProgress;
     private final Counter submissionsCreated;
 
     public SubmissionWriteComponent(SubmissionMapper submissionMapper,
@@ -42,12 +44,14 @@ public class SubmissionWriteComponent {
                                     SubmissionJsonComponent jsonSupport,
                                     TeachingClassSnapshotResolver teachingClassSnapshotResolver,
                                     SubmissionSubmitGuard submitGuard,
+                                    @Lazy ChapterItemProgressComponent chapterItemProgress,
                                     MeterRegistry meterRegistry) {
         this.submissionMapper = submissionMapper;
         this.taskService = taskService;
         this.jsonSupport = jsonSupport;
         this.teachingClassSnapshotResolver = teachingClassSnapshotResolver;
         this.submitGuard = submitGuard;
+        this.chapterItemProgress = chapterItemProgress;
         this.submissionsCreated = Counter.builder("aicourse_submissions_created_total")
                 .description("作业正式提交（含草稿转正）累计次数")
                 .register(meterRegistry);
@@ -155,6 +159,8 @@ public class SubmissionWriteComponent {
             submissionMapper.insert(submission);
         }
         submissionsCreated.increment();
+        // V47：作业型任务点「提交即完成」——完成态统一落 chapter_item_progress（唯一完成态真相源）
+        chapterItemProgress.markAssignmentSubmitted(studentId, taskId);
         return submission;
     }
 

@@ -1,107 +1,37 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.constant.SubmissionStatus;
-import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
-import com.aicourse.entity.SignIn;
-import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskCompletion;
-import com.aicourse.mapper.TaskCompletionMapper;
-import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
-import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.ExamSessionService;
-import com.aicourse.service.LearningRecordService;
-import com.aicourse.service.NotificationService;
-import com.aicourse.service.QuestionService;
-import com.aicourse.service.SignInService;
 import com.aicourse.service.StudentLearningService;
-import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
-import com.aicourse.service.VideoLearningRecordService;
-import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.student.StudentDashboardComponent;
-import com.aicourse.service.component.student.StudentLearningCenterComponent;
-import com.aicourse.service.component.student.StudentTaskComponent;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
 import com.aicourse.service.component.student.StudentVisualizationComponent;
-import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
 /**
- * 学生端学习核心服务门面：驾驶舱/学习中心/任务点/成绩/学情可视化职责委托给协作者组件。
+ * 学生端学习核心服务门面：驾驶舱/成绩/学情可视化职责委托给协作者组件。
  * <p>拆分自原 944 行单类（2026-08-29），组件位于 service.component 包，各组件只持有自己需要的依赖。</p>
+ *
+ * <p><b>V47（2026-12-05）</b>：章节任务点的完成态读写已统一到 V46 的
+ * {@code chapter_item_progress}，旧 {@code task_completions} 写入链路（学生任务组件 /
+ * 任务完成支持组件）与学习中心汇总组件随之下线。</p>
  */
 @Service
 public class StudentLearningServiceImpl implements StudentLearningService {
 
     private final StudentDashboardComponent dashboardComponent;
-    private final StudentLearningCenterComponent learningCenterComponent;
-    private final StudentTaskComponent taskComponent;
     private final StudentVisualizationComponent visualizationComponent;
-    private final StudentTaskCompletionComponent taskSupport;
 
     @Autowired
     public StudentLearningServiceImpl(StudentDashboardComponent dashboardComponent,
-                                      StudentLearningCenterComponent learningCenterComponent,
-                                      StudentTaskComponent taskComponent,
-                                      StudentVisualizationComponent visualizationComponent,
-                                      StudentTaskCompletionComponent taskSupport) {
+                                      StudentVisualizationComponent visualizationComponent) {
         this.dashboardComponent = dashboardComponent;
-        this.learningCenterComponent = learningCenterComponent;
-        this.taskComponent = taskComponent;
         this.visualizationComponent = visualizationComponent;
-        this.taskSupport = taskSupport;
-    }
-
-    /** 自愈合建表：委托 task 支持组件（幂等） */
-    @PostConstruct
-    public void ensureTable() {
-        taskSupport.ensureTable();
     }
 
     @Override
     public Map<String, Object> getStudentDashboard(Long userId) {
         return dashboardComponent.getStudentDashboard(userId);
-    }
-
-    @Override
-    public Map<String, Object> getCourseLearningCenter(Long userId, Long courseId) {
-        return learningCenterComponent.getCourseLearningCenter(userId, courseId);
-    }
-
-    @Override
-    public Map<String, Object> getCourseProgressSummary(Long userId, Long courseId) {
-        return learningCenterComponent.getCourseProgressSummary(userId, courseId);
-    }
-
-    @Override
-    public Map<String, Object> markTaskComplete(Long userId, Long courseId, Long taskId, String completionType) {
-        return taskComponent.markTaskComplete(userId, courseId, taskId, completionType);
-    }
-
-    @Override
-    public Map<String, Object> getVideoState(Long userId, Long courseId, Long taskId) {
-        return taskComponent.getVideoState(userId, courseId, taskId);
-    }
-
-    @Override
-    public Map<String, Object> reportVideoHeartbeat(Long userId, Long courseId, Long taskId, Long resourceId,
-                                                    Integer position, Integer watchedDuration,
-                                                    Integer totalDuration, Double playbackSpeed) {
-        return taskComponent.reportVideoHeartbeat(userId, courseId, taskId, resourceId,
-                position, watchedDuration, totalDuration, playbackSpeed);
-    }
-
-    @Override
-    public Map<String, Object> submitQuiz(Long userId, Long courseId, Long taskId, Map<String, String> answers) {
-        return taskComponent.submitQuiz(userId, courseId, taskId, answers);
     }
 
     @Override

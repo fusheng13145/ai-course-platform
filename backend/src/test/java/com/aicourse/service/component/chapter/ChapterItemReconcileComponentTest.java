@@ -54,6 +54,7 @@ class ChapterItemReconcileComponentTest {
     @Mock private ChapterItemMapper itemMapper;
     @Mock private ResourceService resourceService;
     @Mock private TaskService taskService;
+    @Mock private LegacyCompletionBackfillComponent legacyBackfill;
     @InjectMocks private ChapterItemReconcileComponent component;
 
     private final List<ChapterItem> store = new ArrayList<>();

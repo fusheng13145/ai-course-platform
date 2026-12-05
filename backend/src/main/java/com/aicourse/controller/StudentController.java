@@ -103,7 +103,8 @@ public class StudentController {
     }
 
     // 进度不再由客户端写入（安全修复 P0-1）：学生可把任意课程进度改成 100%。
-    // 进度改由后端基于任务点完成度聚合，详见 StudentLearningController GET /courses/{courseId}/progress-summary。
+    // 进度改由后端基于任务点完成度聚合（V47：完成态唯一真相源为 chapter_item_progress），
+    // 对外只读 GET /student/courses/{courseId}/outline（章节树 + 每章任务点总数/已完成数 + completionPercent）。
 
     /**
      * 加入课程前可选的启用教学班（V28：学生按教学班选课）。

@@ -4,13 +4,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.VideoHeartbeatDTO;
 import com.aicourse.service.StudentLearningService;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
@@ -20,9 +21,24 @@ import java.util.Map;
  * <p>
  * 提供对标超星学习通的学生核心能力：
  * - 学习空间/首页聚合驾驶舱
- * - 章节任务点学习中心（含闯关解锁）
- * - 任务点完成态（视频续播/作业/测验即时判分）
  * - 成绩总览
+ * - 学情可视化
+ *
+ * <p><b>V47（2026-12-05）下线说明</b>：原先挂在这里的 6 个端点已随「完成态统一到
+ * {@code chapter_item_progress}」一并下线，避免对外存在两套完成度口径：
+ * <ul>
+ *   <li>{@code GET /student/courses/{courseId}/learning-center}、
+ *       {@code GET /student/courses/{courseId}/progress-summary}
+ *       —— 与 {@code GET /student/courses/{courseId}/outline}（V46）职责完全重叠，
+ *       由 outline 统一提供「章节树 + 每章任务点总数/已完成数 + 本人完成态 + completionPercent」；</li>
+ *   <li>{@code POST /student/courses/{courseId}/tasks/{taskId}/complete}、
+ *       {@code GET /student/courses/{courseId}/tasks/{taskId}/video-state}、
+ *       {@code POST /student/courses/{courseId}/tasks/{taskId}/video-heartbeat}、
+ *       {@code POST /student/courses/{courseId}/tasks/{taskId}/quiz-submit}
+ *       —— 按旧 {@code task_completions} 计的完成态写入/读取链路，
+ *       改由 {@code /student/courses/{courseId}/items/{itemId}/**}（章节任务点口径）承担。</li>
+ * </ul>
+ * </p>
  */
 @RestController
 @RequestMapping("/student")
@@ -43,62 +59,6 @@ public class StudentLearningController {
     public ApiResponse<Map<String, Object>> dashboard(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(studentLearningService.getStudentDashboard(userId));
-    }
-
-    /** 课程章节任务点学习中心（含闯关解锁态） */
-    @GetMapping("/courses/{courseId}/learning-center")
-    public ApiResponse<Map<String, Object>> learningCenter(@PathVariable Long courseId, Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(studentLearningService.getCourseLearningCenter(userId, courseId));
-    }
-
-    /** 课程各章节任务点完成度统计（X/Y） */
-    @GetMapping("/courses/{courseId}/progress-summary")
-    public ApiResponse<Map<String, Object>> progressSummary(@PathVariable Long courseId, Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(studentLearningService.getCourseProgressSummary(userId, courseId));
-    }
-
-    /** 标记任务点完成（视频/文档/阅读/测验非提交类） */
-    @PostMapping("/courses/{courseId}/tasks/{taskId}/complete")
-    public ApiResponse<Map<String, Object>> completeTask(@PathVariable Long courseId,
-                                                         @PathVariable Long taskId,
-                                                         @Valid @RequestBody(required = false) Map<String, String> body,
-                                                         Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        String completionType = body != null ? body.get("completionType") : null;
-        return ApiResponse.success(studentLearningService.markTaskComplete(userId, courseId, taskId, completionType));
-    }
-
-    /** 获取视频任务点续播状态 */
-    @GetMapping("/courses/{courseId}/tasks/{taskId}/video-state")
-    public ApiResponse<Map<String, Object>> videoState(@PathVariable Long courseId,
-                                                       @PathVariable Long taskId,
-                                                       Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(studentLearningService.getVideoState(userId, courseId, taskId));
-    }
-
-    /** 上报视频观看心跳（累计观看时长 + 当前位置；达阈值自动判定完成） */
-    @PostMapping("/courses/{courseId}/tasks/{taskId}/video-heartbeat")
-    public ApiResponse<Map<String, Object>> videoHeartbeat(@PathVariable Long courseId,
-                                                          @PathVariable Long taskId,
-                                                          @Valid @RequestBody VideoHeartbeatDTO dto,
-                                                          Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(studentLearningService.reportVideoHeartbeat(
-                userId, courseId, taskId, dto.getResourceId(), dto.getPosition(),
-                dto.getWatchedDuration(), dto.getTotalDuration(), dto.getPlaybackSpeed()));
-    }
-
-    /** 测验任务点即时判分 */
-    @PostMapping("/courses/{courseId}/tasks/{taskId}/quiz-submit")
-    public ApiResponse<Map<String, Object>> quizSubmit(@PathVariable Long courseId,
-                                                       @PathVariable Long taskId,
-                                                       @Valid @RequestBody Map<String, String> answers,
-                                                       Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(studentLearningService.submitQuiz(userId, courseId, taskId, answers));
     }
 
     /** 学生成绩总览（按课程聚合作业/考试/总评） */

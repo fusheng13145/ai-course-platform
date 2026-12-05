@@ -51,17 +51,20 @@ public class ChapterItemReconcileComponent {
     private final ChapterItemMapper itemMapper;
     private final ResourceService resourceService;
     private final TaskService taskService;
+    private final LegacyCompletionBackfillComponent legacyBackfill;
 
     public ChapterItemReconcileComponent(CourseService courseService,
                                          CourseChapterService chapterService,
                                          ChapterItemMapper itemMapper,
                                          ResourceService resourceService,
-                                         TaskService taskService) {
+                                         TaskService taskService,
+                                         LegacyCompletionBackfillComponent legacyBackfill) {
         this.courseService = courseService;
         this.chapterService = chapterService;
         this.itemMapper = itemMapper;
         this.resourceService = resourceService;
         this.taskService = taskService;
+        this.legacyBackfill = legacyBackfill;
     }
 
     /**
@@ -238,6 +241,9 @@ public class ChapterItemReconcileComponent {
 
         if (changed) {
             log.info("章节任务点对账已补齐差异: courseId={}", courseId);
+            // V47：任务点刚补出来，历史完成态才有映射目标——此时把旧表的完成记录一并搬进
+            // chapter_item_progress（V47 迁移只搬了「迁移那一刻已有任务点」的课程）。
+            legacyBackfill.backfillForCourse(courseId);
         }
         return changed;
     }

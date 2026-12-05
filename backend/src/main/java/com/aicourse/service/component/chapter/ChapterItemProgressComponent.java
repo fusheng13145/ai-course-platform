@@ -35,7 +35,8 @@ import java.util.Objects;
  * <p><b>完成判定只认服务端累计值</b>：视频沿用既有反拖拽的有效观看时长（{@link VideoLearningRecordService#updateProgress}），
  * 图文 / 文档的停留时长受「累计停留 ≤ 自计时锚点起的真实秒数 + 容差」约束——客户端把 600 秒塞进一次心跳、
  * 或连发心跳，都只能记下首报额度与容差（见 {@link #creditDwell}）。
- * 章节测验与作业以提交为准（见 {@link ChapterQuizComponent} 与提交记录），进度上报不改变它们的完成态。</p>
+ * 章节测验与作业以提交为准（见 {@link ChapterQuizComponent} 与 {@link #markAssignmentSubmitted}），
+ * 进度上报不改变它们的完成态。V47 起本表是唯一的完成态真相源。</p>
  */
 @Component
 public class ChapterItemProgressComponent {
@@ -195,6 +196,46 @@ public class ChapterItemProgressComponent {
             refreshCourseProgress(userId, item.getCourseId());
         }
         return stateMap(progress, item);
+    }
+
+    /**
+     * 作业提交后调用：提交即完成（与章节测验同口径，完成态落 {@code chapter_item_progress}）。
+     *
+     * <p>V47 起 {@code chapter_item_progress} 是唯一的完成态真相源：作业型任务点原先靠
+     * {@code task_completions} 与提交记录两处各判一次，现在提交记录统一回写到本表，
+     * 对外完成度只读本表。</p>
+     *
+     * <p>该作业没有挂章节任务点时什么都不做（V46 的任务点由对账按作业的章节归属补建）。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void markAssignmentSubmitted(Long userId, Long taskId) {
+        try {
+            ChapterItem item = itemMapper.selectOne(new LambdaQueryWrapper<ChapterItem>()
+                    .eq(ChapterItem::getTaskId, taskId)
+                    .eq(ChapterItem::getItemType, ChapterItem.TYPE_ASSIGNMENT)
+                    .last("LIMIT 1"));
+            if (item == null) {
+                return;
+            }
+            ChapterItemProgress progress = find(userId, item.getId());
+            boolean isNew = progress == null;
+            boolean justCompleted = false;
+            if (isNew) {
+                progress = newProgress(userId, item);
+            }
+            if (!Boolean.TRUE.equals(progress.getCompleted())) {
+                progress.setCompleted(true);
+                progress.setCompletedAt(LocalDateTime.now());
+                justCompleted = true;
+            }
+            upsert(progress, isNew);
+            if (justCompleted) {
+                refreshCourseProgress(userId, item.getCourseId());
+            }
+        } catch (RuntimeException e) {
+            // 完成态是派生读数：回写失败不影响提交本身
+            log.warn("作业完成态回写失败: userId={}, taskId={}, err={}", userId, taskId, e.getMessage());
+        }
     }
 
     /** 学生可操作的任务点：已审批选课、属于本课程、已发布、所在章节已发布。 */

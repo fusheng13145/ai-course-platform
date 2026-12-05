@@ -11,11 +11,9 @@ import com.aicourse.entity.Question;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskCompletion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
-import com.aicourse.mapper.TaskCompletionMapper;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
@@ -73,7 +71,6 @@ class ChapterOutlineComponentTest {
     @Mock private ChapterItemProgressMapper progressMapper;
     @Mock private ChapterQuizAttemptMapper attemptMapper;
     @Mock private SubmissionService submissionService;
-    @Mock private TaskCompletionMapper taskCompletionMapper;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private CourseService courseService;
     @Mock private ResourceService resourceService;
@@ -89,12 +86,12 @@ class ChapterOutlineComponentTest {
     void setUp() {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
         for (Class<?> type : List.of(ChapterItem.class, ChapterItemProgress.class, ChapterQuizAttempt.class,
-                CourseChapter.class, CourseEnrollment.class, Submission.class, TaskCompletion.class)) {
+                CourseChapter.class, CourseEnrollment.class, Submission.class)) {
             TableInfoHelper.initTableInfo(assistant, type);
         }
         view = new ChapterItemViewComponent(resourceService, taskService, questionService);
         component = new ChapterOutlineComponent(chapterService, reconcileComponent, view, progressMapper,
-                attemptMapper, submissionService, taskCompletionMapper, enrollmentService, courseService);
+                attemptMapper, submissionService, enrollmentService, courseService);
 
         chapters.add(chapter(1L, null, 1, true, "<p>旧正文</p>"));
         chapters.add(chapter(2L, null, 2, false, "   "));
@@ -246,18 +243,16 @@ class ChapterOutlineComponentTest {
     }
 
     private void stubStudentRecords() {
+        // 完成态只来自 chapter_item_progress（V47 起唯一真相源）：
+        // 任务点 1（图文）已完成、任务点 5（作业 21，提交后回写）已完成；
+        // 任务点 12（作业 23）虽有提交记录但没有进度行 —— 提交记录不参与完成判定。
         when(progressMapper.selectList(any())).thenReturn(List.of(
-                progress(1L, true), progress(2L, false)));
+                progress(1L, true), progress(2L, false), progress(5L, true)));
         when(submissionService.list(any(Wrapper.class))).thenReturn(List.of(
                 submission(21L, 1, "SUBMITTED", "80"),
                 submission(21L, 2, "GRADED", "90"),
                 submission(23L, null, "SUBMITTED", "60"),
                 submission(23L, null, "GRADED", "70")));
-        TaskCompletion legacy = new TaskCompletion();
-        legacy.setStudentId(STUDENT);
-        legacy.setTaskId(23L);
-        legacy.setCompleted(true);
-        when(taskCompletionMapper.selectList(any())).thenReturn(List.of(legacy));
         when(attemptMapper.selectList(any())).thenReturn(List.of(
                 attempt(4L, 1, "15"), attempt(4L, 2, null), attempt(4L, 3, "12")));
     }
@@ -282,7 +277,6 @@ class ChapterOutlineComponentTest {
     void teacherOutline() {
         when(progressMapper.selectMaps(any())).thenReturn(List.of(
                 Map.of("itemId", 1L, "cnt", 3L), Map.of("itemId", 2, "cnt", 1)));
-        when(submissionService.listMaps(any(Wrapper.class))).thenReturn(List.of(Map.of("taskId", 21, "cnt", 5L)));
 
         Map<String, Object> result = component.teacherOutline(COURSE);
 
@@ -324,8 +318,8 @@ class ChapterOutlineComponentTest {
         assertEquals(true, assignment.get("taskPublished"));
         assertEquals("2026-12-31T23:59", assignment.get("dueDate"));
         assertEquals(new BigDecimal("100"), assignment.get("maxScore"));
-        assertEquals(5L, assignment.get("completedCount"), "作业按已提交人数计");
-        assertEquals(125.0, assignment.get("completionRate"));
+        assertEquals(0L, assignment.get("completedCount"), "完成人数只认 chapter_item_progress（V47）");
+        assertEquals(0.0, assignment.get("completionRate"));
 
         List<Map<String, Object>> weird = items(roots.get(1));
         assertEquals(false, find(weird, "id", 7L).get("isPublished"));
@@ -345,8 +339,8 @@ class ChapterOutlineComponentTest {
         Map<String, Object> result = component.studentOutline(STUDENT, COURSE);
 
         assertEquals(6, result.get("taskPointTotal"), "草稿作业、未发布任务点、资料缺失的任务点都不计");
-        assertEquals(3, result.get("taskPointDone"), "图文完成 + 作业已提交 + 旧链路完成态");
-        assertEquals(50L, result.get("completionPercent"));
+        assertEquals(2, result.get("taskPointDone"), "完成态只认 chapter_item_progress：图文 + 已回写的作业");
+        assertEquals(33L, result.get("completionPercent"));
         List<Map<String, Object>> roots = (List<Map<String, Object>>) result.get("chapters");
         assertEquals(List.of(1L, 4L), roots.stream().map(node -> node.get("id")).toList(), "未发布章节不出现");
 
@@ -372,7 +366,7 @@ class ChapterOutlineComponentTest {
         assertEquals(true, assignment.get("submitted"));
         assertEquals("GRADED", assignment.get("submissionStatus"), "取作答序号最大的那次提交");
         assertEquals(new BigDecimal("90"), assignment.get("submissionScore"));
-        assertEquals(true, assignment.get("completed"), "提交即完成");
+        assertEquals(true, assignment.get("completed"), "完成态来自 chapter_item_progress 的回写");
 
         List<Map<String, Object>> last = items(roots.get(1));
         assertEquals(Arrays.asList(11L, 12L, null), last.stream().map(row -> row.get("id")).toList(),
@@ -383,8 +377,8 @@ class ChapterOutlineComponentTest {
         assertEquals(true, brokenQuiz.get("canRetake"), "不限次数");
         assertEquals(0, brokenQuiz.get("questionCount"), "题目载荷损坏按空处理");
         Map<String, Object> legacyDone = find(last, "id", 12L);
-        assertEquals(true, legacyDone.get("completed"), "旧任务点链路的完成态不丢");
-        assertEquals("GRADED", legacyDone.get("submissionStatus"), "没有作答序号时取列表里最后一条");
+        assertEquals(false, legacyDone.get("completed"), "V47：提交记录不再参与完成判定，只有 chapter_item_progress 说了算");
+        assertEquals("GRADED", legacyDone.get("submissionStatus"), "提交状态仍照常展示");
 
         Map<String, Object> child = children(first).get(0);
         assertEquals(0, child.get("taskPointTotal"), "作业未发布的任务点不计");
@@ -433,7 +427,6 @@ class ChapterOutlineComponentTest {
     @DisplayName("章节学习页-教师取全量任务点（含未发布）并附完成人数")
     void chapterItems_teacher() {
         when(progressMapper.selectMaps(any())).thenReturn(List.of(Map.of("itemId", 7L, "cnt", 2L)));
-        when(submissionService.listMaps(any(Wrapper.class))).thenReturn(List.of());
 
         Map<String, Object> draft = component.chapterItems(2L, false, null);
 
@@ -487,13 +480,11 @@ class ChapterOutlineComponentTest {
         assertTrue(component.studentStates(STUDENT, COURSE, List.of(), resolved).isEmpty());
         assertTrue(component.studentStates(null, COURSE, List.of(new ChapterItem()), resolved).isEmpty());
         assertTrue(component.completedCountByItem(List.of()).isEmpty());
-        assertTrue(component.submittedStudentCountByTask(List.of()).isEmpty());
         assertTrue(component.completedCountByItem(List.of(new ChapterItem())).isEmpty(), "缺 id 的任务点不参与统计");
 
         component.studentStates(STUDENT, COURSE, List.of(new ChapterItem()), resolved);
         verify(progressMapper, never()).selectList(any());
         verify(attemptMapper, never()).selectList(any());
-        verify(taskCompletionMapper, never()).selectList(any());
         verify(progressMapper, never()).selectMaps(any());
         verify(submissionService, never()).listMaps(any(Wrapper.class));
     }

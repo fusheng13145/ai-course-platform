@@ -61,11 +61,33 @@ class LearningRecordControllerTest extends ControllerTestBase {
     @DisplayName("POST /learning-records - STUDENT角色返回200且正确委托save")
     void record_authorized_returns_success() throws Exception {
         when(learningRecordService.save(any())).thenReturn(true);
-        mockMvc.perform(post("/learning-records").contentType(MediaType.APPLICATION_JSON).content("{}").with(withUser(1L, "STUDENT")))
+        mockMvc.perform(post("/learning-records").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actionType\":\"view\",\"duration\":600}").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data").exists());
         verify(learningRecordService).save(any(LearningRecord.class));
+    }
+
+    /**
+     * V47：完成语义已统一到 chapter_item_progress，学习记录不再受理 complete。
+     */
+    @Test
+    @DisplayName("POST /learning-records - actionType=complete 被拒（完成语义已退役）")
+    void record_rejectsCompleteActionType() throws Exception {
+        mockMvc.perform(post("/learning-records").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actionType\":\"complete\",\"duration\":600}").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isBadRequest());
+        verify(learningRecordService, never()).save(any(LearningRecord.class));
+    }
+
+    @Test
+    @DisplayName("POST /learning-records - actionType 缺省被拒（白名单只接受 view / download）")
+    void record_rejectsMissingActionType() throws Exception {
+        mockMvc.perform(post("/learning-records").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isBadRequest());
+        verify(learningRecordService, never()).save(any(LearningRecord.class));
     }
 
     @Test

@@ -5,15 +5,12 @@ import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
 import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskCompletion;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
 import com.aicourse.mapper.GradePolicyMapper;
-import com.aicourse.mapper.TaskCompletionMapper;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.component.exam.ExamSessionLifecycleComponent;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
 import com.aicourse.service.impl.GradeServiceImpl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -40,7 +37,11 @@ import static org.mockito.Mockito.when;
  * 取教学班快照（拆包方案 WP7 验收 2「不从请求体信任」的机械断言）。
  *
  * <p>提交侧（SubmissionWriteComponent）的写入点由既有 SubmissionServiceImplTest 覆盖构造，
- * 其快照行为与本文件同一模式；此处钉考试会话、任务完成、成绩明细三条最易漏的路径。</p>
+ * 其快照行为与本文件同一模式；此处钉考试会话、成绩明细两条最易漏的路径。</p>
+ *
+ * <p><b>V47（2026-12-05）</b>：原「任务完成」快照用例随旧完成表 {@code task_completions}
+ * 的写入链路退役一并移除——完成态已统一到 {@code chapter_item_progress}，该表没有也不需要
+ * {@code teaching_class_id} 快照列（V46 的 DDL 里没有这一列）。</p>
  */
 class TeachingClassSnapshotWriteTest {
 
@@ -56,7 +57,6 @@ class TeachingClassSnapshotWriteTest {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");
         TableInfoHelper.initTableInfo(assistant, ExamSession.class);
         TableInfoHelper.initTableInfo(assistant, ExamPaper.class);
-        TableInfoHelper.initTableInfo(assistant, TaskCompletion.class);
         TableInfoHelper.initTableInfo(assistant, GradeItem.class);
         TableInfoHelper.initTableInfo(assistant, GradePolicy.class);
     }
@@ -87,28 +87,6 @@ class TeachingClassSnapshotWriteTest {
 
         ArgumentCaptor<ExamSession> captor = ArgumentCaptor.forClass(ExamSession.class);
         org.mockito.Mockito.verify(sessionMapper).insert(captor.capture());
-        assertThat(captor.getValue().getTeachingClassId()).isEqualTo(CLASS_ID);
-    }
-
-    @Test
-    @DisplayName("任务完成：首次 upsert 写快照；已有记录走更新分支不再改写")
-    void upsertCompletionWritesSnapshotOnlyOnCreate() {
-        TaskService taskService = mock(TaskService.class);
-        Task task = new Task();
-        task.setId(1L);
-        task.setCourseId(COURSE_ID);
-        when(taskService.getById(1L)).thenReturn(task);
-
-        TaskCompletionMapper completionMapper = mock(TaskCompletionMapper.class);
-        when(completionMapper.selectOne(any(), anyBoolean())).thenReturn(null);
-
-        StudentTaskCompletionComponent component = new StudentTaskCompletionComponent(
-                taskService, completionMapper, mock(com.aicourse.service.CourseEnrollmentService.class), resolver);
-
-        component.upsertCompletion(STUDENT_ID, COURSE_ID, 1L, "VIDEO", tc -> tc.setCompleted(Boolean.FALSE));
-
-        ArgumentCaptor<TaskCompletion> captor = ArgumentCaptor.forClass(TaskCompletion.class);
-        org.mockito.Mockito.verify(completionMapper).insert(captor.capture());
         assertThat(captor.getValue().getTeachingClassId()).isEqualTo(CLASS_ID);
     }
 

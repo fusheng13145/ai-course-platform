@@ -3,25 +3,18 @@ package com.aicourse.service.impl;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.WrongQuestion;
-import com.aicourse.mapper.TaskCompletionMapper;
 import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.NotificationService;
-import com.aicourse.service.QuestionService;
 import com.aicourse.service.SignInService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
-import com.aicourse.service.VideoLearningRecordService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.student.StudentDashboardComponent;
-import com.aicourse.service.component.student.StudentLearningCenterComponent;
-import com.aicourse.service.component.student.StudentTaskComponent;
-import com.aicourse.service.component.student.StudentTaskCompletionComponent;
 import com.aicourse.service.component.student.StudentVisualizationComponent;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,38 +49,27 @@ class StudentLearningVisualizationTest {
 
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private CourseService courseService;
-    @Mock private CourseChapterService courseChapterService;
     @Mock private TaskService taskService;
     @Mock private SubmissionService submissionService;
-    @Mock private TaskCompletionMapper taskCompletionMapper;
     @Mock private NotificationService notificationService;
     @Mock private SignInService signInService;
     @Mock private ExamPaperService examPaperService;
     @Mock private ExamSessionService examSessionService;
     @Mock private AnalyticsService analyticsService;
     @Mock private LearningRecordService learningRecordService;
-    @Mock private QuestionService questionService;
     @Mock private WrongQuestionService wrongQuestionService;
-    @Mock private VideoLearningRecordService videoLearningRecordService;
 
     private StudentLearningServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        // 原兼容构造器已移除：内联其组件组装逻辑，再走主构造器（5 个组件）
-        StudentTaskCompletionComponent taskCompletion =
-                new StudentTaskCompletionComponent(taskService, taskCompletionMapper, enrollmentService,
-                        org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class));
+        // V47：章节任务点的完成态读写已统一到 chapter_item_progress，
+        // 旧任务点组件（学习中心 / 学生任务 / 任务完成支持）随之下线。
         service = new StudentLearningServiceImpl(
                 new StudentDashboardComponent(enrollmentService, courseService, taskService, submissionService,
                         examPaperService, examSessionService, signInService, notificationService,
                         learningRecordService, analyticsService),
-                new StudentLearningCenterComponent(courseService, courseChapterService, taskService,
-                        submissionService, taskCompletionMapper, taskCompletion),
-                new StudentTaskComponent(taskService, videoLearningRecordService, questionService,
-                        wrongQuestionService, taskCompletion),
-                new StudentVisualizationComponent(learningRecordService, wrongQuestionService, courseService),
-                taskCompletion);
+                new StudentVisualizationComponent(learningRecordService, wrongQuestionService, courseService));
     }
 
     private LearningRecord record(Long courseId, int duration, LocalDateTime at) {

@@ -1,15 +1,17 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.entity.ChapterItem;
+import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskCompletion;
 import com.aicourse.entity.User;
-import com.aicourse.mapper.TaskCompletionMapper;
+import com.aicourse.mapper.ChapterItemMapper;
+import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.ExamPaperService;
@@ -65,15 +67,9 @@ import static org.mockito.Mockito.when;
  * 两个方法的兜底/降级分支（无有效学生、无任务点、成绩/时间为 null、
  * 非本学生记录、任务/试卷归属不匹配、异常吞掉）几乎全部未触达。</p>
  *
- * <p>本类按源码分支逐条构造数据命中：</p>
- * <ol>
- *   <li>选课全为 {@code studentId=null} 且课程无任务点 —— 空集合兜底（进度列表不查库）；</li>
- *   <li>有任务点但无有效学生 —— 提交/考试批量查询的短路分支；</li>
- *   <li>三名学生全量聚合 —— 完成记录/提交/考试会话三条时间线的所有 null 与比较分支、
- *       四种提交状态、进度并列时的次级排序、缺用户的字段降级；</li>
- *   <li>课程级学情详情的章节排序、任务点归属、作业/考试过滤与时间格式化分支；</li>
- *   <li>两处 try/catch 兜底：底层查询异常时返回空集合/半成品 Map（不抛给调用方）。</li>
- * </ol>
+ * <p><b>V47（2026-12-05）</b>：完成态改读 {@code chapter_item_progress}，
+ * 统计单位从「tasks 表的作业条数」改为「已发布章节内计入任务点的任务点」，
+ * 故本文件的完成记录构造由 taskId 改为 itemId。</p>
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -97,7 +93,8 @@ class AnalyticsServiceImplCoverageTest {
     @Mock private UserService userService;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private TaskService taskService;
-    @Mock private TaskCompletionMapper taskCompletionMapper;
+    @Mock private ChapterItemMapper chapterItemMapper;
+    @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
     @Mock private SubmissionService submissionService;
     @Mock private ExamSessionService examSessionService;
     @Mock private ExamPaperService examPaperService;
@@ -109,11 +106,14 @@ class AnalyticsServiceImplCoverageTest {
     void setUp() {
         // LambdaQueryWrapper 的列名要在 getSqlSegment() 时才落地，需先注册实体元数据，
         // 否则抛 MybatisPlusException: can not find lambda cache（仓库其它单测同款做法）
-        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), ExamSession.class);
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, ExamSession.class);
+        TableInfoHelper.initTableInfo(assistant, ChapterItem.class);
+        TableInfoHelper.initTableInfo(assistant, ChapterItemProgress.class);
         analyticsService = new AnalyticsServiceImpl(
                 adminAnalyticsComponent, courseAnalyticsComponent, learnerAnalyticsComponent, teachingAnalyticsComponent,
                 learningRiskService,
-                userService, enrollmentService, taskService, taskCompletionMapper,
+                userService, enrollmentService, taskService, chapterItemMapper, chapterItemProgressMapper,
                 submissionService, examSessionService, examPaperService, courseChapterService);
     }
 
@@ -145,27 +145,28 @@ class AnalyticsServiceImplCoverageTest {
         List<Map<String, Object>> result = analyticsService.getStudentCourseProgressList(1L);
 
         assertTrue(result.isEmpty());
-        // studentIds 为空 -> userMap 走 emptyMap 分支；taskIds 为空 -> completions 走 emptyList 分支
+        // studentIds 为空 -> userMap 走 emptyMap 分支；任务点为空 -> 完成态走 emptyList 分支
         verify(userService, never()).listByIds(anyCollection());
-        verify(taskCompletionMapper, never()).selectList(any(Wrapper.class));
+        verify(chapterItemProgressMapper, never()).selectList(any(Wrapper.class));
         verify(submissionService, never()).list(any(Wrapper.class));
         verify(examSessionService, never()).list(any(Wrapper.class));
     }
 
     @Test
-    @DisplayName("进度列表 - 有任务点但无有效学生：完成记录查库、提交与考试短路跳过")
+    @DisplayName("进度列表 - 有任务点但无有效学生：提交与考试批量查询短路跳过")
     void progressList_hasTasksButNoValidStudent() {
         when(enrollmentService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Collections.singletonList(enrollment(null, null))));
         when(taskService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Collections.singletonList(task(1L, null, null))));
-        when(taskCompletionMapper.selectList(any(Wrapper.class))).thenReturn(new ArrayList<>());
+        stubTaskPoints(1);
 
         List<Map<String, Object>> result = analyticsService.getStudentCourseProgressList(1L);
 
         assertTrue(result.isEmpty());
-        verify(taskCompletionMapper).selectList(any(Wrapper.class));
-        // taskIds 非空但 studentIds 为空 -> submissions 走 emptyList；sessions 同样短路
+        // 任务点查到了，但 studentIds 为空 -> 完成态与提交、考试三处全部短路
+        verify(chapterItemMapper).selectList(any(Wrapper.class));
+        verify(chapterItemProgressMapper, never()).selectList(any(Wrapper.class));
         verify(submissionService, never()).list(any(Wrapper.class));
         verify(examSessionService, never()).list(any(Wrapper.class));
     }
@@ -200,16 +201,17 @@ class AnalyticsServiceImplCoverageTest {
                 .thenReturn(new ArrayList<>(Arrays.asList(user(10L, "张三", "S010", "a10"), user(12L, "李四", "S012", null))));
         when(taskService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Arrays.asList(task(1L, null, null), task(2L, null, null))));
+        stubTaskPoints(2);
 
         // 完成记录：本学生（含 updatedAt/createdAt/全 null/更晚/更早）+ 他班学生（不等分支）
-        List<TaskCompletion> completions = new ArrayList<>(Arrays.asList(
+        List<ChapterItemProgress> completions = new ArrayList<>(Arrays.asList(
                 completion(10L, 1L, T_0105, null),
                 completion(10L, 2L, null, T_0101),
                 completion(10L, 2L, T_0110, null),
                 completion(10L, 1L, null, null),
                 completion(11L, 1L, null, null),
                 completion(99L, 1L, T_0120, null)));
-        when(taskCompletionMapper.selectList(any(Wrapper.class))).thenReturn(completions);
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(completions);
 
         // 提交：SUBMITTED/GRADED(score=null)/RETURNED/DRAFT + 他班学生
         List<Submission> submissions = new ArrayList<>(Arrays.asList(
@@ -239,7 +241,6 @@ class AnalyticsServiceImplCoverageTest {
         es6.setExamPaperId(500L);
         ExamSession es7 = examSession(12L, new BigDecimal("80"), null, T_0105);
         es7.setExamPaperId(501L);
-        List<ExamSession> sessions = new ArrayList<>(Arrays.asList(es1, otherCourseSession, es3, es4, es5, es6, es7));
         when(examSessionService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Arrays.asList(es1, es3, es4, es5, es6)));
 
@@ -291,7 +292,7 @@ class AnalyticsServiceImplCoverageTest {
                 query.getSqlSegment().contains("exam_paper_id")));
 
         verify(userService).listByIds(anyCollection());
-        verify(taskCompletionMapper).selectList(any(Wrapper.class));
+        verify(chapterItemProgressMapper).selectList(any(Wrapper.class));
     }
 
     // ===================== getStudentCourseDetail =====================
@@ -321,7 +322,13 @@ class AnalyticsServiceImplCoverageTest {
         when(taskService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Arrays.asList(t100, t101, t102)));
 
-        when(taskCompletionMapper.selectList(any(Wrapper.class)))
+        // 任务点（V47 的统计单位）：任务点 100 挂作业 100、任务点 101 挂作业 101
+        when(chapterItemMapper.selectList(any(Wrapper.class)))
+                .thenReturn(new ArrayList<>(Arrays.asList(
+                        item(100L, 3L, ChapterItem.TYPE_ASSIGNMENT, 100L, "作业1"),
+                        item(101L, 3L, ChapterItem.TYPE_VIDEO, 101L, "视频1"))));
+
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Collections.singletonList(completion(10L, 100L, T_0105, null))));
 
         Submission s1 = submission(10L, 100L, SubmissionStatus.GRADED, new BigDecimal("90"), T_0106, null);
@@ -367,9 +374,9 @@ class AnalyticsServiceImplCoverageTest {
         assertEquals("S010", result.get("studentNo"));
         assertEquals(new BigDecimal("80.00"), result.get("progress"));
         assertEquals(new BigDecimal("92.50"), result.get("finalScore"));
-        assertEquals(3, result.get("totalTasks"));
-        // done = 完成记录 {100} ∪ 已提交/已批改/已退回的提交 taskId {100, 999}
-        assertEquals(2, result.get("completedTasks"));
+        assertEquals(2, result.get("totalTasks"), "分母是已发布章节内的任务点数");
+        // done = chapter_item_progress 中该学生已完成的任务点 {100}
+        assertEquals(1, result.get("completedTasks"));
 
         List<Map<String, Object>> chapters = (List<Map<String, Object>>) result.get("chapters");
         assertEquals(2, chapters.size());
@@ -382,12 +389,13 @@ class AnalyticsServiceImplCoverageTest {
         assertEquals(1, chapters.get(1).get("completedTasks"));
         List<Map<String, Object>> chTasks = (List<Map<String, Object>>) chapters.get(1).get("tasks");
         assertEquals(2, chTasks.size());
+        assertEquals(100L, chTasks.get(0).get("itemId"));
         assertEquals(100L, chTasks.get(0).get("taskId"));
         assertEquals("作业1", chTasks.get(0).get("title"));
         assertEquals("ASSIGNMENT", chTasks.get(0).get("taskType"));
         assertEquals(Boolean.TRUE, chTasks.get(0).get("completed"));
         assertEquals(T_0110.toString(), chTasks.get(0).get("dueDate"));
-        assertEquals(101L, chTasks.get(1).get("taskId"));
+        assertEquals(101L, chTasks.get(1).get("itemId"));
         assertEquals(Boolean.FALSE, chTasks.get(1).get("completed"));
         assertNull(chTasks.get(1).get("dueDate"));
 
@@ -443,20 +451,24 @@ class AnalyticsServiceImplCoverageTest {
         assertTrue(((List<Map<String, Object>>) result.get("exams")).isEmpty());
         // examPaperId 为 null 的记录被 filter 掉，paperIds 为空 -> 不查试卷表
         verify(examPaperService, never()).listByIds(anyCollection());
-        verify(taskCompletionMapper, never()).selectList(any(Wrapper.class));
+        verify(chapterItemProgressMapper, never()).selectList(any(Wrapper.class));
         verify(submissionService, never()).list(any(Wrapper.class));
     }
 
     @Test
-    @DisplayName("学情详情 - 试卷批量查询异常被吞掉：已完成章节/作业，缺 exams 键")
+    @DisplayName("学情详情 - 试卷批量查询异常被吞掉：章节/作业已写入，缺 exams 键")
     @SuppressWarnings("unchecked")
     void studentDetail_swallowsException() {
         when(userService.getById(10L)).thenReturn(user(10L, "张三", "S010", null));
         when(enrollmentService.getOne(any(Wrapper.class))).thenReturn(null);
-        when(courseChapterService.list(any(Wrapper.class))).thenReturn(new ArrayList<>());
+        when(courseChapterService.list(any(Wrapper.class)))
+                .thenReturn(new ArrayList<>(Collections.singletonList(chapter(3L, 2, "第二章"))));
         when(taskService.list(any(Wrapper.class)))
                 .thenReturn(new ArrayList<>(Collections.singletonList(task(7L, 3L, "QUIZ"))));
-        when(taskCompletionMapper.selectList(any(Wrapper.class))).thenReturn(new ArrayList<>());
+        when(chapterItemMapper.selectList(any(Wrapper.class)))
+                .thenReturn(new ArrayList<>(Collections.singletonList(
+                        item(7L, 3L, ChapterItem.TYPE_QUIZ, null, "章节测验"))));
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(new ArrayList<>());
         when(submissionService.list(any(Wrapper.class))).thenReturn(new ArrayList<>());
         ExamSession withPaper = examSession(10L, new BigDecimal("70"), T_0108, null);
         withPaper.setExamPaperId(500L);
@@ -471,11 +483,38 @@ class AnalyticsServiceImplCoverageTest {
         assertEquals(1, result.get("totalTasks"));
         assertFalse(result.containsKey("exams"));
         // 章节/作业段落已在异常前写入
-        assertTrue(((List<Map<String, Object>>) result.get("chapters")).isEmpty());
+        assertEquals(1, ((List<Map<String, Object>>) result.get("chapters")).size());
         assertTrue(((List<Map<String, Object>>) result.get("assignments")).isEmpty());
     }
 
     // ===================== 测试数据工厂 =====================
+
+    /** 已发布章节 + 计入任务点的任务点（V47 后的完成度统计单位）。 */
+    private void stubTaskPoints(int count) {
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(1L);
+        chapter.setCourseId(1L);
+        chapter.setIsPublished(true);
+        when(courseChapterService.list(any(Wrapper.class))).thenReturn(List.of(chapter));
+        List<ChapterItem> items = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            items.add(item((long) i, 1L, ChapterItem.TYPE_VIDEO, null, "任务点" + i));
+        }
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(items);
+    }
+
+    private ChapterItem item(Long id, Long chapterId, String type, Long taskId, String title) {
+        ChapterItem item = new ChapterItem();
+        item.setId(id);
+        item.setChapterId(chapterId);
+        item.setCourseId(1L);
+        item.setItemType(type);
+        item.setTaskId(taskId);
+        item.setTitle(title);
+        item.setIsTaskPoint(true);
+        item.setIsPublished(true);
+        return item;
+    }
 
     private CourseEnrollment enrollment(Long studentId, BigDecimal progress) {
         CourseEnrollment e = new CourseEnrollment();
@@ -504,10 +543,10 @@ class AnalyticsServiceImplCoverageTest {
         return t;
     }
 
-    private TaskCompletion completion(Long studentId, Long taskId, LocalDateTime updatedAt, LocalDateTime createdAt) {
-        TaskCompletion c = new TaskCompletion();
+    private ChapterItemProgress completion(Long studentId, Long itemId, LocalDateTime updatedAt, LocalDateTime createdAt) {
+        ChapterItemProgress c = new ChapterItemProgress();
         c.setStudentId(studentId);
-        c.setTaskId(taskId);
+        c.setItemId(itemId);
         c.setCompleted(true);
         c.setUpdatedAt(updatedAt);
         c.setCreatedAt(createdAt);
@@ -550,6 +589,7 @@ class AnalyticsServiceImplCoverageTest {
         c.setCourseId(1L);
         c.setOrderIndex(orderIndex);
         c.setTitle(title);
+        c.setIsPublished(true);
         return c;
     }
 

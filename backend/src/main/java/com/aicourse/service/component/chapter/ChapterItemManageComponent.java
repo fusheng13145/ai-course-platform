@@ -60,6 +60,7 @@ public class ChapterItemManageComponent {
     private final TaskService taskService;
     private final QuestionService questionService;
     private final CourseAccessControl courseAccessControl;
+    private final LegacyCompletionBackfillComponent legacyBackfill;
 
     public ChapterItemManageComponent(CourseChapterService chapterService,
                                       ChapterItemMapper itemMapper,
@@ -67,7 +68,8 @@ public class ChapterItemManageComponent {
                                       ResourceService resourceService,
                                       TaskService taskService,
                                       QuestionService questionService,
-                                      CourseAccessControl courseAccessControl) {
+                                      CourseAccessControl courseAccessControl,
+                                      LegacyCompletionBackfillComponent legacyBackfill) {
         this.chapterService = chapterService;
         this.itemMapper = itemMapper;
         this.reconcile = reconcile;
@@ -75,6 +77,7 @@ public class ChapterItemManageComponent {
         this.taskService = taskService;
         this.questionService = questionService;
         this.courseAccessControl = courseAccessControl;
+        this.legacyBackfill = legacyBackfill;
     }
 
     /** 新增任务点；资料 / 作业已挂在别的章节时视为「移动到本章」。 */
@@ -106,6 +109,9 @@ public class ChapterItemManageComponent {
             return adoptExisting(racing, item, chapter);
         }
         bindReferences(item);
+        // V47：新建的是作业型任务点时，历史提交记录此刻才有了映射目标——
+        // 把它搬进 chapter_item_progress，避免旧提交记录对应的完成态凭空消失。
+        legacyBackfill.backfillForCourse(item.getCourseId());
         return item;
     }
 
