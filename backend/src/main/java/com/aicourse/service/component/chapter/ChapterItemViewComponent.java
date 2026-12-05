@@ -160,6 +160,11 @@ public class ChapterItemViewComponent {
                 Map<Long, BigDecimal> scores = questionScoresOf(item);
                 map.put("questionCount", questionIds.size());
                 map.put("fullScore", fullScoreOf(questionIds, scores, resolved));
+                if (includeContent) {
+                    // 详情载荷附题目清单与配分，供教师编排回显；不含答案，答案只随作答结果返回
+                    map.put("questionIds", questionIds);
+                    map.put("questionScores", scores);
+                }
             }
             default -> {
                 log.warn("未知任务点类型，按无载荷输出: itemId={}, itemType={}", item.getId(), item.getItemType());

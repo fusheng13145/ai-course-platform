@@ -522,6 +522,11 @@ class ChapterOutlineComponentTest {
         assertTrue(view.visibleToStudents(byChapter.get(4L).get(3), resolved), "作业以 isPublished 判定已发布");
         assertEquals(BigDecimal.ZERO, view.fullScoreOf(List.of(103L), Map.of(), resolved));
         assertEquals(new BigDecimal("5"), view.fullScoreOf(List.of(101L), Map.of(101L, new BigDecimal("5")), resolved));
+        Map<String, Object> quizDetail = view.toMap(byChapter.get(1L).get(3), resolved, true);
+        assertEquals(List.of(101L, 102L), quizDetail.get("questionIds"), "详情载荷带题目清单供教师编排回显");
+        assertFalse(quizDetail.containsKey("content"));
+        assertFalse(view.toMap(byChapter.get(1L).get(3), resolved, false).containsKey("questionIds"),
+                "大纲载荷不带题目清单");
 
         Resolved empty = view.resolve(List.of(), true);
         assertNull(empty.resource(55L));
