@@ -173,10 +173,18 @@ html[data-ui='1']:has(body[data-app='ui']:not([data-context='auth'])) {
   scrollbar-gutter: stable;
 }
 
+/* 壳层停位常量：顶栏 sticky 停位与高度、侧栏与顶栏的固定间隙。
+   三者同源，滚动时顶栏与侧栏的相对关系才不会漂移（间隙曾从 20px 缩到 14px）。 */
+body[data-app='ui'][data-style] {
+  --shell-head-top: 14px;
+  --shell-head-h: 56px;
+  --shell-rail-gap: 20px;
+}
+
 body[data-app='ui'][data-style] .topbar {
   position: sticky;
-  top: 14px;
-  height: 56px;
+  top: var(--shell-head-top);
+  height: var(--shell-head-h);
   margin: 0;
   padding: 0 16px 0 20px;
   gap: 18px;
@@ -353,12 +361,13 @@ body[data-app='ui'] .hv-course-mark {
 body[data-app='ui'][data-style] .layout > .sidenav {
   grid-area: auto;
   position: sticky;
-  top: 84px;
+  /* 停在顶栏底边之下：两者间隙必须恒定，否则滚动时会看到整窗抖动 */
+  top: calc(var(--shell-head-top) + var(--shell-head-h) + var(--shell-rail-gap));
   align-self: start;
   /* 跟随动画中的轨道宽度，而不是瞬间跳到 --nav-w（后者会与轨道动画错位） */
   width: auto;
   height: auto;
-  max-height: calc(100vh - 104px);
+  max-height: calc(100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px);
   margin: 0;
   will-change: backdrop-filter;
   padding: 16px 12px 14px;
@@ -369,6 +378,21 @@ body[data-app='ui'][data-style] .layout > .sidenav {
   backdrop-filter: blur(20px) saturate(1.05);
   -webkit-backdrop-filter: blur(20px) saturate(1.05);
   overflow: hidden;
+}
+
+/* 桌面端侧栏固定定位：课程页签有 16+ 个，侧栏内容本身就接近一屏高，
+   留在文档流里做 sticky 时可用行程会被内容吃光——页面滚到底，侧栏会脱离停位
+   往上跑、与顶栏重叠（实测间隙 20px → −20px），整窗跟着抖。
+   fixed 后脱离文档流，行程不再受限，滚动全程停在同一位置。
+   窄屏（≤900）仍是抽屉形态，不受这里影响。 */
+@media (min-width: 901px) {
+  body[data-app='ui'][data-style] .layout > .sidenav {
+    position: fixed;
+    left: max(22px, calc((100% - 1380px) / 2 + 22px));
+    width: var(--nav-w);
+    height: calc(100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px);
+    max-height: none;
+  }
 }
 
 body[data-app='ui'] .nav-scroll {

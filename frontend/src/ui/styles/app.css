@@ -1615,7 +1615,10 @@ body[data-app='ui'] .sidenav {
   border-right: 1px solid var(--side-line);
   color: var(--side-ink);
   padding: var(--space-3) 10px 10px;
-  height: calc(100vh - var(--header-h));
+  /* 高度按内容自适应：锁死 calc(100vh - header-h) 会把侧栏拉满一屏，
+     sticky 的可用行程被自己吃光——页面滚到底时侧栏会脱离停位往上跑，
+     与顶栏重叠并让整窗抖动。改自适应后，行程由主区内容高度决定。 */
+  height: auto;
   top: var(--header-h);
   /* 折叠手柄骑跨右缘，需放行溢出（内部滚动仍由 .nav-scroll 自持） */
   overflow: visible;
@@ -3463,6 +3466,11 @@ body[data-app='ui'][data-style='record'] .course-switcher-wrap > span {
 body[data-app='ui'][data-style='record'] .course-switcher {
   min-height: 34px;
   font-size: 12px;
+  /* 这是原生 select：宽度会被最长的 option（课程名 + 代码）撑开，
+     溢出轨道右侧被裁成半个字。固定成轨道宽度后由控件自身裁切，不再顶破布局。 */
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* ---------- 表格：可读字号、等距留白、无斑马纹 ---------- */

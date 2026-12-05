@@ -315,3 +315,18 @@ html[data-motion='lite'] body[data-app='ui'] .main-inner.is-page-enter {
 html[data-motion='lite'] .sk-line {
   animation-duration: 3.6s;
 }
+
+/* ============================================================
+   课程名打字机光标：只在逐字浮现进行中出现，播完即隐去。
+   用静态细条而非闪烁：全站只有骨架屏扫光允许循环动画（见 motionLaw 守卫），
+   打字机本身的逐字浮现已是主要动态效果，这里保持克制。
+   ============================================================ */
+body[data-app='ui'] .course-title-type.is-typing::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 0.86em;
+  margin-left: 3px;
+  vertical-align: -0.06em;
+  background: var(--accent);
+}

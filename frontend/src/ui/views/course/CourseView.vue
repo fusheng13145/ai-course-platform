@@ -13,7 +13,15 @@
       </div>
       <div class="course-title-line">
         <div class="course-head-main">
-          <h1>{{ detail?.name || courseLabel }}</h1>
+          <!-- 课程名以打字机式浮现：逐字给视觉，完整文本交给读屏（aria-label） -->
+          <h1
+            class="course-title-type"
+            :class="{ 'is-typing': !titleTypedDone }"
+            :aria-label="courseTitleText"
+            :style="{ fontSize: 'clamp(26px, 2.2vw, 32px)', lineHeight: 1.25 }"
+          >
+            <span aria-hidden="true">{{ titleTyped }}</span>
+          </h1>
           <div v-if="statusVisible || courseMetaItems.length" class="course-head-meta">
             <span v-if="statusVisible" class="course-status" :class="statusChip.cls">
               {{ statusChip.text }}
@@ -195,6 +203,7 @@ import { courseTabs, type Role } from '../../nav'
 import Icon from '../../components/Icon.vue'
 import ProgressRing from '../../components/ProgressRing.vue'
 import { useUi } from '../../composables/ui'
+import { useTypewriter } from '../../composables/useTypewriter'
 import { loadCourse, getCourses, type CourseCard, type CourseDetail } from '../../data/api'
 
 const route = useRoute()
@@ -287,6 +296,10 @@ const courseMetaItems = computed(() => {
 })
 
 const courseCard = computed(() => card.value)
+
+/** 课程名：打字机逐字浮现的取数源（放在 courseLabel 之后，避免初始化期 TDZ） */
+const courseTitleText = computed(() => detail.value?.name || courseLabel.value)
+const { typed: titleTyped, done: titleTypedDone } = useTypewriter(() => courseTitleText.value)
 
 const heroFacts = computed(() => {
   const data = card.value
@@ -411,6 +424,14 @@ watch(
 .course-head-main {
   min-width: 0;
   flex: 1;
+}
+/* 课程名是页内主标题：此前没有任何规则给它设字号，走的是浏览器默认 h1（2em≈38px），
+   视觉重量压过下方内容区。收敛到 26–32px，与元信息行、进度环形成清晰层级。 */
+.course-title-line h1 {
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .course-hero-side {
   display: flex;
