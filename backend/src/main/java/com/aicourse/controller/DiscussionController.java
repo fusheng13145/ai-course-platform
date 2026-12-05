@@ -83,30 +83,38 @@ public class DiscussionController {
         return ApiResponse.success("发布成功", DiscussionVOs.TopicVO.from(discussionService.createTopic(dto.toEntity(), userId, authorRoleOf(auth))));
     }
 
-    /** 分页查询某课程下的讨论话题列表，支持按章节、关键词、精华与“我的/我参与”筛选 */
+    /**
+     * 分页查询某课程下的讨论话题列表。
+     * 支持按章节、关键词、精华与范围（全部 / 我的话题 / 我参与 / 教师发起）筛选，
+     * 排序取 LATEST（默认）/ HOT（最热）/ UNREPLIED（待回复）。
+     */
     @GetMapping("/topic/course/{courseId}")
     public ApiResponse<Page<DiscussionVOs.TopicVO>> listTopics(@PathVariable Long courseId,
                                                          @RequestParam(required = false) Long chapterId,
                                                          @RequestParam(required = false) String keyword,
                                                          @RequestParam(required = false) Boolean essence,
                                                          @RequestParam(required = false) String scope,
+                                                         @RequestParam(required = false) String sort,
                                                          @RequestParam(defaultValue = "1") long page,
                                                          @RequestParam(defaultValue = "20") long size,
                                                          Authentication auth) {
         assertCourseMember(courseId, auth);
         Long viewerId = auth != null && auth.getPrincipal() instanceof Long id ? id : null;
-        Page<DiscussionTopic> data = discussionService.listTopics(courseId, chapterId, keyword, essence,
-                page, size, viewerId, scope);
+        Page<DiscussionTopic> data = discussionService.listTopics(
+                new DiscussionService.TopicListQuery(courseId, chapterId, keyword, essence,
+                        viewerId, scope, sort, page, size),
+                auth);
         Page<DiscussionVOs.TopicVO> result = new Page<>(data.getCurrent(), data.getSize(), data.getTotal());
         result.setRecords(DiscussionVOs.TopicVO.from(data.getRecords()));
         return ApiResponse.success(result);
     }
 
-    /** 获取单个话题的完整详情（含回复与统计） */
+    /** 获取单个话题的完整详情（含回复、作者姓名与当前用户点赞态）；非发起人打开时浏览数 +1 */
     @GetMapping("/topic/{id}")
     public ApiResponse<TopicDetailVO> getTopic(@PathVariable Long id, Authentication auth) {
         assertCourseMembershipOfTopic(id, auth);
-        return ApiResponse.success(discussionService.getTopicDetail(id));
+        Long viewerId = auth != null && auth.getPrincipal() instanceof Long userId ? userId : null;
+        return ApiResponse.success(discussionService.getTopicDetail(id, viewerId, auth));
     }
 
     /** 在指定话题下发表一条回复 */
@@ -153,11 +161,18 @@ public class DiscussionController {
         return ApiResponse.success("操作成功", result);
     }
 
-    /** 关闭或重新开启某个话题（作者本人 / 本课程教师 / 管理员） */
+    /** 关闭某个话题（作者本人 / 本课程教师 / 管理员） */
     @PostMapping("/topic/{id}/close")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
     public ApiResponse<DiscussionVOs.TopicVO> closeTopic(@PathVariable Long id, Authentication auth) {
         return ApiResponse.success("已关闭", DiscussionVOs.TopicVO.from(discussionService.closeTopic(id, auth)));
+    }
+
+    /** 重新打开某个已关闭的话题（作者本人 / 本课程教师 / 管理员） */
+    @PostMapping("/topic/{id}/reopen")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
+    public ApiResponse<DiscussionVOs.TopicVO> reopenTopic(@PathVariable Long id, Authentication auth) {
+        return ApiResponse.success("已重新打开", DiscussionVOs.TopicVO.from(discussionService.reopenTopic(id, auth)));
     }
 
     /** 置顶或取消置顶某个话题（作者本人 / 本课程教师 / 管理员） */

@@ -16,25 +16,44 @@ import java.util.List;
 public interface DiscussionService extends IService<DiscussionTopic> {
 
     /**
+     * 话题列表查询条件（V46）。
+     *
+     * @param scope ALL / MINE / PARTICIPATED / TEACHER（教师发起）；空值等同 ALL
+     * @param sort  LATEST（默认）/ HOT（回复数、浏览数优先）/ UNREPLIED（尚无回复）；空值等同 LATEST
+     */
+    record TopicListQuery(Long courseId, Long chapterId, String keyword, Boolean essence,
+                          Long viewerId, String scope, String sort, long page, long size) {
+    }
+
+    /**
      * 发起讨论话题
      */
     DiscussionTopic createTopic(DiscussionTopic topic, Long userId, String role);
 
     /**
-     * 按课程/章节/关键词分页列出话题（置顶优先、精华优先、按最后回复时间倒序）
-     * @param essence 仅筛选精华帖（null 表示不筛选）
+     * 话题列表统一入口（V46）：在既有筛选之上增加教师发起范围与排序，并回填发起人姓名；
+     * 匿名话题对无权查看身份者隐藏发起人。
+     *
+     * @param auth 当前查看者；为空时按「无管理权」处理
      */
-    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
-                                    long page, long size);
+    Page<DiscussionTopic> listTopics(TopicListQuery query, Authentication auth);
 
     /**
-     * 带“我的/我参与”范围与关键词全文（标题 + 正文）筛选的分页列表。
-     *
-     * @param viewerId 当前登录用户；scope 为 MINE/PARTICIPATED 时必填
-     * @param scope    ALL/MINE/PARTICIPATED；空值等同 ALL
+     * 兼容旧调用：默认排序，按无管理权处理匿名身份。
      */
-    Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
-                                    long page, long size, Long viewerId, String scope);
+    default Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                             long page, long size, Long viewerId, String scope) {
+        return listTopics(new TopicListQuery(courseId, chapterId, keyword, essence, viewerId, scope, null,
+                page, size), null);
+    }
+
+    /**
+     * 兼容旧调用：不带范围筛选。
+     */
+    default Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
+                                             long page, long size) {
+        return listTopics(courseId, chapterId, keyword, essence, page, size, null, null);
+    }
 
     /**
      * 兼容旧调用：默认取第 1 页 20 条。
@@ -44,9 +63,19 @@ public interface DiscussionService extends IService<DiscussionTopic> {
     }
 
     /**
-     * 话题详情：包含主题与全部回复
+     * 话题详情（V46）：回发起人 / 回复人姓名与当前用户点赞态，非发起人打开时浏览数 +1。
+     *
+     * @param viewerId 当前查看者；为空不计浏览、不回填点赞态
+     * @param auth     当前查看者凭据；课程教师 / 管理员可看到匿名话题的发起人
      */
-    TopicDetailVO getTopicDetail(Long id);
+    TopicDetailVO getTopicDetail(Long id, Long viewerId, Authentication auth);
+
+    /**
+     * 兼容旧调用：不计浏览、不回填点赞态，匿名话题按无权查看身份处理。
+     */
+    default TopicDetailVO getTopicDetail(Long id) {
+        return getTopicDetail(id, null, null);
+    }
 
     /**
      * 回复话题（同步维护话题回复数与最后回复时间）
@@ -79,6 +108,12 @@ public interface DiscussionService extends IService<DiscussionTopic> {
      * 课程归属由 {@code CourseAccessControl} 判定，管理员按学院作用域收口。
      */
     DiscussionTopic closeTopic(Long id, Authentication auth);
+
+    /**
+     * 重新打开话题（V46）：与关闭同一套管理权判定。此前前端「重新打开」只是本地翻转状态，
+     * 后端只有关闭接口，刷新后话题仍是关闭态。
+     */
+    DiscussionTopic reopenTopic(Long id, Authentication auth);
 
     /**
      * 置顶/取消置顶：作者本人或话题所属课程的教师/管理员。

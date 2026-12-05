@@ -1,17 +1,21 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
 import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.DiscussionTopic;
+import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.DiscussionPostLikeMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
 import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.DiscussionService;
+import com.aicourse.service.UserService;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
 import com.aicourse.service.NotificationService;
@@ -25,9 +29,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
 import org.slf4j.Logger;
@@ -47,17 +56,23 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     private final DiscussionReportMapper reportMapper;
     private final NotificationService notificationService;
     private final CourseAccessControl courseAccessControl;
+    private final UserService userService;
+    private final CourseChapterService chapterService;
 
     public DiscussionServiceImpl(DiscussionTopicMapper topicMapper, DiscussionPostMapper postMapper,
                                  DiscussionPostLikeMapper postLikeMapper, DiscussionReportMapper reportMapper,
                                  NotificationService notificationService,
-                                 CourseAccessControl courseAccessControl) {
+                                 CourseAccessControl courseAccessControl,
+                                 UserService userService,
+                                 CourseChapterService chapterService) {
         this.topicMapper = topicMapper;
         this.postMapper = postMapper;
         this.postLikeMapper = postLikeMapper;
         this.reportMapper = reportMapper;
         this.notificationService = notificationService;
         this.courseAccessControl = courseAccessControl;
+        this.userService = userService;
+        this.chapterService = chapterService;
     }
 
 
@@ -69,63 +84,94 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
 
         // 纯文本契约：原文入库，接口原样返回，由前端文本插值（{{ }}）负责转义。
         // 服务端再 escape 一次会让用户看到字面 &lt;，并把实体串写进库、污染关键词搜索。
+        String type = topic.getType() == null || topic.getType().isBlank()
+                ? DiscussionTopic.TYPE_NORMAL
+                : topic.getType().trim().toUpperCase(Locale.ROOT);
+        if (!DiscussionTopic.TYPE_NORMAL.equals(type) && !DiscussionTopic.TYPE_QA.equals(type)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "话题类型不合法");
+        }
+        topic.setType(type);
+        // 关联章节（如有）必须属于本课程：此前 chapterId 原样落库，可把话题挂到别的课程的章节下
+        if (topic.getChapterId() != null) {
+            CourseChapter chapter = topic.getCourseId() == null ? null : chapterService.getById(topic.getChapterId());
+            if (chapter == null || !topic.getCourseId().equals(chapter.getCourseId())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "章节不属于该课程");
+            }
+        }
         topic.setCreatorId(userId);
         topic.setCreatorRole(role);
         topic.setStatus(DiscussionTopic.STATUS_OPEN);
         topic.setIsPinned(false);
         topic.setReplyCount(0);
+        topic.setAnonymous(Boolean.TRUE.equals(topic.getAnonymous()));
+        topic.setViewCount(0);
         this.save(topic);
         return topic;
     }
 
 
-    /** 查询讨论（分页，size 上限 100，防止一次拉全表） */
-    @Override
-    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
-                                            long page, long size) {
-        return listTopics(courseId, chapterId, keyword, essence, page, size, null, null);
-    }
-
     /**
-     * 查询讨论：关键词同时匹配标题与正文；MINE 只看自己发起，PARTICIPATED 含自己回复过的话题。
-     * 参与关系用 EXISTS 子查询，避免先查 post 再回表拼 ID 的双查询与超长 IN。
+     * 查询讨论：关键词同时匹配标题与正文；MINE 只看自己发起，PARTICIPATED 含自己回复过的话题，
+     * TEACHER 只看教师 / 管理员发起。参与关系用 EXISTS 子查询，避免先查 post 再回表拼 ID 的双查询与超长 IN。
+     * 置顶、精华恒在前；其余按 LATEST（最后回复时间）/ HOT（回复数、浏览数）排序，UNREPLIED 只取尚无回复的话题。
      */
     @Override
-    public Page<DiscussionTopic> listTopics(Long courseId, Long chapterId, String keyword, Boolean essence,
-                                            long page, long size, Long viewerId, String scope) {
-        String safeKeyword = keyword == null ? null : keyword.trim();
+    public Page<DiscussionTopic> listTopics(TopicListQuery query, Authentication auth) {
+        TopicListQuery q = query == null
+                ? new TopicListQuery(null, null, null, null, null, null, null, 1, 20) : query;
+        String safeKeyword = q.keyword() == null ? null : q.keyword().trim();
         LambdaQueryWrapper<DiscussionTopic> qw = new LambdaQueryWrapper<DiscussionTopic>()
-                .eq(courseId != null, DiscussionTopic::getCourseId, courseId)
-                .eq(chapterId != null, DiscussionTopic::getChapterId, chapterId)
+                .eq(q.courseId() != null, DiscussionTopic::getCourseId, q.courseId())
+                .eq(q.chapterId() != null, DiscussionTopic::getChapterId, q.chapterId())
                 .and(safeKeyword != null && !safeKeyword.isEmpty(),
                         w -> w.like(DiscussionTopic::getTitle, safeKeyword)
                                 .or().like(DiscussionTopic::getContent, safeKeyword))
-                .eq(essence != null, DiscussionTopic::getIsEssence, essence)
-                .orderByDesc(DiscussionTopic::getIsPinned)
-                .orderByDesc(DiscussionTopic::getIsEssence)
-                .orderByDesc(DiscussionTopic::getLastReplyAt)
-                .orderByDesc(DiscussionTopic::getCreatedAt);
-        if (viewerId != null && "MINE".equalsIgnoreCase(scope)) {
-            qw.eq(DiscussionTopic::getCreatorId, viewerId);
-        } else if (viewerId != null && "PARTICIPATED".equalsIgnoreCase(scope)) {
-            qw.and(w -> w.eq(DiscussionTopic::getCreatorId, viewerId)
+                .eq(q.essence() != null, DiscussionTopic::getIsEssence, q.essence());
+        String scope = q.scope() == null ? "" : q.scope().trim().toUpperCase(Locale.ROOT);
+        if ("TEACHER".equals(scope)) {
+            qw.in(DiscussionTopic::getCreatorRole, "TEACHER", "ADMIN");
+        } else if (q.viewerId() != null && "MINE".equals(scope)) {
+            qw.eq(DiscussionTopic::getCreatorId, q.viewerId());
+        } else if (q.viewerId() != null && "PARTICIPATED".equals(scope)) {
+            qw.and(w -> w.eq(DiscussionTopic::getCreatorId, q.viewerId())
                     .or()
                     .apply("EXISTS (SELECT 1 FROM discussion_posts dp "
-                            + "WHERE dp.topic_id = discussion_topics.id AND dp.author_id = {0})", viewerId));
+                            + "WHERE dp.topic_id = discussion_topics.id AND dp.author_id = {0})", q.viewerId()));
         }
-        long safePage = Math.max(1, page);
-        long safeSize = Math.min(100, Math.max(1, size));
-        return this.page(new Page<>(safePage, safeSize), qw);
+        String sort = q.sort() == null ? "" : q.sort().trim().toUpperCase(Locale.ROOT);
+        if ("UNREPLIED".equals(sort)) {
+            qw.eq(DiscussionTopic::getReplyCount, 0);
+        }
+        qw.orderByDesc(DiscussionTopic::getIsPinned)
+                .orderByDesc(DiscussionTopic::getIsEssence);
+        if ("HOT".equals(sort)) {
+            qw.orderByDesc(DiscussionTopic::getReplyCount)
+                    .orderByDesc(DiscussionTopic::getViewCount)
+                    .orderByDesc(DiscussionTopic::getLastReplyAt)
+                    .orderByDesc(DiscussionTopic::getId);
+        } else {
+            qw.orderByDesc(DiscussionTopic::getLastReplyAt)
+                    .orderByDesc(DiscussionTopic::getCreatedAt);
+        }
+        long safePage = Math.max(1, q.page());
+        long safeSize = Math.min(100, Math.max(1, q.size()));
+        Page<DiscussionTopic> result = this.page(new Page<>(safePage, safeSize), qw);
+        fillCreators(result.getRecords(), q.viewerId(), auth);
+        return result;
     }
 
 
-    /** 查询讨论 */
+    /**
+     * 查询讨论详情：回填发起人 / 回复人姓名与当前用户点赞态；非发起人打开时浏览数 +1。
+     * 匿名话题对无权查看身份者隐藏发起人（发起人本人、课程教师 / 管理员可见）。
+     */
     @Override
-    public TopicDetailVO getTopicDetail(Long id) {
+    public TopicDetailVO getTopicDetail(Long id, Long viewerId, Authentication auth) {
         DiscussionTopic topic = this.getById(id);
         if (topic == null) {
             throw new BusinessException("话题不存在");
         }
+        Long creatorId = topic.getCreatorId();
         LambdaQueryWrapper<DiscussionPost> qw = new LambdaQueryWrapper<DiscussionPost>()
                 .eq(DiscussionPost::getTopicId, id)
                 // 内容审核（③）的读路径执行点：已隐藏的回复不进入学生/教师视角（管理员经审核页仍可见）
@@ -133,6 +179,53 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 .orderByAsc(DiscussionPost::getFloor)
                 .orderByAsc(DiscussionPost::getCreatedAt);
         List<DiscussionPost> posts = postMapper.selectList(qw);
+
+        Set<Long> userIds = new HashSet<>();
+        if (creatorId != null) {
+            userIds.add(creatorId);
+        }
+        for (DiscussionPost post : posts) {
+            if (post != null && post.getAuthorId() != null) {
+                userIds.add(post.getAuthorId());
+            }
+        }
+        Map<Long, String> names = userNames(new ArrayList<>(userIds));
+
+        Set<Long> likedPostIds = new HashSet<>();
+        if (viewerId != null) {
+            List<Long> postIds = posts.stream().filter(Objects::nonNull)
+                    .map(DiscussionPost::getId).filter(Objects::nonNull).toList();
+            if (!postIds.isEmpty()) {
+                for (DiscussionPostLike like : postLikeMapper.selectList(new LambdaQueryWrapper<DiscussionPostLike>()
+                        .eq(DiscussionPostLike::getUserId, viewerId)
+                        .in(DiscussionPostLike::getPostId, postIds))) {
+                    if (like != null && like.getPostId() != null) {
+                        likedPostIds.add(like.getPostId());
+                    }
+                }
+            }
+        }
+        for (DiscussionPost post : posts) {
+            if (post == null) {
+                continue;
+            }
+            post.setAuthorName(names.get(post.getAuthorId()));
+            post.setLiked(likedPostIds.contains(post.getId()));
+        }
+
+        if (Boolean.TRUE.equals(topic.getAnonymous()) && !maySeeIdentity(topic, viewerId, auth, new HashMap<>())) {
+            topic.setCreatorId(null);
+            topic.setCreatorRole(null);
+            topic.setCreatorName(DiscussionTopic.ANONYMOUS_NAME);
+        } else {
+            topic.setCreatorName(names.get(creatorId));
+        }
+        if (viewerId != null && !viewerId.equals(creatorId)) {
+            this.update(new LambdaUpdateWrapper<DiscussionTopic>()
+                    .eq(DiscussionTopic::getId, id)
+                    .setSql("view_count = COALESCE(view_count, 0) + 1"));
+            topic.setViewCount((topic.getViewCount() == null ? 0 : topic.getViewCount()) + 1);
+        }
         return new TopicDetailVO(topic, posts, posts.size());
     }
 
@@ -359,6 +452,98 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         topic.setStatus(DiscussionTopic.STATUS_CLOSED);
         this.updateById(topic);
         return topic;
+    }
+
+    /** 重新打开讨论：与关闭同一套管理权判定。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public DiscussionTopic reopenTopic(Long id, Authentication auth) {
+        DiscussionTopic topic = requireTopicManager(id, auth);
+        topic.setStatus(DiscussionTopic.STATUS_OPEN);
+        this.updateById(topic);
+        return topic;
+    }
+
+    // ---------------------------------------------------------------- 发起人姓名与匿名
+
+    /** 列表页回填发起人姓名，并按查看者权限处理匿名话题的身份。 */
+    private void fillCreators(List<DiscussionTopic> topics, Long viewerId, Authentication auth) {
+        if (topics == null || topics.isEmpty()) {
+            return;
+        }
+        Map<Long, Boolean> manageByCourse = new HashMap<>();
+        Map<Long, String> names = userNames(topics.stream()
+                .filter(Objects::nonNull)
+                .map(DiscussionTopic::getCreatorId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
+        for (DiscussionTopic topic : topics) {
+            if (topic == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(topic.getAnonymous())
+                    && !maySeeIdentity(topic, viewerId, auth, manageByCourse)) {
+                topic.setCreatorId(null);
+                topic.setCreatorRole(null);
+                topic.setCreatorName(DiscussionTopic.ANONYMOUS_NAME);
+            } else {
+                topic.setCreatorName(names.get(topic.getCreatorId()));
+            }
+        }
+    }
+
+    /**
+     * 匿名话题的身份可见性：发起人本人始终可见；课程教师 / 管理员可见；其余一律隐藏。
+     * 管理权只问 {@link CourseAccessControl#assertCanManageCourse}，不另写一份成员关系规则。
+     */
+    private boolean maySeeIdentity(DiscussionTopic topic, Long viewerId, Authentication auth,
+                                   Map<Long, Boolean> manageByCourse) {
+        if (viewerId != null && viewerId.equals(topic.getCreatorId())) {
+            return true;
+        }
+        if (topic.getCourseId() == null || auth == null) {
+            return false;
+        }
+        Boolean cached = manageByCourse.get(topic.getCourseId());
+        if (cached != null) {
+            return cached;
+        }
+        boolean manages = false;
+        try {
+            courseAccessControl.assertCanManageCourse(topic.getCourseId(), auth);
+            manages = true;
+        } catch (BusinessException e) {
+            // 学生等无管理权是常态而非异常路径，留 debug 痕迹备查
+            log.debug("匿名话题对当前查看者隐藏身份: courseId={}, viewerId={}, code={}",
+                    topic.getCourseId(), viewerId, e.getCode());
+        }
+        manageByCourse.put(topic.getCourseId(), manages);
+        return manages;
+    }
+
+    /** 批量取用户展示名：优先姓名，缺省回退登录名。 */
+    private Map<Long, String> userNames(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> names = new HashMap<>();
+        List<User> users = userService.listByIds(ids);
+        if (users != null) {
+            for (User user : users) {
+                if (user != null && user.getId() != null) {
+                    names.put(user.getId(), displayName(user));
+                }
+            }
+        }
+        return names;
+    }
+
+    private static String displayName(User user) {
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            return user.getFullName().trim();
+        }
+        return user.getUsername();
     }
 
 

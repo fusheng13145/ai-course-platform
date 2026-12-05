@@ -74,9 +74,23 @@ public class DiscussionTopic {
      */
     private Long teachingClassId;
 
+    /** 是否匿名（V46）：学生侧隐藏发起人，课程教师 / 管理员仍可见 */
+    @TableField("anonymous")
+    private Boolean anonymous;
+
+    /** 浏览数（V46）：话题详情被非发起人打开时原子 +1 */
+    private Integer viewCount;
+
+    /** 发起人姓名（出参用，不入库）；匿名话题对学生显示「匿名用户」 */
+    @TableField(exist = false)
+    private String creatorName;
+
     // ===================== 类型常量 =====================
     public static final String TYPE_NORMAL = "NORMAL";
     public static final String TYPE_QA = "QA";
+
+    /** 匿名话题对无权查看身份者的展示名 */
+    public static final String ANONYMOUS_NAME = "匿名用户";
 
     // ===================== 状态常量 =====================
     public static final String STATUS_OPEN = "OPEN";

@@ -95,7 +95,7 @@ class DiscussionControllerTest extends ControllerTestBase {
         com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
         page.setRecords(List.of(topic));
-        when(discussionService.listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L), eq(1L), any()))
+        when(discussionService.listTopics(any(DiscussionService.TopicListQuery.class), any()))
                 .thenReturn(page);
         mockMvc.perform(get("/discussion/topic/course/1?chapterId=1&keyword=test&essence=true&scope=PARTICIPATED")
                         .with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
@@ -104,8 +104,55 @@ class DiscussionControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.records").isArray())
                 .andExpect(jsonPath("$.data.records[0].id").value(1))
                 .andExpect(jsonPath("$.data.total").value(1));
-        verify(discussionService).listTopics(eq(1L), any(), any(), any(), eq(1L), eq(20L), eq(1L),
-                eq("PARTICIPATED"));
+        ArgumentCaptor<DiscussionService.TopicListQuery> captor =
+                ArgumentCaptor.forClass(DiscussionService.TopicListQuery.class);
+        verify(discussionService).listTopics(captor.capture(), any());
+        DiscussionService.TopicListQuery query = captor.getValue();
+        assertEquals(1L, query.courseId());
+        assertEquals(1L, query.chapterId());
+        assertEquals("test", query.keyword());
+        assertEquals(Boolean.TRUE, query.essence());
+        assertEquals(1L, query.viewerId());
+        assertEquals("PARTICIPATED", query.scope());
+        assertNull(query.sort(), "未指定排序时不应替客户端做选择");
+        assertEquals(1L, query.page());
+        assertEquals(20L, query.size());
+    }
+
+    @Test
+    @DisplayName("GET /discussion/topic/course/1?scope=TEACHER&sort=HOT - 教师发起范围与最热排序原样透传")
+    void listTopics_teacherScopeAndHotSort_passThrough() throws Exception {
+        when(discussionService.listTopics(any(DiscussionService.TopicListQuery.class), any()))
+                .thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 0));
+        mockMvc.perform(get("/discussion/topic/course/1?scope=TEACHER&sort=HOT&page=2&size=10")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk());
+        ArgumentCaptor<DiscussionService.TopicListQuery> captor =
+                ArgumentCaptor.forClass(DiscussionService.TopicListQuery.class);
+        verify(discussionService).listTopics(captor.capture(), any());
+        assertEquals("TEACHER", captor.getValue().scope());
+        assertEquals("HOT", captor.getValue().sort());
+        assertEquals(2L, captor.getValue().page());
+        assertEquals(10L, captor.getValue().size());
+    }
+
+    @Test
+    @DisplayName("GET /discussion/topic/1 - 话题出参带发起人姓名 / 匿名标记 / 浏览数（V46）")
+    void listTopics_topicVoCarriesCreatorAndAnonymousFields() throws Exception {
+        DiscussionTopic topic = new DiscussionTopic();
+        topic.setId(1L);
+        topic.setAnonymous(true);
+        topic.setCreatorName("匿名用户");
+        topic.setViewCount(7);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<DiscussionTopic> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
+        page.setRecords(List.of(topic));
+        when(discussionService.listTopics(any(DiscussionService.TopicListQuery.class), any())).thenReturn(page);
+        mockMvc.perform(get("/discussion/topic/course/1").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.records[0].creatorName").value("匿名用户"))
+                .andExpect(jsonPath("$.data.records[0].anonymous").value(true))
+                .andExpect(jsonPath("$.data.records[0].viewCount").value(7));
     }
 
     @Test
@@ -124,13 +171,14 @@ class DiscussionControllerTest extends ControllerTestBase {
         stub.setTopic(stubTopic);
         stub.setPosts(List.of());
         stub.setReplyCount(0);
-        when(discussionService.getTopicDetail(eq(1L))).thenReturn(stub);
+        when(discussionService.getTopicDetail(eq(1L), eq(1L), any())).thenReturn(stub);
         mockMvc.perform(get("/discussion/topic/1").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data").exists())
                 .andExpect(jsonPath("$.data.topic.title").value("话题"));
-        verify(discussionService).getTopicDetail(eq(1L));
+        // V46：详情带查看者身份，服务层据此回填点赞态、计浏览数并处理匿名身份
+        verify(discussionService).getTopicDetail(eq(1L), eq(1L), any());
     }
 
     @Test
@@ -234,6 +282,38 @@ class DiscussionControllerTest extends ControllerTestBase {
     void closeTopic_unauthorized_returns_401() throws Exception {
         mockMvc.perform(post("/discussion/topic/1/close"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("POST /discussion/topic/1/reopen - 重新打开话题返回200并委托 reopenTopic（V46）")
+    void reopenTopic_authorized_delegates() throws Exception {
+        DiscussionTopic topic = new DiscussionTopic();
+        topic.setId(1L);
+        topic.setStatus(DiscussionTopic.STATUS_OPEN);
+        when(discussionService.reopenTopic(eq(1L), any())).thenReturn(topic);
+        mockMvc.perform(post("/discussion/topic/1/reopen").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("OPEN"));
+        verify(discussionService).reopenTopic(eq(1L), any());
+        // 重开走独立端点，不得再借用关闭接口
+        verify(discussionService, never()).closeTopic(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("POST /discussion/topic - 匿名标记透传（V46），身份字段仍由服务端写入")
+    void createTopic_anonymousFlag_passThrough() throws Exception {
+        DiscussionTopic topic = new DiscussionTopic();
+        topic.setId(5L);
+        when(discussionService.createTopic(any(), eq(1L), any())).thenReturn(topic);
+        mockMvc.perform(post("/discussion/topic").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":7,\"title\":\"t\",\"content\":\"c\",\"anonymous\":true,\"type\":\"QA\"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk());
+        ArgumentCaptor<DiscussionTopic> captor = ArgumentCaptor.forClass(DiscussionTopic.class);
+        verify(discussionService).createTopic(captor.capture(), eq(1L), any());
+        assertEquals(Boolean.TRUE, captor.getValue().getAnonymous());
+        assertEquals("QA", captor.getValue().getType());
+        assertNull(captor.getValue().getCreatorId(), "发起人由服务端按登录身份写入");
     }
 
     @Test

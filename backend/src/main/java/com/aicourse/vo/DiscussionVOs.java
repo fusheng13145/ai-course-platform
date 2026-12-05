@@ -38,6 +38,10 @@ public final class DiscussionVOs {
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
         private Long teachingClassId;
+        /** 发起人姓名（V46）：匿名话题对无权查看身份者显示「匿名用户」，此时 creatorId 为空 */
+        private String creatorName;
+        private Boolean anonymous;
+        private Integer viewCount;
 
         public static TopicVO from(DiscussionTopic topic) {
             if (topic == null) {
@@ -60,6 +64,9 @@ public final class DiscussionVOs {
             vo.setCreatedAt(topic.getCreatedAt());
             vo.setUpdatedAt(topic.getUpdatedAt());
             vo.setTeachingClassId(topic.getTeachingClassId());
+            vo.setCreatorName(topic.getCreatorName());
+            vo.setAnonymous(Boolean.TRUE.equals(topic.getAnonymous()));
+            vo.setViewCount(topic.getViewCount() != null ? topic.getViewCount() : Integer.valueOf(0));
             return vo;
         }
 
@@ -88,6 +95,10 @@ public final class DiscussionVOs {
         private Long moderatedBy;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+        /** 作者姓名（V46） */
+        private String authorName;
+        /** 当前查看者是否已点赞（V46） */
+        private Boolean liked;
 
         public static PostVO from(DiscussionPost post) {
             if (post == null) {
@@ -110,6 +121,8 @@ public final class DiscussionVOs {
             vo.setModeratedBy(post.getModeratedBy());
             vo.setCreatedAt(post.getCreatedAt());
             vo.setUpdatedAt(post.getUpdatedAt());
+            vo.setAuthorName(post.getAuthorName());
+            vo.setLiked(post.getLiked());
             return vo;
         }
     }
