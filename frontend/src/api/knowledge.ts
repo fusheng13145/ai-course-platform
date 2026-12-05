@@ -98,7 +98,7 @@ export const getLearningMap = (courseId: number | string): Promise<ApiEnvelope<A
 
 /**
  * 学习路径规划（POST /knowledge/path/plan）
- * 知识点最优学习路径（BFS 多跳）。后端在图谱引擎（8001）未启用/不可达时，
+ * 知识点最优学习路径（BFS 多跳）。后端在图谱引擎（EngineHub :8600）未启用/不可达时，
  * 由消费侧本地 BFS 兜底（基于 knowledge_point_relations 无向邻接），始终返回真实路径数据。
  * @param {number} sourceId 起点知识点ID
  * @param {number} targetId 目标知识点ID

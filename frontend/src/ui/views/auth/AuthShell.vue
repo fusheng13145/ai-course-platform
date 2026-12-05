@@ -19,8 +19,9 @@
       </div>
 
       <div class="av-brandside-status">
-        <span><i></i>RAG 8501</span>
-        <span><i></i>KG 8001</span>
+        <!-- 引擎端口：8001/8501/8003 已于 2026-12-04 退役，KG / RAG / 微调统一由 EngineHub :8600 承载 -->
+        <span><i></i>EngineHub 8600</span>
+        <span><i></i>KG + RAG</span>
         <span><i></i>Neo4j 7687</span>
       </div>
     </aside>
