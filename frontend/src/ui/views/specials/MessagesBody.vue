@@ -11,11 +11,11 @@
     <section v-else class="card table-card">
       <header class="card-head">
         <div>
-          <h2>系统消息</h2>
+          <h2>全部消息</h2>
         </div>
         <div class="filter-row message-tools">
-          <span v-if="unreadCount" class="chip chip-warn">{{ unreadCount }} 条未读</span>
-          <button class="btn btn-sm" :disabled="loading" @click="preferenceOpen = true">
+          <span v-if="unreadCount" class="message-unread-count">{{ unreadCount }} 条未读</span>
+          <button class="text-btn" :disabled="loading" @click="preferenceOpen = true">
             免打扰设置
           </button>
           <button
@@ -33,7 +33,7 @@
       </div>
 
       <ul v-else-if="rows.length" class="message-list">
-        <li v-for="item in rows" :key="item.id">
+        <li v-for="(item, index) in rows" :key="item.id" :class="{ 'is-first': index === 0 }">
           <button
             type="button"
             class="message-item"
@@ -41,16 +41,13 @@
             @click="openDetail(item)"
           >
             <span class="message-dot" aria-hidden="true"></span>
-            <span class="message-main">
+            <div class="message-main">
               <span class="message-title-row">
                 <b class="message-title">{{ item.title }}</b>
-                <span class="chip" :class="item.unread ? 'chip-warn' : 'chip-mute'">
-                  {{ item.unread ? '未读' : '已读' }}
-                </span>
               </span>
               <span class="message-content">{{ item.content || '—' }}</span>
               <small class="cell-sub">{{ formatTime(item.time) }}</small>
-            </span>
+            </div>
           </button>
         </li>
       </ul>
@@ -186,67 +183,93 @@ onMounted(load)
   width: auto;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
 }
+/* 未读计数用普通文字而非彩色胶囊：它是数据不是装饰标签，
+   彩色 chip 视觉上更像按钮，与站内「身份色只用于图标与状态点」的纪律冲突 */
+.message-unread-count {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+/* 消息列表：站内统一的「卡片内列表行」口径——
+   行与行之间只留 1px 分隔线，不给每条消息套独立卡片。
+   此前组件给 .message-item 写了边框 + 圆角 + 白底 + 悬停描边，
+   与站内其它列表割裂成两套观感；app.css 里的同名旧规则也已失效删除，
+   现在这套样式只有这一份实现。 */
 .message-list {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: flex;
+  flex-direction: column;
 }
 .message-item {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
+  display: flex;
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
+  align-items: flex-start;
+  gap: 9px;
+  padding: var(--space-3) 0;
+  /* 四条边分开写：border 简写会把 border-top 一并重置，
+     同一规则里再写 border-top 会被编译顺序吃掉，分隔线就整条消失。 */
+  border-top: 1px solid var(--line);
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+/* 首行无分隔线：判据挂在 <li> 上（.is-first）。
+   不能用 .message-item:first-child —— 按钮是每个 <li> 的唯一子元素，
+   :first-child 对每一行都成立，结果所有行的分隔线都会消失。 */
+.message-list > li.is-first .message-item {
+  border-top: 0;
 }
 .message-item:hover {
-  border-color: var(--line-strong);
-}
-.message-item.is-unread {
-  border-color: var(--line-strong);
   background: var(--surface-2);
 }
+/* 状态点与首行标题的视觉中线对齐：
+   用 flex 对齐到首行，而不是靠固定 margin-top 猜位置
+   （原 margin-top: 6px 是按 12px 标题算的，换字号后就会偏）。 */
 .message-dot {
-  width: 6px;
-  height: 6px;
-  margin-top: 6px;
+  width: 5px;
+  height: 5px;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 7px;
   border-radius: var(--r-circle);
   background: var(--line-strong);
 }
+/* 未读：状态点用主色 + 标题加粗，不靠彩色胶囊标签区分 */
 .message-item.is-unread .message-dot {
   background: var(--accent);
 }
 .message-main {
-  display: grid;
-  gap: 4px;
+  flex: 1;
   min-width: 0;
 }
 .message-title-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
+  align-items: baseline;
 }
 .message-title {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.message-item.is-unread .message-title {
+  color: var(--ink);
+  font-weight: 600;
 }
 .message-content {
   display: block;
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 12px;
   line-height: 1.7;
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 .message-detail {
   display: grid;
@@ -254,7 +277,7 @@ onMounted(load)
 }
 .message-detail h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 .message-detail-meta {
   display: flex;

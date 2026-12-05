@@ -665,7 +665,6 @@ body[data-app='ui'] .bar-col:hover .bar {
   opacity: 0.7;
 }
 
-
 body[data-app='ui'] .weak-list {
   list-style: none;
   margin: 0;
@@ -2456,49 +2455,6 @@ body[data-app='ui'] .setting-form input {
 body[data-app='ui'] .workflow-step.is-done b {
   color: var(--ink);
 }
-body[data-app='ui'] .message-list {
-  display: flex;
-  flex-direction: column;
-}
-body[data-app='ui'] .message-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
-body[data-app='ui'] .message-item:first-child {
-  border-top: 0;
-}
-body[data-app='ui'] .message-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--r-circle);
-  background: var(--line-strong);
-  margin-top: 6px;
-  flex: none;
-}
-body[data-app='ui'] .message-item.is-unread .message-dot {
-  background: var(--accent);
-}
-body[data-app='ui'] .message-item > div {
-  flex: 1;
-  min-width: 0;
-}
-body[data-app='ui'] .message-item h3 {
-  margin: 0;
-  font-size: 11px;
-}
-body[data-app='ui'] .message-item p:not(.message-kicker) {
-  margin: 2px 0 0;
-  font-size: 10px;
-  color: var(--ink-3);
-}
-body[data-app='ui'] .message-item time {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-3);
-}
 body[data-app='ui'] .cell-sub {
   display: block;
   margin-top: 1px;
@@ -3015,9 +2971,6 @@ body[data-app='ui'] .course-meta {
   font-size: 11.5px;
 }
 
-
-
-
 body[data-app='ui'] td {
   font-size: 12.5px;
 }
@@ -3083,7 +3036,6 @@ body[data-app='ui'] .card-head .filter-row {
 body[data-app='ui'] .table-card .card-head {
   align-items: center;
 }
-
 
 body[data-app='ui'] .w-60 {
   width: 60px;
@@ -3992,8 +3944,6 @@ body[data-app='ui'] .brand-text b {
   letter-spacing: 0;
 }
 
-
-
 body[data-app='ui'] .course-code,
 body[data-app='ui'] .course-meta {
   font-size: 12px;
@@ -4193,7 +4143,6 @@ body[data-app='ui'] .practice-result {
   padding: var(--space-4);
 }
 
-
 body[data-app='ui'] .hint,
 body[data-app='ui'] .modal-hint,
 body[data-app='ui'] .plan-hint,
@@ -4236,7 +4185,6 @@ body[data-app='ui'] .modal-foot {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-6);
 }
-
 
 body[data-app='ui'] .course-head-meta {
   display: flex;
@@ -4398,10 +4346,6 @@ body[data-app='ui'] .stat::before {
   );
   pointer-events: none;
 }
-
-
-
-
 
 body[data-app='ui'] .stat > * {
   position: relative;
