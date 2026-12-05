@@ -352,14 +352,6 @@ body[data-app='ui'] .hv-course-top {
   justify-content: space-between;
 }
 
-body[data-app='ui'] .hv-course-mark {
-  width: 9px;
-  height: 9px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 body[data-app='ui'][data-style] .layout > .sidenav {
   grid-area: auto;
   position: sticky;
@@ -1115,11 +1107,6 @@ body[data-app='ui'] .sh-stat-icon .icon {
   color: var(--ink-2);
 }
 
-body[data-app='ui'] .sh-course-icon,
-body[data-app='ui'] .sh-ai-mark {
-  color: var(--accent);
-}
-
 body[data-app='ui'] .sh-course-icon .icon,
 body[data-app='ui'] .sh-ai-mark .icon {
   color: var(--accent);
@@ -1148,27 +1135,6 @@ body[data-app='ui'] .sh-course:hover {
   border-color: var(--white-line-2);
   background: var(--glass-ctl-hover);
   box-shadow: var(--sh-card-hover);
-}
-
-body[data-app='ui'] .cf-cover {
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line);
-}
-
-body[data-app='ui'] .cf-mark {
-  border: 1px solid var(--white-line);
-  border-radius: 11px;
-  background: var(--glass-ctl-hover);
-  color: var(--accent);
-}
-
-body[data-app='ui'] .cf-body {
-  padding: 14px 16px 16px;
-}
-
-body[data-app='ui'] .course-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
 }
 
 body[data-app='ui'] .hv-course-grid {
@@ -1414,15 +1380,6 @@ body[data-app='ui'] .fact {
   box-shadow: var(--sh-card);
 }
 
-body[data-app='ui'] .chapter-row {
-  border-bottom: 1px solid var(--line-soft);
-  transition: background var(--dur-fast) ease;
-}
-
-body[data-app='ui'] .chapter-row:hover {
-  background: var(--glass-wash);
-}
-
 /* ============================================================
    10. 浮层：面板、通知、命令面板沿用同一套玻璃
    ============================================================ */
@@ -1434,14 +1391,6 @@ body[data-app='ui'] .confirm-card {
   border-radius: var(--r-xl);
   background: var(--glass-3, rgba(255, 255, 255, 0.94));
   box-shadow: var(--sh-pop);
-}
-
-body[data-app='ui'] .modal-scrim,
-body[data-app='ui'] .palette-scrim,
-body[data-app='ui'] .notif-scrim {
-  background: rgba(22, 30, 44, 0.32);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 /* ============================================================
@@ -1699,10 +1648,6 @@ body[data-app='ui'] .pending-group .card-head h2::before {
   background: var(--accent);
 }
 
-body[data-app='ui'] .pending-row {
-  border-radius: var(--r-ctl);
-}
-
 /* ============================================================
    12.5 工作台 / 课程中心：demo 结构与几何
    ============================================================ */
@@ -1893,15 +1838,6 @@ body[data-app='ui'] .create-card span {
 
 @media (max-width: 1180px) {
   body[data-app='ui'] .courses-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ============================================================
-   13. 响应式
-   ============================================================ */
-@media (max-width: 1240px) {
-  body[data-app='ui'] .course-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

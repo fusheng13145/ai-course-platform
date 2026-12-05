@@ -105,16 +105,6 @@ body[data-app='ui'] .topbar {
   display: flex;
   align-items: center;
 }
-body[data-app='ui'] .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: 0;
-  padding: 0;
-  text-align: left;
-  flex: none;
-}
 body[data-app='ui'] .brand-mark {
   width: 28px;
   height: 28px;
@@ -155,22 +145,6 @@ body[data-app='ui'][data-theme='dark'] .brand-mark--logo {
   border-radius: 0;
   background: transparent;
 }
-body[data-app='ui'] .brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-body[data-app='ui'] .brand-text b {
-  font-weight: 600;
-}
-body[data-app='ui'] .brand-text small {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-  margin-top: 3px;
-  white-space: nowrap;
-}
 body[data-app='ui'] .topbar-actions {
   margin-left: auto;
   display: flex;
@@ -202,20 +176,6 @@ body[data-app='ui'] kbd {
   padding: 1px 5px;
   color: var(--ink-3);
   background: var(--surface-2);
-}
-body[data-app='ui'] .role-switch {
-  display: flex;
-  align-items: center;
-}
-body[data-app='ui'] .role-switch button {
-  border: 0;
-  background: none;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-body[data-app='ui'] .role-switch button:hover {
-  color: var(--ink);
 }
 body[data-app='ui'] .icon-btn {
   width: 36px;
@@ -346,13 +306,6 @@ body[data-app='ui'] .nav-item .icon {
   flex: none;
   transition: color 0.18s;
 }
-body[data-app='ui'] .nav-index {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-4);
-  width: 14px;
-  flex: none;
-}
 body[data-app='ui'] .nav-label {
   flex: 1;
   min-width: 0;
@@ -433,44 +386,16 @@ body[data-app='ui'] .chip-accent {
   background: var(--accent-soft);
   color: var(--accent);
 }
-body[data-app='ui'] .caveat {
-  margin: var(--space-3) 0 0;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
 body[data-app='ui'] .mono,
 body[data-app='ui'] .bar-val,
 body[data-app='ui'] time {
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------ hero ------------------------------ */
-
-body[data-app='ui'] .hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr);
-  gap: 40px;
-  align-items: center;
-  padding: 18px 0 34px;
-}
-body[data-app='ui'] .hero h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.3vw, 52px);
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-  font-weight: 700;
-}
 body[data-app='ui'] .hero h1 .display {
   display: block;
   color: var(--accent);
   margin-top: 3px;
-}
-body[data-app='ui'] .hero-actions {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin-top: 22px;
 }
 
 body[data-app='ui'] .stat-grid {
@@ -551,75 +476,11 @@ body[data-app='ui'] .course-list {
   display: flex;
   flex-direction: column;
 }
-body[data-app='ui'] .course-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: none;
-  text-align: left;
-  color: inherit;
-  transition:
-    padding 0.2s var(--ease),
-    background 0.2s;
-}
-body[data-app='ui'] .course-row:first-child {
-  border-top: 0;
-}
-body[data-app='ui'] .course-cover {
-  flex: none;
-  display: grid;
-  place-items: center;
-  background: var(--tone-1);
-  color: var(--tone-1-ink);
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-}
-body[data-app='ui'] .course-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 body[data-app='ui'] .course-name {
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-body[data-app='ui'] .course-meta {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-body[data-app='ui'] .course-bar {
-  display: block;
-  background: var(--surface-3);
-  overflow: hidden;
-  margin-top: 3px;
-}
-body[data-app='ui'] .course-bar i {
-  display: block;
-  height: 100%;
-  width: var(--p);
-  background: var(--accent);
-  border-radius: inherit;
-}
-body[data-app='ui'] .course-progress {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
-  flex: none;
-  min-width: 36px;
-  text-align: right;
-}
-
-body[data-app='ui'] .queue-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 body[data-app='ui'] .queue-item.is-done .queue-main b {
   text-decoration: line-through;
@@ -688,23 +549,6 @@ body[data-app='ui'] .weak-bar i {
   border-radius: inherit;
 }
 
-body[data-app='ui'] .feed-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 18px;
-}
-body[data-app='ui'] .feed-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: var(--r-circle);
-  background: var(--tone, var(--accent));
-  flex: none;
-  margin-top: 7px;
-}
-
 /* ------------------------------ module ------------------------------ */
 
 body[data-app='ui'] .back {
@@ -723,10 +567,6 @@ body[data-app='ui'] .back .icon {
 }
 body[data-app='ui'] .back:hover {
   color: var(--accent);
-}
-body[data-app='ui'] .module-grid {
-  display: grid;
-  align-items: start;
 }
 body[data-app='ui'] .table-card {
   padding-bottom: var(--space-2);
@@ -1321,22 +1161,6 @@ body[data-app='ui'] .nav-scrim {
   }
 }
 
-/* ------------------------------ responsive ------------------------------ */
-
-@media (max-width: 1180px) {
-  body[data-app='ui'] .hero {
-    gap: 26px;
-  }
-  body[data-app='ui'] .feed-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  body[data-app='ui'] .module-grid,
-  body[data-app='ui'] .graph-layout,
-  body[data-app='ui'] .ai-layout {
-    grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.7fr);
-  }
-}
-
 @media (max-width: 960px) {
   body[data-app='ui'] {
     --header-h: 60px;
@@ -1357,11 +1181,6 @@ body[data-app='ui'] .nav-scrim {
     z-index: 110;
     background: rgba(8, 12, 18, 0.4);
   }
-  body[data-app='ui'] .hero {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-    padding-top: 10px;
-  }
   body[data-app='ui'] .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1376,18 +1195,8 @@ body[data-app='ui'] .nav-scrim {
   body[data-app='ui'] .shell {
     grid-template-rows: auto minmax(0, 1fr);
   }
-  body[data-app='ui'] .brand-text small {
-    display: none;
-  }
-  body[data-app='ui'] .role-switch button {
-    padding: 5px 7px;
-    font-size: 10px;
-  }
   body[data-app='ui'] .main-inner {
     padding: var(--space-4) 13px 40px;
-  }
-  body[data-app='ui'] .hero h1 {
-    font-size: 30px;
   }
   body[data-app='ui'] .stat-grid {
     gap: var(--space-2);
@@ -1409,15 +1218,6 @@ body[data-app='ui'] .nav-scrim {
 @media (max-width: 430px) {
   body[data-app='ui'] .search-trigger {
     display: none;
-  }
-  body[data-app='ui'] .brand-text b {
-    font-size: 13px;
-  }
-  body[data-app='ui'] .role-switch {
-    gap: 0;
-  }
-  body[data-app='ui'] .role-switch button {
-    padding: var(--space-1) 6px;
   }
   body[data-app='ui'] .hero-actions .btn {
     flex: 1;
@@ -1481,19 +1281,6 @@ body[data-app='ui'] .search-trigger kbd {
   border-radius: 4px;
   background: var(--surface);
   border-color: var(--line);
-}
-body[data-app='ui'] .role-switch {
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  padding: 2px;
-  gap: 0;
-}
-body[data-app='ui'] .role-switch button {
-  border-radius: var(--r-ctl);
-  padding: 5px var(--space-2);
-  font-size: 10px;
-  color: var(--ink-3);
 }
 body[data-app='ui'] .role-switch button.is-active {
   background: var(--surface);
@@ -1704,9 +1491,6 @@ body[data-app='ui'] .nav-item.is-active::before {
 body[data-app='ui'] .nav-item.is-active .icon {
   color: var(--accent);
 }
-body[data-app='ui'] .nav-index {
-  display: none;
-}
 body[data-app='ui'] .nav-badge {
   padding: 2px 5px;
   border-radius: 4px;
@@ -1840,26 +1624,6 @@ body[data-app='ui'] .card {
   background: var(--surface);
   box-shadow: var(--sh-card);
 }
-body[data-app='ui'] .course-row {
-  padding: var(--space-2) 0;
-  gap: 9px;
-}
-body[data-app='ui'] .course-row:hover {
-  padding-left: 2px;
-}
-body[data-app='ui'] .course-cover {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-card);
-  font-size: 10px;
-}
-body[data-app='ui'] .course-progress {
-  font-size: 12px;
-}
-body[data-app='ui'] .course-bar {
-  height: 4px;
-  border-radius: var(--r-chip);
-}
 body[data-app='ui'] .queue-next .chip {
   flex: none;
 }
@@ -1876,17 +1640,10 @@ body[data-app='ui'] .back {
   margin-bottom: 7px;
   font-size: 12px;
 }
-body[data-app='ui'] .module-grid {
-  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.62fr);
-  gap: var(--space-3);
-}
 body[data-app='ui'] .side-body {
   font-size: 10.5px;
 }
 body[data-app='ui'] .side-list li {
-  font-size: 10px;
-}
-body[data-app='ui'] .caveat {
   font-size: 10px;
 }
 body[data-app='ui'] .table-toolbar {
@@ -2005,11 +1762,6 @@ body[data-app='ui'] .grade-ai {
   color: var(--ink-3);
   flex: none;
 }
-body[data-app='ui'] .peek-panel {
-  position: sticky;
-  top: calc(var(--header-h) + 14px);
-  padding: var(--space-4);
-}
 body[data-app='ui'] .peek-head .chip {
   margin-left: auto;
 }
@@ -2041,87 +1793,12 @@ body[data-app='ui'] .hint {
   color: var(--ink-3);
 }
 
-/* ---------------- reader workspace ---------------- */
-
-body[data-app='ui'] .reader-layout {
-  display: grid;
-  align-items: start;
-}
 body[data-app='ui'] .chapter-rail,
 body[data-app='ui'] .toc-panel {
   position: sticky;
   top: calc(var(--header-h) + 14px);
 }
-body[data-app='ui'] .chapter-list {
-  display: flex;
-  flex-direction: column;
-}
-body[data-app='ui'] .chapter-item {
-  display: flex;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-body[data-app='ui'] .chapter-item:hover {
-  background: var(--surface-2);
-}
-body[data-app='ui'] .chapter-item b {
-  font-size: 10px;
-  font-weight: 550;
-  line-height: 1.45;
-}
-body[data-app='ui'] .chapter-item small {
-  font-size: 10px;
-  color: var(--ink-3);
-}
-/* 阅读器章节列表改为横排（原 ReaderTab 的 scoped 副本；置于纵向布局之后，靠顺序而非更高特异性取胜） */
-body[data-app='ui'] .chapter-item {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-body[data-app='ui'] .chapter-item > span:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-body[data-app='ui'] .chapter-item .chapter-state {
-  flex: none;
-}
-body[data-app='ui'] .chapter-state {
-  margin-top: 2px;
-  width: max-content;
-}
-body[data-app='ui'] .breadcrumb-line {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--ink-3);
-  letter-spacing: 0.05em;
-}
-body[data-app='ui'] .reader-panel h2 {
-  margin: var(--space-2) 0 7px;
-  font-size: 23px;
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-}
-body[data-app='ui'] .reader-meta {
-  display: flex;
-  flex-wrap: wrap;
-  color: var(--ink-3);
-}
-body[data-app='ui'] .reader-panel p {
-  max-width: 66ch;
-  margin: 0 0 10px;
-  color: var(--ink-2);
-}
-body[data-app='ui'] .reader-panel h3 {
-  font-size: 15px;
-  scroll-margin-top: 76px;
-}
-body[data-app='ui'] .reader-panel h2 {
-  scroll-margin-top: 76px;
-}
+
 body[data-app='ui'] .callout > span {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -2132,10 +1809,6 @@ body[data-app='ui'] .callout p {
   margin: var(--space-1) 0;
   font-size: 11px;
   line-height: 1.7;
-}
-body[data-app='ui'] .reader-actions {
-  display: flex;
-  justify-content: flex-end;
 }
 body[data-app='ui'] .toc-panel a {
   display: block;
@@ -2168,11 +1841,6 @@ body[data-app='ui'] .tabs button {
 }
 body[data-app='ui'] .tabs button.is-active {
   font-weight: 600;
-}
-body[data-app='ui'] .course-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
 }
 /* v2：头图 tone 降饱和（混 18% surface），去玩具感；进度 chip 挂右下角 */
 body[data-app='ui'] .empty-state {
@@ -2329,16 +1997,6 @@ body[data-app='ui'] .course-title-line h1 {
   letter-spacing: -0.03em;
   font-family: var(--font-display);
 }
-body[data-app='ui'] .course-code {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-}
-body[data-app='ui'] .course-meta {
-  margin: 5px 0 0;
-  color: var(--ink-3);
-}
 body[data-app='ui'] .course-mobile-tabs button.is-active {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -2401,29 +2059,6 @@ body[data-app='ui'] .mini-defs b {
   font-weight: 600;
   color: var(--ink);
 }
-body[data-app='ui'] .mini-class {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
-}
-body[data-app='ui'] .mini-class:first-child {
-  border-top: 0;
-}
-body[data-app='ui'] .mini-class > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-body[data-app='ui'] .mini-class b {
-  font-size: 10px;
-}
-body[data-app='ui'] .mini-class small {
-  font-size: 10px;
-  color: var(--ink-3);
-}
 body[data-app='ui'] .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2482,9 +2117,6 @@ body[data-app='ui'] .course-head + .tabs,
 body[data-app='ui'] .admin-course-head + .tabs {
   margin-bottom: var(--space-3);
 }
-body[data-app='ui'] .module-grid + .module-grid {
-  margin-top: var(--space-3);
-}
 
 /* ---------------- overlays inherit, tighten ---------------- */
 
@@ -2516,14 +2148,8 @@ body[data-app='ui'] .toast {
   body[data-app='ui'] .main-inner {
     padding: 18px var(--space-5) 44px;
   }
-  body[data-app='ui'] .reader-layout {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
   body[data-app='ui'] .toc-panel {
     display: none;
-  }
-  body[data-app='ui'] .course-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 1080px) {
@@ -2533,9 +2159,6 @@ body[data-app='ui'] .toast {
   body[data-app='ui'] .grading-layout,
   body[data-app='ui'] .grades-layout {
     grid-template-columns: 1fr;
-  }
-  body[data-app='ui'] .peek-panel {
-    position: static;
   }
 }
 @media (max-width: 960px) {
@@ -2596,27 +2219,6 @@ body[data-app='ui'] .toast {
   body[data-app='ui'] .page-head-actions .btn {
     flex: 1;
   }
-  body[data-app='ui'] .feed-list {
-    grid-template-columns: 1fr;
-  }
-  body[data-app='ui'] .module-grid,
-  body[data-app='ui'] .graph-layout,
-  body[data-app='ui'] .ai-layout {
-    grid-template-columns: 1fr;
-  }
-  body[data-app='ui'] .chapter-rail {
-    position: static;
-  }
-  body[data-app='ui'] .chapter-list {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-  body[data-app='ui'] .chapter-item {
-    min-width: 150px;
-  }
-  body[data-app='ui'] .course-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   body[data-app='ui'] .courses-toolbar {
     align-items: flex-start;
     flex-direction: column;
@@ -2643,9 +2245,6 @@ body[data-app='ui'] .toast {
   body[data-app='ui'] .ai-trigger {
     display: none;
   }
-  body[data-app='ui'] .role-switch {
-    margin-left: 0;
-  }
   body[data-app='ui'] .page-head h1 {
     font-size: 23px;
   }
@@ -2659,9 +2258,6 @@ body[data-app='ui'] .toast {
   body[data-app='ui'] .stat-value {
     font-size: 22px;
   }
-  body[data-app='ui'] .course-grid {
-    grid-template-columns: 1fr;
-  }
   body[data-app='ui'] .table-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -2671,12 +2267,6 @@ body[data-app='ui'] .toast {
   }
   body[data-app='ui'] .table-tools {
     justify-content: flex-end;
-  }
-  body[data-app='ui'] .reader-panel {
-    padding: 17px var(--space-4);
-  }
-  body[data-app='ui'] .reader-panel h2 {
-    font-size: 20px;
   }
   body[data-app='ui'] .grade-total b {
     font-size: 40px;
@@ -2765,9 +2355,6 @@ body[data-style='record'] .card {
 body[data-style='record'] .card-head h2 {
   font-size: 13px;
 }
-body[data-style='record'] .peek-panel {
-  border-top: 2px solid var(--accent);
-}
 body[data-style='record'] .grade-row.is-active {
   background: var(--accent-soft);
 }
@@ -2831,17 +2418,6 @@ body[data-app='ui'] .tabs button {
 }
 
 @media (max-width: 768px) {
-  /* 列数与既有 ≤960 档一致（都是单列），只把裸 1fr 换成文件本身在桌面档
-     一贯使用的 minmax(0, 1fr)，让卡内 .table-wrap 的横向滚动真正生效。 */
-  body[data-app='ui'] .module-grid,
-  body[data-app='ui'] .graph-layout,
-  body[data-app='ui'] .ai-layout,
-  body[data-app='ui'] .exam-body,
-  body[data-app='ui'] .reader-layout,
-  body[data-app='ui'] .dash-grid,
-  body[data-app='ui'] .feed-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
   /* 统计卡在 ≤960 是 2 列（minmax 版）、≤620 与 ≤430 是 1fr 1fr，列数同为 2，
      这里统一换成可收缩的 2 列，不改观感只兜住最小尺寸。 */
   body[data-app='ui'] .stat-grid {
@@ -2909,9 +2485,6 @@ body[data-app='ui'] .sprite {
   height: 0;
   overflow: hidden;
 }
-body[data-app='ui'] .course-progress {
-  white-space: nowrap;
-}
 
 /* ============================================================
    typography — typography 层（字族与标题层级）
@@ -2965,10 +2538,6 @@ body[data-app='ui'] .nav-label {
 
 body[data-app='ui'] .course-name {
   font-size: var(--fs-ui);
-}
-
-body[data-app='ui'] .course-meta {
-  font-size: 11.5px;
 }
 
 body[data-app='ui'] td {
@@ -3225,9 +2794,6 @@ body[data-app='ui'][data-style='record'] .topbar {
   padding: 0 var(--space-4);
   gap: var(--space-3);
 }
-body[data-app='ui'][data-style='record'] .crumb {
-  font-size: 13px;
-}
 body[data-app='ui'][data-style='record'] .search-trigger {
   min-height: 32px;
   padding: 0 10px;
@@ -3299,15 +2865,6 @@ body[data-app='ui'][data-style='record'] .back {
 /* ---------- 卡片与栅格 ---------- */
 body[data-app='ui'][data-style='record'] .card {
   padding: var(--space-4);
-}
-body[data-app='ui'][data-style='record'] .module-grid {
-  gap: var(--space-4);
-}
-body[data-app='ui'][data-style='record'] .module-grid + .module-grid {
-  margin-top: var(--space-4);
-}
-body[data-app='ui'][data-style='record'] .course-grid {
-  gap: var(--space-4);
 }
 body[data-app='ui'][data-style='record'] .card-head {
   margin-bottom: var(--space-3);
@@ -3461,17 +3018,8 @@ body[data-app='ui'][data-style='record'] .empty-state p {
 body[data-app='ui'][data-style='record'] .card:hover {
   box-shadow: none;
 }
-body[data-app='ui'][data-style='record'] .course-row {
-  transition: none;
-}
-body[data-app='ui'][data-style='record'] .course-row:hover {
-  padding-left: 0;
-}
 body[data-app='ui'][data-style='record'] .bar-col:hover .bar {
   opacity: 1;
-}
-body[data-app='ui'][data-style='record'] .course-bar i {
-  background: var(--accent);
 }
 body[data-app='ui'][data-style='record'] .weak-bar i {
   background: var(--tone, var(--accent));
@@ -3480,15 +3028,6 @@ body[data-app='ui'][data-style='record'] .weak-bar i {
 /* ---------- 课程空间与个人中心的次级交互 ---------- */
 body[data-app='ui'][data-style='record'] .course-back {
   font-size: 11.5px;
-}
-body[data-app='ui'][data-style='record'] .course-code {
-  font-size: 10px;
-}
-body[data-app='ui'][data-style='record'] .course-meta {
-  font-size: 11px;
-}
-body[data-app='ui'][data-style='record'] .course-cover {
-  font-size: 10px;
 }
 body[data-app='ui'][data-style='record'] .bar-val {
   font-size: 10px;
@@ -3501,14 +3040,6 @@ body[data-app='ui'][data-style='record'] .mini-defs span {
 }
 body[data-app='ui'][data-style='record'] .mini-defs b {
   font-size: 11.5px;
-}
-body[data-app='ui'][data-style='record'] .simple-list b,
-body[data-app='ui'][data-style='record'] .mini-class b {
-  font-size: 11.5px;
-}
-body[data-app='ui'][data-style='record'] .simple-list small,
-body[data-app='ui'][data-style='record'] .mini-class small {
-  font-size: 10px;
 }
 body[data-app='ui'][data-style='record'] .settings-grid {
   gap: var(--space-4);
@@ -3529,11 +3060,6 @@ body[data-app='ui'][data-style='record'] .setting-form select {
 body[data-app='ui'][data-style='record'] .profile-stat-label,
 body[data-app='ui'][data-style='record'] .profile dt {
   font-size: 10px;
-}
-body[data-app='ui'][data-style='record'] .theme-switch button {
-  min-height: 28px;
-  padding: 6px 12px;
-  font-size: 11.5px;
 }
 body[data-app='ui'][data-style='record'] .stat-value small {
   font-size: 10px;
@@ -3938,36 +3464,9 @@ body[data-app='ui'] .nav-group-label {
   letter-spacing: 0;
 }
 
-body[data-app='ui'] .brand-text b {
-  font-family: var(--font-body);
-  font-size: 14px;
-  letter-spacing: 0;
-}
-
-body[data-app='ui'] .course-code,
-body[data-app='ui'] .course-meta {
-  font-size: 12px;
-}
-
-body[data-app='ui'] .reader-layout {
-  grid-template-columns: 240px minmax(0, 1fr) 200px;
-  gap: var(--space-4);
-}
-
 body[data-app='ui'] .chapter-rail,
 body[data-app='ui'] .toc-panel {
   padding: var(--space-4);
-}
-
-body[data-app='ui'] .chapter-list {
-  gap: var(--space-1);
-}
-
-body[data-app='ui'] .chapter-item {
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--r-ctl);
-  color: var(--ink-2);
 }
 
 body[data-app='ui'] .chapter-item.is-active {
@@ -3976,66 +3475,10 @@ body[data-app='ui'] .chapter-item.is-active {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-body[data-app='ui'] .chapter-item b,
-body[data-app='ui'] .chapter-item small {
-  font-size: 12px;
-}
-
-body[data-app='ui'] .reader-panel {
-  padding: var(--space-7);
-}
-
-body[data-app='ui'] .reader-panel h2,
-body[data-app='ui'] .reader-panel h3 {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-body[data-app='ui'] .reader-title {
-  margin: var(--space-2) 0 var(--space-4);
-}
-
-body[data-app='ui'] .reader-title::after {
-  content: '';
-  display: block;
-  width: 24px;
-  height: 2px;
-  margin-top: var(--space-2);
-  background: var(--accent);
-  opacity: 0.18;
-}
-
-body[data-app='ui'] .reader-panel p {
-  margin-bottom: var(--space-4);
-  font-size: 14px;
-  line-height: 1.75;
-}
-
-body[data-app='ui'] .reader-panel h3 {
-  margin: var(--space-6) 0 var(--space-2);
-}
-
-body[data-app='ui'] .reader-meta {
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 12px;
-}
-
 body[data-app='ui'] .toc-panel a {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line-soft);
   font-size: 14px;
-}
-
-body[data-app='ui'] .reader-actions {
-  gap: var(--space-2);
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line-soft);
 }
 
 body[data-app='ui'] .callout {
@@ -4219,10 +3662,6 @@ body[data-app='ui'] .course-head-meta span + span::before {
 @media (max-width: 960px) {
   body[data-app='ui'] .main-inner {
     padding: var(--space-6) var(--space-4) var(--space-7);
-  }
-
-  body[data-app='ui'] .reader-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -4427,11 +3866,6 @@ body[data-app='ui'] .stat-icon .icon {
 
 body[data-app='ui'] .stat-top {
   align-items: center;
-}
-
-/* ---------- 课程列表斑马纹（U-04）：只做极浅交替，保持 1px 分隔主导 ---------- */
-body[data-app='ui'][data-style='record'] .course-row:nth-child(even) {
-  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
 }
 
 /* ---------- 待批阅卡左侧色条（U-04） ---------- */
