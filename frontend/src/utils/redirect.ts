@@ -54,3 +54,39 @@ export function isSafeInternalRedirect(target: unknown) {
 export function resolvePostAuthRedirect(redirectQuery: unknown, fallback: string): string {
   return isSafeInternalRedirect(redirectQuery) ? (redirectQuery as string) : fallback
 }
+
+/**
+ * 剥掉跳转目标里已有的 `redirect` 查询参数。
+ *
+ * 背景（2026-12-05）：会话失效的收尾会把「当前地址」原样塞进 `redirect`，
+ * 而当前地址本身可能已经是 `/login?redirect=…` —— 于是每跳一次就多嵌一层，
+ * 跳转链无限增长（/login?redirect=/login?redirect=…）。这里统一把目标里
+ * 已有的 `redirect` 参数去掉，保证 `redirect` 永远只承载「一个站内路径」。
+ */
+export function stripNestedRedirect(target: string): string {
+  if (typeof target !== 'string' || target.length === 0) return ''
+  const hashIndex = target.indexOf('#')
+  const hash = hashIndex >= 0 ? target.slice(hashIndex) : ''
+  const withoutHash = hashIndex >= 0 ? target.slice(0, hashIndex) : target
+  const queryIndex = withoutHash.indexOf('?')
+  if (queryIndex < 0) return target
+  const path = withoutHash.slice(0, queryIndex)
+  const query = withoutHash.slice(queryIndex + 1)
+  const kept = query
+    .split('&')
+    .filter((pair) => pair.length > 0 && pair.split('=')[0].trim().toLowerCase() !== 'redirect')
+  return path + (kept.length ? `?${kept.join('&')}` : '') + hash
+}
+
+/**
+ * 登录后回跳目标：站内绝对路径 + 剥掉嵌套 redirect + 不指向登录/注册页自身。
+ * 三者缺一不可——指向自身或带嵌套 redirect 都会形成自指向跳转链。
+ */
+export function safeRedirectTarget(value: unknown): string {
+  if (!isSafeInternalRedirect(value)) return ''
+  const raw = stripNestedRedirect(value as string)
+  if (!raw) return ''
+  const path = raw.split('?')[0].split('#')[0]
+  if (path.startsWith('/login') || path.startsWith('/register')) return ''
+  return raw
+}

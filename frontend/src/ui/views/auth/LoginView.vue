@@ -74,7 +74,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { isSafeInternalRedirect } from '@/utils/redirect'
+import { safeRedirectTarget } from '@/utils/redirect'
 import AuthShell from './AuthShell.vue'
 import Icon from '../../components/Icon.vue'
 import { clearCourses } from '../../data/api'
@@ -102,17 +102,8 @@ function home(): string {
 }
 
 function targetAfterAuth(): string {
-  const raw = route.query.redirect
-  const value = String(raw || '')
-  if (
-    isSafeInternalRedirect(raw) &&
-    value.startsWith('/') &&
-    !value.startsWith('/login') &&
-    !value.startsWith('/register')
-  ) {
-    return value
-  }
-  return home()
+  // 站内路径 + 剥掉嵌套 redirect + 不指向登录/注册页自身（三者由护栏统一保证）
+  return safeRedirectTarget(route.query.redirect) || home()
 }
 
 async function submit() {

@@ -1,6 +1,7 @@
 import logger from '@/utils/logger'
 import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { apiHost, type ApiMessageHost } from '@/api/apiHost'
+import { stripNestedRedirect } from '@/utils/redirect'
 import { useAuthStore } from '@/stores/auth'
 import { disconnect as wsDisconnect } from '@/utils/websocket'
 import { showLoading, hideLoading } from '@/utils/loadingIndicator'
@@ -216,8 +217,14 @@ function handleAuthExpired() {
   lastLoginRedirectAt = now
   const from = apiHost().currentPath()
   const loginPath = '/login'
-  if (from && from !== loginPath && from !== '/register') {
-    apiHost().push({ path: loginPath, query: { redirect: from } })
+  // currentPath 给的是 fullPath（含 query）：带 redirect 的登录页形如
+  // /login?redirect=… 与裸路径 '/login' 不相等，「已在登录页」的判定会失效 →
+  // 每来一个 401 就把当前 fullPath 再塞进 redirect，嵌套一层层增长
+  // （/login?redirect=/login?redirect=…）。这里一律按**路径部分**判定，
+  // 并把跳转目标里已有的 redirect 参数剥掉，不再套娃。
+  const fromPath = from.split('?')[0].split('#')[0]
+  if (fromPath && fromPath !== loginPath && fromPath !== '/register') {
+    apiHost().push({ path: loginPath, query: { redirect: stripNestedRedirect(from) } })
     return
   }
   apiHost().push(loginPath)

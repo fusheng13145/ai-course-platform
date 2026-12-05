@@ -5,7 +5,12 @@
     <ConfirmHost />
     <header class="learn-topbar">
       <div class="learn-topbar-left">
-        <button class="learn-back" type="button" @click="backToCourse">
+        <button
+          class="learn-back"
+          type="button"
+          aria-label="返回课程"
+          @click="backToCourse"
+        >
           <Icon name="chevron" />
           <span>返回课程</span>
         </button>
@@ -13,17 +18,20 @@
         <h1 class="learn-title">{{ payload?.chapter.title || '章节详情' }}</h1>
       </div>
       <div class="learn-topbar-right">
-        <span class="learn-progress-text">已完成任务点 {{ doneCount }}/{{ taskTotal }}</span>
-        <div
-          class="learn-progress-bar"
-          role="progressbar"
-          aria-label="本章任务点完成度"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-valuenow="chapterPercent"
-        >
-          <i :style="{ width: `${chapterPercent}%` }"></i>
+        <div class="learn-progress">
+          <span class="learn-progress-text">已完成任务点 {{ doneCount }}/{{ taskTotal }}</span>
+          <div
+            class="learn-progress-bar"
+            role="progressbar"
+            aria-label="本章任务点完成度"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="chapterPercent"
+          >
+            <i :style="{ width: `${chapterPercent}%` }"></i>
+          </div>
         </div>
+        <span class="learn-topbar-divider" aria-hidden="true"></span>
         <button class="btn btn-sm learn-ask" type="button" @click="askAi">
           <Icon name="sparkle" />
           问 AI
@@ -165,6 +173,19 @@
       </main>
 
       <aside class="learn-rail" :class="{ 'is-open': railOpen }" aria-label="章节学习侧栏">
+        <!-- 抽屉标题条：桌面端右栏常驻不需要标题，≤980 收成底部抽屉时才出现，
+             给「关闭」一个明确落点，不再只靠浮动按钮的文案猜状态 -->
+        <header class="learn-rail-head">
+          <b>章节导航</b>
+          <button
+            class="learn-rail-close"
+            type="button"
+            aria-label="收起侧栏"
+            @click="railOpen = false"
+          >
+            <Icon name="x" />
+          </button>
+        </header>
         <div class="learn-rail-tabs" role="tablist" aria-label="学习侧栏">
           <button
             v-for="tab in railTabs"
@@ -393,14 +414,18 @@
       </template>
     </Modal>
 
+    <!-- 遮罩：点空白关闭抽屉，并把背景从「还能点」变成「明确被遮挡」 -->
+    <div v-if="railOpen" class="learn-rail-scrim" @click="railOpen = false"></div>
     <button
       class="learn-rail-toggle"
+      :class="{ 'is-open': railOpen }"
       type="button"
       :aria-expanded="railOpen"
+      :aria-label="railOpen ? '收起侧栏' : '打开侧栏'"
       @click="railOpen = !railOpen"
     >
-      <Icon name="menu" />
-      目录
+      <Icon :name="railOpen ? 'x' : 'menu'" />
+      {{ railOpen ? '收起' : '目录' }}
     </button>
   </div>
 </template>
@@ -1060,6 +1085,12 @@ watch(
 )
 
 // 打开笔记栏 / 标注栏就重新拉一次，保证栏内是最新数据而不是进页时的快照
+// 抽屉打开时背景不可滚动：否则手指在遮罩上滑动会连带滚走正文，
+// 抽屉内容与正文互相「穿帮」。关闭时恢复原样。
+watch(railOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
 watch(railTab, (tab) => {
   if (!canLearn.value) return
   if (tab === 'notes') void loadNotes()
@@ -1084,6 +1115,7 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   if (heartbeat) clearInterval(heartbeat)
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  document.body.style.overflow = ''
 })
 </script>
 
@@ -1115,11 +1147,26 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
 }
+/* 左侧可压缩（标题省略号），右侧固定：窄屏时先压标题，不压右侧的进度与操作 */
+.learn-topbar-left {
+  flex: 1 1 auto;
+}
+.learn-topbar-right {
+  flex: none;
+}
+/* 进度自成一组：文字与进度条之间固定间距，与右侧操作之间用细分隔线断开 */
+.learn-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .learn-back {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 30px;
+  flex: none;
+  white-space: nowrap;
   padding: 0 8px 0 2px;
   border: 0;
   border-radius: var(--r-ctl);
@@ -1198,6 +1245,7 @@ onBeforeUnmount(() => {
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--sh-card);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 .learn-block-head {
   display: flex;
@@ -1280,14 +1328,24 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
 }
 .learn-assignment-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   color: var(--ink-2);
   font-size: 13px;
+}
+/* 元信息里的长文本（作业标题、截止时间）不能把 flex 容器撑破：
+   flex 项默认 min-width:auto 不收缩，窄屏下会把右侧按钮挤出视口（360px 实测溢出 5px） */
+.learn-assignment-meta > span,
+.learn-assignment-meta > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .learn-pager {
   display: flex;
@@ -1325,10 +1383,20 @@ onBeforeUnmount(() => {
   font-size: 13px;
   cursor: pointer;
 }
+.learn-rail-tabs button:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
 .learn-rail-tabs button.is-active {
   border-bottom-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+.learn-rail-tabs button:focus-visible,
+.learn-toc-row:focus-visible,
+.learn-rail-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .learn-rail-tabs em {
   color: var(--ink-4);
@@ -1540,12 +1608,19 @@ onBeforeUnmount(() => {
   box-shadow: var(--sh-pop);
 }
 .learn-annot-swatch {
+  position: relative;
   width: 20px;
   height: 20px;
   border: 1px solid var(--line);
   border-radius: var(--r-circle);
   background: var(--mark);
   cursor: pointer;
+}
+/* 视觉仍是 20px 的小圆点，用伪元素把可点热区扩到 32px（移动端不易点空） */
+.learn-annot-swatch::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 .learn-annot-palette {
   display: flex;
@@ -1570,6 +1645,48 @@ onBeforeUnmount(() => {
   font-size: 13px;
   line-height: 1.7;
 }
+.learn-rail-head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.learn-rail-head b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.learn-rail-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.learn-rail-close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.learn-rail-close .icon {
+  width: 14px;
+  height: 14px;
+}
+/* 遮罩：沿用全局浮层同一套底色与模糊（app.css 的 palette-layer），不新增配色 */
+.learn-rail-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  background: rgba(9, 12, 18, 0.44);
+  backdrop-filter: blur(4px);
+}
 .learn-rail-toggle {
   position: fixed;
   right: 14px;
@@ -1593,6 +1710,13 @@ onBeforeUnmount(() => {
   width: 14px;
   height: 14px;
 }
+/* 窄桌面（981–1180）：右栏固定 320px 会把正文压到 630px 上下，阅读宽度不足；
+   这里只收窄右栏，把宽度让回正文，布局骨架不变 */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .learn-page {
+    --learn-rail-w: 280px;
+  }
+}
 @media (max-width: 980px) {
   .learn-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1600,6 +1724,10 @@ onBeforeUnmount(() => {
   }
   .learn-rail {
     position: fixed;
+    /* 必须清掉桌面态的 sticky top: 68px：fixed 元素同时带 top 与 bottom 时会被钉在
+       68px 处，收起态 translateY(100%) 也只下移自身高度 → 抽屉仍露出约 197px，
+       正好压住正文尾部（390/360 实测） */
+    top: auto;
     right: 0;
     bottom: 0;
     left: 0;
@@ -1612,11 +1740,51 @@ onBeforeUnmount(() => {
   .learn-rail.is-open {
     transform: none;
   }
+  .learn-rail-head {
+    display: flex;
+  }
+  .learn-rail-scrim {
+    display: block;
+  }
   .learn-rail-toggle {
     display: inline-flex;
+    height: 44px;
   }
-  .learn-progress-bar {
+  /* 抽屉打开时浮动按钮让位：它原本 z-index 高于抽屉，会压住抽屉右下角内容 */
+  .learn-rail-toggle.is-open {
     display: none;
+  }
+  /* 进度信息不能丢：横向放不下整条进度，就改成顶栏底边一条细线
+     （超星移动端同样是顶部细进度线） */
+  .learn-progress-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: 2px;
+  }
+  /* 触控目标：手机上一次点不准是最常见的「操作不便」 */
+  .learn-back,
+  .learn-rail-tabs button,
+  .learn-toc-row {
+    min-height: 40px;
+  }
+  /* scoped 下裸类名只会命中本组件模板内的元素：用后代选择器明确限定在本页范围内 */
+  .learn-page .text-btn {
+    min-height: 36px;
+  }
+}
+/* 极窄屏（≤620）：顶栏放不下「返回课程」四个字，只留箭头（aria-label 保留语义） */
+@media (max-width: 620px) {
+  .learn-back span {
+    display: none;
+  }
+  .learn-back {
+    padding: 0 6px;
+  }
+  .learn-topbar {
+    padding: 0 12px;
   }
 }
 </style>

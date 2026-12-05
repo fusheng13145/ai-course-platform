@@ -1,6 +1,7 @@
 import type { RouteLocationNormalized, Router } from 'vue-router'
 import { showLoading, hideLoading } from '@/utils/loadingIndicator'
 import { useAuthStore } from '@/stores/auth'
+import { safeRedirectTarget } from '@/utils/redirect'
 
 /** 守卫的三种跳转落点，由各端 router 自行决定（旧端走根路径，走 /**） */
 export interface GuardPaths {
@@ -28,6 +29,13 @@ export function installRouterGuard(router: Router, resolvePaths: ResolveGuardPat
 
     if (!requiresAuth) {
       if ((to.path === '/login' || to.path === '/register') && authStore.isLoggedIn) {
+        // 已登录却落在登录页：优先回跳用户原本要去的站内目标，
+        // 「深链接 → 登录 → 回到原页」这条链路才闭合；没有合法目标才落默认落地页。
+        const deepLink = safeRedirectTarget(to.query.redirect)
+        if (deepLink) {
+          next(deepLink)
+          return
+        }
         // 缺陷修复（P0-3）：已登录访问登录/注册页时跳默认落地页。
         // 若默认落地页恰好等于当前路径（历史上未知角色会返回 '/login'），
         // next('/login') 会再次进入本分支 → 自指向重定向。此处对「目标 === 当前」

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { isSafeInternalRedirect, resolvePostAuthRedirect } from '@/utils/redirect'
+import {
+  isSafeInternalRedirect,
+  resolvePostAuthRedirect,
+  safeRedirectTarget,
+  stripNestedRedirect,
+} from '@/utils/redirect'
 
 /**
  * 开放重定向（Open Redirect）回归护栏（P0-6）。
@@ -76,5 +81,50 @@ describe('resolvePostAuthRedirect - 跳转目标兜底', () => {
   it('回落到 fallback 时不丢失 query 参数（站内带参路径完整保留）', () => {
     const target = '/student/courses?keyword=%E9%AB%98&page=2'
     expect(resolvePostAuthRedirect(target, FALLBACK)).toBe(target)
+  })
+})
+
+
+/**
+ * redirect 自指向跳转链回归护栏（2026-12-05）。
+ *
+ * 历史缺陷：会话失效收尾把「当前 fullPath」原样塞进 redirect，而当前地址本身
+ * 可能已经是 `/login?redirect=…` —— 每跳一次多嵌一层，URL 无限增长
+ * （/login?redirect=/login?redirect=…），用户被卡在登录页出不来。
+ * 这里把「redirect 永远只是一个干净的站内路径」钉死。
+ */
+describe('stripNestedRedirect - 去掉目标里已有的 redirect 参数', () => {
+  it.each([
+    ['/login?redirect=/login?redirect=/learn/1', '/login'],
+    ['/login?redirect=/learn/1', '/login'],
+    ['/learn/4178/7003079?itemId=5', '/learn/4178/7003079?itemId=5'],
+    ['/learn/4178/7003079?itemId=5&redirect=/x', '/learn/4178/7003079?itemId=5'],
+    ['/learn/1?a=1&b=2', '/learn/1?a=1&b=2'],
+    ['/learn/1#frag', '/learn/1#frag'],
+    ['/learn/1?a=1#frag', '/learn/1?a=1#frag'],
+    ['/learn/1', '/learn/1'],
+  ])('%s → %s', (input, expected) => {
+    expect(stripNestedRedirect(input)).toBe(expected)
+  })
+
+  it('空串与非字符串返回空串', () => {
+    expect(stripNestedRedirect('')).toBe('')
+    expect(stripNestedRedirect(undefined as unknown as string)).toBe('')
+  })
+})
+
+describe('safeRedirectTarget - 站内、剥嵌套、不指向登录注册页', () => {
+  it.each([
+    ['/learn/4178/7003079', '/learn/4178/7003079'],
+    ['/learn/1?itemId=5', '/learn/1?itemId=5'],
+    ['/login?redirect=/learn/1', ''],
+    ['/register?redirect=/learn/1', ''],
+    ['/login-help', ''],
+    ['//evil.example', ''],
+    ['https://evil.example', ''],
+    ['javascript:alert(1)', ''],
+    ['', ''],
+  ])('%s → %s', (input, expected) => {
+    expect(safeRedirectTarget(input)).toBe(expected)
   })
 })

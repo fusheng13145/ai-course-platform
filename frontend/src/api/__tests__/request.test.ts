@@ -426,6 +426,21 @@ describe('request 拦截器 - 401 单飞刷新与重试策略', () => {
       expect(mockRouterPush).toHaveBeenCalledWith('/login')
     })
 
+    it('带 redirect 的登录页也不再叠加 redirect（此前拿 fullPath 与裸路径比较，嵌套一层层增长）', async () => {
+      // 历史缺陷：currentPath 给的是 fullPath，'/login?redirect=…' 与 '/login' 不相等，
+      // 「已在登录页」判定失效 → 每来一个 401 就把当前 fullPath 再塞进 redirect，
+      // URL 变成 /login?redirect=/login?redirect=… 直至无限增长。
+      mockRouterCurrentRoute.value.fullPath = '/login?redirect=/student/courses'
+      installAdapter({
+        '/auth/refresh': networkFail('Network Error'),
+        '/auth/logout': ok({ code: 200, data: null }),
+        '/courses': httpFail(401),
+      })
+
+      await expect(service.get('/courses')).rejects.toBeDefined()
+      expect(mockRouterPush).toHaveBeenCalledWith('/login')
+    })
+
     it('守卫发起的 /auth/permissions 探针不在拦截器里跳转，会话结论回交路由守卫（DR-45）', async () => {
       // 冷启动时这次请求就发生在 beforeEach 里：拦截器若同时 router.push('/login')，
       // 就会与守卫自己的导航互相取消 —— 这正是「过期后页面仍显示已登录」的直接成因。
