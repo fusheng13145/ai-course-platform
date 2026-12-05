@@ -585,7 +585,6 @@ body[data-app='ui'].is-collapsed .rail-tab-label {
 }
 
 body[data-app='ui'].is-collapsed .rail-tab em,
-body[data-app='ui'].is-collapsed .course-switcher-wrap,
 body[data-app='ui'].is-collapsed .rail-course-name {
   display: none;
 }

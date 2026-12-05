@@ -185,21 +185,6 @@ body[data-app='ui'] .rail-course-name strong {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-body[data-app='ui'] .course-switcher-wrap {
-  margin-top: 8px;
-}
-body[data-app='ui'] .course-switcher {
-  height: 28px;
-  padding: 0 7px;
-  font-size: 11px;
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--side-ink);
-  border-color: var(--side-line);
-}
-body[data-app='ui'] .course-switcher:hover {
-  border-color: var(--line-strong);
-}
 body[data-app='ui'] .rail-back {
   display: inline-flex;
   align-items: center;

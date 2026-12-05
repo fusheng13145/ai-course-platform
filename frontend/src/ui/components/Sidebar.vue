@@ -22,9 +22,8 @@
         <div class="rail-course">
           <span class="rail-course-mark" aria-hidden="true"><Icon name="book" /></span>
           <!-- 原生 select 展开后是系统默认样式，与本站风格不搭；换成自定义下拉。
-               折叠态下整个切换器不渲染（只留书籍图标）：旧实现靠
-               .is-collapsed .course-switcher-wrap{display:none} 隐藏，
-               换成组件后该类名已失效，不处理会在折叠侧栏顶部留一个空方块。 -->
+               折叠态下整个切换器不渲染（只留书籍图标）：原先靠样式层隐藏，
+               换成组件后该隐藏已失效，不处理会在折叠侧栏顶部留一个空方块。 -->
           <CourseSwitcher
             v-if="courses.length && !sidebarCollapsed"
             :courses="courses"

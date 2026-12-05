@@ -74,11 +74,17 @@ body[data-app='ui'] .skip-link {
 body[data-app='ui'] .skip-link:focus {
   top: 12px;
 }
-body[data-app='ui'] :focus-visible {
-  /* 焦点指示统一用柔和光环（--focus），不用硬边实线 outline：
-     原来点任意控件都会套一个方框，视觉上像报错框，不像可交互元素。 */
-  outline: none;
-  box-shadow: var(--focus);
+body[data-app='ui'][data-style]
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  /* 焦点指示：半透明柔和描边，不用硬边实线（原来点任意控件都套一个深色方框，
+     像报错框不像可交互元素），也不用 box-shadow——各控件自身都有 box-shadow
+     （按钮投影、卡片浮起），会被同特异性的 box-shadow 覆盖掉，导致键盘聚焦时
+     焦点环整个消失（实测 44 个可聚焦控件中 20 个无任何焦点指示）。
+     outline 不与 box-shadow 冲突，且 Chrome 会跟随 border-radius 绘制，
+     圆角控件上就是圆角环而不是方框。
+     :is(...) 包裹用于抬高特异性：盖住各组件里同特异性的 outline:none 声明。 */
+  outline: 2px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  outline-offset: 2px;
 }
 body[data-app='ui'] .shell:focus {
   outline: none;
@@ -2271,21 +2277,6 @@ body[data-app='ui'].is-collapsed .course-nav-pin {
 body[data-app='ui'] .course-nav-title .chip {
   font-size: 11px;
 }
-body[data-app='ui'] .course-switcher-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-body[data-app='ui'] .course-switcher {
-  width: 100%;
-  border: 1px solid var(--side-line);
-  border-radius: var(--r-ctl);
-  background: var(--side-bg);
-  color: var(--side-ink);
-  padding: 6px var(--space-2);
-  font-size: 12px;
-  outline: none;
-}
 body[data-app='ui'] .course-tabs .nav-item {
   padding: 6px var(--space-2);
 }
@@ -3461,18 +3452,6 @@ body[data-app='ui'][data-style='record'] .table-search {
 }
 body[data-app='ui'][data-style='record'] .table-search input {
   font-size: 12px;
-}
-body[data-app='ui'][data-style='record'] .course-switcher-wrap > span {
-  font-size: 10px;
-}
-body[data-app='ui'][data-style='record'] .course-switcher {
-  min-height: 34px;
-  font-size: 12px;
-  /* 这是原生 select：宽度会被最长的 option（课程名 + 代码）撑开，
-     溢出轨道右侧被裁成半个字。固定成轨道宽度后由控件自身裁切，不再顶破布局。 */
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
 }
 
 /* ---------- 表格：可读字号、等距留白、无斑马纹 ---------- */

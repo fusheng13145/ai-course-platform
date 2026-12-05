@@ -1290,17 +1290,6 @@ body[data-app='ui'] .rail-course-name strong {
   font-size: 12.5px;
 }
 
-body[data-app='ui'] .course-switcher {
-  height: 30px;
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 10.5px;
-}
-
-body[data-app='ui'] .course-switcher:hover {
-  border-color: var(--line);
-}
 
 body[data-app='ui'] .course-overview .stat-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -89,14 +89,18 @@ test.describe('UI 亲和度', () => {
     expect(closed.delta).toBeLessThanOrEqual(1)
     expect(closed.radius).toBe('12px')
 
-    // 聚焦后焦点指示为柔和光环，不是硬边实线 outline
+    // 聚焦后是半透明柔和描边（不是实心硬边方框），也不与 box-shadow 冲突
     await trigger.focus()
     const focused = await page.evaluate(() => {
       const cs = getComputedStyle(document.querySelector('.cs-trigger') as HTMLElement)
-      return { shadow: cs.boxShadow, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth }
+      return {
+        outlineStyle: cs.outlineStyle,
+        outlineColor: cs.outlineColor,
+        outlineWidth: cs.outlineWidth,
+      }
     })
-    expect(focused.shadow).toContain('rgba(16, 111, 99, 0.16)')
-    expect(focused.outlineStyle === 'none' || parseFloat(focused.outlineWidth) === 0).toBe(true)
+    expect(focused.outlineStyle).toBe('solid')
+    expect(focused.outlineColor).toContain('0.32)')
 
     // 键盘打开：Enter / ↓ 均可，焦点进入当前项
     await page.keyboard.press('Enter')
@@ -247,16 +251,89 @@ test.describe('UI 亲和度', () => {
     }
   })
 
-  test('聚焦控件不再出现硬边方框', async ({ page }) => {
+  test('鼠标点击不出现焦点环，键盘聚焦一定有可见焦点指示', async ({ page }) => {
     await loginAs(page, 'TEACHER')
     await dismissOnboarding(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/teacher/courses/4178', { waitUntil: 'networkidle' })
     await page.waitForTimeout(1000)
 
-    // 逐个聚焦可见控件：焦点样式必须是 box-shadow 光环，outline 不得画实线
+    // 1) 鼠标点击：不得出现任何可见焦点环（用户抱怨的「点按键周围总出现方框」）
+    const btn = page.locator('.btn-primary').first()
+    await btn.click()
+    await page.waitForTimeout(200)
+    const afterClick = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el) return { matched: false }
+      const cs = getComputedStyle(el)
+      return {
+        matched: el.matches(':focus-visible'),
+        outlineVisible:
+          cs.outlineStyle !== 'none' &&
+          (parseFloat(cs.outlineWidth) || 0) > 0 &&
+          cs.outlineColor !== 'transparent',
+      }
+    })
+    expect(afterClick.matched, '鼠标点击后仍命中 :focus-visible').toBe(false)
+    expect(afterClick.outlineVisible).toBe(false)
+
+    // 2) 键盘 Tab：每个可聚焦控件都必须有可见焦点指示
+    //    （曾测出 44 个控件里 20 个无任何指示：全局 box-shadow 焦点环被各组件
+    //      自身的 box-shadow 覆盖掉，改用 outline 且抬高特异性后归零）
+    const scanned: { cls: string; ok: boolean }[] = []
+    for (let i = 0; i < 45; i++) {
+      await page.keyboard.press('Tab')
+      const r = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el || el === document.body) return null
+        if (!el.matches(':focus-visible')) return null
+        const cs = getComputedStyle(el)
+        const outlineVisible =
+          cs.outlineStyle !== 'none' &&
+          (parseFloat(cs.outlineWidth) || 0) > 0 &&
+          cs.outlineColor !== 'transparent'
+        const shadowRing = cs.boxShadow.includes('16, 111, 99')
+        return {
+          cls: el.className?.toString().slice(0, 36) || el.tagName,
+          ok: outlineVisible || shadowRing,
+        }
+      })
+      if (r) scanned.push(r)
+    }
+    expect(scanned.length, '未聚焦到任何控件').toBeGreaterThan(10)
+    const missing = scanned.filter((r) => !r.ok)
+    expect(missing, `这些控件聚焦后没有可见焦点指示：${JSON.stringify(missing)}`).toEqual([])
+
+    // 阳性对照：造一个「聚焦后无任何焦点指示」的样本，检测器必须把它判为不可见，
+    // 否则上面的「0 个缺失」可能只是探测器写错而恒返回空数组。
+    const control = await page.evaluate(() => {
+      const el = document.createElement('button')
+      el.style.cssText = 'position:fixed;left:-9999px;top:0;outline:none;box-shadow:none'
+      document.body.appendChild(el)
+      el.focus()
+      const cs = getComputedStyle(el)
+      const outlineVisible =
+        cs.outlineStyle !== 'none' &&
+        (parseFloat(cs.outlineWidth) || 0) > 0 &&
+        cs.outlineColor !== 'transparent'
+      const shadowRing = cs.boxShadow.includes('16, 111, 99')
+      el.remove()
+      return outlineVisible || shadowRing
+    })
+    expect(control, '阳性对照失效：探测器无法识别无焦点指示的样本').toBe(false)
+  })
+
+  test('聚焦控件不使用实心硬边描边', async ({ page }) => {
+    await loginAs(page, 'TEACHER')
+    await dismissOnboarding(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/teacher/courses/4178', { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1000)
+
+    // 逐个聚焦可见控件：焦点描边不得是**实心**（alpha = 1）硬边。
+    // 半透明柔和描边（alpha < 1）才是合格形态；实心深色描边就是用户说的「方框」。
     const checked = await page.evaluate(() => {
-      const out: { sel: string; outline: string; shadow: string }[] = []
+      const out: { sel: string; outline: string; color: string }[] = []
       const nodes = Array.from(
         document.querySelectorAll(
           'button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -267,26 +344,32 @@ test.describe('UI 亲和度', () => {
         el.focus()
         const cs = getComputedStyle(el)
         const outlineWidth = parseFloat(cs.outlineWidth) || 0
-        const outlineStyle = cs.outlineStyle
-        // 硬边实线（solid / dashed / double）且宽度 > 0 即为「方框」
-        const hardBox =
-          outlineWidth > 0 &&
-          outlineStyle !== 'none' &&
-          outlineStyle !== 'hidden' &&
-          cs.outlineColor !== 'transparent'
-        if (hardBox) {
+        if (outlineWidth <= 0 || cs.outlineStyle === 'none') continue
+        const color = cs.outlineColor
+        let alpha = 1
+        const rgba = color.match(/rgba?\(([^)]+)\)/)
+        if (rgba) {
+          const parts = rgba[1].split(',').map((v) => v.trim())
+          alpha = parts.length >= 4 ? Number(parts[3]) : 1
+        } else if (color === 'transparent') {
+          alpha = 0
+        } else if (color.includes('color(srgb')) {
+          const m = color.match(/\/\s*([\d.]+)\s*\)$/)
+          alpha = m ? Number(m[1]) : 1
+        }
+        if (alpha >= 0.99) {
           out.push({
             sel: el.className?.toString().slice(0, 40) || el.tagName,
             outline: `${cs.outlineStyle} ${cs.outlineWidth}`,
-            shadow: cs.boxShadow,
+            color,
           })
         }
       }
       return out
     })
-    expect(checked, `仍有控件用硬边 outline 表示焦点：${JSON.stringify(checked)}`).toEqual([])
+    expect(checked, `仍有控件用实心硬边描边表示焦点：${JSON.stringify(checked)}`).toEqual([])
 
-    // 阳性对照：造一个用硬边 outline 表示焦点的样本，检测器必须报警，
+    // 阳性对照：造一个用实心硬边 outline 表示焦点的样本，检测器必须报警，
     // 否则上面的「0 处」可能只是探测器写错而恒返回空数组。
     const control = await page.evaluate(() => {
       const el = document.createElement('button')
@@ -295,14 +378,16 @@ test.describe('UI 亲和度', () => {
       document.body.appendChild(el)
       el.focus()
       const cs = getComputedStyle(el)
-      const hardBox =
-        (parseFloat(cs.outlineWidth) || 0) > 0 &&
-        cs.outlineStyle !== 'none' &&
-        cs.outlineStyle !== 'hidden' &&
-        cs.outlineColor !== 'transparent'
+      const color = cs.outlineColor
+      let alpha = 1
+      const rgba = color.match(/rgba?\(([^)]+)\)/)
+      if (rgba) {
+        const parts = rgba[1].split(',').map((v) => v.trim())
+        alpha = parts.length >= 4 ? Number(parts[3]) : 1
+      }
       el.remove()
-      return hardBox
+      return alpha >= 0.99
     })
-    expect(control).toBe(true)
+    expect(control, '阳性对照失效：未检出实心硬边样本').toBe(true)
   })
 })
