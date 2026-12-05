@@ -206,6 +206,28 @@ onMounted(load)
   align-items: center;
   gap: 14px;
 }
+/* 窄屏：标题行与右侧操作换行（.main 是 overflow:clip，
+   挤在一行会被裁掉而不是撑出滚动条）。 */
+@media (max-width: 900px) {
+  .messages-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .messages-tools {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  /* 时间从右侧列挪到正文下方：窄屏右侧留给正文，
+     否则正文可用宽度被时间列吃掉一半。 */
+  .message-item {
+    flex-wrap: wrap;
+  }
+  .message-time {
+    order: 3;
+    width: 100%;
+    padding-left: 15px;
+  }
+}
 /* 未读计数用普通文字而非彩色胶囊：它是数据不是装饰标签，
    彩色 chip 视觉上更像按钮，与站内「身份色只用于图标与状态点」的纪律冲突 */
 .message-unread-count {
@@ -290,12 +312,12 @@ onMounted(load)
 }
 .message-content {
   display: block;
-  overflow: hidden;
   color: var(--ink-4);
   font-size: 12px;
   line-height: 1.6;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* 正文允许换行：消息正文是完整信息，截断成省略号等于丢内容
+     （站内通知抽屉的 .notif-main small 同样是可换行的） */
+  overflow-wrap: anywhere;
 }
 .message-time {
   flex: none;
