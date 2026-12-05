@@ -133,10 +133,22 @@ export interface CourseTabSection {
 }
 
 const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>> = {
-  // 学生 / 教师按学习通式单列排列：顺序以 nav.json 的 course_tabs 为准，不分组、不带分组标题。
-  // ids 留空即「单列」；管理员课程页仍按治理环节分组。
-  student: [{ label: '', ids: [] }],
-  teacher: [{ label: '', ids: [] }],
+  // 课程页签按语义分组（学习通式）：14~16 个页签平铺一列会超出侧栏一屏，
+  // 分组后每组自带折叠点，任意时刻只展开当前关注的一组。
+  // 分组只改「怎么摆」，不改「有哪些页签」——页签集合仍以 nav.json 为准，
+  // 未被任何分组命中的页签会落到最后的「其他」组，不会凭空消失。
+  student: [
+    { label: '学习', ids: ['chapters', 'points', 'ai', 'graph'] },
+    { label: '作业与测评', ids: ['tasks', 'exams', 'grades', 'wrongbook'] },
+    { label: '资源与练习', ids: ['resources', 'practice', 'records'] },
+    { label: '概览与交流', ids: ['overview', 'discussion', 'notices'] },
+  ],
+  teacher: [
+    { label: '教学', ids: ['chapters', 'classes', 'grading', 'interaction'] },
+    { label: '作业与测评', ids: ['tasks', 'exams', 'grades', 'analytics', 'bank'] },
+    { label: '工具与资源', ids: ['knowledge', 'graph', 'ai'] },
+    { label: '概览与设置', ids: ['overview', 'discussion', 'notices', 'settings'] },
+  ],
   admin: [
     { label: '概览', ids: ['overview'] },
     { label: '运行', ids: ['classes', 'content', 'exams', 'grades', 'analytics'] },
@@ -145,20 +157,30 @@ const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>>
   ],
 }
 
-/** 课程页签的分组结果；单列角色的 `label` 为空串，调用方据此不渲染分组标题。 */
+/**
+ * 课程页签的分组结果。
+ *
+ * 组内顺序沿用 nav.json 的原始顺序（不是分组 ids 写的顺序）——
+ * nav.json 是页签顺序的唯一真相源，分组只决定「谁跟谁在一起」。
+ * 未被任何分组 ids 命中的页签落到末尾的「其他」组，不会凭空消失：
+ * 往 nav.json 加页签却忘了改分组时，入口仍然可见，只是归到兜底组。
+ */
 export function courseTabSections(role: Role): CourseTabSection[] {
   const tabs = courseTabs(role)
   const sections = COURSE_TAB_SECTIONS[role] || []
-  const [only] = sections
-  if (sections.length === 1 && only.ids.length === 0) {
+  if (!sections.length) {
     return [{ label: '', items: tabs }]
   }
-  return sections
-    .map((section) => ({
-      label: section.label,
-      items: tabs.filter((tab) => section.ids.includes(tab.id)),
-    }))
-    .filter((section) => section.items.length > 0)
+  const claimed = new Set(sections.flatMap((section) => section.ids))
+  const rest = tabs.filter((tab) => !claimed.has(tab.id))
+  const groups = sections.map((section) => ({
+    label: section.label,
+    items: tabs.filter((tab) => section.ids.includes(tab.id)),
+  }))
+  if (rest.length) {
+    groups.push({ label: '其他', items: rest })
+  }
+  return groups.filter((section) => section.items.length > 0)
 }
 
 export function courseTabPath(role: Role, courseId: number | string, tab: string): string {

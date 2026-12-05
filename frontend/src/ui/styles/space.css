@@ -369,7 +369,9 @@ body[data-app='ui'][data-style] .layout > .sidenav {
   /* 跟随动画中的轨道宽度，而不是瞬间跳到 --nav-w（后者会与轨道动画错位） */
   width: auto;
   height: auto;
-  max-height: calc(100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px);
+  max-height: calc(
+    100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px
+  );
   margin: 0;
   will-change: backdrop-filter;
   padding: 16px 12px 14px;
@@ -408,7 +410,9 @@ body[data-app='ui'] .course-head-meta {
     position: fixed;
     left: max(22px, calc((100% - 1380px) / 2 + 22px));
     width: var(--nav-w);
-    height: calc(100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px);
+    height: calc(
+      100dvh - var(--shell-head-top) - var(--shell-head-h) - var(--shell-rail-gap) - 24px
+    );
     max-height: none;
   }
   /* 侧栏改 fixed 后脱离 grid 流，.main 会自动前移占据第一列（被压成窄条、
@@ -559,6 +563,48 @@ body[data-app='ui'] .rail-tab-group-label {
     max-height var(--dur-move) var(--ease-inout),
     padding var(--dur-move) var(--ease-inout),
     opacity var(--dur-fast) ease;
+}
+
+/* 课程页签分组的折叠标题：原来是纯文本 span，现在是可点的按钮（能折叠整组）。
+   本层是最终视觉层，收口这里的排版与交互；
+   折叠箭头：展开时朝下（chevron 默认朝右），折叠时朝右。 */
+body[data-app='ui'] .rail-tab-group-label {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+body[data-app='ui'] .rail-tab-group-label:hover {
+  color: var(--ink-2);
+}
+body[data-app='ui'] .rail-tab-group-label em {
+  margin-left: auto;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 400;
+}
+body[data-app='ui'] .rail-group-caret {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--ink-4);
+  transform: rotate(90deg);
+  transition: transform var(--dur-fast) var(--ease-inout);
+}
+body[data-app='ui'] .rail-tab-group.is-collapsed .rail-group-caret {
+  transform: none;
 }
 
 body[data-app='ui'].is-collapsed .rail-tabs-head,

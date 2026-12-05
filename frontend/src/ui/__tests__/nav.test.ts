@@ -90,7 +90,7 @@ describe('导航与路由一致性', () => {
     expect(courseTabs('student').map((tab) => tab.id)).toContain('practice')
   })
 
-  it('课程页签按学习通顺序单列排列：学生端任务 / 资料 / 错题集 / 学习记录在位，不再带写死的角标', () => {
+  it('课程页签集合与原型 IA 对齐：任务 / 资料 / 错题集 / 学习记录在位，不再带写死的角标', () => {
     const studentIds = COURSE_TABS.student.map((tab) => tab.id)
     expect(studentIds).toEqual([
       'ai',
@@ -126,14 +126,26 @@ describe('导航与路由一致性', () => {
       'notices',
       'overview',
     ])
-    // 学生 / 教师都是单列：只有一个分组且没有分组标题，顺序原样透传给侧栏
+    // 学生 / 教师按语义分组：分组只决定「谁跟谁在一起」，
+    // 不增删页签、也不改组内顺序——所有页签仍恰好出现一次。
     for (const role of ['student', 'teacher'] as const) {
       const sections = courseTabSections(role)
-      expect(sections, `${role} 应为单列`).toHaveLength(1)
-      expect(sections[0].label).toBe('')
-      expect(sections[0].items.map((tab) => tab.id)).toEqual(courseTabs(role).map((tab) => tab.id))
+      expect(sections.length, `${role} 应按语义分组`).toBeGreaterThan(1)
+      const flat = sections.flatMap((section) => section.items.map((tab) => tab.id))
+      expect(new Set(flat).size, `${role} 分组内有页签重复`).toBe(flat.length)
+      expect(flat.sort()).toEqual(
+        courseTabs(role)
+          .map((tab) => tab.id)
+          .sort(),
+      )
+      // 组内顺序沿用 nav.json 的原始顺序，不是分组 ids 写的顺序
+      const navOrder = courseTabs(role).map((tab) => tab.id)
+      for (const section of sections) {
+        const ids = section.items.map((tab) => tab.id)
+        expect(ids).toEqual(navOrder.filter((id) => ids.includes(id)))
+      }
     }
-    // 管理员课程页仍按治理环节分组，不受学生 / 教师单列化影响
+    // 管理员课程页仍按治理环节分组
     expect(courseTabSections('admin').length).toBeGreaterThan(1)
     // 角标曾是写死的示例数字（"3" / "1" / "22"）；真实读数由各页签自己拉，导航不再伪造
     expect([...COURSE_TABS.student, ...COURSE_TABS.teacher].filter((tab) => tab.badge)).toEqual([])

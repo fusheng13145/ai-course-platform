@@ -37,14 +37,33 @@
           <div v-if="courseTabGrouped" class="rail-tabs-head">
             <span>课程功能</span>
           </div>
+          <!--
+            分组可折叠：14~16 个页签平铺会超出一屏，折叠后每组只留一行标题，
+            需要哪组展开哪组。展开状态按「角色 + 组名」记在 localStorage，
+            换角色不串味。当前页签所在的组强制展开——否则切页后看不到自己在哪。
+          -->
           <section
-            v-for="section in courseTabRows"
+            v-for="(section, sectionIndex) in courseTabRows"
+            :id="section.label ? `rail-group-${role}-${groupIndex(section)}` : undefined"
             :key="section.label || 'all'"
             class="rail-tab-group"
+            :class="{ 'is-collapsed': isGroupCollapsed(section) }"
           >
-            <span v-if="section.label" class="rail-tab-group-label">{{ section.label }}</span>
+            <button
+              v-if="section.label"
+              class="rail-tab-group-label"
+              type="button"
+              :aria-expanded="!isGroupCollapsed(section)"
+              :aria-controls="`rail-group-${role}-${groupIndex(section)}`"
+              @click="toggleGroup(section)"
+            >
+              <span>{{ section.label }}</span>
+              <Icon name="chevron" class="rail-group-caret" />
+              <em v-if="section.items.length">{{ section.items.length }}</em>
+            </button>
             <button
               v-for="tab in section.items"
+              v-show="!isGroupCollapsed(section)"
               :key="tab.id"
               class="rail-tab"
               :class="{ 'is-active': currentCourseTab === tab.id }"
@@ -190,6 +209,75 @@ const courseTabRows = computed(() => courseTabSections(role.value))
 // 学生 / 教师的课程页签是学习通式单列：不渲染「课程功能」标题与分组标题
 const courseTabGrouped = computed(() => courseTabRows.value.length > 1)
 const currentCourseTab = computed(() => String(route.params.tab || 'overview'))
+
+/**
+ * 课程页签分组的折叠状态。
+ *
+ * 口径：
+ * - 键是「角色 + 组名」，换角色不串味；
+ * - 只记「显式折叠」的组：没被记过的组默认展开，
+ *   这样新加分组默认可见，不需要用户先点一次才看到；
+ * - 当前页签所在的组永远展开——折叠着切页会让人找不到自己在哪。
+ */
+const GROUP_KEY = 'ai-course:rail-group-collapsed:v1'
+const collapsedGroups = ref<string[]>([])
+
+function groupKey(section: { label: string }): string {
+  return `${role.value}:${section.label}`
+}
+
+function readCollapsed(): string[] {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(GROUP_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeCollapsed(list: string[]) {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(GROUP_KEY, JSON.stringify(list))
+  } catch {
+    // 隐私模式等场景下写不进去也不影响使用：本次会话内折叠仍然生效
+  }
+}
+
+/**
+ * 分组的稳定序号：用于生成 DOM id（rail-group-<角色>-<序号>）。
+ * 用序号而不是中文组名：组名会改，序号不会，aria-controls 才指得稳。
+ */
+function groupIndex(section: { label: string }): number {
+  return courseTabRows.value.findIndex((row) => row.label === section.label)
+}
+
+function isGroupCollapsed(section: { label: string; items: Array<{ id: string }> }): boolean {
+  if (!section.label) return false
+  // 当前页签所在组不折叠
+  if (section.items.some((tab) => tab.id === currentCourseTab.value)) return false
+  return collapsedGroups.value.includes(groupKey(section))
+}
+
+function toggleGroup(section: { label: string; items: Array<{ id: string }> }) {
+  if (!section.label) return
+  const key = groupKey(section)
+  const next = collapsedGroups.value.includes(key)
+    ? collapsedGroups.value.filter((k) => k !== key)
+    : [...collapsedGroups.value, key]
+  collapsedGroups.value = next
+  writeCollapsed(next)
+}
+
+watch(
+  role,
+  () => {
+    collapsedGroups.value = readCollapsed()
+  },
+  { immediate: true },
+)
 
 function isActive(path: string): boolean {
   if (route.path === path) return true
