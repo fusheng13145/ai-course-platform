@@ -110,48 +110,9 @@ export const getProgressStatistics = (
 // 首页/学习空间驾驶舱
 export const getStudentDashboard = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/student/dashboard') as Promise<ApiEnvelope<ApiData>>
-// 课程章节任务点学习中心（含闯关解锁态）
-export const getLearningCenter = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
-  request.get(`/student/courses/${courseId}/learning-center`) as Promise<ApiEnvelope<ApiData>>
-// 课程各章节任务点完成度统计（X/Y）
-export const getProgressSummary = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
-  request.get(`/student/courses/${courseId}/progress-summary`) as Promise<ApiEnvelope<ApiData>>
-// 标记任务点完成（视频/文档/阅读/测验非提交类）
-export const markTaskComplete = (
-  courseId: number | string,
-  taskId: number | string,
-  completionType?: unknown,
-): Promise<ApiEnvelope<ApiData>> =>
-  request.post(
-    `/student/courses/${courseId}/tasks/${taskId}/complete`,
-    completionType ? { completionType } : {},
-  ) as Promise<ApiEnvelope<ApiData>>
-// 获取视频任务点续播状态
-export const getVideoState = (
-  courseId: number | string,
-  taskId: number | string,
-): Promise<ApiEnvelope<ApiData>> =>
-  request.get(`/student/courses/${courseId}/tasks/${taskId}/video-state`) as Promise<
-    ApiEnvelope<ApiData>
-  >
-// 上报视频观看心跳（累计观看时长 + 当前位置；达阈值自动判定完成）
-export const reportVideoHeartbeat = (
-  courseId: number | string,
-  taskId: number | string,
-  data: Record<string, unknown>,
-): Promise<ApiEnvelope<ApiData>> =>
-  request.post(`/student/courses/${courseId}/tasks/${taskId}/video-heartbeat`, data) as Promise<
-    ApiEnvelope<ApiData>
-  >
-// 测验任务点即时判分
-export const submitQuiz = (
-  courseId: number | string,
-  taskId: number | string,
-  answers: unknown,
-): Promise<ApiEnvelope<ApiData>> =>
-  request.post(`/student/courses/${courseId}/tasks/${taskId}/quiz-submit`, answers) as Promise<
-    ApiEnvelope<ApiData>
-  >
+// 学习通式旧任务点接口（learning-center / progress-summary / complete / video-state /
+// video-heartbeat / quiz-submit）已于 2026-12-05 下线：完成态统一到 V46 的 chapter_item_progress，
+// 对外口径统一走 api/chapter.ts 的 getStudentOutline / getChapterItems / reportItemProgress。
 // 学生成绩总览（按课程聚合作业/考试/总评）
 export const getGrades = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/student/grades') as Promise<ApiEnvelope<ApiData>>
@@ -184,12 +145,6 @@ export default {
   getProgressStatistics,
   // 学习核心聚合端点
   getStudentDashboard,
-  getLearningCenter,
-  getProgressSummary,
-  markTaskComplete,
-  getVideoState,
-  reportVideoHeartbeat,
-  submitQuiz,
   getGrades,
   getVisualizationData,
 }

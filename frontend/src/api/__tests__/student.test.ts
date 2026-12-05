@@ -84,23 +84,6 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
     [{ params: { days: 30 } }],
   ],
   ['getStudentDashboard', 'get', '/student/dashboard', [], []],
-  ['getLearningCenter', 'get', '/student/courses/3/learning-center', [3], []],
-  ['getProgressSummary', 'get', '/student/courses/3/progress-summary', [3], []],
-  ['getVideoState', 'get', '/student/courses/3/tasks/7/video-state', [3, 7], []],
-  [
-    'reportVideoHeartbeat',
-    'post',
-    '/student/courses/3/tasks/7/video-heartbeat',
-    [3, 7, { watched: 120, position: 88 }],
-    [{ watched: 120, position: 88 }],
-  ],
-  [
-    'submitQuiz',
-    'post',
-    '/student/courses/3/tasks/7/quiz-submit',
-    [3, 7, { 11: 'A' }],
-    [{ 11: 'A' }],
-  ],
   ['getGrades', 'get', '/student/grades', [], []],
   ['getVisualizationData', 'get', '/student/analytics/visualization', [], []],
 ]
@@ -124,25 +107,6 @@ describe('student API 契约（方法 / URL / 参数）', () => {
       expect(spy).toHaveBeenCalledWith(url, ...requestArgs)
     })
   }
-})
-
-describe('student.markTaskComplete - completionType 可选体', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mocks.post.mockResolvedValue({ code: 200, data: {} })
-  })
-
-  it('传 completionType 时以 JSON 体上报（后端 DTO 字段 completionType）', async () => {
-    await studentApi.markTaskComplete(3, 7, 'VIDEO')
-    expect(mocks.post).toHaveBeenCalledWith('/student/courses/3/tasks/7/complete', {
-      completionType: 'VIDEO',
-    })
-  })
-
-  it('不传 completionType 时发送空对象而非 undefined（避免 axios 丢掉 body 导致后端解析异常）', async () => {
-    await studentApi.markTaskComplete(3, 7)
-    expect(mocks.post).toHaveBeenCalledWith('/student/courses/3/tasks/7/complete', {})
-  })
 })
 
 describe('student.getAllMyCourses - 完整课程目录', () => {
