@@ -44,6 +44,9 @@
             <div class="message-main">
               <span class="message-title-row">
                 <b class="message-title">{{ item.title }}</b>
+                <!-- 未读状态改为「状态点主色 + 标题加粗」表达（去掉装饰性胶囊），
+                     但读屏用户拿不到视觉信息，这里补一条纯读屏文本。 -->
+                <span class="sr-only">{{ item.unread ? '未读' : '已读' }}</span>
               </span>
               <span class="message-content">{{ item.content || '—' }}</span>
               <small class="cell-sub">{{ formatTime(item.time) }}</small>
