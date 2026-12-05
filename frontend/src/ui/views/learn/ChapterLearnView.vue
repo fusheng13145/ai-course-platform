@@ -57,7 +57,7 @@
       -->
       <aside class="learn-toc" :class="{ 'is-open': tocOpen }" aria-label="章节导航">
         <header class="learn-toc-head">
-          <b>互动</b>
+          <b>章节导航</b>
           <button
             class="learn-toc-close"
             type="button"
@@ -211,7 +211,7 @@
         <!-- 抽屉标题条：桌面端右栏常驻不需要标题，≤980 收成底部抽屉时才出现，
              给「关闭」一个明确落点，不再只靠浮动按钮的文案猜状态 -->
         <header class="learn-rail-head">
-          <b>章节导航</b>
+          <b>互动</b>
           <button
             class="learn-rail-close"
             type="button"
