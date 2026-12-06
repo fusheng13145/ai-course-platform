@@ -216,7 +216,7 @@ body[data-app='ui'] .topbar .user-text small {
 }
 
 body[data-app='ui'] .topbar .user-text b {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 550;
 }
 
@@ -295,7 +295,7 @@ body[data-app='ui'][data-style] .topbar .user-avatar {
   border-radius: 50%;
   background: linear-gradient(150deg, #f0d9bd, #dcb78c);
   color: #5c4022;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 600;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
@@ -321,7 +321,7 @@ body[data-app='ui'][data-style] .topbar .user-menu-item {
   height: 36px;
   padding: 0 12px;
   border-radius: 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 
 body[data-app='ui'][data-style] .topbar .role-chip {
@@ -535,7 +535,7 @@ body[data-app='ui'] .nav-item em {
 body[data-app='ui'] .rail-tab {
   height: 38px;
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   gap: 8px;
   transition:
     background var(--dur-fast) ease,
@@ -927,7 +927,7 @@ body[data-app='ui'] .page-head p,
 body[data-app='ui'] .hv-copy p {
   margin-top: 8px;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   line-height: 1.7;
 }
 
@@ -948,7 +948,7 @@ body[data-app='ui'] .courses-toolbar .tabs button {
   border-radius: 999px;
   background: transparent;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   transition:
     background var(--dur-fast) ease,
     color var(--dur-fast) ease;
@@ -983,7 +983,7 @@ body[data-app='ui'][data-style] .tabs button {
   border-radius: 999px;
   background: transparent;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 
 body[data-app='ui'][data-style] .tabs button.is-active {
@@ -1185,7 +1185,7 @@ body[data-app='ui'] .btn {
   border-radius: 999px;
   background: var(--glass-ctl);
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 500;
   transition:
     transform var(--dur-move) var(--ease-inout),
@@ -1709,7 +1709,7 @@ body[data-app='ui'][data-style] .hv .hv-grid > * {
 body[data-app='ui'] .page-summary {
   margin: 8px 0 0;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   line-height: 1.7;
 }
 

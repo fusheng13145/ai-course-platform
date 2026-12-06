@@ -473,7 +473,7 @@ onMounted(load)
   flex-wrap: wrap;
   gap: 16px;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   margin: 0 0 16px;
 }
 .block {

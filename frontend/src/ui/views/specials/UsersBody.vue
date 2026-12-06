@@ -625,7 +625,7 @@ onMounted(() => {
   background: transparent;
   outline: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   color: var(--ink);
 }
 .users-search input::placeholder {
@@ -686,7 +686,7 @@ onMounted(() => {
   gap: 1px;
 }
 .user-cell-copy b {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 600;
 }
 @media (max-width: 900px) {

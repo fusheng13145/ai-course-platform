@@ -1375,7 +1375,7 @@ body[data-app='ui'] .user-menu-item {
   border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   text-align: left;
   transition:
     background 0.15s,
@@ -2549,7 +2549,7 @@ body[data-app='ui'] .course-name {
 }
 
 body[data-app='ui'] td {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 
 body[data-app='ui'] .chip {
@@ -2972,7 +2972,7 @@ body[data-app='ui'][data-style='record'] .table-search input {
 
 /* ---------- 表格：可读字号、等距留白、无斑马纹 ---------- */
 body[data-app='ui'][data-style='record'] table {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 body[data-app='ui'][data-style='record'] .table-card {
   padding: 18px 18px var(--space-3);
@@ -2987,10 +2987,10 @@ body[data-app='ui'][data-style='record'] th {
 }
 body[data-app='ui'][data-style='record'] td {
   padding: 11px 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 body[data-app='ui'][data-style='record'] td:first-child {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 body[data-app='ui'][data-style='record'] tbody tr:hover {
   background: transparent;
@@ -3062,7 +3062,7 @@ body[data-app='ui'][data-style='record'] .setting-form select {
   min-height: 36px;
   padding: var(--space-2) 10px;
   background: var(--input-bg);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 body[data-app='ui'][data-style='record'] .profile-stat-label,
 body[data-app='ui'][data-style='record'] .profile dt {

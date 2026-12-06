@@ -1450,7 +1450,7 @@ watch(
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -1520,7 +1520,7 @@ watch(
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .side-item-title {
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 600;
   color: var(--ink);
   overflow: hidden;
@@ -1904,7 +1904,7 @@ watch(
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
@@ -2120,7 +2120,7 @@ watch(
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   color: var(--ink-3);
 }
 .stream-loading span:last-child {
@@ -2271,7 +2271,7 @@ watch(
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 .nb-name {
   flex: 1;
@@ -2291,7 +2291,7 @@ watch(
 }
 .advice-list p {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   line-height: 1.75;
   color: var(--ink-2);
 }

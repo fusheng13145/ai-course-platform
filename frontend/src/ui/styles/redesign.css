@@ -273,7 +273,9 @@ body[data-app='ui'] .topbar-context {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 7px;
+  /* 2026-12-06：与 foundation / workbench 两层同选择器重复定义，此处 gap 7px；
+     三处统一为 8px（窄屏折叠态由本文件下方的 gap:0 规则处理）。 */
+  gap: 8px;
   font-size: 11.5px;
   letter-spacing: 0;
   color: var(--ink-4);
@@ -411,7 +413,7 @@ body[data-app='ui'] .btn {
   height: 34px;
   padding: 0 13px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 500;
   letter-spacing: 0;
   box-shadow: none;

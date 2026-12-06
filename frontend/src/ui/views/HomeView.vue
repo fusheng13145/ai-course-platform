@@ -1006,7 +1006,7 @@ onMounted(loadHome)
 .hv-task-body strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;

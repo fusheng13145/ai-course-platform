@@ -588,7 +588,7 @@ onMounted(() => load())
 .pending-copy b {
   overflow: hidden;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -656,8 +656,8 @@ onMounted(() => load())
 .pending-grade h3 {
   margin: 0 0 12px;
   color: var(--ink);
-  /* 2026-12-06：12.5px 是令牌体系外的非标准字号（主题令牌为 12/13/14/16/26px），
-     统一到 --fs-body(14px)：本处是小节标题，应高于正文 --fs-ui(13px) 低于卡片标题 16px。 */
+  /* 2026-12-06：小节标题字号原为 12.5px（令牌体系外的非标准值），改为 --fs-body：
+     本处是小节标题，应高于正文 --fs-ui(13px)、低于卡片标题 16px。 */
   font-size: var(--fs-body);
   font-weight: 650;
 }
@@ -667,7 +667,7 @@ onMounted(() => load())
   border-radius: var(--r-ctl);
   background: var(--glass-ctl);
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -791,7 +791,7 @@ onMounted(() => load())
   justify-content: center;
   gap: 10px;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
 }
 @media (max-width: 1150px) {
   .pending-layout {

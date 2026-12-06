@@ -554,7 +554,10 @@ onMounted(loadAll)
   display: grid;
   grid-template-columns: minmax(0, 2.1fr) minmax(300px, 0.92fr);
   gap: 18px;
-  align-items: start;
+  /* 2026-12-06：原 align-items:start 使右列按内容高度排列，而左列「在学课程」课程网格
+     长列表把栅格撑到 1170px，右列内容仅 694px → 列末留下约 475px 空洞（实测）。
+     改为 stretch 让两列等高，由右列末卡吸收余量。 */
+  align-items: stretch;
 }
 .sh-main,
 .sh-rail {
@@ -562,6 +565,15 @@ onMounted(loadAll)
   flex-direction: column;
   gap: 18px;
   min-width: 0;
+}
+/* 2026-12-06：右列内容天然短于左列（左侧含在学课程长列表），末卡吸收两列高度差，
+   消除列末约 475px 空洞；卡内内容纵向分布（标题在上、环图在下），
+   避免把空洞从列间挪进卡内。 */
+.sh-rail > .sh-card:last-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .sh-card {
   min-width: 0;

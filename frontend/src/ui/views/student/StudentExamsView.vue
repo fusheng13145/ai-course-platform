@@ -608,7 +608,7 @@ onMounted(load)
 
 .exams-score {
   color: var(--accent-strong);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }

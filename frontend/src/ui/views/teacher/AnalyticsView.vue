@@ -232,7 +232,7 @@ onMounted(load)
 
 .analytics-course {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--fs-compact);
   font-weight: 550;
   text-decoration: none;
   white-space: nowrap;
