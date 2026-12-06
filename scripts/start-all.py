@@ -600,8 +600,9 @@ def engine_flags(in_use, ports=PORTS) -> dict:
     `KG_ENABLED`/`RAG_ENABLED` 就等于把"要重启后端才切 mode=ENGINE"（§18.5）
     固化进一键脚本——Java 的 `@Value` 只在启动那一刻读端口，之后不会再改。
 
-    legacy 退役后只有 hub :8600 一个口：四能力是否在册只能读它 `/health` 的
-    services[]；端口在听但能力加载失败时必须如实为 False（否则后端标 ENGINE 却打空）。
+    legacy 退役后只有 hub :8600 一个口：四能力是否在册先读它 `/health` 的
+    services[]，再对 KG 做一次真实功能探针。图谱模块可加载但 Neo4j 认证失败时，
+    `/api/v1/graph/health` 会返回 503；此时必须置 False，否则后端标 ENGINE 却打空。
     """
     hub_up = bool(in_use(ports["hub"]))
     capability_ready = {}
@@ -610,8 +611,11 @@ def engine_flags(in_use, ports=PORTS) -> dict:
         if isinstance(body, dict):
             for item in body.get("services") or []:
                 capability_ready[item.get("capability")] = bool(item.get("ready"))
+    kg_ready = hub_up and capability_ready.get("kg", False)
+    if kg_ready:
+        kg_ready = eng.graph_healthy(eng.probe("kg"))
     return {
-        "kg": hub_up and capability_ready.get("kg", False),
+        "kg": kg_ready,
         "deepgraph": hub_up and capability_ready.get("deepgraph", False),
         "rag": hub_up and capability_ready.get("rag", False),
         "hub": hub_up,
@@ -1129,13 +1133,45 @@ def snapshot(api_port_value: int = DEFAULT_API_PORT, app_title: str = "") -> dic
     }
 
 
+def startup_required_services(want: dict) -> list:
+    """本次配置真正需要就绪的服务；显式不需要的 Ollama/MinIO 不算失败。"""
+    return [
+        name for name in ("ollama", "minio", "neo4j", "hub", "api", "web")
+        if want.get(name)
+    ]
+
+
+def startup_ready(status: dict, want: dict, *, kg_healthy: bool = True) -> bool:
+    """完整启动必须同时满足服务在册和图谱功能探针通过。
+
+    端口在听、Hub 模块加载成功都不能替代 `/api/v1/graph/health`；否则启动器会把
+    “后端起不来”或“图谱查询失败”误报成全部运行。
+    """
+    if want.get("hub") and not kg_healthy:
+        return False
+    return all(bool(status.get(name)) for name in startup_required_services(want))
+
+
+def startup_failures(status: dict, want: dict, *, kg_healthy: bool = True) -> list:
+    failures = [
+        name for name in startup_required_services(want)
+        if not status.get(name)
+    ]
+    if want.get("hub") and not kg_healthy:
+        failures.append("kg")
+    return failures
+
+
 def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_value: int = DEFAULT_API_PORT) -> None:
     sink.info("-" * 62)
     for dep, port in (("mysql", db_port(env)), ("redis", CACHE_PORT)):
         sink.info(f"{dep:6s} :{port}  {'UP' if port_in_use(port) else 'DOWN'}")
     for name in ("ollama", "minio", "neo4j", "hub"):
         if not status.get(name):
-            sink.info(f"{name:6s} :{PORTS[name]}  DOWN")
+            if name == "ollama" and not ollama_needed(env):
+                sink.info(f"{name:6s} :{PORTS[name]}  SKIP（当前配置不需要本地 Ollama）")
+            else:
+                sink.info(f"{name:6s} :{PORTS[name]}  DOWN")
             continue
         if name == "hub":
             # hub 的 /health 已给出四能力明细（ok / 降级 / 跳过），不再另列一行假端口
@@ -1475,6 +1511,10 @@ def main(argv=None) -> int:
     if want.get("hub") and not final["hub"]:
         sink.info("[WARN] 引擎集线器 :8600 未就绪；KG/DeepGraph/知识库/FT 全部不可用。"
                   "检查 logs/hub.log 与 python-services/engine_hub/。")
+    elif want.get("hub") and not eng.graph_healthy(eng.probe("kg")):
+        sink.info("[WARN] Hub 进程在线，但知识图谱功能探针失败，本次不算完整启动；"
+                  "常见原因是 Neo4j 凭据不匹配或图库未初始化。检查 logs/hub.log 与 "
+                  "/api/v1/graph/health（凭据值不会打印）。")
     if want.get("minio") and not final["minio"]:
         sink.info("[WARN] MinIO :9000 未就绪；上传会不可用。检查 logs/minio.log 与 MINIO_BIN/MINIO_DATA_DIR。")
     if want.get("ollama") and not final["ollama"]:
@@ -1491,7 +1531,15 @@ def main(argv=None) -> int:
         sink.close()
         return 0
 
-    sink.info("... 全部服务在本窗口内运行中，Ctrl+C 退出")
+    kg_ok = eng.graph_healthy(eng.probe("kg")) if want.get("hub") else True
+    if startup_ready(final, want, kg_healthy=kg_ok):
+        sink.info("... 全部必需服务已就绪，在本窗口内运行中，Ctrl+C 退出")
+    else:
+        failures = startup_failures(final, want, kg_healthy=kg_ok)
+        sink.info(
+            f"[WARN] 受控启动未完成：{', '.join(failures)} 未就绪；"
+            "本窗口继续保留诊断日志，修复后可 Ctrl+C 重试。"
+        )
     try:
         while any(child.poll() is None for child in children.values() if child is not None):
             time.sleep(0.5)

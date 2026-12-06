@@ -453,6 +453,30 @@ def test_graph_backend_reads_the_real_payload_and_labels_memory_honestly():
     assert eng.graph_backend(None) == "unknown"
     assert eng.graph_backend({}) == "unknown"
 
+
+def test_graph_health_requires_a_successful_functional_probe():
+    assert eng.graph_healthy({"status": "ok", "backend": "neo4j"}) is True
+    assert eng.graph_healthy({"status": "degraded"}) is False
+    # 503 在 http_json 层会变成 None；模块加载成功不能替代这个判断
+    assert eng.graph_healthy(None) is False
+
+
+def test_hub_description_marks_kg_degraded_when_its_probe_fails(monkeypatch):
+    hub_body = {
+        "services": [
+            {"capability": "kg", "ready": True, "skipped": False},
+            {"capability": "deepgraph", "ready": True, "skipped": False},
+            {"capability": "rag", "ready": True, "skipped": False},
+            {"capability": "ft", "ready": False, "skipped": True},
+        ],
+    }
+
+    def fake_probe(service):
+        return hub_body if service == "hub" else None
+
+    monkeypatch.setattr(eng, "probe", fake_probe)
+    assert "kg:降级（图谱健康检查失败）" in eng.describe("hub", True)
+
 def test_effective_api_key_rejects_non_ascii_value():
     """DR-82：Key 值里粘了中文备注（实测形态：`sk-xxx已移除泄露密钥；问答需由成员轮换后重新填入`）。
 
