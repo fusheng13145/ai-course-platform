@@ -148,15 +148,18 @@ describe('工作台视觉规范', () => {
   })
 
   it('工作台用分组索引、账本指标与课程上下文组织信息', () => {
-    expect(WORKBENCH).toContain("body[data-app='ui'] .main-inner")
-    expect(WORKBENCH).toContain('max-width: 1480px')
-    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-rail-head")
-    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-item.is-active::before")
-    expect(WORKBENCH).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)
-    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stats")
-    expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stat")
+    // 2026-12-06 整块迁移：壳层与工作台的类规则已按基线顺序移到 space.css 末尾，
+    // 判据改为「工作台语义层（workbench + space）」，不钉承载文件。
+    const UI = `${WORKBENCH}\n${SPACE}`
+    expect(UI).toContain("body[data-app='ui'] .main-inner")
+    expect(UI).toContain('max-width: 1480px')
+    expect(UI).toContain("body[data-app='ui'] .nav-rail-head")
+    expect(UI).toContain("body[data-app='ui'] .nav-item.is-active::before")
+    expect(UI).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)
+    expect(UI).toContain("body[data-app='ui'] .hv-stats")
+    expect(UI).toContain("body[data-app='ui'] .hv-stat")
     // 课程卡：当前形态是 .cf（课程文件夹卡）
-    expect(WORKBENCH).toContain("body[data-app='ui'] .cf")
+    expect(UI).toContain("body[data-app='ui'] .cf")
     // 旧代课程空间壳层与工作台快捷入口已随四代样式清理整条删除
     // （docs/前端样式清理清单-2026-12-05.md），不得回潮：
     for (const gone of [
@@ -164,7 +167,7 @@ describe('工作台视觉规范', () => {
       "body[data-app='ui'] .course-dock",
       "body[data-app='ui'] .course-add-card",
     ]) {
-      expect(WORKBENCH, `旧代样式又回来了：${gone}`).not.toContain(gone)
+      expect(UI, `旧代样式又回来了：${gone}`).not.toContain(gone)
     }
   })
 
@@ -194,7 +197,8 @@ describe('工作台视觉规范', () => {
   it('认证样式只在 auth.css，app.css / redesign.css 不再承载 .av-* 或 .auth 规则', () => {
     expect(CSS).not.toMatch(/\n\.av-|\n\.auth\s*\{/)
     expect(REDESIGN).not.toMatch(/\.av-|\.auth\b/)
-    expect(AUTH_STYLE).toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
+    // .av-* 基础块已按基线顺序迁入 space.css；auth.css 只保留状态与动效降级。
+    expect(SPACE).toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
     expect(/\n\.av-main\s*\{/.test('\n.av-main {')).toBe(true)
   })
 

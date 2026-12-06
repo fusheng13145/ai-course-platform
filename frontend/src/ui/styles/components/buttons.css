@@ -1,4 +1,8 @@
 /*
+ 2026-12-06 整块迁移：命中已迁类的规则已按基线顺序移至 space.css 末尾。
+ */
+
+/*
  * buttons.css · 按钮体系唯一权威定义（2026-12-01，PRD v1.0 / U-02）
  * --------------------------------------------------------------
  * 载入约束：必须在 app.css 之后注入（各入口按 import 顺序生效）。
@@ -16,97 +20,15 @@
 /* 2026-12-06：以下基础块已收敛至 space.css（该层最后加载，历史上一直是实际生效者）。
    保留此注释作迁移留痕，勿在此重新声明 .btn 盒模型。 */
 
-body[data-app='ui'] .btn:active:not(:disabled) {
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
-}
-
-body[data-app='ui'] .btn:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
-}
-
-body[data-app='ui'] .btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 /* ---------------- 变体（unique 项） ---------------- */
 
-body[data-app='ui'] .btn-secondary {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-  background: var(--surface);
-  color: var(--accent);
-}
-
-body[data-app='ui'] .btn-secondary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-body[data-app='ui'] .btn-danger {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: #ffffff;
-}
-
-body[data-app='ui'] .btn-danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--danger) 86%, #000000);
-  background: color-mix(in srgb, var(--danger) 86%, #000000);
-  color: #ffffff;
-}
-
 /* ---------------- 尺寸（unique 项） ---------------- */
-
-body[data-app='ui'] .btn-block {
-  width: 100%;
-}
-
-body[data-app='ui'] .btn .icon {
-  width: 16px;
-  height: 16px;
-}
-
-body[data-app='ui'] .btn-sm .icon {
-  width: 14px;
-  height: 14px;
-}
 
 /* ---------------- 图标按钮 ---------------- */
 /* 2026-12-06 收敛：基础块与 hover 已迁至 space.css（该层最后加载，30px 尺寸与透明底由它赢下）。
    本文件保留无重复的焦点环与图标尺寸。 */
 
-body[data-app='ui'] .icon-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
-}
-
-body[data-app='ui'] .icon-btn .icon {
-  width: 18px;
-  height: 18px;
-}
-
 /* ---------------- 载入态：宽度不变，文字留位，仅叠一枚转圈 ---------------- */
-
-body[data-app='ui'] .btn.is-loading {
-  position: relative;
-  color: transparent !important;
-}
-
-body[data-app='ui'] .btn.is-loading::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border: 2px solid color-mix(in srgb, var(--ink-3) 35%, transparent);
-  border-top-color: var(--accent);
-  border-radius: var(--r-circle, 50%);
-  animation: btnSpin 0.7s linear infinite;
-}
 
 @keyframes btnSpin {
   to {

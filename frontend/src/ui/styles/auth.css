@@ -1,4 +1,8 @@
 /*
+ 2026-12-06 整块迁移：命中已迁类的规则已按基线顺序移至 space.css 末尾。
+ */
+
+/*
  * auth.css · 认证页唯一样式来源（登录 / 注册 / 找回密码）
  * ------------------------------------------------------------------
  * 布局：左侧品牌面 + 居中单列表单；主题切换固定在表单内右上角 → 页脚（协议）。
@@ -15,14 +19,6 @@
 /* ============================================================
    1. 页面骨架（几何与背景由 space.css .auth 承担）
    ============================================================ */
-body[data-app='ui'] .auth {
-  color: var(--ink);
-  font-family: var(--font-body);
-}
-
-body[data-app='ui'] .av-card {
-  position: relative;
-}
 
 /* 主题切换收进表单右上角：不占标题行高，也不随品牌面宽度移动 */
 body[data-app='ui'] .av-card-theme {
@@ -50,20 +46,6 @@ body[data-app='ui'] .av-card-theme:hover {
 body[data-app='ui'] .av-card-theme:focus-visible {
   outline: none;
   box-shadow: var(--focus);
-}
-
-body[data-app='ui'] .av-card-theme .icon {
-  width: 16px;
-  height: 16px;
-}
-
-body[data-app='ui'] .av-foot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--ink-2);
-  font-size: 12px;
 }
 
 body[data-app='ui'] .av-foot a {
@@ -129,21 +111,6 @@ body[data-app='ui'] .av-caps {
   font-size: 12px;
 }
 
-body[data-app='ui'] .av-control {
-  position: relative;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-body[data-app='ui'] .av-control:hover {
-  border-color: var(--ink-4);
-}
-
 body[data-app='ui'] .av-control-icon {
   position: absolute;
   left: 12px;
@@ -204,11 +171,6 @@ body[data-app='ui'] .av-reveal {
   cursor: pointer;
 }
 
-body[data-app='ui'] .av-reveal .icon {
-  width: 16px;
-  height: 16px;
-}
-
 body[data-app='ui'] .av-reveal:hover {
   background: var(--surface-2);
   color: var(--ink);
@@ -223,11 +185,6 @@ body[data-app='ui'] .av-code-row {
   display: flex;
   min-width: 0;
   gap: 8px;
-}
-
-body[data-app='ui'] .av-code-row .av-control {
-  flex: 1;
-  min-width: 0;
 }
 
 body[data-app='ui'] .av-code-btn {
@@ -359,12 +316,6 @@ body[data-app='ui'] .av-error {
 /* ============================================================
    4. 提交与切换入口
    ============================================================ */
-body[data-app='ui'] .av-submit {
-  width: 100%;
-  margin-top: 4px;
-  font-size: 14px;
-  font-weight: 500;
-}
 
 body[data-app='ui'] .av-switch {
   margin: var(--space-5) 0 0;
@@ -431,10 +382,6 @@ body[data-app='ui'] .av-step.is-done {
    6. 响应式与运动降级
    ============================================================ */
 @media (max-width: 520px) {
-  body[data-app='ui'] .auth {
-    padding: 0 var(--space-4);
-  }
-
   body[data-app='ui'] .av-main {
     align-items: start;
     padding-top: var(--space-5);

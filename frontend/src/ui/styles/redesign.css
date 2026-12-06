@@ -1,4 +1,8 @@
 /*
+ 2026-12-06 整块迁移：命中已迁类的规则已按基线顺序移至 space.css 末尾。
+ */
+
+/*
  * redesign.css · V4「纯白精密工作台」界面层
  * ------------------------------------------------------------------
  * 纯白画布、细描边、克制的 12px 圆角、清晰字号层级。主操作使用低饱和
@@ -7,173 +11,10 @@
  */
 
 /* ============ 外壳 ============ */
-body[data-app='ui'] .shell {
-  background: var(--bg);
-}
-body[data-app='ui'] .main {
-  background: var(--bg);
-}
-body[data-app='ui'] .main-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 24px 48px;
-}
 
 /* ============ 侧栏 ============ */
-body[data-app='ui'] .sidenav {
-  background: var(--side-bg);
-  color: var(--side-ink);
-  border-right: 1px solid var(--line);
-  padding: 14px 12px;
-  box-shadow: none;
-}
-body[data-app='ui'] .side-collapse {
-  width: 20px;
-  height: 38px;
-  top: 18px;
-  right: -10px;
-  border-radius: 0 8px 8px 0;
-  border-left: 0;
-  background: var(--surface);
-  color: var(--ink-3);
-  border-color: var(--line);
-  box-shadow: none;
-}
-body[data-app='ui'] .side-collapse:hover {
-  background: var(--surface-2);
-  box-shadow: none;
-}
-body[data-app='ui'] .nav-scroll {
-  padding: 0;
-}
-body[data-app='ui'] .nav-group {
-  margin-bottom: 18px;
-}
-body[data-app='ui'] .nav-group-label {
-  padding: 0 10px 7px;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--side-ink-2);
-  opacity: 1;
-}
-body[data-app='ui'] .nav-item {
-  position: relative;
-  height: 36px;
-  min-height: 0;
-  margin-bottom: 2px;
-  padding: 0 10px;
-  gap: 10px;
-  border-radius: 7px;
-  color: var(--side-ink-2);
-  font-size: 13px;
-  font-weight: 500;
-}
-body[data-app='ui'] .nav-item .icon {
-  width: 15px;
-  height: 15px;
-  color: var(--side-ink-2);
-}
-body[data-app='ui'] .nav-item:hover {
-  background: var(--side-hover);
-  color: var(--side-ink);
-}
-body[data-app='ui'] .nav-item.is-active {
-  background: var(--side-active-bg);
-  color: var(--side-active-ink);
-  box-shadow: none;
-  font-weight: 600;
-}
-body[data-app='ui'] .nav-item.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 9px;
-  width: 2px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-body[data-app='ui'] .nav-item.is-active .icon {
-  color: var(--accent);
-}
-body[data-app='ui'] .nav-badge {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--side-badge-bg);
-  color: var(--side-badge-ink);
-  font-size: 9.5px;
-  line-height: 16px;
-}
-body[data-app='ui'] .nav-item.is-active .nav-badge {
-  background: var(--surface);
-  color: var(--ink-2);
-}
-body[data-app='ui'] .nav-badge.hot {
-  background: var(--side-badge-bg);
-  color: var(--accent);
-  font-weight: 600;
-}
-body[data-app='ui'] .sidenav.role-admin .nav-group {
-  margin-bottom: 9px;
-}
-body[data-app='ui'] .sidenav.role-admin .nav-group-label {
-  padding-bottom: 2px;
-  font-size: 10px;
-}
-body[data-app='ui'] .sidenav.role-admin .nav-item {
-  height: 28px;
-  min-height: 0;
-  margin-bottom: 0;
-  font-size: 11.5px;
-  line-height: 1.2;
-}
-body[data-app='ui'] .sidenav.role-admin .nav-item .icon {
-  width: 14px;
-  height: 14px;
-}
-body[data-app='ui'] .sidenav.role-admin .nav-item.is-active::before {
-  top: 7px;
-  height: 14px;
-}
-body[data-app='ui'] .rail-back,
 body[data-app='ui'] .rail-note {
   color: var(--side-ink-2);
-}
-body[data-app='ui'] .rail-back:hover {
-  color: var(--side-ink);
-}
-body[data-app='ui'] .rail-course {
-  margin: 2px 0 10px;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-body[data-app='ui'] .rail-course-mark {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  background: var(--surface-3);
-  color: var(--ink-3);
-  border: 0;
-}
-body[data-app='ui'] .rail-course-mark .icon {
-  width: 13px;
-  height: 13px;
-}
-body[data-app='ui'] .rail-course-name {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
 }
 body[data-app='ui'] .rail-course-name strong {
   max-width: 100%;
@@ -184,27 +25,6 @@ body[data-app='ui'] .rail-course-name strong {
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-body[data-app='ui'] .rail-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0 2px 8px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--side-ink-2);
-  font-size: 11.5px;
-}
-body[data-app='ui'] .rail-back:hover {
-  background: var(--side-hover);
-  color: var(--side-ink);
-}
-body[data-app='ui'] .rail-back .icon {
-  width: 13px;
-  height: 13px;
-  transform: rotate(180deg);
 }
 .sr-only {
   position: absolute;
@@ -219,83 +39,8 @@ body[data-app='ui'] .rail-back .icon {
 }
 
 /* ============ 顶栏 ============ */
-body[data-app='ui'] .topbar {
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  padding: 0 20px;
-  position: sticky;
-}
-body[data-app='ui'] .topbar-search {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-}
-body[data-app='ui'] .topbar-actions {
-  position: relative;
-  z-index: 2;
-}
-body[data-app='ui'] .topbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  color: var(--ink);
-  text-decoration: none;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-body[data-app='ui'] .topbar-brand:hover {
-  color: var(--accent);
-}
-body[data-app='ui'] .topbar-brand-word {
-  white-space: nowrap;
-}
-body[data-app='ui'] .topbar-brand-divider {
-  width: 1px;
-  height: 16px;
-  flex: none;
-  background: var(--line);
-  margin: 0 2px 0 4px;
-}
 /* 2026-12-06：.topbar-context 的定义已收敛到 workbench.css（三层重复定义合并为一处）；
    本文件只保留窄屏折叠态的 gap:0 覆盖（见下方媒体查询）。 */
-body[data-app='ui'] .context-home .icon {
-  width: 12px;
-  height: 12px;
-}
-body[data-app='ui'] .context-sep {
-  font-size: 9px;
-  color: var(--line-strong);
-}
-body[data-app='ui'] .context-page {
-  color: var(--ink-2);
-  font-weight: 500;
-}
-body[data-app='ui'] .search-trigger {
-  height: 34px;
-  min-width: 300px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--ink-3);
-  box-shadow: none;
-}
-body[data-app='ui'] .search-trigger:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
-}
 body[data-app='ui'] .search-trigger kbd {
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -305,37 +50,6 @@ body[data-app='ui'] .search-trigger kbd {
 }
 /* 2026-12-06 删除：.icon-btn 基础块与 hover（30px/6px 圆角/透明底这一层是最后生效者）。
    已连同 app 与 buttons 的同名块收敛到 space.css 唯一一处。 */
-body[data-app='ui'] .ai-trigger {
-  height: 30px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 11.5px;
-  box-shadow: none;
-}
-body[data-app='ui'] .ai-trigger:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-  color: var(--ink);
-}
-body[data-app='ui'] .user-chip {
-  border-radius: 6px;
-  padding: 3px 6px 3px 3px;
-}
-body[data-app='ui'] .user-chip:hover {
-  background: var(--surface-2);
-}
-body[data-app='ui'] .user-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 5px;
-  background: var(--surface-3);
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 600;
-}
 body[data-app='ui'] .user-text b {
   color: var(--ink);
   font-size: 11.5px;
@@ -347,12 +61,6 @@ body[data-app='ui'] .user-text small {
 }
 
 /* ============ 页头 ============ */
-body[data-app='ui'] .page-head {
-  align-items: center;
-  margin-bottom: 18px;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
 body[data-app='ui'] .page-head h1 {
   font-family: var(--font-display);
   font-size: var(--fs-title);
@@ -364,14 +72,6 @@ body[data-app='ui'] .page-head h1 {
 body[data-app='ui'] .page-head h1::after {
   display: none;
 }
-body[data-app='ui'] .page-head-main::after {
-  display: none;
-}
-body[data-app='ui'] .page-head-actions {
-  gap: 8px;
-}
-body[data-app='ui'] .page-head-actions .btn,
-body[data-app='ui'] .page-head-actions .input,
 body[data-app='ui'] .page-head-actions select {
   height: 32px;
 }
@@ -379,9 +79,6 @@ body[data-app='ui'] .page-head-actions select {
 /* ============ 通用组件 ============ */
 /* 2026-12-06 删除：.card 基础块（surface 底 + 20px 内距）。20px 这一档是本层唯一贡献，
    已并入 space.css 的唯一一套；下方 .card-head 的间距不在收敛范围内。 */
-body[data-app='ui'] .card-head {
-  margin-bottom: 16px;
-}
 /* 2026-12-06 删除：16px/600 覆盖（与最终层重复定义）。字号统一由 space.css 的 --fs-section 收口。 */
 /* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost 及其 hover 覆盖块。
    这些声明全部被更后加载的层覆盖（foundation 的 :not(:disabled) 抬高特异性、space 的皮肤值），
@@ -389,31 +86,6 @@ body[data-app='ui'] .card-head {
 /* 2026-12-06 删除：.text-btn 的 display/align-items/gap/color/font-size/font-weight
    与 hover 覆盖块。这些值分散在四层、各层只赢下一部分，现统一收敛到 space.css。
    下方 .row-actions .text-btn 是上下文限定规则，不在收敛范围内。 */
-body[data-app='ui'] .row-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-body[data-app='ui'] .row-actions .text-btn {
-  height: 24px;
-  padding: 0 5px;
-  border-radius: 4px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 400;
-  text-decoration: none;
-}
-body[data-app='ui'] .row-actions .text-btn:hover {
-  background: var(--surface-3);
-  color: var(--ink);
-  text-decoration: none;
-}
-body[data-app='ui'] .row-actions .text-btn.danger {
-  color: var(--ink-3);
-}
-body[data-app='ui'] .row-actions .text-btn.danger:hover {
-  color: var(--danger);
-}
 /* 2026-12-06 删除：.input / select.input / textarea 的 32px 最小高、6px 圆角与 12px 字号基础块，
    以及其聚焦块。均已并入 space.css 唯一一套（select.input 的 32px 是本层唯一来源，原样保留）。 */
 /* 2026-12-06 删除：.tabs 的「无边框」容器块（inline-flex / 透明底 / 零圆角）。
@@ -435,14 +107,6 @@ body[data-app='ui'] .tabs button.is-active::after {
    `.chip.chip-info` 把 info 变体压成中性灰的历史行为按零变化原则保留在 space.css。 */
 
 /* 表格 */
-body[data-app='ui'] .table-wrap {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
 body[data-app='ui'] table th {
   height: 36px;
   background: var(--surface-2);
@@ -470,69 +134,12 @@ body[data-app='ui'] .progress i {
 /* 2026-12-06 删除：.stat 基础块（surface 底 + --r-card 圆角），已并入 space.css 唯一一套。 */
 
 /* ============ 课程空间 ============ */
-body[data-app='ui'] .course-overview-grid .card {
-  padding: 20px;
-}
-body[data-app='ui'] .course-continue {
-  align-items: flex-start;
-  gap: 14px;
-  min-height: 0;
-}
 body[data-app='ui'] .course-continue h2 {
   font-size: 20px;
   letter-spacing: -0.02em;
 }
-body[data-app='ui'] .course-continue .course-progress-row {
-  width: 100%;
-  margin: 0;
-  padding: 11px 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--surface-2);
-  font-size: 12px;
-}
 body[data-app='ui'] .course-continue .course-progress-row b {
   font-size: 13px;
-}
-body[data-app='ui'] .course-continue .btn {
-  align-self: flex-start;
-  width: auto;
-  min-width: 128px;
-}
-body[data-app='ui'] .course-hero {
-  display: block;
-  padding: 0 2px 0;
-}
-body[data-app='ui'] .course-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-body[data-app='ui'] .course-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 6px 0 2px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--ink-3);
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-body[data-app='ui'] .course-back:hover {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-body[data-app='ui'] .course-title-line {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 8px;
-  flex-wrap: nowrap;
 }
 body[data-app='ui'] .course-head .course-hero-mark {
   display: grid;
@@ -549,27 +156,12 @@ body[data-app='ui'] .course-head .course-hero-mark {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-body[data-app='ui'] .course-head-main {
-  min-width: 0;
-  position: static;
-}
-body[data-app='ui'] .course-head-main::after {
-  display: none;
-}
 body[data-app='ui'] .course-title-line h1 {
   margin: 0;
   font-size: 28px;
   line-height: 1.2;
   letter-spacing: -0.025em;
   font-weight: 600;
-}
-body[data-app='ui'] .course-head-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 5px;
-  color: var(--ink-3);
-  font-size: 12px;
 }
 body[data-app='ui'] .course-head-meta span + span::before {
   content: '·';
@@ -592,9 +184,6 @@ body[data-app='ui'] .course-tab.is-active::after {
   border-radius: 2px;
   background: var(--accent);
 }
-body[data-app='ui'] .course-tab .icon {
-  display: none;
-}
 body[data-app='ui'] .course-tab.is-active em {
   background: var(--accent-soft);
   color: var(--accent);
@@ -607,34 +196,9 @@ body[data-app='ui'] .course-tab-more.is-active {
   color: var(--ink);
   font-weight: 600;
 }
-body[data-app='ui'] .course-tab-more .icon {
-  width: 12px;
-  height: 12px;
-  transition: transform 0.18s var(--ease);
-  transform: rotate(90deg);
-}
-body[data-app='ui'] .course-tab-more.is-open .icon {
-  transform: rotate(-90deg);
-}
 body[data-app='ui'] .course-more-item.is-active {
   background: var(--accent-soft);
   color: var(--accent);
-}
-body[data-app='ui'] .course-more-item .icon {
-  width: 13px;
-  height: 13px;
-  flex: none;
-}
-body[data-app='ui'] .course-body {
-  margin-top: 14px;
-}
-body[data-app='ui'] .course-head {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 4px 2px 0;
 }
 body[data-app='ui'] .course-head h1,
 body[data-app='ui'] .course-head .course-title {
@@ -642,10 +206,6 @@ body[data-app='ui'] .course-head .course-title {
   letter-spacing: -0.025em;
   font-weight: 600;
 }
-body[data-app='ui'] .course-head-meta {
-  color: var(--ink-3);
-}
-body[data-app='ui'] .course-head + .tabs,
 body[data-app='ui'] .course-tabs {
   gap: 6px;
   padding: 6px;
@@ -665,85 +225,22 @@ body[data-app='ui'] .course-tabs button.is-active {
 }
 
 /* 课程文件夹卡：彩色窄条标出课程分类 */
-body[data-app='ui'] .cf[data-tone='1'] {
-  --tone: var(--tone-1);
-  --tone-ink: var(--tone-1-ink);
-}
-body[data-app='ui'] .cf[data-tone='2'] {
-  --tone: var(--tone-2);
-  --tone-ink: var(--tone-2-ink);
-}
-body[data-app='ui'] .cf[data-tone='3'] {
-  --tone: var(--tone-3);
-  --tone-ink: var(--tone-3-ink);
-}
-body[data-app='ui'] .cf[data-tone='4'] {
-  --tone: var(--tone-4);
-  --tone-ink: var(--tone-4-ink);
-}
-body[data-app='ui'] .cf[data-tone='5'] {
-  --tone: var(--tone-5);
-  --tone-ink: var(--tone-5-ink);
-}
-body[data-app='ui'] .cf:hover,
-body[data-app='ui'] .cf:focus-within {
-  border-color: color-mix(in srgb, var(--tone-ink, var(--accent)) 32%, var(--line));
-}
 
 @media (max-width: 1180px) {
-  body[data-app='ui'] .topbar-search {
-    position: static;
-    transform: none;
-    flex: none;
-    margin-left: auto;
-    margin-right: 8px;
-  }
-  body[data-app='ui'] .topbar-search .search-label,
   body[data-app='ui'] .topbar-search kbd {
     display: none;
-  }
-  body[data-app='ui'] .search-trigger {
-    width: 34px;
-    min-width: 34px;
-    padding: 0;
-    justify-content: center;
   }
 }
 
 @media (max-width: 640px) {
-  body[data-app='ui'] .topbar-brand {
-    gap: 0;
-  }
-  body[data-app='ui'] .topbar-brand-word {
-    display: none;
-  }
-  body[data-app='ui'] .topbar-brand-divider {
-    margin: 0 1px 0 0;
-  }
   /* .topbar-context 的窄屏 gap / 字号覆盖已移到 workbench.css：
      本文件早于 workbench.css 加载，同特异性的基础规则会把它盖掉，放在这里等于死规则。 */
-  body[data-app='ui'] .topbar-context .context-group,
-  body[data-app='ui'] .topbar-context .context-sep {
-    display: none;
-  }
 }
 
 @media (max-width: 520px) {
-  body[data-app='ui'] .topbar-search {
-    display: none;
-  }
 }
 
 @media (max-width: 960px) {
-  body[data-app='ui'] .main-inner {
-    padding: 20px 18px 40px;
-  }
-  body[data-app='ui'] .topbar {
-    padding: 0 16px;
-  }
-  body[data-app='ui'] .search-trigger {
-    min-width: 0;
-  }
   body[data-app='ui'] .page-head h1 {
     font-size: 26px;
   }
