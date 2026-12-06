@@ -112,4 +112,33 @@ describe('教师成绩方案', () => {
     expect(toast).toHaveBeenCalledWith('成绩方案已保存', 'ok')
     wrapper.unmount()
   })
+
+  it('可把构成项改为自动来源，保存时带上 source', async () => {
+    const wrapper = mount(TeacherGradesView, { global: { stubs } })
+    await flushPromises()
+
+    await wrapper
+      .findAll('.page-head-actions button')
+      .find((node) => node.text() === '成绩方案')!
+      .trigger('click')
+    await flushPromises()
+
+    // 存量方案没有 source：编辑区应回落到「手工录入」，避免被悄悄改成自动来源
+    expect(wrapper.find('[data-testid="policy-source-0"]').element).toHaveProperty('value', 'manual')
+
+    await wrapper.find('[data-testid="policy-source-1"]').setValue('quiz')
+    const buttons = footerButtons(wrapper)
+    await buttons[buttons.length - 1].trigger('click')
+    await flushPromises()
+
+    expect(gradeApi.saveGradePolicy).toHaveBeenCalledWith({
+      courseId: 1,
+      name: '默认方案',
+      components: [
+        { key: 'HOMEWORK', name: '作业', weight: 40, source: 'manual' },
+        { key: 'EXAM', name: '考试', weight: 60, source: 'quiz' },
+      ],
+    })
+    wrapper.unmount()
+  })
 })

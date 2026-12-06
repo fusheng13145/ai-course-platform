@@ -2,17 +2,27 @@ package com.aicourse.service.component.grade;
 
 import com.aicourse.constant.ExamSessionStatus;
 import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.entity.ChapterItem;
+import com.aicourse.entity.ChapterItemProgress;
+import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
+import com.aicourse.entity.SignIn;
+import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
+import com.aicourse.mapper.ChapterItemMapper;
+import com.aicourse.mapper.ChapterItemProgressMapper;
+import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.SignInMapper;
+import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.mapper.TaskMapper;
 import com.aicourse.service.GradeService;
@@ -29,11 +39,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 过程性成绩自动汇总组件（P0-7）。
@@ -43,16 +56,20 @@ import java.util.Map;
  * 于是总评的分母恒为空、{@code finalScore} 恒为 0，页面上的「总评」没有真数据。</p>
  *
  * <p><b>维度如何对应到来源</b>：方案 {@code components[]} 里每个维度可带 {@code source} 字段
- * （约定见 {@code GradePolicy} 实体注释：{@code sign_in}/{@code submission}/{@code exam}）。
+ * （约定见 {@code GradePolicy} 实体注释：{@code sign_in}/{@code submission}/{@code exam}/{@code quiz}/{@code task_point}）。
  * 匹配采用<b>双轨</b>：{@code source} 命中优先；{@code source} 缺失时按 {@code key} 别名回退
  * （存量方案大多只写了 key、没有 source——若只认 source，存量方案将永远无法自动汇总）。</p>
  *
  * <p><b>聚合口径</b>（可解释、可复算）：</p>
  * <ul>
  *   <li>作业维度：同一任务多次提交只取<b>最新一次已批改</b>；跨任务取各任务得分百分比的<b>算术平均</b>；</li>
- *   <li>考试维度：同一试卷多次作答只取<b>最新一场已判分</b>；跨卷取各场得分百分比的<b>算术平均</b>。</li>
+ *   <li>考试维度：同一试卷多次作答只取<b>最新一场已判分</b>；跨卷取各场得分百分比的<b>算术平均</b>；</li>
+ *   <li>测验维度：同一任务点多次作答取<b>最高一次</b>；跨任务点取各次最高百分比的<b>算术平均</b>；</li>
+ *   <li>任务点维度：已完成任务点数 / 已发布任务点数，即<b>任务点完成率</b>；</li>
+ *   <li>签到维度：已结束签到中「已签到 / 迟到」占比，<b>请假不计入分母</b>（不因请假扣分）。</li>
  * </ul>
- * <p>归一化分（{@code score}，0~100）参与加权；原始分（{@code raw_score}）仅供追溯，不参与加权。</p>
+ * <p>归一化分（{@code score}，0~100）参与加权；原始分（{@code raw_score}）仅供追溯，不参与加权。
+ * 比例型维度（任务点 / 签到）没有天然原始分，{@code raw_score} 记实际计数（完成任务点数 / 出勤次数）。</p>
  *
  * <p><b>不覆盖教师手工录入</b>：只有匹配到自动来源的维度才由本组件托管。某维度来源消失时，
  * 仅清空「自动汇总」标记过的行，教师手工录入的分数保持不动。</p>
@@ -73,12 +90,18 @@ public class GradeSyncComponent {
     /** 作业任务类型（tasks.task_type）。 */
     private static final String TASK_TYPE_ASSIGNMENT = "assignment";
 
-    /** 成绩方案维度的来源类型。当前只实现有明确数据面、可稳定复算的两类。 */
+    /** 成绩方案维度的来源类型。均为「有明确数据面、可稳定复算」的来源。 */
     public enum AutoSource {
         /** 考试：来自已判分的考试会话（exam_sessions）。 */
         EXAM("考试"),
         /** 作业：来自已批改的作业提交（submissions）。 */
-        SUBMISSION("作业");
+        SUBMISSION("作业"),
+        /** 章节测验：来自章节测验作答（chapter_quiz_attempts），同任务点取最高。 */
+        QUIZ("章节测验"),
+        /** 任务点：来自任务点完成进度（chapter_item_progress），按完成率计。 */
+        TASK_POINT("任务点"),
+        /** 签到：来自已结束签到的出勤记录（sign_in_records），请假不计分母。 */
+        SIGN_IN("签到");
 
         private final String label;
 
@@ -93,25 +116,39 @@ public class GradeSyncComponent {
 
     /**
      * {@code components[].source} 到来源类型的映射。
-     * 未列出的 source（如 {@code sign_in}）视为「无自动来源」，该维度交由教师手工录入。
+     * 未列出的 source（如 {@code peer_review}）视为「无自动来源」，该维度交由教师手工录入。
      */
-    private static final Map<String, AutoSource> SOURCE_ALIASES = Map.of(
-            "exam", AutoSource.EXAM,
-            "submission", AutoSource.SUBMISSION,
-            "homework", AutoSource.SUBMISSION);
+    private static final Map<String, AutoSource> SOURCE_ALIASES = Map.ofEntries(
+            Map.entry("exam", AutoSource.EXAM),
+            Map.entry("submission", AutoSource.SUBMISSION),
+            Map.entry("homework", AutoSource.SUBMISSION),
+            Map.entry("quiz", AutoSource.QUIZ),
+            Map.entry("chapter_quiz", AutoSource.QUIZ),
+            Map.entry("task_point", AutoSource.TASK_POINT),
+            Map.entry("taskpoint", AutoSource.TASK_POINT),
+            Map.entry("sign_in", AutoSource.SIGN_IN),
+            Map.entry("signin", AutoSource.SIGN_IN),
+            Map.entry("attendance", AutoSource.SIGN_IN));
 
     /**
      * {@code components[].key} 到来源类型的回退别名。
-     * 存量方案的 key 形态不统一（{@code exam}/{@code final}、{@code assignment}/{@code homework}），
-     * 这里只收语义明确的别名，避免把「日常」这类综合维度误判成单一来源。
+     * 存量方案的 key 形态不统一（{@code exam}/{@code final}、{@code assignment}/{@code homework}、
+     * {@code SIGN_IN}/{@code attendance}），这里只收语义明确的别名，避免把「日常」这类综合维度误判成单一来源。
      */
-    private static final Map<String, AutoSource> KEY_ALIASES = Map.of(
-            "exam", AutoSource.EXAM,
-            "final", AutoSource.EXAM,
-            "exam_score", AutoSource.EXAM,
-            "assignment", AutoSource.SUBMISSION,
-            "homework", AutoSource.SUBMISSION,
-            "assignment_score", AutoSource.SUBMISSION);
+    private static final Map<String, AutoSource> KEY_ALIASES = Map.ofEntries(
+            Map.entry("exam", AutoSource.EXAM),
+            Map.entry("final", AutoSource.EXAM),
+            Map.entry("exam_score", AutoSource.EXAM),
+            Map.entry("assignment", AutoSource.SUBMISSION),
+            Map.entry("homework", AutoSource.SUBMISSION),
+            Map.entry("assignment_score", AutoSource.SUBMISSION),
+            Map.entry("quiz", AutoSource.QUIZ),
+            Map.entry("chapter_quiz", AutoSource.QUIZ),
+            Map.entry("task_point", AutoSource.TASK_POINT),
+            Map.entry("taskpoint", AutoSource.TASK_POINT),
+            Map.entry("sign_in", AutoSource.SIGN_IN),
+            Map.entry("signin", AutoSource.SIGN_IN),
+            Map.entry("attendance", AutoSource.SIGN_IN));
 
     private final GradeService gradeService;
     private final GradeItemMapper gradeItemMapper;
@@ -120,12 +157,22 @@ public class GradeSyncComponent {
     private final ExamPaperMapper examPaperMapper;
     private final ExamSessionMapper examSessionMapper;
     private final CourseEnrollmentMapper courseEnrollmentMapper;
+    private final ChapterQuizAttemptMapper chapterQuizAttemptMapper;
+    private final ChapterItemMapper chapterItemMapper;
+    private final ChapterItemProgressMapper chapterItemProgressMapper;
+    private final SignInMapper signInMapper;
+    private final SignInRecordMapper signInRecordMapper;
     private final ObjectMapper objectMapper;
 
     public GradeSyncComponent(GradeService gradeService, GradeItemMapper gradeItemMapper,
                               TaskMapper taskMapper, SubmissionMapper submissionMapper,
                               ExamPaperMapper examPaperMapper, ExamSessionMapper examSessionMapper,
-                              CourseEnrollmentMapper courseEnrollmentMapper, ObjectMapper objectMapper) {
+                              CourseEnrollmentMapper courseEnrollmentMapper,
+                              ChapterQuizAttemptMapper chapterQuizAttemptMapper,
+                              ChapterItemMapper chapterItemMapper,
+                              ChapterItemProgressMapper chapterItemProgressMapper,
+                              SignInMapper signInMapper, SignInRecordMapper signInRecordMapper,
+                              ObjectMapper objectMapper) {
         this.gradeService = gradeService;
         this.gradeItemMapper = gradeItemMapper;
         this.taskMapper = taskMapper;
@@ -133,6 +180,11 @@ public class GradeSyncComponent {
         this.examPaperMapper = examPaperMapper;
         this.examSessionMapper = examSessionMapper;
         this.courseEnrollmentMapper = courseEnrollmentMapper;
+        this.chapterQuizAttemptMapper = chapterQuizAttemptMapper;
+        this.chapterItemMapper = chapterItemMapper;
+        this.chapterItemProgressMapper = chapterItemProgressMapper;
+        this.signInMapper = signInMapper;
+        this.signInRecordMapper = signInRecordMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -161,9 +213,8 @@ public class GradeSyncComponent {
         List<String> notes = new ArrayList<>();
         int synced = 0;
         int cleared = 0;
-        // 两种来源各聚合一次，跨维度复用，避免同一学生同一课程被重复扫描。
-        Aggregate examAgg = aggregateExam(studentId, courseId);
-        Aggregate submissionAgg = aggregateSubmission(studentId, courseId);
+        // 按需聚合：方案里没出现的来源不查库，避免全班重算时白跑 5 组查询。
+        Map<AutoSource, Aggregate> cache = new EnumMap<>(AutoSource.class);
 
         for (Map<String, Object> component : components) {
             String key = text(component.get("key"));
@@ -175,7 +226,7 @@ public class GradeSyncComponent {
                 manual.add(key);
                 continue;
             }
-            Aggregate aggregate = source == AutoSource.EXAM ? examAgg : submissionAgg;
+            Aggregate aggregate = aggregateOf(source, studentId, courseId, cache);
             if (aggregate != null) {
                 gradeService.upsertItem(policy.getId(), studentId, key,
                         aggregate.score(), aggregate.rawScore(), aggregate.sourceId(),
@@ -245,6 +296,23 @@ public class GradeSyncComponent {
     }
 
     // ==================== 聚合 ====================
+
+    /** 按来源取聚合结果，同一来源在一次同步中只计算一次（null 结果也缓存）。 */
+    private Aggregate aggregateOf(AutoSource source, Long studentId, Long courseId,
+                                  Map<AutoSource, Aggregate> cache) {
+        if (cache.containsKey(source)) {
+            return cache.get(source);
+        }
+        Aggregate aggregate = switch (source) {
+            case EXAM -> aggregateExam(studentId, courseId);
+            case SUBMISSION -> aggregateSubmission(studentId, courseId);
+            case QUIZ -> aggregateQuiz(studentId, courseId);
+            case TASK_POINT -> aggregateTaskPoint(studentId, courseId);
+            case SIGN_IN -> aggregateSignIn(studentId, courseId);
+        };
+        cache.put(source, aggregate);
+        return aggregate;
+    }
 
     /**
      * 作业维度聚合：同任务取最新一次已批改提交，跨任务取百分比算术平均。
@@ -387,6 +455,165 @@ public class GradeSyncComponent {
                 rawSum.divide(divisor, 2, RoundingMode.HALF_UP),
                 latestSourceId,
                 AutoSource.EXAM.getLabel() + "维度按 " + counted + " 场已判分会话的最新一次平均");
+    }
+
+    /**
+     * 章节测验维度聚合：同一任务点多次作答取最高一次，跨任务点取最高百分比的算术平均。
+     *
+     * <p>取最高而非最后一次，是为了与学习通章节测验「允许多次作答、记录最高分」的默认口径一致，
+     * 也避免学生最后一次手滑拉低整门课成绩。满分缺失或为 0 的脏数据不参与计算。</p>
+     */
+    Aggregate aggregateQuiz(Long studentId, Long courseId) {
+        List<ChapterQuizAttempt> attempts = chapterQuizAttemptMapper.selectList(
+                new LambdaQueryWrapper<ChapterQuizAttempt>()
+                        .eq(ChapterQuizAttempt::getCourseId, courseId)
+                        .eq(ChapterQuizAttempt::getStudentId, studentId));
+        if (attempts == null || attempts.isEmpty()) {
+            return null;
+        }
+        Map<Long, BigDecimal> bestPercent = new HashMap<>();
+        Long latestSourceId = null;
+        for (ChapterQuizAttempt attempt : attempts) {
+            if (attempt == null || attempt.getItemId() == null || attempt.getTotalScore() == null
+                    || attempt.getFullScore() == null
+                    || attempt.getFullScore().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal percent = attempt.getTotalScore()
+                    .divide(attempt.getFullScore(), 4, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"));
+            BigDecimal current = bestPercent.get(attempt.getItemId());
+            if (current == null || percent.compareTo(current) > 0) {
+                bestPercent.put(attempt.getItemId(), percent);
+            }
+            if (attempt.getId() != null && (latestSourceId == null || attempt.getId() > latestSourceId)) {
+                latestSourceId = attempt.getId();
+            }
+        }
+        if (bestPercent.isEmpty()) {
+            return null;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (BigDecimal percent : bestPercent.values()) {
+            sum = sum.add(percent);
+        }
+        BigDecimal avg = sum.divide(BigDecimal.valueOf(bestPercent.size()), 2, RoundingMode.HALF_UP);
+        return new Aggregate(avg, null, latestSourceId,
+                AutoSource.QUIZ.getLabel() + "维度按 " + bestPercent.size() + " 个任务点的最高分平均");
+    }
+
+    /**
+     * 任务点维度聚合：已完成任务点数 / 已发布任务点数，即完成率。
+     *
+     * <p>分母只算「已发布且标记为任务点」的条目：未发布内容学生看不到，计入分母属于不可完成的要求。
+     * 学生完全没有进度记录时返回 null（视为未开始，而不是 0 分），由教师决定是否按 0 记。</p>
+     */
+    Aggregate aggregateTaskPoint(Long studentId, Long courseId) {
+        List<ChapterItem> items = chapterItemMapper.selectList(new LambdaQueryWrapper<ChapterItem>()
+                .eq(ChapterItem::getCourseId, courseId)
+                .eq(ChapterItem::getIsTaskPoint, true)
+                .eq(ChapterItem::getIsPublished, true));
+        if (items == null || items.isEmpty()) {
+            return null;
+        }
+        Set<Long> required = new HashSet<>();
+        for (ChapterItem item : items) {
+            if (item != null && item.getId() != null) {
+                required.add(item.getId());
+            }
+        }
+        if (required.isEmpty()) {
+            return null;
+        }
+        List<ChapterItemProgress> rows = chapterItemProgressMapper.selectList(
+                new LambdaQueryWrapper<ChapterItemProgress>()
+                        .eq(ChapterItemProgress::getStudentId, studentId)
+                        .eq(ChapterItemProgress::getCourseId, courseId)
+                        .eq(ChapterItemProgress::getCompleted, true)
+                        .in(ChapterItemProgress::getItemId, required));
+        if (rows == null || rows.isEmpty()) {
+            return null;
+        }
+        Set<Long> done = new HashSet<>();
+        Long latestSourceId = null;
+        for (ChapterItemProgress row : rows) {
+            if (row == null || row.getItemId() == null || !required.contains(row.getItemId())) {
+                continue;
+            }
+            done.add(row.getItemId());
+            if (row.getId() != null && (latestSourceId == null || row.getId() > latestSourceId)) {
+                latestSourceId = row.getId();
+            }
+        }
+        if (done.isEmpty()) {
+            return null;
+        }
+        BigDecimal percent = BigDecimal.valueOf(done.size())
+                .divide(BigDecimal.valueOf(required.size()), 4, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .setScale(2, RoundingMode.HALF_UP);
+        return new Aggregate(percent, BigDecimal.valueOf(done.size()), latestSourceId,
+                AutoSource.TASK_POINT.getLabel() + "维度完成 " + done.size() + "/" + required.size() + " 个任务点");
+    }
+
+    /**
+     * 签到维度聚合：已结束签到中的出勤率，请假不计入分母。
+     *
+     * <p>只统计 {@code CLOSED} 的签到：进行中的签到还能补签，提前计算会把「尚未签到」误判为缺勤。
+     * {@code SIGNED} / {@code LATE} 均记为出勤（迟到由教师线下处置），{@code LEAVE} 从分母剔除，
+     * {@code ABSENT} 记为缺勤。</p>
+     */
+    Aggregate aggregateSignIn(Long studentId, Long courseId) {
+        List<SignIn> signIns = signInMapper.selectList(new LambdaQueryWrapper<SignIn>()
+                .eq(SignIn::getCourseId, courseId)
+                .eq(SignIn::getStatus, SignIn.STATUS_CLOSED));
+        if (signIns == null || signIns.isEmpty()) {
+            return null;
+        }
+        Set<Long> closedIds = new HashSet<>();
+        for (SignIn signIn : signIns) {
+            if (signIn != null && signIn.getId() != null) {
+                closedIds.add(signIn.getId());
+            }
+        }
+        if (closedIds.isEmpty()) {
+            return null;
+        }
+        List<SignInRecord> records = signInRecordMapper.selectList(new LambdaQueryWrapper<SignInRecord>()
+                .in(SignInRecord::getSignInId, closedIds)
+                .eq(SignInRecord::getStudentId, studentId));
+        if (records == null || records.isEmpty()) {
+            return null;
+        }
+        Set<Long> attendedIds = new HashSet<>();
+        Set<Long> leaveIds = new HashSet<>();
+        Long latestSourceId = null;
+        for (SignInRecord record : records) {
+            if (record == null || record.getSignInId() == null
+                    || !closedIds.contains(record.getSignInId())) {
+                continue;
+            }
+            String status = record.getStatus();
+            if (SignInRecord.STATUS_SIGNED.equals(status) || SignInRecord.STATUS_LATE.equals(status)) {
+                attendedIds.add(record.getSignInId());
+                if (record.getId() != null && (latestSourceId == null || record.getId() > latestSourceId)) {
+                    latestSourceId = record.getId();
+                }
+            } else if (SignInRecord.STATUS_LEAVE.equals(status)) {
+                leaveIds.add(record.getSignInId());
+            }
+        }
+        int expected = closedIds.size() - leaveIds.size();
+        if (expected <= 0) {
+            return null;
+        }
+        int attended = Math.min(attendedIds.size(), expected);
+        BigDecimal percent = BigDecimal.valueOf(attended)
+                .divide(BigDecimal.valueOf(expected), 4, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .setScale(2, RoundingMode.HALF_UP);
+        return new Aggregate(percent, BigDecimal.valueOf(attended), latestSourceId,
+                AutoSource.SIGN_IN.getLabel() + "维度出勤 " + attended + "/" + expected + " 次（请假不计）");
     }
 
     /**

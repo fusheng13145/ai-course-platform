@@ -2,17 +2,27 @@ package com.aicourse.service.component.grade;
 
 import com.aicourse.constant.ExamSessionStatus;
 import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.entity.ChapterItem;
+import com.aicourse.entity.ChapterItemProgress;
+import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
+import com.aicourse.entity.SignIn;
+import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
+import com.aicourse.mapper.ChapterItemMapper;
+import com.aicourse.mapper.ChapterItemProgressMapper;
+import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.SignInMapper;
+import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.mapper.TaskMapper;
 import com.aicourse.service.GradeService;
@@ -71,6 +81,11 @@ class GradeSyncComponentTest {
     @Mock private ExamPaperMapper examPaperMapper;
     @Mock private ExamSessionMapper examSessionMapper;
     @Mock private CourseEnrollmentMapper courseEnrollmentMapper;
+    @Mock private ChapterQuizAttemptMapper chapterQuizAttemptMapper;
+    @Mock private ChapterItemMapper chapterItemMapper;
+    @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
+    @Mock private SignInMapper signInMapper;
+    @Mock private SignInRecordMapper signInRecordMapper;
 
     private GradeSyncComponent component;
 
@@ -79,8 +94,14 @@ class GradeSyncComponentTest {
         // Lambda 条件构造需要实体元数据缓存；无 Spring 上下文时手动初始化。
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
+        for (Class<?> entity : List.of(ChapterItem.class, ChapterItemProgress.class,
+                ChapterQuizAttempt.class, SignIn.class, SignInRecord.class)) {
+            TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), entity);
+        }
         component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
-                examPaperMapper, examSessionMapper, courseEnrollmentMapper, new ObjectMapper());
+                examPaperMapper, examSessionMapper, courseEnrollmentMapper,
+                chapterQuizAttemptMapper, chapterItemMapper, chapterItemProgressMapper,
+                signInMapper, signInRecordMapper, new ObjectMapper());
     }
 
     // ==================== 维度匹配 ====================
@@ -97,9 +118,18 @@ class GradeSyncComponentTest {
                 .isEqualTo(GradeSyncComponent.AutoSource.EXAM);
         assertThat(component.resolveSource(Map.of("key", "assignment")))
                 .isEqualTo(GradeSyncComponent.AutoSource.SUBMISSION);
+        // 前端默认模板的 SIGN_IN / sign_in 必须能解析，否则「出勤 10%」永远只能手工录
+        assertThat(component.resolveSource(Map.of("key", "SIGN_IN", "source", "sign_in")))
+                .isEqualTo(GradeSyncComponent.AutoSource.SIGN_IN);
+        assertThat(component.resolveSource(Map.of("key", "QUIZ", "source", "quiz")))
+                .isEqualTo(GradeSyncComponent.AutoSource.QUIZ);
+        assertThat(component.resolveSource(Map.of("key", "TASK_POINT", "source", "task_point")))
+                .isEqualTo(GradeSyncComponent.AutoSource.TASK_POINT);
+        assertThat(component.resolveSource(Map.of("key", "attendance")))
+                .isEqualTo(GradeSyncComponent.AutoSource.SIGN_IN);
         // 综合维度与未知 source 没有自动来源
         assertThat(component.resolveSource(Map.of("key", "usual"))).isNull();
-        assertThat(component.resolveSource(Map.of("key", "attendance", "source", "sign_in"))).isNull();
+        assertThat(component.resolveSource(Map.of("key", "peer", "source", "peer_review"))).isNull();
         assertThat(component.resolveSource(null)).isNull();
     }
 
@@ -183,6 +213,97 @@ class GradeSyncComponentTest {
         quiz.setTaskType("quiz");
         when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(quiz));
         assertThat(component.aggregateSubmission(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    // ==================== 测验 / 任务点 / 签到聚合 ====================
+
+    @Test
+    @DisplayName("测验维度：同一任务点取最高一次，跨任务点取最高百分比平均")
+    void aggregatesQuizDimension() {
+        when(chapterQuizAttemptMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                quizAttempt(1L, 10L, "60", "100"),
+                quizAttempt(2L, 10L, "90", "100"),
+                quizAttempt(3L, 11L, "8", "10")));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateQuiz(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("85.00"));
+        assertThat(aggregate.remark()).contains("2 个任务点");
+    }
+
+    @Test
+    @DisplayName("测验维度：满分缺失或为 0 的脏数据不计，全部脏数据时无结果")
+    void skipsBrokenQuizAttempts() {
+        when(chapterQuizAttemptMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                quizAttempt(1L, 10L, "60", "0"),
+                quizAttempt(2L, null, "60", "100"),
+                quizAttempt(3L, 11L, null, "100")));
+
+        assertThat(component.aggregateQuiz(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    @Test
+    @DisplayName("任务点维度：按已发布任务点的完成率计分")
+    void aggregatesTaskPointDimension() {
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                item(1L, true, true), item(2L, true, true), item(3L, true, true)));
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                progress(1L, 1L, true), progress(2L, 2L, true)));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateTaskPoint(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("66.67"));
+        assertThat(aggregate.remark()).contains("2/3");
+    }
+
+    @Test
+    @DisplayName("任务点维度：完全没有进度、或课程未配置任务点时无结果")
+    void noTaskPointAggregateWithoutProgressOrItems() {
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateTaskPoint(STUDENT_ID, COURSE_ID)).isNull();
+
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(item(1L, true, true)));
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateTaskPoint(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    @Test
+    @DisplayName("签到维度：已结束签到中签到/迟到算出勤，请假不计分母")
+    void aggregatesSignInDimension() {
+        when(signInMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                closedSignIn(1L), closedSignIn(2L), closedSignIn(3L)));
+        when(signInRecordMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                signInRecord(1L, 1L, SignInRecord.STATUS_SIGNED),
+                signInRecord(2L, 2L, SignInRecord.STATUS_LATE),
+                signInRecord(3L, 3L, SignInRecord.STATUS_LEAVE)));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateSignIn(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("100.00"));
+        assertThat(aggregate.remark()).contains("2/2");
+    }
+
+    @Test
+    @DisplayName("签到维度：缺勤计入分母；无已结束签到或全部请假时无结果")
+    void signInDimensionCountsAbsence() {
+        when(signInMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                closedSignIn(1L), closedSignIn(2L)));
+        when(signInRecordMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                signInRecord(1L, 1L, SignInRecord.STATUS_SIGNED),
+                signInRecord(2L, 2L, SignInRecord.STATUS_ABSENT)));
+        assertThat(component.aggregateSignIn(STUDENT_ID, COURSE_ID).score())
+                .isEqualByComparingTo(new BigDecimal("50.00"));
+
+        when(signInMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateSignIn(STUDENT_ID, COURSE_ID)).isNull();
+
+        when(signInMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(closedSignIn(1L)));
+        when(signInRecordMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(signInRecord(1L, 1L, SignInRecord.STATUS_LEAVE)));
+        assertThat(component.aggregateSignIn(STUDENT_ID, COURSE_ID)).isNull();
     }
 
     // ==================== 同步写入 ====================
@@ -314,6 +435,43 @@ class GradeSyncComponentTest {
         assertThat(result.getNotes()).isNotEmpty();
     }
 
+    @Test
+    @DisplayName("同步：五类自动来源一次汇总，各自写入对应维度")
+    void syncWritesAllFiveAutoSources() {
+        GradePolicy policy = policy("[{\"key\":\"attendance\",\"name\":\"出勤\",\"weight\":10,\"source\":\"sign_in\"},"
+                + "{\"key\":\"quiz\",\"name\":\"测验\",\"weight\":20,\"source\":\"quiz\"},"
+                + "{\"key\":\"task_point\",\"name\":\"任务点\",\"weight\":10,\"source\":\"task_point\"},"
+                + "{\"key\":\"assignment\",\"name\":\"作业\",\"weight\":30,\"source\":\"submission\"},"
+                + "{\"key\":\"exam\",\"name\":\"考试\",\"weight\":30,\"source\":\"exam\"}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        when(signInMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(closedSignIn(1L)));
+        when(signInRecordMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(signInRecord(1L, 1L, SignInRecord.STATUS_SIGNED)));
+        when(chapterQuizAttemptMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(quizAttempt(1L, 11L, "8", "10")));
+        when(chapterItemMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(item(1L, true, true)));
+        when(chapterItemProgressMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(progress(1L, 1L, true)));
+        when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(task(1L, "100")));
+        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(submission(1L, 1L, "90", LocalDateTime.of(2026, 12, 1, 9, 0))));
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(session(1L, 1L, "70.00", "70", LocalDateTime.of(2026, 12, 1, 10, 0))));
+
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+
+        assertThat(result.getSyncedDimensions()).isEqualTo(5);
+        assertThat(result.getManualDimensions()).isEmpty();
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("attendance"),
+                eq(new BigDecimal("100.00")), any(), any(), isNull(), anyString());
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("quiz"),
+                eq(new BigDecimal("80.00")), isNull(), any(), isNull(), anyString());
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("task_point"),
+                eq(new BigDecimal("100.00")), any(), any(), isNull(), anyString());
+    }
+
     // ==================== 夹具 ====================
 
     private GradePolicy policy(String components) {
@@ -364,8 +522,54 @@ class GradeSyncComponentTest {
         return submission;
     }
 
-    private GradeItem autoRow(String remark) {
-        GradeItem item = new GradeItem();
+    private ChapterQuizAttempt quizAttempt(Long id, Long itemId, String total, String full) {
+        ChapterQuizAttempt attempt = new ChapterQuizAttempt();
+        attempt.setId(id);
+        attempt.setItemId(itemId);
+        attempt.setCourseId(COURSE_ID);
+        attempt.setStudentId(STUDENT_ID);
+        attempt.setTotalScore(total == null ? null : new BigDecimal(total));
+        attempt.setFullScore(full == null ? null : new BigDecimal(full));
+        return attempt;
+    }
+
+    private ChapterItem item(Long id, boolean taskPoint, boolean published) {
+        ChapterItem item = new ChapterItem();
+        item.setId(id);
+        item.setCourseId(COURSE_ID);
+        item.setIsTaskPoint(taskPoint);
+        item.setIsPublished(published);
+        return item;
+    }
+
+    private ChapterItemProgress progress(Long id, Long itemId, boolean completed) {
+        ChapterItemProgress progress = new ChapterItemProgress();
+        progress.setId(id);
+        progress.setItemId(itemId);
+        progress.setCourseId(COURSE_ID);
+        progress.setStudentId(STUDENT_ID);
+        progress.setCompleted(completed);
+        return progress;
+    }
+
+    private SignIn closedSignIn(Long id) {
+        SignIn signIn = new SignIn();
+        signIn.setId(id);
+        signIn.setCourseId(COURSE_ID);
+        signIn.setStatus(SignIn.STATUS_CLOSED);
+        return signIn;
+    }
+
+    private SignInRecord signInRecord(Long id, Long signInId, String status) {
+        SignInRecord record = new SignInRecord();
+        record.setId(id);
+        record.setSignInId(signInId);
+        record.setStudentId(STUDENT_ID);
+        record.setStatus(status);
+        return record;
+    }
+
+    private GradeItem autoRow(String remark) {        GradeItem item = new GradeItem();
         item.setPolicyId(POLICY_ID);
         item.setStudentId(STUDENT_ID);
         item.setComponentKey("exam");

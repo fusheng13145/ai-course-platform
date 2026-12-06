@@ -190,6 +190,7 @@
           <thead>
             <tr>
               <th>构成项</th>
+              <th>数据来源</th>
               <th class="w-140">权重 %</th>
               <th class="w-64"></th>
             </tr>
@@ -204,6 +205,17 @@
                   maxlength="40"
                   placeholder="如 作业"
                 />
+              </td>
+              <td>
+                <select
+                  v-model="component.source"
+                  class="input"
+                  :data-testid="`policy-source-${index}`"
+                >
+                  <option v-for="option in policySourceOptions" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
               </td>
               <td>
                 <input
@@ -417,6 +429,16 @@ const policyCourseName = computed(() => {
   return course?.name || '当前课程'
 })
 
+/** 成绩方案维度的数据来源；value 与后端 GradeSyncComponent.AutoSource 别名一致。 */
+const policySourceOptions = [
+  { value: 'manual', label: '手工录入' },
+  { value: 'sign_in', label: '签到（自动）' },
+  { value: 'submission', label: '作业（自动）' },
+  { value: 'quiz', label: '章节测验（自动）' },
+  { value: 'task_point', label: '任务点（自动）' },
+  { value: 'exam', label: '考试（自动）' },
+]
+
 const policyWeightSum = computed(() =>
   policyComponents.value.reduce((sum, component) => {
     const weight = Number(component.weight)
@@ -442,7 +464,8 @@ function normalizePolicyComponent(row: PolicyComponentInput, index: number): Pol
     key: String(row.key || `ITEM_${index + 1}`),
     name: String(row.name || row.key || `构成项 ${index + 1}`),
     weight: Number(row.weight ?? 0),
-    source: row.source,
+    // 存量方案大多没有 source：统一回落到手工录入，避免选择器显示空白
+    source: row.source || 'manual',
   }
 }
 
