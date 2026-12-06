@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-04T16:00:27Z",
+  "generated_at": "2026-12-06T10:14:21Z",
   "note": "重构棘轮基线；只在通过验证的重构批次后 --write 更新。",
   "legacy_ports": {
     "backend/src/main/java/com/aicourse/controller/DeepGraphRagController.java": 3,
@@ -78,12 +78,14 @@
     "backend/src/test/java/com/aicourse/controller/TeacherControllerTest.java": 66079,
     "backend/src/test/java/com/aicourse/service/impl/AIServiceImplExtraTest.java": 43420,
     "backend/src/test/java/com/aicourse/service/impl/AIServiceImplTest.java": 44883,
+    "backend/src/test/java/com/aicourse/service/impl/DiscussionServiceImplTest.java": 42735,
     "frontend/e2e/visual/visual-helpers.ts": 50448,
     "frontend/src/ui/styles/app.css": 108870,
     "frontend/src/ui/styles/space.css": 50776,
     "frontend/src/ui/views/course/tabs/AiCenterTab.vue": 66953,
     "frontend/src/ui/views/course/tabs/KnowledgeGraphTab.vue": 113254,
     "frontend/src/ui/views/course/tabs/TasksTab.vue": 43192,
+    "frontend/src/ui/views/learn/ChapterLearnView.vue": 55451,
     "python-services/deepgraph_rag/api_server.py": 62315,
     "python-services/deepgraph_rag/knowledge_engine.py": 48215,
     "python-services/fine_tune_service/lora_engine.py": 46404,

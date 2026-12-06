@@ -73,13 +73,22 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.startup_readiness import (
+    engine_flags as _engine_flags,
+    startup_failures,
+    startup_ready,
+)
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # pragma: no cover - 极老的运行时，不影响判定
         pass
 
-ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "logs"
 
 # 依赖序即启动序：Ollama（AI/FT 本地生成）→ MinIO（对象存储）→ Neo4j →
@@ -594,28 +603,8 @@ def shell_path_gap(env: dict):
 
 
 def engine_flags(in_use, ports=PORTS) -> dict:
-    """起后端那一刻现探引擎在册状态。
-
-    绝不能复用启动器开场时的快照：冷启动时引擎必然还在起来，照旧快照注入
-    `KG_ENABLED`/`RAG_ENABLED` 就等于把"要重启后端才切 mode=ENGINE"（§18.5）
-    固化进一键脚本——Java 的 `@Value` 只在启动那一刻读端口，之后不会再改。
-
-    legacy 退役后只有 hub :8600 一个口：四能力是否在册只能读它 `/health` 的
-    services[]；端口在听但能力加载失败时必须如实为 False（否则后端标 ENGINE 却打空）。
-    """
-    hub_up = bool(in_use(ports["hub"]))
-    capability_ready = {}
-    if hub_up:
-        body = eng.http_json(eng.probe_url("hub"))
-        if isinstance(body, dict):
-            for item in body.get("services") or []:
-                capability_ready[item.get("capability")] = bool(item.get("ready"))
-    return {
-        "kg": hub_up and capability_ready.get("kg", False),
-        "deepgraph": hub_up and capability_ready.get("deepgraph", False),
-        "rag": hub_up and capability_ready.get("rag", False),
-        "hub": hub_up,
-    }
+    """保留启动器公开入口，实际判定由独立就绪模块承担。"""
+    return _engine_flags(eng, in_use, ports)
 
 
 def backend_env(base: dict, dotenv: dict, *, redis_open: bool, kg_up: bool, rag_up: bool,
@@ -1135,7 +1124,10 @@ def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_v
         sink.info(f"{dep:6s} :{port}  {'UP' if port_in_use(port) else 'DOWN'}")
     for name in ("ollama", "minio", "neo4j", "hub"):
         if not status.get(name):
-            sink.info(f"{name:6s} :{PORTS[name]}  DOWN")
+            if name == "ollama" and not ollama_needed(env):
+                sink.info(f"{name:6s} :{PORTS[name]}  SKIP（当前配置不需要本地 Ollama）")
+            else:
+                sink.info(f"{name:6s} :{PORTS[name]}  DOWN")
             continue
         if name == "hub":
             # hub 的 /health 已给出四能力明细（ok / 降级 / 跳过），不再另列一行假端口
@@ -1475,6 +1467,10 @@ def main(argv=None) -> int:
     if want.get("hub") and not final["hub"]:
         sink.info("[WARN] 引擎集线器 :8600 未就绪；KG/DeepGraph/知识库/FT 全部不可用。"
                   "检查 logs/hub.log 与 python-services/engine_hub/。")
+    elif want.get("hub") and not eng.graph_healthy(eng.probe("kg")):
+        sink.info("[WARN] Hub 进程在线，但知识图谱功能探针失败，本次不算完整启动；"
+                  "常见原因是 Neo4j 凭据不匹配或图库未初始化。检查 logs/hub.log 与 "
+                  "/api/v1/graph/health（凭据值不会打印）。")
     if want.get("minio") and not final["minio"]:
         sink.info("[WARN] MinIO :9000 未就绪；上传会不可用。检查 logs/minio.log 与 MINIO_BIN/MINIO_DATA_DIR。")
     if want.get("ollama") and not final["ollama"]:
@@ -1491,7 +1487,15 @@ def main(argv=None) -> int:
         sink.close()
         return 0
 
-    sink.info("... 全部服务在本窗口内运行中，Ctrl+C 退出")
+    kg_ok = eng.graph_healthy(eng.probe("kg")) if want.get("hub") else True
+    if startup_ready(final, want, kg_healthy=kg_ok):
+        sink.info("... 全部必需服务已就绪，在本窗口内运行中，Ctrl+C 退出")
+    else:
+        failures = startup_failures(final, want, kg_healthy=kg_ok)
+        sink.info(
+            f"[WARN] 受控启动未完成：{', '.join(failures)} 未就绪；"
+            "本窗口继续保留诊断日志，修复后可 Ctrl+C 重试。"
+        )
     try:
         while any(child.poll() is None for child in children.values() if child is not None):
             time.sleep(0.5)

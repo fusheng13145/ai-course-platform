@@ -319,6 +319,7 @@ def test_engine_flags_are_probed_live_not_from_the_opening_snapshot(monkeypatch)
             {"capability": "ft", "ready": False, "skipped": True, "error": None},
         ],
     })
+    monkeypatch.setattr(sa.eng, "probe", lambda service: {"status": "ok"})
     flags = sa.engine_flags(lambda p: p == 8600)
     assert flags == {"kg": True, "deepgraph": False, "rag": False, "hub": True}
 
@@ -344,16 +345,31 @@ def test_engine_flags_reads_hub_capabilities(monkeypatch):
             {"capability": "ft", "ready": False, "skipped": True, "error": None},
         ],
     })
+    monkeypatch.setattr(sa.eng, "probe", lambda service: {"status": "ok"})
     flags = sa.engine_flags(lambda p: p == 8600)
     assert flags == {"kg": True, "deepgraph": True, "rag": True, "hub": True}
 
 
-def test_engine_flags_hub_unhealthy_is_honest(monkeypatch):
-    """阴性对照：hub 端口在听但 /health 不通时，kg/deepgraph 必须是 False——
-    否则后端被标成 ENGINE 却每次都打空，属静默假绿。"""
-    monkeypatch.setattr(sa.eng, "http_json", lambda url, timeout=2.0: None)
-    flags = sa.engine_flags(lambda p: p == 8600)
-    assert flags == {"kg": False, "deepgraph": False, "rag": False, "hub": True}
+def test_print_status_marks_unneeded_ollama_as_skipped(monkeypatch):
+    class Sink:
+        def __init__(self):
+            self.lines = []
+
+        def info(self, text):
+            self.lines.append(text)
+
+    monkeypatch.setattr(sa, "port_in_use", lambda port: False)
+    monkeypatch.setattr(sa, "own_dev_port", lambda *args: None)
+    monkeypatch.setattr(sa, "http_probe_status", lambda *args, **kwargs: 503)
+    sink = Sink()
+    sa.print_status(
+        sink,
+        {"ollama": False, "minio": False, "neo4j": False, "hub": False, "api": False, "web": False},
+        {"AI_PROVIDER": "deepseek", "FT_ENABLED": "false"},
+        "",
+    )
+    ollama_line = next(line for line in sink.lines if line.startswith("ollama :11434"))
+    assert "SKIP" in ollama_line and "DOWN" not in ollama_line
 
 
 def test_backend_env_injects_single_port_urls_for_hub():

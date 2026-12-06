@@ -87,22 +87,22 @@ export function monoScore(v: number) {
 }
 
 /**
- * 知识图谱配色：与 theme.css 单一色板对齐，避免图内另起红/橙/紫。
- * 深色沿用既有读数，浅色取主色与中性层级。
+ * 知识图谱配色：恢复结构层级原本的高辨识色板。
+ * 章节、实体、技能分别使用蓝、绿、橙色系；深色主题使用同色相的高亮版本。
  */
 export function getGraphPalette() {
   const d = resolveTheme() === 'dark'
   return {
-    root: d ? '#87a3ff' : '#2e5c9a',
-    depth1: d ? '#77a1f5' : '#3c6389',
-    depth2: d ? '#aeb4bc' : '#6a7380',
-    deeper: d ? 'rgba(255,255,255,0.16)' : '#cbd2da',
-    chapter: d ? '#87a3ff' : '#2e5c9a',
-    entity: d ? '#77a1f5' : '#3c6389',
-    skill: d ? '#63c59f' : '#197a5b',
+    root: d ? '#69a7ff' : '#4a90d9',
+    depth1: d ? '#50d890' : '#42b983',
+    depth2: d ? '#ffc65c' : '#f5b041',
+    deeper: d ? '#788391' : '#b2b8be',
+    chapter: d ? '#ff766b' : '#e74c3c',
+    entity: d ? '#55aaf0' : '#3498db',
+    skill: d ? '#40d17e' : '#27ae60',
     label: d ? '#eef1f6' : '#1c2128',
-    subText: d ? '#b7bec9' : '#6a7380',
-    line: d ? 'rgba(255,255,255,0.16)' : '#cbd2da',
+    subText: d ? '#b7bec9' : '#7c8a96',
+    line: d ? 'rgba(255,255,255,0.20)' : '#b8c3cb',
   }
 }
 

@@ -432,6 +432,16 @@ def graph_backend(health) -> str:
     return "unknown"
 
 
+def graph_healthy(health) -> bool:
+    """图谱模块"已加载"不等于图谱"能用"。
+
+    hub 的 `/health` 只说明 kg_service 模块 import 成功；Neo4j 凭据错误时模块仍是
+    ready，但 `/api/v1/graph/health` 会返回 503。后端开关和状态页都必须以后者为准，
+    否则用户看到全绿，第一次查询图谱才失败。
+    """
+    return isinstance(health, dict) and str(health.get("status") or "").lower() == "ok"
+
+
 # ------------------------------------------------------------------- IO 层
 
 
@@ -550,6 +560,8 @@ def describe(service: str, up: bool) -> str:
             capability = item.get("capability")
             if item.get("skipped"):
                 parts.append(f"{capability}:跳过")
+            elif item.get("ready") and capability == "kg" and not graph_healthy(probe("kg")):
+                parts.append("kg:降级（图谱健康检查失败）")
             else:
                 parts.append(f"{capability}:{'ok' if item.get('ready') else '降级'}")
         return f"UP ({'，'.join(parts)})"
@@ -563,7 +575,10 @@ def describe(service: str, up: bool) -> str:
     if not item.get("ready"):
         return f"DOWN (hub 内加载失败：{item.get('error') or '未知错误'})"
     if service == "kg":
-        return f"UP (backend={graph_backend(probe('kg'))})"
+        health = probe("kg")
+        if not graph_healthy(health):
+            return "DOWN (图谱健康检查失败：/api/v1/graph/health 未返 status=ok)"
+        return f"UP (backend={graph_backend(health)})"
     if service == "rag":
         docs = probe("rag")
         if docs is None:

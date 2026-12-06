@@ -790,6 +790,47 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(wrapper.findAll('.kg-node')).toHaveLength(7)
   })
 
+  it('全景图谱是独立的全量关系视图，切回后保留原全景入口和核心层范围', async () => {
+    const wrapper = mountChapterGraph()
+    await flushPromises()
+
+    const panorama = findButton(wrapper, '全景')!
+    const relations = findButton(wrapper, '全景图谱')!
+    expect(panorama.classes()).toContain('is-active')
+    expect(relations.classes()).not.toContain('is-active')
+    expect(wrapper.find('.kg-panorama-stage').exists()).toBe(true)
+    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+
+    await relations.trigger('click')
+    await flushPromises()
+
+    expect(relations.classes()).toContain('is-active')
+    expect(panorama.classes()).not.toContain('is-active')
+    expect(wrapper.find('.kg-panorama-stage').exists()).toBe(false)
+    expect(wrapper.find('.kg-echarts.is-relations').exists()).toBe(true)
+    expect(wrapper.text()).toContain('7/7 节点 · 8/8 边')
+    expect(wrapper.find('.kg-scope-row').text()).toContain('全景图谱 ·')
+    expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系 · 可缩放、拖拽节点并查看关系')
+
+    await wrapper.find('select[aria-label="聚焦章节"]').setValue('c1')
+    await flushPromises()
+    expect(relations.classes()).toContain('is-active')
+    expect(panorama.classes()).not.toContain('is-active')
+    expect(wrapper.find('.kg-echarts.is-relations').exists()).toBe(true)
+    expect(wrapper.find('.kg-scope-row').text()).toContain('全景图谱 ·')
+    expect(wrapper.find('.kg-scope-row').text()).toContain('4 条关系')
+
+    await wrapper.find('select[aria-label="聚焦章节"]').setValue('')
+    await flushPromises()
+    expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系')
+
+    await panorama.trigger('click')
+    await flushPromises()
+    expect(panorama.classes()).toContain('is-active')
+    expect(wrapper.find('.kg-panorama-stage').exists()).toBe(true)
+    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+  })
+
   it('全景章节目录默认收起子章节，圆形按钮只切换目录展开状态', async () => {
     knowledgeApi.getRelationGraphData.mockResolvedValue({
       data: {
