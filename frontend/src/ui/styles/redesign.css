@@ -377,13 +377,8 @@ body[data-app='ui'] .page-head-actions select {
 }
 
 /* ============ 通用组件 ============ */
-body[data-app='ui'] .card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-  padding: 20px;
-}
+/* 2026-12-06 删除：.card 基础块（surface 底 + 20px 内距）。20px 这一档是本层唯一贡献，
+   已并入 space.css 的唯一一套；下方 .card-head 的间距不在收敛范围内。 */
 body[data-app='ui'] .card-head {
   margin-bottom: 16px;
 }

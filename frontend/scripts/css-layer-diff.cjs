@@ -48,8 +48,10 @@ const DUMP = argv.includes('--dump')
 
 const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"').trim()
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// 精确类名 + 伪类；`(?![-\w])` 防止 `.card` 匹配到 `.card-head`、`.btn` 匹配到 `.btn-sm`。
+// 变体（btn-primary 等）用 --class 单独跑。
 const TARGET = new RegExp(
-  `^body\\[data-app="ui"\\] \\.${esc(CLASS)}(?:-[a-z]+)?(?::[a-z-]+(?:\\([^)]*\\))?)*$`,
+  `^body\\[data-app="ui"\\] \\.${esc(CLASS)}(?![-\\w])(?::[a-z-]+(?:\\([^)]*\\))?)*$`,
 )
 
 function specificity(sel) {
@@ -60,6 +62,32 @@ function specificity(sel) {
     (sel.match(/(?:::?)[\w-]+(?!\()/g) || []).length
   const elems = (sel.match(/(^|[\s>+~])[a-z][\w-]*/g) || []).length
   return ids * 10000 + cls * 100 + elems
+}
+
+// 简写属性会重置其长写子属性（CSS 层叠规则）。不处理会得出「border-color 丢失」之类的假差异。
+const SHORTHAND = {
+  border: [
+    'border-top',
+    'border-right',
+    'border-bottom',
+    'border-left',
+    'border-color',
+    'border-width',
+    'border-style',
+  ],
+  background: [
+    'background-color',
+    'background-image',
+    'background-position',
+    'background-repeat',
+    'background-size',
+    'background-attachment',
+    'background-clip',
+    'background-origin',
+  ],
+  'border-radius': [],
+  margin: ['margin-top', 'margin-right', 'margin-bottom', 'margin-left'],
+  padding: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
 }
 
 function resolve(sources) {
@@ -76,13 +104,20 @@ function resolve(sources) {
     }
     root.walkRules((rule) => {
       order += 1
-      const sel = norm(rule.selector)
-      if (!TARGET.test(sel)) return
       const decls = {}
       rule.walkDecls((d) => {
-        decls[d.prop] = d.value.replace(/\s+/g, ' ').trim()
+        const value = d.value.replace(/\s+/g, ' ').trim()
+        decls[d.prop] = value
+        const subs = SHORTHAND[d.prop]
+        if (subs) for (const sub of subs) decls[sub] = `(由 ${d.prop} 简写重置)`
       })
-      rows.push({ sel, spec: specificity(sel), order, decls, file })
+      if (!Object.keys(decls).length) return
+      // 一条规则可能写成 `A, B, C { … }`，拆分后逐个判断命中，声明对各分支共享。
+      for (const part of rule.selector.split(',')) {
+        const sel = norm(part)
+        if (!TARGET.test(sel)) continue
+        rows.push({ sel, spec: specificity(sel), order, decls, file })
+      }
     })
   }
   // 同名选择器出现在不同文件时各自按自己的 order 参与层叠，不能合并，

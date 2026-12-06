@@ -434,7 +434,7 @@ body[data-app='ui'] .tabs button.is-active {
 /* ============================================================
    5. 卡片、指标与工作台
    ============================================================ */
-body[data-app='ui'] .card,
+/* 2026-12-06：.card 已从本组移除（基础态收敛到 space.css），.hv-panel 与 .sh-card 仍由本组承载。 */
 body[data-app='ui'] .hv-panel,
 body[data-app='ui'] .sh-card {
   border-color: var(--line);

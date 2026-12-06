@@ -40,6 +40,7 @@ const OWNER: Record<string, string> = {
   'text-btn': 'space.css',
   'icon-btn': 'space.css',
   chip: 'space.css',
+  card: 'space.css',
 }
 
 /**

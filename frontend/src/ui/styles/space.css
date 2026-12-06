@@ -996,7 +996,20 @@ body[data-app='ui'][data-style] .tabs button.is-active {
 /* ============================================================
    4. 面板 / 卡片：玻璃表面 + 真实景深
    ============================================================ */
-body[data-app='ui'] .card,
+/* 2026-12-06 收敛：.card 的基础态原先在 app.css（四处）、foundation、redesign、workbench
+   各写一块，底色在 surface 与 glass 之间来回切换四次，内距在 16 与 20 之间跳。
+   此处写唯一一套当前生效值；其余共享玻璃面的类（.panel/.table-card/.sh-card…）仍走下方组规则。 */
+body[data-app='ui'] .card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(20px) saturate(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(1.05);
+}
+
 body[data-app='ui'] .panel,
 body[data-app='ui'] .table-card,
 body[data-app='ui'] .course-continue,

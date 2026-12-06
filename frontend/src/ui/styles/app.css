@@ -420,9 +420,7 @@ body[data-app='ui'] .dash-grid > .card {
 body[data-app='ui'] .dash-grid > .card > .card-foot {
   margin-top: auto;
 }
-body[data-app='ui'] .card {
-  min-width: 0;
-}
+/* 2026-12-06 删除：.card { min-width: 0 }，已并入 space.css 的 .card 唯一一套。 */
 body[data-app='ui'] .card-head {
   display: flex;
   align-items: flex-start;
@@ -1581,12 +1579,7 @@ body[data-app='ui'] .stat-warn .stat-value {
   color: var(--ink);
 }
 
-body[data-app='ui'] .card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
+/* 2026-12-06 删除：.card 的第二处基础块（surface 底 + 阴影），已并入 space.css。 */
 body[data-app='ui'] .queue-next .chip {
   flex: none;
 }
@@ -3212,7 +3205,7 @@ body[data-app='ui'] .form-foot {
   border-top: 1px solid var(--line-soft);
 }
 
-body[data-app='ui'] .card,
+/* 2026-12-06：.card 已从本组移除（基础态收敛到 space.css），.stat 仍由本组承载。 */
 body[data-app='ui'] .stat {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -3220,9 +3213,8 @@ body[data-app='ui'] .stat {
   box-shadow: var(--sh-card);
 }
 
-body[data-app='ui'] .card {
-  padding: var(--space-4);
-}
+/* .card 的 16px 内距为死值（被 redesign 的 20px 覆盖，已并入 space 的 20px），此处删除；
+   下方 @media 内的 16px 仍保留，是窄屏断点的真实覆盖。 */
 
 body[data-app='ui'] .stat:hover,
 body[data-app='ui'] .card:not(.table-card):not(.course-tile):hover {
