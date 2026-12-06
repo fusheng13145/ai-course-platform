@@ -417,9 +417,7 @@ body[data-app='ui'] textarea {
 body[data-app='ui'] .input {
   min-height: 34px;
 }
-body[data-app='ui'] .tabs {
-  gap: 2px;
-}
+/* 2026-12-06 删除：.tabs 容器的 gap 覆盖（2px 这一档是本层唯一贡献），已并入 space.css。 */
 body[data-app='ui'] .tabs button {
   height: 34px;
   border-radius: var(--r-ctl);

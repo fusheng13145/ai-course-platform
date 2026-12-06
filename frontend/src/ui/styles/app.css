@@ -1785,9 +1785,8 @@ body[data-app='ui'] .courses-toolbar {
   gap: 10px;
   margin-bottom: 14px;
 }
-body[data-app='ui'] .tabs {
-  display: inline-flex;
-}
+/* 2026-12-06 删除：.tabs 容器的基础块（此处只有 display），已收敛到 space.css 唯一一套。
+   下方 .tabs button 的规则不在本次收敛范围。 */
 body[data-app='ui'] .tabs button {
   border: 0;
   background: none;
@@ -3311,15 +3310,9 @@ body[data-app='ui'] .feed-main small {
   font-size: 12px;
 }
 
-body[data-app='ui'] .tabs {
-  gap: var(--space-4);
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
-
+/* 2026-12-06 删除：.tabs 的「下划线标签栏」容器块（gap 16 / border-bottom / 透明底）。
+   这套风格历史上从未生效——后加载的 foundation 卡片风格把它整段覆盖。已收敛到 space.css；
+   若产品最终要下划线风格，应改 space.css 那一处，而不是在这里再补一层。 */
 body[data-app='ui'] .tabs button {
   padding: var(--space-2) 0;
   border-radius: 0;

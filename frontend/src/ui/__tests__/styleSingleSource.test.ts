@@ -42,6 +42,7 @@ const OWNER: Record<string, string> = {
   chip: 'space.css',
   card: 'space.css',
   stat: 'space.css',
+  tabs: 'space.css',
 }
 
 /**

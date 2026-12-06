@@ -569,18 +569,8 @@ body[data-app='ui'] .callout.danger {
 /* ============================================================
    7. 页内选项卡与筛选工具条
    ============================================================ */
-body[data-app='ui'] .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-
+/* 2026-12-06 删除：.tabs 容器基础块（卡片风格，历史上一直是最终生效者）。
+   已收敛到 space.css 唯一一套；下方 button 与 is-active 的规则不在本次范围。 */
 body[data-app='ui'] .tabs button {
   min-height: 28px;
   padding: 0 10px;

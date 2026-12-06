@@ -1113,6 +1113,22 @@ body[data-app='ui'] .sh-stat:hover {
   box-shadow: var(--sh-card-hover);
 }
 
+/* 2026-12-06 收敛：.tabs 容器原先在 app.css（两处）、redesign、foundation、workbench 各写一块，
+   存在两套互相打架的设计语言——「无边框下划线标签」（app 3314 / redesign）与
+   「带边框胶囊卡」（foundation），后者因加载更晚一直胜出。
+   此处按当前生效值写唯一一套；.tabs button 及其 active/hover 仍散在各层，另行处理。 */
+body[data-app='ui'] .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
 body[data-app='ui'] .hv-stat dt,
 body[data-app='ui'] .stat-label,
 body[data-app='ui'] .sh-stat-main dt {
