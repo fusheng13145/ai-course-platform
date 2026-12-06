@@ -195,13 +195,7 @@ describe('知识图谱展示筛选', () => {
   it('全景图谱按重要性和连接度选出前 N 个核心点，并保留章节骨架', () => {
     const selection = limitCoreKnowledgeGraph({ nodes, links, limit: 2 })
 
-    expect(selection.nodes.map((node) => String(node.id))).toEqual([
-      'root',
-      'c1',
-      'c2',
-      'n1',
-      'n3',
-    ])
+    expect(selection.nodes.map((node) => String(node.id))).toEqual(['root', 'c1', 'c2', 'n1', 'n3'])
     expect(selection.links.map((link) => `${link.source}->${link.target}`)).toEqual([
       'c1->root',
       'c2->root',

@@ -10,10 +10,7 @@ interface ForceGraphLink {
   value: string
 }
 
-interface RelationsGraphView<
-  Node extends KnowledgeGraphNode,
-  Link extends KnowledgeGraphLink,
-> {
+interface RelationsGraphView<Node extends KnowledgeGraphNode, Link extends KnowledgeGraphLink> {
   nodes: Node[]
   links: Link[]
 }
@@ -25,10 +22,7 @@ interface RelationsGraphView<
 export function buildRelationsGraphOption<
   Node extends KnowledgeGraphNode,
   Link extends KnowledgeGraphLink,
->(
-  view: RelationsGraphView<Node, Link>,
-  nodeDisplayName: (node: Node) => string,
-) {
+>(view: RelationsGraphView<Node, Link>, nodeDisplayName: (node: Node) => string) {
   const palette = ['#68BDF6', '#6DCE9E', '#FFD86E', '#FF9800', '#E91E63']
   const degree = new Map(view.nodes.map((node) => [String(node.id), 0]))
   const seenEdges = new Set<string>()
@@ -59,9 +53,7 @@ export function buildRelationsGraphOption<
       id: String(node.id),
       name: nodeDisplayName(node),
       category,
-      symbolSize: degreeRange
-        ? 15 + (35 * (nodeDegree - minDegree)) / degreeRange
-        : 25,
+      symbolSize: degreeRange ? 15 + (35 * (nodeDegree - minDegree)) / degreeRange : 25,
       itemStyle: {
         color: palette[category],
         borderColor: '#fff',
@@ -89,8 +81,7 @@ export function buildRelationsGraphOption<
       borderWidth: 1,
       textStyle: { color: '#444', fontSize: 13 },
       padding: [8, 12],
-      extraCssText:
-        'box-shadow:0 4px 12px rgba(0,0,0,.08);border-radius:8px;',
+      extraCssText: 'box-shadow:0 4px 12px rgba(0,0,0,.08);border-radius:8px;',
       formatter: (params: {
         dataType?: string
         name?: string

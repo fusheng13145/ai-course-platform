@@ -201,8 +201,7 @@ export function limitCoreKnowledgeGraph<
   )
   const nodes = options.nodes.filter((node) => selectedIds.has(String(node.id)))
   const links = options.links.filter(
-    (link) =>
-      selectedIds.has(String(link.source)) && selectedIds.has(String(link.target)),
+    (link) => selectedIds.has(String(link.source)) && selectedIds.has(String(link.target)),
   )
 
   return {
