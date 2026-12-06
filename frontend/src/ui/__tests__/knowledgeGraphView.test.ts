@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   buildChapterOptions,
   buildKnowledgeHierarchy,
+  buildStableGraphLayout,
   buildVisibleGraph,
+  FORCE_LAYOUT_NODE_LIMIT,
+  limitCoreKnowledgeGraph,
   relationKindOf,
+  shouldPrecomputeGraphLayout,
   type KnowledgeGraphLink,
   type KnowledgeGraphNode,
 } from '../composables/knowledgeGraphView'
@@ -186,6 +190,95 @@ describe('知识图谱展示筛选', () => {
       { source: 'n2', target: 'c1', relationType: '属于' },
       { source: 'n2', target: 'n1', relationType: '前置知识' },
     ])
+  })
+
+  it('全景图谱按重要性和连接度选出前 N 个核心点，并保留章节骨架', () => {
+    const selection = limitCoreKnowledgeGraph({ nodes, links, limit: 2 })
+
+    expect(selection.nodes.map((node) => String(node.id))).toEqual([
+      'root',
+      'c1',
+      'c2',
+      'n1',
+      'n3',
+    ])
+    expect(selection.links.map((link) => `${link.source}->${link.target}`)).toEqual([
+      'c1->root',
+      'c2->root',
+      'n1->c1',
+      'n3->c2',
+      'n3->n1',
+    ])
+    expect(selection.chapterCount).toBe(3)
+    expect(selection.selectedCoreCount).toBe(2)
+    expect(selection.totalCoreCount).toBe(4)
+  })
+
+  it('全景图谱选择全部时恢复所有知识点，重复计算结果稳定', () => {
+    const first = limitCoreKnowledgeGraph({ nodes, links, limit: 'all' })
+    const second = limitCoreKnowledgeGraph({ nodes, links, limit: 'all' })
+
+    expect(first.nodes).toEqual(nodes)
+    expect(first.links).toEqual(links)
+    expect(second.nodes.map((node) => node.id)).toEqual(first.nodes.map((node) => node.id))
+    expect(second.links.map((link) => `${link.source}->${link.target}`)).toEqual(
+      first.links.map((link) => `${link.source}->${link.target}`),
+    )
+  })
+})
+
+describe('稳定图谱布局', () => {
+  it('按节点 ID 生成确定坐标，重复计算不会改变位置', () => {
+    const first = buildStableGraphLayout({ nodes, links, width: 1000, height: 720 })
+    const second = buildStableGraphLayout({ nodes, links, width: 1000, height: 720 })
+
+    expect(new Set(first.keys())).toEqual(new Set(nodes.map((node) => String(node.id))))
+    for (const [id, point] of first) {
+      expect(second.get(id)).toEqual(point)
+      expect(Number.isFinite(point[0])).toBe(true)
+      expect(Number.isFinite(point[1])).toBe(true)
+    }
+  })
+
+  it('大图使用预计算模式，所有节点仍在画布边界内', () => {
+    const largeNodes: KnowledgeGraphNode[] = Array.from({ length: 476 }, (_, index) => ({
+      id: `point-${index}`,
+      name: `知识点 ${index}`,
+      category: index < 10 ? 'CHAPTER' : 'CONCEPT',
+    }))
+    const largeLinks: KnowledgeGraphLink[] = largeNodes.slice(10).map((node, index) => ({
+      source: node.id,
+      target: `point-${index % 10}`,
+      relationType: '属于',
+    }))
+    const positions = buildStableGraphLayout({
+      nodes: largeNodes,
+      links: largeLinks,
+      width: 1200,
+      height: 800,
+      padding: 40,
+    })
+
+    expect(shouldPrecomputeGraphLayout(FORCE_LAYOUT_NODE_LIMIT)).toBe(false)
+    expect(shouldPrecomputeGraphLayout(largeNodes.length)).toBe(true)
+    expect(positions.size).toBe(largeNodes.length)
+    for (const [x, y] of positions.values()) {
+      expect(x).toBeGreaterThanOrEqual(40)
+      expect(x).toBeLessThanOrEqual(1160)
+      expect(y).toBeGreaterThanOrEqual(40)
+      expect(y).toBeLessThanOrEqual(760)
+    }
+    const points = [...positions.values()]
+    let closest = Number.POSITIVE_INFINITY
+    for (let left = 0; left < points.length; left += 1) {
+      for (let right = left + 1; right < points.length; right += 1) {
+        closest = Math.min(
+          closest,
+          Math.hypot(points[left][0] - points[right][0], points[left][1] - points[right][1]),
+        )
+      }
+    }
+    expect(closest).toBeGreaterThanOrEqual(18)
   })
 })
 

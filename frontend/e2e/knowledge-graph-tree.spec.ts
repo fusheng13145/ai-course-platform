@@ -75,8 +75,12 @@ async function mockCourseGraph(page: Page, graphData: typeof graph = graph) {
   await page.route('**/api/knowledge/relations/graph/1', (route) => fulfill(route, graphData))
 }
 
-async function clickChapterGraphNode(page: Page, nodeName: string) {
-  const chartHost = page.locator('.kg-echarts.is-chapter')
+async function clickEchartsGraphNode(
+  page: Page,
+  nodeName: string,
+  viewClass: 'is-chapter' | 'is-relations' = 'is-chapter',
+) {
+  const chartHost = page.locator(`.kg-echarts.${viewClass}`)
   await chartHost.scrollIntoViewIfNeeded()
   const readPoint = () =>
     chartHost.evaluate((element, name) => {
@@ -85,14 +89,13 @@ async function clickChapterGraphNode(page: Page, nodeName: string) {
           __knowledgeGraphChart?: {
             getModel: () => {
               getSeriesByIndex: (index: number) => {
-                getGraph: () => {
-                  getNodeByIndex: (index: number) => {
-                    getLayout: () => number[] | undefined
-                  }
-                }
-                getData: () => {
+                getData?: () => {
                   count: () => number
                   getName: (index: number) => string
+                  getItemLayout: (index: number) => number[] | null | undefined
+                }
+                coordinateSystem?: {
+                  dataToPoint: (point: number[]) => number[]
                 }
               }
             }
@@ -100,23 +103,73 @@ async function clickChapterGraphNode(page: Page, nodeName: string) {
         }
       ).__knowledgeGraphChart
       const series = chart?.getModel().getSeriesByIndex(0)
-      const graph = series?.getGraph()
-      const data = series?.getData()
-      if (!graph || !data) return null
+      const data = series?.getData?.()
+      if (!data) return null
       for (let index = 0; index < data.count(); index += 1) {
         if (data.getName(index) !== name) continue
-        const layout = graph.getNodeByIndex(index).getLayout()
-        return layout ? { x: layout[0], y: layout[1] } : null
+        const layout = data.getItemLayout(index)
+        if (!layout) return null
+        const point = series?.coordinateSystem?.dataToPoint(layout) ?? layout
+        return { x: point[0], y: point[1] }
       }
       return null
     }, nodeName)
 
   await expect.poll(async () => Boolean(await readPoint())).toBe(true)
   const point = await readPoint()
-  const box = await page.locator('.kg-echarts.is-chapter canvas').boundingBox()
+  const box = await chartHost.locator('canvas').boundingBox()
   expect(point).toBeTruthy()
   expect(box).toBeTruthy()
   await page.mouse.click(box!.x + point!.x, box!.y + point!.y)
+}
+
+async function dragEchartsGraphNode(
+  page: Page,
+  nodeName: string,
+  viewClass: 'is-chapter' | 'is-relations',
+  deltaX: number,
+  deltaY: number,
+) {
+  const chartHost = page.locator(`.kg-echarts.${viewClass}`)
+  await chartHost.scrollIntoViewIfNeeded()
+  const point = await chartHost.evaluate((element, name) => {
+    const chart = (
+      element as HTMLElement & {
+        __knowledgeGraphChart?: {
+          getModel: () => {
+            getSeriesByIndex: (index: number) => {
+              getData?: () => {
+                count: () => number
+                getName: (index: number) => string
+                getItemLayout: (index: number) => number[] | null | undefined
+              }
+              coordinateSystem?: {
+                dataToPoint: (point: number[]) => number[]
+              }
+            }
+          }
+        }
+      }
+    ).__knowledgeGraphChart
+    const series = chart?.getModel().getSeriesByIndex(0)
+    const data = series?.getData?.()
+    if (!data) return null
+    for (let index = 0; index < data.count(); index += 1) {
+      if (data.getName(index) !== name) continue
+      const layout = data.getItemLayout(index)
+      if (!layout) return null
+      const canvasPoint = series?.coordinateSystem?.dataToPoint(layout) ?? layout
+      return { x: canvasPoint[0], y: canvasPoint[1] }
+    }
+    return null
+  }, nodeName)
+  const box = await chartHost.locator('canvas').boundingBox()
+  expect(point).toBeTruthy()
+  expect(box).toBeTruthy()
+  await page.mouse.move(box!.x + point!.x, box!.y + point!.y)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + point!.x + deltaX, box!.y + point!.y + deltaY, { steps: 8 })
+  await page.mouse.up()
 }
 
 test('层次树：默认收起、全部展开/收起与固定根节点互控', async ({ page }, testInfo) => {
@@ -289,7 +342,11 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
   await expect(goBack).toHaveCount(0)
   await expect(focusSelect).toHaveValue('')
 
-  await graph.locator('.kg-node--chapter').first().locator('circle').click({ force: true })
+  const firstChapter = nodes
+    .filter({ has: page.locator('text', { hasText: '第1章 引论' }) })
+    .first()
+  await firstChapter.locator('circle').click({ force: true })
+  await expect(page.getByRole('button', { name: '聚焦本章' })).toBeVisible()
   await page.getByRole('button', { name: '聚焦本章' }).click()
   await expect(focusSelect).toHaveValue('101')
 
@@ -447,7 +504,7 @@ test('章节图谱：下钻后保持当前视图并可返回上一层', async ({
   await chapterSelect.selectOption('101')
   await expect(chapterSelect).toHaveValue('101')
 
-  await clickChapterGraphNode(page, '1.1 计算模型')
+  await clickEchartsGraphNode(page, '1.1 计算模型')
   await expect(chapterSelect).toHaveValue('102')
   await expect(page.locator('.kg-scope-row')).toContainText('1.1 计算模型')
 
@@ -479,4 +536,147 @@ test('章节图谱：下钻后保持当前视图并可返回上一层', async ({
   await back.click()
   await expect(page.locator('.kg-chapter-picker')).toBeHidden()
   await expect(page.locator('.kg-svg')).toBeVisible()
+})
+
+test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回原入口', async ({ page }) => {
+  await mockCourseGraph(page)
+  await page.goto(`/student/courses/${COURSE_ID}/graph`, { waitUntil: 'domcontentloaded' })
+
+  const panorama = page.getByRole('button', { name: '全景', exact: true })
+  const relations = page.getByRole('button', { name: '全景图谱', exact: true })
+  await expect(panorama).toHaveClass(/is-active/)
+  await expect(page.locator('.kg-svg')).toBeVisible()
+  await expect(relations).toBeVisible()
+
+  await relations.click()
+  const relationHost = page.locator('.kg-echarts.is-relations')
+  const relationCanvas = relationHost.locator('canvas')
+  await expect(relationCanvas).toBeVisible({ timeout: 15000 })
+  await expect(relations).toHaveClass(/is-active/)
+  await expect(page.locator('.kg')).toContainText('11/11 节点 · 9/9 边')
+  await expect(page.locator('.kg-scope-row')).toContainText('核心知识点前 5 个')
+  await expect(page.locator('.kg-scope-row')).toContainText('6 个章节')
+
+  const coreLimit = page.getByRole('combobox', { name: '核心知识点数量' })
+  await expect(coreLimit).toHaveValue('100')
+  await expect(coreLimit.locator('option')).toHaveCount(5)
+  await coreLimit.selectOption('30')
+  await expect(coreLimit).toHaveValue('30')
+  await expect(relationCanvas).toBeVisible()
+
+  const readChartState = () =>
+    relationHost.evaluate((element) => {
+      const chart = (
+        element as HTMLElement & {
+          __knowledgeGraphChart?: {
+            getOption: () => {
+              series?: Array<{
+                zoom?: number
+                center?: number[]
+                layout?: string
+                roam?: boolean
+                draggable?: boolean
+                focusNodeAdjacency?: boolean
+                force?: {
+                  repulsion?: number
+                  edgeLength?: number | number[]
+                  gravity?: number
+                  friction?: number
+                  layoutAnimation?: boolean
+                }
+              }>
+            }
+            getModel: () => {
+              getSeriesByIndex: (index: number) => {
+                getData?: () => {
+                  count: () => number
+                  getId: (dataIndex: number) => string
+                  getItemLayout: (dataIndex: number) => number[] | null | undefined
+                }
+                coordinateSystem?: {
+                  getZoom: () => number
+                  getCenter: () => number[]
+                  getRoamTransform: () => number[]
+                }
+              }
+            }
+          }
+        }
+      ).__knowledgeGraphChart
+      const series = chart?.getOption().series?.[0]
+      const seriesModel = chart?.getModel().getSeriesByIndex(0)
+      const coordinateSystem = seriesModel?.coordinateSystem
+      const data = seriesModel?.getData?.()
+      const positions: Record<string, number[]> = {}
+      if (data) {
+        for (let index = 0; index < data.count(); index += 1) {
+          const point = data.getItemLayout(index)
+          if (point) positions[data.getId(index)] = [...point]
+        }
+      }
+      return {
+        zoom: coordinateSystem?.getZoom() ?? series?.zoom ?? 1,
+        center: coordinateSystem?.getCenter() ?? series?.center ?? [],
+        transform: coordinateSystem?.getRoamTransform() ?? [],
+        positions,
+        config: {
+          layout: series?.layout,
+          roam: series?.roam,
+          draggable: series?.draggable,
+          focusNodeAdjacency: series?.focusNodeAdjacency,
+          force: series?.force,
+        },
+      }
+    })
+
+  await expect
+    .poll(async () => (await readChartState()).config)
+    .toMatchObject({
+      layout: 'force',
+      roam: true,
+      draggable: true,
+      focusNodeAdjacency: true,
+      force: {
+        repulsion: 500,
+        edgeLength: [150, 300],
+        gravity: 0.1,
+        friction: 0.1,
+        layoutAnimation: true,
+      },
+    })
+  expect(Object.keys((await readChartState()).positions)).toHaveLength(11)
+
+  await clickEchartsGraphNode(page, '图灵机', 'is-relations')
+  await expect(page.locator('.kg-detail-name')).toHaveText('图灵机')
+  await expect(page.locator('.kg-scope-row')).toContainText('已选中「图灵机」')
+  await expect(relations).toHaveClass(/is-active/)
+  await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
+
+  const focusSelect = page.getByRole('combobox', { name: '聚焦章节' })
+  await focusSelect.selectOption('101')
+  await expect(relations).toHaveClass(/is-active/)
+  await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
+  await focusSelect.selectOption('')
+  await expect(page.locator('.kg-scope-row')).toContainText('核心知识点前 5 个')
+  await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
+
+  await dragEchartsGraphNode(page, '图灵机', 'is-relations', 55, 35)
+  await expect(page.locator('.kg-echarts.is-relations canvas')).toBeVisible()
+
+  await relationCanvas.scrollIntoViewIfNeeded()
+  const beforeRoam = await readChartState()
+  const canvasBox = await relationCanvas.boundingBox()
+  expect(canvasBox).toBeTruthy()
+  await page.mouse.move(
+    canvasBox!.x + canvasBox!.width * 0.7,
+    canvasBox!.y + canvasBox!.height * 0.55,
+  )
+  await page.mouse.wheel(0, -420)
+  await expect.poll(async () => (await readChartState()).zoom).not.toBe(beforeRoam.zoom)
+
+  await page.getByRole('button', { name: '章节图谱', exact: true }).click()
+  await expect(page.locator('.kg-echarts.is-chapter canvas')).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: '← 返回上一层' }).click()
+  await expect(relations).toHaveClass(/is-active/)
+  await expect(page.locator('.kg-echarts.is-relations canvas')).toBeVisible()
 })

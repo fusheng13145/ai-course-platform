@@ -37,9 +37,16 @@
                 <template v-if="isDenseTree"> · 密集模式，节点名称自动换行 </template>
               </span>
               <span v-else class="chip chip-mute">
-                {{ visibleNodes.length }}/{{ nodes.length }} 节点 · {{ visibleLinks.length }}/{{
-                  links.length
-                }}
+                {{
+                  activeView === 'relations'
+                    ? relationsGraphView.nodes.length
+                    : visibleNodes.length
+                }}/{{ nodes.length }} 节点 ·
+                {{
+                  activeView === 'relations'
+                    ? relationsGraphView.links.length
+                    : visibleLinks.length
+                }}/{{ links.length }}
                 边
               </span>
             </h2>
@@ -51,6 +58,13 @@
               @click="activeView = 'panorama'"
             >
               全景
+            </button>
+            <button
+              class="btn btn-ghost"
+              :class="{ 'is-active': activeView === 'relations' }"
+              @click="activeView = 'relations'"
+            >
+              全景图谱
             </button>
             <button
               class="btn btn-ghost"
@@ -128,6 +142,24 @@
             </select>
           </label>
 
+          <label v-if="activeView === 'relations'" class="kg-control-field">
+            <span class="kg-control-label">核心知识点</span>
+            <select
+              v-model="relationsCoreLimit"
+              class="kg-select"
+              aria-label="核心知识点数量"
+              @change="onRelationsCoreLimitChange"
+            >
+              <option
+                v-for="option in RELATIONS_CORE_LIMITS"
+                :key="String(option.value)"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+
           <label class="kg-control-field">
             <span class="kg-control-label">章节</span>
             <select
@@ -198,7 +230,7 @@
           </button>
           <button
             v-if="
-              activeView === 'panorama' &&
+              (activeView === 'panorama' || activeView === 'relations') &&
               panoramaViewBackStack.length
             "
             class="text-btn"
@@ -213,7 +245,7 @@
             type="button"
             @click="returnToPanoramaOverview"
           >
-            返回全景
+            {{ activeView === 'relations' ? '清除聚焦' : '返回全景' }}
           </button>
         </div>
 
@@ -244,6 +276,7 @@
           :class="{
             'is-loading': echartsLoading,
             'is-tree': activeView === 'tree',
+            'is-relations': activeView === 'relations',
             'is-chapter': activeView === 'chapter',
           }"
         ></div>
@@ -814,10 +847,13 @@ import {
   buildChapterOptions,
   buildKnowledgeHierarchy,
   buildVisibleGraph,
+  DEFAULT_RELATIONS_CORE_LIMIT,
   DISPLAY_LEVEL_LABELS,
+  limitCoreKnowledgeGraph,
   relationKindOf,
   relationTypeOf,
   RELATION_FILTER_LABELS,
+  type KnowledgeGraphCoreLimit,
   type KnowledgeHierarchy,
   type KnowledgeHierarchyNode,
   type KnowledgeGraphDisplayLevel,
@@ -978,6 +1014,9 @@ const graphError = ref('')
 const selectedId = ref<number | string | null>(null)
 const panoramaHoveredId = ref<number | string | null>(null)
 const displayLevel = ref<KnowledgeGraphDisplayLevel>('core')
+/** 关系视图默认展示全量网络，独立于结构导航全景，互不覆盖。 */
+const relationsDisplayLevel = ref<KnowledgeGraphDisplayLevel>('all')
+const relationsCoreLimit = ref<KnowledgeGraphCoreLimit>(DEFAULT_RELATIONS_CORE_LIMIT)
 const relationFilter = ref<KnowledgeGraphRelationFilter>('all')
 const searchQuery = ref('')
 const focusedChapterId = ref('')
@@ -989,14 +1028,15 @@ interface PanoramaViewSnapshot {
 }
 /** 全景浏览历史：节点点击和章节聚焦都作为可返回的浏览步骤。 */
 const panoramaViewBackStack = ref<PanoramaViewSnapshot[]>([])
-/** 视图切换：全景（SVG 分层径向）/ 层次树 / 章节图谱（ECharts，与引擎章节图谱接口同源） */
-const activeView = ref<'panorama' | 'tree' | 'chapter'>('panorama')
+/** 视图切换：全景（SVG 分层径向）/ 全景图谱 / 层次树 / 章节图谱。 */
+type KnowledgeGraphView = 'panorama' | 'relations' | 'tree' | 'chapter'
+const activeView = ref<KnowledgeGraphView>('panorama')
 const graphCardEl = ref<HTMLElement | null>(null)
 const isGraphFullscreen = ref(false)
 const echartsEl = ref<HTMLDivElement | null>(null)
 const echartsLoading = ref(false)
 const selectedChapterId = ref('')
-const chapterGraphEntryView = ref<'panorama' | 'tree'>('panorama')
+const chapterGraphEntryView = ref<Exclude<KnowledgeGraphView, 'chapter'>>('panorama')
 const chapterGraphBackStack = ref<string[]>([])
 const selectedNodeBackStack = ref<(number | string | null)[]>([])
 /** 层次树只同步 ECharts 的展开态用于目录和计数，不驱动整图重绘。 */
@@ -1011,6 +1051,16 @@ const RELATION_FILTERS: KnowledgeGraphRelationFilter[] = [
   'prerequisite',
   'related',
   'structure',
+]
+const RELATIONS_CORE_LIMITS: {
+  value: KnowledgeGraphCoreLimit
+  label: string
+}[] = [
+  { value: 30, label: '前 30 个' },
+  { value: 50, label: '前 50 个' },
+  { value: 100, label: '前 100 个' },
+  { value: 200, label: '前 200 个' },
+  { value: 'all', label: '全部知识点' },
 ]
 
 const pathSource = ref(0)
@@ -1093,6 +1143,49 @@ const graphView = computed(() =>
 )
 const visibleNodes = computed(() => graphView.value.nodes)
 const visibleLinks = computed(() => graphView.value.links)
+/**
+ * 全景图谱不因点击节点收缩成“一跳邻域”，否则用户刚打开详情，
+ * 正在探索的关系网络就会突然消失。搜索、章节聚焦、层级和关系筛选仍然生效。
+ */
+const relationsGraphBaseView = computed(() =>
+  buildVisibleGraph<KgNode, KgLink>({
+    nodes: nodes.value,
+    links: links.value,
+    displayLevel: relationsDisplayLevel.value,
+    relationFilter: relationFilter.value,
+    focusedChapterId: focusedChapterId.value,
+    selectedId: null,
+    query: searchQuery.value,
+    pinnedIds:
+      pathResult.value?.found && Array.isArray(pathResult.value.path)
+        ? pathResult.value.path
+            .map((step) => step.id)
+            .filter((id): id is number | string => id !== undefined && id !== null)
+        : [],
+  }),
+)
+/**
+ * 默认将数百个知识点压缩成前 100 个核心点，章节骨架继续显示。
+ * 搜索和章节聚焦属于明确的临时探索范围，此时不应用 Top N，防止目标点被裁掉。
+ */
+const relationsCoreSelection = computed(() =>
+  limitCoreKnowledgeGraph({
+    nodes: relationsGraphBaseView.value.nodes,
+    links: relationsGraphBaseView.value.links,
+    limit:
+      searchQuery.value.trim() || focusedChapterId.value
+        ? 'all'
+        : relationsCoreLimit.value,
+  }),
+)
+const relationsGraphView = computed(() => ({
+  ...relationsGraphBaseView.value,
+  nodes: relationsCoreSelection.value.nodes,
+  links: relationsCoreSelection.value.links,
+}))
+const activeDisplayLevel = computed(() =>
+  activeView.value === 'relations' ? relationsDisplayLevel.value : displayLevel.value,
+)
 /** 指针离开或数据切换后，旧 ID 不能继续淡化整张图。 */
 const activePanoramaHoverId = computed<string | null>(() => {
   const id = panoramaHoveredId.value
@@ -1139,7 +1232,11 @@ function isPanoramaHoverLink(link: KgLink): boolean {
     (String(link.source) === hovered || String(link.target) === hovered)
   )
 }
-const effectiveDisplayLevel = computed(() => graphView.value.effectiveLevel)
+const effectiveDisplayLevel = computed(() =>
+  activeView.value === 'relations'
+    ? relationsGraphView.value.effectiveLevel
+    : graphView.value.effectiveLevel,
+)
 const hasChapterStructure = computed(() => graphView.value.hasChapterStructure)
 const searchResults = computed(() => {
   const keyword = searchQuery.value.trim().toLocaleLowerCase()
@@ -1154,7 +1251,7 @@ const focusedChapter = computed(
 )
 const canReturnPanoramaOverview = computed(
   () =>
-    activeView.value === 'panorama' &&
+    (activeView.value === 'panorama' || activeView.value === 'relations') &&
     (Boolean(focusedChapterId.value) || selectedId.value !== null),
 )
 const scopeText = computed(() => {
@@ -1163,6 +1260,18 @@ const scopeText = computed(() => {
     return searchResults.value.length
       ? `搜索“${searchQuery.value.trim()}”：显示命中点、直接邻居与章节位置`
       : `没有找到“${searchQuery.value.trim()}”`
+  }
+  if (activeView.value === 'relations') {
+    const current = nodes.value.find((node) => String(node.id) === String(selectedId.value))
+    if (current) {
+      return `全景图谱 · 已选中「${current.name ?? '未知节点'}」 · 点击其他节点切换详情`
+    }
+    const selection = relationsCoreSelection.value
+    const scope =
+      searchQuery.value.trim() || focusedChapterId.value || relationsCoreLimit.value === 'all'
+        ? `${selection.totalCoreCount} 个知识点`
+        : `核心知识点前 ${selection.selectedCoreCount} 个（共 ${selection.totalCoreCount} 个）`
+    return `全景图谱 · ${scope} + ${selection.chapterCount} 个章节 · ${relationsGraphView.value.links.length} 条关系 · 可缩放、拖拽节点并查看关系`
   }
   if (current) {
     return `已聚焦「${current.name ?? '未知节点'}」：仅显示直接关系`
@@ -1195,7 +1304,9 @@ const hasActiveGraphScope = computed(
     Boolean(searchQuery.value.trim()) ||
     Boolean(focusedChapterId.value) ||
     selectedId.value !== null ||
-    displayLevel.value !== 'core' ||
+    activeDisplayLevel.value !== (activeView.value === 'relations' ? 'all' : 'core') ||
+    (activeView.value === 'relations' &&
+      relationsCoreLimit.value !== DEFAULT_RELATIONS_CORE_LIMIT) ||
     relationFilter.value !== 'all',
 )
 
@@ -1963,6 +2074,36 @@ const treeOption = computed(() =>
   buildTreeOption(treeHierarchy.value, currentTreeExpandedIds, isGraphFullscreen.value),
 )
 
+interface ForceGraphNode {
+  id: string
+  name: string
+  category: number
+  symbolSize: number
+  itemStyle: {
+    color: string
+    borderColor?: string
+    borderWidth?: number
+    shadowBlur?: number
+    shadowColor?: string
+  }
+  label?: {
+    fontWeight: number | string
+    fontSize: number
+    show?: boolean
+    position?: string
+    color?: string
+  }
+  degree?: number
+  x?: number
+  y?: number
+}
+
+interface ForceGraphLink {
+  source: string
+  target: string
+  value: string
+}
+
 /** 章节图谱视图：所选章节的实体子图（force graph，边带关系标签） */
 const chapterGraphOption = computed(() => {
   if (!selectedChapterId.value) return null
@@ -1999,7 +2140,7 @@ const chapterGraphOption = computed(() => {
     memberIds.has(String(id)) ||
     childChapterIds.has(String(id)) ||
     String(id) === selectedChapterId.value
-  const data = [
+  const data: ForceGraphNode[] = [
     {
       id: selectedChapterId.value,
         name: nodeDisplayName(chapterNode),
@@ -2066,9 +2207,151 @@ const chapterGraphOption = computed(() => {
   }
 })
 
-const activeEchartsOption = computed(() =>
-  activeView.value === 'tree' ? treeOption.value : chapterGraphOption.value,
-)
+/**
+ * 全景图谱直接复刻独立项目的 ECharts 全局图谱：持续力导向布局、
+ * 按连接度分级配色和节点大小、同向边去重、邻接强调与原版拖拽手感。
+ */
+const relationsGraphOption = computed(() => {
+  const view = relationsGraphView.value
+  if (!view.nodes.length) return null
+
+  const palette = ['#68BDF6', '#6DCE9E', '#FFD86E', '#FF9800', '#E91E63']
+  const degree = new Map(view.nodes.map((node) => [String(node.id), 0]))
+  const seenEdges = new Set<string>()
+  const dataLinks: ForceGraphLink[] = []
+  for (const link of view.links) {
+    const source = String(link.source)
+    const target = String(link.target)
+    if (!degree.has(source) || !degree.has(target)) continue
+    const key = `${source}-${target}`
+    if (seenEdges.has(key)) continue
+    seenEdges.add(key)
+    degree.set(source, (degree.get(source) ?? 0) + 1)
+    degree.set(target, (degree.get(target) ?? 0) + 1)
+    dataLinks.push({
+      source,
+      target,
+      value: relationTypeOf(link) || '相关',
+    })
+  }
+
+  const maxDegree = Math.max(1, ...degree.values())
+  const minDegree = Math.min(...degree.values())
+  const degreeRange = maxDegree - minDegree
+  const data = view.nodes.map((node) => {
+    const nodeDegree = degree.get(String(node.id)) ?? 0
+    const category = Math.min(Math.floor((nodeDegree / maxDegree) * 5), 4)
+    return {
+      id: String(node.id),
+      name: nodeDisplayName(node),
+      category,
+      symbolSize: degreeRange
+        ? 15 + (35 * (nodeDegree - minDegree)) / degreeRange
+        : 25,
+      itemStyle: {
+        color: palette[category],
+        borderColor: '#fff',
+        borderWidth: 2,
+        shadowBlur: 6,
+        shadowColor: 'rgba(0,0,0,0.15)',
+      },
+      label: {
+        show: true,
+        position: 'right',
+        fontSize: 12,
+        color: '#444',
+        fontWeight: 'bold',
+      },
+      degree: nodeDegree,
+    }
+  })
+
+  return {
+    backgroundColor: '#ffffff',
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: '#fff',
+      borderColor: '#e0e0e0',
+      borderWidth: 1,
+      textStyle: { color: '#444', fontSize: 13 },
+      padding: [8, 12],
+      extraCssText:
+        'box-shadow:0 4px 12px rgba(0,0,0,.08);border-radius:8px;',
+      formatter: (params: {
+        dataType?: string
+        name?: string
+        data?: { degree?: number; value?: string }
+      }) =>
+        params.dataType === 'node'
+          ? `<b>${params.name ?? ''}</b><br/>关联数量: ${params.data?.degree ?? 0}`
+          : String(params.data?.value ?? params.name ?? '关系'),
+    },
+    series: [
+      {
+        type: 'graph',
+        layout: 'force',
+        force: {
+          repulsion: 500,
+          edgeLength: [150, 300],
+          gravity: 0.1,
+          friction: 0.1,
+          layoutAnimation: true,
+        },
+        roam: true,
+        draggable: true,
+        data,
+        links: dataLinks,
+        categories: [
+          { name: '核心概念', itemStyle: { color: palette[0] } },
+          { name: '重要概念', itemStyle: { color: palette[1] } },
+          { name: '一般概念', itemStyle: { color: palette[2] } },
+          { name: '次要概念', itemStyle: { color: palette[3] } },
+          { name: '细节概念', itemStyle: { color: palette[4] } },
+        ],
+        focusNodeAdjacency: true,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [0, 10],
+        edgeLabel: {
+          show: true,
+          formatter: '{c}',
+          fontSize: 10,
+          color: '#666',
+          backgroundColor: 'rgba(255,255,255,0.8)',
+          padding: [2, 6],
+          borderRadius: 4,
+          borderColor: '#e0e0e0',
+          borderWidth: 1,
+        },
+        lineStyle: {
+          color: '#A5ABB6',
+          width: 1.5,
+          opacity: 0.7,
+          curveness: 0.1,
+        },
+        label: {
+          show: true,
+          position: 'right',
+          fontSize: 12,
+          color: '#444',
+          fontWeight: 'bold',
+        },
+        emphasis: {
+          focus: 'adjacency',
+          lineStyle: { width: 3, opacity: 1 },
+        },
+        animation: true,
+        animationDuration: 1000,
+        animationEasing: 'cubicOut',
+      },
+    ],
+  }
+})
+
+const activeEchartsOption = computed(() => {
+  if (activeView.value === 'tree') return treeOption.value
+  if (activeView.value === 'relations') return relationsGraphOption.value
+  return chapterGraphOption.value
+})
 
 let echartsModule: Record<string, unknown> | null = null
 interface EchartsEventParams {
@@ -2697,13 +2980,20 @@ function setPathEndpoint(which: 'source' | 'target') {
 }
 
 function setDisplayLevel(level: KnowledgeGraphDisplayLevel) {
-  displayLevel.value = level
+  if (activeView.value === 'relations') relationsDisplayLevel.value = level
+  else displayLevel.value = level
   selectedId.value = null
   panoramaViewBackStack.value = []
   selectedNodeBackStack.value = []
 }
 
 function onRelationFilterChange() {
+  selectedId.value = null
+  panoramaViewBackStack.value = []
+  selectedNodeBackStack.value = []
+}
+
+function onRelationsCoreLimitChange() {
   selectedId.value = null
   panoramaViewBackStack.value = []
   selectedNodeBackStack.value = []
@@ -2749,9 +3039,6 @@ function applyPanoramaChapterFocus(id: number | string | null) {
   focusedChapterId.value = chapterId
   searchQuery.value = ''
   selectedId.value = null
-  if (chapterId) {
-    activeView.value = 'panorama'
-  }
   chapterGraphBackStack.value = []
   selectedNodeBackStack.value = []
 }
@@ -2837,7 +3124,10 @@ function onChapterGraphSelect(event: Event) {
 
 function openChapterGraph() {
   if (activeView.value === 'chapter') return
-  chapterGraphEntryView.value = activeView.value === 'tree' ? 'tree' : 'panorama'
+  chapterGraphEntryView.value =
+    activeView.value === 'tree' || activeView.value === 'relations'
+      ? activeView.value
+      : 'panorama'
   chapterGraphBackStack.value = []
   selectedNodeBackStack.value = []
   activeView.value = 'chapter'
@@ -2881,6 +3171,8 @@ function onFocusChapterChange(event: Event) {
 
 function resetGraphScope() {
   displayLevel.value = 'core'
+  relationsDisplayLevel.value = 'all'
+  relationsCoreLimit.value = DEFAULT_RELATIONS_CORE_LIMIT
   relationFilter.value = 'all'
   searchQuery.value = ''
   focusedChapterId.value = ''
@@ -3198,6 +3490,8 @@ function loadAll() {
   pathTarget.value = 0
   selectedId.value = null
   displayLevel.value = 'core'
+  relationsDisplayLevel.value = 'all'
+  relationsCoreLimit.value = DEFAULT_RELATIONS_CORE_LIMIT
   relationFilter.value = 'all'
   searchQuery.value = ''
   focusedChapterId.value = ''
@@ -3563,15 +3857,15 @@ watch(
     transform 0.18s ease,
     filter 0.18s ease;
 }
-/* 分层径向：章节骨架（主色）/教材抽取实体（浅主色）/技能（绿） */
+/* 分层径向：章节骨架（橙）/教材抽取实体（蓝）/技能（绿） */
 .kg-node--chapter circle {
-  fill: var(--accent-soft);
-  stroke: var(--accent-strong);
+  fill: #f5b041;
+  stroke: #b95c00;
 }
 .kg-node--chapter text {
   font-size: 12px;
   font-weight: 600;
-  fill: var(--accent-strong);
+  fill: #8a4a00;
 }
 .kg-node--concept circle {
   stroke: var(--accent);
@@ -3588,9 +3882,9 @@ watch(
   font-size: 10px;
   fill: var(--ok);
 }
-/* 章节骨架边（包含章节）：主色框架线；先修关系：青色长点划线并带方向箭头。 */
+/* 章节骨架边（包含章节）：暖黄色框架线；先修关系：青色长点划线并带方向箭头。 */
 .kg-svg line.is-chapter-frame {
-  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke: #e6b973;
   stroke-width: 1.6;
   pointer-events: none;
 }
@@ -3607,7 +3901,7 @@ watch(
   filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 45%, transparent));
 }
 .kg-svg line.kg-label-leader {
-  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke: #d9a24d;
   stroke-width: 0.8;
   stroke-dasharray: 2 3;
   stroke-opacity: 0.65;
@@ -3641,8 +3935,8 @@ watch(
   vertical-align: middle;
 }
 .kg-dot--chapter {
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-strong);
+  background: #f5b041;
+  border: 1px solid #b95c00;
 }
 .kg-dot--concept {
   background: var(--surface-3);

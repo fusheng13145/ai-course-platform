@@ -19,6 +19,18 @@ export interface KnowledgeGraphLink {
   type?: string
 }
 
+export type KnowledgeGraphPoint = [number, number]
+
+/**
+ * 小图允许先用一次力布局得到自然的关系形态；超过这个规模后，
+ * 浏览器不再执行 O(n²) 的全量斥力计算，改用确定性的预计算坐标。
+ */
+export const FORCE_LAYOUT_NODE_LIMIT = 120
+
+export function shouldPrecomputeGraphLayout(nodeCount: number): boolean {
+  return nodeCount > FORCE_LAYOUT_NODE_LIMIT
+}
+
 interface BuildVisibleGraphOptions<
   Node extends KnowledgeGraphNode,
   Link extends KnowledgeGraphLink,
@@ -132,6 +144,419 @@ export function relationMatchesFilter(
   return kind === filter
 }
 
+export type KnowledgeGraphCoreLimit = number | 'all'
+
+export const DEFAULT_RELATIONS_CORE_LIMIT: KnowledgeGraphCoreLimit = 100
+
+export interface CoreKnowledgeGraphSelection<
+  Node extends KnowledgeGraphNode,
+  Link extends KnowledgeGraphLink,
+> {
+  nodes: Node[]
+  links: Link[]
+  chapterCount: number
+  selectedCoreCount: number
+  totalCoreCount: number
+}
+
+/**
+ * 全景图谱只保留前 N 个核心知识点，同时保留全部章节作为导航上下文。
+ * 核心度依次按重要性、全图连接度和名称排序；输入顺序用于最终稳定输出，
+ * 因此相同数据每次都会选出同一批节点。
+ */
+export function limitCoreKnowledgeGraph<
+  Node extends KnowledgeGraphNode,
+  Link extends KnowledgeGraphLink,
+>(options: {
+  nodes: Node[]
+  links: Link[]
+  limit: KnowledgeGraphCoreLimit
+}): CoreKnowledgeGraphSelection<Node, Link> {
+  const nodeById = new Map(options.nodes.map((node) => [String(node.id), node]))
+  const degree = new Map<string, number>()
+  for (const link of options.links) {
+    const source = String(link.source)
+    const target = String(link.target)
+    if (!nodeById.has(source) || !nodeById.has(target)) continue
+    degree.set(source, (degree.get(source) ?? 0) + 1)
+    degree.set(target, (degree.get(target) ?? 0) + 1)
+  }
+
+  const chapterNodes = options.nodes.filter(isChapter)
+  const coreCandidates = options.nodes
+    .filter((node) => !isChapter(node))
+    .sort(
+      (left, right) =>
+        importanceOf(right) - importanceOf(left) ||
+        (degree.get(String(right.id)) ?? 0) - (degree.get(String(left.id)) ?? 0) ||
+        graphNameOf(left).localeCompare(graphNameOf(right), 'zh-CN') ||
+        String(left.id).localeCompare(String(right.id), 'zh-CN'),
+    )
+  const selectedCoreNodes =
+    options.limit === 'all'
+      ? coreCandidates
+      : coreCandidates.slice(0, Math.max(0, Math.floor(options.limit)))
+  const selectedIds = new Set(
+    [...chapterNodes, ...selectedCoreNodes].map((node) => String(node.id)),
+  )
+  const nodes = options.nodes.filter((node) => selectedIds.has(String(node.id)))
+  const links = options.links.filter(
+    (link) =>
+      selectedIds.has(String(link.source)) && selectedIds.has(String(link.target)),
+  )
+
+  return {
+    nodes,
+    links,
+    chapterCount: chapterNodes.length,
+    selectedCoreCount: selectedCoreNodes.length,
+    totalCoreCount: coreCandidates.length,
+  }
+}
+
+function graphNameOf(node: KnowledgeGraphNode): string {
+  return String(node.name ?? node.id)
+}
+
+/**
+ * 预计算关系图坐标。该函数只做确定性排序和按章节扇区分配，
+ * 复杂度为 O((V + E) log V)，不会执行节点两两之间的全量斥力模拟。
+ *
+ * 章节视图和全景图谱都按节点 ID 取坐标，因此筛选、重绘和节点拖拽后
+ * 都能恢复同一节点位置；未出现在当前子图里的节点也不会丢失已有坐标。
+ */
+export function buildStableGraphLayout<
+  Node extends KnowledgeGraphNode,
+  Link extends KnowledgeGraphLink,
+>(options: {
+  nodes: Node[]
+  links: Link[]
+  width?: number
+  height?: number
+  padding?: number
+}): Map<string, KnowledgeGraphPoint> {
+  const positions = new Map<string, KnowledgeGraphPoint>()
+  if (!options.nodes.length) return positions
+
+  const width = Math.max(2, options.width ?? 1000)
+  const height = Math.max(2, options.height ?? 720)
+  const padding = Math.max(0, Math.min(options.padding ?? 42, Math.min(width, height) / 3))
+  const centerX = width / 2
+  const centerY = height / 2
+  const innerRadius = Math.max(44, Math.min(width, height) / 2 - padding)
+  // 用椭圆而不是同心圆铺开节点，充分利用宽屏画布；同一章节的知识点
+  // 仍留在同一扇区，但会分散到多圈，避免几百个节点全挤在内圈。
+  const radiusX = Math.max(44, width / 2 - padding)
+  const radiusY = Math.max(44, height / 2 - padding)
+  const nodeById = new Map(options.nodes.map((node) => [String(node.id), node]))
+  const chapterNodes = options.nodes
+    .filter((node) => isChapter(node))
+    .sort(
+      (left, right) =>
+        chapterOrder(graphNameOf(left)) - chapterOrder(graphNameOf(right)) ||
+        chapterNameCollator.compare(graphNameOf(left), graphNameOf(right)),
+    )
+  const chapterIds = new Set(chapterNodes.map((node) => String(node.id)))
+  const parentOf = new Map<string, string>()
+
+  for (const link of options.links) {
+    if (relationKindOf(link) !== 'structure') continue
+    const source = String(link.source)
+    const target = String(link.target)
+    if (!chapterIds.has(source) || !chapterIds.has(target)) continue
+    const type = relationTypeOf(link)
+      .toUpperCase()
+      .replace(/[-\s]+/g, '_')
+    if (!['CONTAINS_CHAPTER', '包含章节', 'CHAPTER'].includes(type)) continue
+    if (parentOf.has(source)) continue
+    parentOf.set(source, target)
+  }
+
+  const memberChapter = new Map<string, string>()
+  for (const link of options.links) {
+    if (relationKindOf(link) !== 'structure') continue
+    const source = String(link.source)
+    const target = String(link.target)
+    const type = relationTypeOf(link)
+      .toUpperCase()
+      .replace(/[-\s]+/g, '_')
+    if (chapterIds.has(source) && !chapterIds.has(target) && ['CONTAINS', '包含'].includes(type)) {
+      memberChapter.set(target, source)
+    } else if (
+      chapterIds.has(target) &&
+      !chapterIds.has(source) &&
+      ['BELONGS_TO', 'BELONG', 'BELONGS', '属于', '归属'].includes(type)
+    ) {
+      memberChapter.set(source, target)
+    }
+  }
+
+  const depthOf = new Map<string, number>()
+  const resolveDepth = (id: string, seen = new Set<string>()): number => {
+    const known = depthOf.get(id)
+    if (known !== undefined) return known
+    if (seen.has(id)) return 0
+    seen.add(id)
+    const parent = parentOf.get(id)
+    const depth = parent && chapterIds.has(parent) ? resolveDepth(parent, seen) + 1 : 0
+    depthOf.set(id, depth)
+    return depth
+  }
+  chapterNodes.forEach((node) => resolveDepth(String(node.id)))
+
+  const roots = chapterNodes
+    .filter((node) => !parentOf.has(String(node.id)))
+    .sort((left, right) => chapterNameCollator.compare(graphNameOf(left), graphNameOf(right)))
+  const courseRoot =
+    roots.length === 1 && /^(?:课程|计算机网络|知识图谱)$/.test(graphNameOf(roots[0]))
+      ? String(roots[0].id)
+      : roots.find((node) => !/^第\s*\d+\s*章/.test(graphNameOf(node)))?.id
+  const courseRootId = courseRoot === undefined ? null : String(courseRoot)
+  if (courseRootId) positions.set(courseRootId, [centerX, centerY])
+
+  const topChapterOf = (id: string): string | null => {
+    let current = id
+    const seen = new Set<string>()
+    while (chapterIds.has(current) && !seen.has(current)) {
+      seen.add(current)
+      const parent = parentOf.get(current)
+      if (!parent || parent === courseRootId || !chapterIds.has(parent)) return current
+      current = parent
+    }
+    return chapterIds.has(current) ? current : null
+  }
+
+  const topIds = new Set<string>()
+  for (const chapter of chapterNodes) {
+    const id = String(chapter.id)
+    if (id === courseRootId) continue
+    const top = topChapterOf(id)
+    if (top) topIds.add(top)
+  }
+  const membersByTop = new Map<string, string[]>()
+  const looseMembers: string[] = []
+  for (const node of options.nodes) {
+    const id = String(node.id)
+    if (chapterIds.has(id)) continue
+    const chapterId = memberChapter.get(id)
+    const top = chapterId ? topChapterOf(chapterId) : null
+    if (!top) {
+      looseMembers.push(id)
+      continue
+    }
+    topIds.add(top)
+    if (!membersByTop.has(top)) membersByTop.set(top, [])
+    membersByTop.get(top)!.push(id)
+  }
+  if (looseMembers.length) topIds.add('__loose__')
+
+  const topGroups = [...topIds].sort((left, right) => {
+    if (left === '__loose__') return 1
+    if (right === '__loose__') return -1
+    const leftNode = nodeById.get(left)
+    const rightNode = nodeById.get(right)
+    return (
+      Number(depthOf.get(left) ?? 99) - Number(depthOf.get(right) ?? 99) ||
+      chapterOrder(graphNameOf(leftNode ?? { id: left })) -
+        chapterOrder(graphNameOf(rightNode ?? { id: right })) ||
+      chapterNameCollator.compare(
+        graphNameOf(leftNode ?? { id: left }),
+        graphNameOf(rightNode ?? { id: right }),
+      )
+    )
+  })
+
+  const membersForTop = (topId: string) =>
+    topId === '__loose__'
+      ? looseMembers
+      : [...(membersByTop.get(topId) ?? [])].sort((left, right) => {
+          const leftNode = nodeById.get(left)
+          const rightNode = nodeById.get(right)
+          return (
+            importanceOf(rightNode ?? { id: right }) - importanceOf(leftNode ?? { id: left }) ||
+            graphNameCollator.compare(
+              graphNameOf(leftNode ?? { id: left }),
+              graphNameOf(rightNode ?? { id: right }),
+            )
+          )
+        })
+  const topWeight = (topId: string) =>
+    Math.sqrt(membersForTop(topId).length + (topId === '__loose__' ? 1 : 8))
+  const weightTotal = topGroups.reduce((sum, id) => sum + topWeight(id), 0)
+  const gap = topGroups.length > 1 ? Math.min(0.12, Math.PI / topGroups.length / 8) : 0
+  const usable = Math.PI * 2 - gap * Math.max(0, topGroups.length - 1)
+  let angleCursor = -Math.PI / 2
+
+  topGroups.forEach((topId, topIndex) => {
+    const span =
+      topGroups.length === 1 ? Math.PI * 2 : (usable * topWeight(topId)) / Math.max(1, weightTotal)
+    const centerAngle = angleCursor + span / 2
+    const chapterIdsInGroup =
+      topId === '__loose__'
+        ? []
+        : chapterNodes
+            .map((node) => String(node.id))
+            .filter((id) => id !== courseRootId && topChapterOf(id) === topId)
+            .sort(
+              (left, right) =>
+                Number(depthOf.get(left) ?? 0) - Number(depthOf.get(right) ?? 0) ||
+                chapterOrder(graphNameOf(nodeById.get(left) ?? { id: left })) -
+                  chapterOrder(graphNameOf(nodeById.get(right) ?? { id: right })) ||
+                chapterNameCollator.compare(
+                  graphNameOf(nodeById.get(left) ?? { id: left }),
+                  graphNameOf(nodeById.get(right) ?? { id: right }),
+                ),
+            )
+
+    chapterIdsInGroup.forEach((id, index) => {
+      const depth = Number(depthOf.get(id) ?? 1)
+      const layerOffset =
+        chapterIdsInGroup.length > 1
+          ? (index / (chapterIdsInGroup.length - 1) - 0.5) * span * 0.58
+          : 0
+      const radiusRatio = Math.min(0.3, 0.12 + Math.max(1, depth) * 0.04)
+      positions.set(id, [
+        centerX + radiusX * radiusRatio * Math.cos(centerAngle + layerOffset),
+        centerY + radiusY * radiusRatio * Math.sin(centerAngle + layerOffset),
+      ])
+    })
+
+    const members = membersForTop(topId)
+    const memberSpan = span * 0.84
+    const ringCount = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, members.length) * 1.4)))
+    const rings = Array.from({ length: ringCount }, () => [] as string[])
+    members.forEach((id, index) => {
+      const radialProgress = Math.sqrt((index + 0.5) / Math.max(1, members.length))
+      const ringIndex = Math.min(ringCount - 1, Math.floor(radialProgress * ringCount))
+      rings[ringIndex].push(id)
+    })
+    const innerRatio = chapterIdsInGroup.length ? 0.28 : 0.16
+    const outerRatio = 0.97
+    rings.forEach((ringMembers, ringIndex) => {
+      if (!ringMembers.length) return
+      const ringProgress = (ringIndex + 1) / ringCount
+      const ringRadiusRatio = innerRatio + (outerRatio - innerRatio) * ringProgress
+      // 相邻圈错开半个步长，避免节点沿径向排成过密的直线。
+      const stagger = ringIndex % 2 === 0 ? 0 : 0.5
+      ringMembers.forEach((id, memberIndex) => {
+        const angle =
+          centerAngle + ((memberIndex + 0.5 + stagger) / ringMembers.length - 0.5) * memberSpan
+        positions.set(id, [
+          centerX + radiusX * ringRadiusRatio * Math.cos(angle),
+          centerY + radiusY * ringRadiusRatio * Math.sin(angle),
+        ])
+      })
+    })
+
+    angleCursor += span + gap
+    if (topIndex === topGroups.length - 1 && !chapterIds.size) {
+      angleCursor = -Math.PI / 2
+    }
+  })
+
+  // 没有结构数据的课程也必须稳定显示：用黄金角螺旋一次铺满画布。
+  if (!chapterIds.size) {
+    const degree = new Map<string, number>()
+    for (const link of options.links) {
+      const source = String(link.source)
+      const target = String(link.target)
+      degree.set(source, (degree.get(source) ?? 0) + 1)
+      degree.set(target, (degree.get(target) ?? 0) + 1)
+    }
+    const ordered = [...options.nodes].sort((left, right) => {
+      return (
+        (degree.get(String(right.id)) ?? 0) - (degree.get(String(left.id)) ?? 0) ||
+        graphNameCollator.compare(graphNameOf(left), graphNameOf(right))
+      )
+    })
+    ordered.forEach((node, index) => {
+      const progress = (index + 0.5) / ordered.length
+      const angle = index * 2.399963229728653
+      const radius = innerRadius * (0.12 + 0.36 * Math.sqrt(progress))
+      positions.set(String(node.id), [
+        centerX + radius * Math.cos(angle),
+        centerY + radius * Math.sin(angle),
+      ])
+    })
+  }
+
+  // 理论上所有节点都有结构归属；对异常数据兜底，保证不会因缺坐标而不显示。
+  options.nodes.forEach((node, index) => {
+    const id = String(node.id)
+    if (positions.has(id)) return
+    const angle = index * 2.399963229728653
+    const radius = innerRadius * 0.47
+    positions.set(id, [centerX + radius * Math.cos(angle), centerY + radius * Math.sin(angle)])
+  })
+
+  // 大图只做几轮基于空间哈希的局部碰撞分离，复杂度与节点数近似线性。
+  // 它不会重新运行浏览器力模拟，也不会让普通筛选重绘改变坐标，仅消除节点圆点互相遮挡。
+  if (options.nodes.length > FORCE_LAYOUT_NODE_LIMIT) {
+    const entries = [...positions.entries()]
+    const nodeById = new Map(options.nodes.map((node) => [String(node.id), node]))
+    const minSpacingOf = (id: string) => (isChapter(nodeById.get(id) ?? { id }) ? 34 : 28)
+    const bucketSize = 34
+    const minX = padding + 6
+    const maxX = width - padding - 6
+    const minY = padding + 6
+    const maxY = height - padding - 6
+
+    for (let iteration = 0; iteration < 14; iteration += 1) {
+      const buckets = new Map<string, Array<[string, KnowledgeGraphPoint]>>()
+      for (const entry of entries) {
+        const [x, y] = entry[1]
+        const key = `${Math.floor(x / bucketSize)}:${Math.floor(y / bucketSize)}`
+        if (!buckets.has(key)) buckets.set(key, [])
+        buckets.get(key)!.push(entry)
+      }
+      const corrections = new Map<string, KnowledgeGraphPoint>()
+      const correctionOf = (id: string) => {
+        if (!corrections.has(id)) corrections.set(id, [0, 0])
+        return corrections.get(id)!
+      }
+
+      entries.forEach(([leftId, leftPoint], leftIndex) => {
+        const [leftX, leftY] = leftPoint
+        const bucketX = Math.floor(leftX / bucketSize)
+        const bucketY = Math.floor(leftY / bucketSize)
+        for (let xOffset = -1; xOffset <= 1; xOffset += 1) {
+          for (let yOffset = -1; yOffset <= 1; yOffset += 1) {
+            const candidates = buckets.get(`${bucketX + xOffset}:${bucketY + yOffset}`) ?? []
+            for (const [rightId, rightPoint] of candidates) {
+              if (leftId >= rightId) continue
+              const [rightX, rightY] = rightPoint
+              const deltaX = rightX - leftX
+              const deltaY = rightY - leftY
+              const distance = Math.hypot(deltaX, deltaY)
+              const minSpacing = Math.max(minSpacingOf(leftId), minSpacingOf(rightId))
+              if (distance >= minSpacing) continue
+              const angle =
+                distance > 0.001 ? Math.atan2(deltaY, deltaX) : (leftIndex + 1) * 2.399963229728653
+              const push = (minSpacing - distance) / 2 + 0.25
+              const leftCorrection = correctionOf(leftId)
+              const rightCorrection = correctionOf(rightId)
+              leftCorrection[0] -= Math.cos(angle) * push
+              leftCorrection[1] -= Math.sin(angle) * push
+              rightCorrection[0] += Math.cos(angle) * push
+              rightCorrection[1] += Math.sin(angle) * push
+            }
+          }
+        }
+      })
+
+      if (!corrections.size) break
+      for (const [id, point] of entries) {
+        const correction = corrections.get(id)
+        if (!correction) continue
+        point[0] = Math.min(maxX, Math.max(minX, point[0] + correction[0]))
+        point[1] = Math.min(maxY, Math.max(minY, point[1] + correction[1]))
+      }
+    }
+  }
+
+  return positions
+}
+
 function isChapter(node: KnowledgeGraphNode): boolean {
   return String(node.category ?? '').toUpperCase() === 'CHAPTER'
 }
@@ -155,6 +580,11 @@ function chapterOrder(name: string): number {
 }
 
 const chapterNameCollator = new Intl.Collator('zh-Hans-CN', {
+  numeric: true,
+  sensitivity: 'base',
+})
+
+const graphNameCollator = new Intl.Collator('zh-Hans-CN', {
   numeric: true,
   sensitivity: 'base',
 })
