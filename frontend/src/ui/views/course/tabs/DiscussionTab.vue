@@ -7,7 +7,15 @@
         </h2>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-ghost" :disabled="loading" @click="loadTopics">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="loading"
+          title="刷新"
+          aria-label="刷新"
+          @click="loadTopics"
+        >
+          <Icon name="refresh" />
+        </button>
         <button class="btn btn-primary" @click="openCreate">发起话题</button>
       </div>
     </div>

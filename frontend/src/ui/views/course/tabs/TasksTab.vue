@@ -8,7 +8,15 @@
         </h2>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-ghost" :disabled="studentLoading" @click="loadStudent">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="studentLoading"
+          title="刷新"
+          aria-label="刷新"
+          @click="loadStudent"
+        >
+          <Icon name="refresh" />
+        </button>
       </div>
     </div>
 
@@ -179,7 +187,9 @@
         </h2>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-ghost" :disabled="loading" @click="load">刷新</button>
+        <button class="icon-btn" :disabled="loading" title="刷新" aria-label="刷新" @click="load">
+          <Icon name="refresh" />
+        </button>
         <button class="btn btn-primary" @click="openCreate">新建任务</button>
       </div>
     </div>

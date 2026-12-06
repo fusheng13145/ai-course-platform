@@ -15,7 +15,15 @@
         >
           {{ gradeOrderLabel(timeOrder) }}
         </button>
-        <button class="btn btn-ghost" :disabled="loading" @click="loadStudentGrades">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="loading"
+          title="刷新"
+          aria-label="刷新"
+          @click="loadStudentGrades"
+        >
+          <Icon name="refresh" />
+        </button>
       </div>
     </div>
 

@@ -7,7 +7,15 @@
         </h2>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-ghost" :disabled="loading" @click="loadClasses">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="loading"
+          title="刷新"
+          aria-label="刷新"
+          @click="loadClasses"
+        >
+          <Icon name="refresh" />
+        </button>
       </div>
     </header>
 
@@ -146,6 +154,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Modal from '../../../components/Modal.vue'
+import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import { getCourseClasses } from '@/api/teacher'
 import { getTeachingClassMembers } from '@/api/teachingClass'

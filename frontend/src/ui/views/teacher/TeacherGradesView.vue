@@ -15,7 +15,15 @@
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
-        <button class="btn btn-ghost" :disabled="loading" @click="refresh">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="loading"
+          title="刷新"
+          aria-label="刷新"
+          @click="refresh"
+        >
+          <Icon name="refresh" />
+        </button>
       </template>
     </PageHead>
 
@@ -37,7 +45,15 @@
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
-        <button class="btn btn-ghost" :disabled="loading" @click="refresh">刷新</button>
+        <button
+          class="icon-btn"
+          :disabled="loading"
+          title="刷新"
+          aria-label="刷新"
+          @click="refresh"
+        >
+          <Icon name="refresh" />
+        </button>
       </div>
     </div>
 

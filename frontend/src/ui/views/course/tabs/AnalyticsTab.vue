@@ -16,7 +16,9 @@
             {{ course.name || course.title }}
           </option>
         </select>
-        <button class="btn btn-ghost" :disabled="loading" @click="load">刷新</button>
+        <button class="icon-btn" :disabled="loading" title="刷新" aria-label="刷新" @click="load">
+          <Icon name="refresh" />
+        </button>
       </div>
     </div>
 
@@ -113,6 +115,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Stat from '../../../components/Stat.vue'
+import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import analyticsApi from '@/api/analytics'
 import { getAllMyCourses } from '@/api/course'

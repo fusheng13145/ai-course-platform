@@ -7,7 +7,9 @@
         <p class="page-summary">{{ summaryLine }}</p>
       </div>
       <div class="page-head-actions">
-        <button class="btn btn-ghost" :disabled="loading" @click="load">刷新</button>
+        <button class="icon-btn" :disabled="loading" title="刷新" aria-label="刷新" @click="load">
+          <Icon name="refresh" />
+        </button>
       </div>
     </header>
 

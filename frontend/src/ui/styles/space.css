@@ -724,12 +724,10 @@ body[data-app='ui'] .panel,
 body[data-app='ui'] .ca-focus,
 body[data-app='ui'] .ca-index,
 body[data-app='ui'] .ca-tools {
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(20px) saturate(1.05);
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
 /*
@@ -1369,9 +1367,9 @@ body[data-app='ui'] .summary-bar {
   gap: 26px;
   margin-top: 18px;
   padding: 14px 20px;
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-tile);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
   color: var(--ink-3);
   font-size: 12px;
@@ -5337,40 +5335,35 @@ body[data-app='ui'] .card {
   box-shadow: var(--sh-card);
 }
 
+/* 2026-12-06：这一组卡片原先各自走 --glass + 20px 毛玻璃，把 .card 的实底又盖回半透明
+   （`.module.card` 特异性 0,2,1 高于 `.card` 的 0,2,0，全站主卡片因此一直是玻璃）。
+   统一回到实底 + 实边框，与 .card 同一套材质。 */
 body[data-app='ui'] .table-card {
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(20px) saturate(1.05);
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
 body[data-app='ui'] .course-continue {
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(20px) saturate(1.05);
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
 body[data-app='ui'] .sh-card {
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(20px) saturate(1.05);
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
 body[data-app='ui'] .module.card {
-  border: 1px solid var(--white-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--glass);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(20px) saturate(1.05);
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
 body[data-app='ui'] .card-head {
@@ -6043,3 +6036,23 @@ body[data-app='ui'] .kg-view-switch .btn {
     font-size: 26px;
   }
 }
+
+/* 2026-12-06：页头 / tab 工具栏里的次级操作（刷新一类）统一为图标按钮。
+   基础 .icon-btn 是 30px 无边框（顶栏场景另有 34px 覆盖），直接放进页头会比 .btn 矮 4px
+   且看不出可点；此处补成与 .btn 同高的描边按钮，页头少一块文字，主操作更突出。 */
+body[data-app='ui'] .page-head-actions .icon-btn,
+body[data-app='ui'] .course-tab-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .page-head-actions .icon-btn:hover:not(:disabled),
+body[data-app='ui'] .course-tab-actions .icon-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
