@@ -37,6 +37,7 @@ const OWNER: Record<string, string> = {
   'btn-secondary': 'components/buttons.css',
   'btn-danger': 'components/buttons.css',
   'btn-block': 'components/buttons.css',
+  'text-btn': 'space.css',
 }
 
 /**
@@ -52,6 +53,9 @@ function collectBaseRules(
   const lines = source.split(/\r?\n/)
   lines.forEach((raw, idx) => {
     if (raw !== raw.trimStart()) return
+    // 上一行以逗号结尾说明本行是多选择器组的成员（如 motion.css 的 `.chip, .text-btn`），
+    // 组内规则通常只写共享的过渡，不算基础块。
+    if (idx > 0 && lines[idx - 1].trimEnd().endsWith(',')) return
     // 类名之后允许伪类；出现空格 + 类名说明是上下文限定规则（.page-head-actions .btn）。
     const m = /^body\[data-app='ui'\]\s+\.([a-z][a-z0-9-]*)((?::[^{\s]*)?)\s*\{$/.exec(raw.trim())
     if (!m) return

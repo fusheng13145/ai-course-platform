@@ -344,17 +344,8 @@ body[data-app='ui'] .mono {
   font-family: var(--font-mono);
 }
 /* 按钮体系已迁至 styles/components/buttons.css（2026-12-01 U-02 收敛，勿在此重复定义） */
-body[data-app='ui'] .text-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 0;
-  background: none;
-  white-space: nowrap;
-}
-body[data-app='ui'] .text-btn:hover {
-  color: var(--accent);
-}
+/* 2026-12-06 删除：.text-btn 基础块与 hover 覆盖（后者被 workbench 的同名规则盖掉）。
+   .text-btn 最终样式已收敛到 space.css 唯一一处，此处只保留图标尺寸。 */
 body[data-app='ui'] .text-btn .icon {
   width: 12px;
   height: 12px;
@@ -2542,10 +2533,6 @@ body[data-app='ui'] .chip {
   font-size: 11px;
 }
 
-body[data-app='ui'] .text-btn {
-  font-size: 12px;
-}
-
 body[data-app='ui'] .hint {
   font-size: var(--fs-meta);
   line-height: 1.6;
@@ -2889,11 +2876,7 @@ body[data-app='ui'][data-style='record'] .stat-note {
 }
 
 /* ---------- 按钮：体系见 styles/components/buttons.css ---------- */
-body[data-app='ui'][data-style='record'] .text-btn {
-  min-height: 24px;
-  padding: 2px 3px;
-  font-size: var(--fs-meta);
-}
+/* 2026-12-06 删除：record 皮肤的 .text-btn 尺寸块，已与 buttons.css 的同名块合并到 space.css。 */
 body[data-app='ui'][data-style='record'] .row-actions {
   flex-wrap: nowrap;
   justify-content: center;
@@ -3202,17 +3185,7 @@ body[data-app='ui'] .course-tab-actions {
 }
 
 /* 按钮与图标按钮改由 styles/components/buttons.css 定义（2026-12-01 U-02） */
-
-body[data-app='ui'] .text-btn {
-  min-height: 32px;
-  padding: 0 var(--space-1);
-  color: var(--accent);
-  font-size: 14px;
-}
-
-body[data-app='ui'] .text-btn.danger {
-  color: var(--danger);
-}
+/* 2026-12-06 删除：.text-btn 基础块与 .text-btn.danger 均迁至 space.css（唯一权威层）。 */
 
 body[data-app='ui'] .input,
 body[data-app='ui'] .textarea,

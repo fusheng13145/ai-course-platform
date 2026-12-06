@@ -415,16 +415,8 @@ body[data-app='ui'] textarea:focus {
   box-shadow: var(--focus);
 }
 
-body[data-app='ui'] .text-btn {
-  color: var(--ink-3);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-body[data-app='ui'] .text-btn:hover {
-  color: var(--accent);
-}
-
+/* 2026-12-06 删除：.text-btn 基础块与 hover（其中 color 由 workbench 后置覆盖、
+   font-weight 是本层唯一贡献）。已连同其余层的同名块收敛到 space.css。 */
 body[data-app='ui'] .chip {
   display: inline-flex;
   align-items: center;

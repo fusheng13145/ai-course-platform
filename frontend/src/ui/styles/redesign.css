@@ -402,19 +402,9 @@ body[data-app='ui'] .card-head {
 /* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost 及其 hover 覆盖块。
    这些声明全部被更后加载的层覆盖（foundation 的 :not(:disabled) 抬高特异性、space 的皮肤值），
    属只在源码里看起来生效的死规则；按钮最终样式已收敛到 space.css 唯一一处。 */
-body[data-app='ui'] .text-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-body[data-app='ui'] .text-btn:hover {
-  color: var(--accent-strong);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
+/* 2026-12-06 删除：.text-btn 的 display/align-items/gap/color/font-size/font-weight
+   与 hover 覆盖块。这些值分散在四层、各层只赢下一部分，现统一收敛到 space.css。
+   下方 .row-actions .text-btn 是上下文限定规则，不在收敛范围内。 */
 body[data-app='ui'] .row-actions {
   display: flex;
   align-items: center;

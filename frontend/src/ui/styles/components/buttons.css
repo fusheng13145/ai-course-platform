@@ -146,20 +146,6 @@ body[data-app='ui'] .btn.is-loading::after {
   }
 }
 
-/* ---------------- 纯文字按钮：与 sm 同高节奏，保留行内观感 ---------------- */
-
-body[data-app='ui'] .text-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 2px 4px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 12px;
-  cursor: pointer;
-}
-/* 皮肤层 .text-btn 规则特异性更高，这里同级覆盖，保持 28px 节奏 */
-body[data-app='ui'][data-style='record'] .text-btn {
-  min-height: 28px;
-}
+/* ---------------- 纯文字按钮 ---------------- */
+/* 2026-12-06 收敛：基础块与 record 皮肤块均迁至 space.css（该层最后加载，是尺寸与配色的
+   实际生效者）。本文件不再承载 .text-btn，保留说明以免后人再补一份。 */
