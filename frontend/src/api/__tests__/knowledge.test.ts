@@ -58,6 +58,7 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
     [{ courseId: 3, content: '文本' }],
   ],
   ['getRelationGraphData', 'get', '/knowledge/relations/graph/3', [3], []],
+  ['getStudyContext', 'get', '/knowledge/points/4/study-context', [4], []],
   [
     'planLearningPath',
     'post',

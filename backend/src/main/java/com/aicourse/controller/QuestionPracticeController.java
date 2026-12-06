@@ -34,13 +34,14 @@ public class QuestionPracticeController {
     @Operation(summary = "分页获取学生练习题目", description = "学生需已选课且课程教师已开放刷题；返回不含答案与解析")
     public ApiResponse<PagedResponse<QuestionPracticeVO>> list(
             @RequestParam Long courseId,
+            @RequestParam(required = false) Long knowledgePointId,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String difficulty,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "10") long size,
             Authentication auth) {
         Page<QuestionPracticeVO> result = questionPracticeService.listPracticeQuestions(
-                courseId, type, difficulty, page, size, auth);
+                courseId, knowledgePointId, type, difficulty, page, size, auth);
         return ApiResponse.success(PagedResponse.of(result));
     }
 
@@ -49,6 +50,7 @@ public class QuestionPracticeController {
     @Operation(summary = "提交练习答案并判分", description = "仅在提交后返回正确答案与解析")
     public ApiResponse<QuestionPracticeResultVO> check(@Valid @RequestBody QuestionPracticeCheckDTO dto,
                                                        Authentication auth) {
-        return ApiResponse.success(questionPracticeService.checkAnswer(dto.getQuestionId(), dto.getAnswer(), auth));
+        return ApiResponse.success(questionPracticeService.checkAnswer(
+                dto.getQuestionId(), dto.getAnswer(), dto.getKnowledgePointId(), auth));
     }
 }

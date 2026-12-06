@@ -97,6 +97,14 @@ export const getLearningMap = (courseId: number | string): Promise<ApiEnvelope<A
   request.get(`/knowledge/course/${courseId}/learning-map`) as Promise<ApiEnvelope<ApiData>>
 
 /**
+ * 单知识点学习上下文。
+ * 聚合教材证据、平台章节、本章资料、关联练习数、掌握度和先修/后继，
+ * 供图谱节点直接进入「读教材 → 看资料 → 做练习 → 问 AI」闭环。
+ */
+export const getStudyContext = (pointId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/knowledge/points/${pointId}/study-context`) as Promise<ApiEnvelope<ApiData>>
+
+/**
  * 学习路径规划（POST /knowledge/path/plan）
  * 知识点最优学习路径（BFS 多跳）。后端在图谱引擎（EngineHub :8600）未启用/不可达时，
  * 由消费侧本地 BFS 兜底（基于 knowledge_point_relations 无向邻接），始终返回真实路径数据。
@@ -179,6 +187,7 @@ export default {
   extractKnowledgePoints,
   getRelationGraphData,
   getLearningMap,
+  getStudyContext,
   planLearningPath,
   ingestKnowledgeGraph,
   getKnowledgeSubGraph,

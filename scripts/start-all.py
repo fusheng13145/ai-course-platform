@@ -12,8 +12,9 @@
 现在把 **Ollama / MinIO / Neo4j / EngineHub（KG+DeepGraph+知识库+LoRA）/ Spring Boot / Vite**
 全部收进同一控制台，逐行加服务前缀，同时各自落一份 `logs/<name>.log`（仓库根 `.gitignore`
 已忽略 `*.log`）。MySQL 与 Redis 仍是本机依赖，但脚本会在端口未监听时先尝试启动
-Windows 服务/Linux systemd 服务；Redis 服务不存在时再回退到受控的原生进程，不再要求
-用户先手动起库。
+Windows 服务/Linux systemd 服务；服务不可用或 JDBC 使用自定义端口时再回退到受控的原生
+进程，不再要求用户先手动起库。MySQL 端口从 `SPRING_DATASOURCE_URL` 解析，避免启动器探
+3306、后端却连 3307 的假绿。
 
 与旧三份启动器的关系：**本文件是唯一实现**。`start-all.bat` / `start-backend.bat` /
 `start-frontend.bat` 已于 2026-10-27 合并成一份 `start.bat`（只做 python 定位与子命令透传），
@@ -28,9 +29,12 @@ importlib 显式加载），`.env` 解析、`sk-` 形状门、离线位门、"�
     子进程。8080 被别的应用占用但 `/probe` 不认主时直接报冲突，不把别人的后端当成本项目。
   - **子树收尸**：`mvnw.cmd` 下面挂着 java，只杀父会让 java 被重生并抢不到 8080（本机实测），
     因此 Ctrl+C 走 `taskkill /T /F`。
-  - **依赖可自愈**：MySQL(3306)/Redis(6379) 端口未监听时先尝试启动本机服务。Redis 服务
-    不存在时按 `REDIS_BIN → REDIS_HOME → 仓库 redis/ → PATH` 查找 `redis-server` 并在本
-    启动器内托管；仍失败才 fail-fast 并回项目主，绝不拉容器（本阶段 Docker 搁置，§17）。
+  - **依赖可自愈**：MySQL/Redis 端口未监听时先尝试启动本机服务。MySQL 默认口按
+    `SPRING_DATASOURCE_URL → MYSQL_PORT → 3306` 解析；自定义口按
+    `MYSQL_BIN → MYSQL_HOME → 常见安装位 → PATH` 查找 `mysqld`，数据目录按
+    `MYSQL_DATA_DIR → AICOURSE_DATA_DIR/mysql<port>-data` 定位。Redis 服务不存在时按
+    `REDIS_BIN → REDIS_HOME → 仓库 redis/ → PATH` 查找 `redis-server`。两者都由本启动器
+    托管并在 Ctrl+C 时只收自己的进程树；仍失败才 fail-fast 并回项目主，绝不拉容器。
   - **全量服务**：`all/backend` 默认编排 MinIO、Ollama（当 AI/FT 需要时）、Neo4j、
     EngineHub :8600（KG / DeepGraph / 知识库 / LoRA 四能力同进程）、Spring Boot；
     `frontend` 只起 Vite。legacy 三端口布局已退役，不存在第二套编排分支。
@@ -87,7 +91,8 @@ SERVICES = ("ollama", "minio", *ENGINE_SERVICES, "api", "web")
 PORTS = {"ollama": 11434, "minio": 9000, "neo4j": 7687, "hub": 8600, "api": 8080}
 HUB_PORT = PORTS["hub"]
 WEB_PORTS = (5173, 5174, 5175)
-DB_PORT, CACHE_PORT = 3306, 6379
+DEFAULT_DB_PORT, CACHE_PORT = 3306, 6379
+DB_PORT = DEFAULT_DB_PORT
 
 # 可选并行口：8080 被别的课程作业后端占用时，API_PORT=8081 起本项目后端；
 # 启动器同时把 VITE_PROXY_TARGET 指到同一个口，避免页面打到别人的 8080。
@@ -102,6 +107,7 @@ REQUIRED_KEYS = ("MYSQL_ROOT_PASSWORD", "JWT_SECRET")
 # MinIO 原生服务与本地平台服务名（可用 .env 覆盖；缺省按本机实测值）
 DEFAULT_MINIO_BIN = Path.home() / "minio" / ("minio.exe" if os.name == "nt" else "minio")
 DEFAULT_MINIO_DATA = Path.home() / ".aicourse-platform" / "minio-data"
+DEFAULT_MYSQL_DATA = ROOT / "data"
 DEFAULT_REDIS_HOME = ROOT / "redis"
 DEFAULT_REDIS_DATA = ROOT / "data" / "redis"
 DEFAULT_SERVICE_NAMES = {
@@ -345,6 +351,87 @@ def api_probe_url(port: int = DEFAULT_API_PORT) -> str:
 def api_is_up(port: int = DEFAULT_API_PORT, timeout: float = 3.0) -> bool:
     """该口上是否有能返 200 的 `/probe`；端口在听不等于本项目后端。"""
     return health_ok(http_probe_status(api_probe_url(port), timeout=timeout))
+
+
+def db_port(env: dict) -> int:
+    """数据库口以后端真正使用的 JDBC URL 为准，其次 MYSQL_PORT，最后 3306。
+
+    JDBC 与依赖门必须看同一个口。实际故障形态是启动器报 `mysql :3306 UP`、
+    后端却连 3307，随后 Flyway/连接池失败；只检查固定 3306 绿了也毫无意义。
+    """
+    url = (env.get("SPRING_DATASOURCE_URL") or "").strip()
+    match = re.match(
+        r"(?i)^jdbc:mysql://(?:\[[^\]]+\]|[^/:]+):(\d+)(?:/|$)",
+        url,
+    )
+    if match:
+        port = int(match.group(1))
+        if 1 <= port <= 65535:
+            return port
+    raw = (env.get("MYSQL_PORT") or "").strip()
+    try:
+        port = int(raw) if raw else DEFAULT_DB_PORT
+    except ValueError:
+        return DEFAULT_DB_PORT
+    return port if 1 <= port <= 65535 else DEFAULT_DB_PORT
+
+
+def discover_mysql_binary(env: dict, exists=None, which=None) -> str | None:
+    """定位 mysqld：显式 MYSQL_BIN → MYSQL_HOME → 常见安装位 → PATH。"""
+    exists = exists or (lambda p: Path(p).is_file())
+    which = which or shutil.which
+    binary_name = "mysqld.exe" if os.name == "nt" else "mysqld"
+    configured = (env.get("MYSQL_BIN") or "").strip()
+    if configured:
+        return configured if exists(configured) else None
+    home = (env.get("MYSQL_HOME") or "").strip()
+    if home:
+        candidate = str(Path(home) / "bin" / binary_name)
+        return candidate if exists(candidate) else None
+    if os.name == "nt":
+        for version in ("8.4", "8.0"):
+            candidate = rf"C:\Program Files\MySQL\MySQL Server {version}\bin\mysqld.exe"
+            if exists(candidate):
+                return candidate
+    return which(binary_name)
+
+
+def mysql_data_dir(env: dict, port: int) -> Path:
+    """自定义实例的数据目录；相对路径按仓库根解析，避免被当前 shell 目录带偏。"""
+    configured = (env.get("MYSQL_DATA_DIR") or "").strip()
+    if configured:
+        data = Path(configured)
+        return data if data.is_absolute() else ROOT / data
+    data_root = (env.get("AICOURSE_DATA_DIR") or "").strip()
+    root = Path(data_root) if data_root else DEFAULT_MYSQL_DATA
+    if not root.is_absolute():
+        root = ROOT / root
+    return root / f"mysql{port}-data"
+
+
+def mysql_native_command(env: dict, port: int, exists=None) -> tuple[list, Path] | None:
+    """构造无系统配置干扰的原生 MySQL 命令；数据目录不完整时不做破坏性初始化。"""
+    exists = exists or (lambda p: Path(p).is_file())
+    binary = discover_mysql_binary(env, exists=exists)
+    if not binary:
+        return None
+    data = mysql_data_dir(env, port)
+    # 已初始化实例至少会有 mysql 系统库；空目录直接让 mysqld 自己报错，绝不在用户目录
+    # 里偷偷执行 initialize-insecure（那会得到一个没有业务库/账号的假实例）。
+    if not (data / "mysql").is_dir():
+        return None
+    return (
+        [
+            binary,
+            "--no-defaults",
+            f"--datadir={data}",
+            f"--port={port}",
+            "--mysqlx=OFF",
+            "--bind-address=127.0.0.1",
+            "--console",
+        ],
+        ROOT,
+    )
 
 
 def minio_enabled(dotenv: dict) -> bool:
@@ -650,6 +737,8 @@ def enable_vt_colors() -> bool:
 
 
 COLORS = {
+    "mysql": "33",
+    "redis": "31",
     "ollama": "35",
     "minio": "36",
     "neo4j": "36",
@@ -861,6 +950,31 @@ def start_native_redis(env: dict, sink: Sink):
     return proc
 
 
+def start_native_mysql(env: dict, port: int, sink: Sink):
+    """启动受管原生 MySQL；只操作已初始化的项目数据目录。"""
+    spec = mysql_native_command(env, port)
+    if not spec:
+        data = mysql_data_dir(env, port)
+        binary = discover_mysql_binary(env)
+        if not binary:
+            sink.info("[WARN] 未找到 mysqld（MYSQL_BIN/MYSQL_HOME/常见安装位/PATH）。")
+        else:
+            sink.info(
+                f"[WARN] MySQL 数据目录未初始化或不可用：{data}"
+                "（可用 MYSQL_DATA_DIR 指向已有实例；启动器不会擅自初始化空库）"
+            )
+        return None
+    cmd, cwd = spec
+    sink.put("mysql", f"启动原生 MySQL（{cmd[0]}，数据目录 {mysql_data_dir(env, port)}，本窗口内）")
+    try:
+        proc = spawn_captured(cmd, cwd, dict(os.environ) | env, "mysql", sink)
+    except Exception as exc:
+        sink.info(f"[WARN] 原生 MySQL 启动失败：{type(exc).__name__}")
+        return None
+    atexit.register(lambda: stop_managed_process("mysql", proc, None))
+    return proc
+
+
 def ensure_dependency(kind: str, port: int, env: dict, sink: Sink):
     """启动本机依赖，返回 `(是否就绪, 本次托管的进程)`。
 
@@ -870,43 +984,53 @@ def ensure_dependency(kind: str, port: int, env: dict, sink: Sink):
     """
     if port_in_use(port):
         return True, None
-    service = dependency_service_name(kind, env)
-    sink.info(f"[..] {kind} :{port} 未监听，尝试启动本机服务 `{service}`（不拉容器）")
-    if os.name == "nt":
-        cmd = ["sc.exe", "start", service]
-    else:  # pragma: no cover - 本机为 Windows
-        cmd = ["systemctl", "start", service]
-    try:
-        result = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=30,
-            check=False,
-        )
-    except Exception as exc:
-        sink.info(f"[WARN] 启动 {kind} 服务失败：{type(exc).__name__}（命令 `{cmd[0]}`）")
-        result = None
-    if result is not None and result.returncode != 0:
-        sink.info(f"[WARN] `{cmd[0]} {service}` 退出码 {result.returncode}（可能需要管理员权限或服务名不匹配）")
-    # 非零已经表示服务没能被启动（例如 1060=服务不存在），不必再白等 30 秒；
-    # 成功发起启动时仍给服务管理器留足启动时间。
-    service_wait = 0.0 if result is not None and result.returncode != 0 else 30.0
-    ok = wait_for_port(port, timeout=service_wait)
-    if ok:
-        sink.info(f"[OK]   {kind} :{port} 已监听")
-        return True, None
-    if kind != "redis":
+    # 系统 MySQL 服务只会监听它自己的端口。JDBC 用 3307 时去点默认服务不仅无效，
+    # 还可能误起 3306 的任务库实例；自定义口必须直接托管项目自己的数据目录。
+    use_native_first = kind == "mysql" and port != DEFAULT_DB_PORT
+    if use_native_first:
+        sink.info(f"[..] {kind} :{port} 是自定义端口，跳过系统服务，改用原生 mysqld")
+    else:
+        service = dependency_service_name(kind, env)
+        sink.info(f"[..] {kind} :{port} 未监听，尝试启动本机服务 `{service}`（不拉容器）")
+        if os.name == "nt":
+            cmd = ["sc.exe", "start", service]
+        else:  # pragma: no cover - 本机为 Windows
+            cmd = ["systemctl", "start", service]
+        try:
+            result = subprocess.run(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=30,
+                check=False,
+            )
+        except Exception as exc:
+            sink.info(f"[WARN] 启动 {kind} 服务失败：{type(exc).__name__}（命令 `{cmd[0]}`）")
+            result = None
+        if result is not None and result.returncode != 0:
+            sink.info(f"[WARN] `{cmd[0]} {service}` 退出码 {result.returncode}（可能需要管理员权限或服务名不匹配）")
+        # 非零已经表示服务没能被启动（例如 1060=服务不存在），不必再白等 30 秒；
+        # 成功发起启动时仍给服务管理器留足启动时间。
+        service_wait = 0.0 if result is not None and result.returncode != 0 else 30.0
+        ok = wait_for_port(port, timeout=service_wait)
+        if ok:
+            sink.info(f"[OK]   {kind} :{port} 已监听")
+            return True, None
+    if kind == "mysql":
+        sink.info(f"[..] MySQL 服务不可用，改用受管原生 mysqld（:{port}）")
+        proc = start_native_mysql(env, port, sink)
+    elif kind == "redis":
+        sink.info("[..] Redis 服务不可用，改用受管原生 redis-server（不安装系统服务）")
+        proc = start_native_redis(env, sink)
+    else:
         return False, None
-    sink.info("[..] Redis 服务不可用，改用受管原生 redis-server（不安装系统服务）")
-    proc = start_native_redis(env, sink)
     if proc is None:
         return False, None
     ok = wait_for_port(port, timeout=30.0)
     if ok:
-        sink.info(f"[OK]   redis :{port} 已由本启动器托管")
+        sink.info(f"[OK]   {kind} :{port} 已由本启动器托管")
         return True, proc
-    stop_managed_process("redis", proc, sink)
+    stop_managed_process(kind, proc, sink)
     return False, None
 
 
@@ -1007,7 +1131,7 @@ def snapshot(api_port_value: int = DEFAULT_API_PORT, app_title: str = "") -> dic
 
 def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_value: int = DEFAULT_API_PORT) -> None:
     sink.info("-" * 62)
-    for dep, port in (("mysql", DB_PORT), ("redis", CACHE_PORT)):
+    for dep, port in (("mysql", db_port(env)), ("redis", CACHE_PORT)):
         sink.info(f"{dep:6s} :{port}  {'UP' if port_in_use(port) else 'DOWN'}")
     for name in ("ollama", "minio", "neo4j", "hub"):
         if not status.get(name):
@@ -1169,6 +1293,7 @@ def main(argv=None) -> int:
 
     env = eng.merged_env()
     api_port_value = api_port(env)
+    db_port_value = db_port(env)
     app_title = read_app_title()
     status = snapshot(api_port_value, app_title)
     scope = wanted_services(mode)
@@ -1198,13 +1323,15 @@ def main(argv=None) -> int:
 
     # 依赖门按子命令收窄：MySQL/Redis/JDK 只有真要起后端时才必需（旧 start-frontend.bat 也不查它们）。
     # 未监听时先尝试启动本机服务，仍然失败才 fail-fast；不拉容器。
+    mysql_proc = None
     redis_proc = None
     if scope["api"]:
-        mysql_ok, _mysql_proc = ensure_dependency("mysql", DB_PORT, env, sink)
+        mysql_ok, mysql_proc = ensure_dependency("mysql", db_port_value, env, sink)
         if not mysql_ok:
-            sink.info("[ERROR] 本机 3306 无 MySQL 监听，且自动启动失败。请检查服务名 "
+            sink.info(f"[ERROR] 本机 {db_port_value} 无 MySQL 监听，且自动启动失败。请检查服务名 "
                       f"`{dependency_service_name('mysql', env)}`（可用 MYSQL_SERVICE_NAME 覆盖）；"
-                      "本机没有 MySQL 请回项目主，不要起容器（Docker 已搁置，§17）。")
+                      "自定义端口还请检查 MYSQL_BIN / MYSQL_DATA_DIR；本机没有 MySQL 请回项目主，"
+                      "不要起容器（Docker 已搁置，§17）。")
             sink.close()
             return 1
         redis_ok, redis_proc = ensure_dependency("redis", CACHE_PORT, env, sink)
@@ -1272,6 +1399,7 @@ def main(argv=None) -> int:
     want = build_want(env, sink, mode)
     todo, adopted = todo_and_adopt(status, want)
     children = dict.fromkeys(SERVICES, None)
+    children["mysql"] = mysql_proc
     children["redis"] = redis_proc
     if adopted:
         sink.info("[OK] 已在监听，本次接管不重启、也不终止：" + ", ".join(adopted))

@@ -6,11 +6,13 @@ import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.MasteryVO;
@@ -42,12 +44,14 @@ import java.util.stream.Collectors;
  * 单点查询与薄弱点快照共用同一套算法。</p>
  *
  * <p><b>证据优先级</b>：同一道题优先取该学生最近一次已阅卷考试的题目得分比例；
- * 没有考试记录时，取错题本中该题的 {@code mastered} 状态。两者都没有的题目视为
- * “未作答”，不计入分母，也不把缺失数据伪装成 0 分或 100 分。</p>
+ * 没有考试记录时，取该题最新一次学生练习结果；练习也没有时，才取错题本中该题的
+ * {@code mastered} 状态。三者都没有的题目视为“未作答”，不计入分母，也不把缺失
+ * 数据伪装成 0 分或 100 分。</p>
  */
 @Component
 public class KnowledgeMasteryComponent {
 
+    private static final String PRACTICE_ANSWER = "PRACTICE_ANSWER";
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal FULL_SCORE = BigDecimal.ONE;
     private static final org.slf4j.Logger log =
@@ -60,17 +64,20 @@ public class KnowledgeMasteryComponent {
     private final ExamPaperMapper examPaperMapper;
     private final ExamSessionMapper examSessionMapper;
     private final ExamQuestionMapper examQuestionMapper;
+    private final LearningRecordService learningRecordService;
 
     public KnowledgeMasteryComponent(QuestionService questionService,
                                      WrongQuestionService wrongQuestionService,
                                      ExamPaperMapper examPaperMapper,
                                      ExamSessionMapper examSessionMapper,
-                                     ExamQuestionMapper examQuestionMapper) {
+                                     ExamQuestionMapper examQuestionMapper,
+                                     LearningRecordService learningRecordService) {
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
         this.examPaperMapper = examPaperMapper;
         this.examSessionMapper = examSessionMapper;
         this.examQuestionMapper = examQuestionMapper;
+        this.learningRecordService = learningRecordService;
     }
 
     /**
@@ -101,7 +108,9 @@ public class KnowledgeMasteryComponent {
         }
 
         List<Question> questions = safeList(questionService.list(
-                new LambdaQueryWrapper<Question>().in(Question::getCourseId, courseIds)));
+                new LambdaQueryWrapper<Question>()
+                        .in(Question::getCourseId, courseIds)
+                        .eq(Question::getIsActive, true)));
         Map<Long, Map<String, List<Long>>> questionIndex = indexQuestions(questions);
         Set<Long> allQuestionIds = questions.stream()
                 .map(Question::getId)
@@ -110,6 +119,8 @@ public class KnowledgeMasteryComponent {
 
         Map<Long, Boolean> wrongMasteredByQuestion = loadWrongBook(studentId, allQuestionIds);
         Map<Long, BigDecimal> latestExamRatioByQuestion = loadExamEvidence(studentId, courseIds);
+        Map<Long, BigDecimal> latestPracticeRatioByQuestion =
+                loadPracticeEvidence(studentId, courseIds);
 
         Map<Long, MasteryVO> result = new LinkedHashMap<>();
         for (KnowledgePoint point : points) {
@@ -120,14 +131,15 @@ public class KnowledgeMasteryComponent {
                     .getOrDefault(point.getCourseId(), Collections.emptyMap())
                     .getOrDefault(KnowledgePointNameUtils.normalize(point.getName()), Collections.emptyList());
             result.put(point.getId(), evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
-                    latestExamRatioByQuestion));
+                    latestExamRatioByQuestion, latestPracticeRatioByQuestion));
         }
         return result;
     }
 
     private MasteryVO evaluatePoint(List<Long> linkedQuestionIds,
                                     Map<Long, Boolean> wrongMasteredByQuestion,
-                                    Map<Long, BigDecimal> latestExamRatioByQuestion) {
+                                    Map<Long, BigDecimal> latestExamRatioByQuestion,
+                                    Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
         if (linkedQuestionIds == null || linkedQuestionIds.isEmpty()) {
             return MasteryVO.unknown(0, "该知识点暂无关联题目");
         }
@@ -137,6 +149,11 @@ public class KnowledgeMasteryComponent {
             BigDecimal examRatio = latestExamRatioByQuestion.get(questionId);
             if (examRatio != null) {
                 evidenceRatios.add(examRatio);
+                continue;
+            }
+            BigDecimal practiceRatio = latestPracticeRatioByQuestion.get(questionId);
+            if (practiceRatio != null) {
+                evidenceRatios.add(practiceRatio);
                 continue;
             }
             Boolean mastered = wrongMasteredByQuestion.get(questionId);
@@ -274,6 +291,53 @@ public class KnowledgeMasteryComponent {
             }
         }
         return latestRatio;
+    }
+
+    /**
+     * 读取课程内每个题目最新一次练习结果。记录按时间倒序读取，同一道题只看第一条；
+     * metadata 逐条解析，单条脏数据只跳过该条，不能拖垮整批掌握度。
+     */
+    private Map<Long, BigDecimal> loadPracticeEvidence(Long studentId, List<Long> courseIds) {
+        List<LearningRecord> records = safeList(learningRecordService.list(
+                new LambdaQueryWrapper<LearningRecord>()
+                        .eq(LearningRecord::getUserId, studentId)
+                        .in(LearningRecord::getCourseId, courseIds)
+                        .eq(LearningRecord::getActionType, PRACTICE_ANSWER)
+                        .isNotNull(LearningRecord::getMetadata)
+                        .orderByDesc(LearningRecord::getCreatedAt)
+                        .orderByDesc(LearningRecord::getId)));
+        Map<Long, BigDecimal> result = new HashMap<>();
+        Set<Long> seenQuestions = new java.util.HashSet<>();
+        for (LearningRecord record : records) {
+            if (record == null || record.getMetadata() == null || record.getMetadata().isBlank()) {
+                continue;
+            }
+            try {
+                JsonNode root = JSON.readTree(record.getMetadata());
+                JsonNode questionNode = root == null ? null : root.get("questionId");
+                if (questionNode == null || questionNode.isNull()) {
+                    continue;
+                }
+                Long questionId = questionNode.isNumber()
+                        ? questionNode.longValue()
+                        : Long.valueOf(questionNode.asText());
+                if (questionId <= 0 || seenQuestions.contains(questionId)) {
+                    continue;
+                }
+                JsonNode correctNode = root.get("correct");
+                if (correctNode == null || correctNode.isNull()) {
+                    continue;
+                }
+                boolean correct = correctNode.isBoolean()
+                        ? correctNode.booleanValue()
+                        : Boolean.parseBoolean(correctNode.asText());
+                seenQuestions.add(questionId);
+                result.put(questionId, correct ? FULL_SCORE : BigDecimal.ZERO);
+            } catch (Exception ignored) {
+                log.debug("掌握度计算跳过脏练习记录: {}", ignored.getMessage());
+            }
+        }
+        return result;
     }
 
     private Comparator<ExamSession> latestSessionFirst() {

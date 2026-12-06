@@ -469,8 +469,13 @@
           <div v-if="chapterOptions.length" class="kg-chapter-index">
             <h3>章节目录</h3>
             <ul>
-              <li v-for="option in chapterOptions" :key="`index-${option.id}`">
+              <li
+                v-for="option in visibleChapterIndexOptions"
+                :key="`index-${option.id}`"
+                :class="{ 'has-index-toggle': activeView === 'panorama' && hasChildChapter(option.id) }"
+              >
                 <button
+                  class="kg-chapter-index-main"
                   type="button"
                   :data-depth="option.depth"
                   :title="option.path"
@@ -493,6 +498,22 @@
                 >
                   <span>{{ option.name }}</span>
                   <small>{{ option.members }} 点</small>
+                </button>
+                <button
+                  v-if="activeView === 'panorama' && hasChildChapter(option.id)"
+                  class="kg-chapter-index-toggle"
+                  :class="{ 'is-expanded': isPanoramaChapterExpanded(option.id) }"
+                  type="button"
+                  :aria-label="`${
+                    isPanoramaChapterExpanded(option.id) ? '收起' : '展开'
+                  }${option.name}的小章节`"
+                  :aria-expanded="isPanoramaChapterExpanded(option.id)"
+                  :title="`${isPanoramaChapterExpanded(option.id) ? '收起' : '展开'}小章节`"
+                  @click.stop="togglePanoramaChapter(option.id)"
+                >
+                  <span aria-hidden="true">{{
+                    isPanoramaChapterExpanded(option.id) ? '↑' : '↓'
+                  }}</span>
                 </button>
               </li>
             </ul>
@@ -540,6 +561,29 @@
           <p class="kg-desc">
             {{ nodeDetail?.description || (detailLoading ? '正在加载详情…' : '暂无知识点描述。') }}
           </p>
+
+          <div
+            v-if="String(selectedNode.category || '').toUpperCase() !== 'CHAPTER'"
+            class="kg-study-actions"
+            aria-label="打开当前知识点相关学习入口"
+          >
+            <button class="btn btn-sm btn-ghost" type="button" @click="goCourseTab('chapters')">
+              读教材
+            </button>
+            <button class="btn btn-sm btn-ghost" type="button" @click="goResources">
+              看资料
+            </button>
+            <button
+              class="btn btn-sm btn-primary"
+              type="button"
+              @click="goCourseTab(isStudent ? 'practice' : 'bank')"
+            >
+              {{ isStudent ? '做练习' : '去题库' }}
+            </button>
+            <button class="btn btn-sm btn-ghost" type="button" @click="goAskAi">
+              问 AI
+            </button>
+          </div>
 
           <div class="kg-rel-groups">
             <div v-if="relationGroups.prereqIn.length" class="kg-rel-group">
@@ -1620,6 +1664,52 @@ const chapterOptions = computed(() => {
   if (hierarchy) collectCounts(hierarchy.root)
   return hierarchy ? buildChapterOptions(hierarchy.root, memberCount) : []
 })
+
+/** 全景目录默认只展示一级章节；展开状态只影响右侧目录，不改变图谱节点。 */
+const panoramaExpandedChapterIds = ref<Set<string>>(new Set())
+
+const visibleChapterIndexOptions = computed(() => {
+  if (activeView.value !== 'panorama') return chapterOptions.value
+
+  const options = chapterOptions.value
+  const byId = new Map(options.map((option) => [String(option.id), option]))
+  const ancestorsAreExpanded = (option: (typeof options)[number]): boolean => {
+    let parentId = option.parentId
+    const seen = new Set<string>()
+    while (parentId !== undefined && parentId !== null) {
+      const parentKey = String(parentId)
+      if (seen.has(parentKey)) return true
+      seen.add(parentKey)
+      if (!panoramaExpandedChapterIds.value.has(parentKey)) return false
+      const parent = byId.get(parentKey)
+      if (!parent) return true
+      parentId = parent.parentId
+    }
+    return true
+  }
+
+  return options.filter((option) => option.depth === 1 || ancestorsAreExpanded(option))
+})
+
+function hasChildChapter(id: number | string): boolean {
+  const chapterId = String(id)
+  return chapterOptions.value.some(
+    (option) => option.parentId !== undefined && String(option.parentId) === chapterId,
+  )
+}
+
+function isPanoramaChapterExpanded(id: number | string): boolean {
+  return panoramaExpandedChapterIds.value.has(String(id))
+}
+
+function togglePanoramaChapter(id: number | string) {
+  const chapterId = String(id)
+  const next = new Set(panoramaExpandedChapterIds.value)
+  if (next.has(chapterId)) next.delete(chapterId)
+  else next.add(chapterId)
+  panoramaExpandedChapterIds.value = next
+}
+
 const canGoBackChapterGraph = computed(() => activeView.value === 'chapter')
 
 /** 默认选中实体最多的章节 */
@@ -2949,8 +3039,22 @@ function openResource(resource: LearningResource) {
   previewOpen.value = true
 }
 
-function goCourseTab(tab: 'chapters' | 'tasks' | 'exams') {
-  router.push(`/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/${tab}`)
+function goCourseTab(tab: 'chapters' | 'tasks' | 'exams' | 'practice' | 'bank') {
+  const pointId = selectedNode.value?.id
+  router.push({
+    path: `/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/${tab}`,
+    query: pointId == null ? {} : { point: String(pointId) },
+  })
+}
+
+/** “看资料”直接打开本知识点匹配章节的资源区，仍保留 point 以便切回练习/AI。 */
+function goResources() {
+  const pointId = selectedNode.value?.id
+  router.push({
+    path: `/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/chapters`,
+    query: pointId == null ? {} : { point: String(pointId) },
+    hash: '#reader-resources',
+  })
 }
 
 /** 图谱节点 → AI：带上知识点上下文，回答可结合先修/后继与本章资料。 */
@@ -3663,6 +3767,15 @@ watch(
   border-radius: var(--r-ctl);
   padding: 10px 12px;
 }
+.kg-study-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.kg-study-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
 .kg-rel-groups {
   display: flex;
   flex-direction: column;
@@ -3825,7 +3938,10 @@ watch(
   padding: 0;
   list-style: none;
 }
-.kg-chapter-index button {
+.kg-chapter-index li {
+  position: relative;
+}
+.kg-chapter-index .kg-chapter-index-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3841,34 +3957,67 @@ watch(
   text-align: left;
   cursor: pointer;
 }
-.kg-chapter-index button:hover,
-.kg-chapter-index button.is-active,
-.kg-chapter-index button.is-expanded {
+.kg-chapter-index li.has-index-toggle .kg-chapter-index-main {
+  padding-right: 38px;
+}
+.kg-chapter-index .kg-chapter-index-main:hover,
+.kg-chapter-index .kg-chapter-index-main.is-active,
+.kg-chapter-index .kg-chapter-index-main.is-expanded {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.kg-chapter-index button.is-expanded span::before {
+.kg-chapter-index .kg-chapter-index-main.is-expanded span::before {
   content: '▾';
   display: inline-block;
   width: 14px;
   color: var(--accent);
 }
-.kg-chapter-index button[aria-expanded='false'] span::before {
+.kg-chapter-index .kg-chapter-index-main[aria-expanded='false'] span::before {
   content: '▸';
   display: inline-block;
   width: 14px;
   color: var(--ink-3);
 }
-.kg-chapter-index button span {
+.kg-chapter-index .kg-chapter-index-main span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kg-chapter-index button small {
+.kg-chapter-index .kg-chapter-index-main small {
   flex: none;
   color: var(--ink-3);
   font-size: 11px;
+}
+.kg-chapter-index-toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+  background: var(--surface);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.kg-chapter-index-toggle:hover,
+.kg-chapter-index-toggle:focus-visible,
+.kg-chapter-index-toggle.is-expanded {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kg-chapter-index-toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
 }
 .nb-list,
 .path-list {

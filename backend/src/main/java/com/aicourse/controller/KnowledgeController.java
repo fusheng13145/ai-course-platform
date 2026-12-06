@@ -2,6 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.application.knowledge.CourseLearningMapService;
 import com.aicourse.application.knowledge.KnowledgePointApplicationService;
+import com.aicourse.application.knowledge.KnowledgeStudyContextService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.KnowledgePointSaveDTO;
@@ -9,6 +10,7 @@ import com.aicourse.vo.CourseLearningMapVO;
 import com.aicourse.vo.KnowledgeGraphVO;
 import com.aicourse.vo.KnowledgePointRelationsVO;
 import com.aicourse.vo.KnowledgeTreeNodeVO;
+import com.aicourse.vo.KnowledgeStudyContextVO;
 import com.aicourse.vo.KnowledgeVOs;
 import com.aicourse.vo.MasteryVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,11 +46,14 @@ public class KnowledgeController {
 
     private final KnowledgePointApplicationService knowledgePointApplicationService;
     private final CourseLearningMapService courseLearningMapService;
+    private final KnowledgeStudyContextService knowledgeStudyContextService;
 
     public KnowledgeController(KnowledgePointApplicationService knowledgePointApplicationService,
-                               CourseLearningMapService courseLearningMapService) {
+                               CourseLearningMapService courseLearningMapService,
+                               KnowledgeStudyContextService knowledgeStudyContextService) {
         this.knowledgePointApplicationService = knowledgePointApplicationService;
         this.courseLearningMapService = courseLearningMapService;
+        this.knowledgeStudyContextService = knowledgeStudyContextService;
     }
 
     // ==================== 知识点 CRUD / 列表（/knowledge/points） ====================
@@ -79,6 +84,14 @@ public class KnowledgeController {
     @GetMapping("/points/{id}")
     public ApiResponse<KnowledgeVOs.PointVO> getPointDetail(@PathVariable Long id, Authentication auth) {
         return ApiResponse.success(knowledgePointApplicationService.pointDetail(id, auth));
+    }
+
+    /** 单个知识点的学习闭环上下文：教材、章节、资料、练习、掌握度与先修/后继。 */
+    @GetMapping("/points/{id}/study-context")
+    @Operation(summary = "获取知识点学习上下文", description = "聚合图谱节点进入学习闭环所需的数据")
+    public ApiResponse<KnowledgeStudyContextVO> getStudyContext(@PathVariable Long id,
+                                                                Authentication auth) {
+        return ApiResponse.success(knowledgeStudyContextService.build(id, auth));
     }
 
     /** 新增知识点（教师/管理员权限）。 */

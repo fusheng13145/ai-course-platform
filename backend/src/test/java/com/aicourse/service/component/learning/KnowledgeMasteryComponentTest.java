@@ -5,19 +5,26 @@ import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.service.QuestionService;
+import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.MasteryVO;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -34,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 
 /**
  * 掌握度真实算法（P0-4）单元测试。
@@ -52,18 +60,22 @@ class KnowledgeMasteryComponentTest {
     @Mock private ExamPaperMapper examPaperMapper;
     @Mock private ExamSessionMapper examSessionMapper;
     @Mock private ExamQuestionMapper examQuestionMapper;
+    @Mock private LearningRecordService learningRecordService;
 
     private KnowledgeMasteryComponent component;
 
     @BeforeEach
     void setUp() {
+        TableInfoHelper.initTableInfo(
+                new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
-                examPaperMapper, examSessionMapper, examQuestionMapper);
+                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService);
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examQuestionMapper.selectList(any())).thenReturn(List.of());
+        lenient().when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
     }
 
     @Test
@@ -134,6 +146,21 @@ class KnowledgeMasteryComponentTest {
     }
 
     @Test
+    @DisplayName("掌握度题目索引只查询启用题，停用题不计入关联题目")
+    void questionIndexOnlyLoadsActiveQuestions() {
+        component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        ArgumentCaptor<Wrapper<Question>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(questionService).list(captor.capture());
+        AbstractWrapper<?, ?, ?> wrapper = (AbstractWrapper<?, ?, ?>) captor.getValue();
+
+        assertTrue(wrapper.getSqlSegment().contains("is_active"),
+                "掌握度题目查询必须包含 is_active 条件");
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(Boolean.TRUE),
+                "掌握度题目查询必须只保留 is_active=true 的题目");
+    }
+
+    @Test
     @DisplayName("最近一次已阅卷考试：后交卷的满分覆盖先交卷的低分")
     void latestGradedSessionWins() {
         stubQuestions(question(11L, 100L, "TCP"));
@@ -178,6 +205,32 @@ class KnowledgeMasteryComponentTest {
     }
 
     @Test
+    @DisplayName("练习证据优先于错题本：最新练习答对覆盖旧的未掌握状态")
+    void practiceEvidenceTakesPriorityOverWrongBook() {
+        stubQuestions(question(11L, 100L, "TCP"));
+        stubWrongBook(wrong(11L, false));
+        stubPractice(practice(11L, true, LocalDateTime.of(2026, 12, 5, 10, 0), 2L));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(0, result.getScore().compareTo(new BigDecimal("100")));
+        assertEquals(1, result.getCorrectQuestions());
+    }
+
+    @Test
+    @DisplayName("考试证据优先于练习结果")
+    void examEvidenceTakesPriorityOverPractice() {
+        stubQuestions(question(11L, 100L, "TCP"));
+        stubPractice(practice(11L, false, LocalDateTime.of(2026, 12, 5, 10, 0), 2L));
+        stubExam(10L, 100L, 11L, new BigDecimal("5"));
+        stubSessions(session(10L, LocalDateTime.of(2026, 11, 16, 10, 0), 1, "{\"11\":5}"));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(0, result.getScore().compareTo(new BigDecimal("100")));
+    }
+
+    @Test
     @DisplayName("批量计算：按知识点 ID 返回，未作答点仍保留未评估结果")
     void batchEvaluateKeepsUnknownPerPoint() {
         stubQuestions(question(11L, 100L, "TCP"), question(12L, 100L, "UDP"));
@@ -217,6 +270,10 @@ class KnowledgeMasteryComponentTest {
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of(sessions));
     }
 
+    private void stubPractice(LearningRecord... records) {
+        lenient().when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of(records));
+    }
+
     private static KnowledgePoint point(Long id, Long courseId, String name) {
         KnowledgePoint point = new KnowledgePoint();
         point.setId(id);
@@ -251,5 +308,17 @@ class KnowledgeMasteryComponentTest {
         session.setAttemptNumber(attempt);
         session.setQuestionScores(questionScores);
         return session;
+    }
+
+    private static LearningRecord practice(Long questionId, boolean correct,
+                                           LocalDateTime createdAt, Long id) {
+        LearningRecord record = new LearningRecord();
+        record.setId(id);
+        record.setUserId(2L);
+        record.setCourseId(100L);
+        record.setActionType("PRACTICE_ANSWER");
+        record.setMetadata("{\"questionId\":" + questionId + ",\"correct\":" + correct + "}");
+        record.setCreatedAt(createdAt);
+        return record;
     }
 }
