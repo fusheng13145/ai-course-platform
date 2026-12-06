@@ -133,6 +133,38 @@
             <p v-else class="cell-sub">学生未填写文字作答。</p>
           </section>
 
+          <!-- 题目化作业：逐题对照题面与学生作答 -->
+          <section v-if="gradeRows.length" class="dialog-section">
+            <h3>逐题作答</h3>
+            <ol class="grade-questions">
+              <li v-for="(row, index) in gradeRows" :key="row.questionId" class="grade-question">
+                <div class="grade-q-stem">
+                  <span class="chip chip-mute">{{ kindLabel(kindOfRow(row)) }}</span>
+                  <b>{{ index + 1 }}.</b>
+                  <span>{{
+                    gradeQuestionOf(row.questionId)?.content || `题目 #${row.questionId}`
+                  }}</span>
+                  <em class="grade-q-score">
+                    {{ scoreText(row.score) }} / {{ scoreText(row.fullScore) }}
+                  </em>
+                </div>
+                <p class="grade-q-answer">
+                  <span class="grade-q-label">作答</span>
+                  {{ displayAnswer(row.studentAnswer) || '未作答' }}
+                </p>
+                <p class="grade-q-flag">
+                  <template v-if="row.subjective">简答题 · 待你评分</template>
+                  <template v-else-if="row.graded">
+                    {{ row.correct ? '客观题 · 判对' : '客观题 · 判错' }}
+                    <template v-if="row.correctAnswer">
+                      · 正确答案 {{ displayAnswer(row.correctAnswer) }}
+                    </template>
+                  </template>
+                </p>
+              </li>
+            </ol>
+          </section>
+
           <section v-if="attachments(selected).length" class="dialog-section">
             <h3>附件</h3>
             <ul class="answer-files">
@@ -236,6 +268,15 @@
               aria-label="评语"
             ></textarea>
           </label>
+          <div class="grade-polish">
+            <button
+              class="btn btn-sm btn-ghost"
+              :disabled="gradeModal.polishLoading || !gradeModal.form.feedback"
+              @click="polishFeedback"
+            >
+              {{ gradeModal.polishLoading ? '润色中…' : 'AI 润色' }}
+            </button>
+          </div>
 
           <p class="hint">AI 只回填建议分，提交后才写入成绩。</p>
         </div>
@@ -305,6 +346,14 @@ import Stat from '../../../components/Stat.vue'
 import Modal from '../../../components/Modal.vue'
 import { getPlagiarismResult, checkPlagiarism } from '@/api/submission'
 import { unwrap } from '@/utils/response'
+import {
+  displayAnswer,
+  kindLabel,
+  kindOf,
+  questionKind,
+  scoreText,
+  type AssignmentGradeRow,
+} from '@/utils/assignmentQuestions'
 import Icon from '../../../components/Icon.vue'
 import type { Metric, Role } from '../../../nav'
 import { useUi } from '../../../composables/ui'
@@ -450,9 +499,12 @@ const {
   pendingCount,
   gradeModal,
   gradeRowHasContent,
+  gradeRows,
+  gradeQuestionOf,
   returnModal,
   runAiPreview,
   applyAiSuggestion,
+  polishFeedback,
   submitGrade,
   openGrade,
   openReturn,
@@ -471,6 +523,12 @@ const suggestion = computed(() => {
   if (gradeModal.aiResult) return gradeModal.aiResult
   return parseAiSuggestion(selected.value)
 })
+
+/** 逐题明细的题型：优先取题面，题面缺失时退回判分行自带的 type。 */
+function kindOfRow(row: AssignmentGradeRow) {
+  const question = gradeQuestionOf(row.questionId)
+  return question ? questionKind(question) : kindOf(row.type ?? '', false)
+}
 
 // 只有建议分或结构化建议才算「可采纳」；仅有 aiFeedback（可能是失败提示）不算
 const hasAdoptableSuggestion = computed(() => {
@@ -985,5 +1043,53 @@ onBeforeUnmount(() => {
   .answer-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.grade-polish {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+.grade-questions {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grade-question + .grade-question {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.grade-q-stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+}
+.grade-q-score {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-compact);
+  font-style: normal;
+}
+.grade-q-label {
+  margin-right: 6px;
+  color: var(--ink-4);
+  font-size: var(--fs-compact);
+}
+.grade-q-answer {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.grade-q-flag {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-compact);
 }
 </style>

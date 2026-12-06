@@ -90,6 +90,31 @@
             <h3>作答内容</h3>
             <div v-if="contentText" class="pending-doc">{{ contentText }}</div>
             <div v-else class="empty-state compact"><b>本次提交没有文字作答</b></div>
+
+            <!-- 题目化作业：逐题对照题面与学生作答 -->
+            <ol v-if="gradeRows.length" class="pending-questions">
+              <li v-for="(row, index) in gradeRows" :key="row.questionId" class="pending-question">
+                <div class="pending-q-stem">
+                  <span class="chip chip-mute">{{ kindLabel(kindOfRow(row)) }}</span>
+                  <b>{{ index + 1 }}.</b>
+                  <span>{{ gradeQuestionOf(row.questionId)?.content || `题目 #${row.questionId}` }}</span>
+                  <em class="pending-q-score">
+                    {{ scoreText(row.score) }} / {{ scoreText(row.fullScore) }}
+                  </em>
+                </div>
+                <p class="pending-q-answer">
+                  <span class="pending-ai-label">作答</span>{{ displayAnswer(row.studentAnswer) || '未作答' }}
+                </p>
+                <p v-if="row.subjective" class="pending-q-flag">简答题 · 待你评分</p>
+                <p v-else-if="row.graded" class="pending-q-flag">
+                  {{ row.correct ? '客观题 · 判对' : '客观题 · 判错' }}
+                  <template v-if="row.correctAnswer">
+                    · 正确答案 {{ displayAnswer(row.correctAnswer) }}
+                  </template>
+                </p>
+              </li>
+            </ol>
+
             <ul v-if="attachments.length" class="pending-files">
               <li v-for="url in attachments" :key="url">
                 <span class="pending-file-icon"><Icon name="file" /></span>
@@ -127,16 +152,19 @@
             <div v-if="gradeModal.aiResult" class="pending-ai">
               <div class="pending-ai-head">
                 <b v-if="gradeModal.aiResult.suggestedScore !== null">
-                  建议 {{ gradeModal.aiResult.suggestedScore }} 分
+                  参考分数 {{ gradeModal.aiResult.suggestedScore }} 分
                 </b>
                 <b v-else>AI 建议</b>
                 <button type="button" class="text-btn" @click="applyAiSuggestion">采纳建议</button>
               </div>
+              <p v-if="gradeModal.aiResult.feedback">
+                <span class="pending-ai-label">点评</span>{{ gradeModal.aiResult.feedback }}
+              </p>
               <p v-if="gradeModal.aiResult.highlights">
-                {{ gradeModal.aiResult.highlights }}
+                <span class="pending-ai-label">亮点</span>{{ gradeModal.aiResult.highlights }}
               </p>
               <p v-if="gradeModal.aiResult.suggestions">
-                {{ gradeModal.aiResult.suggestions }}
+                <span class="pending-ai-label">建议</span>{{ gradeModal.aiResult.suggestions }}
               </p>
             </div>
 
@@ -149,6 +177,16 @@
                 placeholder="可选，写清扣分点与改进建议"
               ></textarea>
             </label>
+            <div class="pending-polish">
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                :disabled="gradeModal.polishLoading || !gradeModal.form.feedback"
+                @click="polishFeedback"
+              >
+                {{ gradeModal.polishLoading ? '润色中…' : 'AI 润色' }}
+              </button>
+            </div>
 
             <div class="pending-actions">
               <button class="btn btn-ghost" :disabled="busy" @click="startReturn">退回重做</button>
@@ -207,6 +245,14 @@ import {
   type Submission,
 } from '@/composables/useSubmissionGrading'
 import { unwrap } from '@/utils/response'
+import {
+  displayAnswer,
+  kindLabel,
+  kindOf,
+  questionKind,
+  scoreText,
+  type AssignmentGradeRow,
+} from '@/utils/assignmentQuestions'
 
 interface PendingTaskRow {
   courseId: number
@@ -238,9 +284,12 @@ const taskMap = computed(() => {
 
 const {
   gradeModal,
+  gradeRows,
+  gradeQuestionOf,
   openGrade,
   runAiPreview,
   applyAiSuggestion,
+  polishFeedback,
   submitGrade,
   returnModal,
   openReturn,
@@ -291,6 +340,12 @@ const selected = computed(
 )
 const contentText = computed(() => String(selected.value?.content || '').trim())
 const attachments = computed(() => (selected.value ? submissionFileUrls(selected.value) : []))
+
+/** 逐题明细的题型：优先取题面，题面缺失时退回判分行自带的 type。 */
+function kindOfRow(row: AssignmentGradeRow) {
+  const question = gradeQuestionOf(row.questionId)
+  return question ? questionKind(question) : kindOf(row.type ?? '', false)
+}
 
 const snapshot = reactive<{ score: number | string | null; feedback: string }>({
   score: null,
@@ -776,6 +831,54 @@ onMounted(() => load())
 }
 .pending-feedback {
   margin-top: 2px;
+}
+.pending-polish {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+.pending-ai-label {
+  margin-right: 6px;
+  color: var(--ink-4);
+  font-size: var(--fs-compact);
+}
+.pending-questions {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-question + .pending-question {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.pending-q-stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+}
+.pending-q-score {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-compact);
+  font-style: normal;
+}
+.pending-q-answer {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.pending-q-flag {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-compact);
 }
 .pending-actions {
   display: flex;

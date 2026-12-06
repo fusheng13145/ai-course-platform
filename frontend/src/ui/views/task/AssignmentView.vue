@@ -35,6 +35,125 @@
           </a>
         </section>
 
+        <!-- 题目化作业：作答态 / 判分结果态 -->
+        <section v-if="questions.length" class="block">
+          <header class="block-head">
+            <h2>题目</h2>
+            <span class="meta-inline">
+              {{ questions.length }} 题 · 满分 {{ scoreText(paperFullScore) }}
+            </span>
+            <span v-if="grade" class="chip" :class="grade.autoFinalized ? 'chip-ok' : 'chip-info'">
+              {{ grade.autoFinalized ? '已自动判分' : '客观题已判分，简答题待教师批改' }}
+            </span>
+          </header>
+
+          <p v-if="grade" class="grade-summary">
+            客观题得分 <b>{{ scoreText(grade.objectiveScore) }}</b> /
+            {{ scoreText(grade.fullScore) }} · 答对 {{ grade.correct }} / {{ grade.objectiveCount }}
+          </p>
+
+          <ol class="q-list">
+            <li v-for="(question, index) in questions" :key="question.questionId" class="q-item">
+              <div class="q-stem">
+                <span class="chip chip-mute">{{ kindLabel(questionKind(question)) }}</span>
+                <b>{{ index + 1 }}.</b>
+                <span>{{ question.content }}</span>
+                <em class="q-score">{{ scoreText(question.score) }} 分</em>
+              </div>
+
+              <!-- 作答态：未提交且可提交 -->
+              <template v-if="!grade && canSubmit">
+                <div v-if="questionKind(question) === 'essay'" class="q-options">
+                  <textarea
+                    v-model="answers[String(question.questionId)]"
+                    class="input q-essay"
+                    rows="4"
+                    maxlength="20000"
+                    :aria-label="`第 ${index + 1} 题作答`"
+                    placeholder="填写你的作答…"
+                    :disabled="submitting"
+                  ></textarea>
+                </div>
+                <div v-else-if="questionKind(question) === 'fill'" class="q-options">
+                  <input
+                    v-model="answers[String(question.questionId)]"
+                    class="input q-fill"
+                    type="text"
+                    :aria-label="`第 ${index + 1} 题答案`"
+                    placeholder="填写答案"
+                    :disabled="submitting"
+                  />
+                </div>
+                <div v-else class="q-options">
+                  <button
+                    v-for="option in optionList(question)"
+                    :key="option.key"
+                    type="button"
+                    class="q-option"
+                    :class="{ 'is-picked': isPicked(question, option.key) }"
+                    :aria-pressed="isPicked(question, option.key)"
+                    @click="pick(question, option.key)"
+                  >
+                    <span class="q-option-key">{{ option.key }}</span>
+                    <span>{{ option.text }}</span>
+                  </button>
+                </div>
+              </template>
+
+              <!-- 结果态：已判分 -->
+              <template v-else-if="grade">
+                <ul v-if="questionKind(question) !== 'essay'" class="q-options q-options-review">
+                  <li
+                    v-for="option in optionList(question)"
+                    :key="option.key"
+                    :class="optionState(question, option.key)"
+                  >
+                    <span class="q-option-key">{{ option.key }}</span>
+                    <span>{{ option.text }}</span>
+                  </li>
+                </ul>
+                <p v-else class="q-essay-answer">
+                  <span class="label">我的作答：</span>{{ rowOf(question)?.studentAnswer || '未作答' }}
+                </p>
+
+                <div v-if="rowOf(question)" class="q-result">
+                  <span class="q-result-line">
+                    我的答案：<b>{{ displayAnswer(rowOf(question)?.studentAnswer) || '未作答' }}</b>
+                    <template v-if="rowOf(question)?.correctAnswer">
+                      · 正确答案：<b>{{ displayAnswer(rowOf(question)?.correctAnswer) }}</b>
+                    </template>
+                  </span>
+                  <span
+                    class="q-result-score"
+                    :class="rowOf(question)?.subjective ? 'is-wait' : rowOf(question)?.correct ? 'is-ok' : 'is-bad'"
+                  >
+                    <template v-if="rowOf(question)?.subjective">待教师批改</template>
+                    <template v-else>
+                      {{ rowOf(question)?.correct ? '✓ 答对' : '✗ 答错' }} ·
+                      {{ scoreText(rowOf(question)?.score) }} / {{ scoreText(rowOf(question)?.fullScore) }}
+                    </template>
+                  </span>
+                </div>
+                <p v-if="rowOf(question)?.explanation" class="q-explanation">
+                  解析：{{ rowOf(question)?.explanation }}
+                </p>
+                <p v-if="knowledgePointsOf(question).length" class="q-kp">
+                  <span class="label">知识点：</span>
+                  <span v-for="name in knowledgePointsOf(question)" :key="name" class="chip chip-mute">
+                    {{ name }}
+                  </span>
+                  <a class="q-graph-link" :href="graphUrl" target="_blank" rel="noopener noreferrer">
+                    查看知识图谱
+                  </a>
+                </p>
+              </template>
+
+              <!-- 只读态：不可提交且未判分 -->
+              <p v-else class="q-readonly">本题未作答</p>
+            </li>
+          </ol>
+        </section>
+
         <section v-if="submission" class="block">
           <h2>我的提交</h2>
           <p>
@@ -68,13 +187,13 @@
         <section v-if="canSubmit" class="block submit-block">
           <h2>{{ submission ? '重新提交' : '提交作业' }}</h2>
           <label class="field">
-            <span>作答内容</span>
+            <span>{{ questions.length ? '补充说明（可选）' : '作答内容' }}</span>
             <textarea
               v-model="form.content"
               class="input"
               rows="8"
               maxlength="50000"
-              placeholder="填写你的作答内容…"
+              :placeholder="questions.length ? '题目之外的补充说明…' : '填写你的作答内容…'"
               :disabled="submitting"
             ></textarea>
           </label>
@@ -98,9 +217,12 @@
     </main>
 
     <footer v-if="detail && canSubmit" class="room-foot">
-      <span v-if="hasDraft" class="draft-hint">已有草稿，提交前可继续修改</span>
+      <span v-if="hasDraft && !questions.length" class="draft-hint">
+        已有草稿，提交前可继续修改
+      </span>
       <span class="foot-space"></span>
       <button
+        v-if="!questions.length"
         class="btn btn-ghost"
         :disabled="submitting || uploading || draftSaving"
         @click="saveDraftNow"
@@ -134,9 +256,21 @@ import { useRoot } from '../../composables/useRoot'
 import studentApi from '@/api/student'
 import submissionApi from '@/api/submission'
 import commonApi from '@/api/common'
+import taskApi from '@/api/task'
 import { unwrap } from '@/utils/response'
 import { safeUrl } from '@/utils/safeUrl'
 import logger from '@/utils/logger'
+import {
+  displayAnswer,
+  kindLabel,
+  questionKind,
+  optionList,
+  parseKnowledgePoints,
+  parseSubmissionData,
+  scoreText,
+  type AssignmentGradeRow,
+  type AssignmentQuestion,
+} from '@/utils/assignmentQuestions'
 
 // 本页挂在 Shell 之外，自己挂主题属性，保证全局组件样式生效
 const theme = ref<'light' | 'dark'>(localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
@@ -165,6 +299,8 @@ interface SubmissionView {
   fileUrls: string[]
   submittedAt: string | null
   attemptNumber: number | null
+  /** 提交记录里的判分明细原文（JSON 文本），用于回看对错与解析 */
+  submissionData: string | null
 }
 
 const route = useRoute()
@@ -176,6 +312,8 @@ const loading = ref(true)
 const loadError = ref('')
 const detail = ref<AssignmentDetail | null>(null)
 const submission = ref<SubmissionView | null>(null)
+const questions = ref<AssignmentQuestion[]>([])
+const answers = reactive<Record<string, string>>({})
 const form = reactive({ content: '', fileUrls: [] as string[] })
 const formError = ref('')
 const submitting = ref(false)
@@ -200,6 +338,58 @@ const statusChip = computed(() => {
   if (!submission.value) return 'chip-warn'
   return statusKey.value === 'GRADED' ? 'chip-ok' : 'chip-info'
 })
+
+/** 判分明细：只在已正式提交后才有（草稿不判分） */
+const grade = computed(() =>
+  submission.value ? parseSubmissionData(submission.value.submissionData).grade : null,
+)
+
+/** 本卷满分：按题分值累加（题库分值缺失时落 0，与后端同口径） */
+const paperFullScore = computed(() =>
+  questions.value.reduce((sum, question) => sum + (Number(question.score) || 0), 0),
+)
+
+const graphUrl = computed(() =>
+  detail.value?.courseId ? `/student/graph?courseId=${detail.value.courseId}` : '/student/graph',
+)
+
+function rowOf(question: AssignmentQuestion): AssignmentGradeRow | undefined {
+  return grade.value?.rows.find((row) => String(row.questionId) === String(question.questionId))
+}
+
+function knowledgePointsOf(question: AssignmentQuestion): string[] {
+  return parseKnowledgePoints(rowOf(question)?.knowledgePoints ?? question.knowledgePoints)
+}
+
+function pickedKeys(question: AssignmentQuestion): string[] {
+  return String(answers[String(question.questionId)] || '')
+    .split(',')
+    .filter(Boolean)
+}
+
+function isPicked(question: AssignmentQuestion, key: string): boolean {
+  return pickedKeys(question).includes(key)
+}
+
+function pick(question: AssignmentQuestion, key: string) {
+  const id = String(question.questionId)
+  if (questionKind(question) === 'multiple') {
+    const next = new Set(pickedKeys(question))
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    answers[id] = [...next].sort().join(',')
+    return
+  }
+  answers[id] = key
+}
+
+function optionState(question: AssignmentQuestion, key: string): Record<string, boolean> {
+  const row = rowOf(question)
+  if (!row || row.subjective) return {}
+  const correct = displayAnswer(row.correctAnswer).split(',').includes(key)
+  const mine = displayAnswer(row.studentAnswer).split(',').includes(key)
+  return { 'is-correct': correct, 'is-wrong-pick': mine && !correct }
+}
 
 function usedAttempts(): number {
   return Number(submission.value?.attemptNumber ?? 0) || 0
@@ -261,6 +451,28 @@ function toSubmission(raw: Record<string, unknown> | null): SubmissionView | nul
     fileUrls: normalizeUrls(raw.fileUrls),
     submittedAt: (raw.submittedAt as string | null) ?? null,
     attemptNumber: raw.attemptNumber == null ? null : Number(raw.attemptNumber),
+    submissionData: (raw.submissionData as string | null) ?? null,
+  }
+}
+
+/** 取作业题目；失败一律降级为「纯文本作业」，不阻塞原有提交链路。 */
+async function loadQuestions(): Promise<AssignmentQuestion[]> {
+  try {
+    const rows = unwrap<AssignmentQuestion[]>(await taskApi.getTaskQuestions(taskId))
+    return Array.isArray(rows) ? rows : []
+  } catch (error) {
+    logger.warn('加载作业题目失败，按纯文本作业处理', error)
+    return []
+  }
+}
+
+/** 题目落位：已提交则回填提交记录里的按题作答，未提交则留空重填。 */
+function applyQuestions(rows: AssignmentQuestion[]) {
+  questions.value = rows
+  for (const key of Object.keys(answers)) delete answers[key]
+  if (submission.value) {
+    const saved = parseSubmissionData(submission.value.submissionData).answers
+    for (const [key, value] of Object.entries(saved)) answers[key] = value
   }
 }
 
@@ -274,10 +486,12 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [detailRes, mySubmissions] = await Promise.all([
+    const [detailRes, mySubmissions, questionRows] = await Promise.all([
       studentApi.getAssignmentDetail(taskId),
       // 草稿不在详情 VO 里兜底时，从「我的提交」里补：草稿不算正式提交，只用于回填内容
       submissionApi.getAllMySubmissions().catch(() => []),
+      // 题目与正文同批到位：避免「题目还没到就提交」把题目化作业提交成纯文本
+      loadQuestions(),
     ])
     const body = unwrap<{
       assignment?: Record<string, unknown>
@@ -307,6 +521,7 @@ async function load() {
     form.content = submission.value?.content ?? draft?.content ?? ''
     form.fileUrls = []
     hasDraft.value = Boolean(draft)
+    applyQuestions(questionRows)
   } catch (reason) {
     logger.error('加载作业详情失败', reason)
     loadError.value = reason instanceof Error ? reason.message : '作业加载失败，请稍后重试'
@@ -409,21 +624,43 @@ async function saveDraftNow() {
   }
 }
 
+/** 题目化作业的按题作答：只提交已作答的题，空题不占位。 */
+function answeredQuestions(): Record<string, string> {
+  const payload: Record<string, string> = {}
+  for (const question of questions.value) {
+    const key = String(question.questionId)
+    const value = String(answers[key] ?? '').trim()
+    if (value) payload[key] = value
+  }
+  return payload
+}
+
 async function submit() {
   if (!detail.value || submitting.value) return
   const content = form.content.trim()
   const fileUrls = [...form.fileUrls]
-  if (!content && !fileUrls.length) {
-    formError.value = '请填写作答内容或上传附件'
+  const questionAnswers = questions.value.length ? answeredQuestions() : null
+  if (!content && !fileUrls.length && !Object.keys(questionAnswers ?? {}).length) {
+    formError.value = questions.value.length ? '请至少作答一题' : '请填写作答内容或上传附件'
     return
   }
   const isResubmission = Boolean(submission.value)
   submitting.value = true
   formError.value = ''
   try {
-    await submissionApi.submitTask(detail.value.taskId, { content, fileUrls })
-    toast(isResubmission ? '已重新提交，等待教师批改' : '提交成功，等待教师批改', 'ok')
-    // 重新拉取，拿到新的 attemptNumber / 状态
+    // 纯文本作业保持原契约 { content, fileUrls }；题目化作业才带 answers
+    const payload: Record<string, unknown> = { content, fileUrls }
+    if (questionAnswers) payload.answers = questionAnswers
+    await submissionApi.submitTask(detail.value.taskId, payload)
+    toast(
+      questions.value.length
+        ? '已提交，客观题判分结果见题目区'
+        : isResubmission
+          ? '已重新提交，等待教师批改'
+          : '提交成功，等待教师批改',
+      'ok',
+    )
+    // 重新拉取，拿到新的 attemptNumber / 状态 / 判分明细
     await load()
     form.fileUrls = []
     form.content = ''
@@ -488,6 +725,16 @@ onMounted(load)
   font-size: 14px;
   font-weight: 600;
 }
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.block-head h2 {
+  margin: 0;
+}
 .body-text {
   margin: 6px 0;
   line-height: 1.75;
@@ -498,8 +745,11 @@ onMounted(load)
 }
 .meta-inline {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--fs-compact);
   margin-left: 8px;
+}
+.block-head .meta-inline {
+  margin-left: 0;
 }
 .file-link {
   margin-right: 12px;
@@ -511,7 +761,7 @@ onMounted(load)
 .field > span {
   display: block;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--fs-ui);
   color: var(--ink-2);
 }
 .field .input {
@@ -519,7 +769,7 @@ onMounted(load)
 }
 .form-error {
   color: var(--danger);
-  font-size: 13px;
+  font-size: var(--fs-ui);
 }
 .room-foot {
   position: sticky;
@@ -536,6 +786,162 @@ onMounted(load)
 }
 .draft-hint {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--fs-compact);
+}
+
+/* ---- 题目区 ---- */
+.grade-summary {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: var(--fs-ui);
+}
+.grade-summary b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+.q-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.q-item + .q-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.q-stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.q-score {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-compact);
+  font-style: normal;
+}
+.q-options {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.q-options-review {
+  padding: 0;
+  list-style: none;
+}
+.q-option,
+.q-options-review li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-ui);
+  line-height: 1.6;
+  text-align: left;
+}
+.q-option {
+  cursor: pointer;
+}
+.q-option:hover {
+  border-color: var(--accent);
+}
+.q-option.is-picked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.q-options-review li.is-correct {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.q-options-review li.is-wrong-pick {
+  border-color: var(--danger);
+  background: var(--surface-2);
+}
+.q-option-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-compact);
+}
+.q-fill {
+  max-width: 420px;
+}
+.q-essay {
+  width: 100%;
+  line-height: 1.7;
+}
+.q-essay-answer {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.q-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: var(--fs-ui);
+}
+.q-result-line b {
+  color: var(--ink);
+}
+.q-result-score {
+  font-family: var(--font-mono);
+}
+.q-result-score.is-ok {
+  color: var(--ok);
+}
+.q-result-score.is-bad {
+  color: var(--danger);
+}
+.q-result-score.is-wait {
+  color: var(--ink-3);
+}
+.q-explanation {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
+  line-height: 1.7;
+}
+.q-kp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: var(--fs-compact);
+}
+.q-graph-link {
+  margin-left: auto;
+  font-size: var(--fs-compact);
+}
+.q-readonly {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-ui);
 }
 </style>

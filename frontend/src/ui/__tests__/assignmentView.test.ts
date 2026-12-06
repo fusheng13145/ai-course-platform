@@ -14,6 +14,9 @@ vi.mock('@/api/submission', () => ({ default: submissionApi }))
 const commonApi = vi.hoisted(() => ({ uploadFile: vi.fn() }))
 vi.mock('@/api/common', () => ({ default: commonApi }))
 
+const taskApi = vi.hoisted(() => ({ getTaskQuestions: vi.fn() }))
+vi.mock('@/api/task', () => ({ default: taskApi }))
+
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
 
@@ -49,6 +52,8 @@ beforeEach(() => {
   submissionApi.getAllMySubmissions.mockResolvedValue([])
   submissionApi.saveDraft.mockResolvedValue({ data: { id: 1, status: 'DRAFT' } })
   commonApi.uploadFile.mockResolvedValue({ data: { url: '/uploads/a.pdf' } })
+  // 默认纯文本作业：取题返回空数组
+  taskApi.getTaskQuestions.mockResolvedValue({ data: [] })
 })
 
 describe('沉浸式作业页', () => {
@@ -172,6 +177,115 @@ describe('沉浸式作业页', () => {
       fileUrls: [],
     })
     expect(toast).toHaveBeenCalledWith('草稿已保存', 'ok')
+    wrapper.unmount()
+  })
+
+  it('题目化作业：按题作答并带 answers 提交，客观题即时判分回显', async () => {
+    taskApi.getTaskQuestions.mockResolvedValue({
+      data: [
+        {
+          questionId: 101,
+          type: 'SINGLE_CHOICE',
+          content: 'TCP 属于哪一层',
+          options: '["A. 应用层","B. 传输层"]',
+          score: 10,
+          knowledgePoints: '["传输层"]',
+          subjective: false,
+        },
+        {
+          questionId: 102,
+          type: 'ESSAY',
+          content: '简述三次握手',
+          options: null,
+          score: 20,
+          knowledgePoints: null,
+          subjective: true,
+        },
+      ],
+    })
+    studentApi.getAssignmentDetail.mockResolvedValue(detailResponse(null))
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('TCP 属于哪一层')
+    // 单选：点选项即选中
+    const optionButtons = wrapper.findAll('button.q-option')
+    expect(optionButtons).toHaveLength(2)
+    await optionButtons[1].trigger('click')
+    // 简答：独立文本框
+    await wrapper.find('textarea.q-essay').setValue('握手三次')
+
+    const submitBtn = wrapper.findAll('button').find((b) => b.text().includes('提交作业'))
+    await submitBtn?.trigger('click')
+    await flushPromises()
+
+    expect(submissionApi.submitTask).toHaveBeenCalledWith(9001, {
+      content: '',
+      fileUrls: [],
+      answers: { 101: 'B', 102: '握手三次' },
+    })
+    wrapper.unmount()
+  })
+
+  it('题目化作业：已判分时展示对错、正确答案、解析与知识图谱入口', async () => {
+    taskApi.getTaskQuestions.mockResolvedValue({
+      data: [
+        {
+          questionId: 101,
+          type: 'SINGLE_CHOICE',
+          content: 'TCP 属于哪一层',
+          options: '["A. 应用层","B. 传输层"]',
+          score: 10,
+          knowledgePoints: '["传输层"]',
+          subjective: false,
+        },
+      ],
+    })
+    studentApi.getAssignmentDetail.mockResolvedValue(
+      detailResponse({
+        id: 5602,
+        status: 'GRADED',
+        score: 0,
+        maxScore: 10,
+        attemptNumber: 1,
+        submissionData: JSON.stringify({
+          answers: { 101: 'A' },
+          questionGrade: {
+            rows: [
+              {
+                questionId: 101,
+                studentAnswer: 'A',
+                subjective: false,
+                graded: true,
+                correct: false,
+                score: 0,
+                fullScore: 10,
+                correctAnswer: 'B',
+                explanation: 'TCP 是传输层协议',
+                knowledgePoints: '["传输层"]',
+              },
+            ],
+            objectiveScore: 0,
+            fullScore: 10,
+            correct: 0,
+            objectiveCount: 1,
+            autoFinalized: true,
+          },
+        }),
+      }),
+    )
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('已自动判分')
+    expect(text).toContain('✗ 答错')
+    expect(text).toContain('正确答案')
+    expect(text).toContain('TCP 是传输层协议')
+    expect(text).toContain('传输层')
+    expect(wrapper.find('a.q-graph-link').attributes('href')).toBe('/student/graph?courseId=4007')
     wrapper.unmount()
   })
 })

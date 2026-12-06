@@ -47,6 +47,12 @@ export const listByCourse = (
 export const getTaskById = (id: number): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/tasks/${id}`) as Promise<ApiEnvelope<ApiData>>
 /**
+ * 作业题目（题目化作业）：题面 / 选项 / 分值 / 题型，**不含正确答案与解析**。
+ * 判分后学生从提交记录的 submissionData.questionGrade 里回看正确答案与解析。
+ */
+export const getTaskQuestions = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/tasks/${id}/questions`) as Promise<ApiEnvelope<ApiData>>
+/**
  * 导出函数 createTask：创建/新增数据
  * <p>body 为后端 TaskDTO 形态（taskType/dueDate 等，与前端 Task 实体不同形），保持未建模口径。</p>
  */
@@ -108,6 +114,7 @@ export default {
   getAllTasks,
   listByCourse,
   getTaskById,
+  getTaskQuestions,
   createTask,
   updateTask,
   deleteTask,

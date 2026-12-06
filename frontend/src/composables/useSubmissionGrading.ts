@@ -3,7 +3,13 @@ import type { ComputedRef, Ref } from 'vue'
 import { overlayHost } from '@/bootstrap/overlayHost'
 import logger from '@/utils/logger'
 import submissionApi from '@/api/submission'
+import taskApi from '@/api/task'
 import { unwrap } from '@/utils/response'
+import {
+  parseSubmissionData,
+  type AssignmentGradeRow,
+  type AssignmentQuestion,
+} from '@/utils/assignmentQuestions'
 
 /**
  * 批阅域 composable（FE-14：编排层留 .vue，域逻辑进这里）。
@@ -207,11 +213,24 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     form: { score: null as number | string | null, feedback: '' },
     aiLoading: false,
     aiResult: null as AiSuggestionResult | null,
+    /** AI 润色中（教师手写评语 → 语言优化） */
+    polishLoading: false,
+    /** 题目化作业的题面（按 questionId 索引），批改时与学生作答逐题对照 */
+    questions: [] as AssignmentQuestion[],
     get maxScore(): number {
       const value = Number(this.row?.maxScore ?? fallbackMax.value)
       return Number.isFinite(value) && value >= 0 ? value : 1000
     },
   })
+
+  /** 逐题判分明细（题目化作业才有；纯文本提交为空数组） */
+  const gradeRows: ComputedRef<AssignmentGradeRow[]> = computed(() =>
+    gradeModal.row ? (parseSubmissionData(gradeModal.row.submissionData).grade?.rows ?? []) : [],
+  )
+
+  /** 题面查表：questionId → 题干/选项，供逐题明细展示 */
+  const gradeQuestionOf = (questionId: number): AssignmentQuestion | undefined =>
+    gradeModal.questions.find((item) => Number(item.questionId) === Number(questionId))
 
   /** 该提交是否有可批内容（文本或附件）；空内容禁用 AI 预批（后端会抛「提交内容为空」） */
   const gradeRowHasContent = computed(() => {
@@ -229,8 +248,53 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal.row = row
     gradeModal.form.score = row.score != null ? Number(row.score) : null
     gradeModal.form.feedback = row.feedback || ''
-    gradeModal.aiResult = null
+    // 提交时后端已自动生成 AI 批改建议：开窗即展示，教师不必先点「AI 预批」
+    gradeModal.aiResult = parseAiSuggestion(row)
+    gradeModal.questions = []
     gradeModal.visible = true
+    void loadGradeQuestions(row.taskId)
+  }
+
+  /** 拉取本题目的题面（不含答案），失败静默降级为「只显示学生作答」。 */
+  async function loadGradeQuestions(taskId: number | undefined): Promise<void> {
+    if (!taskId) return
+    try {
+      const rows = unwrap<AssignmentQuestion[]>(await taskApi.getTaskQuestions(taskId))
+      if (!gradeModal.row || Number(gradeModal.row.taskId) !== Number(taskId)) return
+      gradeModal.questions = Array.isArray(rows) ? rows : []
+    } catch (error) {
+      logger.warn('加载作业题目失败，批改面板只显示学生作答', error)
+      gradeModal.questions = []
+    }
+  }
+
+  /**
+   * AI 润色：对教师手写评语做语言优化，只回填文本、不落库、不改分数。
+   * 最终评语仍由教师确认后随 /grade 提交。
+   */
+  async function polishFeedback(): Promise<void> {
+    const text = String(gradeModal.form.feedback ?? '').trim()
+    if (!text) {
+      overlayHost().message.warning('请先填写评语，再做 AI 润色')
+      return
+    }
+    if (gradeModal.polishLoading) return
+    gradeModal.polishLoading = true
+    try {
+      const data = unwrap<{ result?: string }>(await submissionApi.polishFeedback(text))
+      const polished = String(data?.result ?? '').trim()
+      if (!polished) {
+        overlayHost().message.warning('AI 未返回润色结果，请稍后重试')
+        return
+      }
+      gradeModal.form.feedback = polished
+      overlayHost().message.success('已润色，请确认后再提交批改')
+    } catch (error) {
+      logger.error('AI 润色失败', error)
+      overlayHost().message.error('AI 润色失败，请稍后重试')
+    } finally {
+      gradeModal.polishLoading = false
+    }
   }
 
   /**
@@ -243,6 +307,10 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     try {
       const response = await submissionApi.aiGrade(row.id)
       const payload = unwrap<Submission>(response)
+      // 预批结果回写到当前行：逐题明细与 AI 建议区都以最新提交记录为准
+      if (payload && gradeModal.row?.id === row.id) {
+        gradeModal.row = { ...gradeModal.row, ...payload }
+      }
       const suggestion = parseAiSuggestion(payload)
       gradeModal.aiResult = suggestion
       if (suggestion) {
@@ -359,6 +427,8 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal.form.feedback = ''
     gradeModal.aiResult = null
     gradeModal.aiLoading = false
+    gradeModal.polishLoading = false
+    gradeModal.questions = []
     returnModal.visible = false
     returnModal.row = null
     returnModal.form.reason = ''
@@ -370,10 +440,13 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     pendingCount,
     gradeModal,
     gradeRowHasContent,
+    gradeRows,
+    gradeQuestionOf,
     returnModal,
     openGrade,
     runAiPreview,
     applyAiSuggestion,
+    polishFeedback,
     submitGrade,
     openReturn,
     submitReturn,

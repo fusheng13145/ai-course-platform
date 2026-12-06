@@ -4,14 +4,19 @@ import { flushPromises, mount } from '@vue/test-utils'
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   getPendingGradingSummary: vi.fn(),
+  getTaskQuestions: vi.fn(),
   getAllTaskSubmissions: vi.fn(),
   gradeSubmission: vi.fn(),
   aiGrade: vi.fn(),
+  polishFeedback: vi.fn(),
   returnSubmission: vi.fn(),
 }))
 
 vi.mock('@/api/task', () => ({
-  default: { getPendingGradingSummary: mocks.getPendingGradingSummary },
+  default: {
+    getPendingGradingSummary: mocks.getPendingGradingSummary,
+    getTaskQuestions: mocks.getTaskQuestions,
+  },
 }))
 
 vi.mock('@/api/submission', () => ({
@@ -19,6 +24,7 @@ vi.mock('@/api/submission', () => ({
     getAllTaskSubmissions: mocks.getAllTaskSubmissions,
     gradeSubmission: mocks.gradeSubmission,
     aiGrade: mocks.aiGrade,
+    polishFeedback: mocks.polishFeedback,
     returnSubmission: mocks.returnSubmission,
   },
 }))
@@ -125,6 +131,8 @@ describe('待批阅工作台', () => {
     mocks.getAllTaskSubmissions.mockReset().mockImplementation((taskId: number) => {
       return Promise.resolve(submissions[taskId] || [])
     })
+    mocks.getTaskQuestions.mockReset().mockResolvedValue(envelope([]))
+    mocks.polishFeedback.mockReset().mockResolvedValue(envelope({ result: '润色后的评语' }))
   })
 
   it('按课程分组队列，自动选中第一份待批提交并渲染答卷与评分', async () => {
@@ -186,5 +194,45 @@ describe('待批阅工作台', () => {
     expect(wrapper.find('.pending-detail').exists()).toBe(true)
     expect(wrapper.find('.pending-empty').exists()).toBe(true)
     expect(mocks.getAllTaskSubmissions).not.toHaveBeenCalled()
+  })
+
+  it('提交自带 AI 建议时开窗即展示参考分数与点评，AI 润色回填评语', async () => {
+    mocks.getPendingGradingSummary.mockResolvedValue(envelope(summary))
+    mocks.getAllTaskSubmissions.mockImplementation((taskId: number) => {
+      if (taskId !== 7010009) return Promise.resolve(submissions[taskId] || [])
+      return Promise.resolve([
+        {
+          id: 1,
+          taskId: 7010009,
+          studentId: 11,
+          studentName: '张三',
+          status: 'SUBMITTED',
+          submittedAt: '2026-12-01T10:00:00',
+          content: '张三的作答',
+          attemptNumber: 1,
+          aiFeedback: '论证完整，缺少边界讨论。',
+          submissionData: JSON.stringify({ aiSuggestedScore: 82, aiSuggestions: '补充边界条件' }),
+        },
+      ])
+    })
+    const wrapper = await mountView()
+
+    // 无需先点「AI 预批」：自动生成的建议直接展示
+    const ai = wrapper.find('.pending-ai')
+    expect(ai.text()).toContain('参考分数 82 分')
+    expect(ai.text()).toContain('论证完整，缺少边界讨论。')
+    expect(ai.text()).toContain('补充边界条件')
+
+    const textarea = wrapper.find('.pending-feedback textarea')
+    await textarea.setValue('写得还行吧，就是有点问题')
+    const polishBtn = wrapper.findAll('button').find((node) => node.text().includes('AI 润色'))
+    expect(polishBtn).toBeTruthy()
+    await polishBtn!.trigger('click')
+    await flushPromises()
+
+    expect(mocks.polishFeedback).toHaveBeenCalledWith('写得还行吧，就是有点问题')
+    expect((wrapper.find('.pending-feedback textarea').element as HTMLTextAreaElement).value).toBe(
+      '润色后的评语',
+    )
   })
 })

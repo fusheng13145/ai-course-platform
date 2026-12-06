@@ -95,6 +95,10 @@ export const getUnsubmitted = (taskId: number | string): Promise<ApiEnvelope<Api
 export const remindUnsubmitted = (taskId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/submissions/task/${taskId}/remind`) as Promise<ApiEnvelope<ApiData>>
 
+/** 教师评语 AI 润色：只返回润色后的文本，不落库；教师可继续手改后随评分一起保存 */
+export const polishFeedback = (content: string): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/submissions/feedback/polish', { content }) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -114,4 +118,5 @@ export default {
   saveDraft,
   getUnsubmitted,
   remindUnsubmitted,
+  polishFeedback,
 }

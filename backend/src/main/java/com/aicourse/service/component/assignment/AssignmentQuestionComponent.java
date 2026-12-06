@@ -42,10 +42,11 @@ public class AssignmentQuestionComponent {
     /**
      * 主观题题型：这些题不自动判分，交给 AI 建议 + 教师终审。
      *
-     * <p>题型取值为小写连字符（见 {@code questions.type} 注释：single / multiple /
-     * true_false / fill_blank / essay），比较时统一转小写并把下划线视为连字符。</p>
+     * <p>题型取值为大写枚举（见 {@code constants/questionTypes.ts}：SINGLE_CHOICE /
+     * MULTIPLE_CHOICE / TRUE_FALSE / FILL_BLANK / ESSAY），比较时统一转小写并把下划线视为连字符，
+     * 故此处登记的必须是归一后的连字符形态。</p>
      */
-    private static final List<String> SUBJECTIVE_TYPES = List.of("essay", "short_answer", "subjective");
+    private static final List<String> SUBJECTIVE_TYPES = List.of("essay", "short-answer", "subjective");
 
     private final QuestionService questionService;
     private final QuestionGradingComponent grading;
@@ -194,7 +195,8 @@ public class AssignmentQuestionComponent {
         StringBuilder sb = new StringBuilder();
         for (Long questionId : questionIds) {
             Question question = questions.get(questionId);
-            if (question == null || !isAutoGradable(question)) {
+            // 只收主观题：客观题已自动判分，把它的选项字母拼进 content 只会污染 AI 预批与教师视图
+            if (question == null || isAutoGradable(question)) {
                 continue;
             }
             String answer = answers.get(questionId);

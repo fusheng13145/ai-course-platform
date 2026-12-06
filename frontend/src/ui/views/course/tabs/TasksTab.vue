@@ -255,7 +255,7 @@
     </section>
 
     <!-- 新建 / 编辑 -->
-    <Modal v-model:open="dialogOpen" :title="editingId ? '编辑任务' : '新建任务'" width="600px">
+    <Modal v-model:open="dialogOpen" :title="editingId ? '编辑任务' : '新建任务'" width="720px">
       <div class="form-grid">
         <label class="field span-2">
           <span>标题 *</span>
@@ -289,6 +289,9 @@
             placeholder="任务说明（可选）"
           ></textarea>
         </label>
+        <div class="field span-2">
+          <TaskQuestionPicker v-model="form.questionIds" :course-id="props.courseId" />
+        </div>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
       <template #footer>
@@ -376,6 +379,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../components/Modal.vue'
+import TaskQuestionPicker from './TaskQuestionPicker.vue'
 import Icon from '../../../components/Icon.vue'
 import FilePicker from '../../../components/FilePicker.vue'
 import type { PickedFile } from '../../../components/FilePicker.vue'
@@ -903,6 +907,7 @@ const form = reactive({
   description: '',
   dueDate: '',
   chapterId: null as number | null,
+  questionIds: [] as number[],
 })
 
 const extendOpen = ref(false)
@@ -1036,6 +1041,7 @@ function resetForm() {
   form.description = ''
   form.dueDate = ''
   form.chapterId = null
+  form.questionIds = []
   editingId.value = null
 }
 
@@ -1055,6 +1061,7 @@ function openEdit(row: TaskRow) {
   form.description = row.description || ''
   form.dueDate = (row.dueDate || '').slice(0, 16).replace(' ', 'T')
   form.chapterId = row.chapterId || null
+  form.questionIds = Array.isArray(row.questionIds) ? row.questionIds.map(Number) : []
   dialogOpen.value = true
 }
 
@@ -1072,6 +1079,7 @@ async function save() {
       description: form.description,
       dueDate: toBackendDate(form.dueDate),
       chapterId: form.chapterId || null,
+      questionIds: [...form.questionIds],
     }
     if (dialogMode.value === 'create') {
       await taskApi.createTask(payload)
