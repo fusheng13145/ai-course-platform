@@ -54,6 +54,9 @@ public class LearningRecordSaveDTO {
     @Schema(description = "扩展元数据（JSON 文本）")
     private String metadata;
 
+    /** 单次上报时长上限（秒）：12 小时。超过即视为异常数据，不进学习时长统计。 */
+    static final int MAX_REPORT_DURATION_SECONDS = 12 * 3600;
+
     public LearningRecord toEntity() {
         LearningRecord record = new LearningRecord();
         applyTo(record);
@@ -62,6 +65,7 @@ public class LearningRecordSaveDTO {
 
     public void applyTo(LearningRecord record) {
         validateActionType();
+        validateDuration();
         record.setResourceId(resourceId);
         record.setChapterId(chapterId);
         record.setCourseId(courseId);
@@ -69,6 +73,26 @@ public class LearningRecordSaveDTO {
         record.setDuration(duration);
         record.setProgress(progress);
         record.setMetadata(metadata);
+    }
+
+    /**
+     * 时长校验：学习时长直接进入学生「学习时长」统计与趋势图，客户端可任意填数就会把读数污染成假的。
+     *
+     * <p>只做边界约束（非负、单次不超过 {@link #MAX_REPORT_DURATION_SECONDS}）；真正的防刷时长
+     * 依赖任务点上报的服务端校验（视频反拖拽、停留受真实时间约束），本通道只收行为时长，
+     * 不接受「一次上报一天」这类明显不可能的读数。</p>
+     */
+    private void validateDuration() {
+        if (duration == null) {
+            return;
+        }
+        if (duration < 0) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "duration 不能为负数");
+        }
+        if (duration > MAX_REPORT_DURATION_SECONDS) {
+            throw new BusinessException(ApiCode.BAD_REQUEST,
+                    "duration 超过单次上报上限（" + MAX_REPORT_DURATION_SECONDS + " 秒）");
+        }
     }
 
     /**

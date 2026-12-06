@@ -72,6 +72,7 @@ class ChapterItemProgressComponentTest {
     @Mock private CourseChapterService chapterService;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.service.LearningRecordService learningRecordService;
     @InjectMocks private ChapterItemProgressComponent component;
 
     @BeforeEach
@@ -244,6 +245,43 @@ class ChapterItemProgressComponentTest {
         assertNotNull(captor.getValue().getDwellAnchor(), "首次上报必须落下计时锚点");
         assertEquals(false, state.get("completed"));
         verify(enrollmentService, never()).update(any());
+    }
+
+    @Test
+    @DisplayName("学习时长-只把服务端认可的有效秒数写入 learning_records（伪造 600 秒只记 15 秒）")
+    void recordsOnlyValidatedStudySeconds() {
+        item(ChapterItem.TYPE_PAGE, true, null);
+        when(progressMapper.selectOne(any())).thenReturn(null);
+
+        component.report(STUDENT, COURSE, 5L, dwell(600));
+
+        ArgumentCaptor<com.aicourse.entity.LearningRecord> captor =
+                ArgumentCaptor.forClass(com.aicourse.entity.LearningRecord.class);
+        verify(learningRecordService).save(captor.capture());
+        com.aicourse.entity.LearningRecord record = captor.getValue();
+        assertEquals(ChapterItemProgressComponent.MAX_FIRST_DWELL_SECONDS, record.getDuration(),
+                "学习时长只认服务端入账后的增量，不是客户端上报值");
+        assertEquals(STUDENT, record.getUserId());
+        assertEquals(COURSE, record.getCourseId());
+        assertEquals("view", record.getActionType());
+        assertTrue(record.getMetadata() != null && record.getMetadata().contains("\"source\":\"task_point\""));
+    }
+
+    @Test
+    @DisplayName("学习时长-同一任务点同一天累加进同一行，不按心跳逐条插表")
+    void studyTimeAccumulatesIntoSingleDailyRow() {
+        item(ChapterItem.TYPE_PAGE, true, null);
+        when(progressMapper.selectOne(any())).thenReturn(null);
+        com.aicourse.entity.LearningRecord existing = new com.aicourse.entity.LearningRecord();
+        existing.setId(9L);
+        existing.setDuration(30);
+        when(learningRecordService.getOne(any(), eq(false))).thenReturn(existing);
+
+        component.report(STUDENT, COURSE, 5L, dwell(600));
+
+        assertEquals(30 + ChapterItemProgressComponent.MAX_FIRST_DWELL_SECONDS, existing.getDuration());
+        verify(learningRecordService).updateById(existing);
+        verify(learningRecordService, never()).save(any());
     }
 
     @Test

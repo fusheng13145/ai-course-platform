@@ -7,11 +7,13 @@ import com.aicourse.entity.ChapterItem;
 import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.LearningRecord;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.VideoLearningRecordService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,6 +64,7 @@ public class ChapterItemProgressComponent {
     private final CourseChapterService chapterService;
     private final CourseEnrollmentService enrollmentService;
     private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final LearningRecordService learningRecordService;
 
     public ChapterItemProgressComponent(ChapterItemManageComponent manage,
                                         ChapterItemMapper itemMapper,
@@ -68,7 +72,8 @@ public class ChapterItemProgressComponent {
                                         VideoLearningRecordService videoLearningRecordService,
                                         CourseChapterService chapterService,
                                         CourseEnrollmentService enrollmentService,
-                                        com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
+                                        com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc,
+                                        LearningRecordService learningRecordService) {
         this.manage = manage;
         this.itemMapper = itemMapper;
         this.progressMapper = progressMapper;
@@ -76,6 +81,7 @@ public class ChapterItemProgressComponent {
         this.chapterService = chapterService;
         this.enrollmentService = enrollmentService;
         this.gradeAutoRecalc = gradeAutoRecalc;
+        this.learningRecordService = learningRecordService;
     }
 
     /** 进度上报：视频心跳（播放位置 / 总时长 / 是否播完）或图文 / 文档停留时长。 */
@@ -89,6 +95,9 @@ public class ChapterItemProgressComponent {
         }
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime last = progress.getUpdatedAt() != null ? progress.getUpdatedAt() : progress.getCreatedAt();
+        // 记录上报前的累计值：本次新增的有效学习秒数 = 上报后 − 上报前（只记服务端已认可的增量）
+        int priorWatched = nz(progress.getWatchedSeconds());
+        int priorDwell = nz(progress.getDwellSeconds());
 
         boolean completed = Boolean.TRUE.equals(progress.getCompleted());
         boolean justCompleted = false;
@@ -139,12 +148,59 @@ public class ChapterItemProgressComponent {
         // 上报时间取服务端时钟并显式落库：停留时长的真实时间判定以它为「上次上报」依据
         progress.setUpdatedAt(now);
         upsert(progress, isNew);
+        int studyDelta = Math.max(0, nz(progress.getWatchedSeconds()) - priorWatched)
+                + Math.max(0, nz(progress.getDwellSeconds()) - priorDwell);
+        recordStudyTime(userId, item, studyDelta);
         if (justCompleted) {
             refreshCourseProgress(userId, courseId);
             // 任务点完成率是成绩方案 TASK_POINT 维度的来源：完成即刻重算
             gradeAutoRecalc.recalcAfterCommit(userId, courseId);
         }
         return stateMap(progress, item);
+    }
+
+    /**
+     * 把本次新增的<b>有效</b>学习秒数写入 {@code learning_records}。
+     *
+     * <p><b>为什么写这张表而不是 {@code course_enrollments.total_study_time}</b>：学生首页「学习时长」、
+     * 学习趋势与热力图都只读 {@code learning_records}；再维护一份 {@code total_study_time} 就是第二套口径，
+     * 两处迟早分叉。这里只往唯一消费源追加增量，读侧一行不改。</p>
+     *
+     * <p>增量来自服务端已认可的值（视频反拖拽后的有效观看、停留入账后的有效停留），
+     * 客户端伪造心跳不会放大时长；写入失败只记 warn，学习进度本身不受影响。</p>
+     */
+    private void recordStudyTime(Long userId, ChapterItem item, int seconds) {
+        if (seconds <= 0 || learningRecordService == null) {
+            return;
+        }
+        try {
+            // 同一学生、同一任务点、同一天只保留一行并累加：心跳每 15 秒一次，逐条插入会把表撑成流水账
+            String marker = "\"itemId\":" + item.getId() + "}";
+            LearningRecord existing = learningRecordService.getOne(new LambdaQueryWrapper<LearningRecord>()
+                    .eq(LearningRecord::getUserId, userId)
+                    .eq(LearningRecord::getCourseId, item.getCourseId())
+                    .eq(LearningRecord::getActionType, "view")
+                    .like(LearningRecord::getMetadata, marker)
+                    .ge(LearningRecord::getCreatedAt, LocalDate.now().atStartOfDay())
+                    .last("LIMIT 1"), false);
+            if (existing != null) {
+                existing.setDuration(nz(existing.getDuration()) + seconds);
+                learningRecordService.updateById(existing);
+                return;
+            }
+            LearningRecord record = new LearningRecord();
+            record.setUserId(userId);
+            record.setCourseId(item.getCourseId());
+            record.setChapterId(item.getChapterId());
+            record.setResourceId(item.getResourceId());
+            record.setActionType("view");
+            record.setDuration(seconds);
+            record.setMetadata("{\"source\":\"task_point\",\"itemId\":" + item.getId() + "}");
+            learningRecordService.save(record);
+        } catch (RuntimeException e) {
+            log.warn("任务点学习时长写入失败（不影响进度）: userId={}, itemId={}, err={}",
+                    userId, item.getId(), e.getMessage());
+        }
     }
 
     /**

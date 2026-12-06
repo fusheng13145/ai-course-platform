@@ -52,6 +52,26 @@ class LearningRecordSaveDTOTest {
     }
 
     @Test
+    @DisplayName("时长边界：负数与超过单次上限（12 小时）拒绝，null 与上限内照收")
+    void durationBounds() {
+        LearningRecordSaveDTO negative = dto("view");
+        negative.setDuration(-1);
+        assertThrows(BusinessException.class, negative::toEntity);
+
+        LearningRecordSaveDTO tooLong = dto("view");
+        tooLong.setDuration(LearningRecordSaveDTO.MAX_REPORT_DURATION_SECONDS + 1);
+        assertThrows(BusinessException.class, tooLong::toEntity);
+
+        LearningRecordSaveDTO edge = dto("view");
+        edge.setDuration(LearningRecordSaveDTO.MAX_REPORT_DURATION_SECONDS);
+        assertDoesNotThrow(edge::toEntity);
+
+        LearningRecordSaveDTO absent = dto("view");
+        absent.setDuration(null);
+        assertDoesNotThrow(absent::toEntity);
+    }
+
+    @Test
     @DisplayName("通过校验后字段原样落库")
     void entityCarriesFields() {
         LearningRecord record = dto("view").toEntity();
