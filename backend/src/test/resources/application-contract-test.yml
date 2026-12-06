@@ -138,11 +138,9 @@ spring:
         - classpath:db/migration/V46__chapter_task_points.sql
         # V47（2026-12-05）：完成态统一到 chapter_item_progress（旧 task_completions / learning_records 历史完成态回填；不建新表）
         - classpath:db/migration/V47__unify_completion_state.sql
-        # V48（2026-12-05）：4178 计算机网络 ARP 单知识点学习闭环（练习题、先修边、章节挂接、教材证据）
+        # V48（2026-12-06）：4178 计算机网络 ARP 单知识点学习闭环（练习题、先修边、章节挂接、教材证据）
         - classpath:db/migration/V48__arp_study_loop_foundation.sql
-        # V48（2026-12-06）：作业题目化（与 ARP 迁移同版本号，契约库按清单顺序执行）
-        - classpath:db/migration/V48__assignment_question_items.sql
-        # V49–V55（2026-12-06）：作业逾期、测验限时、讨论评分、资料访问、成绩留痕、抢答、邀请码
+        # V49–V56（2026-12-06）：作业逾期、测验限时、讨论评分、资料访问、成绩留痕、抢答、邀请码、作业题目化
         - classpath:db/migration/V49__assignment_allow_late.sql
         - classpath:db/migration/V50__chapter_quiz_time_limit.sql
         - classpath:db/migration/V51__discussion_post_score.sql
@@ -150,6 +148,7 @@ spring:
         - classpath:db/migration/V53__grade_item_change_log.sql
         - classpath:db/migration/V54__classroom_rush_activity.sql
         - classpath:db/migration/V55__teaching_class_invite_code.sql
+        - classpath:db/migration/V56__assignment_question_items.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件
