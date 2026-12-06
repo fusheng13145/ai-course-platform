@@ -417,21 +417,9 @@ body[data-app='ui'] textarea:focus {
 
 /* 2026-12-06 删除：.text-btn 基础块与 hover（其中 color 由 workbench 后置覆盖、
    font-weight 是本层唯一贡献）。已连同其余层的同名块收敛到 space.css。 */
-body[data-app='ui'] .chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-chip);
-  background: var(--surface-2);
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
+/* 2026-12-06 删除：.chip 基础块（20px 最小高、7px 内距、1px 边框、10px 字号等）。
+   已连同 app / redesign / workbench / space 的同名块收敛到 space.css 唯一一处；
+   变体 .chip-ok 等仍在本层，未动。 */
 body[data-app='ui'] .chip-ok {
   border-color: color-mix(in srgb, var(--ok) 28%, transparent);
   background: var(--ok-soft);

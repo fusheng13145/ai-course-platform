@@ -1339,7 +1339,31 @@ body[data-app='ui'] .icon-btn:hover {
   color: var(--ink);
 }
 
-body[data-app='ui'] .chip,
+/* 2026-12-06 收敛：.chip 基础态原先在 app.css（三处）、foundation、redesign、
+   workbench（两处）、space 各写一块，字号链 11→12→10→9.5→11 一路递减回升，
+   圆角 6→6→4→6→999 反复横跳。此处按当前生效值写唯一一套。
+   .tag-chip 只与 .chip 共享尺寸与底色（历史上一直写在同一组选择器里），
+   故拆开单列，避免把 .chip 的边框/对齐也套到它身上。 */
+body[data-app='ui'] .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 20px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 body[data-app='ui'] .tag-chip {
   height: 24px;
   padding: 0 10px;

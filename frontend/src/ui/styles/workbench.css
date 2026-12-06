@@ -691,11 +691,8 @@ body[data-app='ui'] tbody tr:hover td {
 body[data-app='ui'] tbody tr:last-child td {
   border-bottom: 0;
 }
-body[data-app='ui'] .chip {
-  border-radius: var(--r-chip);
-  font-size: 9.5px;
-  line-height: 18px;
-}
+/* 2026-12-06 删除：.chip 的圆角/字号/行高块（9.5px 字号是这条递减链的最低点，
+   但被 space 的 11px 覆盖）。已收敛到 space.css 唯一一处。 */
 
 body[data-app='ui'] .courses-toolbar {
   margin: 0 0 10px;
@@ -879,10 +876,7 @@ body[data-app='ui'] .hv-panel-head h2 {
   align-items: center;
   gap: 8px;
 }
-body[data-app='ui'] .chip {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
+/* 2026-12-06 删除：.chip 的数字等宽与字距（本层唯一来源），已并入 space.css 的唯一一套。 */
 
 @media (min-width: 721px) {
   body[data-app='ui'] .page-head {

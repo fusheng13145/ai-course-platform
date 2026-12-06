@@ -339,13 +339,8 @@ body[data-app='ui'] .text-btn .icon {
   width: 12px;
   height: 12px;
 }
-body[data-app='ui'] .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-  line-height: 1.3;
-}
+/* 2026-12-06 删除：.chip 基础块（布局与行高）。字号见下方第二处、底色见文件尾部第三处，
+   三处连同其余层的同名块已收敛到 space.css 唯一一处；变体（warn/danger/mute/accent）保留。 */
 body[data-app='ui'] .chip-warn {
   background: var(--warn-soft);
   color: var(--warn);
@@ -2510,10 +2505,6 @@ body[data-app='ui'] td {
   font-size: var(--fs-compact);
 }
 
-body[data-app='ui'] .chip {
-  font-size: 11px;
-}
-
 body[data-app='ui'] .hint {
   font-size: var(--fs-meta);
   line-height: 1.6;
@@ -3285,17 +3276,8 @@ body[data-app='ui'] .card-foot {
   font-size: 12px;
 }
 
-body[data-app='ui'] .chip {
-  padding: var(--space-1) var(--space-2);
-  border: 0;
-  border-radius: var(--r-chip);
-  background: var(--surface-3);
-  color: var(--ink-3);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 400;
-}
-
+/* 2026-12-06 删除：.chip 的第三处基础块（内距/边框/圆角/底色/字号/字重），
+   是 app.css 内部最后一份，已与其余层收敛到 space.css。变体见下方。 */
 body[data-app='ui'] .chip-info {
   background: var(--accent-soft);
   color: var(--accent);

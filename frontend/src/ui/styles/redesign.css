@@ -474,16 +474,8 @@ body[data-app='ui'] .tabs button.is-active::after {
   border-radius: 2px;
   background: var(--accent);
 }
-body[data-app='ui'] .chip {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 1px 6px;
-  background: var(--surface-2);
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 16px;
-}
+/* 2026-12-06 删除：.chip 基础块（4px 圆角、16px 行高、1px 6px 内距）。
+   已收敛到 space.css 唯一一处；变体 .chip-ok 等保留在本层。 */
 body[data-app='ui'] .chip-ok {
   border-color: color-mix(in srgb, var(--ok) 22%, transparent);
   background: var(--ok-soft);
