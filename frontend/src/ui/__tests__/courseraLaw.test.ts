@@ -86,11 +86,12 @@ describe('工作台视觉规范', () => {
   it('雾面空间是唯一最终视觉层：令牌、注入顺序与壳层形状', () => {
     for (const token of [
       '--accent: #106f63',
-      '--r-card: 22px',
-      '--r-tile: 16px',
-      '--r-ctl: 12px',
-      '--nav-w: 226px',
-      '--header-h: 84px',
+      // 2026-12-06 学术化形状阶：圆角收窄、顶栏与侧栏压缩到工作区优先的尺寸
+      '--r-card: 10px',
+      '--r-tile: 6px',
+      '--r-ctl: 6px',
+      '--nav-w: 208px',
+      '--header-h: 56px',
     ]) {
       expect(SPACE).toContain(token)
     }
@@ -152,7 +153,7 @@ describe('工作台视觉规范', () => {
     // 判据改为「工作台语义层（workbench + space）」，不钉承载文件。
     const UI = `${WORKBENCH}\n${SPACE}`
     expect(UI).toContain("body[data-app='ui'] .main-inner")
-    expect(UI).toContain('max-width: 1480px')
+    expect(UI).toContain('max-width: 1680px')
     expect(UI).toContain("body[data-app='ui'] .nav-rail-head")
     expect(UI).toContain("body[data-app='ui'] .nav-item.is-active::before")
     expect(UI).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)

@@ -533,25 +533,26 @@ onMounted(() => load())
 .pending {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 .pending-layout {
   display: grid;
-  grid-template-columns: 372px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+  /* 2026-12-06 布局重排：队列是辅助选择器，300px；两卡等高，把宽度与高度都还给作答区 */
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
 }
 .pending-queue {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - var(--header-h) - 150px);
-  min-height: 520px;
+  max-height: calc(100vh - var(--header-h) - 128px);
+  min-height: 480px;
 }
 .pending-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 20px 12px;
+  padding: 0 14px 10px;
 }
 .pending-filter {
   height: 30px;
@@ -595,11 +596,11 @@ onMounted(() => load())
 }
 .pending-item {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  padding: 10px;
+  padding: 7px 8px;
   border: 1px solid transparent;
   border-radius: var(--r-ctl);
   background: transparent;
@@ -618,21 +619,21 @@ onMounted(() => load())
   box-shadow: var(--sh-card);
 }
 .pending-avatar {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: var(--r-circle);
   background: linear-gradient(150deg, #e7eef8, #cfdcec);
   color: #33455c;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   flex: none;
 }
 .pending-avatar.lg {
-  width: 38px;
-  height: 38px;
-  font-size: 13px;
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
 }
 .pending-copy {
   min-width: 0;
@@ -666,15 +667,16 @@ onMounted(() => load())
 .pending-detail {
   display: flex;
   flex-direction: column;
-  min-height: 520px;
+  min-height: 480px;
+  max-height: calc(100vh - var(--header-h) - 128px);
   overflow: hidden;
 }
 .pending-detail-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 18px 22px 16px;
+  gap: 10px;
+  padding: 12px 18px 11px;
   border-bottom: 1px solid var(--line-soft);
 }
 .pending-detail-title {
@@ -699,11 +701,11 @@ onMounted(() => load())
 .pending-body {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 272px;
   min-height: 0;
 }
 .pending-answer {
-  padding: 18px 22px 24px;
+  padding: 14px 18px 18px;
   border-right: 1px solid var(--line-soft);
   overflow-y: auto;
 }
@@ -717,13 +719,13 @@ onMounted(() => load())
   font-weight: 650;
 }
 .pending-doc {
-  padding: 16px 18px;
+  padding: 14px 16px;
   border: 1px solid var(--white-line);
   border-radius: var(--r-ctl);
   background: var(--glass-ctl);
   color: var(--ink-2);
   font-size: var(--fs-compact);
-  line-height: 1.9;
+  line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -757,8 +759,8 @@ onMounted(() => load())
 .pending-grade {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px 20px;
+  gap: 10px;
+  padding: 14px 16px 16px;
   overflow-y: auto;
 }
 .pending-score-row {
@@ -767,15 +769,15 @@ onMounted(() => load())
   gap: 8px;
 }
 .pending-score {
-  width: 92px;
-  height: 48px;
-  padding: 0 12px;
+  width: 84px;
+  height: 40px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--glass-ctl);
   color: var(--ink);
   font: inherit;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   text-align: center;
 }
@@ -789,8 +791,8 @@ onMounted(() => load())
   gap: 6px;
 }
 .pending-quick button {
-  height: 28px;
-  padding: 0 11px;
+  height: 26px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--r-chip);
   background: transparent;
@@ -901,6 +903,11 @@ onMounted(() => load())
     grid-template-columns: minmax(0, 1fr);
   }
   .pending-queue {
+    max-height: none;
+    /* 单列时列表按内容高度收，不留整屏空白 */
+    min-height: 0;
+  }
+  .pending-detail {
     max-height: none;
   }
   .pending-body {

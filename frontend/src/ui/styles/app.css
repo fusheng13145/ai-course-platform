@@ -2617,7 +2617,6 @@ body[data-app='ui'] .stat-link {
 
 body[data-app='ui'] .stat-link:hover {
   border-color: var(--accent);
-  box-shadow: var(--sh-card-hover);
 }
 
 body[data-app='ui'] .stat-link:focus-visible {
