@@ -1707,21 +1707,8 @@ body[data-app='ui'] .field {
   flex-direction: column;
   margin-top: 10px;
 }
-body[data-app='ui'] .input,
-body[data-app='ui'] .textarea {
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  padding: 7px var(--space-2);
-  font-size: 10.5px;
-  color: var(--ink);
-  outline: none;
-}
-body[data-app='ui'] .input:focus,
-body[data-app='ui'] .textarea:focus {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
-}
+/* 2026-12-06 删除：.input / .textarea 的第一处基础块（surface-2 底、7px 内距、10.5px 字号）
+   与 focus 块。均被后续层覆盖，属死规则；唯一套已收敛到 space.css。 */
 body[data-app='ui'] .peek-actions .btn {
   flex: 1;
 }
@@ -3130,19 +3117,10 @@ body[data-app='ui'] .table-search {
   font-size: 14px;
 }
 
-body[data-app='ui'] .input {
-  min-height: 40px;
-  padding: var(--space-2) var(--space-4);
-}
-
-body[data-app='ui'] .textarea {
-  padding: var(--space-4);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-body[data-app='ui'] .input:focus,
-body[data-app='ui'] .textarea:focus,
+/* 2026-12-06 删除：.input 的 40px 最小高与 .textarea 的 16px 内距 / 14px 字号 / 1.6 行高。
+   这些值已并入 space.css 的唯一一套（.textarea 那三项是本层唯一来源，原样保留）。
+   同组的 .input:focus / .textarea:focus 也已被 space.css 更高特异性的聚焦块覆盖，一并移除，
+   本组只留 .table-search 的聚焦态。 */
 body[data-app='ui'] .table-search:focus-within {
   border-color: var(--accent);
   box-shadow: var(--focus);

@@ -389,31 +389,10 @@ body[data-app='ui'] .panel-head h2 {
    ============================================================ */
 /* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost / .btn-sm 的基础块。
    其中 hover 的 :not(:disabled) 版本历史上一直压过后面加载的皮肤层，是「读源码猜不出最终值」
-   的根源；这些值已如实并入 space.css 的唯一 .btn 一套。表单控件（.input / select / textarea）
-   仍是本层权威，未动。 */
-body[data-app='ui'] .input,
-body[data-app='ui'] select,
-body[data-app='ui'] textarea {
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-ctl);
-  background: var(--input-bg);
-  color: var(--ink);
-  font-size: var(--fs-compact);
-}
-
-body[data-app='ui'] textarea {
-  padding: 9px 10px;
-}
-
-body[data-app='ui'] .input:focus,
-body[data-app='ui'] select:focus,
-body[data-app='ui'] textarea:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: var(--focus);
-}
+   的根源；这些值已如实并入 space.css 的唯一 .btn 一套。 */
+/* 2026-12-06 删除：.input / select / textarea 的紧凑基础块（34px 最小高、0 10px 内距、
+   line-strong 边框、input-bg 底、12.5px 字号）、textarea 的 9px 内距与聚焦块。
+   已全部并入 space.css 的唯一一套（裸 select/textarea 的 line-strong 与 input-bg 原样保留）。 */
 
 /* 2026-12-06 删除：.text-btn 基础块与 hover（其中 color 由 workbench 后置覆盖、
    font-weight 是本层唯一贡献）。已连同其余层的同名块收敛到 space.css。 */

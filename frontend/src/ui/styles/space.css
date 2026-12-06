@@ -1533,6 +1533,73 @@ body[data-app='ui'] .field textarea:focus {
   box-shadow: var(--focus);
 }
 
+/* 2026-12-06 收敛：表单控件的分支差异原先散在 app（两处）、redesign、foundation、workbench：
+   .input / .textarea 的盒模型在 foundation 与 workbench 各写一半，.select 只补字色字号，
+   裸 select / textarea 由 foundation 的紧凑档承载，select.input 由 redesign 的高度覆盖。
+   这里把每个分支补齐成唯一一套，取值来自浏览器计算样式基线（Playwright 逐属性比对）。
+   注意：裸 select / textarea 的 --input-bg 与类控件的 --glass-ctl 不同，这是既有效果，不要合并。 */
+body[data-app='ui'] .input {
+  min-height: 34px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+body[data-app='ui'] .textarea {
+  min-height: 34px;
+  padding: var(--space-4);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+body[data-app='ui'] .select {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+body[data-app='ui'] select {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: var(--fs-compact);
+}
+
+body[data-app='ui'] textarea {
+  min-height: 34px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+body[data-app='ui'] select.input {
+  min-height: 32px;
+  border-color: var(--line);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+/* 裸元素聚焦态：foundation 曾把 select / textarea 的聚焦边框定成纯 accent（与类控件不同），保留。 */
+body[data-app='ui'] select:focus,
+body[data-app='ui'] textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+body[data-app='ui'] select.input:focus {
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: var(--focus);
+}
+
 /* ============================================================
    8. 表格与列表
    ============================================================ */

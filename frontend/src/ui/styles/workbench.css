@@ -403,20 +403,9 @@ body[data-app='ui'] .page-head-actions {
    它们被 space.css 的皮肤值全部覆盖（height 38 / padding 18 / 999px 圆角 / 玻璃底），
    属死规则；按钮最终样式已收敛到 space.css 唯一一处。 */
 /* 2026-12-06 删除：.text-btn 的字号与配色块（其中 accent-strong 是我们这一层唯一来源），
-   已与其余层一起收敛到 space.css。下方 .input 家族仍是本层权威，未动。 */
-body[data-app='ui'] .input,
-body[data-app='ui'] .select,
-body[data-app='ui'] select.input,
-body[data-app='ui'] textarea {
-  border-color: var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--input-bg);
-  color: var(--ink);
-  font-size: 12px;
-}
-body[data-app='ui'] .input {
-  min-height: 34px;
-}
+   已与其余层一起收敛到 space.css。 */
+/* 2026-12-06 删除：.input / .select / select.input / textarea 的配色与 12px 字号块，
+   以及 .input 的 34px 最小高。已并入 space.css 唯一一套（本层是这几项的最后一个生效者）。 */
 /* 2026-12-06 删除：.tabs 容器的 gap 覆盖（2px 这一档是本层唯一贡献），已并入 space.css。 */
 /* 2026-12-06 删除：.tabs button 的 34px 高度/圆角/字号与深色激活态（本层是最后的生效者），
    已原样收敛到 space.css 唯一一套。 */

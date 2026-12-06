@@ -50,6 +50,9 @@ const OWNER: Record<string, string> = {
   card: 'space.css',
   stat: 'space.css',
   tabs: 'space.css',
+  input: 'space.css',
+  textarea: 'space.css',
+  select: 'space.css',
 }
 
 /**

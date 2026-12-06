@@ -414,23 +414,8 @@ body[data-app='ui'] .row-actions .text-btn.danger {
 body[data-app='ui'] .row-actions .text-btn.danger:hover {
   color: var(--danger);
 }
-body[data-app='ui'] .input,
-body[data-app='ui'] select.input,
-body[data-app='ui'] textarea {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--input-bg);
-  color: var(--ink);
-  font-size: 12px;
-  min-height: 32px;
-}
-body[data-app='ui'] .input:focus,
-body[data-app='ui'] select.input:focus,
-body[data-app='ui'] textarea:focus {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
-  outline: 0;
-}
+/* 2026-12-06 删除：.input / select.input / textarea 的 32px 最小高、6px 圆角与 12px 字号基础块，
+   以及其聚焦块。均已并入 space.css 唯一一套（select.input 的 32px 是本层唯一来源，原样保留）。 */
 /* 2026-12-06 删除：.tabs 的「无边框」容器块（inline-flex / 透明底 / 零圆角）。
    这套风格被后加载的 foundation 卡片风格覆盖，从未生效，已收敛到 space.css。 */
 /* 2026-12-06 删除：.tabs button 基础块与 hover / is-active 覆盖（32px 高、0 9px 内距、
