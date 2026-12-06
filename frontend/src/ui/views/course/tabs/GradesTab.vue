@@ -64,6 +64,48 @@
         </section>
       </div>
 
+      <section v-if="finalGrade" class="card table-card" style="margin-top: 16px">
+        <header class="card-head">
+          <div>
+            <h2>总评构成</h2>
+          </div>
+          <span class="chip chip-info">按成绩方案加权</span>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>维度</th>
+                <th class="w-140">权重</th>
+                <th class="w-140">得分</th>
+                <th class="w-140">贡献分</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="component in finalGradeComponents" :key="component.key">
+                <td>
+                  <b class="t-title">{{ component.name || component.key }}</b>
+                </td>
+                <td>{{ component.weight }}%</td>
+                <td>
+                  <span v-if="component.score == null" class="chip chip-mute">未评分</span>
+                  <span v-else>{{ component.score }}</span>
+                </td>
+                <td>{{ component.contribution }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <footer class="card-foot">
+          <span>方案总评</span>
+          <b>{{ finalGrade.finalScore }}</b>
+        </footer>
+        <div v-if="finalGradeWarnings.length" class="callout">
+          <span>口径提示</span>
+          <p>{{ finalGradeWarnings.join('；') }}</p>
+        </div>
+      </section>
+
       <section class="card table-card" style="margin-top: 16px">
         <header class="card-head">
           <div>
@@ -122,6 +164,7 @@ import Icon from '../../../components/Icon.vue'
 import type { Role } from '../../../nav'
 import studentApi from '@/api/student'
 import submissionApi from '@/api/submission'
+import gradeApi from '@/api/grade'
 import { unwrap } from '@/utils/response'
 import {
   gradeOrderLabel,
@@ -186,6 +229,23 @@ interface GradeItem {
   feedback: string
 }
 
+/** 成绩方案构成项（GET /grade/final/me/{courseId} 的 components[] 项） */
+interface FinalGradeComponent {
+  key?: string
+  name?: string
+  weight?: number
+  score?: number | null
+  contribution?: number
+  graded?: boolean
+}
+
+/** 方案总评（GET /grade/final/me/{courseId}） */
+interface FinalGradePayload {
+  components?: FinalGradeComponent[] | null
+  finalScore?: number | null
+  warnings?: string[] | null
+}
+
 const STATUS_LABEL: Record<string, string> = {
   SUBMITTED: '已提交',
   GRADED: '已批改',
@@ -235,6 +295,14 @@ const gradeCourse = ref<GradeCoursePayload | null>(null)
 /** submissionId → 教师评语；/student/grades 不下发评语，按我的提交补齐 */
 const feedbackBySubmission = ref<Record<string, string>>({})
 const feedbackNotice = ref('')
+/** 成绩方案口径的总评构成（与选课记录口径的总评分开展示） */
+const finalGrade = ref<FinalGradePayload | null>(null)
+const finalGradeComponents = computed<FinalGradeComponent[]>(() =>
+  Array.isArray(finalGrade.value?.components) ? (finalGrade.value?.components as FinalGradeComponent[]) : [],
+)
+const finalGradeWarnings = computed<string[]>(() =>
+  Array.isArray(finalGrade.value?.warnings) ? (finalGrade.value?.warnings as string[]) : [],
+)
 
 const finalScoreText = computed(() => {
   const value = gradeCourse.value?.finalScore
@@ -336,6 +404,7 @@ async function loadFeedback() {
 async function loadStudentGrades() {
   if (!props.courseId) {
     gradeCourse.value = null
+    finalGrade.value = null
     return
   }
   loading.value = true
@@ -357,6 +426,26 @@ async function loadStudentGrades() {
     loading.value = false
   }
   if (gradeCourse.value) void loadFeedback()
+  void loadFinalGrade()
+}
+
+/**
+ * 方案总评构成（GET /grade/final/me/{courseId}）。
+ *
+ * <p>与页面上的「总评」是两套口径：后者来自选课记录 course_enrollments.final_score，
+ * 前者是成绩方案按维度加权的结果。这里分开呈现，避免学生把两者当成同一个数。</p>
+ */
+async function loadFinalGrade() {
+  finalGrade.value = null
+  if (!props.courseId) return
+  try {
+    const body = unwrap(await gradeApi.getMyFinalGrade(props.courseId)) as FinalGradePayload | null
+    finalGrade.value = body ?? null
+  } catch (error) {
+    // 构成缺失不该盖住成绩明细：静默降级为「不展示该卡片」，不打断主流程。
+    logger.error('加载总评构成失败', error)
+    finalGrade.value = null
+  }
 }
 
 watch(

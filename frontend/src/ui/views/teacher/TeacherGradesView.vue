@@ -5,6 +5,13 @@
         <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openPolicy">
           成绩方案
         </button>
+        <button
+          class="btn btn-ghost"
+          :disabled="!selectedCourseId || syncing"
+          @click="resyncCourse"
+        >
+          {{ syncing ? '汇总中…' : '重新汇总' }}
+        </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
@@ -19,6 +26,13 @@
       <div class="course-tab-actions">
         <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openPolicy">
           成绩方案
+        </button>
+        <button
+          class="btn btn-ghost"
+          :disabled="!selectedCourseId || syncing"
+          @click="resyncCourse"
+        >
+          {{ syncing ? '汇总中…' : '重新汇总' }}
         </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
@@ -96,7 +110,7 @@
               </td>
               <td>
                 <div class="row-actions">
-                  <button class="text-btn" @click="viewStudentDetail(row)">详情</button>
+                  <button class="text-btn" @click="openDetail(row)">详情</button>
                 </div>
               </td>
             </tr>
@@ -262,6 +276,7 @@
               <th class="w-96">权重</th>
               <th class="w-96">贡献</th>
               <th class="w-96">状态</th>
+              <th class="w-160">录入</th>
             </tr>
           </thead>
           <tbody>
@@ -274,6 +289,27 @@
                 <span class="chip" :class="detail.graded ? 'chip-ok' : 'chip-warn'">
                   {{ detail.graded ? '已评分' : '待评分' }}
                 </span>
+              </td>
+              <td>
+                <div v-if="detail.componentKey" class="row-actions">
+                  <input
+                    v-model="entryScores[detail.componentKey]"
+                    class="input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    placeholder="0-100"
+                    :aria-label="`${detail.taskName} 得分`"
+                  />
+                  <button
+                    class="text-btn"
+                    :disabled="entrySaving"
+                    @click="saveComponentScore(currentStudent, detail)"
+                  >
+                    保存
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -294,16 +330,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHead from '../../components/PageHead.vue'
 import Modal from '../../components/Modal.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
 import { useUi } from '../../composables/ui'
-import { useTeacherGrades, type TeacherGradesTone } from '@/composables/useTeacherGrades'
+import { useTeacherGrades, type TeacherGradeRow, type TeacherGradesTone } from '@/composables/useTeacherGrades'
 import gradeApi from '@/api/grade'
 import { unwrap } from '@/utils/response'
+import logger from '@/utils/logger'
 import type { Metric } from '../../nav'
 
 const props = defineProps<{ embedCourseId?: number | string }>()
@@ -432,6 +469,118 @@ async function loadPolicy() {
 function openPolicy() {
   policyOpen.value = true
   void loadPolicy()
+}
+
+/* ==================== 成绩汇总与录入（P0-7） ==================== */
+
+/** 课程ID → 成绩方案ID（录入维度成绩需要定位方案） */
+const policyIdByCourse = ref<Record<string, number>>({})
+/** 构成项键 → 教师录入的分数文本 */
+const entryScores = ref<Record<string, string>>({})
+const entrySaving = ref(false)
+const syncing = ref(false)
+
+/** 打开学生详情：同时准备该课程的成绩方案ID，供维度录入使用。 */
+function openDetail(row: TeacherGradeRow) {
+  viewStudentDetail(row)
+  entryScores.value = {}
+  void loadPolicyId(row.courseId)
+}
+
+async function loadPolicyId(courseId: number | string) {
+  const key = String(courseId)
+  if (policyIdByCourse.value[key]) return
+  try {
+    const data = unwrap<GradePolicyResponse & { id?: number } | null>(
+      await gradeApi.getGradePolicy(courseId),
+    )
+    if (data?.id) policyIdByCourse.value = { ...policyIdByCourse.value, [key]: Number(data.id) }
+  } catch (error) {
+    logger.error('加载成绩方案ID失败', error)
+  }
+}
+
+/**
+ * 课程筛选就绪即预取成绩方案ID。
+ *
+ * <p>录入维度成绩需要 policyId 定位方案；只在「打开详情」时取会让教师先看到输入框、
+ * 点保存才发现方案未知。把预取挂在课程筛选上，进页面即可用。</p>
+ */
+watch(
+  () => selectedCourseId.value,
+  (courseId) => {
+    if (courseId) void loadPolicyId(courseId)
+  },
+  { immediate: true },
+)
+
+/**
+ * 教师手工录入某个维度的成绩（补录无自动来源的维度，如「日常」）。
+ *
+ * <p>自动汇总托管的维度（考试 / 作业）由系统按来源回写，教师在此处录入会被下一次自动汇总覆盖，
+ * 因此这类维度的输入框应当避免误导——这里对已有自动得分的维度直接提示而不提供改写。</p>
+ */
+async function saveComponentScore(
+  row: TeacherGradeRow,
+  detail: TeacherGradeRow['details'][number],
+): Promise<void> {
+  const componentKey = detail.componentKey
+  if (!componentKey) {
+    toast('该构成项缺少标识，无法录入', 'warn')
+    return
+  }
+  const policyId = policyIdByCourse.value[String(row.courseId)]
+  if (!policyId) {
+    toast('该课程尚未配置成绩方案', 'warn')
+    return
+  }
+  const raw = entryScores.value[componentKey]
+  const score = Number(raw)
+  if (raw == null || raw === '' || !Number.isFinite(score) || score < 0 || score > 100) {
+    toast('请输入 0-100 之间的分数', 'warn')
+    return
+  }
+  entrySaving.value = true
+  try {
+    await gradeApi.saveGradeItem({
+      policyId,
+      studentId: row.studentId,
+      componentKey,
+      score,
+      remark: '教师手工录入',
+    })
+    toast('成绩已保存', 'ok')
+    entryScores.value = { ...entryScores.value, [componentKey]: '' }
+    await refresh()
+  } catch (error) {
+    logger.error('保存维度成绩失败', error)
+    toast('成绩保存失败', 'danger')
+  } finally {
+    entrySaving.value = false
+  }
+}
+
+/**
+ * 重新汇总课程下全部在读学生的过程性成绩。
+ *
+ * <p>判分与批改后系统会自动汇总；此入口用于历史数据补录或口径调整后的一次性重算。</p>
+ */
+async function resyncCourse(): Promise<void> {
+  const courseId = selectedCourseId.value
+  if (!courseId) return
+  syncing.value = true
+  try {
+    const data = unwrap<{ students?: number; syncedDimensions?: number } | null>(
+      await gradeApi.syncCourseGrades(courseId),
+    )
+    toast(`已重新汇总 ${data?.students ?? 0} 名学生的成绩`, 'ok')
+    await refresh()
+  } catch (error) {
+    logger.error('重新汇总成绩失败', error)
+    toast('重新汇总失败', 'danger')
+  } finally {
+    syncing.value = false
+  }
 }
 
 function addPolicyComponent() {

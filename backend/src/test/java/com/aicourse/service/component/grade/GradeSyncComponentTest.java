@@ -1,0 +1,376 @@
+package com.aicourse.service.component.grade;
+
+import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.ExamPaper;
+import com.aicourse.entity.ExamSession;
+import com.aicourse.entity.GradeItem;
+import com.aicourse.entity.GradePolicy;
+import com.aicourse.entity.Submission;
+import com.aicourse.entity.Task;
+import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.mapper.ExamPaperMapper;
+import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.SubmissionMapper;
+import com.aicourse.mapper.TaskMapper;
+import com.aicourse.service.GradeService;
+import com.aicourse.vo.GradeSyncResultVO;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * 过程性成绩自动汇总组件单测（P0-7）。
+ *
+ * <p>覆盖：考试/作业两条聚合链路、同来源多次取最新、维度双轨匹配（source 优先、key 回退）、
+ * 无自动来源维度交教师手工、来源消失时只清空自动汇总行而不动教师手工行。</p>
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+@DisplayName("过程性成绩自动汇总")
+class GradeSyncComponentTest {
+
+    private static final Long POLICY_ID = 580031L;
+    private static final Long COURSE_ID = 4178L;
+    private static final Long STUDENT_ID = 45L;
+
+    @Mock private GradeService gradeService;
+    @Mock private GradeItemMapper gradeItemMapper;
+    @Mock private TaskMapper taskMapper;
+    @Mock private SubmissionMapper submissionMapper;
+    @Mock private ExamPaperMapper examPaperMapper;
+    @Mock private ExamSessionMapper examSessionMapper;
+    @Mock private CourseEnrollmentMapper courseEnrollmentMapper;
+
+    private GradeSyncComponent component;
+
+    @BeforeEach
+    void setUp() {
+        // Lambda 条件构造需要实体元数据缓存；无 Spring 上下文时手动初始化。
+        TableInfoHelper.initTableInfo(
+                new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
+        component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
+                examPaperMapper, examSessionMapper, courseEnrollmentMapper, new ObjectMapper());
+    }
+
+    // ==================== 维度匹配 ====================
+
+    @Test
+    @DisplayName("维度匹配：source 优先于 key；无 source 时按 key 别名回退")
+    void resolvesSourceBySourceThenKey() {
+        assertThat(component.resolveSource(Map.of("key", "anything", "source", "exam")))
+                .isEqualTo(GradeSyncComponent.AutoSource.EXAM);
+        assertThat(component.resolveSource(Map.of("key", "anything", "source", "submission")))
+                .isEqualTo(GradeSyncComponent.AutoSource.SUBMISSION);
+        // 存量方案只有 key：靠别名回退才能自动汇总
+        assertThat(component.resolveSource(Map.of("key", "exam")))
+                .isEqualTo(GradeSyncComponent.AutoSource.EXAM);
+        assertThat(component.resolveSource(Map.of("key", "assignment")))
+                .isEqualTo(GradeSyncComponent.AutoSource.SUBMISSION);
+        // 综合维度与未知 source 没有自动来源
+        assertThat(component.resolveSource(Map.of("key", "usual"))).isNull();
+        assertThat(component.resolveSource(Map.of("key", "attendance", "source", "sign_in"))).isNull();
+        assertThat(component.resolveSource(null)).isNull();
+    }
+
+    // ==================== 考试聚合 ====================
+
+    @Test
+    @DisplayName("考试维度：跨卷取最新一场已判分的百分比平均")
+    void aggregatesExamDimension() {
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(paper(1L), paper(2L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                session(1L, 1L, "80.00", "80", LocalDateTime.of(2026, 12, 1, 10, 0)),
+                session(2L, 2L, "100.00", "100", LocalDateTime.of(2026, 12, 2, 10, 0))));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateExam(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("90.00"));
+        assertThat(aggregate.rawScore()).isEqualByComparingTo(new BigDecimal("90.00"));
+        assertThat(aggregate.remark()).contains("2 场");
+    }
+
+    @Test
+    @DisplayName("考试维度：同一试卷多次作答只取最新一场")
+    void keepsLatestSessionPerPaper() {
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                session(1L, 1L, "40.00", "40", LocalDateTime.of(2026, 12, 1, 10, 0)),
+                session(2L, 1L, "90.00", "90", LocalDateTime.of(2026, 12, 3, 10, 0))));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateExam(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("90.00"));
+    }
+
+    @Test
+    @DisplayName("考试维度：没有已判分会话时无聚合结果")
+    void noExamAggregateWithoutGradedSessions() {
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateExam(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    // ==================== 作业聚合 ====================
+
+    @Test
+    @DisplayName("作业维度：跨任务取得分百分比平均，原始分取平均")
+    void aggregatesSubmissionDimension() {
+        when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                task(1L, "100"), task(2L, "50")));
+        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                submission(1L, 1L, "90", LocalDateTime.of(2026, 12, 1, 9, 0)),
+                submission(2L, 2L, "45", LocalDateTime.of(2026, 12, 1, 10, 0))));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateSubmission(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("90.00"));
+        assertThat(aggregate.rawScore()).isEqualByComparingTo(new BigDecimal("67.50"));
+        assertThat(aggregate.remark()).contains("2 个任务");
+    }
+
+    @Test
+    @DisplayName("作业维度：同一任务重做只取最新一次已批改")
+    void keepsLatestSubmissionPerTask() {
+        when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(task(1L, "100")));
+        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                submission(1L, 1L, "30", LocalDateTime.of(2026, 12, 1, 9, 0)),
+                submission(2L, 1L, "80", LocalDateTime.of(2026, 12, 2, 9, 0))));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateSubmission(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("80.00"));
+    }
+
+    @Test
+    @DisplayName("作业维度：非作业类型任务不计入")
+    void ignoresNonAssignmentTasks() {
+        Task quiz = task(1L, "100");
+        quiz.setTaskType("quiz");
+        when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(quiz));
+        assertThat(component.aggregateSubmission(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    // ==================== 同步写入 ====================
+
+    @Test
+    @DisplayName("同步：自动维度写入明细，手工维度不写并回执提示")
+    void syncWritesAutoDimensionsOnly() {
+        GradePolicy policy = policy("[{\"key\":\"usual\",\"name\":\"日常\",\"weight\":30},"
+                + "{\"key\":\"assignment\",\"name\":\"作业\",\"weight\":30},"
+                + "{\"key\":\"exam\",\"name\":\"考试\",\"weight\":40}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        when(taskMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(task(1L, "100")));
+        when(submissionMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(submission(1L, 1L, "90", LocalDateTime.of(2026, 12, 1, 9, 0))));
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(session(1L, 1L, "70.00", "70", LocalDateTime.of(2026, 12, 1, 10, 0))));
+
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+
+        assertThat(result.getSyncedDimensions()).isEqualTo(2);
+        assertThat(result.getManualDimensions()).containsExactly("usual");
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("assignment"),
+                eq(new BigDecimal("90.00")), eq(new BigDecimal("90.00")), anyLong(), isNull(),
+                anyString());
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("exam"),
+                eq(new BigDecimal("70.00")), eq(new BigDecimal("70.00")), anyLong(), isNull(),
+                anyString());
+        verify(gradeService, never()).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("usual"),
+                any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("同步：课程无成绩方案时给出提示且不写明细")
+    void syncWithoutPolicyIsNoop() {
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(null);
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+        assertThat(result.getSyncedDimensions()).isZero();
+        assertThat(result.getNotes()).isNotEmpty();
+        verify(gradeService, never()).upsertItem(anyLong(), anyLong(), anyString(),
+                any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("同步：方案没有构成项时跳过")
+    void syncWithoutComponentsIsNoop() {
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy("[]"));
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+        assertThat(result.getSyncedDimensions()).isZero();
+        verify(gradeService, never()).upsertItem(anyLong(), anyLong(), anyString(),
+                any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("同步：来源消失时清空自动汇总行，不动教师手工录入的行")
+    void clearsOnlyAutoRowsWhenSourceDisappears() {
+        GradePolicy policy = policy("[{\"key\":\"exam\",\"name\":\"考试\",\"weight\":40}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        when(gradeItemMapper.selectOne(any(Wrapper.class))).thenReturn(autoRow("自动汇总：考试维度按 1 场已判分会话的最新一次平均"));
+
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+
+        assertThat(result.getClearedDimensions()).isEqualTo(1);
+        verify(gradeItemMapper).update(isNull(), any(
+                com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    @DisplayName("同步：来源消失但既有行是教师手工录入时不覆盖")
+    void keepsManualRowWhenSourceDisappears() {
+        GradePolicy policy = policy("[{\"key\":\"exam\",\"name\":\"考试\",\"weight\":40}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        when(gradeItemMapper.selectOne(any(Wrapper.class))).thenReturn(autoRow("教师线下阅卷补录"));
+
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+
+        assertThat(result.getClearedDimensions()).isZero();
+        verify(gradeItemMapper, never()).update(any(), any(
+                com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    @DisplayName("全班重算：按在读学生逐个汇总并回执统计")
+    void syncCourseAggregatesAllEnrolledStudents() {
+        GradePolicy policy = policy("[{\"key\":\"exam\",\"name\":\"考试\",\"weight\":40}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        CourseEnrollment first = new CourseEnrollment();
+        first.setStudentId(1L);
+        CourseEnrollment second = new CourseEnrollment();
+        second.setStudentId(2L);
+        when(courseEnrollmentMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(first, second));
+        when(examPaperMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(paper(1L)));
+        when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(session(1L, 1L, "60.00", "60", LocalDateTime.of(2026, 12, 1, 10, 0))));
+
+        java.util.Map<String, Object> summary = component.syncCourse(COURSE_ID);
+
+        assertThat(summary.get("students")).isEqualTo(2);
+        assertThat(summary.get("syncedDimensions")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("备注标记：仅自动汇总写入的备注被识别为自动行")
+    void detectsAutoRemark() {
+        assertThat(GradeSyncComponent.isAutoRemark("自动汇总：考试维度按 1 场已判分会话的最新一次平均")).isTrue();
+        assertThat(GradeSyncComponent.isAutoRemark("自动汇总：暂无来源数据")).isTrue();
+        assertThat(GradeSyncComponent.isAutoRemark("教师手工录入")).isFalse();
+        assertThat(GradeSyncComponent.isAutoRemark(null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("同步：入参为空时安全返回")
+    void syncWithNullArgsIsSafe() {
+        assertThat(component.syncStudentCourse(null, COURSE_ID).getSyncedDimensions()).isZero();
+        assertThat(component.syncStudentCourse(STUDENT_ID, null).getSyncedDimensions()).isZero();
+        assertThat(component.syncCourse(null)).containsEntry("students", 0);
+    }
+
+    @Test
+    @DisplayName("同步：方案构成项 JSON 非法时安全跳过")
+    void syncWithBrokenComponentsJson() {
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy("{not-json"));
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+        assertThat(result.getSyncedDimensions()).isZero();
+        assertThat(result.getNotes()).isNotEmpty();
+    }
+
+    // ==================== 夹具 ====================
+
+    private GradePolicy policy(String components) {
+        GradePolicy policy = new GradePolicy();
+        policy.setId(POLICY_ID);
+        policy.setCourseId(COURSE_ID);
+        policy.setName("network-standard");
+        policy.setComponents(components);
+        return policy;
+    }
+
+    private ExamPaper paper(Long id) {
+        ExamPaper paper = new ExamPaper();
+        paper.setId(id);
+        paper.setCourseId(COURSE_ID);
+        return paper;
+    }
+
+    private ExamSession session(Long id, Long paperId, String percentage, String totalScore, LocalDateTime submitTime) {
+        ExamSession session = new ExamSession();
+        session.setId(id);
+        session.setExamPaperId(paperId);
+        session.setStudentId(STUDENT_ID);
+        session.setStatus(ExamSessionStatus.GRADED);
+        session.setPercentage(new BigDecimal(percentage));
+        session.setTotalScore(new BigDecimal(totalScore));
+        session.setSubmitTime(submitTime);
+        return session;
+    }
+
+    private Task task(Long id, String maxScore) {
+        Task task = new Task();
+        task.setId(id);
+        task.setCourseId(COURSE_ID);
+        task.setTaskType("assignment");
+        task.setMaxScore(new BigDecimal(maxScore));
+        return task;
+    }
+
+    private Submission submission(Long id, Long taskId, String score, LocalDateTime gradedAt) {
+        Submission submission = new Submission();
+        submission.setId(id);
+        submission.setTaskId(taskId);
+        submission.setStudentId(STUDENT_ID);
+        submission.setStatus(SubmissionStatus.GRADED);
+        submission.setScore(new BigDecimal(score));
+        submission.setGradedAt(gradedAt);
+        return submission;
+    }
+
+    private GradeItem autoRow(String remark) {
+        GradeItem item = new GradeItem();
+        item.setPolicyId(POLICY_ID);
+        item.setStudentId(STUDENT_ID);
+        item.setComponentKey("exam");
+        item.setScore(new BigDecimal("88.00"));
+        item.setRemark(remark);
+        return item;
+    }
+}

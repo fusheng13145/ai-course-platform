@@ -41,6 +41,12 @@ class GradeControllerTest extends ControllerTestBase {
     @MockitoBean
     private AdminScopeGuard adminScopeGuard;
 
+    @MockitoBean
+    private com.aicourse.service.GradeAggregationService gradeAggregationService;
+
+    @MockitoBean
+    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+
     private Course course(Long id, Long teacherId) {
         Course c = new Course();
         c.setId(id);

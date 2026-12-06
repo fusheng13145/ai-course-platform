@@ -13,9 +13,11 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
+import com.aicourse.service.component.grade.GradeSyncComponent;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -46,7 +48,9 @@ public class SubmissionGradeComponent {
     private final SubmissionJsonComponent jsonSupport;
     private final SubmissionWriteComponent writeComponent;
     private final CourseEvidenceComponent evidence;
+    private final GradeSyncComponent gradeSyncComponent;
 
+    /** 兼容旧测试的七参构造：无成绩汇总依赖时批改口径与历史完全一致。 */
     public SubmissionGradeComponent(SubmissionMapper submissionMapper,
                                     @Lazy TaskService taskService,
                                     NotificationService notificationService,
@@ -54,6 +58,19 @@ public class SubmissionGradeComponent {
                                     SubmissionJsonComponent jsonSupport,
                                     SubmissionWriteComponent writeComponent,
                                     CourseEvidenceComponent evidence) {
+        this(submissionMapper, taskService, notificationService, aiService,
+                jsonSupport, writeComponent, evidence, null);
+    }
+
+    @Autowired
+    public SubmissionGradeComponent(SubmissionMapper submissionMapper,
+                                    @Lazy TaskService taskService,
+                                    NotificationService notificationService,
+                                    AIService aiService,
+                                    SubmissionJsonComponent jsonSupport,
+                                    SubmissionWriteComponent writeComponent,
+                                    CourseEvidenceComponent evidence,
+                                    GradeSyncComponent gradeSyncComponent) {
         this.submissionMapper = submissionMapper;
         this.taskService = taskService;
         this.notificationService = notificationService;
@@ -61,6 +78,7 @@ public class SubmissionGradeComponent {
         this.jsonSupport = jsonSupport;
         this.writeComponent = writeComponent;
         this.evidence = evidence;
+        this.gradeSyncComponent = gradeSyncComponent;
     }
 
     /**
@@ -136,7 +154,29 @@ public class SubmissionGradeComponent {
             // 通知失败不影响批阅主流程
         }
 
+        // 批改落库后同步过程性成绩（P0-7）：作业分是成绩方案「作业」维度的来源。
+        syncGradeItems(submission, task);
+
         return submission;
+    }
+
+    /**
+     * 同步本次批改涉及的过程性成绩（P0-7）。
+     *
+     * <p>汇总失败不得影响批改主流程：批改结果已落库，汇总只是把成绩回填到成绩方案，
+     * 失败时留日志并等待教师手动重算，而不是让整次批改回滚。</p>
+     */
+    private void syncGradeItems(Submission submission, Task task) {
+        if (gradeSyncComponent == null || submission == null
+                || submission.getStudentId() == null || task == null || task.getCourseId() == null) {
+            return;
+        }
+        try {
+            gradeSyncComponent.syncStudentCourse(submission.getStudentId(), task.getCourseId());
+        } catch (RuntimeException e) {
+            log.warn("作业批改后同步过程性成绩失败（不影响批改结果，可由教师手动重算）: submissionId={}, err={}",
+                    submission.getId(), e.getMessage());
+        }
     }
 
     /**

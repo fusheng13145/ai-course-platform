@@ -71,6 +71,10 @@ class GradeControllerReportBoundaryTest extends ControllerTestBase {
     /** P0-2：GradeController 的院系管理员课程作用域守卫；报表边界用例不触碰管理员分支 */
     @MockitoBean private com.aicourse.security.AdminScopeGuard adminScopeGuard;
 
+    @MockitoBean private com.aicourse.service.GradeAggregationService gradeAggregationService;
+
+    @MockitoBean private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+
     @Autowired private GradeServiceImpl gradeService;
 
     /** 内存中的成绩明细，模拟 grade_items 表 */

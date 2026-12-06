@@ -49,7 +49,7 @@ interface CourseGradeReport {
   warnings?: string[] | null
 }
 
-interface TeacherGradeRow {
+export interface TeacherGradeRow {
   id: string
   studentId: number | string
   courseId: number | string
@@ -64,6 +64,8 @@ interface TeacherGradeRow {
   submitTime: string
   details: Array<{
     taskName: string
+    /** 构成项标识（= 方案 components[].key）：教师手工录入时按它定位维度 */
+    componentKey?: string | null
     type: 'component'
     score: number | null
     weight: number | null
@@ -278,6 +280,7 @@ export function useTeacherGrades(host: TeacherGradesHost = {}) {
                   const graded = Boolean(component.graded)
                   return {
                     taskName: component.name || component.key || '成绩构成项',
+                    componentKey: component.key || null,
                     type: 'component' as const,
                     score: toNullableNumber(component.score),
                     weight: toNullableNumber(component.weight),

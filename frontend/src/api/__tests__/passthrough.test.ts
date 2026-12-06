@@ -407,6 +407,14 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
   ['grade.saveGradeItem', 'post', '/grade/item', () => gradeApi.saveGradeItem({})],
   ['grade.computeFinal', 'get', '/grade/final/5/student/7', () => gradeApi.computeFinal(5, 7)],
   ['grade.getCourseReport', 'get', '/grade/report/course/3', () => gradeApi.getCourseReport(3)],
+  ['grade.getMyFinalGrade', 'get', '/grade/final/me/3', () => gradeApi.getMyFinalGrade(3)],
+  ['grade.syncCourseGrades', 'post', '/grade/sync/course/3', () => gradeApi.syncCourseGrades(3)],
+  [
+    'grade.syncStudentGrades',
+    'post',
+    '/grade/sync/course/3/student/7',
+    () => gradeApi.syncStudentGrades(3, 7),
+  ],
 ]
 
 describe('纯转发模块契约（method + URL）', () => {
@@ -434,7 +442,7 @@ describe('纯转发模块契约（method + URL）', () => {
       interaction: Object.keys(interactionApi).filter((k) => k !== 'default').length,
     }
     expect(counts.permission).toBe(6)
-    expect(counts.grade).toBe(5)
+    expect(counts.grade).toBe(8)
     expect(counts.interaction).toBe(15)
   })
 })

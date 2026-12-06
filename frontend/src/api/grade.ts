@@ -21,6 +21,18 @@ export const computeFinal = (
 // 课程成绩报告 List<Map>（courseReport）
 export const getCourseReport = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/grade/report/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+// 学生查看自己在某课程的总评构成（按成绩方案加权，GET /grade/final/me/{courseId}）
+export const getMyFinalGrade = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/grade/final/me/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+// 教师重算某课程全班的过程性成绩（POST /grade/sync/course/{courseId}）
+export const syncCourseGrades = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/grade/sync/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+// 教师重算某学生某课程的过程性成绩（POST /grade/sync/course/{courseId}/student/{studentId}）
+export const syncStudentGrades = (
+  courseId: number | string,
+  studentId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/grade/sync/course/${courseId}/student/${studentId}`) as Promise<ApiEnvelope<ApiData>>
 
 /**
  * 默认导出对象：模块/组件配置与导出内容
@@ -31,4 +43,7 @@ export default {
   saveGradeItem,
   computeFinal,
   getCourseReport,
+  getMyFinalGrade,
+  syncCourseGrades,
+  syncStudentGrades,
 }
