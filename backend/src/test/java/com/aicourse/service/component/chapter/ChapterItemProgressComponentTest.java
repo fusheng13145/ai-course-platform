@@ -71,6 +71,7 @@ class ChapterItemProgressComponentTest {
     @Mock private VideoLearningRecordService videoLearningRecordService;
     @Mock private CourseChapterService chapterService;
     @Mock private CourseEnrollmentService enrollmentService;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @InjectMocks private ChapterItemProgressComponent component;
 
     @BeforeEach
@@ -117,6 +118,8 @@ class ChapterItemProgressComponentTest {
         assertEquals(COURSE, saved.getCourseId());
         assertEquals(Boolean.TRUE, saved.getCompleted());
         assertNotNull(saved.getCompletedAt());
+        // 作业提交完成即触发该生该课成绩自动重算（SUBMISSION / TASK_POINT 维度）
+        verify(gradeAutoRecalc).recalcAfterCommit(STUDENT, COURSE);
     }
 
     @Test

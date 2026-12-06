@@ -65,6 +65,7 @@ class ChapterQuizComponentTest {
     @Mock private WrongQuestionService wrongQuestionService;
     @Mock private ResourceService resourceService;
     @Mock private TaskService taskService;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     private ChapterQuizComponent component;
     private ChapterItem quiz;
@@ -77,7 +78,8 @@ class ChapterQuizComponentTest {
                 new ChapterItemViewComponent(resourceService, taskService, questionService),
                 attemptMapper, questionService, wrongQuestionService,
                 // 判分口径已收敛到共享组件（作业题目化复用同一套），此处注入真实实现
-                new com.aicourse.service.component.question.QuestionGradingComponent());
+                new com.aicourse.service.component.question.QuestionGradingComponent(),
+                gradeAutoRecalc);
 
         quiz = new ChapterItem();
         quiz.setId(ITEM);
@@ -226,6 +228,8 @@ class ChapterQuizComponentTest {
         verify(questionService).recordAnswerStats(103L, true);
         verify(questionService).recordAnswerStats(104L, false);
         verify(progressComponent).markQuizSubmitted(STUDENT, quiz);
+        // 测验提交后自动重算成绩（QUIZ 维度），不再要求教师手动点重新汇总
+        verify(gradeAutoRecalc).recalcAfterCommit(STUDENT, COURSE);
         assertEquals(1, result.get("attemptCount"));
         assertEquals(true, result.get("canRetake"));
     }

@@ -59,6 +59,7 @@ public class ChapterQuizComponent {
     private final QuestionService questionService;
     private final WrongQuestionService wrongQuestionService;
     private final com.aicourse.service.component.question.QuestionGradingComponent grading;
+    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public ChapterQuizComponent(ChapterItemManageComponent manage,
                                 ChapterItemProgressComponent progressComponent,
@@ -66,7 +67,8 @@ public class ChapterQuizComponent {
                                 ChapterQuizAttemptMapper attemptMapper,
                                 QuestionService questionService,
                                 WrongQuestionService wrongQuestionService,
-                                com.aicourse.service.component.question.QuestionGradingComponent grading) {
+                                com.aicourse.service.component.question.QuestionGradingComponent grading,
+                                com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.manage = manage;
         this.progressComponent = progressComponent;
         this.view = view;
@@ -74,6 +76,7 @@ public class ChapterQuizComponent {
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
         this.grading = grading;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
     /** 取题：题面 + 分值 + 作答概况，不含正确答案。 */
@@ -209,6 +212,8 @@ public class ChapterQuizComponent {
         }
         // 首次提交即完成；成绩以作答记录为准
         Map<String, Object> progress = progressComponent.markQuizSubmitted(userId, item);
+        // 章节测验是成绩方案 QUIZ 维度的来源：提交后自动重算该生成绩，不再等教师点「重新汇总」
+        gradeAutoRecalc.recalcAfterCommit(userId, courseId);
         List<ChapterQuizAttempt> attempts = attemptsOf(userId, itemId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("attempt", attemptDetail(attempt));

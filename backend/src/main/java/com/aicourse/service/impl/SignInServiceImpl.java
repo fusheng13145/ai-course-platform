@@ -40,12 +40,15 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
     private final CourseMapper courseMapper;
     private final SignInRecordMapper signInRecordMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
+    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public SignInServiceImpl(CourseMapper courseMapper, SignInRecordMapper signInRecordMapper,
-                             CourseEnrollmentMapper enrollmentMapper) {
+                             CourseEnrollmentMapper enrollmentMapper,
+                             com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.courseMapper = courseMapper;
         this.signInRecordMapper = signInRecordMapper;
         this.enrollmentMapper = enrollmentMapper;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
 
@@ -90,6 +93,8 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         signIn.setStatus(SignIn.STATUS_CLOSED);
         signIn.setClosedAt(LocalDateTime.now());
         this.updateById(signIn);
+        // 签到只在 CLOSED 后计入出勤率：关闭即自动重算全班成绩（SIGN_IN 维度）
+        gradeAutoRecalc.recalcCourseAfterCommit(signIn.getCourseId());
         return signIn;
     }
 

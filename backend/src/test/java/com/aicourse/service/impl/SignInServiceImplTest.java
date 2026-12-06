@@ -40,6 +40,7 @@ class SignInServiceImplTest {
     @Mock private SignInMapper signInMapper;
     @Mock private CourseMapper courseMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @Mock private CourseEnrollmentMapper enrollmentMapper;
     @InjectMocks private SignInServiceImpl service;
 
@@ -133,6 +134,8 @@ class SignInServiceImplTest {
         when(signInMapper.updateById(any(SignIn.class))).thenReturn(1);
         SignIn r = service.close(1L, 1L, auth(false));
         assertEquals(SignIn.STATUS_CLOSED, r.getStatus());
+        // 关闭后出勤率才成立：必须触发全班成绩重算
+        verify(gradeAutoRecalc).recalcCourseAfterCommit(r.getCourseId());
     }
 
     @Test

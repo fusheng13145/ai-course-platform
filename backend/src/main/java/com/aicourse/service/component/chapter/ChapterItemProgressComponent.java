@@ -60,19 +60,22 @@ public class ChapterItemProgressComponent {
     private final VideoLearningRecordService videoLearningRecordService;
     private final CourseChapterService chapterService;
     private final CourseEnrollmentService enrollmentService;
+    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public ChapterItemProgressComponent(ChapterItemManageComponent manage,
                                         ChapterItemMapper itemMapper,
                                         ChapterItemProgressMapper progressMapper,
                                         VideoLearningRecordService videoLearningRecordService,
                                         CourseChapterService chapterService,
-                                        CourseEnrollmentService enrollmentService) {
+                                        CourseEnrollmentService enrollmentService,
+                                        com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.manage = manage;
         this.itemMapper = itemMapper;
         this.progressMapper = progressMapper;
         this.videoLearningRecordService = videoLearningRecordService;
         this.chapterService = chapterService;
         this.enrollmentService = enrollmentService;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
     /** 进度上报：视频心跳（播放位置 / 总时长 / 是否播完）或图文 / 文档停留时长。 */
@@ -138,6 +141,8 @@ public class ChapterItemProgressComponent {
         upsert(progress, isNew);
         if (justCompleted) {
             refreshCourseProgress(userId, courseId);
+            // 任务点完成率是成绩方案 TASK_POINT 维度的来源：完成即刻重算
+            gradeAutoRecalc.recalcAfterCommit(userId, courseId);
         }
         return stateMap(progress, item);
     }
@@ -231,6 +236,8 @@ public class ChapterItemProgressComponent {
             upsert(progress, isNew);
             if (justCompleted) {
                 refreshCourseProgress(userId, item.getCourseId());
+                // 作业提交同时影响 SUBMISSION 与 TASK_POINT 两个来源，一并重算
+                gradeAutoRecalc.recalcAfterCommit(userId, item.getCourseId());
             }
         } catch (RuntimeException e) {
             // 完成态是派生读数：回写失败不影响提交本身
