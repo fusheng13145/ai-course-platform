@@ -54,6 +54,11 @@
           <button v-if="invite?.inviteCode" class="btn btn-sm btn-ghost" @click="copyInviteCode">
             复制
           </button>
+          <select v-model.number="inviteDays" class="input invite-days" aria-label="邀请码有效期">
+            <option :value="7">7 天</option>
+            <option :value="14">14 天</option>
+            <option :value="30">30 天</option>
+          </select>
           <button class="btn btn-sm" :disabled="inviteBusy" @click="generateInvite">
             {{ invite?.inviteCode ? '重置' : '生成邀请码' }}
           </button>
@@ -247,6 +252,7 @@ const invite = ref<{
 } | null>(null)
 const inviteLoading = ref(false)
 const inviteBusy = ref(false)
+const inviteDays = ref(7)
 
 const selectedClass = computed(
   () => classes.value.find((item) => String(item.key) === selectedKey.value) || null,
@@ -370,9 +376,9 @@ async function generateInvite() {
   inviteBusy.value = true
   try {
     invite.value = unwrap(
-      await generateTeachingClassInvite(selectedKey.value, 7),
+      await generateTeachingClassInvite(selectedKey.value, inviteDays.value),
     ) as typeof invite.value
-    toast('邀请码已生成，7 天内有效', 'ok')
+    toast(`邀请码已生成，${inviteDays.value} 天内有效`, 'ok')
   } catch (error) {
     toast(errorText(error, '邀请码生成失败'), 'warn')
   } finally {
@@ -485,6 +491,10 @@ onMounted(loadClasses)
 }
 .invite-card {
   padding: 14px 16px;
+}
+
+.invite-days {
+  width: 92px;
 }
 .invite-hint {
   margin: 4px 0 0;
