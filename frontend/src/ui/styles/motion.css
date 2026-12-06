@@ -1,4 +1,8 @@
 /*
+ 2026-12-06 删除：.icon / .shell 的基础块，已收敛到 space.css。
+ */
+
+/*
  * motion.css · 全站动效层（2026-12-04）
  * ------------------------------------------------------------------
  * 注入顺序：theme → app → buttons → redesign → foundation → workbench → space → motion
@@ -108,9 +112,6 @@ body[data-app='ui'] .meter-track i {
 /* ============================================================
    2. 指针反馈：按压、箭头、行悬浮
    ============================================================ */
-body[data-app='ui'] .icon {
-  transition: transform var(--dur-fast) var(--ease-inout);
-}
 
 /* 只有「动作型」箭头会跟随指针轻移，图标按钮与静态图标不动 */
 body[data-app='ui'] .btn:hover .i-arrow,
@@ -168,9 +169,6 @@ body[data-app='ui'] :is(input, select, textarea) {
 /* ============================================================
    3. 滚动与加载反馈
    ============================================================ */
-body[data-app='ui'] .shell {
-  transition: padding var(--dur-move) var(--ease-inout);
-}
 
 /* 顶栏在滚动后抬起一层景深，替代滚动监听里的阴影抖动 */
 body[data-app='ui'] .shell.is-scrolled .topbar {
