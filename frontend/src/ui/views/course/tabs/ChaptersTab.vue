@@ -36,9 +36,19 @@
             <span class="row-actions" @click.stop>
               <button class="text-btn" @click="openChapterGraph(node)">章节图谱</button>
               <button class="text-btn" @click="openChapterAi(node)">问 AI</button>
-              <button class="text-btn" @click="openUpload(node)">上传资料</button>
-              <button class="text-btn" @click="openEdit(node)">编辑</button>
-              <button class="text-btn danger" @click="askRemove(node)">删除</button>
+              <OverflowMenu
+                icon-only
+                :items="[
+                  { key: 'upload', label: '上传资料', run: () => openUpload(node) },
+                  { key: 'edit', label: '编辑', run: () => openEdit(node) },
+                  {
+                    key: 'remove',
+                    label: '删除',
+                    danger: true,
+                    run: () => askRemove(node),
+                  },
+                ]"
+              />
             </span>
           </div>
 
@@ -70,9 +80,19 @@
                 <span class="row-actions" @click.stop>
                   <button class="text-btn" @click="openChapterGraph(child)">章节图谱</button>
                   <button class="text-btn" @click="openChapterAi(child)">问 AI</button>
-                  <button class="text-btn" @click="openUpload(child)">上传资料</button>
-                  <button class="text-btn" @click="openEdit(child)">编辑</button>
-                  <button class="text-btn danger" @click="askRemove(child)">删除</button>
+                  <OverflowMenu
+                    icon-only
+                    :items="[
+                      { key: 'upload', label: '上传资料', run: () => openUpload(child) },
+                      { key: 'edit', label: '编辑', run: () => openEdit(child) },
+                      {
+                        key: 'remove',
+                        label: '删除',
+                        danger: true,
+                        run: () => askRemove(child),
+                      },
+                    ]"
+                  />
                 </span>
               </div>
               <div v-if="isOpen(child.id)" class="ct-learning">
@@ -267,6 +287,7 @@ import { useRouter } from 'vue-router'
 import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
 import NumberBadge from '../../../components/NumberBadge.vue'
+import OverflowMenu from '../../../components/OverflowMenu.vue'
 import ResourceUploadDialog from '../ResourceUploadDialog.vue'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import ChapterItemEditor from './ChapterItemEditor.vue'

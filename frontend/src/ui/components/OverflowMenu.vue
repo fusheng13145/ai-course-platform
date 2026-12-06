@@ -4,15 +4,23 @@
   <div class="overflow-menu" :class="{ 'is-open': open }">
     <button
       class="btn btn-sm btn-ghost overflow-menu-trigger"
+      :class="{ 'is-icon': iconOnly }"
       type="button"
       aria-haspopup="menu"
       :aria-expanded="open ? 'true' : 'false'"
+      :aria-label="iconOnly ? label : undefined"
+      :title="iconOnly ? label : undefined"
       :disabled="disabled"
       @click="toggle"
       @keydown.esc="close"
     >
-      {{ label }}
-      <Icon class="overflow-menu-caret" name="chevron" />
+      <template v-if="iconOnly">
+        <Icon name="more" />
+      </template>
+      <template v-else>
+        {{ label }}
+        <Icon class="overflow-menu-caret" name="chevron" />
+      </template>
     </button>
     <div
       v-if="open"
@@ -60,8 +68,10 @@ withDefaults(
     items: OverflowMenuItem[]
     label?: string
     disabled?: boolean
+    /** 行内场景（列表每行一个）用三点图标，不占文字宽度 */
+    iconOnly?: boolean
   }>(),
-  { label: '更多', disabled: false },
+  { label: '更多', disabled: false, iconOnly: false },
 )
 
 const open = ref(false)
@@ -104,6 +114,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin-left: 4px;
   transform: rotate(90deg);
   transition: transform 0.16s var(--ease);
+}
+
+/* 行内三点触发器：与列表行的 text-btn 同高（24px），不带边框与底色 */
+.overflow-menu-trigger.is-icon {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.overflow-menu-trigger.is-icon:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.overflow-menu-trigger.is-icon :deep(.icon) {
+  width: 15px;
+  height: 15px;
 }
 
 .overflow-menu.is-open .overflow-menu-caret {
