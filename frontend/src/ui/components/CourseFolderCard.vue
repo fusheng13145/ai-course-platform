@@ -267,7 +267,9 @@ onUnmounted(() => {
   margin: 3px 0 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: 15px;
+  /* 2026-12-06 删除 font-size:15px：本类与 .cf-title 同在 <h3 class="cf-title cc-name"> 上，
+     而 body[data-app='ui'] .cf-title（0,2,1）特异性高于 scoped 的 .cc-name[data-v-*]（0,2,0），
+     15px 从未生效（实测 16px）。字号统一由 .cf-title 的 16px 提供，此处只留布局与截断。 */
   font-weight: 650;
   line-height: 1.35;
   text-overflow: ellipsis;

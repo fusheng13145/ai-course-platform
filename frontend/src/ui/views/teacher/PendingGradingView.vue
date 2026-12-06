@@ -656,7 +656,9 @@ onMounted(() => load())
 .pending-grade h3 {
   margin: 0 0 12px;
   color: var(--ink);
-  font-size: 12.5px;
+  /* 2026-12-06：12.5px 是令牌体系外的非标准字号（主题令牌为 12/13/14/16/26px），
+     统一到 --fs-body(14px)：本处是小节标题，应高于正文 --fs-ui(13px) 低于卡片标题 16px。 */
+  font-size: var(--fs-body);
   font-weight: 650;
 }
 .pending-doc {
