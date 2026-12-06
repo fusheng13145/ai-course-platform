@@ -82,6 +82,28 @@ export const castVote = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/interaction/vote/${id}/vote`, data) as Promise<ApiEnvelope<ApiData>>
 
+/* ===== 抢答 / 随机选人 ===== */
+// 教师发起抢答 body: { courseId, question } → Rush
+export const createRush = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/interaction/rush', data) as Promise<ApiEnvelope<ApiData>>
+// 教师查看课程抢答列表
+export const getRushList = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/rush/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+// 学生查看课程抢答列表
+export const getStudentRushes = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/rush/course/${courseId}/student`) as Promise<ApiEnvelope<ApiData>>
+// 学生抢答
+export const buzzRush = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/interaction/rush/${id}/buzz`) as Promise<ApiEnvelope<ApiData>>
+// 教师结束抢答
+export const closeRush = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/interaction/rush/${id}/close`) as Promise<ApiEnvelope<ApiData>>
+// 教师随机选人
+export const pickRandomStudent = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/random-student?courseId=${encodeURIComponent(courseId)}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -104,4 +126,10 @@ export default {
   getVoteResult,
   getStudentVotes,
   castVote,
+  createRush,
+  getRushList,
+  getStudentRushes,
+  buzzRush,
+  closeRush,
+  pickRandomStudent,
 }

@@ -33,6 +33,8 @@ class InteractionControllerTest extends ControllerTestBase {
     private com.aicourse.service.SignInService signInService;
     @MockitoBean
     private com.aicourse.service.VoteService voteService;
+    @MockitoBean
+    private com.aicourse.service.ClassroomActivityService classroomActivityService;
 
     // ===================== 签到（教师/管理员） =====================
 
@@ -500,5 +502,64 @@ class InteractionControllerTest extends ControllerTestBase {
     void listStudentVotes_forbidden_for_teacher() throws Exception {
         mockMvc.perform(get("/interaction/vote/course/3/student").with(withUser(1L, "TEACHER", "ADMIN")))
                 .andExpect(status().isForbidden());
+    }
+
+    // ==================== 抢答与随机选人 ====================
+
+    @Test
+    @DisplayName("POST /interaction/rush - 教师发起抢答返回200")
+    void createRush_ok() throws Exception {
+        com.aicourse.vo.ClassroomActivityVOs.RushVO vo = new com.aicourse.vo.ClassroomActivityVOs.RushVO();
+        vo.setId(8L);
+        vo.setQuestion("题目");
+        vo.setStatus("OPEN");
+        when(classroomActivityService.createRush(eq(3L), eq("题目"), eq(1L), any())).thenReturn(vo);
+
+        mockMvc.perform(post("/interaction/rush").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":3,\"question\":\"题目\"}")
+                        .with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(8))
+                .andExpect(jsonPath("$.data.status").value("OPEN"));
+    }
+
+    @Test
+    @DisplayName("POST /interaction/rush - 学生越权返回403")
+    void createRush_forbidden_for_student() throws Exception {
+        mockMvc.perform(post("/interaction/rush").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":3,\"question\":\"题目\"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("POST /interaction/rush/1/buzz - 学生抢答返回胜者")
+    void buzz_ok() throws Exception {
+        com.aicourse.vo.ClassroomActivityVOs.RushVO vo = new com.aicourse.vo.ClassroomActivityVOs.RushVO();
+        vo.setId(1L);
+        vo.setWinnerId(1L);
+        vo.setWinnerName("张三");
+        when(classroomActivityService.buzz(1L, 1L)).thenReturn(vo);
+
+        mockMvc.perform(post("/interaction/rush/1/buzz").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.winnerId").value(1))
+                .andExpect(jsonPath("$.data.winnerName").value("张三"));
+    }
+
+    @Test
+    @DisplayName("GET /interaction/random-student - 教师随机选人返回学生")
+    void randomStudent_ok() throws Exception {
+        com.aicourse.vo.ClassroomActivityVOs.RandomStudentVO vo =
+                new com.aicourse.vo.ClassroomActivityVOs.RandomStudentVO();
+        vo.setStudentId(5L);
+        vo.setName("李四");
+        when(classroomActivityService.pickRandomStudent(eq(3L), eq(1L), any())).thenReturn(vo);
+
+        mockMvc.perform(get("/interaction/random-student").param("courseId", "3")
+                        .with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.studentId").value(5))
+                .andExpect(jsonPath("$.data.name").value("李四"));
     }
 }

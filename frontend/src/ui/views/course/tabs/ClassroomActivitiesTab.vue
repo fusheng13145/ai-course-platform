@@ -155,6 +155,49 @@
           <b>本课程暂无投票</b>
         </div>
       </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2>
+              抢答 <span class="chip chip-mute">{{ rushes.length }} 题</span>
+            </h2>
+          </div>
+        </header>
+
+        <ul v-if="rushes.length" class="activity-list">
+          <li v-for="row in rushes" :key="`rush-${row.id}`" class="activity-row">
+            <div class="activity-main">
+              <b>{{ row.question || `抢答 #${row.id}` }}</b>
+              <span class="activity-meta">
+                <span class="chip" :class="statusChip(row.status)">{{
+                  statusText(row.status)
+                }}</span>
+                <span v-if="row.winnerName" class="chip chip-ok">已抢到：{{ row.winnerName }}</span>
+                <time>{{ formatTime(row.createdAt) }}</time>
+              </span>
+            </div>
+            <div class="activity-actions">
+              <button
+                v-if="row.status === 'OPEN' && !row.winnerId"
+                class="btn btn-primary btn-sm"
+                type="button"
+                :disabled="buzzingRush === row.id"
+                @click="submitBuzz(row)"
+              >
+                {{ buzzingRush === row.id ? '抢答中…' : '抢答' }}
+              </button>
+              <span v-else-if="row.winnerId" class="muted">已被抢答</span>
+              <span v-else class="muted">已结束</span>
+            </div>
+          </li>
+        </ul>
+        <div v-else-if="loading" class="empty-state compact"><b>正在加载抢答…</b></div>
+        <div v-else class="empty-state compact">
+          <span class="e-ico"><Icon name="play" /></span>
+          <b>本课程暂无抢答</b>
+        </div>
+      </section>
     </template>
   </section>
 </template>
@@ -199,23 +242,36 @@ interface VoteResult {
   counts: Record<string, number>
 }
 
+interface RushRow {
+  id: number
+  question?: string
+  status?: string
+  winnerId?: number | null
+  winnerName?: string | null
+  winnerAt?: string | null
+  createdAt?: string | null
+}
+
 const props = defineProps<{ courseId: number }>()
 const ui = useUi()
 
 const signIns = ref<SignInRow[]>([])
 const votes = ref<VoteRow[]>([])
+const rushes = ref<RushRow[]>([])
 const results = ref<Record<number, VoteResult>>({})
 const loading = ref(false)
 const error = ref('')
 const submittingSign = ref<number | null>(null)
 const submittingVote = ref<number | null>(null)
+const buzzingRush = ref<number | null>(null)
 const codeInput = ref<Record<number, string>>({})
 const draft = ref<Record<number, string | string[]>>({})
 
 const openCount = computed(
   () =>
     signIns.value.filter((row) => row.status === 'ONGOING' && !row.signed).length +
-    votes.value.filter((row) => row.status === 'ONGOING').length,
+    votes.value.filter((row) => row.status === 'ONGOING').length +
+    rushes.value.filter((row) => row.status === 'OPEN' && !row.winnerId).length,
 )
 
 function errMsg(e: unknown, fallback: string): string {
@@ -320,12 +376,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [signRes, voteRes] = await Promise.all([
+    const [signRes, voteRes, rushRes] = await Promise.all([
       interactionApi.getStudentSignIns(props.courseId),
       interactionApi.getStudentVotes(props.courseId),
+      interactionApi.getStudentRushes(props.courseId),
     ])
     signIns.value = rowList<SignInRow>(signRes)
     votes.value = rowList<VoteRow>(voteRes)
+    rushes.value = rowList<RushRow>(rushRes)
     syncDraft(votes.value)
     await loadResults(votes.value)
   } catch (e) {
@@ -360,12 +418,17 @@ function voteModeText(mode?: string): string {
 }
 
 function statusText(status?: string): string {
-  const map: Record<string, string> = { PENDING: '未发布', ONGOING: '进行中', CLOSED: '已结束' }
+  const map: Record<string, string> = {
+    PENDING: '未发布',
+    OPEN: '抢答中',
+    ONGOING: '进行中',
+    CLOSED: '已结束',
+  }
   return map[status || ''] || '未知'
 }
 
 function statusChip(status?: string): string {
-  if (status === 'ONGOING') return 'chip-ok'
+  if (status === 'ONGOING' || status === 'OPEN') return 'chip-ok'
   if (status === 'PENDING') return 'chip-warn'
   return 'chip-mute'
 }
@@ -418,6 +481,29 @@ async function submitSign(row: SignInRow) {
     ui.toast(errMsg(e, '签到失败'), 'danger')
   } finally {
     submittingSign.value = null
+  }
+}
+
+async function submitBuzz(row: RushRow) {
+  if (buzzingRush.value === row.id) return
+  buzzingRush.value = row.id
+  try {
+    const body = unwrap<{ winnerId?: number; winnerName?: string }>(
+      await interactionApi.buzzRush(row.id),
+    )
+    const mine = body?.winnerId != null && Number(body.winnerId) === Number(ui.auth.user?.id)
+    if (mine) {
+      ui.toast('抢答成功', 'ok')
+    } else if (body?.winnerName) {
+      ui.toast(`手慢了，${body.winnerName} 已抢到`, 'warn')
+    } else {
+      ui.toast('已抢答', 'ok')
+    }
+    await load()
+  } catch (e) {
+    ui.toast(errMsg(e, '抢答失败'), 'danger')
+  } finally {
+    buzzingRush.value = null
   }
 }
 

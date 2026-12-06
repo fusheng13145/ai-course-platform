@@ -247,6 +247,27 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
     '/interaction/vote/6/vote',
     () => interactionApi.castVote(6, {}),
   ],
+  ['interaction.createRush', 'post', '/interaction/rush', () => interactionApi.createRush({})],
+  [
+    'interaction.getRushList',
+    'get',
+    '/interaction/rush/course/3',
+    () => interactionApi.getRushList(3),
+  ],
+  [
+    'interaction.getStudentRushes',
+    'get',
+    '/interaction/rush/course/3/student',
+    () => interactionApi.getStudentRushes(3),
+  ],
+  ['interaction.buzzRush', 'post', '/interaction/rush/7/buzz', () => interactionApi.buzzRush(7)],
+  ['interaction.closeRush', 'post', '/interaction/rush/7/close', () => interactionApi.closeRush(7)],
+  [
+    'interaction.pickRandomStudent',
+    'get',
+    '/interaction/random-student?courseId=3',
+    () => interactionApi.pickRandomStudent(3),
+  ],
   // knowledgePointRelation（create 委托 knowledge.addRelation，另测）
   [
     'knowledgeRelation.getList',
@@ -461,7 +482,7 @@ describe('纯转发模块契约（method + URL）', () => {
     }
     expect(counts.permission).toBe(6)
     expect(counts.grade).toBe(10)
-    expect(counts.interaction).toBe(18)
+    expect(counts.interaction).toBe(24)
   })
 })
 

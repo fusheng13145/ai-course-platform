@@ -6,12 +6,15 @@ import org.slf4j.LoggerFactory;
 import jakarta.validation.Valid;
 
 import com.aicourse.common.ApiResponse;
+import com.aicourse.vo.ClassroomActivityVOs;
 import com.aicourse.vo.InteractionVOs;
+import com.aicourse.dto.RushCreateDTO;
 import com.aicourse.dto.SignInSubmitDTO;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Vote;
 import com.aicourse.entity.VoteRecord;
+import com.aicourse.service.ClassroomActivityService;
 import com.aicourse.service.SignInService;
 import com.aicourse.service.VoteService;
 import com.aicourse.vo.VoteResultVO;
@@ -40,10 +43,13 @@ public class InteractionController {
 
     private final SignInService signInService;
     private final VoteService voteService;
+    private final ClassroomActivityService classroomActivityService;
 
-    public InteractionController(SignInService signInService, VoteService voteService) {
+    public InteractionController(SignInService signInService, VoteService voteService,
+                                 ClassroomActivityService classroomActivityService) {
         this.signInService = signInService;
         this.voteService = voteService;
+        this.classroomActivityService = classroomActivityService;
     }
 
     // ===================== 签到（教师 / 管理员） =====================
@@ -230,6 +236,61 @@ public class InteractionController {
     public ApiResponse<InteractionVOs.VoteRecordVO> myVote(@PathVariable Long id, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(InteractionVOs.VoteRecordVO.from(voteService.myVote(id, userId)));
+    }
+
+    // ===================== 抢答（教师 / 学生） =====================
+
+    /** 教师发起抢答，创建即开放。 */
+    @PostMapping("/rush")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomActivityVOs.RushVO> createRush(@Valid @RequestBody RushCreateDTO dto,
+                                                               Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success("抢答已发起", classroomActivityService.createRush(
+                dto.getCourseId(), dto.getQuestion(), userId, auth));
+    }
+
+    /** 教师查看本课程抢答活动。 */
+    @GetMapping("/rush/course/{courseId}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<List<ClassroomActivityVOs.RushVO>> listRush(@PathVariable Long courseId,
+                                                                  Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(classroomActivityService.listRushByCourse(courseId, userId, auth));
+    }
+
+    /** 学生查看本课程抢答活动。 */
+    @GetMapping("/rush/course/{courseId}/student")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<List<ClassroomActivityVOs.RushVO>> listRushForStudent(@PathVariable Long courseId,
+                                                                            Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(classroomActivityService.listRushForStudent(courseId, userId));
+    }
+
+    /** 学生抢答；首个条件更新成功者为胜者。 */
+    @PostMapping("/rush/{id}/buzz")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<ClassroomActivityVOs.RushVO> buzz(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success("已抢答", classroomActivityService.buzz(id, userId));
+    }
+
+    /** 教师结束抢答。 */
+    @PostMapping("/rush/{id}/close")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomActivityVOs.RushVO> closeRush(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success("已结束", classroomActivityService.closeRush(id, userId, auth));
+    }
+
+    /** 教师按课程随机抽取一名在读学生。 */
+    @GetMapping("/random-student")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomActivityVOs.RandomStudentVO> randomStudent(@RequestParam Long courseId,
+                                                                          Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(classroomActivityService.pickRandomStudent(courseId, userId, auth));
     }
 }
 

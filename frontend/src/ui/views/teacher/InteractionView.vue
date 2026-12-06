@@ -28,6 +28,9 @@
         <button :class="{ 'is-active': tab === 'vote' }" @click="tab = 'vote'">
           投票 <span class="chip chip-mute">{{ voteList.length }}</span>
         </button>
+        <button :class="{ 'is-active': tab === 'rush' }" @click="tab = 'rush'">
+          抢答 <span class="chip chip-mute">{{ rushList.length }}</span>
+        </button>
       </div>
 
       <section v-show="tab === 'sign'" class="card table-card">
@@ -138,6 +141,76 @@
           <b>{{ voteError ? '投票记录未能加载' : '暂无投票，点击「发起投票」' }}</b>
         </div>
       </section>
+
+      <section v-show="tab === 'rush'" class="card table-card">
+        <header class="card-head">
+          <div>
+            <h2>抢答列表</h2>
+          </div>
+          <div class="course-tab-actions">
+            <button class="btn btn-ghost" :disabled="picking" @click="pickOne">
+              {{ picking ? '抽取中…' : '随机选人' }}
+            </button>
+            <button class="btn btn-ghost" @click="loadRushList">刷新</button>
+            <button class="btn btn-primary" @click="openRush">发起抢答</button>
+          </div>
+        </header>
+
+        <div v-if="pickedStudent" class="rush-picked">
+          <span>本次点到</span>
+          <b>{{
+            pickedStudent.name || pickedStudent.username || `学生 #${pickedStudent.studentId}`
+          }}</b>
+          <span v-if="pickedStudent.studentNo" class="chip chip-mute">
+            学号 {{ pickedStudent.studentNo }}
+          </span>
+        </div>
+
+        <div v-if="rushList.length" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>题目</th>
+                <th class="w-96">状态</th>
+                <th class="w-140">抢答者</th>
+                <th class="w-160">发起时间</th>
+                <th class="w-96 th-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, index) in rushList" :key="rowKey(row, index)">
+                <td>
+                  <b class="i-text">{{ row.question || `抢答 #${row.id}` }}</b>
+                </td>
+                <td>
+                  <span class="chip" :class="statusChip(row.status)">{{
+                    statusText(row.status)
+                  }}</span>
+                </td>
+                <td>{{ row.winnerName || (row.winnerId ? `学生 #${row.winnerId}` : '—') }}</td>
+                <td>{{ fmt(row.createdAt) || '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      v-if="String(row.status) === 'OPEN'"
+                      class="text-btn danger"
+                      @click="askCloseRush(row)"
+                    >
+                      结束
+                    </button>
+                    <span v-else class="muted-text">已结束</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else-if="rushLoading" class="empty-state compact"><b>正在加载抢答…</b></div>
+        <div v-else class="empty-state compact">
+          <span class="e-ico"><Icon name="play" /></span>
+          <b>{{ rushError ? '抢答记录未能加载' : '暂无抢答，点击「发起抢答」' }}</b>
+        </div>
+      </section>
     </template>
 
     <!-- 发起签到 -->
@@ -206,6 +279,29 @@
         <button class="btn btn-ghost" @click="voteDialog = false">取消</button>
         <button class="btn btn-primary" :disabled="voteSubmitting" @click="submitVote">
           {{ voteSubmitting ? '提交中…' : '发起投票' }}
+        </button>
+      </template>
+    </Modal>
+
+    <!-- 发起抢答 -->
+    <Modal v-model:open="rushDialog" title="发起抢答" width="520px">
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>抢答题目</span>
+          <textarea
+            v-model="rushForm.question"
+            class="input"
+            rows="3"
+            maxlength="500"
+            placeholder="如：TCP 三次握手第二次握手的标志位是什么？"
+          ></textarea>
+        </label>
+      </div>
+      <p v-if="formError" class="form-error">{{ formError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="rushDialog = false">取消</button>
+        <button class="btn btn-primary" :disabled="rushSubmitting" @click="submitRush">
+          {{ rushSubmitting ? '提交中…' : '发起抢答' }}
         </button>
       </template>
     </Modal>
@@ -341,14 +437,17 @@ const { toast } = useUi()
 
 const courses = ref<CourseOption[]>([])
 const courseId = ref<number | string>(props.embedCourseId ?? '')
-const tab = ref<'sign' | 'vote'>('sign')
+const tab = ref<'sign' | 'vote' | 'rush'>('sign')
 
 const signList = ref<Record<string, unknown>[]>([])
 const voteList = ref<Record<string, unknown>[]>([])
+const rushList = ref<Record<string, unknown>[]>([])
 const signLoading = ref(false)
 const voteLoading = ref(false)
+const rushLoading = ref(false)
 const signError = ref('')
 const voteError = ref('')
+const rushError = ref('')
 const formError = ref('')
 
 const signDialog = ref(false)
@@ -366,6 +465,18 @@ const voteForm = ref<{ title: string; options: string[]; multiple: boolean }>({
   options: ['', ''],
   multiple: false,
 })
+
+const rushDialog = ref(false)
+const rushSubmitting = ref(false)
+const rushForm = ref<{ question: string }>({ question: '' })
+interface PickedStudent {
+  studentId?: number | string
+  name?: string
+  username?: string
+  studentNo?: string
+}
+const pickedStudent = ref<PickedStudent | null>(null)
+const picking = ref(false)
 
 const recordsDialog = ref(false)
 const recordLoading = ref(false)
@@ -392,7 +503,7 @@ function rowKey(row: Record<string, unknown>, index: number): string {
   return String(row.id ?? index)
 }
 
-const loadError = computed(() => signError.value || voteError.value)
+const loadError = computed(() => signError.value || voteError.value || rushError.value)
 // 后端 VoteResultVO: { total, counts: { 选项: 票数 }, textAnswers, mode }
 const resultRows = computed(() => {
   const counts = voteResult.value?.counts
@@ -408,6 +519,7 @@ function statusText(status: unknown): string {
   const map: Record<string, string> = {
     DRAFT: '草稿',
     PENDING: '待开始',
+    OPEN: '抢答中',
     PUBLISHED: '进行中',
     ONGOING: '进行中',
     STARTED: '进行中',
@@ -424,7 +536,7 @@ function statusText(status: unknown): string {
 
 function statusChip(status: unknown): string {
   const key = String(status ?? '').toUpperCase()
-  if (['PUBLISHED', 'ONGOING', 'STARTED', 'SIGNED'].includes(key)) return 'chip-ok'
+  if (['PUBLISHED', 'ONGOING', 'STARTED', 'OPEN', 'SIGNED'].includes(key)) return 'chip-ok'
   if (['CLOSED', 'ENDED', 'FINISHED', 'ABSENT'].includes(key)) return 'chip-mute'
   if (['DRAFT', 'LATE'].includes(key)) return 'chip-warn'
   return 'chip-info'
@@ -506,6 +618,23 @@ async function loadVoteList() {
     voteError.value = '投票记录加载失败，请检查网络后重试'
   } finally {
     voteLoading.value = false
+  }
+}
+
+async function loadRushList() {
+  if (!courseId.value) return
+  rushLoading.value = true
+  rushError.value = ''
+  try {
+    const body = unwrap(await interactionApi.getRushList(courseId.value))
+    const rows = pickList<Record<string, unknown>>(body)
+    rushList.value = Array.isArray(rows) ? rows : []
+  } catch (error) {
+    logger.error('加载抢答列表失败', error)
+    rushList.value = []
+    rushError.value = '抢答记录加载失败，请检查网络后重试'
+  } finally {
+    rushLoading.value = false
   }
 }
 
@@ -702,6 +831,72 @@ async function submitVote() {
   }
 }
 
+function openRush() {
+  formError.value = ''
+  rushForm.value = { question: '' }
+  rushDialog.value = true
+}
+
+async function submitRush() {
+  if (!rushForm.value.question.trim()) {
+    formError.value = '请输入抢答题目'
+    return
+  }
+  if (!courseId.value) {
+    formError.value = '请先选择课程'
+    return
+  }
+  rushSubmitting.value = true
+  try {
+    await interactionApi.createRush({
+      courseId: courseId.value,
+      question: rushForm.value.question.trim(),
+    })
+    toast('抢答已发起', 'ok')
+    rushDialog.value = false
+    tab.value = 'rush'
+    await loadRushList()
+  } catch (error) {
+    formError.value = '发起抢答失败，请稍后重试'
+    logger.error('发起抢答失败', error)
+  } finally {
+    rushSubmitting.value = false
+  }
+}
+
+function askCloseRush(row: Record<string, unknown>) {
+  confirm.title = '结束抢答'
+  confirm.text = `确定结束「${row.question || `抢答 #${row.id}`}」？结束后学生将无法继续抢答。`
+  confirm.note = '结束后暂不支持重新开启'
+  confirm.action = async () => {
+    try {
+      await interactionApi.closeRush(row.id as number | string)
+      toast('已结束', 'ok')
+      await loadRushList()
+    } catch (error) {
+      toast('结束失败，请稍后重试', 'danger')
+      logger.error('结束抢答失败', error)
+    }
+  }
+  confirm.open = true
+}
+
+async function pickOne() {
+  if (!courseId.value || picking.value) return
+  picking.value = true
+  try {
+    const body = unwrap(await interactionApi.pickRandomStudent(courseId.value))
+    pickedStudent.value = (body || null) as PickedStudent | null
+    if (!pickedStudent.value) toast('课程暂无在读学生', 'warn')
+  } catch (error) {
+    pickedStudent.value = null
+    toast('随机选人失败，请稍后重试', 'danger')
+    logger.error('随机选人失败', error)
+  } finally {
+    picking.value = false
+  }
+}
+
 async function openResult(row: Record<string, unknown>) {
   voteRow.value = row
   voteResult.value = null
@@ -724,11 +919,15 @@ watch(
   () => {
     signList.value = []
     voteList.value = []
+    rushList.value = []
+    pickedStudent.value = null
     signError.value = ''
     voteError.value = ''
+    rushError.value = ''
     if (courseId.value) {
       void loadSignInList()
       void loadVoteList()
+      void loadRushList()
     }
   },
   { immediate: true },
@@ -768,6 +967,20 @@ if (!embedded.value) void loadCourses()
 .record-actions {
   align-items: center;
   margin-bottom: 10px;
+}
+.rush-picked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.muted-text {
+  color: var(--muted);
+  font-size: 12px;
 }
 .mark-form {
   padding: 10px;

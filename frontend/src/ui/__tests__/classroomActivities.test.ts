@@ -4,8 +4,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 const mocks = vi.hoisted(() => ({
   getStudentSignIns: vi.fn(),
   getStudentVotes: vi.fn(),
+  getStudentRushes: vi.fn(),
   signIn: vi.fn(),
   castVote: vi.fn(),
+  buzzRush: vi.fn(),
   getVoteResult: vi.fn(),
   toast: vi.fn(),
 }))
@@ -14,14 +16,19 @@ vi.mock('@/api/interaction', () => ({
   default: {
     getStudentSignIns: mocks.getStudentSignIns,
     getStudentVotes: mocks.getStudentVotes,
+    getStudentRushes: mocks.getStudentRushes,
     signIn: mocks.signIn,
     castVote: mocks.castVote,
+    buzzRush: mocks.buzzRush,
     getVoteResult: mocks.getVoteResult,
   },
 }))
 
 vi.mock('@/ui/composables/ui', () => ({
-  useUi: () => ({ toast: mocks.toast }),
+  useUi: () => ({
+    toast: mocks.toast,
+    auth: { user: { id: 5 } },
+  }),
 }))
 
 import ClassroomActivitiesTab from '../views/course/tabs/ClassroomActivitiesTab.vue'
@@ -57,12 +64,24 @@ const votes = [
   },
 ]
 
+const rushes = [
+  {
+    id: 4,
+    question: 'TCP 第二次握手的标志位？',
+    status: 'OPEN',
+    winnerId: null,
+    createdAt: '2026-12-06T10:10:00',
+  },
+]
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getStudentSignIns.mockResolvedValue({ data: signIns })
   mocks.getStudentVotes.mockResolvedValue({ data: votes })
+  mocks.getStudentRushes.mockResolvedValue({ data: rushes })
   mocks.signIn.mockResolvedValue({ data: {} })
   mocks.castVote.mockResolvedValue({ data: {} })
+  mocks.buzzRush.mockResolvedValue({ data: { winnerId: 5, winnerName: '张三' } })
   mocks.getVoteResult.mockResolvedValue({ data: { total: 2, counts: { a: 2 } } })
 })
 
@@ -103,5 +122,18 @@ describe('ClassroomActivitiesTab', () => {
 
     expect(mocks.getVoteResult).toHaveBeenCalledWith(3)
     expect(wrapper.text()).toContain('共 2 票')
+  })
+
+  it('抢答成功后提示本人抢到', async () => {
+    const wrapper = mount(ClassroomActivitiesTab, { props: { courseId: 9 } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('TCP 第二次握手的标志位？')
+    const buzzButton = wrapper.findAll('button').find((node) => node.text() === '抢答')
+    await buzzButton!.trigger('click')
+    await flushPromises()
+
+    expect(mocks.buzzRush).toHaveBeenCalledWith(4)
+    expect(mocks.toast).toHaveBeenCalledWith('抢答成功', 'ok')
   })
 })
