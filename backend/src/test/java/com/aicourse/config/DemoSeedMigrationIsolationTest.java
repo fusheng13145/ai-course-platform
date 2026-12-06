@@ -127,7 +127,23 @@ class DemoSeedMigrationIsolationTest {
             // V47（2026-12-05）：完成态统一到 chapter_item_progress —— 纯历史完成态回填（无演示数据）
             "V47__unify_completion_state.sql",
             // V48（2026-12-05）：4178 ARP 单知识点闭环数据契约 —— 纯 DML，无演示账号/课程
-            "V48__arp_study_loop_foundation.sql");
+            "V48__arp_study_loop_foundation.sql",
+            // V49（2026-12-06）：tasks.allow_late 逾期提交开关 —— 结构迁移
+            "V49__assignment_allow_late.sql",
+            // V50（2026-12-06）：chapter_items.time_limit 章节测验限时 —— 结构迁移
+            "V50__chapter_quiz_time_limit.sql",
+            // V51（2026-12-06）：discussion_posts 教师评分三列 —— 结构迁移
+            "V51__discussion_post_score.sql",
+            // V52（2026-12-06）：resource_access_logs 资料访问留痕表 —— 结构迁移
+            "V52__resource_access_log.sql",
+            // V53（2026-12-06）：grade_item_changes 成绩手动调整留痕表 —— 结构迁移
+            "V53__grade_item_change_log.sql",
+            // V54（2026-12-06）：classroom_rush_activities 课堂抢答表 —— 结构迁移
+            "V54__classroom_rush_activity.sql",
+            // V55（2026-12-06）：teaching_classes 邀请码三列 + teaching_class_invite_logs 留痕表 —— 结构迁移
+            "V55__teaching_class_invite_code.sql",
+            // V56（2026-12-06）：tasks.question_ids 作业题目化 —— 结构迁移
+            "V56__assignment_question_items.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

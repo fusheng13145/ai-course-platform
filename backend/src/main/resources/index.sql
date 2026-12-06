@@ -25,6 +25,10 @@
 --  10. 2026-12-05 回补 V47：完成态统一到 chapter_item_progress —— 本脚本末尾追加三条历史完成态
 --      回填（旧表 task_completions / learning_records / submissions → chapter_item_progress，
 --      幂等）。不新增表：V47 不改表结构，旧表保留为只读历史。
+--  11. 2026-12-06 回补 V49–V56：tasks 加 allow_late / question_ids；chapter_items 加 time_limit；
+--      discussion_posts 加 score / scored_by / scored_at；teaching_classes 加邀请码三列与唯一索引；
+--      新增 resource_access_logs / grade_item_changes / classroom_rush_activities /
+--      teaching_class_invite_logs 四表；表数 72 → 76
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -43,6 +47,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS ai_generation_restrictions;
 DROP TABLE IF EXISTS ai_call_logs;
 DROP TABLE IF EXISTS semesters;
+DROP TABLE IF EXISTS grade_item_changes;
 DROP TABLE IF EXISTS grade_items;
 DROP TABLE IF EXISTS grade_policies;
 DROP TABLE IF EXISTS proctor_events;
@@ -51,6 +56,7 @@ DROP TABLE IF EXISTS discussion_reports;
 DROP TABLE IF EXISTS discussion_post_likes;
 DROP TABLE IF EXISTS discussion_posts;
 DROP TABLE IF EXISTS discussion_topics;
+DROP TABLE IF EXISTS classroom_rush_activities;
 DROP TABLE IF EXISTS vote_records;
 DROP TABLE IF EXISTS votes;
 DROP TABLE IF EXISTS sign_in_records;
@@ -88,8 +94,10 @@ DROP TABLE IF EXISTS submissions;
 DROP TABLE IF EXISTS task_completions;
 DROP TABLE IF EXISTS task_teaching_classes;
 DROP TABLE IF EXISTS tasks;
+DROP TABLE IF EXISTS resource_access_logs;
 DROP TABLE IF EXISTS resource_versions;
 DROP TABLE IF EXISTS resources;
+DROP TABLE IF EXISTS teaching_class_invite_logs;
 DROP TABLE IF EXISTS teaching_class_admin_classes;
 DROP TABLE IF EXISTS teaching_classes;
 DROP TABLE IF EXISTS course_approval_records;
@@ -398,12 +406,16 @@ CREATE TABLE teaching_classes (
   code VARCHAR(50) NULL COMMENT '教学班编号（可选）',
   lead_teacher_id BIGINT NOT NULL COMMENT '唯一主讲教师，关联users表',
   capacity INT NULL COMMENT '容量；NULL 表示不限制',
+  invite_code VARCHAR(32) NULL COMMENT '教学班邀请码；NULL 表示未生成（V55）',
+  invite_expires_at DATETIME NULL COMMENT '邀请码失效时间；NULL 表示未生成（V55）',
+  invite_enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '邀请码开关：1 启用，0 停用（V55）',
   status VARCHAR(16) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/ACTIVE/CLOSED',
   created_by BIGINT NULL COMMENT '创建人ID，关联users表',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
   UNIQUE KEY uk_teaching_classes_course_name (course_id, name) COMMENT '课程-教学班名称唯一索引',
+  UNIQUE KEY uk_teaching_classes_invite_code (invite_code) COMMENT '邀请码唯一（V55；NULL 可重复）',
   KEY idx_teaching_classes_course (course_id) COMMENT '课程索引',
   KEY idx_teaching_classes_lead (lead_teacher_id) COMMENT '主讲教师索引',
   KEY idx_teaching_classes_status (status) COMMENT '状态索引',
@@ -428,6 +440,21 @@ CREATE TABLE teaching_class_admin_classes (
   CONSTRAINT fk_tc_admin_class_admin FOREIGN KEY (admin_class_id) REFERENCES admin_classes(id) ON DELETE RESTRICT,
   CONSTRAINT fk_tc_admin_class_imported_by FOREIGN KEY (imported_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班—行政班来源关系；一个教学班可来自多个行政班';;
+
+-- teaching_class_invite_logs（V55：邀请码生成/停用/使用留痕）
+CREATE TABLE teaching_class_invite_logs (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  teaching_class_id BIGINT NOT NULL COMMENT '教学班ID',
+  invite_code VARCHAR(32) NOT NULL COMMENT '当次使用的邀请码',
+  action VARCHAR(16) NOT NULL COMMENT '动作：GENERATE/REVOKE/JOIN',
+  operator_id BIGINT NULL COMMENT '生成/停用的教师ID',
+  student_id BIGINT NULL COMMENT '按码加入的学生ID',
+  ip VARCHAR(64) NULL COMMENT '按码加入时的客户端IP',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发生时间',
+  PRIMARY KEY (id),
+  KEY idx_tcil_class_time (teaching_class_id, created_at) COMMENT '教学班-时间索引',
+  KEY idx_tcil_code (invite_code) COMMENT '邀请码索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班邀请码操作与使用留痕';;
 
 -- course_chapters
 CREATE TABLE course_chapters (
@@ -521,6 +548,19 @@ CREATE TABLE resource_versions (
   CONSTRAINT fk_resource_versions_resource FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资源版本表';;
 
+-- resource_access_logs（V52：课程资料访问留痕；只追加，不改 resources）
+CREATE TABLE resource_access_logs (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  resource_id BIGINT NOT NULL COMMENT '资源ID',
+  course_id BIGINT NULL COMMENT '课程ID（冗余，便于按课程聚合）',
+  user_id BIGINT NULL COMMENT '访问人ID；匿名或系统任务为 NULL',
+  action VARCHAR(16) NOT NULL COMMENT '动作：VIEW 预览 / DOWNLOAD 下载',
+  created_at DATETIME NOT NULL COMMENT '发生时间',
+  PRIMARY KEY (id),
+  KEY idx_ral_course_action (course_id, action) COMMENT '课程-动作聚合索引',
+  KEY idx_ral_resource (resource_id) COMMENT '资源索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程资料访问日志';;
+
 -- ── 2.4 作业与任务模块 ──
 
 -- tasks
@@ -542,6 +582,8 @@ CREATE TABLE tasks (
   attachment_url VARCHAR(500) NULL COMMENT '任务附件URL',
   start_date DATETIME NULL COMMENT '开始日期',
   late_penalty_per_day DECIMAL(5,2) NULL DEFAULT 10.00 COMMENT '逾期每天扣分比例(%)：可配逾期策略，替代硬编码10%/天；NULL表示用默认10%',
+  allow_late TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否允许逾期提交：1-允许（默认），0-截止后拒收（V49）',
+  question_ids JSON NULL COMMENT '题目ID有序数组（与 chapter_items.question_ids 同构；空=纯文本作业，V56）',
   max_submissions INT NULL DEFAULT 0 COMMENT '最大提交次数：0或不设表示不限；>0时超过即禁止再提交',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -867,6 +909,7 @@ CREATE TABLE chapter_items (
   question_ids JSON NULL COMMENT 'QUIZ 题目ID有序数组',
   question_scores JSON NULL COMMENT 'QUIZ 每题分值 {questionId: score}',
   max_attempts INT NOT NULL DEFAULT 0 COMMENT 'QUIZ 最多次数；0 表示不限',
+  time_limit INT NOT NULL DEFAULT 0 COMMENT 'QUIZ 限时（分钟）；0 表示不限时（V50）',
   is_task_point TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否计入任务点',
   required_value INT NULL COMMENT '完成阈值：VIDEO 为观看百分比（默认 90）；PAGE/DOCUMENT 为停留秒数（默认 60）',
   order_index INT NOT NULL DEFAULT 0 COMMENT '章节内排序',
@@ -1384,6 +1427,21 @@ CREATE TABLE vote_records (
     CONSTRAINT fk_vote_records_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='投票记录表';;
 
+-- classroom_rush_activities（V54：课堂抢答；只记活动与首个抢答成功的学生）
+CREATE TABLE classroom_rush_activities (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    course_id BIGINT NOT NULL COMMENT '课程ID',
+    creator_id BIGINT NULL COMMENT '发起教师ID',
+    question VARCHAR(500) NOT NULL COMMENT '抢答题目',
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN' COMMENT '状态：OPEN/CLOSED',
+    winner_id BIGINT NULL COMMENT '抢答成功的学生ID；NULL 表示尚无人抢到',
+    winner_at DATETIME NULL COMMENT '抢答成功时间',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发起时间',
+    closed_at DATETIME NULL COMMENT '结束时间',
+    PRIMARY KEY (id),
+    KEY idx_cra_course_time (course_id, created_at) COMMENT '课程-时间索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂抢答活动';;
+
 -- discussion_topics
 CREATE TABLE discussion_topics (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '话题ID，主键自增',
@@ -1423,6 +1481,9 @@ CREATE TABLE discussion_posts (
     author_role VARCHAR(20) NOT NULL COMMENT '作者角色：TEACHER/STUDENT/ADMIN',
     content TEXT NOT NULL COMMENT '回复内容',
     like_count INT NOT NULL DEFAULT 0 COMMENT '点赞数',
+    score DECIMAL(5,2) NULL COMMENT '教师评分（0-100）；NULL 表示未评分（V51）',
+    scored_by BIGINT NULL COMMENT '评分人ID（V51）',
+    scored_at DATETIME NULL COMMENT '评分时间（V51）',
     floor INT NULL COMMENT '楼层号，按话题内回复顺序递增（顶层与楼中楼统一编号）',
     mentions VARCHAR(500) NULL COMMENT '被@提及的用户ID列表，逗号分隔（对标超星@提醒）',
     moderation_status VARCHAR(16) NOT NULL DEFAULT 'NORMAL' COMMENT '审核状态：NORMAL-正常；HIDDEN-已隐藏（读路径过滤，可恢复）',
@@ -1557,6 +1618,24 @@ CREATE TABLE grade_items (
     CONSTRAINT fk_grade_items_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_grade_items_grader FOREIGN KEY (grader_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成绩明细项表';;
+
+-- grade_item_changes（V53：成绩手动调整留痕；只追加，不改 grade_items）
+CREATE TABLE grade_item_changes (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    item_id BIGINT NULL COMMENT '成绩项ID；首次录入时为新插入行ID',
+    policy_id BIGINT NOT NULL COMMENT '成绩方案ID',
+    course_id BIGINT NOT NULL COMMENT '课程ID（冗余，便于按课程查调整记录）',
+    student_id BIGINT NOT NULL COMMENT '学生ID',
+    component_key VARCHAR(64) NOT NULL COMMENT '成绩维度键',
+    old_score DECIMAL(5,2) NULL COMMENT '调整前分数；首次录入为 NULL',
+    new_score DECIMAL(5,2) NULL COMMENT '调整后分数',
+    operator_id BIGINT NULL COMMENT '操作人ID',
+    reason VARCHAR(500) NULL COMMENT '调整原因（取录入备注）',
+    created_at DATETIME NOT NULL COMMENT '发生时间',
+    PRIMARY KEY (id),
+    KEY idx_gic_course_time (course_id, created_at) COMMENT '课程-时间索引',
+    KEY idx_gic_item (item_id) COMMENT '成绩项索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成绩手动调整留痕';;
 
 -- ── 2.12 迁移回补表（V8 / V9 / V10，2026-10-17 同步）──
 -- 这三张表由 V8/V9/V10 新建，本脚本此前未收录：任何走 index.sql 建库的环境
