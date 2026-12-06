@@ -36,6 +36,12 @@ public class TaskVO {
     private String submissionFormat;
     private String requirements;
     private String attachmentUrl;
+
+    /**
+     * 作业挂题ID（题目化作业）：教师端回显所选题号，学生端据此取题作答。
+     * 未挂题时为空列表。
+     */
+    private List<Long> questionIds;
     private LocalDateTime startDate;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -64,6 +70,7 @@ public class TaskVO {
         vo.setSubmissionFormat(task.getSubmissionFormat());
         vo.setRequirements(task.getRequirements());
         vo.setAttachmentUrl(task.getAttachmentUrl());
+        vo.setQuestionIds(parseQuestionIds(task.getQuestionIds()));
         vo.setStartDate(task.getStartDate());
         vo.setCreatedAt(task.getCreatedAt());
         vo.setUpdatedAt(task.getUpdatedAt());
@@ -73,5 +80,20 @@ public class TaskVO {
     /** 批量转换。 */
     public static List<TaskVO> from(List<Task> tasks) {
         return tasks == null ? List.of() : tasks.stream().map(TaskVO::from).toList();
+    }
+
+    /**
+     * 解析挂题ID载荷（JSON 有序数组；载荷缺失或损坏时按未挂题处理）。
+     */
+    private static List<Long> parseQuestionIds(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            return com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                    .readValue(json, new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {});
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 }

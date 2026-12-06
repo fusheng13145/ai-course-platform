@@ -9,6 +9,7 @@ import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.ActivityTargetDTO;
 import com.aicourse.dto.TaskSaveDTO;
 import com.aicourse.entity.Course;
+import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
@@ -16,6 +17,7 @@ import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ActivityTargetService;
 import com.aicourse.service.CourseService;
+import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.util.LenientDateTimeParser;
@@ -33,8 +35,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -64,19 +68,27 @@ public class TaskApplicationService {
     private final ActivityTargetService activityTargetService;
     private final SubmissionService submissionService;
     private final CourseService courseService;
+    /** 题目化作业协作者：取题（不含答案）与判分。 */
+    private final com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion;
+    /** 题库查询（教师布置作业时校验挂题归属与启用状态）。 */
+    private final QuestionService questionService;
 
     public TaskApplicationService(TaskService taskService,
                                   CourseAccessControl courseAccessControl,
                                   ActivityVisibilityGuard activityVisibilityGuard,
                                   ActivityTargetService activityTargetService,
                                   SubmissionService submissionService,
-                                  CourseService courseService) {
+                                  CourseService courseService,
+                                  com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion,
+                                  QuestionService questionService) {
         this.taskService = taskService;
         this.courseAccessControl = courseAccessControl;
         this.activityVisibilityGuard = activityVisibilityGuard;
         this.activityTargetService = activityTargetService;
         this.submissionService = submissionService;
         this.courseService = courseService;
+        this.assignmentQuestion = assignmentQuestion;
+        this.questionService = questionService;
     }
 
     // ===================== 查询 =====================
@@ -110,6 +122,17 @@ public class TaskApplicationService {
         Task task = taskService.getById(id);
         activityVisibilityGuard.assertVisibleTask(task, auth);
         return TaskVO.from(task);
+    }
+
+    /**
+     * 作业题目（题目化作业用）：题面、选项、分值、题型；<b>不含正确答案与解析</b>。
+     *
+     * <p>与章节测验取题同口径：答案只在提交判分后才给（答错才给正确答案与解析）。</p>
+     */
+    public List<Map<String, Object>> questions(Long id, Authentication auth) {
+        Task task = taskService.getById(id);
+        activityVisibilityGuard.assertVisibleTask(task, auth);
+        return assignmentQuestion.questionsForStudent(task);
     }
 
     /** 待批阅任务列表（教师身份维度）。 */
@@ -236,9 +259,41 @@ public class TaskApplicationService {
         String visibility = activityTargetService.normalizeAndValidate(
                 null, task.getCourseId(), task.getVisibility(), task.getTeachingClassIds(), false);
         task.setVisibility(visibility);
+        applyQuestionIds(task, dto.getQuestionIds(), task.getCourseId());
         taskService.save(task);
         activityTargetService.replaceTaskTargets(task.getId(), visibility, task.getTeachingClassIds());
         return TaskVO.from(task);
+    }
+
+    /**
+     * 写入作业挂题（题目化作业）。
+     *
+     * <p>校验口径与章节测验同源：题目必须存在、启用中、且属于本课程——否则学生会拿到
+     * 别的课程或已停用的题目。作业侧<b>不限制题型</b>（作业允许简答题，章节测验只允许客观题）。</p>
+     */
+    private void applyQuestionIds(Task task, List<Long> questionIds, Long courseId) {
+        if (questionIds == null) {
+            return;
+        }
+        List<Long> ids = questionIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            task.setQuestionIds(null);
+            return;
+        }
+        Map<Long, Question> questions = new LinkedHashMap<>();
+        for (Question question : questionService.listByIds(ids)) {
+            if (question != null && question.getId() != null) {
+                questions.put(question.getId(), question);
+            }
+        }
+        for (Long questionId : ids) {
+            Question question = questions.get(questionId);
+            if (question == null || !Objects.equals(courseId, question.getCourseId())
+                    || !Boolean.TRUE.equals(question.getIsActive())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "题目不存在、已停用或不属于本课程");
+            }
+        }
+        task.setQuestionIds(com.aicourse.common.JsonUtils.toJson(ids));
     }
 
     /**
@@ -263,6 +318,12 @@ public class TaskApplicationService {
         }
         task.setId(id);
         task.setCourseId(existing.getCourseId());
+        // 挂题：请求带了 questionIds 才改（与可见性同口径，避免「只改标题」清空已挂题目）
+        if (dto.getQuestionIds() != null) {
+            applyQuestionIds(task, dto.getQuestionIds(), existing.getCourseId());
+        } else {
+            task.setQuestionIds(existing.getQuestionIds());
+        }
         taskService.updateById(task);
         if (targetsTouched) {
             activityTargetService.replaceTaskTargets(id, normalizedVisibility, task.getTeachingClassIds());

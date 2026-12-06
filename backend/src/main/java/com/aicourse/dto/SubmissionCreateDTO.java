@@ -27,4 +27,7 @@ public class SubmissionCreateDTO {
     @Schema(description = "附件URL列表")
     @Size(max = 10, message = "附件最多 10 个")
     private List<@Pattern(regexp = "^(/uploads/|https?://).+", message = "附件地址不合法") String> fileUrls;
+
+    @Schema(description = "按题作答：题号 → 学生作答（题目化作业用；纯文本作业留空）")
+    private java.util.Map<Long, String> answers;
 }

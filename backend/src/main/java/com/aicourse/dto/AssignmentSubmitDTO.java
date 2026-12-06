@@ -22,4 +22,7 @@ public class AssignmentSubmitDTO {
     @Schema(description = "提交的文件URL地址列表", example = "[\"https://example.com/uploads/hw1.pdf\", \"https://example.com/uploads/code.zip\"]")
     private List<String> fileUrls;
 
+    @Schema(description = "按题作答：题号 → 学生作答（题目化作业用；纯文本作业留空）")
+    private java.util.Map<Long, String> answers;
+
 }

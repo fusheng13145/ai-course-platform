@@ -58,19 +58,22 @@ public class ChapterQuizComponent {
     private final ChapterQuizAttemptMapper attemptMapper;
     private final QuestionService questionService;
     private final WrongQuestionService wrongQuestionService;
+    private final com.aicourse.service.component.question.QuestionGradingComponent grading;
 
     public ChapterQuizComponent(ChapterItemManageComponent manage,
                                 ChapterItemProgressComponent progressComponent,
                                 ChapterItemViewComponent view,
                                 ChapterQuizAttemptMapper attemptMapper,
                                 QuestionService questionService,
-                                WrongQuestionService wrongQuestionService) {
+                                WrongQuestionService wrongQuestionService,
+                                com.aicourse.service.component.question.QuestionGradingComponent grading) {
         this.manage = manage;
         this.progressComponent = progressComponent;
         this.view = view;
         this.attemptMapper = attemptMapper;
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
+        this.grading = grading;
     }
 
     /** 取题：题面 + 分值 + 作答概况，不含正确答案。 */
@@ -227,31 +230,15 @@ public class ChapterQuizComponent {
 
     // ---------------------------------------------------------------- 判分
 
-    /** 答案比较：判断题归一中英文写法，其余按分隔符切分 + 大写 + 排序。 */
+    /**
+     * 答案比较：委托共享判分组件。
+     *
+     * <p>2026-12-06：原实现（判断题归一中英文写法，其余按分隔符切分 + 大写 + 排序）在本类内，
+     * 作业题目化需要同一套口径；为避免两套实现分叉，口径收敛到
+     * {@link com.aicourse.service.component.question.QuestionGradingComponent}，本方法保留为薄委托。</p>
+     */
     boolean sameAnswer(String correctAnswer, String studentAnswer) {
-        String expected = correctAnswer == null ? "" : correctAnswer.trim();
-        String actual = studentAnswer == null ? "" : studentAnswer.trim();
-        if (expected.isEmpty() || actual.isEmpty()) {
-            return false;
-        }
-        if (isBooleanKey(expected)) {
-            return boolToken(expected).equals(boolToken(actual));
-        }
-        return AnswerNormalizer.normalize(expected).equals(AnswerNormalizer.normalize(actual));
-    }
-
-    private boolean isBooleanKey(String answer) {
-        String token = boolToken(answer);
-        return "TRUE".equals(token) || "FALSE".equals(token);
-    }
-
-    private String boolToken(String answer) {
-        String value = answer.trim().toUpperCase(Locale.ROOT);
-        return switch (value) {
-            case "TRUE", "T", "对", "正确", "√", "是", "1", "RIGHT", "Y" -> "TRUE";
-            case "FALSE", "F", "错", "错误", "×", "否", "0", "WRONG", "N" -> "FALSE";
-            default -> value;
-        };
+        return grading.sameAnswer(correctAnswer, studentAnswer);
     }
 
     private void recordWrongAnswer(Long userId, Long courseId, Long questionId, String studentAnswer) {

@@ -110,6 +110,14 @@ public class Task {
     private String requirements;
 
     /**
+     * 挂题ID有序数组（JSON 原文，与 {@code chapter_items.question_ids} 同构）。
+     *
+     * <p>非空即「题目化作业」：学生按题作答，客观题提交后自动判分并给出正确答案与解析，
+     * 主观题由 AI 出建议、最终分由教师给。空则为传统纯文本/附件作业。</p>
+     */
+    private String questionIds;
+
+    /**
      * 附件地址
      */
     private String attachmentUrl;

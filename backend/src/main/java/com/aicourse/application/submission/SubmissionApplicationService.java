@@ -24,6 +24,7 @@ import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.UserService;
+import com.aicourse.service.component.assignment.AssignmentQuestionComponent;
 import com.aicourse.vo.UnsubmittedStudentVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
@@ -87,6 +88,8 @@ public class SubmissionApplicationService {
     private final UserService userService;
     private final NotificationService notificationService;
     private final Executor aiGradingExecutor;
+    /** 题目化作业协作者：按题判分、客观题自动定分、错题收录（作业未挂题时不介入）。 */
+    private final com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion;
 
     public SubmissionApplicationService(SubmissionService submissionService,
                                         SubmissionAccessControl accessControl,
@@ -95,7 +98,8 @@ public class SubmissionApplicationService {
                                         CourseEnrollmentService enrollmentService,
                                         UserService userService,
                                         NotificationService notificationService,
-                                        @Qualifier("aiGradingExecutor") Executor aiGradingExecutor) {
+                                        @Qualifier("aiGradingExecutor") Executor aiGradingExecutor,
+                                        com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion) {
         this.submissionService = submissionService;
         this.accessControl = accessControl;
         this.courseAccessControl = courseAccessControl;
@@ -104,6 +108,7 @@ public class SubmissionApplicationService {
         this.userService = userService;
         this.notificationService = notificationService;
         this.aiGradingExecutor = aiGradingExecutor;
+        this.assignmentQuestion = assignmentQuestion;
     }
 
     // ===================== 写：提交/草稿/重交/评分/退回/AI评分 =====================
@@ -188,7 +193,7 @@ public class SubmissionApplicationService {
     }
 
     public Submission submit(SubmissionCreateDTO body, Authentication auth) {
-        return doSubmit(body.getTaskId(), body.getContent(), body.getFileUrls(), auth);
+        return doSubmit(body.getTaskId(), body.getContent(), body.getFileUrls(), body.getAnswers(), auth);
     }
 
     /**
@@ -198,7 +203,7 @@ public class SubmissionApplicationService {
      * → 领域写入 → 异步预批改。此前该入口没有预批改，也不做任务存在性判断，属双轨遗漏。</p>
      */
     public Submission submitForAssignment(Long assignmentId, AssignmentSubmitDTO body, Authentication auth) {
-        return doSubmit(assignmentId, body.getContent(), body.getFileUrls(), auth);
+        return doSubmit(assignmentId, body.getContent(), body.getFileUrls(), body.getAnswers(), auth);
     }
 
     /** 保存草稿（与学生提交同源，复用同一行草稿，不计入次数）。 */
@@ -277,25 +282,72 @@ public class SubmissionApplicationService {
 
     /** 提交动作序列：授权 → 领域写入 → 异步预批改。 */
     private Submission doSubmit(Long taskId, String content, List<String> fileUrls, Authentication auth) {
+        return doSubmit(taskId, content, fileUrls, null, auth);
+    }
+
+    /**
+     * 提交作业（含题目化作答）。
+     *
+     * <p>题目化作业（{@code tasks.question_ids} 非空）走「按题判分」：客观题提交即判、
+     * 错题给正确答案与解析并收录错题本；主观题由 AI 出建议、教师终审。</p>
+     */
+    private Submission doSubmit(Long taskId, String content, List<String> fileUrls,
+                                Map<Long, String> answers, Authentication auth) {
         // T-04：提交只能由学生发起——教师/管理员调用会以自己 userId 落一条「学生提交」脏行
         if (!RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
             throw new BusinessException(ApiCode.FORBIDDEN, "仅学生可提交作业");
         }
-        // T-09：空提交无意义（纯空白文本视为空）
+        // T-09：空提交无意义（纯空白文本视为空）；题目化作业按题作答也算有效提交
         boolean noContent = content == null || content.isBlank();
         boolean noFiles = fileUrls == null || fileUrls.isEmpty();
-        if (noContent && noFiles) {
+        boolean noAnswers = answers == null || answers.isEmpty();
+        if (noContent && noFiles && noAnswers) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "请填写作答内容或上传附件");
         }
         Long studentId = principalId(auth);
         // 对象级校验：任务存在（404）+ 发布态/选课/授课关系（403）。
         // 服务层仍保留发布/截止/次数/逾期策略，职责不重叠。
         Task task = accessControl.assertCanSubmitTask(taskId, auth);
-        Submission submission = submissionService.submitAssignment(taskId, studentId, content, fileUrls);
+        // 题目化作业：作答内容以按题作答为准，文本内容仅作补充说明
+        String effectiveContent = content;
+        if (assignmentQuestion != null && task != null
+                && !assignmentQuestion.questionIdsOf(task).isEmpty()) {
+            String subjective = assignmentQuestion.subjectiveText(task, answers);
+            effectiveContent = mergeContent(content, subjective);
+        }
+        Submission submission = submissionService.submitAssignment(taskId, studentId, effectiveContent, fileUrls);
+        // 题目化作业：客观题自动判分并回写（错题给正确答案与解析、收录错题本）
+        if (assignmentQuestion != null && task != null && !assignmentQuestion.questionIdsOf(task).isEmpty()) {
+            gradeObjectiveQuestions(task, studentId, answers, submission);
+        }
         // T-12：通知课程教师有新提交；T-14 同源，预批改仍走异步
         notifyTeacherOfSubmission(task, submission, studentId, false);
         triggerAiPreGrade(submission.getId());
         return submission;
+    }
+
+    /** 客观题自动判分并回写提交记录（失败只记日志，不影响提交成功）。 */
+    private void gradeObjectiveQuestions(Task task, Long studentId, Map<Long, String> answers,
+                                        Submission submission) {
+        try {
+            AssignmentQuestionComponent.GradeOutcome outcome =
+                    assignmentQuestion.grade(task, studentId, answers);
+            assignmentQuestion.applyGradeToSubmission(submission, outcome, answers);
+        } catch (RuntimeException e) {
+            log.warn("作业客观题自动判分失败（不影响提交成功，可由教师手动批改）: taskId={}, studentId={}, err={}",
+                    task.getId(), studentId, e.getMessage());
+        }
+    }
+
+    /** 合并学生填写的文本与主观题作答文本（两者都有时以空行分隔，原文在前）。 */
+    private String mergeContent(String content, String subjective) {
+        if (subjective == null || subjective.isBlank()) {
+            return content;
+        }
+        if (content == null || content.isBlank()) {
+            return subjective;
+        }
+        return content + "\n\n" + subjective;
     }
 
     /**

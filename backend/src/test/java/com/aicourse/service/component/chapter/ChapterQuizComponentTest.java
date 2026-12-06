@@ -75,7 +75,9 @@ class ChapterQuizComponentTest {
         component = new ChapterQuizComponent(
                 manage, progressComponent,
                 new ChapterItemViewComponent(resourceService, taskService, questionService),
-                attemptMapper, questionService, wrongQuestionService);
+                attemptMapper, questionService, wrongQuestionService,
+                // 判分口径已收敛到共享组件（作业题目化复用同一套），此处注入真实实现
+                new com.aicourse.service.component.question.QuestionGradingComponent());
 
         quiz = new ChapterItem();
         quiz.setId(ITEM);

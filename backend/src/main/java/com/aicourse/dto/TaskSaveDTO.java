@@ -65,6 +65,14 @@ public class TaskSaveDTO {
     @Schema(description = "附件地址")
     private String attachmentUrl;
 
+    /**
+     * 挂题ID有序数组（题目化作业用）。
+     *
+     * <p>非空即「题目化作业」：学生按题作答，客观题提交后自动判分并给出正确答案与解析，
+     * 主观题由 AI 出建议、最终分由教师给。空则为传统纯文本/附件作业。</p>
+     */
+    private List<Long> questionIds;
+
     @Schema(description = "开始时间", example = "2026-11-25T00:00:00")
     private LocalDateTime startDate;
 

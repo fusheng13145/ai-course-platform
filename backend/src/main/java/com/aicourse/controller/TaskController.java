@@ -81,6 +81,16 @@ public class TaskController {
     }
 
     /**
+     * 作业题目（题目化作业用）：题面、选项、分值、题型，不含正确答案与解析。
+     */
+    @GetMapping("/{id}/questions")
+    @Operation(summary = "获取作业题目", description = "题目化作业的题目列表（不含答案，判分后回看才有正确答案与解析）")
+    public ApiResponse<List<Map<String, Object>>> questions(@Parameter(description = "任务ID") @PathVariable Long id,
+                                                            Authentication auth) {
+        return ApiResponse.success(taskApplicationService.questions(id, auth));
+    }
+
+    /**
      * 查询任务目标教学班
      */
     @GetMapping("/{id}/targets")

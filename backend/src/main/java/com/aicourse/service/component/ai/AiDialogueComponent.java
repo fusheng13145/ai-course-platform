@@ -142,6 +142,16 @@ public class AiDialogueComponent {
         } else if ("polish".equals(type)) {
             prompt = "请在不改变原意的前提下，润色以下文本，使其表达更流畅、专业、优美，"
                     + "保留原有的 Markdown 结构（如标题、列表）。直接返回润色后的文本。\n文本内容：\n" + AiCoreComponent.orDefault(params, "");
+        } else if ("feedback_polish".equals(type)) {
+            // 教师评语润色（2026-12-06）：与学生作文润色分开——评语的落点是「像老师说的话」：
+            // 去口语与情绪化表达、保留原有评价与鼓励、分点更清晰，不能改成作文式的抒情文风，
+            // 更不能改变分数口径或凭空添加评价内容。
+            prompt = "你是一位教学经验丰富的教师。请润色下面这段写给学生的作业评语：\n"
+                    + "1. 保留原意与原有评价结论，不得新增表扬或批评内容，不得改变评价强度；\n"
+                    + "2. 去掉口语化、情绪化与冗余表达，改用专业、清晰、克制的书面表达；\n"
+                    + "3. 保留鼓励的语气，必要时把长句拆成条目，便于学生逐条对照改进；\n"
+                    + "4. 只返回润色后的评语正文，不要解释、不要加标题。\n"
+                    + "评语原文：\n" + AiCoreComponent.orDefault(params, "");
         } else {
             prompt = "请生成" + AiCoreComponent.orDefault(type, "") + "内容，" + AiCoreComponent.orDefault(params, "");
         }

@@ -3,6 +3,7 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
+import com.aicourse.dto.EssayDTO;
 import com.aicourse.dto.GradeDTO;
 import com.aicourse.dto.SubmissionCreateDTO;
 import com.aicourse.dto.SubmissionResubmitDTO;
@@ -58,15 +59,19 @@ public class SubmissionController {
     private final SubmissionAccessControl accessControl;
     private final com.aicourse.service.PlagiarismCheckService plagiarismCheckService;
     private final SubmissionApplicationService submissionApplicationService;
+    /** 教师评语 AI 润色用（走 AIService 接口，不直连组件层）。 */
+    private final com.aicourse.service.AIService aiService;
 
     public SubmissionController(SubmissionService submissionService,
                                 SubmissionAccessControl accessControl,
                                 com.aicourse.service.PlagiarismCheckService plagiarismCheckService,
-                                SubmissionApplicationService submissionApplicationService) {
+                                SubmissionApplicationService submissionApplicationService,
+                                com.aicourse.service.AIService aiService) {
         this.submissionService = submissionService;
         this.accessControl = accessControl;
         this.plagiarismCheckService = plagiarismCheckService;
         this.submissionApplicationService = submissionApplicationService;
+        this.aiService = aiService;
     }
 
     /**
@@ -168,6 +173,22 @@ public class SubmissionController {
             Authentication auth) {
         Submission submission = submissionApplicationService.grade(id, grade, auth);
         return ApiResponse.success("评分成功", SubmissionVO.from(submission));
+    }
+
+    /**
+     * 教师评语 AI 润色（2026-12-06）。
+     *
+     * <p>供批改页「AI 润色」按钮调用：返回润色后的评语文本，<b>不落库</b>——
+     * 原文不被覆盖，教师可继续手工修改后再保存，最终评语始终是教师确认过的版本。</p>
+     */
+    @PostMapping("/feedback/polish")
+    @PreAuthorize("hasRole('TEACHER')")  // WP9 管理员只读矩阵：教学写面不含 ADMIN
+    public ApiResponse<Map<String, String>> polishFeedback(@Valid @RequestBody EssayDTO body,
+                                                            Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        String content = body.getContent();
+        String polished = aiService.generateContent("feedback_polish", content);
+        return ApiResponse.success(Map.of("result", polished == null ? "" : polished));
     }
 
     /**

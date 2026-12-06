@@ -86,7 +86,9 @@ class SubmissionApplicationServiceTest {
         // 同步执行器：让「异步预批改」在测试里变成可断言的确定性调用
         Executor direct = Runnable::run;
         service = new SubmissionApplicationService(submissionService, accessControl, courseAccessControl,
-                taskService, enrollmentService, userService, notificationService, direct);
+                taskService, enrollmentService, userService, notificationService, direct,
+                // 题目化作业协作者（纯文本作业路径不介入，传 mock 即可）
+                mock(com.aicourse.service.component.assignment.AssignmentQuestionComponent.class));
         auth = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_STUDENT")));
     }
