@@ -810,7 +810,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(wrapper.find('.kg-echarts.is-relations').exists()).toBe(true)
     expect(wrapper.text()).toContain('7/7 节点 · 8/8 边')
     expect(wrapper.find('.kg-scope-row').text()).toContain('全景图谱 ·')
-    expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系 · 可缩放、拖拽节点并查看关系')
+    expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系 · 拖拽平移，滚轮滚动页面')
 
     await wrapper.find('select[aria-label="聚焦章节"]').setValue('c1')
     await flushPromises()
