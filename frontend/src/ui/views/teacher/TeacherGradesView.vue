@@ -12,6 +12,12 @@
         >
           {{ syncing ? '汇总中…' : '重新汇总' }}
         </button>
+        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openAdjustments">
+          调整记录
+        </button>
+        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="downloadCourseCsv">
+          导出 CSV
+        </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
@@ -41,6 +47,12 @@
           @click="resyncCourse"
         >
           {{ syncing ? '汇总中…' : '重新汇总' }}
+        </button>
+        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openAdjustments">
+          调整记录
+        </button>
+        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="downloadCourseCsv">
+          导出 CSV
         </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
@@ -228,7 +240,11 @@
                   class="input"
                   :data-testid="`policy-source-${index}`"
                 >
-                  <option v-for="option in policySourceOptions" :key="option.value" :value="option.value">
+                  <option
+                    v-for="option in policySourceOptions"
+                    :key="option.value"
+                    :value="option.value"
+                  >
                     {{ option.label }}
                   </option>
                 </select>
@@ -270,6 +286,46 @@
           {{ policyBusy ? '保存中…' : '保存' }}
         </button>
       </template>
+    </Modal>
+
+    <Modal v-model:open="adjustmentsOpen" title="成绩调整记录" width="720px">
+      <div v-if="adjustmentsLoading" class="empty-state compact"><b>正在加载调整记录…</b></div>
+      <div v-else-if="adjustmentsError" class="callout">
+        <span>调整记录</span>
+        <p>{{ adjustmentsError }}</p>
+        <button class="btn btn-ghost btn-sm" @click="loadAdjustments">重试</button>
+      </div>
+      <div v-else-if="!adjustments.length" class="empty-state compact">
+        <b>本课程还没有手工改分记录</b>
+      </div>
+      <div v-else class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>学生</th>
+              <th>维度</th>
+              <th class="num">原分</th>
+              <th class="num">新分</th>
+              <th>操作人</th>
+              <th>原因</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in adjustments" :key="row.id">
+              <td>{{ row.createdAt || '—' }}</td>
+              <td>{{ row.studentName || row.studentId }}</td>
+              <td>{{ row.componentName || row.componentKey }}</td>
+              <td class="num">{{ row.oldScore ?? '—' }}</td>
+              <td class="num">
+                <b>{{ row.newScore ?? '—' }}</b>
+              </td>
+              <td>{{ row.operatorName || row.operatorId || '—' }}</td>
+              <td>{{ row.reason || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </Modal>
 
     <Modal
@@ -365,9 +421,14 @@ import Modal from '../../components/Modal.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
 import { useUi } from '../../composables/ui'
-import { useTeacherGrades, type TeacherGradeRow, type TeacherGradesTone } from '@/composables/useTeacherGrades'
+import {
+  useTeacherGrades,
+  type TeacherGradeRow,
+  type TeacherGradesTone,
+} from '@/composables/useTeacherGrades'
 import gradeApi from '@/api/grade'
 import { unwrap } from '@/utils/response'
+import { saveBlobFile } from '../../utils'
 import logger from '@/utils/logger'
 import type { Metric } from '../../nav'
 
@@ -434,6 +495,61 @@ interface GradePolicyResponse {
 const policyOpen = ref(false)
 const policyLoading = ref(false)
 const policyBusy = ref(false)
+
+interface AdjustmentRow {
+  id: number
+  studentId?: number
+  studentName?: string
+  componentKey?: string
+  componentName?: string
+  oldScore?: number | string | null
+  newScore?: number | string | null
+  operatorId?: number
+  operatorName?: string
+  reason?: string
+  createdAt?: string
+}
+const adjustmentsOpen = ref(false)
+const adjustmentsLoading = ref(false)
+const adjustmentsError = ref('')
+const adjustments = ref<AdjustmentRow[]>([])
+
+async function loadAdjustments(): Promise<void> {
+  const courseId = selectedCourseId.value
+  if (!courseId) return
+  adjustmentsLoading.value = true
+  adjustmentsError.value = ''
+  try {
+    const body = unwrap(await gradeApi.getCourseAdjustments(courseId))
+    adjustments.value = Array.isArray(body) ? (body as AdjustmentRow[]) : []
+  } catch (error) {
+    logger.error('加载成绩调整记录失败', error)
+    adjustmentsError.value = '调整记录加载失败，请稍后重试'
+    adjustments.value = []
+  } finally {
+    adjustmentsLoading.value = false
+  }
+}
+
+function openAdjustments(): void {
+  adjustmentsOpen.value = true
+  void loadAdjustments()
+}
+
+/** 服务端生成 CSV（带 BOM、未评分维度留空），按课程导出。 */
+async function downloadCourseCsv(): Promise<void> {
+  const courseId = selectedCourseId.value
+  if (!courseId) return
+  try {
+    const blob = await gradeApi.exportCourseReport(courseId)
+    const course = courseList.value.find((item) => String(item.id) === String(courseId))
+    saveBlobFile(blob, `${course?.name || '课程'} -成绩报表.csv`)
+    toast('成绩报表已导出', 'ok')
+  } catch (error) {
+    logger.error('导出课程成绩 CSV 失败', error)
+    toast('导出失败，请稍后重试', 'danger')
+  }
+}
 const policyError = ref('')
 const policyComponents = ref<PolicyComponent[]>([])
 let policyKeySeq = 0
@@ -530,7 +646,7 @@ async function loadPolicyId(courseId: number | string) {
   const key = String(courseId)
   if (policyIdByCourse.value[key]) return
   try {
-    const data = unwrap<GradePolicyResponse & { id?: number } | null>(
+    const data = unwrap<(GradePolicyResponse & { id?: number }) | null>(
       await gradeApi.getGradePolicy(courseId),
     )
     if (data?.id) policyIdByCourse.value = { ...policyIdByCourse.value, [key]: Number(data.id) }

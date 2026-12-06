@@ -47,15 +47,18 @@ public class GradeController {
     private final AdminScopeGuard adminScopeGuard;
     private final GradeAggregationService gradeAggregationService;
     private final CourseEnrollmentService courseEnrollmentService;
+    private final com.aicourse.service.GradeAdjustmentService gradeAdjustmentService;
 
     public GradeController(GradeService gradeService, CourseService courseService,
                            AdminScopeGuard adminScopeGuard, GradeAggregationService gradeAggregationService,
-                           CourseEnrollmentService courseEnrollmentService) {
+                           CourseEnrollmentService courseEnrollmentService,
+                           com.aicourse.service.GradeAdjustmentService gradeAdjustmentService) {
         this.gradeService = gradeService;
         this.courseService = courseService;
         this.adminScopeGuard = adminScopeGuard;
         this.gradeAggregationService = gradeAggregationService;
         this.courseEnrollmentService = courseEnrollmentService;
+        this.gradeAdjustmentService = gradeAdjustmentService;
     }
 
     /** 保存（新增或更新）课程的过程性成绩方案 */
@@ -84,10 +87,86 @@ public class GradeController {
         GradePolicy policy = requirePolicy(item.getPolicyId());
         assertCourseOwner(policy.getCourseId(), auth);
         Long uid = (Long) auth.getPrincipal();
-        return ApiResponse.success("成绩已保存",
-                CurriculumVOs.GradeItemVO.from(gradeService.upsertItem(item.getPolicyId(), item.getStudentId(),
-                        item.getComponentKey(), item.getScore(), item.getRawScore(), item.getSourceId(), uid,
-                        item.getRemark())));
+        // 改分留痕：先取旧值，再写入，最后记录（同分不记）
+        GradeItem previous = gradeService.findItem(item.getPolicyId(), item.getStudentId(),
+                item.getComponentKey());
+        GradeItem saved = gradeService.upsertItem(item.getPolicyId(), item.getStudentId(),
+                item.getComponentKey(), item.getScore(), item.getRawScore(), item.getSourceId(), uid,
+                item.getRemark());
+        gradeAdjustmentService.record(policy.getCourseId(), saved,
+                previous == null ? null : previous.getScore(), item.getScore(), uid, item.getRemark());
+        return ApiResponse.success("成绩已保存", CurriculumVOs.GradeItemVO.from(saved));
+    }
+
+    /**
+     * 某课程最近的手动改分记录（教师/管理员）。
+     * 自动汇总不写留痕，因此这里只出现人工录入与人工改分。
+     */
+    @GetMapping("/changes/course/{courseId}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<List<com.aicourse.vo.GradeAdjustmentVO>> courseAdjustments(
+            @PathVariable Long courseId,
+            @RequestParam(defaultValue = "50") int limit,
+            Authentication auth) {
+        assertCourseOwner(courseId, auth);
+        return ApiResponse.success(gradeAdjustmentService.listByCourse(courseId, limit));
+    }
+
+    /**
+     * 导出某课程成绩报表为 CSV（UTF-8 带 BOM，Excel 直接打开不乱码）。
+     *
+     * <p>列：学生ID、姓名、各成绩维度（按方案顺序）、总评、提示。未评分的维度输出空单元格，
+     * 不用 0 分冒充；文件名按课程名生成。</p>
+     */
+    @GetMapping("/report/course/{courseId}/export")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public org.springframework.http.ResponseEntity<byte[]> exportCourseReport(@PathVariable Long courseId,
+                                                                            Authentication auth) {
+        assertCourseOwner(courseId, auth);
+        List<FinalGradeVO> report = gradeService.courseReport(courseId);
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("学生ID,姓名");
+        if (!report.isEmpty() && report.get(0).getComponents() != null) {
+            for (com.aicourse.vo.GradeComponentDetailVO component : report.get(0).getComponents()) {
+                csv.append(',').append(csvCell(component.getName() != null
+                        ? component.getName() : component.getKey()));
+            }
+        }
+        csv.append(",总评,提示\n");
+        for (FinalGradeVO row : report) {
+            csv.append(row.getStudentId() == null ? "" : row.getStudentId());
+            csv.append(',').append(csvCell(row.getStudentName()));
+            if (row.getComponents() != null) {
+                for (com.aicourse.vo.GradeComponentDetailVO component : row.getComponents()) {
+                    csv.append(',').append(component.getScore() == null ? ""
+                            : component.getScore().stripTrailingZeros().toPlainString());
+                }
+            }
+            csv.append(',').append(row.getFinalScore() == null ? ""
+                    : row.getFinalScore().stripTrailingZeros().toPlainString());
+            csv.append(',').append(csvCell(row.getWarnings() == null ? ""
+                    : String.join("；", row.getWarnings())));
+            csv.append('\n');
+        }
+        Course course = courseService.getById(courseId);
+        String courseName = course != null && course.getName() != null
+                ? course.getName() : ("course-" + courseId);
+        String fileName = courseName + "-成绩报表.csv";
+        String encoded = java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename*=UTF-8''" + encoded)
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private String csvCell(String value) {
+        if (value == null) {
+            return "";
+        }
+        String escaped = value.replace("\"", "\"\"");
+        return "\"" + escaped + "\"";
     }
 
     /** 按成绩方案计算单个学生的最终总评成绩 */

@@ -58,6 +58,18 @@ describe('grade API 契约（方法 / URL / 参数）', () => {
     expect(mocks.get).toHaveBeenCalledWith('/grade/report/course/3')
   })
 
+  it('getCourseAdjustments 带 limit 查课程改分记录', async () => {
+    await gradeApi.getCourseAdjustments(3, 20)
+    expect(mocks.get).toHaveBeenCalledWith('/grade/changes/course/3', { params: { limit: 20 } })
+  })
+
+  it('exportCourseReport 以 blob 方式请求 CSV 导出端点', async () => {
+    await gradeApi.exportCourseReport(3)
+    expect(mocks.get).toHaveBeenCalledWith('/grade/report/course/3/export', {
+      responseType: 'blob',
+    })
+  })
+
   it('默认导出覆盖全部具名接口', () => {
     const named = Object.keys(gradeApi).filter((k) => k !== 'default')
     const defaultKeys = Object.keys(gradeApi.default as object)

@@ -36,6 +36,13 @@ public interface GradeService extends IService<GradePolicy> {
                          Long graderId, String remark);
 
     /**
+     * 读取某学生某一维度的现有成绩项（改分留痕取调整前分数用）。
+     *
+     * @return 不存在返回 null
+     */
+    GradeItem findItem(Long policyId, Long studentId, String componentKey);
+
+    /**
      * 计算某学生最终加权总成绩（含各维度明细）
      */
     FinalGradeVO computeFinal(Long policyId, Long studentId);

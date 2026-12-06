@@ -133,6 +133,19 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
     }
 
 
+    /** 读取某学生某一维度的现有成绩项（改分留痕取调整前分数用）。 */
+    @Override
+    public GradeItem findItem(Long policyId, Long studentId, String componentKey) {
+        if (policyId == null || studentId == null || componentKey == null) {
+            return null;
+        }
+        return itemMapper.selectOne(new LambdaQueryWrapper<GradeItem>()
+                .eq(GradeItem::getPolicyId, policyId)
+                .eq(GradeItem::getStudentId, studentId)
+                .eq(GradeItem::getComponentKey, componentKey));
+    }
+
+
     /** 计算成绩 */
     @Override
     public FinalGradeVO computeFinal(Long policyId, Long studentId) {

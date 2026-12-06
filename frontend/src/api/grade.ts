@@ -32,7 +32,24 @@ export const syncStudentGrades = (
   courseId: number | string,
   studentId: number | string,
 ): Promise<ApiEnvelope<ApiData>> =>
-  request.post(`/grade/sync/course/${courseId}/student/${studentId}`) as Promise<ApiEnvelope<ApiData>>
+  request.post(`/grade/sync/course/${courseId}/student/${studentId}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/** 某课程最近的手动改分记录（GET /grade/changes/course/{courseId}） */
+export const getCourseAdjustments = (
+  courseId: number | string,
+  limit = 50,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/grade/changes/course/${courseId}`, { params: { limit } }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/** 导出某课程成绩报表为 CSV（UTF-8 BOM，服务端生成；返回 Blob） */
+export const exportCourseReport = (courseId: number | string): Promise<Blob> =>
+  request.get(`/grade/report/course/${courseId}/export`, {
+    responseType: 'blob',
+  }) as unknown as Promise<Blob>
 
 /**
  * 默认导出对象：模块/组件配置与导出内容
@@ -46,4 +63,6 @@ export default {
   getMyFinalGrade,
   syncCourseGrades,
   syncStudentGrades,
+  getCourseAdjustments,
+  exportCourseReport,
 }

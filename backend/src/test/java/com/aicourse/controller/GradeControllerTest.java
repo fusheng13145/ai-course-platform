@@ -47,6 +47,9 @@ class GradeControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
 
+    @MockitoBean
+    private com.aicourse.service.GradeAdjustmentService gradeAdjustmentService;
+
     private Course course(Long id, Long teacherId) {
         Course c = new Course();
         c.setId(id);
@@ -389,5 +392,85 @@ class GradeControllerTest extends ControllerTestBase {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(403));
         verify(gradeService, never()).courseReport(anyLong());
+    }
+
+    @Test
+    @DisplayName("POST /grade/item - 手工改分写入留痕，旧分取改前值、原因取备注")
+    void upsertItem_recordsAdjustment() throws Exception {
+        GradePolicy policy = new GradePolicy();
+        policy.setId(1L);
+        policy.setCourseId(1L);
+        when(gradeService.getPolicyById(eq(1L))).thenReturn(policy);
+        when(courseService.getById(1L)).thenReturn(course(1L, 1L));
+
+        GradeItem old = new GradeItem();
+        old.setId(1L);
+        old.setScore(new BigDecimal("80"));
+        when(gradeService.findItem(eq(1L), eq(2L), eq("quiz"))).thenReturn(old);
+
+        GradeItem saved = new GradeItem();
+        saved.setId(1L);
+        saved.setPolicyId(1L);
+        saved.setStudentId(2L);
+        saved.setComponentKey("quiz");
+        saved.setScore(new BigDecimal("90"));
+        when(gradeService.upsertItem(any(), any(), any(), any(), any(), any(), eq(1L), any()))
+                .thenReturn(saved);
+
+        mockMvc.perform(post("/grade/item").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"policyId\":1,\"studentId\":2,\"componentKey\":\"quiz\",\"score\":90,\"rawScore\":90,\"sourceId\":1,\"remark\":\"补考\"}")
+                        .with(withUser(1L, "TEACHER")))
+                .andExpect(status().isOk());
+
+        verify(gradeAdjustmentService).record(eq(1L), eq(saved), eq(new BigDecimal("80")),
+                eq(new BigDecimal("90")), eq(1L), eq("补考"));
+    }
+
+    @Test
+    @DisplayName("GET /grade/changes/course/{id} - 返回改分记录列表")
+    void courseAdjustments_lists() throws Exception {
+        when(courseService.getById(7L)).thenReturn(course(7L, 20L));
+        com.aicourse.vo.GradeAdjustmentVO vo = new com.aicourse.vo.GradeAdjustmentVO();
+        vo.setStudentName("张三");
+        vo.setComponentKey("quiz");
+        vo.setNewScore(new BigDecimal("90"));
+        when(gradeAdjustmentService.listByCourse(eq(7L), eq(20))).thenReturn(List.of(vo));
+
+        mockMvc.perform(get("/grade/changes/course/7?limit=20").with(withUser(20L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].studentName").value("张三"))
+                .andExpect(jsonPath("$.data[0].newScore").value(90));
+    }
+
+    @Test
+    @DisplayName("GET /grade/report/course/{id}/export - CSV 含 BOM、表头、姓名与总评，未评分维度留空")
+    void exportCourseReport_csv() throws Exception {
+        when(courseService.getById(7L)).thenReturn(course(7L, 20L));
+        com.aicourse.entity.Course named = course(7L, 20L);
+        named.setName("计算机网络");
+        when(courseService.getById(7L)).thenReturn(named);
+
+        FinalGradeVO row = new FinalGradeVO();
+        row.setStudentId(2L);
+        row.setStudentName("张三");
+        row.setFinalScore(new BigDecimal("85.50"));
+        row.setComponents(List.of(
+                new com.aicourse.vo.GradeComponentDetailVO("quiz", "章节测验", 30,
+                        new BigDecimal("90.00"), new BigDecimal("27.00"), true),
+                new com.aicourse.vo.GradeComponentDetailVO("exam", "期末考试", 70,
+                        null, null, false)));
+        when(gradeService.courseReport(eq(7L))).thenReturn(List.of(row));
+
+        String body = mockMvc.perform(get("/grade/report/course/7/export").with(withUser(20L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("filename*=UTF-8''")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertTrue(body.startsWith("\uFEFF学生ID,姓名"));
+        assertTrue(body.contains("\"章节测验\""));
+        assertTrue(body.contains("\"张三\""));
+        assertTrue(body.contains("85.5"));
+        assertTrue(body.contains("90,,85.5"), "未评分维度输出空单元格，不冒充 0 分");
     }
 }
