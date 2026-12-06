@@ -1116,7 +1116,7 @@ body[data-app='ui'] .sh-stat:hover {
 /* 2026-12-06 收敛：.tabs 容器原先在 app.css（两处）、redesign、foundation、workbench 各写一块，
    存在两套互相打架的设计语言——「无边框下划线标签」（app 3314 / redesign）与
    「带边框胶囊卡」（foundation），后者因加载更晚一直胜出。
-   此处按当前生效值写唯一一套；.tabs button 及其 active/hover 仍散在各层，另行处理。 */
+   此处按当前生效值写唯一一套；.tabs button 三态见下方紧邻的一段。 */
 body[data-app='ui'] .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1127,6 +1127,40 @@ body[data-app='ui'] .tabs {
   border-radius: var(--r-ctl);
   background: var(--surface);
   box-shadow: var(--sh-card);
+}
+
+/* 2026-12-06 收敛：.tabs button 及其 hover / is-active 原先在 app（三处）、redesign、
+   foundation、workbench 各写一块；高 32 vs 34、内距 0 9px vs 0 10px、圆角 0 vs --r-sm
+   vs --r-ctl、激活态在「深色胶囊」与「透明底 + 下划线」之间反复。
+   此处按当前生效值写唯一一套（深色胶囊胜出），下划线装饰 ::after 仍留在 redesign.css。 */
+body[data-app='ui'] .tabs button {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  height: 34px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition:
+    background-color 0.12s var(--ease),
+    color 0.12s var(--ease);
+}
+
+body[data-app='ui'] .tabs button:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+body[data-app='ui'] .tabs button.is-active {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 body[data-app='ui'] .hv-stat dt,

@@ -571,27 +571,8 @@ body[data-app='ui'] .callout.danger {
    ============================================================ */
 /* 2026-12-06 删除：.tabs 容器基础块（卡片风格，历史上一直是最终生效者）。
    已收敛到 space.css 唯一一套；下方 button 与 is-active 的规则不在本次范围。 */
-body[data-app='ui'] .tabs button {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-3);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-body[data-app='ui'] .tabs button:hover {
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
-
-body[data-app='ui'] .tabs button.is-active {
-  background: var(--ink);
-  color: #ffffff;
-}
-
+/* 2026-12-06 删除：.tabs button / :hover / .is-active 三块（28px 最小高、0 10px 内距、
+   --r-sm 圆角、深色激活胶囊）。这些是历史上最终生效的一套，已原样收敛到 space.css。 */
 body[data-app='ui'] .page-tabs {
   margin-bottom: 16px;
 }

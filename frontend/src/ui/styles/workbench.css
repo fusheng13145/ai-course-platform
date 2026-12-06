@@ -418,16 +418,8 @@ body[data-app='ui'] .input {
   min-height: 34px;
 }
 /* 2026-12-06 删除：.tabs 容器的 gap 覆盖（2px 这一档是本层唯一贡献），已并入 space.css。 */
-body[data-app='ui'] .tabs button {
-  height: 34px;
-  border-radius: var(--r-ctl);
-  color: var(--ink-3);
-  font-size: 11.5px;
-}
-body[data-app='ui'] .tabs button.is-active {
-  background: var(--ink);
-  color: var(--surface);
-}
+/* 2026-12-06 删除：.tabs button 的 34px 高度/圆角/字号与深色激活态（本层是最后的生效者），
+   已原样收敛到 space.css 唯一一套。 */
 
 /* ============================================================
    5. 卡片、指标与工作台

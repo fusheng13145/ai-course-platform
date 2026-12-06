@@ -1785,15 +1785,7 @@ body[data-app='ui'] .courses-toolbar {
   gap: 10px;
   margin-bottom: 14px;
 }
-/* 2026-12-06 删除：.tabs 容器的基础块（此处只有 display），已收敛到 space.css 唯一一套。
-   下方 .tabs button 的规则不在本次收敛范围。 */
-body[data-app='ui'] .tabs button {
-  border: 0;
-  background: none;
-}
-body[data-app='ui'] .tabs button.is-active {
-  font-weight: 600;
-}
+/* 2026-12-06 删除：.tabs button 的基础块与 is-active 字重，均已收敛到 space.css 唯一一套。 */
 /* v2：头图 tone 降饱和（混 18% surface），去玩具感；进度 chip 挂右下角 */
 body[data-app='ui'] .empty-state {
   padding: var(--space-7) var(--space-4);
@@ -2341,11 +2333,7 @@ body[data-app='ui'] .btn-primary:active {
 }
 /* 表格行 hover 只换底色，不加品牌色指示条 */
 /* tab 切换只改底色与字色，时长压到交互级 */
-body[data-app='ui'] .tabs button {
-  transition:
-    background-color 0.12s var(--ease),
-    color 0.12s var(--ease);
-}
+/* 2026-12-06 删除：.tabs button 的过渡定义，已并入 space.css 唯一一套。 */
 /* 卡片静止态即完整外观：不做 hover 辉光 */
 
 /* 明暗双模：每个方向保留自己的色相、字体与表面层级 */
@@ -3313,18 +3301,9 @@ body[data-app='ui'] .feed-main small {
 /* 2026-12-06 删除：.tabs 的「下划线标签栏」容器块（gap 16 / border-bottom / 透明底）。
    这套风格历史上从未生效——后加载的 foundation 卡片风格把它整段覆盖。已收敛到 space.css；
    若产品最终要下划线风格，应改 space.css 那一处，而不是在这里再补一层。 */
-body[data-app='ui'] .tabs button {
-  padding: var(--space-2) 0;
-  border-radius: 0;
-  color: var(--ink-3);
-  font-size: 14px;
-}
-
-body[data-app='ui'] .tabs button.is-active {
-  background: transparent;
-  color: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
+/* 2026-12-06 删除：.tabs button 的「下划线标签」块（8px 竖内距 / 零圆角 / 14px 字号）
+   与对应的 inset 下划线激活态。这套样式历史上从未生效（被 foundation 的胶囊风格覆盖），
+   已收敛到 space.css；若要改回下划线，改那一处即可。 */
 
 body[data-app='ui'] .page-tabs {
   margin-bottom: var(--space-3);
