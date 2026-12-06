@@ -75,6 +75,9 @@ class GradeControllerReportBoundaryTest extends ControllerTestBase {
 
     @MockitoBean private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
 
+    /** V53：成绩手动调整留痕服务；本用例只测报表边界，不触碰手工改分分支。 */
+    @MockitoBean private com.aicourse.service.GradeAdjustmentService gradeAdjustmentService;
+
     @Autowired private GradeServiceImpl gradeService;
 
     /** 内存中的成绩明细，模拟 grade_items 表 */
@@ -478,12 +481,20 @@ class GradeControllerReportBoundaryTest extends ControllerTestBase {
         assertEquals(0, new BigDecimal("17").compareTo(saved.getRawScore()));
         assertEquals(TEACHER_ID, saved.getGraderId(), "录入者必须落库，否则成绩来源无法追溯");
 
-        // upsert 的幂等键必须是 方案+学生+维度，少了学生ID 就会把别的学生成绩覆盖掉
+        // upsert 的幂等键必须是 方案+学生+维度，少了学生ID 就会把别的学生成绩覆盖掉。
+        // V53 起控制器会先调 findItem 取改分前旧值，再走服务内查重，因此 selectOne 至少两次；
+        // 这里断言「存在一次」查重条件锁定三元组，既守住口径又不绑定具体调用次数。
         ArgumentCaptor<Wrapper> oneCap = ArgumentCaptor.forClass(Wrapper.class);
-        verify(itemMapper).selectOne(oneCap.capture());
-        Collection<Object> params = wrapperParams(oneCap.getValue());
-        assertTrue(params.contains(POLICY_ID) && params.contains(11L) && params.contains("HOMEWORK"),
-                "查重条件须锁定方案+学生+维度，实际=" + params);
+        verify(itemMapper, atLeastOnce()).selectOne(oneCap.capture());
+        boolean dedupeKeyHeld = false;
+        List<Collection<Object>> seenWrappers = new ArrayList<>();
+        for (Wrapper captured : oneCap.getAllValues()) {
+            Collection<Object> params = wrapperParams(captured);
+            seenWrappers.add(params);
+            dedupeKeyHeld |= params.contains(POLICY_ID) && params.contains(11L)
+                    && params.contains("HOMEWORK");
+        }
+        assertTrue(dedupeKeyHeld, "查重条件须锁定方案+学生+维度，实际=" + seenWrappers);
     }
 
     // ===================== POST /grade/policy 权重配置 =====================

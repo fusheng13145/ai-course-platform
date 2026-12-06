@@ -42,6 +42,10 @@ class SubmissionControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.PlagiarismCheckService plagiarismCheckService;
 
+    /** 提交控制器新增的 AI 依赖（题目化作业预批改入口）；本用例只验证 HTTP 契约。 */
+    @MockitoBean
+    private com.aicourse.service.AIService aiService;
+
     @MockitoBean
     private com.aicourse.service.TaskService taskService;
 

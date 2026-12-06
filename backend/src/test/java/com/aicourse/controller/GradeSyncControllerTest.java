@@ -50,6 +50,10 @@ class GradeSyncControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
 
+    /** V53：GradeController 新增的手工改分留痕服务；本用例只验证同步接口，不触碰改分分支。 */
+    @MockitoBean
+    private com.aicourse.service.GradeAdjustmentService gradeAdjustmentService;
+
     private Course ownedCourse(Long id, Long teacherId) {
         Course course = new Course();
         course.setId(id);

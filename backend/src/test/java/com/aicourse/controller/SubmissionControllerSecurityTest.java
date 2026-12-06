@@ -57,6 +57,12 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     private com.aicourse.mapper.TaskTeachingClassMapper taskTeachingClassMapper;
     @MockitoBean
     private com.aicourse.security.ActivityVisibilityGuard activityVisibilityGuard;
+    /** 真实 SubmissionApplicationService 的题目化作业契约依赖（本用例只验证越权闭环，判分不参与）。 */
+    @MockitoBean
+    private com.aicourse.service.AssignmentQuestionService assignmentQuestionService;
+    /** 提交控制器新增的 AI 依赖（预批改入口）。 */
+    @MockitoBean
+    private com.aicourse.service.AIService aiService;
 
 
     private Submission submission(Long id, Long studentId, Long taskId) {
