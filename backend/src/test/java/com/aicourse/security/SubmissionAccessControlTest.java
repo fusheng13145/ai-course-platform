@@ -179,6 +179,16 @@ class SubmissionAccessControlTest {
     }
 
     @Test
+    void submitTask_beforeStartDate_rejected() {
+        Task task = task(7L);
+        task.setStartDate(java.time.LocalDateTime.now().plusDays(1));
+        when(taskMapper.selectById(5L)).thenReturn(task);
+
+        assertThrows(BusinessException.class,
+                () -> accessControl.assertCanSubmitTask(5L, auth(10L, "STUDENT")));
+    }
+
+    @Test
     void submitTask_notFound_rejected() {
         assertThrows(BusinessException.class,
                 () -> accessControl.assertCanSubmitTask(999L, auth(10L, "STUDENT")));

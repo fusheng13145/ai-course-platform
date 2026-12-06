@@ -13,6 +13,7 @@
 
       <template v-else-if="detail">
         <p class="meta-row">
+          <span v-if="detail.startDate">开始 {{ fmtDate(detail.startDate) }}</span>
           <span>截止 {{ fmtDate(detail.dueDate) }}</span>
           <span v-if="detail.maxScore != null">满分 {{ detail.maxScore }}</span>
           <span v-if="attemptHint">{{ attemptHint }}</span>
@@ -113,7 +114,8 @@
                   </li>
                 </ul>
                 <p v-else class="q-essay-answer">
-                  <span class="label">我的作答：</span>{{ rowOf(question)?.studentAnswer || '未作答' }}
+                  <span class="label">我的作答：</span
+                  >{{ rowOf(question)?.studentAnswer || '未作答' }}
                 </p>
 
                 <div v-if="rowOf(question)" class="q-result">
@@ -125,12 +127,19 @@
                   </span>
                   <span
                     class="q-result-score"
-                    :class="rowOf(question)?.subjective ? 'is-wait' : rowOf(question)?.correct ? 'is-ok' : 'is-bad'"
+                    :class="
+                      rowOf(question)?.subjective
+                        ? 'is-wait'
+                        : rowOf(question)?.correct
+                          ? 'is-ok'
+                          : 'is-bad'
+                    "
                   >
                     <template v-if="rowOf(question)?.subjective">待教师批改</template>
                     <template v-else>
                       {{ rowOf(question)?.correct ? '✓ 答对' : '✗ 答错' }} ·
-                      {{ scoreText(rowOf(question)?.score) }} / {{ scoreText(rowOf(question)?.fullScore) }}
+                      {{ scoreText(rowOf(question)?.score) }} /
+                      {{ scoreText(rowOf(question)?.fullScore) }}
                     </template>
                   </span>
                 </div>
@@ -139,10 +148,19 @@
                 </p>
                 <p v-if="knowledgePointsOf(question).length" class="q-kp">
                   <span class="label">知识点：</span>
-                  <span v-for="name in knowledgePointsOf(question)" :key="name" class="chip chip-mute">
+                  <span
+                    v-for="name in knowledgePointsOf(question)"
+                    :key="name"
+                    class="chip chip-mute"
+                  >
                     {{ name }}
                   </span>
-                  <a class="q-graph-link" :href="graphUrl" target="_blank" rel="noopener noreferrer">
+                  <a
+                    class="q-graph-link"
+                    :href="graphUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     查看知识图谱
                   </a>
                 </p>
@@ -220,6 +238,9 @@
       <span v-if="hasDraft && !questions.length" class="draft-hint">
         已有草稿，提交前可继续修改
       </span>
+      <span v-else-if="questions.length" class="draft-hint">
+        {{ autoSaveError || (autoSavedAt ? `已自动保存 ${autoSavedAt}` : '作答会自动保存') }}
+      </span>
       <span class="foot-space"></span>
       <button
         v-if="!questions.length"
@@ -246,7 +267,7 @@
 <script setup lang="ts">
 // 本页在 Shell 之外，样式层同样由 main.ts 规范链承担
 
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUi } from '../../composables/ui'
 import Toasts from '../../components/Toasts.vue'
@@ -283,6 +304,9 @@ interface AssignmentDetail {
   requirements: string
   attachmentUrl: string
   dueDate: string
+  startDate: string
+  scoreVisibleAt: string
+  answerVisibleAt: string
   maxScore: number | null
   maxSubmissions: number | null
   isPublished: boolean
@@ -325,6 +349,11 @@ const uploading = ref(false)
 const draftSaving = ref(false)
 /** 是否已有草稿（决定按钮文案与提示） */
 const hasDraft = ref(false)
+/** 自动保存状态：仅本地提示，不打断作答 */
+const autoSavedAt = ref('')
+const autoSaveError = ref('')
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+let lastAutoSaveSignature = ''
 
 const STATUS_LABEL: Record<string, string> = {
   SUBMITTED: '已提交待批改',
@@ -414,8 +443,15 @@ const isPastDue = computed(() => {
   return Number.isFinite(time) && time < Date.now()
 })
 
+const isBeforeStart = computed(() => {
+  if (!detail.value?.startDate) return false
+  const at = Date.parse(detail.value.startDate)
+  return Number.isFinite(at) && Date.now() < at
+})
+
 const canSubmit = computed(() => {
   if (!detail.value || !detail.value.isPublished) return false
+  if (isBeforeStart.value) return false
   if (isPastDue.value && !detail.value.allowLate) return false
   const max = Number(detail.value.maxSubmissions ?? 0)
   if (Number.isFinite(max) && max > 0 && usedAttempts() >= max) return false
@@ -423,6 +459,9 @@ const canSubmit = computed(() => {
 })
 
 const blockedHint = computed(() => {
+  if (isBeforeStart.value) {
+    return `作业将于 ${fmtDate(detail.value?.startDate)} 开始，当前不可作答。`
+  }
   if (detail.value && isPastDue.value && !detail.value.allowLate) {
     return '已过截止时间，且该作业未开放逾期提交。'
   }
@@ -491,6 +530,12 @@ function applyQuestions(rows: AssignmentQuestion[]) {
   }
 }
 
+/** 草稿里的按题作答回填（题目化作业自动保存后继续写）。 */
+function applyDraftAnswers(submissionData: string | null) {
+  const saved = parseSubmissionData(submissionData).answers
+  for (const [key, value] of Object.entries(saved)) answers[key] = value
+}
+
 function backToCourse() {
   router.push(
     detail.value?.courseId ? `/student/courses/${detail.value.courseId}/tasks` : '/student/courses',
@@ -521,6 +566,9 @@ async function load() {
       requirements: String(assignment.requirements ?? ''),
       attachmentUrl: String(assignment.attachmentUrl ?? ''),
       dueDate: String(assignment.dueDate ?? ''),
+      startDate: String(assignment.startDate ?? ''),
+      scoreVisibleAt: String(assignment.scoreVisibleAt ?? ''),
+      answerVisibleAt: String(assignment.answerVisibleAt ?? ''),
       maxScore: assignment.maxScore == null ? null : Number(assignment.maxScore),
       maxSubmissions: assignment.maxSubmissions == null ? null : Number(assignment.maxSubmissions),
       isPublished: assignment.isPublished === true,
@@ -536,9 +584,14 @@ async function load() {
     const draft = toSubmission(draftRow ?? null)
     // 有正式提交时以正式提交为准；否则回填草稿内容，让学生接着写
     form.content = submission.value?.content ?? draft?.content ?? ''
-    form.fileUrls = []
+    const savedFiles = submission.value?.fileUrls ?? draft?.fileUrls ?? []
+    form.fileUrls = [...savedFiles]
+    hydrateAttachments(savedFiles)
     hasDraft.value = Boolean(draft)
     applyQuestions(questionRows)
+    if (!submission.value && draft) {
+      applyDraftAnswers(draft.submissionData)
+    }
   } catch (reason) {
     logger.error('加载作业详情失败', reason)
     loadError.value = reason instanceof Error ? reason.message : '作业加载失败，请稍后重试'
@@ -566,6 +619,16 @@ const attachmentItems = computed<PickedFile[]>(() =>
     message: item.message,
   })),
 )
+
+function hydrateAttachments(urls: string[]) {
+  attachmentMeta.value = urls.map((url, index) => ({
+    id: `saved-${index}-${url}`,
+    name: decodeURIComponent(url.split('/').pop() || `附件${index + 1}`),
+    size: 0,
+    status: 'done' as const,
+    url,
+  }))
+}
 
 async function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement
@@ -623,14 +686,21 @@ function removeAttachmentItem(item: PickedFile) {
 async function saveDraftNow() {
   if (!detail.value || draftSaving.value) return
   const content = form.content.trim()
-  if (!content && !form.fileUrls.length) {
+  const answerPayload = answeredQuestions()
+  if (!content && !form.fileUrls.length && !Object.keys(answerPayload).length) {
     formError.value = '草稿也需要填写作答内容或上传附件'
     return
   }
   draftSaving.value = true
   formError.value = ''
   try {
-    await submissionApi.saveDraft(detail.value.taskId, { content, fileUrls: [...form.fileUrls] })
+    const payload: { content: string; fileUrls: string[]; answers?: Record<string, string> } = {
+      content,
+      fileUrls: [...form.fileUrls],
+      answers: answerPayload,
+    }
+    if (!Object.keys(answerPayload).length) delete payload.answers
+    await submissionApi.saveDraft(detail.value.taskId, payload)
     hasDraft.value = true
     toast('草稿已保存', 'ok')
   } catch (error) {
@@ -640,6 +710,54 @@ async function saveDraftNow() {
     draftSaving.value = false
   }
 }
+
+function scheduleAutoSave() {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer)
+  autoSaveTimer = setTimeout(() => {
+    void autoSaveDraft()
+  }, 4000)
+}
+
+async function autoSaveDraft() {
+  if (
+    !detail.value ||
+    submission.value ||
+    draftSaving.value ||
+    submitting.value ||
+    isBeforeStart.value
+  )
+    return
+  const content = form.content.trim()
+  const answerPayload = answeredQuestions()
+  if (!content && !form.fileUrls.length && !Object.keys(answerPayload).length) return
+  const signature = JSON.stringify({ content, fileUrls: form.fileUrls, answers: answerPayload })
+  if (signature === lastAutoSaveSignature) return
+  draftSaving.value = true
+  try {
+    const payload: { content: string; fileUrls: string[]; answers?: Record<string, string> } = {
+      content,
+      fileUrls: [...form.fileUrls],
+      answers: answerPayload,
+    }
+    if (!Object.keys(answerPayload).length) delete payload.answers
+    await submissionApi.saveDraft(detail.value.taskId, payload)
+    lastAutoSaveSignature = signature
+    hasDraft.value = true
+    autoSaveError.value = ''
+    autoSavedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  } catch (error) {
+    logger.warn('自动保存草稿失败', error)
+    autoSaveError.value = '自动保存失败，请手动保存'
+  } finally {
+    draftSaving.value = false
+  }
+}
+
+watch([() => form.content, () => form.fileUrls, answers], () => scheduleAutoSave(), { deep: true })
+
+onBeforeUnmount(() => {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer)
+})
 
 /** 题目化作业的按题作答：只提交已作答的题，空题不占位。 */
 function answeredQuestions(): Record<string, string> {
@@ -683,6 +801,10 @@ async function submit() {
   const questionAnswers = questions.value.length ? answeredQuestions() : null
   if (!content && !fileUrls.length && !Object.keys(questionAnswers ?? {}).length) {
     formError.value = questions.value.length ? '请至少作答一题' : '请填写作答内容或上传附件'
+    return
+  }
+  if (isBeforeStart.value) {
+    formError.value = blockedHint.value
     return
   }
   if (isPastDue.value && !detail.value.allowLate) {

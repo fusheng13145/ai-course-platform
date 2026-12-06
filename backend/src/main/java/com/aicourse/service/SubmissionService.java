@@ -129,4 +129,15 @@ public interface SubmissionService extends IService<Submission> {
      * @return 提交记录
      */
     Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls);
+
+    /** 保存草稿并携带按题作答（题目化作业自动保存用）。 */
+    Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls,
+                         java.util.Map<Long, String> answers);
+
+    /**
+     * 学生侧可见性裁剪：按任务 scoreVisibleAt/answerVisibleAt 移除分数、答案与解析。
+     *
+     * <p>只应在学生视图调用；教师/管理员批改视图必须保留完整信息。</p>
+     */
+    void applyStudentVisibility(List<com.aicourse.vo.SubmissionVO> submissions);
 }

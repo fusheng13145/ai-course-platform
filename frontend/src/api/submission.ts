@@ -83,7 +83,7 @@ export const recordView = (id: number | string): Promise<ApiEnvelope<ApiData>> =
 /** 保存作业草稿：草稿不计入成绩与提交次数，正式提交时服务端复用同一行转正 */
 export const saveDraft = (
   taskId: number | string,
-  data: { content?: string; fileUrls?: string[] },
+  data: { content?: string; fileUrls?: string[]; answers?: Record<string, string> },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/submissions/draft', { ...data, taskId }) as Promise<ApiEnvelope<ApiData>>
 

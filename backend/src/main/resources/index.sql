@@ -29,6 +29,7 @@
 --      discussion_posts 加 score / scored_by / scored_at；teaching_classes 加邀请码三列与唯一索引；
 --      新增 resource_access_logs / grade_item_changes / classroom_rush_activities /
 --      teaching_class_invite_logs 四表；表数 72 → 76
+--  12. 2026-12-07 回补 V57：tasks 加 score_visible_at / answer_visible_at（分数/答案公布时间）
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -583,6 +584,8 @@ CREATE TABLE tasks (
   start_date DATETIME NULL COMMENT '开始日期',
   late_penalty_per_day DECIMAL(5,2) NULL DEFAULT 10.00 COMMENT '逾期每天扣分比例(%)：可配逾期策略，替代硬编码10%/天；NULL表示用默认10%',
   allow_late TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否允许逾期提交：1-允许（默认），0-截止后拒收（V49）',
+  score_visible_at DATETIME NULL COMMENT '分数公布时间；NULL=批改后立即可见（V57）',
+  answer_visible_at DATETIME NULL COMMENT '答案与解析公布时间；NULL=提交后立即可见（V57）',
   question_ids JSON NULL COMMENT '题目ID有序数组（与 chapter_items.question_ids 同构；空=纯文本作业，V56）',
   max_submissions INT NULL DEFAULT 0 COMMENT '最大提交次数：0或不设表示不限；>0时超过即禁止再提交',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

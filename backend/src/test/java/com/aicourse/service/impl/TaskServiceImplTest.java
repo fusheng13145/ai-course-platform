@@ -105,6 +105,16 @@ class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("发布任务 - 开始时间晚于截止时间拒绝发布")
+    void testPublishTask_startAfterDue_rejected() {
+        sampleTask.setStartDate(LocalDateTime.now().plusDays(8));
+        when(taskMapper.selectById(1L)).thenReturn(sampleTask);
+
+        assertThrows(BusinessException.class, () -> taskService.publishTask(1L));
+        verify(notificationService, never()).publishEvent(any(), any());
+    }
+
+    @Test
     @DisplayName("发布任务 - 不存在抛异常")
     void testPublishTask_notFound() {
         when(taskMapper.selectById(99L)).thenReturn(null);

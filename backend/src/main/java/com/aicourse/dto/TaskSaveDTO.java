@@ -62,6 +62,12 @@ public class TaskSaveDTO {
     @Schema(description = "是否允许逾期提交；空或 true 表示允许，false 表示截止后拒收", example = "true")
     private Boolean allowLate;
 
+    @Schema(description = "分数公布时间；空表示批改后立即可见", example = "2026-12-31T20:00:00")
+    private LocalDateTime scoreVisibleAt;
+
+    @Schema(description = "答案与解析公布时间；空表示提交后立即可见", example = "2026-12-31T20:00:00")
+    private LocalDateTime answerVisibleAt;
+
     @Schema(description = "作业要求说明")
     private String requirements;
 
@@ -99,6 +105,8 @@ public class TaskSaveDTO {
         task.setTeachingClassIds(teachingClassIds);
         task.setSubmissionFormat(submissionFormat);
         task.setAllowLate(allowLate);
+        task.setScoreVisibleAt(scoreVisibleAt);
+        task.setAnswerVisibleAt(answerVisibleAt);
         task.setRequirements(requirements);
         task.setAttachmentUrl(attachmentUrl);
         task.setStartDate(startDate);

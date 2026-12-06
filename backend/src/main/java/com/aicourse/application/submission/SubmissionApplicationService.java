@@ -121,7 +121,9 @@ public class SubmissionApplicationService {
                 new LambdaQueryWrapper<Submission>()
                         .eq(Submission::getStudentId, studentId)
                         .orderByDesc(Submission::getCreatedAt));
-        return PageSupport.toPage(result, SubmissionVO::from);
+        PagedResponse<SubmissionVO> response = PageSupport.toPage(result, SubmissionVO::from);
+        submissionService.applyStudentVisibility(response.getList());
+        return response;
     }
 
     /**
@@ -138,6 +140,9 @@ public class SubmissionApplicationService {
         PagedResponse<SubmissionVO> response = PageSupport.toPage(
                 submissionService.page(Page.of(page, clampPageSize(size)), queryWrapper), SubmissionVO::from);
         enrichStudentIdentity(response.getList());
+        if (RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
+            submissionService.applyStudentVisibility(response.getList());
+        }
         return response;
     }
 
@@ -150,6 +155,9 @@ public class SubmissionApplicationService {
         accessControl.assertReadable(id, auth);
         SubmissionVO vo = SubmissionVO.from(submissionService.getById(id));
         enrichStudentIdentity(Collections.singletonList(vo));
+        if (RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
+            submissionService.applyStudentVisibility(Collections.singletonList(vo));
+        }
         return vo;
     }
 
@@ -210,12 +218,20 @@ public class SubmissionApplicationService {
     public Submission saveDraft(SubmissionCreateDTO body, Authentication auth) {
         Long userId = principalId(auth);
         Task task = accessControl.assertCanSubmitTask(body.getTaskId(), auth);
+        if (body.getAnswers() != null) {
+            return submissionService.saveDraft(task.getId(), userId, body.getContent(),
+                    body.getFileUrls(), body.getAnswers());
+        }
         return submissionService.saveDraft(task.getId(), userId, body.getContent(), body.getFileUrls());
     }
 
     /** 重新提交（仅提交者本人或任教教师，读权限断言）。 */
     public Submission resubmit(Long submissionId, SubmissionResubmitDTO body, Authentication auth) {
         accessControl.assertReadable(submissionId, auth);
+        Submission existing = submissionService.getById(submissionId);
+        if (existing != null && RoleConstants.STUDENT.equals(AccessSupport.roleOf(auth))) {
+            accessControl.assertTaskStarted(taskService.getById(existing.getTaskId()), auth);
+        }
         Submission submission = submissionService.resubmit(submissionId, body.getContent(), body.getFileUrls());
         Task task = taskService.getById(submission.getTaskId());
         notifyTeacherOfSubmission(task, submission, submission.getStudentId(), true);

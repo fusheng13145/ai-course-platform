@@ -111,6 +111,18 @@ public class Task {
     private Boolean allowLate;
 
     /**
+     * 分数公布时间：NULL 表示批改后立即可见；设置后学生在该时间前看不到分数与评语。
+     */
+    @TableField("score_visible_at")
+    private LocalDateTime scoreVisibleAt;
+
+    /**
+     * 答案与解析公布时间：NULL 表示提交后立即可见；设置后学生在该时间前看不到正确答案与解析。
+     */
+    @TableField("answer_visible_at")
+    private LocalDateTime answerVisibleAt;
+
+    /**
      * 作业要求
      */
     private String requirements;

@@ -106,6 +106,50 @@ describe('沉浸式作业页', () => {
     wrapper.unmount()
   })
 
+  it('未到开始时间时不渲染作答表单并提示开始时间', async () => {
+    studentApi.getAssignmentDetail.mockResolvedValue(
+      detailResponse(null, { startDate: '2099-01-01T00:00:00' }),
+    )
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('当前不可作答')
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('题目化作业：草稿里的按题作答刷新后回填', async () => {
+    taskApi.getTaskQuestions.mockResolvedValue({
+      data: [
+        {
+          questionId: 101,
+          type: 'SINGLE_CHOICE',
+          content: 'TCP 属于哪一层',
+          options: '["A. 应用层","B. 传输层"]',
+          score: 10,
+          subjective: false,
+        },
+      ],
+    })
+    studentApi.getAssignmentDetail.mockResolvedValue(detailResponse(null))
+    submissionApi.getAllMySubmissions.mockResolvedValue([
+      {
+        id: 1,
+        taskId: 9001,
+        status: 'DRAFT',
+        content: '',
+        submissionData: JSON.stringify({ answers: { 101: 'B' } }),
+      },
+    ])
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    expect(wrapper.find('button.q-option.is-picked').text()).toContain('传输层')
+    wrapper.unmount()
+  })
+
   it('达到 maxSubmissions 上限后不渲染表单并说明原因', async () => {
     studentApi.getAssignmentDetail.mockResolvedValue(
       detailResponse(

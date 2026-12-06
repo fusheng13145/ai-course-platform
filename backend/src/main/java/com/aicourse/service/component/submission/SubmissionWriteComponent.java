@@ -11,6 +11,8 @@ import com.aicourse.service.TaskService;
 import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
 import com.aicourse.service.component.org.TeachingClassSnapshotResolver;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +23,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 提交写组件：提交/草稿/重交/退回 四类写操作 + 逾期扣分共享解析。
@@ -30,6 +34,8 @@ import java.util.List;
 @Slf4j
 @Component
 public class SubmissionWriteComponent {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final SubmissionMapper submissionMapper;
     private final TaskService taskService;
@@ -180,12 +186,18 @@ public class SubmissionWriteComponent {
      * （草稿转正复用草稿行），并发下若各持不同锁仍会分裂出双行。</p>
      */
     public Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls) {
+        return saveDraft(taskId, studentId, content, fileUrls, null);
+    }
+
+    public Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls,
+                                Map<Long, String> answers) {
         try (SubmissionSubmitGuard.Lease lease = submitGuard.acquire(taskId, studentId)) {
-            return doSaveDraft(taskId, studentId, content, fileUrls);
+            return doSaveDraft(taskId, studentId, content, fileUrls, answers);
         }
     }
 
-    private Submission doSaveDraft(Long taskId, Long studentId, String content, List<String> fileUrls) {
+    private Submission doSaveDraft(Long taskId, Long studentId, String content, List<String> fileUrls,
+                                   Map<Long, String> answers) {
         log.info("保存提交");
 
         Task task = taskService.getById(taskId);
@@ -215,8 +227,10 @@ public class SubmissionWriteComponent {
                     teachingClassSnapshotResolver.resolveTeachingClassId(studentId, task.getCourseId()));
         }
         draft.setContent(content);
-        if (fileUrls != null && !fileUrls.isEmpty()) {
-            draft.setFileUrls(serializeFileUrls(fileUrls));
+        // 草稿覆盖式保存：空列表表示学生移除了全部附件，必须落空，否则刷新后又「复活」。
+        draft.setFileUrls(serializeFileUrls(fileUrls == null ? List.of() : fileUrls));
+        if (answers != null) {
+            draft.setSubmissionData(writeDraftAnswers(draft.getSubmissionData(), answers));
         }
         draft.setMaxScore(task.getMaxScore());
         if (draft.getId() == null) {
@@ -225,6 +239,27 @@ public class SubmissionWriteComponent {
             submissionMapper.updateById(draft);
         }
         return draft;
+    }
+
+    /** 草稿按题作答写入 submission_data.answers，保留 reviewCount 等既有键。 */
+    private String writeDraftAnswers(String existing, Map<Long, String> answers) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        if (existing != null && !existing.isBlank()) {
+            try {
+                Map<String, Object> parsed = JSON.readValue(existing, new TypeReference<Map<String, Object>>() {});
+                if (parsed != null) {
+                    payload.putAll(parsed);
+                }
+            } catch (Exception e) {
+                log.warn("草稿载荷解析失败，按空对象重建: {}", e.getMessage());
+            }
+        }
+        payload.put("answers", answers);
+        try {
+            return JSON.writeValueAsString(payload);
+        } catch (Exception e) {
+            throw new BusinessException("草稿保存失败");
+        }
     }
 
     /**

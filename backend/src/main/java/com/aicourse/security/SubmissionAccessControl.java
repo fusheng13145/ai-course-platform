@@ -124,12 +124,28 @@ public class SubmissionAccessControl {
             throw new BusinessException(ApiCode.NOT_FOUND, "作业任务不存在");
         }
         courseAccessControl.assertCanReadTask(task, auth);
-        // P0-4：列表/详情已按目标教学班过滤，提交不能绕过同一口径。
-        // 只对学生生效——教师/管理员的可提交性已由 assertCanReadTask 的课程归属拦住。
         if (RoleConstants.STUDENT.equals(roleOf(auth))) {
+            assertTaskStarted(task, auth);
+            // P0-4：列表/详情已按目标教学班过滤，提交不能绕过同一口径。
+            // 只对学生生效——教师/管理员的可提交性已由 assertCanReadTask 的课程归属拦住。
             assertStudentClassScope(task, auth);
         }
         return task;
+    }
+
+    /**
+     * 作业开始时间契约：发布只决定“可见”，开始时间决定“可作答”。
+     * 历史任务 start_date 为空，按已开始处理，避免存量作业被误伤。
+     */
+    public void assertTaskStarted(Task task, Authentication auth) {
+        if (task == null || task.getStartDate() == null) {
+            return;
+        }
+        if (RoleConstants.STUDENT.equals(roleOf(auth))
+                && java.time.LocalDateTime.now().isBefore(task.getStartDate())) {
+            throw new BusinessException(ApiCode.FORBIDDEN,
+                    "作业尚未开始，开始时间：" + task.getStartDate().toString().replace('T', ' '));
+        }
     }
 
     /**

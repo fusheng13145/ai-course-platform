@@ -39,6 +39,10 @@ public class TaskVO {
     private String submissionFormat;
     /** 是否允许逾期提交：null/true 允许，false 截止后拒收。 */
     private Boolean allowLate;
+    /** 分数公布时间；null 表示批改后立即可见。 */
+    private LocalDateTime scoreVisibleAt;
+    /** 答案与解析公布时间；null 表示提交后立即可见。 */
+    private LocalDateTime answerVisibleAt;
     private String requirements;
     private String attachmentUrl;
 
@@ -74,6 +78,8 @@ public class TaskVO {
         vo.setIsPublished(task.getIsPublished());
         vo.setSubmissionFormat(task.getSubmissionFormat());
         vo.setAllowLate(task.getAllowLate());
+        vo.setScoreVisibleAt(task.getScoreVisibleAt());
+        vo.setAnswerVisibleAt(task.getAnswerVisibleAt());
         vo.setRequirements(task.getRequirements());
         vo.setAttachmentUrl(task.getAttachmentUrl());
         vo.setQuestionIds(parseQuestionIds(task.getQuestionIds()));

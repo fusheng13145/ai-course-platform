@@ -11,14 +11,12 @@ import java.util.List;
 /**
  * 提交记录出参。
  *
- * <p><b>为什么这里不做两套白名单</b>：`Submission` 的 24 个字段里没有任何「学生不可见」的列——
- * `content` / `fileUrls` / `submissionData` 是学生自己的作答，`feedback` / `aiFeedback` 是已下发的评语，
- * `graderId` 是用户主键引用。真正的可见性差异是<b>行级</b>（谁能看哪几条提交），
- * 已由 `SubmissionAccessControl` 的 fail-closed 查询（`wrapper.apply("1 = 0")`）承担，
- * 与序列化层无关。因此本类零删减镜像实体，只切断「HTTP 出参 = 表结构」耦合。
+ * <p><b>行级与字段级是两层</b>：谁能看哪几条提交由 {@code SubmissionAccessControl} 的行级
+ * fail-closed 查询承担；「分数/答案是否到期」由 {@code SubmissionVisibilityComponent} 在
+ * 学生侧出参上裁剪。后者只改出参、不改实体与教师视图，因此教师批阅仍看到完整判分明细。</p>
  *
- * <p>若后续产品决定「学生分不能看到 aiFeedback / graderId」，那时再拆学生端出参，
- * 按字段白名单单独实现，不要在这里加条件分支。
+ * <p>裁剪在服务层完成而非序列化层：学生列表/详情/我的提交都走同一个
+ * {@code SubmissionService#applyStudentVisibility}，避免每条出口各写一份规则。</p>
  */
 @Data
 public class SubmissionVO {

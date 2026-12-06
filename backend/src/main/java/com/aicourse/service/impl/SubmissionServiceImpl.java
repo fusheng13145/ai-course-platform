@@ -2,6 +2,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.Submission;
+import com.aicourse.entity.Task;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
@@ -11,7 +12,9 @@ import com.aicourse.service.TaskService;
 import com.aicourse.service.component.submission.SubmissionGradeComponent;
 import com.aicourse.service.component.submission.SubmissionJsonComponent;
 import com.aicourse.service.component.submission.SubmissionReadComponent;
+import com.aicourse.service.component.submission.SubmissionVisibilityComponent;
 import com.aicourse.service.component.submission.SubmissionWriteComponent;
+import com.aicourse.vo.SubmissionVO;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -23,8 +26,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 提交服务门面：写/评分/读查重职责委托给 service.component 包下协作者组件。
@@ -38,14 +44,27 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
     private final SubmissionWriteComponent writeComponent;
     private final SubmissionGradeComponent gradeComponent;
     private final SubmissionReadComponent readComponent;
+    private final SubmissionVisibilityComponent visibilityComponent;
+    private final TaskService taskService;
 
     @Autowired
     public SubmissionServiceImpl(SubmissionWriteComponent writeComponent,
                                  SubmissionGradeComponent gradeComponent,
-                                 SubmissionReadComponent readComponent) {
+                                 SubmissionReadComponent readComponent,
+                                 SubmissionVisibilityComponent visibilityComponent,
+                                 @Lazy TaskService taskService) {
         this.writeComponent = writeComponent;
         this.gradeComponent = gradeComponent;
         this.readComponent = readComponent;
+        this.visibilityComponent = visibilityComponent;
+        this.taskService = taskService;
+    }
+
+    /** 兼容既有单测的三参构造；Spring 使用带 @Autowired 的五参构造。 */
+    public SubmissionServiceImpl(SubmissionWriteComponent writeComponent,
+                                 SubmissionGradeComponent gradeComponent,
+                                 SubmissionReadComponent readComponent) {
+        this(writeComponent, gradeComponent, readComponent, null, null);
     }
 
     // ===================== 写：提交/草稿/重交/退回 =====================
@@ -59,7 +78,14 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls) {
-        return writeComponent.saveDraft(taskId, studentId, content, fileUrls);
+        return saveDraft(taskId, studentId, content, fileUrls, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Submission saveDraft(Long taskId, Long studentId, String content, List<String> fileUrls,
+                                Map<Long, String> answers) {
+        return writeComponent.saveDraft(taskId, studentId, content, fileUrls, answers);
     }
 
     @Override
@@ -144,5 +170,33 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
             return java.util.List.of();
         }
         return baseMapper.selectDailySubmissionsByTasks(taskIds, since);
+    }
+
+    @Override
+    public void applyStudentVisibility(List<SubmissionVO> submissions) {
+        if (visibilityComponent == null || taskService == null
+                || submissions == null || submissions.isEmpty()) {
+            return;
+        }
+        Set<Long> taskIds = new LinkedHashSet<>();
+        for (SubmissionVO vo : submissions) {
+            if (vo != null && vo.getTaskId() != null) {
+                taskIds.add(vo.getTaskId());
+            }
+        }
+        if (taskIds.isEmpty()) {
+            return;
+        }
+        Map<Long, Task> tasks = new HashMap<>();
+        for (Task task : taskService.listByIds(taskIds)) {
+            if (task != null) {
+                tasks.put(task.getId(), task);
+            }
+        }
+        for (SubmissionVO vo : submissions) {
+            if (vo != null) {
+                visibilityComponent.applyForStudent(vo, tasks.get(vo.getTaskId()));
+            }
+        }
     }
 }

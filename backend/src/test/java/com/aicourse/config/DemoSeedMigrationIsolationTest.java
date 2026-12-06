@@ -143,7 +143,9 @@ class DemoSeedMigrationIsolationTest {
             // V55（2026-12-06）：teaching_classes 邀请码三列 + teaching_class_invite_logs 留痕表 —— 结构迁移
             "V55__teaching_class_invite_code.sql",
             // V56（2026-12-06）：tasks.question_ids 作业题目化 —— 结构迁移
-            "V56__assignment_question_items.sql");
+            "V56__assignment_question_items.sql",
+            // V57（2026-12-07）：tasks 分数/答案公布时间 —— 结构迁移
+            "V57__task_visibility_window.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

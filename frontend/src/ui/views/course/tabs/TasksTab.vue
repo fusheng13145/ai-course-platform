@@ -278,7 +278,11 @@
           </select>
         </label>
         <label class="field">
-          <span>截止日期</span>
+          <span>开始时间</span>
+          <input v-model="form.startDate" class="input" type="datetime-local" />
+        </label>
+        <label class="field">
+          <span>截止日期 *</span>
           <input v-model="form.dueDate" class="input" type="datetime-local" />
         </label>
         <label class="field span-2">
@@ -304,6 +308,17 @@
             允许逾期提交（关闭后过了截止时间即无法提交）
           </label>
         </div>
+        <label class="field">
+          <span>分数公布时间</span>
+          <input v-model="form.scoreVisibleAt" class="input" type="datetime-local" />
+        </label>
+        <label class="field">
+          <span>答案公布时间</span>
+          <input v-model="form.answerVisibleAt" class="input" type="datetime-local" />
+        </label>
+        <p class="field span-2 tasks-hint">
+          留空表示批改/判分后立即可见；设置后学生只能看到自己的作答。
+        </p>
         <label class="field span-2">
           <span>描述</span>
           <textarea
@@ -424,6 +439,9 @@ interface TaskRow {
   taskType?: string
   description?: string
   dueDate?: string
+  startDate?: string
+  scoreVisibleAt?: string
+  answerVisibleAt?: string
   chapterId?: number | null
   isPublished?: boolean
   [key: string]: unknown
@@ -930,9 +948,12 @@ const form = reactive({
   taskType: '作业',
   description: '',
   dueDate: '',
+  startDate: '',
   chapterId: null as number | null,
   questionIds: [] as number[],
   allowLate: true,
+  scoreVisibleAt: '',
+  answerVisibleAt: '',
   submissionFormat: '',
 })
 
@@ -1066,6 +1087,9 @@ function resetForm() {
   form.taskType = '作业'
   form.description = ''
   form.dueDate = ''
+  form.startDate = ''
+  form.scoreVisibleAt = ''
+  form.answerVisibleAt = ''
   form.chapterId = null
   form.questionIds = []
   form.allowLate = true
@@ -1088,6 +1112,9 @@ function openEdit(row: TaskRow) {
   form.taskType = row.taskType || '作业'
   form.description = row.description || ''
   form.dueDate = (row.dueDate || '').slice(0, 16).replace(' ', 'T')
+  form.startDate = (row.startDate || '').slice(0, 16).replace(' ', 'T')
+  form.scoreVisibleAt = (row.scoreVisibleAt || '').slice(0, 16).replace(' ', 'T')
+  form.answerVisibleAt = (row.answerVisibleAt || '').slice(0, 16).replace(' ', 'T')
   form.chapterId = row.chapterId || null
   form.questionIds = Array.isArray(row.questionIds) ? row.questionIds.map(Number) : []
   form.allowLate = row.allowLate !== false
@@ -1108,6 +1135,9 @@ async function save() {
       taskType: form.taskType,
       description: form.description,
       dueDate: toBackendDate(form.dueDate),
+      startDate: toBackendDate(form.startDate),
+      scoreVisibleAt: toBackendDate(form.scoreVisibleAt),
+      answerVisibleAt: toBackendDate(form.answerVisibleAt),
       chapterId: form.chapterId || null,
       questionIds: [...form.questionIds],
       allowLate: form.allowLate,
@@ -1295,5 +1325,11 @@ watch(
   font-size: 13px;
   color: var(--ink-2);
   cursor: pointer;
+}
+
+.tasks-hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 </style>

@@ -79,6 +79,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         if (!task.getDueDate().isAfter(LocalDateTime.now())) {
             throw new BusinessException("截止时间必须晚于当前时间，无法发布");
         }
+        if (task.getStartDate() != null && !task.getStartDate().isBefore(task.getDueDate())) {
+            throw new BusinessException("开始时间必须早于截止时间，无法发布");
+        }
 
         task.setIsPublished(true);
         task.setStatus("PUBLISHED");
