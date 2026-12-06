@@ -5257,6 +5257,12 @@ body[data-app='ui'] .card .empty-state {
   padding: 28px 18px;
 }
 
+/* 2026-12-06：带 compact 的空态只放一行字（"暂无待办任务"），却继承了 28px 上下内距，
+   一张空卡因此做到 130px。这里把 compact 收到 14，与卡片自身内边距同量级。 */
+body[data-app='ui'] .card .empty-state.compact {
+  padding: 14px 18px;
+}
+
 body[data-app='ui'] .table-card .empty-state {
   border: 0;
   border-radius: 0;
