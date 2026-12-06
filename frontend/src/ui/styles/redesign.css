@@ -445,33 +445,9 @@ body[data-app='ui'] .tabs button.is-active::after {
   border-radius: 2px;
   background: var(--accent);
 }
-/* 2026-12-06 删除：.chip 基础块（4px 圆角、16px 行高、1px 6px 内距）。
-   已收敛到 space.css 唯一一处；变体 .chip-ok 等保留在本层。 */
-body[data-app='ui'] .chip-ok {
-  border-color: color-mix(in srgb, var(--ok) 22%, transparent);
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-body[data-app='ui'] .chip-warn,
-body[data-app='ui'] .chip-hot {
-  border-color: color-mix(in srgb, var(--warn) 22%, transparent);
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-body[data-app='ui'] .chip-danger {
-  border-color: color-mix(in srgb, var(--danger) 22%, transparent);
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-body[data-app='ui'] .chip-mute {
-  background: var(--surface-2);
-  color: var(--ink-3);
-}
-body[data-app='ui'] .chip.chip-info {
-  background: var(--surface-2);
-  border-color: var(--line);
-  color: var(--ink-2);
-}
+/* 2026-12-06 删除：.chip 基础块（4px 圆角、16px 行高、1px 6px 内距）与变体块
+   （ok / warn+hot / danger / mute / `.chip.chip-info` 提权中性化）。已收敛到 space.css 唯一一套；
+   `.chip.chip-info` 把 info 变体压成中性灰的历史行为按零变化原则保留在 space.css。 */
 
 /* 表格 */
 body[data-app='ui'] .table-wrap {

@@ -44,15 +44,45 @@ const argOf = (name, fallback) => {
 }
 const REF = argOf('--ref', 'HEAD')
 const CLASS = argOf('--class', 'btn')
+const SELECTOR = argOf('--selector', null)
 const DUMP = argv.includes('--dump')
 
 const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"').trim()
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 // 精确类名 + 伪类；`(?![-\w])` 防止 `.card` 匹配到 `.card-head`、`.btn` 匹配到 `.btn-sm`。
 // 变体（btn-primary 等）用 --class 单独跑。
-const TARGET = new RegExp(
-  `^body\\[data-app="ui"\\] \\.${esc(CLASS)}(?![-\\w])(?::[a-z-]+(?:\\([^)]*\\))?)*$`,
-)
+// --selector 用于后代/状态选择器（如 ".tabs button"、".tabs button.is-active"），
+// 只做字面量精确匹配，不做通配。
+//
+// --class 还需覆盖 `.chip.chip-info` 这类无空格的复合选择器（历史上用来提权覆盖变体）。
+// 判定规则：取最后一个复合段，段内必须含目标类、且不含裸元素（含裸元素说明是子元素规则，
+// 如 `.course-head-meta span.course-status.chip-ok`）；目标类必须是段内最具体的变体标识，
+// 否则 `.chip` 会把 `.chip-info` / `.chip-hot` 一并吞掉。
+const TARGET = SELECTOR
+  ? new RegExp(`^body\\[data-app="ui"\\] ${esc(norm(SELECTOR))}$`)
+  : null
+const CLASS_RX = new RegExp(`\\.${esc(CLASS)}(?![-\\w])`)
+
+function lastCompound(sel) {
+  const rest = sel.replace(/^body\[data-app="ui"\]\s*/, '')
+  return rest.split(/\s+/).filter(Boolean).pop() || ''
+}
+
+function hit(sel) {
+  if (TARGET) return TARGET.test(sel)
+  if (!sel.startsWith('body[data-app="ui"]')) return false
+  const seg = lastCompound(sel)
+  if (!seg || !CLASS_RX.test(seg)) return false
+  const bare = seg
+    .replace(/\.[\w-]+/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/::?[a-z-]+(?:\([^)]*\))?/gi, '')
+    .replace(/[>~+]/g, '')
+  if (/[a-z]/i.test(bare)) return false
+  const classes = (seg.match(/\.[\w-]+/g) || []).map((s) => s.slice(1))
+  return !classes.some((c) => c !== CLASS && c.startsWith(`${CLASS}-`))
+}
 
 function specificity(sel) {
   const ids = (sel.match(/#[\w-]+/g) || []).length
@@ -115,7 +145,7 @@ function resolve(sources) {
       // 一条规则可能写成 `A, B, C { … }`，拆分后逐个判断命中，声明对各分支共享。
       for (const part of rule.selector.split(',')) {
         const sel = norm(part)
-        if (!TARGET.test(sel)) continue
+        if (!hit(sel)) continue
         rows.push({ sel, spec: specificity(sel), order, decls, file })
       }
     })
