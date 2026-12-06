@@ -479,11 +479,15 @@ onMounted(load)
 .res-groups {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
-.res-group {
+/* 分组卡自己撑边：.card 的 16px 内边距与外层 head / 空态各自的内边距叠了两层，
+   一张「暂无资源」的课程卡因此做到 144px。这里清掉外层内边距，只留内容行自己的。
+   用 body 前缀提高特异性，否则会被空间层的 .card 规则压回去。 */
+body[data-app='ui'] .res-group {
   overflow: hidden;
+  padding: 0;
 }
 
 .res-group-head {
@@ -491,7 +495,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px 10px;
+  padding: 10px 16px 9px;
 }
 
 .res-group-title {
@@ -533,7 +537,7 @@ onMounted(load)
 
 .res-note,
 .res-empty {
-  padding: 12px 16px;
+  padding: 8px 16px 9px;
   border-top: 1px solid var(--line-soft);
   color: var(--ink-3);
   font-size: 12px;

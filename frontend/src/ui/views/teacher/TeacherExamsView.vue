@@ -45,9 +45,16 @@
           <div>
             <h2>试卷列表</h2>
           </div>
-          <span class="chip chip-mute">{{ total }} 条</span>
+          <!-- 课程内没有筛选项，只有「查询/重置」两个按钮，单独占一行 39px 却零信息量。
+               这里把刷新并进卡头，整行去掉；跨课程视图仍保留下方筛选工具栏。 -->
+          <div class="card-head-actions">
+            <span class="chip chip-mute">{{ total }} 条</span>
+            <button v-if="isCourseScope" class="btn btn-sm btn-ghost" @click="applyFilters">
+              刷新
+            </button>
+          </div>
         </header>
-        <div class="table-toolbar">
+        <div v-if="!isCourseScope" class="table-toolbar">
           <div class="filter-row">
             <select
               v-if="!isCourseScope"

@@ -1256,15 +1256,24 @@ body[data-app='ui'] .pending-group .card-head h2::before {
 /* 2026-12-06 删除：.page-date 的重复块（与上方 .page-head .page-date 同为 11px/.06em，
    保留上方那条作为唯一来源）。 */
 
-/* 首页/课程页的页头：日期、标题、数据摘要纵向排列；旧 record 皮肤是横排 flex
-   2026-12-06：gap 6 → 4、摘要 margin-top 8 → 0（间距统一由 gap 承担）。
-   原先两者相加是 14px 的行间空白，页头被撑到 108px，进入业务内容前吃掉近四分之一屏。 */
+/* 首页/课程页的页头：日期占一行，标题与数据摘要并排。
+   2026-12-06 二轮：原来日期 / 标题 / 摘要三段竖排，每段之间 4px gap，
+   页头做到 74px 仍然"上重下空"。现在摘要跟着标题走同一条基线
+   （"晚上好，王志远  12 门课程在学 · 平均进度 52% · 0 项待办"），
+   页头落到 48px；窄屏摘要在 12px 处自然折行，不会与标题挤在一起。 */
 body[data-app='ui'][data-style] .page-head-main {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 1px;
   min-width: 0;
+}
+
+body[data-app='ui'][data-style] .page-head-main .page-date {
+  flex: 0 0 100%;
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
 body[data-app='ui'][data-style] .page-head h1 {
@@ -1304,12 +1313,16 @@ body[data-app='ui'] .kpi-grid {
      2026-12-06：最小列宽 180 → 168，1024 档内容区 726px 时 4 张不再掉成 3+1。 */
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 12px;
-  margin-top: 20px;
+  /* 2026-12-06 二轮：页头与指标卡之间的 20px 单独一段，加上页头自身下边距，
+     业务内容被推到 194px 之后还留着一条空带。收到 12，与卡片间距同值。 */
+  margin-top: 12px;
 }
 
 body[data-app='ui'] .kpi {
   min-width: 0;
-  padding: 14px 16px 13px;
+  /* 2026-12-06 二轮：14/16/13 → 11/14/10，配合读数 28 → 24，卡高 126 → 约 96。
+     标签、读数、注脚三层结构不变，只是把每层上下的空吸掉。 */
+  padding: 11px 14px 10px;
   border: 1px solid var(--white-line);
   border-radius: var(--r-tile);
   background: var(--surface);
@@ -1337,10 +1350,10 @@ body[data-app='ui'] .sh-stat-main dd {
 }
 
 body[data-app='ui'] .kpi .v {
-  margin-top: 8px;
-  font-size: 28px;
+  margin-top: 5px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -1355,7 +1368,7 @@ body[data-app='ui'] .kpi .v u {
 }
 
 body[data-app='ui'] .kpi .m {
-  margin-top: 9px;
+  margin-top: 6px;
   color: var(--ink-2);
   font-size: 11.5px;
 }
@@ -5331,7 +5344,7 @@ body[data-app='ui'] .card-head {
 
 body[data-app='ui'] .hv-stats {
   gap: 14px;
-  margin-top: 20px;
+  margin-top: 12px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -5340,8 +5353,8 @@ body[data-app='ui'] .hv-stats {
 }
 
 body[data-app='ui'] .stat-grid {
-  gap: 14px;
-  margin-top: 20px;
+  gap: 12px;
+  margin-top: 12px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -5354,7 +5367,7 @@ body[data-app='ui'] .stat {
   position: relative;
   overflow: hidden;
   min-height: 0;
-  padding: 14px 16px 13px;
+  padding: 11px 14px 10px;
   border: 1px solid var(--white-line);
   border-radius: var(--r-tile);
   background: var(--surface);
@@ -5403,8 +5416,8 @@ body[data-app='ui'] .stat-label {
 }
 
 body[data-app='ui'] .stat-value {
-  margin-top: 8px;
-  font-size: 28px;
+  margin-top: 5px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
