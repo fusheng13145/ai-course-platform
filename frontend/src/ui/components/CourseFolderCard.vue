@@ -28,7 +28,7 @@ const emit = defineEmits<{
   spotlight: [id: number | null]
 }>()
 
-const cover = computed(() => courseCover(props.course.name, props.course.code))
+const cover = computed(() => courseCover(props.course.name, props.course.code, props.course.id))
 
 const metaText = computed(() => {
   const parts = [props.course.code, props.course.semester, props.course.teacher].filter(
@@ -174,25 +174,25 @@ body[data-theme='dark'] .cf-cover img {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  padding: 11px 13px 10px;
+  padding: 8px 10px 8px;
 }
 
 .cf-title {
   margin: 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.32;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cf-meta {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   overflow: hidden;
   color: var(--ink-4);
-  font-size: 11px;
+  font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -200,14 +200,14 @@ body[data-theme='dark'] .cf-cover img {
 .cf-progress {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 7px;
+  margin-top: 7px;
 }
 /* 全局 .track 的 i 只有圆角与渐变，没有 display/height——旧卡里进度条看不见就是这个原因。
    这里补上 display:block / height:100%，并用 body 前缀压过 space.css 的 6px 轨道高度。 */
 body[data-app='ui'] .cf-track {
   flex: 1;
-  height: 5px;
+  height: 4px;
 }
 body[data-app='ui'] .cf-track i {
   display: block;
@@ -217,7 +217,7 @@ body[data-app='ui'] .cf-track i {
   flex: none;
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -227,14 +227,14 @@ body[data-app='ui'] .cf-track i {
   justify-content: flex-end;
   gap: 8px;
   margin-top: auto;
-  padding-top: 9px;
+  padding-top: 6px;
 }
 .cf-note {
   min-width: 0;
   margin-right: auto;
   overflow: hidden;
   color: var(--ink-4);
-  font-size: 11px;
+  font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -242,13 +242,13 @@ body[data-app='ui'] .cf-track i {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 .cf-actions .cf-drop,
 .cf-actions .cf-open {
-  height: 22px;
+  height: 20px;
   padding: 0 2px;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .cf-actions .cf-open {
   color: var(--accent);
