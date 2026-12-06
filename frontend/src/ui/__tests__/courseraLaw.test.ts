@@ -148,11 +148,9 @@ describe('工作台视觉规范', () => {
   })
 
   it('工作台用分组索引、账本指标与课程上下文组织信息', () => {
-    // 壳层/骨架类已收敛到 space.css：断言钉结构，不钉具体文件。
-    const LAYOUT = WORKBENCH + SPACE
-    expect(LAYOUT).toContain("body[data-app='ui'] .main-inner")
-    expect(LAYOUT).toContain('max-width: 1480px')
-    expect(LAYOUT).toContain("body[data-app='ui'] .nav-rail-head")
+    expect(WORKBENCH).toContain("body[data-app='ui'] .main-inner")
+    expect(WORKBENCH).toContain('max-width: 1480px')
+    expect(WORKBENCH).toContain("body[data-app='ui'] .nav-rail-head")
     expect(WORKBENCH).toContain("body[data-app='ui'] .nav-item.is-active::before")
     expect(WORKBENCH).toMatch(/\.nav-item\.is-active::before\s*\{\s*content:\s*none/)
     expect(WORKBENCH).toContain("body[data-app='ui'] .hv-stats")
@@ -193,12 +191,10 @@ describe('工作台视觉规范', () => {
     expect(/(?:linear|radial)-gradient/.test('background: linear-gradient(1px)')).toBe(true)
   })
 
-  it('认证样式只在 auth.css / space.css，app.css / redesign.css 不再承载 .av-* 或 .auth 规则', () => {
+  it('认证样式只在 auth.css，app.css / redesign.css 不再承载 .av-* 或 .auth 规则', () => {
     expect(CSS).not.toMatch(/\n\.av-|\n\.auth\s*\{/)
     expect(REDESIGN).not.toMatch(/\.av-|\.auth\b/)
-    // 基础块已收敛到 space.css（唯一权威皮肤层）；auth.css 保留认证页专属状态与布局组合。
-    expect(SPACE).toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
-    expect(AUTH_STYLE).not.toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
+    expect(AUTH_STYLE).toMatch(/^body\[data-app='ui'\] \.av-card \{/m)
     expect(/\n\.av-main\s*\{/.test('\n.av-main {')).toBe(true)
   })
 

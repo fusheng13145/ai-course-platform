@@ -53,98 +53,6 @@ const OWNER: Record<string, string> = {
   input: 'space.css',
   textarea: 'space.css',
   select: 'space.css',
-  // 2026-12-06 导航骨架批
-  shell: 'space.css',
-  sidenav: 'space.css',
-  'nav-scroll': 'space.css',
-  'side-collapse': 'space.css',
-  'nav-item': 'space.css',
-  'nav-group': 'space.css',
-  'nav-group-label': 'space.css',
-  'nav-badge': 'space.css',
-  topbar: 'space.css',
-  'topbar-actions': 'space.css',
-  'topbar-brand': 'space.css',
-  'topbar-brand-word': 'space.css',
-  'topbar-brand-divider': 'space.css',
-  'topbar-context': 'space.css',
-  'search-trigger': 'space.css',
-  'user-avatar': 'space.css',
-  'user-chip': 'space.css',
-  main: 'space.css',
-  'main-inner': 'space.css',
-  icon: 'space.css',
-  palette: 'space.css',
-  'notif-dot': 'space.css',
-  'notif-drawer': 'space.css',
-  'nav-rail-head': 'space.css',
-  'rail-tabs-head': 'space.css',
-  'rail-tab': 'space.css',
-  'rail-tab-group': 'space.css',
-  'rail-tab-group-label': 'space.css',
-  'rail-course': 'space.css',
-  'rail-course-mark': 'space.css',
-  'rail-course-name': 'space.css',
-  'rail-back': 'space.css',
-  'context-page': 'space.css',
-  'context-sep': 'space.css',
-  'context-group': 'space.css',
-  // 2026-12-06 课程头与工作台批
-  'card-head': 'space.css',
-  'course-head': 'space.css',
-  'course-head-meta': 'space.css',
-  'course-head-main': 'space.css',
-  'course-body': 'space.css',
-  'course-title-line': 'space.css',
-  'course-back': 'space.css',
-  'course-continue': 'space.css',
-  'course-progress-row': 'space.css',
-  'course-hero': 'space.css',
-  'course-hero-top': 'space.css',
-  'course-workspace': 'space.css',
-  'row-actions': 'space.css',
-  'stat-grid': 'space.css',
-  'stat-label': 'space.css',
-  'stat-value': 'space.css',
-  'stat-icon': 'space.css',
-  'courses-toolbar': 'space.css',
-  'empty-state': 'space.css',
-  callout: 'space.css',
-  'ai-trigger': 'space.css',
-  'topbar-search': 'space.css',
-  hv: 'space.css',
-  'hv-stats': 'space.css',
-  'hv-stat': 'space.css',
-  'hv-stat-note': 'space.css',
-  'hv-grid': 'space.css',
-  'hv-course-grid': 'space.css',
-  'hv-course': 'space.css',
-  'hv-course-name': 'space.css',
-  'hv-course-meta': 'space.css',
-  'hv-course-pct': 'space.css',
-  'hv-course-bar': 'space.css',
-  'hv-task': 'space.css',
-  cf: 'space.css',
-  'sh-course': 'space.css',
-  'sh-card': 'space.css',
-  // 2026-12-06 表格与分页批
-  'table-wrap': 'space.css',
-  'table-card': 'space.css',
-  'table-tools': 'space.css',
-  'page-head': 'space.css',
-  'page-head-main': 'space.css',
-  'page-head-actions': 'space.css',
-  'page-tabs': 'space.css',
-  'filter-row': 'space.css',
-  'cell-sub': 'space.css',
-  'search-label': 'space.css',
-  pager: 'space.css',
-  module: 'space.css',
-  auth: 'space.css',
-  'av-card': 'space.css',
-  'av-foot': 'space.css',
-  'av-control': 'space.css',
-  'av-submit': 'space.css',
 }
 
 /**
@@ -167,9 +75,11 @@ function collectBaseRules(
     const m = /^body\[data-app='ui'\]\s+\.([a-z][a-z0-9-]*)((?::[^{\s]*)?)\s*\{$/.exec(raw.trim())
     if (!m) return
     const [, cls, pseudo] = m
-    // 只钉裸基础块。状态层（:hover / :active / :focus-visible / :disabled 及其 :not() 变体）
-    // 允许按上下文分层；跨层合并状态会改变与 .is-active 等状态块的层叠顺序，风险高于收益。
+    // 只钉两类会跨层重复的选择器：裸基础块，与直接 hover（含 :not(:disabled)）。
+    // :active / :focus-visible / :disabled 属状态层，本就允许各自存在。
     if (pseudo === '') out.push({ file, selector: cls, line: idx + 1 })
+    else if (/^:hover(:not\([^)]*\))?$/.test(pseudo))
+      out.push({ file, selector: `${cls}:hover`, line: idx + 1 })
   })
   return out
 }
@@ -183,13 +93,15 @@ describe('样式单源：按钮基础块不得跨层重复', () => {
       ),
     )
     for (const [cls, owner] of Object.entries(OWNER)) {
-      const hits = all.filter((r) => r.selector === cls)
-      // 同一文件内允许拆成多条（例如位移一条、配色一条），但跨文件即视为重新散开。
-      const files = [...new Set(hits.map((h) => h.file))]
-      const where = hits.map((h) => `${h.file}:${h.line}`).join(', ') || '（无）'
-      expect(files.length, `.${cls} 只允许出现在一个文件，实际：${where}`).toBeLessThanOrEqual(1)
-      if (files.length === 1) {
-        expect(files[0], `.${cls} 应在 ${owner}，实际在 ${files[0]}`).toBe(owner)
+      for (const sel of [cls, `${cls}:hover`]) {
+        const hits = all.filter((r) => r.selector === sel)
+        // 同一文件内允许拆成多条（例如位移一条、配色一条），但跨文件即视为重新散开。
+        const files = [...new Set(hits.map((h) => h.file))]
+        const where = hits.map((h) => `${h.file}:${h.line}`).join(', ') || '（无）'
+        expect(files.length, `.${sel} 只允许出现在一个文件，实际：${where}`).toBeLessThanOrEqual(1)
+        if (files.length === 1) {
+          expect(files[0], `.${sel} 应在 ${owner}，实际在 ${files[0]}`).toBe(owner)
+        }
       }
       expect(
         all.some((r) => r.selector === cls && r.file === owner),
@@ -206,16 +118,12 @@ describe('样式单源：按钮基础块不得跨层重复', () => {
       "body[data-app='ui'] .btn:hover:not(:disabled) {",
       '  color: red;',
       '}',
-      "body[data-app='ui'] .btn:hover {",
-      '  color: blue;',
-      '}',
       "body[data-app='ui'] .btn-sm {",
       '  padding: 0 14px;',
       '}',
     ].join('\n')
     const got = collectBaseRules(fixture, 'fixture.css').map((r) => r.selector)
-    // 状态块（含裸 hover）不进入基础块集合：状态层允许分层。
-    expect(got).toEqual(['btn', 'btn-sm'])
+    expect(got).toEqual(['btn', 'btn:hover', 'btn-sm'])
   })
 
   it('阴性对照：带上下文的规则与 media 内的覆盖不算重复', () => {

@@ -1,16 +1,4 @@
 /*
- 2026-12-06 删除：.module / .page-head / .page-head-actions / .table-wrap 的基础块，已收敛到 space.css。
- */
-
-/*
- 2026-12-06 删除：.sh-card / .card-head / .hv / .hv-stats / .hv-stat / .stat-icon / .hv-stat-note / .hv-grid / .hv-course-grid / .hv-course / .hv-course-name / .hv-course-meta / .hv-course-pct / .hv-task / .hv-course-bar / .courses-toolbar / .cf / .course-hero-top / .course-back / .course-head-meta / .course-workspace / .course-body / .stat-value 的基础块，已收敛到 space.css。
- */
-
-/*
- 2026-12-06 删除：.shell / .main / .main-inner / .topbar / .topbar-brand / .topbar-brand-word / .topbar-brand-divider / .topbar-context / .context-group / .context-sep / .context-page / .sidenav / .nav-rail-head / .side-collapse / .nav-scroll / .nav-group / .nav-group-label / .nav-item / .rail-back / .rail-course / .rail-course-mark / .rail-course-name / .rail-tabs-head / .rail-tab-group / .rail-tab-group-label / .rail-tab 的基础块，已收敛到 space.css。
- */
-
-/*
  * Workbench · 工作台视觉收口
  * ------------------------------------------------------------------
  * 在 foundation.css 的信息架构与组件结构之上收口视觉：纸白画布、
@@ -26,10 +14,23 @@ body[data-app='ui'] {
   color: var(--ink);
 }
 
+body[data-app='ui'] .shell {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main {
+  background: var(--bg);
+}
+
+body[data-app='ui'] .main-inner,
 body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
   width: 100%;
   max-width: 1480px;
   padding: 22px 28px 46px;
+}
+
+body[data-app='ui'] .module {
+  min-width: 0;
 }
 
 /* 页级入场统一在 motion.css（.main-inner.is-page-enter）：
@@ -38,6 +39,21 @@ body[data-app='ui'][data-role='student'][data-context='global'] .main-inner {
 /* ============================================================
    2. 顶栏
    ============================================================ */
+body[data-app='ui'] .topbar {
+  height: var(--header-h);
+  padding: 0 20px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+body[data-app='ui'] .topbar-brand {
+  height: 38px;
+  padding: 0 8px 0 4px;
+  color: var(--ink);
+}
 body[data-app='ui'] .topbar-brand:hover {
   background: var(--surface-2);
 }
@@ -48,11 +64,52 @@ body[data-app='ui'] .topbar-brand .brand-mark--logo {
   border-radius: 0;
   background: transparent;
 }
+body[data-app='ui'] .topbar-brand-word {
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+body[data-app='ui'] .topbar-brand-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+}
+body[data-app='ui'] .topbar-context {
+  /* 2026-12-06 收敛：foundation / redesign / workbench 三层曾各自定义同一选择器，
+     末层胜出导致「谁最后加载谁说了算」的隐性覆盖链。现合并为唯一一处，属性取三层并集：
+     结构（display / align-items / min-width / white-space）来自 foundation，
+     层级（position / z-index / letter-spacing）来自 redesign，
+     间距与字色（gap 8px / 11.5px / --ink-3）取末层实测值。
+     窄屏折叠态的覆盖规则必须与基础规则同层（见本文件下方 640px 媒体查询），
+     放在更早加载的 redesign.css 里会被这条基础规则盖掉。 */
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
 @media (max-width: 640px) {
   body[data-app='ui'] .topbar-context {
     gap: 0;
     font-size: 12px;
   }
+}
+body[data-app='ui'] .context-group {
+  color: var(--ink-3);
+}
+body[data-app='ui'] .context-sep {
+  color: var(--ink-4);
+}
+body[data-app='ui'] .context-page {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
 }
 body[data-app='ui'] .topbar .search-trigger {
   min-width: 250px;
@@ -105,10 +162,41 @@ body[data-app='ui'] .topbar .notif-dot {
 /* ============================================================
    3. 侧栏：分组索引
    ============================================================ */
+body[data-app='ui'] .shell {
+  /* 折叠/展开：更长的缓出曲线，列宽变化不再顿挫 */
+  transition: grid-template-columns 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body[data-app='ui'] .sidenav {
+  display: flex;
+  flex-direction: column;
+  width: var(--nav-w);
+  padding: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
 /* 顶部手柄条：折叠按钮常驻侧栏右上角 */
+body[data-app='ui'] .nav-rail-head {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 10px 10px 2px;
+}
 body[data-app='ui'].is-collapsed .nav-rail-head {
   justify-content: center;
   padding: 10px 0 2px;
+}
+body[data-app='ui'] .side-collapse {
+  position: static;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-4);
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 body[data-app='ui'] .side-collapse:hover {
   border: 0;
@@ -124,6 +212,40 @@ body[data-app='ui'] .side-collapse .icon {
 }
 body[data-app='ui'].is-collapsed .side-collapse .icon {
   transform: none;
+}
+body[data-app='ui'] .nav-scroll {
+  padding: 6px 0 16px;
+}
+body[data-app='ui'] .nav-group {
+  margin: 0 0 10px;
+}
+body[data-app='ui'] .nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 18px 5px;
+  color: var(--ink-4);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+body[data-app='ui'] .nav-item {
+  position: relative;
+  width: calc(100% - 16px);
+  height: 34px;
+  margin: 1px 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-compact);
+  font-weight: 450;
+  text-align: left;
+  transition:
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 body[data-app='ui'] .nav-item .icon {
   width: 15px;
@@ -161,7 +283,66 @@ body[data-app='ui'] .nav-item.is-active em {
 }
 
 /* 课程上下文：课程卡 + 页签索引 */
+body[data-app='ui'] .rail-back {
+  margin: 2px 10px 8px;
+  height: 30px;
+  font-size: 11px;
+}
 /* 课程上下文：单一身份行（图标 + 可切换的课程名），不再重复两遍课名 */
+body[data-app='ui'] .rail-course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+body[data-app='ui'] .rail-course-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+body[data-app='ui'] .rail-course-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-compact);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-app='ui'] .rail-tabs-head {
+  margin: 2px 16px 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-4);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+body[data-app='ui'] .rail-tab-group {
+  margin: 0 8px 8px;
+}
+body[data-app='ui'] .rail-tab-group-label {
+  padding: 7px 8px 3px;
+  color: var(--ink-4);
+  font-size: 9px;
+}
+body[data-app='ui'] .rail-tab {
+  position: relative;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-ctl);
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+  transition:
+    background 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
 body[data-app='ui'] .rail-tab:hover {
   background: var(--surface-2);
   color: var(--ink);
@@ -194,6 +375,15 @@ body[data-app='ui'] .pending-group::before {
 /* ============================================================
    4. 页头、按钮、控件
    ============================================================ */
+body[data-app='ui'] .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+}
 body[data-app='ui'] .page-head h1 {
   margin: 0;
   color: var(--ink);
@@ -202,6 +392,11 @@ body[data-app='ui'] .page-head h1 {
   font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.18;
+}
+body[data-app='ui'] .page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost 及 hover 覆盖块。
@@ -219,7 +414,8 @@ body[data-app='ui'] .page-head h1 {
    5. 卡片、指标与工作台
    ============================================================ */
 /* 2026-12-06：.card 已从本组移除（基础态收敛到 space.css），.hv-panel 与 .sh-card 仍由本组承载。 */
-body[data-app='ui'] .hv-panel {
+body[data-app='ui'] .hv-panel,
+body[data-app='ui'] .sh-card {
   border-color: var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
@@ -229,6 +425,7 @@ body[data-app='ui'] .hv-panel:hover,
 body[data-app='ui'] .sh-card:hover {
   border-color: var(--line-strong);
 }
+body[data-app='ui'] .card-head,
 body[data-app='ui'] .hv-panel-head {
   min-height: 44px;
   padding: 0 16px;
@@ -243,6 +440,31 @@ body[data-app='ui'] .card-head h3 {
 }
 
 /* 首页：标题区与指标合并成一张账本 */
+body[data-app='ui'] .hv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+body[data-app='ui'] .hv-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 14px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+body[data-app='ui'] .hv-stat {
+  min-height: 88px;
+  padding: 14px 18px 13px;
+  border: 0;
+  border-right: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 body[data-app='ui'] .hv-stat:last-child {
   border-right: 0;
 }
@@ -250,6 +472,14 @@ body[data-app='ui'] .hv-stat:last-child {
 body[data-app='ui'] .stat::before,
 body[data-app='ui'] .stat::after {
   content: none;
+}
+body[data-app='ui'] .stat-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface-2);
+  color: var(--ink-3);
 }
 body[data-app='ui'] .stat-icon .icon {
   width: 14px;
@@ -273,6 +503,18 @@ body[data-app='ui'] .hv-stat dd i {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
+}
+body[data-app='ui'] .hv-stat-note {
+  margin-top: 3px;
+  color: var(--ink-4);
+  font-size: 10px;
+}
+
+body[data-app='ui'] .hv-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
 }
 body[data-app='ui'] .hv-courses {
   grid-column: span 7;
@@ -313,6 +555,7 @@ body[data-app='ui'] .hv-empty-note .text-btn {
   margin-top: 2px;
 }
 body[data-app='ui'] .hv-panel-body,
+body[data-app='ui'] .hv-course-grid,
 body[data-app='ui'] .hv-queue-list,
 body[data-app='ui'] .hv-weak-list,
 body[data-app='ui'] .hv-feed-list,
@@ -322,12 +565,41 @@ body[data-app='ui'] .hv-meters {
 }
 
 /* 课程小卡：去掉整片浅色封面，改为左侧色脊 + 白底 */
+body[data-app='ui'] .hv-course-grid {
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+body[data-app='ui'] .hv-course {
+  position: relative;
+  min-height: 86px;
+  padding: 11px 12px 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
 body[data-app='ui'] .hv-course:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);
 }
+body[data-app='ui'] .hv-course-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+body[data-app='ui'] .hv-course-meta {
+  font-size: 11px;
+}
+body[data-app='ui'] .hv-course-pct {
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
 
 /* 列表 */
+body[data-app='ui'] .hv-task {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line-soft);
+}
 body[data-app='ui'] .hv-task:last-child {
   border-bottom: 0;
 }
@@ -350,6 +622,7 @@ body[data-app='ui'] .hv-feed-list li {
 /* 图表与条形 */
 body[data-app='ui'] .hv-bar-track,
 body[data-app='ui'] .hv-meter-track,
+body[data-app='ui'] .hv-course-bar,
 body[data-app='ui'] .cf-bar {
   border-radius: var(--r-bar);
   background: var(--surface-3);
@@ -365,6 +638,11 @@ body[data-app='ui'] .cf-bar i {
 /* ============================================================
    6. 表格
    ============================================================ */
+body[data-app='ui'] .table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
 body[data-app='ui'] table {
   font-size: 12px;
 }
@@ -394,6 +672,13 @@ body[data-app='ui'] tbody tr:last-child td {
 }
 /* 2026-12-06 删除：.chip 的圆角/字号/行高块（9.5px 字号是这条递减链的最低点，
    但被 space 的 11px 覆盖）。已收敛到 space.css 唯一一处。 */
+
+body[data-app='ui'] .courses-toolbar {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 body[data-app='ui'] .course-filter .input,
 body[data-app='ui'] .course-filter input,
 body[data-app='ui'] .course-filter select {
@@ -403,6 +688,13 @@ body[data-app='ui'] .course-filter select {
 body[data-app='ui'] .course-view-switch button.is-active {
   background: var(--surface);
   color: var(--accent);
+}
+
+body[data-app='ui'] .cf {
+  border-color: var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: none;
 }
 body[data-app='ui'] .cf::before {
   content: '';
@@ -437,10 +729,27 @@ body[data-app='ui'] .course-head.course-hero {
   border-radius: 0;
   background: transparent;
 }
+body[data-app='ui'] .course-hero-top {
+  margin-bottom: 6px;
+}
+body[data-app='ui'] .course-back {
+  height: 26px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
 body[data-app='ui'] .course-head h1 {
   font-size: 27px;
   font-weight: 650;
   letter-spacing: -0.04em;
+}
+body[data-app='ui'] .course-head-meta {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+}
+body[data-app='ui'] .course-workspace {
+  display: block;
+  margin-top: 14px;
 }
 body[data-app='ui'] .course-tab.is-active {
   border-left-color: var(--accent);
@@ -460,7 +769,8 @@ body[data-app='ui'] .course-tab .icon {
 body[data-app='ui'] .course-tab.is-active .icon {
   color: var(--accent);
 }
-body[data-app='ui'] .course-panel {
+body[data-app='ui'] .course-panel,
+body[data-app='ui'] .course-body {
   min-width: 0;
 }
 
@@ -525,6 +835,7 @@ body[data-app='ui'] .course-panel {
 body[data-app='ui'] {
   font-variant-numeric: tabular-nums;
 }
+body[data-app='ui'] .stat-value,
 body[data-app='ui'] .hv-stat dd,
 body[data-app='ui'] .sh-stat-value,
 body[data-app='ui'] .score b,
@@ -534,6 +845,7 @@ body[data-app='ui'] .kg-kpi-value {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
+body[data-app='ui'] .card-head,
 body[data-app='ui'] .hv-panel-head {
   align-items: center;
 }

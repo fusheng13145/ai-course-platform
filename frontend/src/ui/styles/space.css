@@ -143,10 +143,6 @@ body[data-app='ui'] .shell {
   padding: 18px 22px 64px;
   /* 底由 body 渐变地承担，壳层与主区不再铺实色 */
   background: transparent;
-  grid-template-areas: 'header header' 'nav main';
-  grid-template-columns: var(--nav-w) minmax(0, 1fr);
-  grid-template-rows: var(--header-h) minmax(0, 1fr);
-  transition: padding var(--dur-move) var(--ease-inout);
 }
 
 /* demo .layout：顶栏之后才分栏，226 侧栏 + 自适应主区 */
@@ -209,11 +205,6 @@ body[data-app='ui'] .topbar .brand {
 
 body[data-app='ui'] .topbar-actions {
   gap: 8px;
-  align-items: center;
-  display: flex;
-  margin-left: auto;
-  position: relative;
-  z-index: 2;
 }
 
 body[data-app='ui'] .topbar .user-chip {
@@ -389,431 +380,10 @@ body[data-app='ui'][data-style] .layout > .sidenav {
    鼠标不要表现成可点，避免与右侧三个真按钮混淆（视觉保持不变）。 */
 body[data-app='ui'] .course-head-meta {
   cursor: default;
-  align-items: center;
-  color: var(--ink-3);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 10.5px;
-  gap: 6px;
-  line-height: 1.5;
-  margin-top: 5px;
 }
 
 /* 移动端触控目标：侧栏折叠手柄与课程返回键在桌面端是 26px 的小控件，
    手指点不准；只在窄屏放大，不动桌面视觉基线。 */
-body[data-app='ui'] .sidenav {
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-  box-shadow: none;
-  color: var(--side-ink);
-  display: flex;
-  flex-direction: column;
-  grid-area: nav;
-  height: auto;
-  overflow: visible;
-  padding: 0;
-  position: sticky;
-  top: var(--header-h);
-  width: var(--nav-w);
-  z-index: 30;
-}
-body[data-app='ui'] .nav-group {
-  margin: 0 0 10px;
-}
-body[data-app='ui'] .nav-badge {
-  background: var(--side-badge-bg);
-  border-radius: var(--r-chip);
-  color: var(--side-badge-ink);
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  height: 17px;
-  line-height: 17px;
-  min-width: 17px;
-  padding: 0 5px;
-}
-body[data-app='ui'] .topbar {
-  -webkit-backdrop-filter: blur(10px);
-  align-items: center;
-  backdrop-filter: blur(10px);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  box-shadow: none;
-  color: var(--ink);
-  display: flex;
-  gap: 12px;
-  grid-area: header;
-  height: var(--header-h);
-  padding: 0 20px;
-  position: sticky;
-  top: 0;
-  z-index: 40;
-}
-body[data-app='ui'] .topbar-brand {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-ctl);
-  color: var(--ink);
-  cursor: pointer;
-  display: inline-flex;
-  flex: none;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  gap: 9px;
-  height: 38px;
-  letter-spacing: -0.01em;
-  min-width: 0;
-  padding: 0 8px 0 4px;
-  text-decoration: none;
-  transition: background 0.15s ease;
-}
-body[data-app='ui'] .topbar-brand-word {
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 15.5px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-}
-body[data-app='ui'] .topbar-brand-divider {
-  background: var(--line);
-  flex: none;
-  height: 18px;
-  margin: 0 2px;
-  width: 1px;
-}
-body[data-app='ui'] .search-trigger {
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  box-shadow: none;
-  color: var(--ink-3);
-  display: flex;
-  font-size: 11.5px;
-  gap: 7px;
-  height: 34px;
-  min-height: 34px;
-  min-width: 238px;
-  padding: 0 10px;
-}
-body[data-app='ui'] .user-avatar {
-  background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  color: var(--accent);
-  display: grid;
-  flex: none;
-  font-size: 11px;
-  font-weight: 600;
-  height: 26px;
-  place-items: center;
-  width: 26px;
-}
-body[data-app='ui'] .user-chip {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--r-ctl);
-  color: var(--ink-2);
-  display: flex;
-  gap: 10px;
-  min-height: 38px;
-  padding: 0 8px 0 6px;
-  text-align: left;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-body[data-app='ui'] .main {
-  background: var(--bg);
-  grid-area: main;
-  min-width: 0;
-  overflow: clip;
-}
-body[data-app='ui'] .main-inner {
-  margin: 0 auto;
-  max-width: 1480px;
-  padding: 22px 28px 46px;
-  width: 100%;
-}
-body[data-app='ui'] .notif-dot {
-  background: var(--accent-2);
-  border-radius: var(--r-circle);
-  box-shadow: 0 0 0 2px var(--side-bg);
-  height: 5px;
-  position: absolute;
-  right: 8px;
-  top: 7px;
-  width: 5px;
-}
-body[data-app='ui'] .icon {
-  fill: none;
-  flex: none;
-  height: 18px;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.65;
-  transition: transform var(--dur-fast) var(--ease-inout);
-  width: 18px;
-}
-body[data-app='ui'] .rail-tab-group {
-  border-bottom: 1px solid var(--line);
-  margin: 0 8px 8px;
-  padding: 5px 0;
-}
-body[data-app='ui'] .rail-course-mark {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-chip);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent);
-  display: grid;
-  flex: 0 0 auto;
-  height: 24px;
-  place-items: center;
-  width: 24px;
-}
-body[data-app='ui'] .rail-course-name {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--fs-compact);
-  gap: 3px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body[data-app='ui'] .rail-back {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: 5px;
-  color: var(--side-ink-2);
-  display: inline-flex;
-  font-size: 11px;
-  gap: 5px;
-  height: 30px;
-  margin: 2px 10px 8px;
-  padding: 4px 6px;
-}
-body[data-app='ui'] .topbar-context {
-  align-items: center;
-  color: var(--ink-3);
-  display: flex;
-  font-size: 11.5px;
-  gap: 8px;
-  letter-spacing: 0;
-  min-width: 0;
-  position: relative;
-  white-space: nowrap;
-  z-index: 2;
-}
-body[data-app='ui'] .context-page {
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-body[data-app='ui'] .context-sep {
-  color: var(--ink-4);
-  font-size: 9px;
-}
-body[data-app='ui'] .context-group {
-  color: var(--ink-3);
-}
-body[data-app='ui'] .course-body {
-  margin-left: 0;
-  margin-top: 14px;
-  min-width: 0;
-}
-body[data-app='ui'] .courses-toolbar {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  margin: 0 0 10px;
-  padding: 0;
-}
-body[data-app='ui'] .course-back {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: 5px;
-  color: var(--ink-3);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 10.5px;
-  font-weight: 500;
-  gap: 5px;
-  height: 26px;
-  margin-bottom: 7px;
-  padding: 0 6px 0 2px;
-}
-body[data-app='ui'] .course-hero-top {
-  align-items: center;
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-body[data-app='ui'] .course-title-line {
-  align-items: center;
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 11px;
-  margin-top: 8px;
-}
-body[data-app='ui'] .course-hero {
-  border-bottom: 1px solid var(--line);
-  display: block;
-  padding: 0 2px 0;
-  padding-bottom: 14px;
-}
-body[data-app='ui'] .hv {
-  --hv-gap: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-body[data-app='ui'] .hv-grid {
-  align-items: start;
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  margin-top: 12px;
-}
-body[data-app='ui'] .hv-course-pct {
-  color: var(--accent-strong);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-body[data-app='ui'] .course-workspace {
-  display: block;
-  margin-top: 14px;
-}
-body[data-app='ui'] .course-head-main {
-  min-width: 0;
-  position: static;
-}
-body[data-app='ui'] .hv-stat-note {
-  color: var(--ink-4);
-  font-size: 10px;
-  margin-top: 3px;
-}
-body[data-app='ui'] .hv-course-name {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  margin-top: 4px;
-}
-body[data-app='ui'] .hv-course-meta {
-  color: var(--ink-3);
-  font-size: 11px;
-}
-body[data-app='ui'] .hv-course-bar {
-  background: var(--surface-3);
-  border-radius: var(--r-bar);
-  height: 3px;
-  margin-top: 4px;
-}
-body[data-app='ui'] .callout {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  font-size: 12px;
-  margin: var(--space-4) 0;
-  padding: 10px 12px;
-}
-body[data-app='ui'] .ai-trigger {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  box-shadow: none;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 600;
-  height: 30px;
-  min-height: 32px;
-  padding: 0 11px;
-}
-body[data-app='ui'] .topbar-search {
-  left: 50%;
-  margin-left: auto;
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-}
-body[data-app='ui'] .empty-state {
-  align-items: center;
-  background: var(--surface-2);
-  border: 1px dashed var(--line);
-  border-radius: var(--r-card);
-  color: var(--ink-4);
-  display: flex;
-  font-size: 11.5px;
-  gap: 8px;
-  justify-content: center;
-  min-height: 104px;
-  padding: 22px;
-  text-align: center;
-}
-body[data-app='ui'] .table-wrap {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-body[data-app='ui'] .page-head-actions {
-  align-items: center;
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-}
-body[data-app='ui'] .pager {
-  background: var(--surface);
-  border-top: 1px solid var(--line-soft);
-  display: flex;
-  gap: var(--space-2);
-  padding: 10px 14px;
-}
-body[data-app='ui'] .table-tools {
-  display: flex;
-  gap: 8px;
-}
-body[data-app='ui'] .filter-row {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
-body[data-app='ui'] .page-tabs {
-  margin-bottom: 16px;
-}
-body[data-app='ui'] .module {
-  min-width: 0;
-}
-body[data-app='ui'] .page-head-main {
-  align-items: center;
-  display: flex;
-  min-height: 34px;
-  min-width: 0;
-  position: relative;
-}
 @media (max-width: 900px) {
   body[data-app='ui'] .side-collapse,
   body[data-app='ui'] .course-back {
@@ -846,38 +416,16 @@ body[data-app='ui'] .page-head-main {
 
 body[data-app='ui'] .nav-scroll {
   padding: 4px 0 10px;
-  flex: 1;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 body[data-app='ui'] .nav-rail-head {
   padding: 2px 6px 6px;
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
 }
 
 body[data-app='ui'] .side-collapse {
   border: 0;
   background: transparent;
   color: var(--ink-4);
-  border-radius: var(--r-ctl);
-  box-shadow: none;
-  display: grid;
-  height: 26px;
-  place-items: center;
-  position: static;
-  right: -10px;
-  top: 18px;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-  width: 26px;
-  z-index: 6;
 }
 
 body[data-app='ui'] .side-collapse:hover {
@@ -888,22 +436,6 @@ body[data-app='ui'] .side-collapse:hover {
 body[data-app='ui'] .nav-group-label {
   color: var(--ink-4);
   padding: 12px 12px 6px;
-  align-items: center;
-  display: flex;
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  gap: 8px;
-  letter-spacing: 0.08em;
-  margin: 0;
-  max-height: 44px;
-  opacity: 1;
-  overflow: hidden;
-  text-transform: none;
-  transition:
-    max-height var(--dur-move) var(--ease-inout),
-    padding var(--dur-move) var(--ease-inout),
-    opacity var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .nav-group-label::after {
@@ -923,14 +455,6 @@ body[data-app='ui'] .nav-item {
     background var(--dur-fast) ease,
     color var(--dur-fast) ease,
     gap var(--dur-move) var(--ease-inout);
-  align-items: center;
-  background: transparent;
-  display: flex;
-  font-weight: 450;
-  min-height: 36px;
-  position: relative;
-  text-align: left;
-  width: calc(100% - 16px);
 }
 
 /* 折叠时标签保留在 DOM 里做淡出，避免 display:none 造成的文字闪烁 */
@@ -1017,16 +541,6 @@ body[data-app='ui'] .rail-tab {
     background var(--dur-fast) ease,
     color var(--dur-fast) ease,
     gap var(--dur-move) var(--ease-inout);
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: var(--ink-2);
-  display: flex;
-  min-height: 31px;
-  padding: 0 10px;
-  position: relative;
-  text-align: left;
-  width: 100%;
 }
 
 body[data-app='ui'] .nav-scroll {
@@ -1037,26 +551,6 @@ body[data-app='ui'] .rail-tabs-head,
 body[data-app='ui'] .rail-tab-group-label {
   max-height: 40px;
   overflow: hidden;
-  transition:
-    max-height var(--dur-move) var(--ease-inout),
-    padding var(--dur-move) var(--ease-inout),
-    opacity var(--dur-fast) ease;
-}
-
-body[data-app='ui'] .rail-tabs-head {
-  align-items: center;
-  border-top: 1px solid var(--line);
-  color: var(--ink-4);
-  display: flex;
-  font-size: 9.5px;
-  gap: 8px;
-  justify-content: space-between;
-  letter-spacing: 0.08em;
-  margin: 2px 16px 6px;
-  max-height: 40px;
-  overflow: hidden;
-  padding: 3px 8px 5px;
-  padding-top: 12px;
   transition:
     max-height var(--dur-move) var(--ease-inout),
     padding var(--dur-move) var(--ease-inout),
@@ -1074,19 +568,13 @@ body[data-app='ui'] .rail-tab-group-label {
   padding: 6px 8px 4px;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  color: var(--ink-3);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-align: left;
   cursor: pointer;
-  max-height: 40px;
-  overflow: hidden;
-  transition:
-    max-height var(--dur-move) var(--ease-inout),
-    padding var(--dur-move) var(--ease-inout),
-    opacity var(--dur-fast) ease;
 }
 body[data-app='ui'] .rail-tab-group-label:hover {
   color: var(--ink-2);
@@ -1313,14 +801,8 @@ body[data-app='ui'][data-style] .rail-tab.is-active {
 
 body[data-app='ui'] .rail-course {
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
   border-color: var(--white-line);
   background: var(--glass-ctl);
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  margin: 0 10px 12px;
-  padding: 7px 9px;
 }
 
 body[data-app='ui'] .layout > .main {
@@ -1421,9 +903,6 @@ body[data-app='ui'] .page-head {
   padding: 6px 4px 0;
   margin-bottom: 18px;
   border-bottom: 0;
-  display: flex;
-  gap: 24px;
-  justify-content: space-between;
 }
 
 body[data-app='ui'] .page-head h1,
@@ -1547,49 +1026,9 @@ body[data-app='ui'] .module.card {
   -webkit-backdrop-filter: blur(20px) saturate(1.05);
 }
 
-body[data-app='ui'] .table-card {
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
-  backdrop-filter: blur(20px) saturate(1.05);
-  background: var(--glass);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-card);
-  box-shadow: var(--sh-card);
-  padding: var(--space-4);
-}
-
-body[data-app='ui'] .sh-card {
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
-  backdrop-filter: blur(20px) saturate(1.05);
-  background: var(--glass);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-card);
-  box-shadow: var(--sh-card);
-}
-
-body[data-app='ui'] .course-continue {
-  -webkit-backdrop-filter: blur(20px) saturate(1.05);
-  align-items: flex-start;
-  backdrop-filter: blur(20px) saturate(1.05);
-  background: var(--glass);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-card);
-  box-shadow: var(--sh-card);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-}
-
 body[data-app='ui'] .card-head {
   border-bottom: 0;
   padding: 18px 20px 14px;
-  align-items: center;
-  background: var(--surface);
-  display: flex;
-  gap: var(--space-4);
-  justify-content: space-between;
-  margin-bottom: 16px;
-  min-height: 44px;
 }
 
 /*
@@ -1623,30 +1062,6 @@ body[data-app='ui'] .stat-grid {
   border-radius: 0;
   background: transparent;
   overflow: visible;
-}
-body[data-app='ui'] .stat-grid {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  margin: 0 0 18px;
-  margin-bottom: var(--space-4);
-  margin-top: 20px;
-  overflow: visible;
-  padding: 0;
-}
-body[data-app='ui'] .hv-stats {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 20px;
-  overflow: visible;
-  padding: 0;
 }
 
 /* 2026-12-06 收敛：.stat 的基础态原先在 app.css（五处）、foundation、redesign 各写一块，
@@ -1688,20 +1103,7 @@ body[data-app='ui'] .sh-stat {
 }
 
 body[data-app='ui'] .hv-stat {
-  border: 1px solid var(--white-line);
   border-right: 1px solid var(--white-line);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  background: var(--glass-2);
-  border-radius: var(--r-tile);
-  box-shadow: var(--sh-card);
-  min-height: 0;
-  overflow: hidden;
-  padding: 18px 20px 17px;
-  position: relative;
-  transition:
-    transform var(--dur-move) var(--ease-inout),
-    box-shadow var(--dur-move) ease;
 }
 
 body[data-app='ui'] .hv-stat:hover,
@@ -1769,12 +1171,6 @@ body[data-app='ui'] .sh-stat-main dt {
   letter-spacing: 0.08em;
 }
 
-body[data-app='ui'] .stat-label {
-  color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-
 body[data-app='ui'] .hv-stat dd,
 body[data-app='ui'] .stat-value,
 body[data-app='ui'] .sh-stat-main dd {
@@ -1783,17 +1179,6 @@ body[data-app='ui'] .sh-stat-main dd {
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
-}
-
-body[data-app='ui'] .stat-value {
-  font-family: var(--font-mono);
-  font-feature-settings: 'tnum' 1;
-  font-size: 38px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  margin-top: 10px;
 }
 
 body[data-app='ui'] .hv-stat dd i,
@@ -1811,10 +1196,6 @@ body[data-app='ui'] .stat-icon {
   border-radius: 9px;
   background: var(--surface-2);
   color: var(--ink-3);
-  align-items: center;
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
 }
 
 /* 学生端指标/课程图标：不再按 tone 分色，身份色只留青绿 */
@@ -1842,17 +1223,6 @@ body[data-app='ui'] .sh-course {
     box-shadow var(--dur-move) ease,
     background var(--dur-fast) ease;
 }
-body[data-app='ui'] .cf {
-  background: var(--glass-2);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-tile);
-  box-shadow: var(--sh-card);
-  overflow: hidden;
-  transition:
-    transform var(--dur-move) var(--ease-inout),
-    box-shadow var(--dur-move) ease,
-    background var(--dur-fast) ease;
-}
 
 body[data-app='ui'] .cf:hover,
 body[data-app='ui'] .hv-course:hover,
@@ -1865,37 +1235,16 @@ body[data-app='ui'] .sh-course:hover {
 
 body[data-app='ui'] .hv-course-grid {
   gap: 14px;
-  margin-top: 12px;
-  padding-bottom: 12px;
-  padding-left: 16px;
-  padding-right: 16px;
-  padding-top: 12px;
 }
 
 body[data-app='ui'] .hv-course {
   padding: 15px 16px;
   background: var(--glass-chip);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-tile);
-  box-shadow: var(--sh-card);
-  min-height: 86px;
-  position: relative;
-  transition:
-    transform var(--dur-move) var(--ease-inout),
-    box-shadow var(--dur-move) ease,
-    background var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .sh-course {
   padding: 15px 16px;
   background: var(--glass-chip);
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-tile);
-  box-shadow: var(--sh-card);
-  transition:
-    transform var(--dur-move) var(--ease-inout),
-    box-shadow var(--dur-move) ease,
-    background var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .track,
@@ -2281,28 +1630,6 @@ body[data-app='ui'] .course-hero-meter-copy em > span,
 body[data-app='ui'] .nav-group-label > span {
   color: var(--ink-2);
 }
-body[data-app='ui'] .search-label {
-  color: var(--ink-2);
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body[data-app='ui'] .cell-sub {
-  color: var(--ink-2);
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  margin-top: 1px;
-}
-body[data-app='ui'] .course-progress-row {
-  align-items: baseline;
-  color: var(--ink-2);
-  display: flex;
-  font-size: 10px;
-  justify-content: space-between;
-  margin-top: 3px;
-}
 
 body[data-app='ui'] .table td {
   border-bottom: 1px solid var(--line-soft);
@@ -2322,13 +1649,6 @@ body[data-app='ui'] .queue-row {
   border-bottom: 1px solid var(--line-soft);
 }
 
-body[data-app='ui'] .hv-task {
-  border-bottom: 1px solid var(--line-soft);
-  border-top: 1px solid var(--line-soft);
-  min-height: 52px;
-  padding: 9px 0;
-}
-
 body[data-app='ui'] .list-row:hover,
 body[data-app='ui'] .hv-task:hover,
 body[data-app='ui'] .queue-row:hover {
@@ -2339,19 +1659,8 @@ body[data-app='ui'] .queue-row:hover {
    9. 课程空间：进度环 / 事实条 / 章节
    ============================================================ */
 body[data-app='ui'] .course-head {
-  border: 0;
   border-bottom: 0;
-  padding: 4px 2px 0;
   padding-bottom: 18px;
-  align-items: flex-end;
-  background: transparent;
-  border-radius: 0;
-  box-shadow: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  justify-content: space-between;
-  margin-bottom: 14px;
 }
 
 body[data-app='ui'] .course-head-meta span,
@@ -2414,26 +1723,6 @@ body[data-app='ui'] .confirm-card {
   background: var(--glass-3, rgba(255, 255, 255, 0.94));
   box-shadow: var(--sh-pop);
 }
-body[data-app='ui'] .notif-drawer {
-  animation: slideIn 0.28s var(--ease) both;
-  background: var(--glass-3, rgba(255, 255, 255, 0.94));
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-xl);
-  box-shadow: var(--sh-pop);
-  height: 100%;
-  overflow-y: auto;
-  padding: var(--space-5);
-  width: min(380px, 100%);
-}
-body[data-app='ui'] .palette {
-  animation: popIn 0.22s var(--ease) both;
-  background: var(--glass-3, rgba(255, 255, 255, 0.94));
-  border: 1px solid var(--white-line);
-  border-radius: var(--r-xl);
-  box-shadow: var(--sh-pop);
-  overflow: hidden;
-  width: min(640px, 100%);
-}
 
 /* ============================================================
    11. 认证页：左侧品牌面 + 右侧单列表单
@@ -2450,8 +1739,6 @@ body[data-app='ui'] .auth {
   min-height: 100vh;
   padding: 40px 24px;
   background: transparent;
-  color: var(--ink);
-  font-family: var(--font-body);
 }
 
 body[data-app='ui'] .auth.is-wide {
@@ -2607,12 +1894,6 @@ body[data-app='ui'] .av-foot {
   width: max-content;
   height: 40px;
   padding: 0 16px;
-  align-items: center;
-  color: var(--ink-2);
-  display: flex;
-  font-size: 12px;
-  gap: 8px;
-  justify-content: center;
 }
 
 body[data-app='ui'] .av-main {
@@ -2630,7 +1911,6 @@ body[data-app='ui'] .av-card {
   box-shadow: var(--sh-card-hover);
   backdrop-filter: blur(22px) saturate(1.06);
   -webkit-backdrop-filter: blur(22px) saturate(1.06);
-  position: relative;
 }
 
 body[data-app='ui'] .av-card-wide {
@@ -2642,14 +1922,6 @@ body[data-app='ui'] .av-control {
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--glass-ctl);
-  align-items: center;
-  display: flex;
-  min-width: 0;
-  position: relative;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-  width: 100%;
 }
 
 body[data-app='ui'] .av-control:focus-within {
@@ -2660,10 +1932,6 @@ body[data-app='ui'] .av-control:focus-within {
 body[data-app='ui'] .av-submit {
   min-height: 44px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  margin-top: 4px;
-  width: 100%;
 }
 
 /* ============================================================
