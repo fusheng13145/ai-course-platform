@@ -399,36 +399,9 @@ body[data-app='ui'] .card-head {
   margin-bottom: 16px;
 }
 /* 2026-12-06 删除：16px/600 覆盖（与最终层重复定义）。字号统一由 space.css 的 --fs-section 收口。 */
-body[data-app='ui'] .btn {
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 8px;
-  font-size: var(--fs-compact);
-  font-weight: 500;
-  letter-spacing: 0;
-  box-shadow: none;
-}
-body[data-app='ui'] .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-body[data-app='ui'] .btn-primary:hover {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-  transform: none;
-}
-body[data-app='ui'] .btn-ghost {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-}
-body[data-app='ui'] .btn-ghost:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-  color: var(--ink);
-}
+/* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost 及其 hover 覆盖块。
+   这些声明全部被更后加载的层覆盖（foundation 的 :not(:disabled) 抬高特异性、space 的皮肤值），
+   属只在源码里看起来生效的死规则；按钮最终样式已收敛到 space.css 唯一一处。 */
 body[data-app='ui'] .text-btn {
   display: inline-flex;
   align-items: center;

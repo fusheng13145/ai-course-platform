@@ -387,60 +387,10 @@ body[data-app='ui'] .panel-head h2 {
 /* ============================================================
    5. 基础控件：更紧凑，但可读
    ============================================================ */
-body[data-app='ui'] .btn {
-  min-height: 34px;
-  padding: 0 13px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--fs-compact);
-  font-weight: 600;
-  box-shadow: 0 1px 1px rgba(16, 24, 40, 0.03);
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-body[data-app='ui'] .btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--surface);
-  color: var(--accent);
-}
-
-body[data-app='ui'] .btn-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
-body[data-app='ui'] .btn-primary:hover:not(:disabled) {
-  border-color: var(--accent-strong);
-  background: var(--accent-strong);
-  color: var(--accent-ink);
-}
-
-body[data-app='ui'] .btn-ghost {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink-3);
-}
-
-body[data-app='ui'] .btn-ghost:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--ink);
-}
-
-body[data-app='ui'] .btn-sm {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 11.5px;
-}
-
+/* 2026-12-06 删除：.btn / .btn-primary / .btn-ghost / .btn-sm 的基础块。
+   其中 hover 的 :not(:disabled) 版本历史上一直压过后面加载的皮肤层，是「读源码猜不出最终值」
+   的根源；这些值已如实并入 space.css 的唯一 .btn 一套。表单控件（.input / select / textarea）
+   仍是本层权威，未动。 */
 body[data-app='ui'] .input,
 body[data-app='ui'] select,
 body[data-app='ui'] textarea {

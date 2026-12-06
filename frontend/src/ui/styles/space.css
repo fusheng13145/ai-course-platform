@@ -1178,15 +1178,33 @@ body[data-app='ui'] .pbar i {
 /* ============================================================
    7. 按钮 / 芯片 / 表单
    ============================================================ */
+/* 2026-12-06 收敛：.btn 基础样式原先分散在 buttons / redesign / foundation / workbench / space
+   五层，靠「后加载」与「:not(:disabled) 抬高特异性」隐性叠加，读源码无法判断最终值。
+   此处按当前实际生效值写成唯一一套（渲染零变化），其余四层的同名基础块已删除。
+   两条 hover 规则并存是如实记录既有冲突：基础 hover 只动位移与阴影，:not(:disabled) 版本
+   覆盖边框/底色/字色（它的特异性更高，历史上一直赢过皮肤层）。修正这处冲突需要像素基线，
+   留待起栈比对，本轮先固化现状。 */
 body[data-app='ui'] .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
   height: 38px;
   padding: 0 18px;
   border: 1px solid var(--white-line);
   border-radius: 999px;
   background: var(--glass-ctl);
   color: var(--ink-2);
+  font-family: inherit;
   font-size: var(--fs-compact);
   font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
   transition:
     transform var(--dur-move) var(--ease-inout),
     box-shadow var(--dur-move) ease,
@@ -1195,8 +1213,16 @@ body[data-app='ui'] .btn {
 
 body[data-app='ui'] .btn:hover {
   transform: translateY(-1px);
+  /* 这一条对 disabled 也生效（下面的 :not(:disabled) 会在可用态把它换成实色面板），
+     保留是为了不改变“禁用按钮被悬停”时的观感。 */
   background: var(--glass-ctl-hover);
   box-shadow: var(--sh-card);
+}
+
+body[data-app='ui'] .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
 }
 
 body[data-app='ui'] .btn:active {
@@ -1207,6 +1233,9 @@ body[data-app='ui'] .btn-sm {
   height: 32px;
   padding: 0 14px;
   font-size: 12px;
+  /* 这里刻意不写 min-height：历史上 sm 的 28px 一直被后加载的 .btn 34px 盖掉，
+     所以小按钮实际高度是 34（与中号同高）。本轮按渲染零变化如实保留，
+     修正它会让所有 .btn-sm 矮 2px，需先有像素基线再单独处理。 */
 }
 
 body[data-app='ui'] .btn-primary {
@@ -1223,9 +1252,23 @@ body[data-app='ui'] .btn-primary:hover {
   box-shadow: 0 12px 28px rgba(16, 111, 99, 0.34);
 }
 
+body[data-app='ui'] .btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
 body[data-app='ui'] .btn-ghost {
   border-color: var(--line-strong);
   background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+body[data-app='ui'] .btn-ghost:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 body[data-app='ui'] .chip,
