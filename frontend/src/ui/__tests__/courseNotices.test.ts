@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
   listCourseAnnouncementsForAdmin: vi.fn(),
   publishCourseAnnouncement: vi.fn(),
   markAnnouncementRead: vi.fn(),
+  getAnnouncementReadStats: vi.fn(),
   markAsRead: vi.fn(),
   loadCourseNotifications: vi.fn(),
 }))
@@ -15,6 +16,7 @@ vi.mock('@/api/announcement', () => ({
   listCourseAnnouncementsForAdmin: api.listCourseAnnouncementsForAdmin,
   publishCourseAnnouncement: api.publishCourseAnnouncement,
   markAnnouncementRead: api.markAnnouncementRead,
+  getAnnouncementReadStats: api.getAnnouncementReadStats,
 }))
 vi.mock('@/api/notification', () => ({ markAsRead: api.markAsRead }))
 const toast = vi.hoisted(() => vi.fn())
@@ -86,6 +88,36 @@ describe('课程通知公告', () => {
     expect(wrapper.find('.notice-detail').exists()).toBe(true)
     expect(wrapper.find('.notice-detail').text()).toContain('讨论回复')
     expect(wrapper.find('.notice-detail').text()).toContain('本周五随堂测验，范围第三章。')
+  })
+
+  it('教师查看公告回执：展示已读/应读与未读名单', async () => {
+    api.getAnnouncementReadStats.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: {
+        announcementId: 7,
+        audienceCount: 4,
+        readCount: 1,
+        unreadCount: 3,
+        unreadUsers: [
+          { userId: 2, name: '李四' },
+          { userId: 3, name: '王老师' },
+          { userId: 9, name: '赵老师' },
+        ],
+      },
+    })
+    const wrapper = await mountBody('teacher')
+
+    const statsButton = wrapper.findAll('.text-btn').find((button) => button.text() === '回执')
+    expect(statsButton).toBeTruthy()
+    await statsButton!.trigger('click')
+    await flushPromises()
+
+    expect(api.getAnnouncementReadStats).toHaveBeenCalledWith(7)
+    expect(wrapper.text()).toContain('已读 1 / 4')
+    expect(wrapper.text()).toContain('未读 3')
+    expect(wrapper.text()).toContain('李四')
+    expect(wrapper.text()).toContain('赵老师')
   })
 
   it('管理员课程页读取课程公告，不依赖个人通知', async () => {

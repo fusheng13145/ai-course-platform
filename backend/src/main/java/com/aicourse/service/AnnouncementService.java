@@ -70,6 +70,17 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
     /** 批量查询当前用户已读的公告 id。 */
     Set<Long> readIds(Long userId, Collection<Long> announcementIds);
 
+    /**
+     * 公告已读回执统计（发布人/管理员）。
+     *
+     * <p>应读人数按公告当前受众解析（与发布扇出同一口径，含发布人）；
+     * 已读只统计受众内的 {@code announcement_reads} 行，未读 = 应读 − 已读。
+     * 返回已读/未读名单，供发布人判断是否需要二次提醒。</p>
+     *
+     * @throws com.aicourse.exception.BusinessException 公告不存在 → 404
+     */
+    com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO readStats(Long announcementId);
+
     /** 设置/取消置顶。 */
     Announcement setPinned(Long id, boolean pinned, Long actorId);
 

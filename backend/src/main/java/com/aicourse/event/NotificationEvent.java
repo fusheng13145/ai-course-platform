@@ -14,6 +14,7 @@ public sealed interface NotificationEvent
                 NotificationEvent.ExamPublished,
                 NotificationEvent.SubmissionGraded,
                 NotificationEvent.SubmissionCreated,
+                NotificationEvent.SubmissionReturned,
                 NotificationEvent.DiscussionReplied,
                 NotificationEvent.DiscussionMentioned {
 
@@ -97,6 +98,34 @@ public sealed interface NotificationEvent
         }
     }
 
+    /**
+     * 作业被退回（教师退回学生提交，需要学生修改后重交）。
+     *
+     * @param studentId    被退回的学生
+     * @param taskId       所属任务（用于跳转学生作业页）
+     * @param taskTitle    任务标题
+     * @param submissionId 提交记录
+     * @param reason       退回原因（展示给学生）
+     */
+    record SubmissionReturned(Long studentId, Long taskId, String taskTitle,
+                              Long submissionId, String reason) implements NotificationEvent {
+        @Override
+        public NotificationEventType type() {
+            return NotificationEventType.SUBMISSION_RETURNED;
+        }
+
+        @Override
+        public Map<String, Object> payload() {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("studentId", studentId);
+            data.put("taskId", taskId);
+            data.put("taskTitle", taskTitle);
+            data.put("submissionId", submissionId);
+            data.put("reason", reason);
+            return data;
+        }
+    }
+
     record DiscussionReplied(Long recipientId, Long topicId, String topicTitle, Long postId)
             implements NotificationEvent {
         @Override
@@ -155,6 +184,12 @@ public sealed interface NotificationEvent
                     asString(safe.get("studentName")),
                     asString(safe.get("attemptNumber")),
                     asBoolean(safe.get("resubmitted")));
+            case SUBMISSION_RETURNED -> new SubmissionReturned(
+                    asLong(safe.get("studentId")),
+                    asLong(safe.get("taskId")),
+                    asString(safe.get("taskTitle")),
+                    asLong(safe.get("submissionId")),
+                    asString(safe.get("reason")));
             case DISCUSSION_REPLIED -> new DiscussionReplied(asLong(safe.get("recipientId")),
                     asLong(safe.get("topicId")), asString(safe.get("topicTitle")), asLong(safe.get("postId")));
             case DISCUSSION_MENTIONED -> new DiscussionMentioned(asLong(safe.get("recipientId")),

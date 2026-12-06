@@ -133,6 +133,68 @@ class AnnouncementServiceImplTest {
     }
 
     @Test
+    @DisplayName("已读回执：应读=受众∪发布人，已读只算受众内的行，未读名单按ID升序")
+    void readStatsCountsAudienceAndUnreadNames() {
+        Announcement announcement = new Announcement();
+        announcement.setId(100L);
+        announcement.setCourseId(3L);
+        announcement.setPublisherId(9L);
+        announcement.setStatus(Announcement.STATUS_PUBLISHED);
+        rows.put(100L, announcement);
+
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))
+                .thenReturn(List.of(enrollment(1L), enrollment(2L)));
+        Course course = new Course();
+        course.setId(3L);
+        course.setTeacherId(3L);
+        when(courseService.getById(3L)).thenReturn(course);
+
+        AnnouncementRead read = new AnnouncementRead();
+        read.setAnnouncementId(100L);
+        read.setUserId(1L);
+        read.setReadAt(LocalDateTime.now());
+        AnnouncementRead outsider = new AnnouncementRead();
+        outsider.setAnnouncementId(100L);
+        outsider.setUserId(999L); // 非受众：不得计入分子
+        when(readMapper.selectList(ArgumentMatchers.any())).thenReturn(List.of(read, outsider));
+
+        User s1 = new User();
+        s1.setId(1L);
+        s1.setFullName("张三");
+        User s2 = new User();
+        s2.setId(2L);
+        s2.setFullName("李四");
+        User teacher = new User();
+        teacher.setId(3L);
+        teacher.setFullName("王老师");
+        User publisher = new User();
+        publisher.setId(9L);
+        publisher.setFullName("赵老师");
+        when(userService.listByIds(ArgumentMatchers.any())).thenReturn(List.of(s1, s2, teacher, publisher));
+
+        com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO stats = service.readStats(100L);
+
+        // 受众 = 学生1、2 + 教师3 + 发布人9 = 4；已读 = 1（学生1）；未读 = 2、3、9
+        assertThat(stats.getAudienceCount()).isEqualTo(4);
+        assertThat(stats.getReadCount()).isEqualTo(1);
+        assertThat(stats.getUnreadCount()).isEqualTo(3);
+        assertThat(stats.getUnreadUsers()).extracting(com.aicourse.vo.NoticeVOs.AnnouncementReaderVO::getUserId)
+                .containsExactly(2L, 3L, 9L);
+        assertThat(stats.getUnreadUsers()).extracting(com.aicourse.vo.NoticeVOs.AnnouncementReaderVO::getName)
+                .containsExactly("李四", "王老师", "赵老师");
+        assertThat(stats.getReadUsers()).extracting(com.aicourse.vo.NoticeVOs.AnnouncementReaderVO::getName)
+                .containsExactly("张三");
+    }
+
+    @Test
+    @DisplayName("已读回执：公告不存在抛 404")
+    void readStatsNotFound() {
+        assertThatThrownBy(() -> service.readStats(404L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("公告不存在");
+    }
+
+    @Test
     @DisplayName("事务内发布：扇出推迟到提交后；回滚则公告与通知一起不落")
     void publishDefersFanOutUntilCommit() {
         when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))

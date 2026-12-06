@@ -298,6 +298,85 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     }
 
     @Override
+    public com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO readStats(Long announcementId) {
+        Announcement announcement = announcementId == null ? null : this.getById(announcementId);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        // 应读口径与发布扇出完全一致（受众 ∪ 发布人），否则「已读 3/2」这类分母漂移会直接暴露给教师
+        Set<Long> audience = resolveAudience(announcement.getCourseId(), announcement.getTeachingClassId(),
+                announcement.getAdminClassId());
+        if (announcement.getPublisherId() != null) {
+            audience.add(announcement.getPublisherId());
+        }
+
+        Map<Long, LocalDateTime> readAtByUser = new HashMap<>();
+        for (AnnouncementRead read : readMapper.selectList(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getAnnouncementId, announcementId))) {
+            if (read != null && read.getUserId() != null && audience.contains(read.getUserId())) {
+                readAtByUser.put(read.getUserId(), read.getReadAt());
+            }
+        }
+
+        List<Long> unreadIds = new ArrayList<>();
+        for (Long userId : audience) {
+            if (!readAtByUser.containsKey(userId)) {
+                unreadIds.add(userId);
+            }
+        }
+        Set<Long> nameIds = new LinkedHashSet<>(audience);
+        Map<Long, String> names = resolveNames(nameIds);
+
+        List<com.aicourse.vo.NoticeVOs.AnnouncementReaderVO> readUsers = new ArrayList<>();
+        for (Map.Entry<Long, LocalDateTime> entry : readAtByUser.entrySet()) {
+            readUsers.add(com.aicourse.vo.NoticeVOs.AnnouncementReaderVO.of(
+                    entry.getKey(), names.get(entry.getKey()), entry.getValue()));
+        }
+        readUsers.sort((a, b) -> Long.compare(a.getUserId(), b.getUserId()));
+        List<com.aicourse.vo.NoticeVOs.AnnouncementReaderVO> unreadUsers = new ArrayList<>();
+        unreadIds.sort(Long::compare);
+        for (Long userId : unreadIds) {
+            unreadUsers.add(com.aicourse.vo.NoticeVOs.AnnouncementReaderVO.of(userId, names.get(userId), null));
+        }
+
+        com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO stats =
+                new com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO();
+        stats.setAnnouncementId(announcementId);
+        stats.setAudienceCount(audience.size());
+        stats.setReadCount(readAtByUser.size());
+        stats.setUnreadCount(unreadUsers.size());
+        stats.setReadUsers(readUsers);
+        stats.setUnreadUsers(unreadUsers);
+        return stats;
+    }
+
+    /** 批量取用户展示名：全名优先，其次账号，最后「用户{id}」兜底（已注销/脏数据不让名单缺行）。 */
+    private Map<Long, String> resolveNames(Collection<Long> userIds) {
+        Map<Long, String> names = new HashMap<>();
+        if (userIds == null || userIds.isEmpty()) {
+            return names;
+        }
+        List<User> users = userService.listByIds(userIds);
+        if (users != null) {
+            for (User user : users) {
+                if (user == null || user.getId() == null) {
+                    continue;
+                }
+                String name = user.getFullName();
+                if (name == null || name.isBlank()) {
+                    name = user.getUsername();
+                }
+                names.put(user.getId(), name == null || name.isBlank()
+                        ? "用户" + user.getId() : name.trim());
+            }
+        }
+        for (Long id : userIds) {
+            names.putIfAbsent(id, "用户" + id);
+        }
+        return names;
+    }
+
+    @Override
     public boolean isRead(Long announcementId, Long userId) {
         if (announcementId == null || userId == null) {
             return false;

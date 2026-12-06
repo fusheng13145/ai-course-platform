@@ -89,6 +89,41 @@ public final class NoticeVOs {
         }
     }
 
+    /** 公告已读回执：参与统计的读者。 */
+    @Data
+    public static class AnnouncementReaderVO {
+        private Long userId;
+        private String name;
+        private LocalDateTime readAt;
+
+        public static AnnouncementReaderVO of(Long userId, String name, LocalDateTime readAt) {
+            AnnouncementReaderVO vo = new AnnouncementReaderVO();
+            vo.setUserId(userId);
+            vo.setName(name);
+            vo.setReadAt(readAt);
+            return vo;
+        }
+    }
+
+    /**
+     * 公告已读回执统计（发布人/管理员）。
+     *
+     * <p>口径：应读人数 = 该公告当前受众（与发布扇出同一解析规则，含发布人）；
+     * 已读只统计「受众内」的 {@code announcement_reads} 行，范围外的手工标记不会污染分母；
+     * 未读 = 应读 − 已读（两者都按 userId 去重）。</p>
+     */
+    @Data
+    public static class AnnouncementReadStatsVO {
+        private Long announcementId;
+        private Integer audienceCount;
+        private Integer readCount;
+        private Integer unreadCount;
+        /** 已读名单（只含受众，按用户ID升序）。 */
+        private List<AnnouncementReaderVO> readUsers;
+        /** 未读名单（按用户ID升序，前端可只展示前 N 个）。 */
+        private List<AnnouncementReaderVO> unreadUsers;
+    }
+
     /** 公告出参。 */
     @Data
     public static class AnnouncementVO {

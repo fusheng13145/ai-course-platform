@@ -216,15 +216,22 @@ class SubmissionApplicationServiceTest {
     }
 
     @Test
-    @DisplayName("退回：管理权限断言在前")
+    @DisplayName("退回：管理权限断言在前，退回后通知学生（带原因与作业跳转）")
     void returnSubmission_assertsManageable() {
         Submission returned = submissionWithId(13L);
+        returned.setStudentId(77L);
+        returned.setTaskId(7L);
         when(submissionService.returnSubmission(13L, "重做")).thenReturn(returned);
+        when(taskService.getById(7L)).thenReturn(taskWith(7L, 1L, "实验一", null));
 
         Submission result = service.returnSubmission(13L, "重做", auth);
 
         assertEquals(13L, result.getId());
         verify(accessControl).assertManageable(13L, auth);
+        verify(notificationService).publishEvent(org.mockito.ArgumentMatchers.argThat(event ->
+                event instanceof com.aicourse.event.NotificationEvent.SubmissionReturned e
+                        && e.studentId().equals(77L) && e.taskId().equals(7L)
+                        && "重做".equals(e.reason())), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test

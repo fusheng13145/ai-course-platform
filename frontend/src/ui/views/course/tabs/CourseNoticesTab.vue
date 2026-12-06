@@ -83,6 +83,7 @@
             <span class="notice-content">{{ row.content || '—' }}</span>
           </button>
           <div v-if="canManage(row)" class="notice-row-actions">
+            <button class="text-btn" @click="openStats(row)">回执</button>
             <button class="text-btn" @click="openEdit(row)">编辑</button>
             <button class="text-btn" @click="togglePin(row)">
               {{ row.announcementPinned ? '取消置顶' : '置顶' }}
@@ -146,6 +147,27 @@
       </template>
     </Modal>
 
+    <Modal v-model:open="statsOpen" title="已读回执" width="520px">
+      <div v-if="statsLoading" class="empty-state compact"><b>正在统计…</b></div>
+      <div v-else-if="statsError" class="empty-state compact">
+        <b>{{ statsError }}</b>
+        <button class="btn btn-sm" @click="loadStats">重试</button>
+      </div>
+      <div v-else-if="stats" class="read-stats">
+        <div class="read-stats-head">
+          <b>已读 {{ stats.readCount ?? 0 }} / {{ stats.audienceCount ?? 0 }}</b>
+          <span class="chip chip-mute">未读 {{ stats.unreadCount ?? 0 }}</span>
+        </div>
+        <h4>未读名单</h4>
+        <div v-if="stats.unreadUsers?.length" class="read-stats-names">
+          <span v-for="user in stats.unreadUsers" :key="user.userId" class="chip chip-warn">
+            {{ user.name || '未命名用户' }}
+          </span>
+        </div>
+        <p v-else class="read-stats-empty">全部已读</p>
+      </div>
+    </Modal>
+
     <Modal v-model:open="withdrawOpen" title="撤回公告" width="460px">
       <p class="modal-text">
         撤回后该公告立即从课程通知与详情消失，已扇出的站内提醒也会清理。确定撤回？
@@ -174,8 +196,10 @@ import {
   setAnnouncementPinned,
   updateAnnouncement,
   withdrawAnnouncement,
+  getAnnouncementReadStats,
   type AnnouncementAttachment,
   type AnnouncementDetail,
+  type AnnouncementReadStats,
 } from '@/api/announcement'
 import { markAsRead } from '@/api/notification'
 import { loadCourseNotifications, type Notification } from '../../../data/api'
@@ -215,6 +239,11 @@ const savingEdit = ref(false)
 const withdrawOpen = ref(false)
 const withdrawTarget = ref<Notification | null>(null)
 const withdrawing = ref(false)
+const statsOpen = ref(false)
+const statsLoading = ref(false)
+const statsError = ref('')
+const stats = ref<AnnouncementReadStats | null>(null)
+const statsTargetId = ref<number | null>(null)
 
 interface AnnouncementRecord {
   id?: number | string
@@ -408,6 +437,30 @@ function canManage(row: Notification): boolean {
   return (
     props.role === 'teacher' && row.announcementId != null && row.announcementStatus !== 'WITHDRAWN'
   )
+}
+
+/** 打开已读回执：只对公告本体（announcementId 非空）可用。 */
+function openStats(row: Notification) {
+  if (row.announcementId == null) return
+  statsTargetId.value = row.announcementId
+  stats.value = null
+  statsError.value = ''
+  statsOpen.value = true
+  loadStats()
+}
+
+async function loadStats() {
+  if (statsTargetId.value == null) return
+  statsLoading.value = true
+  statsError.value = ''
+  try {
+    stats.value =
+      unwrap<AnnouncementReadStats>(await getAnnouncementReadStats(statsTargetId.value)) ?? null
+  } catch (e) {
+    statsError.value = errMsg(e, '回执加载失败')
+  } finally {
+    statsLoading.value = false
+  }
 }
 
 function openEdit(row: Notification) {
@@ -645,5 +698,33 @@ onMounted(() => {
   flex: none;
   color: var(--ink-3);
   font-size: 12px;
+}
+.read-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.read-stats-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.read-stats h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.read-stats-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+.read-stats-empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
 }
 </style>

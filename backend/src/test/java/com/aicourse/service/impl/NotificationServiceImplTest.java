@@ -262,6 +262,20 @@ class NotificationServiceImplTest {
     }
 
     @Test
+    @DisplayName("事件驱动 - 作业退回通知学生（带回退原因与作业跳转）")
+    void testOnEvent_submissionReturned() {
+        clearInvocations(webSocketSessionManager);
+        notificationService.onEvent("SUBMISSION_RETURNED",
+                Map.of("studentId", 100L, "taskId", 7L, "taskTitle", "实验一",
+                        "submissionId", 99L, "reason", "缺少结论"));
+        verify(webSocketSessionManager).sendToUser(anyLong(), anyMap());
+        verify(notificationService).save(org.mockito.ArgumentMatchers.argThat(n ->
+                "作业被退回".equals(n.getTitle())
+                        && n.getContent() != null && n.getContent().contains("缺少结论")
+                        && "/assignment/7".equals(n.getActionUrl())));
+    }
+
+    @Test
     @DisplayName("事件驱动 - 讨论回复通知")
     void testOnEvent_discussionReplied() {
         clearInvocations(webSocketSessionManager);

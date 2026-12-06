@@ -231,10 +231,12 @@ public class SubmissionApplicationService {
                 submissionId, grade.getScore(), grade.getFeedback(), principalId(auth));
     }
 
-    /** 退回作业（管理权限断言）。 */
+    /** 退回作业（管理权限断言）。退回后通知学生按意见重交。 */
     public Submission returnSubmission(Long submissionId, String reason, Authentication auth) {
         accessControl.assertManageable(submissionId, auth);
-        return submissionService.returnSubmission(submissionId, reason);
+        Submission submission = submissionService.returnSubmission(submissionId, reason);
+        notifyStudentOfReturn(submission, reason);
+        return submission;
     }
 
     /** 触发/重跑 AI 评分（管理权限断言）。 */
@@ -374,6 +376,29 @@ public class SubmissionApplicationService {
             notificationService.onEvent("SUBMISSION_CREATED", eventData);
         } catch (RuntimeException e) {
             log.warn("作业提交通知教师失败（不影响提交）: submissionId={}",
+                    submission != null ? submission.getId() : null, e);
+        }
+    }
+
+    /**
+     * 退回后通知学生（带回退原因与作业跳转）。
+     * <p>通知失败只记 warn：退回已落库，学生下次打开作业页同样能看到「已退回 + 原因」，
+     * 不能因为消息通道异常让退回操作失败。</p>
+     */
+    private void notifyStudentOfReturn(Submission submission, String reason) {
+        try {
+            if (submission == null || submission.getStudentId() == null) {
+                return;
+            }
+            Task task = submission.getTaskId() != null ? taskService.getById(submission.getTaskId()) : null;
+            notificationService.publishEvent(new com.aicourse.event.NotificationEvent.SubmissionReturned(
+                    submission.getStudentId(),
+                    task != null ? task.getId() : null,
+                    task != null ? task.getTitle() : "",
+                    submission.getId(),
+                    reason), null);
+        } catch (RuntimeException e) {
+            log.warn("作业退回通知学生失败（不影响退回）: submissionId={}",
                     submission != null ? submission.getId() : null, e);
         }
     }

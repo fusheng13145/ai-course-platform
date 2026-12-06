@@ -450,6 +450,7 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             case NotificationEvent.ExamPublished e -> handleExamPublished(e);
             case NotificationEvent.SubmissionGraded e -> handleSubmissionGraded(e);
             case NotificationEvent.SubmissionCreated e -> handleSubmissionCreated(e);
+            case NotificationEvent.SubmissionReturned e -> handleSubmissionReturned(e);
             case NotificationEvent.DiscussionReplied e -> handleDiscussionReplied(e);
             case NotificationEvent.DiscussionMentioned e -> handleDiscussionMentioned(e);
         }
@@ -465,6 +466,8 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         List<CourseEnrollment> enrollments = courseEnrollmentService.list(
                 new LambdaQueryWrapper<CourseEnrollment>()
                         .eq(CourseEnrollment::getCourseId, courseId)
+                        .eq(CourseEnrollment::getApprovalStatus, "APPROVED")
+                        .eq(CourseEnrollment::getIsActive, true)
         );
         if (enrollments == null || enrollments.isEmpty()) {
             return;
@@ -522,6 +525,37 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         );
     }
 
+    /**
+     * 作业被退回 → 通知学生按意见修改后重交。
+     *
+     * <p>与「批阅完成」不同，退回是<b>待办型</b>提醒：不写去重键，允许教师二次退回再次提醒；
+     * 原因原文来自教师填写（可能为空），空时给固定文案，避免出现「退回原因：null」。</p>
+     */
+    private void handleSubmissionReturned(NotificationEvent.SubmissionReturned event) {
+        Long studentId = event.studentId();
+        if (studentId == null) {
+            return;
+        }
+        String taskTitle = event.taskTitle() == null || event.taskTitle().isBlank()
+                ? "作业" : event.taskTitle();
+        String reason = event.reason() == null || event.reason().isBlank()
+                ? "未填写退回原因" : event.reason().trim();
+        Long taskId = event.taskId();
+        sendNotification(
+                studentId,
+                "作业被退回",
+                "您的作业《" + taskTitle + "》被退回，请按意见修改后重新提交。退回原因：" + reason,
+                "ASSIGNMENT",
+                "SUBMISSION_RETURNED",
+                "HIGH",
+                taskId != null ? "/assignment/" + taskId : "/submissions/" + event.submissionId(),
+                null,
+                event.submissionId(),
+                "SUBMISSION",
+                null
+        );
+    }
+
     private void handleExamPublished(NotificationEvent.ExamPublished event) {
         Long courseId = event.courseId();
         String examTitle = event.examTitle();
@@ -529,9 +563,12 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
         if (courseId == null) {
             return;
         }
+        // 受众口径与公告/成绩一致：只发在读且审批通过的选课学生；退课与待审批学生不该被考试通知打扰
         List<CourseEnrollment> enrollments = courseEnrollmentService.list(
                 new LambdaQueryWrapper<CourseEnrollment>()
                         .eq(CourseEnrollment::getCourseId, courseId)
+                        .eq(CourseEnrollment::getApprovalStatus, "APPROVED")
+                        .eq(CourseEnrollment::getIsActive, true)
         );
         if (enrollments == null || enrollments.isEmpty()) {
             return;

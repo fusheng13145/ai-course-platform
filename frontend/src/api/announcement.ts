@@ -94,6 +94,33 @@ export const withdrawAnnouncement = (id: number | string): Promise<ApiEnvelope<A
 export const markAnnouncementRead = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/announcements/${id}/read`) as Promise<ApiEnvelope<ApiData>>
 
+/** 已读回执中的单个读者。 */
+export interface AnnouncementReader {
+  userId?: number | string
+  name?: string
+  readAt?: string | null
+}
+
+/**
+ * 公告已读回执统计（发布人/管理员）。
+ *
+ * 应读 = 公告受众 ∪ 发布人（与发布扇出同一口径）；已读只算受众内的标记；
+ * 未读 = 应读 − 已读，名单供发布人判断是否需要二次提醒。
+ */
+export interface AnnouncementReadStats {
+  announcementId?: number | string
+  audienceCount?: number
+  readCount?: number
+  unreadCount?: number
+  readUsers?: AnnouncementReader[]
+  unreadUsers?: AnnouncementReader[]
+}
+
+export const getAnnouncementReadStats = (
+  id: number | string,
+): Promise<ApiEnvelope<AnnouncementReadStats>> =>
+  request.get(`/announcements/${id}/read-stats`) as Promise<ApiEnvelope<AnnouncementReadStats>>
+
 export default {
   listMyAnnouncements,
   getAnnouncementDetail,
@@ -103,4 +130,5 @@ export default {
   setAnnouncementPinned,
   withdrawAnnouncement,
   markAnnouncementRead,
+  getAnnouncementReadStats,
 }

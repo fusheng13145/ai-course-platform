@@ -49,6 +49,46 @@ class AnnouncementControllerTest extends ControllerTestBase {
     private AdminClassAccessControl adminClassAccessControl;
 
     @Test
+    @DisplayName("GET /announcements/{id}/read-stats - 发布人 200，回执计数与未读名单透传")
+    void readStats_publisher_returns_counts() throws Exception {
+        Announcement row = new Announcement();
+        row.setId(100L);
+        row.setCourseId(3L);
+        row.setPublisherId(9L);
+        when(announcementService.getById(100L)).thenReturn(row);
+        com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO stats =
+                new com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO();
+        stats.setAnnouncementId(100L);
+        stats.setAudienceCount(4);
+        stats.setReadCount(1);
+        stats.setUnreadCount(3);
+        stats.setUnreadUsers(List.of(
+                com.aicourse.vo.NoticeVOs.AnnouncementReaderVO.of(2L, "李四", null)));
+        when(announcementService.readStats(100L)).thenReturn(stats);
+
+        mockMvc.perform(get("/announcements/100/read-stats").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.audienceCount").value(4))
+                .andExpect(jsonPath("$.data.readCount").value(1))
+                .andExpect(jsonPath("$.data.unreadUsers[0].name").value("李四"));
+    }
+
+    @Test
+    @DisplayName("GET /announcements/{id}/read-stats - 非发布人教师 403，学生 403")
+    void readStats_nonPublisher_forbidden() throws Exception {
+        Announcement row = new Announcement();
+        row.setId(100L);
+        row.setPublisherId(9L);
+        when(announcementService.getById(100L)).thenReturn(row);
+
+        mockMvc.perform(get("/announcements/100/read-stats").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/announcements/100/read-stats").with(withUser(2L, "STUDENT")))
+                .andExpect(status().isForbidden());
+        verify(announcementService, never()).readStats(any());
+    }
+
+    @Test
     @DisplayName("GET /announcements/{id} - ADMIN 可跨受众读详情（治理面）")
     void detail_adminBypassesAudienceScope() throws Exception {
         Announcement row = new Announcement();

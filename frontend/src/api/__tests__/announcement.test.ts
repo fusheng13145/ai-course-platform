@@ -11,7 +11,11 @@ const requestMock = vi.hoisted(() => ({
 }))
 vi.mock('@/api/request', () => ({ default: requestMock }))
 
-import announcementApi, { listMyAnnouncements, publishCourseAnnouncement } from '@/api/announcement'
+import announcementApi, {
+  listMyAnnouncements,
+  publishCourseAnnouncement,
+  getAnnouncementReadStats,
+} from '@/api/announcement'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -38,6 +42,17 @@ describe('课程公告 API 契约', () => {
     const body = requestMock.post.mock.calls[0][1] as Record<string, unknown>
     expect(body).not.toHaveProperty('teachingClassId')
     expect(body).not.toHaveProperty('adminClassId')
+  })
+
+  it('getAnnouncementReadStats → GET /announcements/{id}/read-stats', async () => {
+    requestMock.get.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: { audienceCount: 4, readCount: 1, unreadCount: 3 },
+    })
+    const res = await getAnnouncementReadStats(7)
+    expect(requestMock.get).toHaveBeenCalledWith('/announcements/7/read-stats')
+    expect(res.data.unreadCount).toBe(3)
   })
 
   it('默认导出与具名导出一致（模块双形态可用）', () => {

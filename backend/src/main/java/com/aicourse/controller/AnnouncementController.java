@@ -244,6 +244,19 @@ public class AnnouncementController {
         return ApiResponse.success("已读");
     }
 
+    /**
+     * 公告已读回执统计（发布人或管理员）。
+     *
+     * <p>返回应读/已读/未读计数与已读、未读名单；口径与发布扇出一致（受众 ∪ 发布人），
+     * 供发布人判断是否需要二次提醒。</p>
+     */
+    @GetMapping("/{id}/read-stats")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<NoticeVOs.AnnouncementReadStatsVO> readStats(@PathVariable Long id, Authentication auth) {
+        assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
+        return ApiResponse.success(announcementService.readStats(id));
+    }
+
     /** 单条公告出参：按需补附件与当前用户已读态。 */
     private NoticeVOs.AnnouncementVO toVO(Announcement announcement, Long userId,
                                           boolean includeRead, boolean includeAttachments) {
