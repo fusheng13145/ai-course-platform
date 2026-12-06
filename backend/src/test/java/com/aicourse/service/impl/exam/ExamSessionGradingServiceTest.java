@@ -37,6 +37,7 @@ class ExamSessionGradingServiceTest {
     @Mock private ExamPaperService examPaperService;
     @Mock private ObjectMapper objectMapper;
     @Mock private ExamSessionMapper examSessionMapper;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     @InjectMocks private ExamSessionGradingService gradingService;
 
@@ -462,6 +463,54 @@ class ExamSessionGradingServiceTest {
         assertEquals(new BigDecimal("8"), testSession.getTotalScore());
         assertEquals(new BigDecimal("8.00"), testSession.getPercentage());
         verify(examSessionMapper).updateById((ExamSession) any());
+    }
+
+    @Test
+    @DisplayName("自动阅卷后触发成绩重算（提交后独立事务，学生+课程）")
+    void testAutoGrade_TriggersGradeRecalc() throws Exception {
+        testExamPaper.setCourseId(4178L);
+        testSession.setStatus("SUBMITTED");
+        testSession.setAnswers("{\"101\":\"B\"}");
+        ExamQuestion eq = questionOf(101L, "SINGLE_CHOICE", "B", "5");
+
+        when(examSessionMapper.selectById(1L)).thenReturn(testSession);
+        when(objectMapper.readValue(anyString(), any(TypeReference.class)))
+                .thenReturn(Map.of("101", "B"));
+        when(examQuestionService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(eq));
+        when(questionService.listByIds(any())).thenReturn(List.of(questionMap.get(101L)));
+        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
+        when(examSessionMapper.updateById((ExamSession) any())).thenReturn(1);
+        when(examPaperService.getById(1L)).thenReturn(testExamPaper);
+
+        gradingService.autoGrade(1L);
+
+        // 判分只负责「何时触发」，聚合口径在 GradeSyncComponent；此处钉住事件参数正确
+        verify(gradeAutoRecalc).recalcAfterCommit(100L, 4178L);
+    }
+
+    @Test
+    @DisplayName("人工阅卷后同样触发成绩重算；课程定位不到时不触发")
+    void testManualGrade_TriggersGradeRecalcOnlyWhenCourseResolved() throws Exception {
+        testSession.setStatus("GRADED");
+        testSession.setQuestionScores("{\"101\":\"5\"}");
+        testSession.setTotalScore(new BigDecimal("5"));
+
+        when(examSessionMapper.selectById(1L)).thenReturn(testSession);
+        when(objectMapper.readValue(anyString(), any(TypeReference.class)))
+                .thenReturn(new HashMap<>(Map.of(101L, new BigDecimal("5"))));
+        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
+        when(examSessionMapper.updateById((ExamSession) any())).thenReturn(1);
+        // 缺省试卷无 courseId：无法定位课程，按设计跳过重算
+        when(examPaperService.getById(1L)).thenReturn(testExamPaper);
+
+        gradingService.manualGrade(1L, 101L, new BigDecimal("8"), "good");
+
+        verify(gradeAutoRecalc, never()).recalcAfterCommit(anyLong(), anyLong());
+
+        testExamPaper.setCourseId(4178L);
+        gradingService.manualGrade(1L, 101L, new BigDecimal("9"), "good");
+
+        verify(gradeAutoRecalc).recalcAfterCommit(100L, 4178L);
     }
 
     @Test

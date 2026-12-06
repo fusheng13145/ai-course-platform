@@ -13,7 +13,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
-import com.aicourse.service.component.grade.GradeSyncComponent;
+import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +48,7 @@ public class SubmissionGradeComponent {
     private final SubmissionJsonComponent jsonSupport;
     private final SubmissionWriteComponent writeComponent;
     private final CourseEvidenceComponent evidence;
-    private final GradeSyncComponent gradeSyncComponent;
+    private final GradeAutoRecalcComponent gradeAutoRecalc;
 
     /** 兼容旧测试的七参构造：无成绩汇总依赖时批改口径与历史完全一致。 */
     public SubmissionGradeComponent(SubmissionMapper submissionMapper,
@@ -70,7 +70,7 @@ public class SubmissionGradeComponent {
                                     SubmissionJsonComponent jsonSupport,
                                     SubmissionWriteComponent writeComponent,
                                     CourseEvidenceComponent evidence,
-                                    GradeSyncComponent gradeSyncComponent) {
+                                    GradeAutoRecalcComponent gradeAutoRecalc) {
         this.submissionMapper = submissionMapper;
         this.taskService = taskService;
         this.notificationService = notificationService;
@@ -78,7 +78,7 @@ public class SubmissionGradeComponent {
         this.jsonSupport = jsonSupport;
         this.writeComponent = writeComponent;
         this.evidence = evidence;
-        this.gradeSyncComponent = gradeSyncComponent;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
     /**
@@ -154,29 +154,25 @@ public class SubmissionGradeComponent {
             // 通知失败不影响批阅主流程
         }
 
-        // 批改落库后同步过程性成绩（P0-7）：作业分是成绩方案「作业」维度的来源。
-        syncGradeItems(submission, task);
+        // 批改落库后触发过程性成绩重算（P0-7）：作业分是成绩方案「作业」维度的来源。
+        recalcGradeItems(submission, task);
 
         return submission;
     }
 
     /**
-     * 同步本次批改涉及的过程性成绩（P0-7）。
+     * 触发本次批改涉及的过程性成绩重算（P0-7）。
      *
-     * <p>汇总失败不得影响批改主流程：批改结果已落库，汇总只是把成绩回填到成绩方案，
-     * 失败时留日志并等待教师手动重算，而不是让整次批改回滚。</p>
+     * <p>与考试判分同一口径：批改事务提交后再在独立事务里重算，批改响应不再被成绩聚合拖慢；
+     * 汇总失败也不会把已经成功的批改标记成 rollback-only（早期直连汇总的隐患）。
+     * 聚合规则仍只在 {@code GradeSyncComponent}，这里只负责「何时触发」。</p>
      */
-    private void syncGradeItems(Submission submission, Task task) {
-        if (gradeSyncComponent == null || submission == null
+    private void recalcGradeItems(Submission submission, Task task) {
+        if (gradeAutoRecalc == null || submission == null
                 || submission.getStudentId() == null || task == null || task.getCourseId() == null) {
             return;
         }
-        try {
-            gradeSyncComponent.syncStudentCourse(submission.getStudentId(), task.getCourseId());
-        } catch (RuntimeException e) {
-            log.warn("作业批改后同步过程性成绩失败（不影响批改结果，可由教师手动重算）: submissionId={}, err={}",
-                    submission.getId(), e.getMessage());
-        }
+        gradeAutoRecalc.recalcAfterCommit(submission.getStudentId(), task.getCourseId());
     }
 
     /**

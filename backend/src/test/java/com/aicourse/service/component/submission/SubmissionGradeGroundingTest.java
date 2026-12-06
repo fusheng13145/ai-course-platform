@@ -56,6 +56,7 @@ class SubmissionGradeGroundingTest {
     @Mock private SubmissionWriteComponent writeComponent;
     @Mock private RAGService ragService;
     @Mock private KnowledgePointService knowledgePointService;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     private SubmissionGradeComponent component;
 
@@ -205,5 +206,18 @@ class SubmissionGradeGroundingTest {
         assertFalse(data.contains("aiEvidence"), "证据检索失败不得写入 aiEvidence，实际=" + data);
         assertTrue(data.contains("aiSuggestedScore"), "AI 建议分数应正常写入，实际=" + data);
         assertEquals("ok", result.getAiFeedback());
+    }
+
+    @Test
+    @DisplayName("教师批改后触发成绩重算（提交后独立事务，学生+课程）")
+    void gradedSubmissionTriggersGradeRecalc() {
+        SubmissionGradeComponent target = new SubmissionGradeComponent(submissionMapper, taskService,
+                notificationService, aiService, new SubmissionJsonComponent(new ObjectMapper()),
+                writeComponent, new CourseEvidenceComponent(ragService, knowledgePointService),
+                gradeAutoRecalc);
+
+        target.gradeSubmission(1L, new BigDecimal("80"), "不错", 9L);
+
+        verify(gradeAutoRecalc).recalcAfterCommit(11L, 1L);
     }
 }

@@ -10,7 +10,7 @@ import com.aicourse.service.ExamQuestionService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.exam.ExamSessionShuffleComponent;
-import com.aicourse.service.component.grade.GradeSyncComponent;
+import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
 import com.aicourse.util.WrongQuestionSnapshotUtil;
 import com.aicourse.vo.AutoGradeResultVO;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -44,7 +44,7 @@ public class ExamSessionGradingService {
     private final ObjectMapper objectMapper;
     private final ExamSessionMapper examSessionMapper;
     private final ExamSessionShuffleComponent shuffleComponent;
-    private final GradeSyncComponent gradeSyncComponent;
+    private final GradeAutoRecalcComponent gradeAutoRecalc;
 
     /** 兼容旧测试的六参构造：无乱序依赖时判分口径与历史完全一致。 */
     public ExamSessionGradingService(ExamQuestionService examQuestionService,
@@ -77,7 +77,7 @@ public class ExamSessionGradingService {
                                      ObjectMapper objectMapper,
                                      ExamSessionMapper examSessionMapper,
                                      ExamSessionShuffleComponent shuffleComponent,
-                                     GradeSyncComponent gradeSyncComponent) {
+                                     GradeAutoRecalcComponent gradeAutoRecalc) {
         this.examQuestionService = examQuestionService;
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
@@ -85,7 +85,7 @@ public class ExamSessionGradingService {
         this.objectMapper = objectMapper;
         this.examSessionMapper = examSessionMapper;
         this.shuffleComponent = shuffleComponent;
-        this.gradeSyncComponent = gradeSyncComponent;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
     /**
@@ -284,9 +284,9 @@ public class ExamSessionGradingService {
             }
         }
 
-        // 判分落库后同步过程性成绩（P0-7）：考试分是成绩方案「考试」维度的来源，
-        // 不同步则该维度永远为空，总评分母为 0。
-        syncGradeItems(session);
+        // 判分落库后触发过程性成绩重算（P0-7）：考试分是成绩方案「考试」维度的来源，
+        // 不同步则该维度永远为空，总评分母为 0。提交后独立事务执行，不污染判分事务。
+        recalcGradeItems(session);
 
         // 记录错题到错题本（可选）
         for (Long qId : wrongQuestionIds) {
@@ -370,32 +370,34 @@ public class ExamSessionGradingService {
 
         examSessionMapper.updateById(session);
 
-        // 人工改分会改变总分与百分比，同样需要同步过程性成绩（P0-7）。
-        syncGradeItems(session);
+        // 人工改分会改变总分与百分比，同样需要重算过程性成绩（P0-7）。
+        recalcGradeItems(session);
     }
 
     /**
-     * 同步本次判分涉及的过程性成绩（P0-7）。
+     * 触发本次判分涉及的过程性成绩重算（P0-7）。
      *
-     * <p>汇总失败不得影响判分主流程：判分结果已落库，汇总只是把成绩回填到成绩方案，
-     * 失败时应留日志并等待教师手动重算，而不是让整场判分回滚。</p>
+     * <p><b>为什么不在本事务里直接汇总</b>：早期实现直接调用
+     * {@code GradeSyncComponent#syncStudentCourse}，两个问题——
+     * ① 汇总查询跑在判分事务里，一旦某条 SQL 失败，异常虽被 catch，事务仍可能被标记
+     * rollback-only，最终让整场判分在提交时莫名失败；
+     * ② 判分响应的耗时被成绩聚合拖长。</p>
+     *
+     * <p>现在统一交给 {@link GradeAutoRecalcComponent#recalcAfterCommit}：等判分事务提交后，
+     * 在独立事务里重算（学生此时已是 GRADED，聚合查得到新数据），失败只记日志。
+     * 聚合口径仍只在 {@code GradeSyncComponent}，这里只负责「何时触发」。</p>
      */
-    private void syncGradeItems(ExamSession session) {
-        if (gradeSyncComponent == null || session == null || session.getStudentId() == null) {
+    private void recalcGradeItems(ExamSession session) {
+        if (gradeAutoRecalc == null || session == null || session.getStudentId() == null) {
             return;
         }
-        try {
-            ExamPaper paper = examPaperService.getById(session.getExamPaperId());
-            if (paper == null || paper.getCourseId() == null) {
-                log.warn("考试判分后同步过程性成绩跳过：未定位到课程, sessionId={}, paperId={}",
-                        session.getId(), session.getExamPaperId());
-                return;
-            }
-            gradeSyncComponent.syncStudentCourse(session.getStudentId(), paper.getCourseId());
-        } catch (RuntimeException e) {
-            log.warn("考试判分后同步过程性成绩失败（不影响判分结果，可由教师手动重算）: sessionId={}, err={}",
-                    session.getId(), e.getMessage());
+        ExamPaper paper = examPaperService.getById(session.getExamPaperId());
+        if (paper == null || paper.getCourseId() == null) {
+            log.warn("考试判分后触发成绩重算跳过：未定位到课程, sessionId={}, paperId={}",
+                    session.getId(), session.getExamPaperId());
+            return;
         }
+        gradeAutoRecalc.recalcAfterCommit(session.getStudentId(), paper.getCourseId());
     }
 
     /**
