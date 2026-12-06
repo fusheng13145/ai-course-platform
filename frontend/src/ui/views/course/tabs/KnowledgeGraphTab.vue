@@ -17,7 +17,7 @@
       <p>{{ loadError }}</p>
     </div>
 
-    <div class="kg-grid">
+    <div class="kg-grid kg-graph-layout">
       <!-- ==================== 关系图 ==================== -->
       <section
         ref="graphCardEl"
@@ -97,6 +97,15 @@
               @click="openChapterGraph"
             >
               章节图谱
+            </button>
+            <button
+              class="btn btn-ghost kg-side-toggle"
+              type="button"
+              :aria-expanded="sideOpen"
+              aria-controls="kg-side-panel"
+              @click="sideOpen = !sideOpen"
+            >
+              图例与目录
             </button>
             <button
               class="btn btn-ghost kg-fullscreen-btn"
@@ -434,7 +443,22 @@
       </section>
 
       <!-- ==================== 选中节点详情 / 图谱导读 ==================== -->
-      <section class="card kg-side">
+      <!-- 2026-12-06：导读不再占版心一列，改为浮在图谱右缘的抽屉，默认收起，
+           把整个宽度让给图谱；选中节点时自动展开详情。 -->
+      <section
+        id="kg-side-panel"
+        class="card kg-side"
+        :class="{ 'is-open': sideOpen }"
+        :aria-hidden="!sideOpen"
+      >
+        <button
+          class="kg-side-close"
+          type="button"
+          aria-label="收起图例与目录"
+          @click="sideOpen = false"
+        >
+          ×
+        </button>
         <div class="kg-side-stats" aria-label="图谱规模">
           <div v-for="metric in sideMetrics" :key="metric.label">
             <b>{{ metric.value }}<i v-if="metric.unit">{{ metric.unit }}</i></b>
@@ -2655,6 +2679,18 @@ const selectedNode = computed(() =>
 )
 
 /**
+ * 导读抽屉：默认收起，图谱独占版面；点节点时自动展开，关闭后仍可手动再开。
+ */
+const sideOpen = ref(false)
+watch(selectedNode, (node) => {
+  if (node) sideOpen.value = true
+})
+/* 全屏时导读抽屉不是全屏元素的子节点，按钮也无处可落，直接收起。 */
+watch(isGraphFullscreen, (fullscreen) => {
+  if (fullscreen) sideOpen.value = false
+})
+
+/**
  * 选中节点的直接关系按学习语义分组：先修（谁在我前面）/ 后继（学完它再学什么）/ 相关（横向关联）。
  * 旧版「来自/指向」不区分关系类型，用户需要脑补方向，是本次重设计的直接动因。
  */
@@ -3396,10 +3432,12 @@ watch(
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 20px;
-  /* 2026-12-06：右侧导读栏内容天然短于主视图（433 vs 817），start 对齐时
-     会在页面右侧留下近 400px 裸露的背景空白。改为 stretch，让导读栏与主卡等高，
-     右侧读起来是一块完整的侧栏，而不是一张浮在半空的短卡。 */
-  align-items: stretch;
+  align-items: start;
+}
+/* 2026-12-06：图谱页改成单列——导读收进浮动抽屉，整幅宽度留给图谱。 */
+.kg-graph-layout {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
 }
 .kg-graph-card {
   min-width: 0;
@@ -3426,6 +3464,9 @@ watch(
 .kg-graph-card:fullscreen .kg-view-switch {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+.kg-graph-card:fullscreen .kg-side-toggle {
+  display: none;
 }
 .kg-graph-card:fullscreen .kg-svg,
 .kg-graph-card:fullscreen .kg-echarts {
@@ -3655,7 +3696,8 @@ watch(
 }
 .kg-echarts {
   width: 100%;
-  height: 560px;
+  /* 2026-12-06：导读让出宽度后，图谱按视口增高，避免底部贴着抽屉被切断。 */
+  height: clamp(560px, 66vh, 840px);
 }
 .kg-echarts.is-tree {
   height: clamp(680px, 76vh, 820px);
@@ -3874,9 +3916,58 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* 2026-12-06：由版心右列改为浮在图谱右缘的抽屉——默认收起，
+     把整幅宽度让给图谱；内部滚动，长目录不再被容器截断。 */
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  width: 360px;
+  max-width: 92vw;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  box-shadow: -12px 0 32px rgba(17, 24, 39, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(16px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
+}
+.kg-side.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.kg-side-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.kg-side-close:hover,
+.kg-side-close:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .kg-side .card-head {
-  padding: 0;
+  padding: 0 26px 0 0;
   border-bottom: 0;
   background: transparent;
 }
@@ -3884,7 +3975,7 @@ watch(
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  padding: 0 0 2px;
+  padding: 0 26px 2px 0;
 }
 .kg-side-stats div {
   min-width: 0;
@@ -4245,6 +4336,10 @@ watch(
   }
 }
 @media (max-width: 760px) {
+  .kg-side {
+    width: 100%;
+    max-width: none;
+  }
   .kg-controls {
     align-items: stretch;
   }
