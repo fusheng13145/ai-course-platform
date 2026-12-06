@@ -63,6 +63,10 @@ const TARGET = SELECTOR
   ? new RegExp(`^body\\[data-app="ui"\\] ${esc(norm(SELECTOR))}$`)
   : null
 const CLASS_RX = new RegExp(`\\.${esc(CLASS)}(?![-\\w])`)
+// --base：只要「严格基础块」——选择器形如 `body[data-app='ui'] .<类>`（可带伪类），
+// 排除上下文覆盖（.page-head-actions .btn）、皮肤块（body[data-app][data-style] .x）
+// 与复合提权（.chip.chip-info）。收敛时用它取「基础值」，避免把局部覆盖写进全局。
+const BASE_ONLY = argv.includes('--base')
 
 function lastCompound(sel) {
   const rest = sel.replace(/^body\[data-app="ui"\]\s*/, '')
@@ -72,6 +76,13 @@ function lastCompound(sel) {
 function hit(sel) {
   if (TARGET) return TARGET.test(sel)
   if (!sel.startsWith('body[data-app="ui"]')) return false
+  // [data-style] 皮肤块在源码中从不被设置（data-style 无任何写入点），永不命中，不能计入最终值。
+  if (sel.includes('data-style')) return false
+  const rest = sel.slice('body[data-app="ui"]'.length).trim()
+  if (BASE_ONLY) {
+    // 只接受恰好 `.<类>`：排除伪类/伪元素（状态层）、复合提权、上下文与皮肤块。
+    if (!new RegExp(`^\\.${esc(CLASS)}$`).test(rest)) return false
+  }
   const seg = lastCompound(sel)
   if (!seg || !CLASS_RX.test(seg)) return false
   const bare = seg
@@ -133,6 +144,8 @@ function resolve(sources) {
       continue
     }
     root.walkRules((rule) => {
+      // media/supports 内的覆盖属响应式（按视口命中），不是桌面真值，一律排除。
+      if (rule.parent && rule.parent.type !== 'root') return
       order += 1
       const decls = {}
       rule.walkDecls((d) => {
@@ -178,6 +191,73 @@ const fromWork = () =>
 
 const a = resolve(fromRef(REF))
 const b = resolve(fromWork())
+
+// --report：全站盘点「同一基础类在多层各写一块」的情况，并区分两种性质：
+//   srcCount === 1 → 最终值只来自一层，其余都是死规则（删掉即可，零风险）；
+//   srcCount >  1 → 同一个属性由多层争夺，必须合并成一套（收敛的重点）。
+// 只统计严格形态 `body[data-app='ui'] .<类>`（可带伪类），因此不含皮肤块与上下文覆盖。
+if (argv.includes('--report')) {
+  let order = 0
+  const rows = []
+  for (const { file, css } of fromWork()) {
+    let root
+    try {
+      root = postcss.parse(css, { from: file })
+    } catch {
+      continue
+    }
+    root.walkRules((rule) => {
+      // 只盘点顶层基础块：media 内的响应式覆盖不是「跨层重复」。
+      if (rule.parent && rule.parent.type !== 'root') return
+      order += 1
+      const decls = []
+      rule.walkDecls((d) => decls.push({ prop: d.prop, value: d.value.replace(/\s+/g, ' ').trim() }))
+      if (!decls.length) return
+      for (const part of rule.selector.split(',')) {
+        const sel = norm(part)
+        const m = /^body\[data-app="ui"\] \.([a-z][a-z0-9-]*)((?::[^{\s]*)?)$/.exec(sel)
+        if (!m) continue
+        rows.push({ file, sel, cls: m[1], pseudo: m[2] || '', spec: specificity(sel), order, decls })
+      }
+    })
+  }
+  const byClass = new Map()
+  for (const r of rows) {
+    // 基础块与状态块（:hover 等）分开统计：状态层本就允许分层，混在一起会把合法状态规则算成重复。
+    if (r.pseudo) continue
+    if (!byClass.has(r.cls)) byClass.set(r.cls, [])
+    byClass.get(r.cls).push(r)
+  }
+  const out = []
+  for (const [cls, list] of byClass) {
+    const files = [...new Set(list.map((r) => r.file))]
+    if (files.length < 2) continue
+    // space 与 motion 的分工是设计而非重复：静态形态归 space，过渡/动画归 motion。
+    if (files.every((f) => f === 'space.css' || f === 'motion.css')) continue
+    const final = new Map()
+    for (const r of list) {
+      for (const { prop, value } of r.decls) {
+        const cur = final.get(prop)
+        if (!cur || r.spec > cur.spec || (r.spec === cur.spec && r.order >= cur.order))
+          final.set(prop, { value, file: r.file })
+      }
+    }
+    const srcFiles = [...new Set([...final.values()].map((v) => v.file))]
+    out.push({ cls, blocks: list.length, files, props: final.size, srcFiles })
+  }
+  out.sort((x, y) => y.srcFiles.length - x.srcFiles.length || y.files.length - x.files.length)
+  const multi = out.filter((o) => o.srcFiles.length > 1)
+  const dead = out.filter((o) => o.srcFiles.length === 1)
+  console.log(`跨文件重复的基础类：${out.length} 个（多源冲突 ${multi.length}，仅死规则 ${dead.length}）\n`)
+  console.log('— 多源冲突（同一属性由多层争夺，必须合并）—')
+  for (const o of multi)
+    console.log(
+      `  .${o.cls}  块${o.blocks} 文件${o.files.length} 属性${o.props} 来源[${o.srcFiles.join(' + ')}]`,
+    )
+  console.log('\n— 仅死规则（最终值只来自一层，删掉其余即可）—')
+  for (const o of dead) console.log(`  .${o.cls}  块${o.blocks} 来源[${o.srcFiles[0]}]`)
+  process.exit(0)
+}
 
 if (DUMP) {
   for (const [tag, m] of [
