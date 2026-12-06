@@ -110,7 +110,7 @@
       <div
         v-for="item in pendingApplications"
         :key="String(item.enrollmentId ?? item.courseId)"
-        class="pending-row"
+        class="pending-item"
       >
         <span>
           <b>{{ item.courseName || `课程 #${item.courseId}` }}</b>
@@ -1117,7 +1117,7 @@ onMounted(async () => {
   border-color: color-mix(in srgb, var(--warn) 28%, var(--line));
 }
 .pending-strip-head,
-.pending-row {
+.pending-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1127,23 +1127,23 @@ onMounted(async () => {
   font-size: 12px;
   color: var(--ink-3);
 }
-.pending-row {
+.pending-item {
   justify-content: space-between;
   padding-top: 8px;
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
-.pending-row > span {
+.pending-item > span {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
-.pending-row b {
+.pending-item b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pending-row small {
+.pending-item small {
   color: var(--ink-3);
   font-size: 12px;
 }

@@ -631,7 +631,7 @@ watch(
   gap: 6px;
   max-width: 480px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-card);
   background: var(--surface-2, #f6f7f9);
 }
 
@@ -651,7 +651,7 @@ watch(
 
 .result-bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--line, #e7e9ee);
   overflow: hidden;
 }

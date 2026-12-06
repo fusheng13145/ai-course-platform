@@ -2119,12 +2119,6 @@ interface ForceGraphNode {
   y?: number
 }
 
-interface ForceGraphLink {
-  source: string
-  target: string
-  value: string
-}
-
 /** 章节图谱视图：所选章节的实体子图（force graph，边带关系标签） */
 const chapterGraphOption = computed(() => {
   if (!selectedChapterId.value) return null

@@ -700,7 +700,7 @@ onMounted(() => {
   display: inline-block;
   width: 96px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--line);
   overflow: hidden;
   vertical-align: middle;
@@ -709,7 +709,7 @@ onMounted(() => {
 .wb-bar > span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--brand, #106f63);
 }
 .wb-bar.is-good > span {
