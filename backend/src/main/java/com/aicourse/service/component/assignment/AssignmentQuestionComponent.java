@@ -3,6 +3,7 @@ package com.aicourse.service.component.assignment;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Task;
 import com.aicourse.mapper.QuestionMapper;
+import com.aicourse.service.AssignmentQuestionService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.question.QuestionGradingComponent;
@@ -37,7 +38,7 @@ import java.util.Map;
  */
 @Slf4j
 @Component
-public class AssignmentQuestionComponent {
+public class AssignmentQuestionComponent implements AssignmentQuestionService {
 
     /**
      * 主观题题型：这些题不自动判分，交给 AI 建议 + 教师终审。
@@ -177,6 +178,19 @@ public class AssignmentQuestionComponent {
     }
 
     /**
+     * 判分并回写提交记录（{@link AssignmentQuestionService} 契约实现）。
+     *
+     * <p>把「判分 + 写回 {@code submission_data}」合成一次调用，用例层无需接触
+     * {@link GradeOutcome}，从而不依赖领域内部组件类型。</p>
+     */
+    @Override
+    public void gradeAndApply(Task task, Long studentId, Map<Long, String> answers,
+                              com.aicourse.entity.Submission submission) {
+        GradeOutcome outcome = grade(task, studentId, answers);
+        applyGradeToSubmission(submission, outcome, answers);
+    }
+
+    /**
      * 把学生的主观题作答拼成一段文本，供既有 AI 批改链路直接使用。
      *
      * <p>这样 AI 预批改（读 {@code submissions.content}）无需改动即可吃到主观题作答，
@@ -186,6 +200,7 @@ public class AssignmentQuestionComponent {
      * @param answers 题号 → 作答
      * @return 主观题作答文本；无主观题时返回空串
      */
+    @Override
     public String subjectiveText(Task task, Map<Long, String> answers) {
         List<Long> questionIds = questionIdsOf(task);
         if (questionIds.isEmpty() || answers == null) {
@@ -292,6 +307,7 @@ public class AssignmentQuestionComponent {
     }
 
     /** 作业挂题ID（JSON 有序数组解析；载荷缺失或损坏时按未挂题处理）。 */
+    @Override
     public List<Long> questionIdsOf(Task task) {        if (task == null || task.getQuestionIds() == null || task.getQuestionIds().isBlank()) {
             return Collections.emptyList();
         }

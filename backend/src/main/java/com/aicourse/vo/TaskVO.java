@@ -1,7 +1,9 @@
 package com.aicourse.vo;
 
 import com.aicourse.entity.Task;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,6 +16,7 @@ import java.util.List;
  * `teachingClassIds`（目标教学班回填项），不含任何敏感信息，因此不做裁剪——
  * 目的是切断「HTTP 出参 = 表结构」耦合，不是脱敏。
  */
+@Slf4j
 @Data
 public class TaskVO {
 
@@ -85,6 +88,9 @@ public class TaskVO {
         return tasks == null ? List.of() : tasks.stream().map(TaskVO::from).toList();
     }
 
+    /** 挂题载荷解析用的共享 mapper（只读，无自定义配置需求）。 */
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     /**
      * 解析挂题ID载荷（JSON 有序数组；载荷缺失或损坏时按未挂题处理）。
      */
@@ -93,9 +99,9 @@ public class TaskVO {
             return List.of();
         }
         try {
-            return com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
-                    .readValue(json, new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {});
+            return JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {});
         } catch (Exception e) {
+            log.debug("任务挂题ID载荷解析失败，按未挂题处理：json={}", json, e);
             return List.of();
         }
     }

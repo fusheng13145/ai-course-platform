@@ -19,6 +19,7 @@ import com.aicourse.vo.AutoGradeResultVO;
 import com.aicourse.vo.ExamPaperSessionVO;
 import com.aicourse.vo.ExamSessionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  * <p>刻意不引入 servlet 依赖：客户端 IP 与 User-Agent 由控制器从请求里取好后以
  * {@code String} 传入，应用层不感知 HTTP。</p>
  */
+@Slf4j
 @Service
 public class ExamSessionApplicationService {
 
@@ -298,6 +300,7 @@ public class ExamSessionApplicationService {
         try {
             return Long.parseLong(String.valueOf(raw).trim());
         } catch (NumberFormatException e) {
+            log.debug("考试会话载荷中的 id 无法解析为 Long，按空值处理：raw={}", raw);
             return null;
         }
     }

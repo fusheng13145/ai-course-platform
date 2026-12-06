@@ -246,7 +246,7 @@ public class KnowledgeStudyContextService {
                 .map(pointById::get)
                 .filter(Objects::nonNull)
                 .sorted(Comparator
-                        .comparing((KnowledgePoint item) -> item.getOrderIndex() == null
+                        .comparingInt((KnowledgePoint item) -> item.getOrderIndex() == null
                                 ? Integer.MAX_VALUE : item.getOrderIndex())
                         .thenComparing(KnowledgePoint::getId))
                 .toList();

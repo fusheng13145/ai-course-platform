@@ -123,7 +123,7 @@ public class ChapterItemManageComponent {
         existing.setOrderIndex(incoming.getOrderIndex());
         existing.setTitle(incoming.getTitle());
         existing.setMaxAttempts(0);
-        existing.setTimeLimit(incoming.getTimeLimit() == null ? 0 : incoming.getTimeLimit());
+        existing.setTimeLimit(incoming.getTimeLimit() == null ? Integer.valueOf(0) : incoming.getTimeLimit());
         existing.setIsTaskPoint(incoming.getIsTaskPoint());
         existing.setRequiredValue(incoming.getRequiredValue());
         existing.setIsPublished(incoming.getIsPublished());

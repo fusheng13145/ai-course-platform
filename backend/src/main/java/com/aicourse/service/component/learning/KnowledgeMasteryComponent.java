@@ -319,8 +319,8 @@ public class KnowledgeMasteryComponent {
                     continue;
                 }
                 Long questionId = questionNode.isNumber()
-                        ? questionNode.longValue()
-                        : Long.valueOf(questionNode.asText());
+                        ? Long.valueOf(questionNode.longValue())
+                        : Long.parseLong(questionNode.asText().trim());
                 if (questionId <= 0 || seenQuestions.contains(questionId)) {
                     continue;
                 }

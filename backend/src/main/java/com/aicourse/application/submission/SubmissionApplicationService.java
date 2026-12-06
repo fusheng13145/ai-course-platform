@@ -19,12 +19,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.service.AssignmentQuestionService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.component.assignment.AssignmentQuestionComponent;
 import com.aicourse.vo.UnsubmittedStudentVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
@@ -88,8 +88,8 @@ public class SubmissionApplicationService {
     private final UserService userService;
     private final NotificationService notificationService;
     private final Executor aiGradingExecutor;
-    /** 题目化作业协作者：按题判分、客观题自动定分、错题收录（作业未挂题时不介入）。 */
-    private final com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion;
+    /** 题目化作业契约：按题判分、客观题自动定分、错题收录（作业未挂题时不介入）。 */
+    private final AssignmentQuestionService assignmentQuestion;
 
     public SubmissionApplicationService(SubmissionService submissionService,
                                         SubmissionAccessControl accessControl,
@@ -99,7 +99,7 @@ public class SubmissionApplicationService {
                                         UserService userService,
                                         NotificationService notificationService,
                                         @Qualifier("aiGradingExecutor") Executor aiGradingExecutor,
-                                        com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion) {
+                                        AssignmentQuestionService assignmentQuestion) {
         this.submissionService = submissionService;
         this.accessControl = accessControl;
         this.courseAccessControl = courseAccessControl;
@@ -282,13 +282,8 @@ public class SubmissionApplicationService {
 
     // ===================== 内部 =====================
 
-    /** 提交动作序列：授权 → 领域写入 → 异步预批改。 */
-    private Submission doSubmit(Long taskId, String content, List<String> fileUrls, Authentication auth) {
-        return doSubmit(taskId, content, fileUrls, null, auth);
-    }
-
     /**
-     * 提交作业（含题目化作答）。
+     * 提交动作序列：授权 → 领域写入 → 异步预批改。
      *
      * <p>题目化作业（{@code tasks.question_ids} 非空）走「按题判分」：客观题提交即判、
      * 错题给正确答案与解析并收录错题本；主观题由 AI 出建议、教师终审。</p>
@@ -332,9 +327,7 @@ public class SubmissionApplicationService {
     private void gradeObjectiveQuestions(Task task, Long studentId, Map<Long, String> answers,
                                         Submission submission) {
         try {
-            AssignmentQuestionComponent.GradeOutcome outcome =
-                    assignmentQuestion.grade(task, studentId, answers);
-            assignmentQuestion.applyGradeToSubmission(submission, outcome, answers);
+            assignmentQuestion.gradeAndApply(task, studentId, answers, submission);
         } catch (RuntimeException e) {
             log.warn("作业客观题自动判分失败（不影响提交成功，可由教师手动批改）: taskId={}, studentId={}, err={}",
                     task.getId(), studentId, e.getMessage());
