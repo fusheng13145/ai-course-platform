@@ -150,6 +150,39 @@ describe('沉浸式作业页', () => {
     wrapper.unmount()
   })
 
+  it('题目化作业：答题卡按已作答高亮并统计进度', async () => {
+    taskApi.getTaskQuestions.mockResolvedValue({
+      data: [
+        {
+          questionId: 101,
+          type: 'SINGLE_CHOICE',
+          content: 'TCP 属于哪一层',
+          options: '["A. 应用层","B. 传输层"]',
+          score: 10,
+          subjective: false,
+        },
+        {
+          questionId: 102,
+          type: 'ESSAY',
+          content: '简述三次握手',
+          options: null,
+          score: 20,
+          subjective: true,
+        },
+      ],
+    })
+    studentApi.getAssignmentDetail.mockResolvedValue(detailResponse(null))
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    expect(wrapper.find('.q-card-head').text()).toContain('0 / 2')
+    await wrapper.findAll('button.q-option')[1].trigger('click')
+    expect(wrapper.find('.q-card-head').text()).toContain('1 / 2')
+    expect(wrapper.findAll('.q-card-dot.is-done')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('达到 maxSubmissions 上限后不渲染表单并说明原因', async () => {
     studentApi.getAssignmentDetail.mockResolvedValue(
       detailResponse(

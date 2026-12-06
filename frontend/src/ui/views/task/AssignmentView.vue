@@ -53,123 +53,152 @@
             {{ scoreText(grade.fullScore) }} · 答对 {{ grade.correct }} / {{ grade.objectiveCount }}
           </p>
 
-          <ol class="q-list">
-            <li v-for="(question, index) in questions" :key="question.questionId" class="q-item">
-              <div class="q-stem">
-                <span class="chip chip-mute">{{ kindLabel(questionKind(question)) }}</span>
-                <b>{{ index + 1 }}.</b>
-                <span>{{ question.content }}</span>
-                <em class="q-score">{{ scoreText(question.score) }} 分</em>
+          <div class="q-layout">
+            <ol class="q-list">
+              <li
+                v-for="(question, index) in questions"
+                :id="`q-${question.questionId}`"
+                :key="question.questionId"
+                class="q-item"
+              >
+                <div class="q-stem">
+                  <span class="chip chip-mute">{{ kindLabel(questionKind(question)) }}</span>
+                  <b>{{ index + 1 }}.</b>
+                  <span>{{ question.content }}</span>
+                  <em class="q-score">{{ scoreText(question.score) }} 分</em>
+                </div>
+
+                <!-- 作答态：未提交且可提交 -->
+                <template v-if="!grade && canSubmit">
+                  <div v-if="questionKind(question) === 'essay'" class="q-options">
+                    <textarea
+                      v-model="answers[String(question.questionId)]"
+                      class="input q-essay"
+                      rows="4"
+                      maxlength="20000"
+                      :aria-label="`第 ${index + 1} 题作答`"
+                      placeholder="填写你的作答…"
+                      :disabled="submitting"
+                    ></textarea>
+                  </div>
+                  <div v-else-if="questionKind(question) === 'fill'" class="q-options">
+                    <input
+                      v-model="answers[String(question.questionId)]"
+                      class="input q-fill"
+                      type="text"
+                      :aria-label="`第 ${index + 1} 题答案`"
+                      placeholder="填写答案"
+                      :disabled="submitting"
+                    />
+                  </div>
+                  <div v-else class="q-options">
+                    <button
+                      v-for="option in optionList(question)"
+                      :key="option.key"
+                      type="button"
+                      class="q-option"
+                      :class="{ 'is-picked': isPicked(question, option.key) }"
+                      :aria-pressed="isPicked(question, option.key)"
+                      @click="pick(question, option.key)"
+                    >
+                      <span class="q-option-key">{{ option.key }}</span>
+                      <span>{{ option.text }}</span>
+                    </button>
+                  </div>
+                </template>
+
+                <!-- 结果态：已判分 -->
+                <template v-else-if="grade">
+                  <ul v-if="questionKind(question) !== 'essay'" class="q-options q-options-review">
+                    <li
+                      v-for="option in optionList(question)"
+                      :key="option.key"
+                      :class="optionState(question, option.key)"
+                    >
+                      <span class="q-option-key">{{ option.key }}</span>
+                      <span>{{ option.text }}</span>
+                    </li>
+                  </ul>
+                  <p v-else class="q-essay-answer">
+                    <span class="label">我的作答：</span
+                    >{{ rowOf(question)?.studentAnswer || '未作答' }}
+                  </p>
+
+                  <div v-if="rowOf(question)" class="q-result">
+                    <span class="q-result-line">
+                      我的答案：<b>{{
+                        displayAnswer(rowOf(question)?.studentAnswer) || '未作答'
+                      }}</b>
+                      <template v-if="rowOf(question)?.correctAnswer">
+                        · 正确答案：<b>{{ displayAnswer(rowOf(question)?.correctAnswer) }}</b>
+                      </template>
+                    </span>
+                    <span
+                      class="q-result-score"
+                      :class="
+                        rowOf(question)?.subjective
+                          ? 'is-wait'
+                          : rowOf(question)?.correct
+                            ? 'is-ok'
+                            : 'is-bad'
+                      "
+                    >
+                      <template v-if="rowOf(question)?.subjective">待教师批改</template>
+                      <template v-else>
+                        {{ rowOf(question)?.correct ? '✓ 答对' : '✗ 答错' }} ·
+                        {{ scoreText(rowOf(question)?.score) }} /
+                        {{ scoreText(rowOf(question)?.fullScore) }}
+                      </template>
+                    </span>
+                  </div>
+                  <p v-if="rowOf(question)?.explanation" class="q-explanation">
+                    解析：{{ rowOf(question)?.explanation }}
+                  </p>
+                  <p v-if="knowledgePointsOf(question).length" class="q-kp">
+                    <span class="label">知识点：</span>
+                    <span
+                      v-for="name in knowledgePointsOf(question)"
+                      :key="name"
+                      class="chip chip-mute"
+                    >
+                      {{ name }}
+                    </span>
+                    <a
+                      class="q-graph-link"
+                      :href="graphUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      查看知识图谱
+                    </a>
+                  </p>
+                </template>
+
+                <!-- 只读态：不可提交且未判分 -->
+                <p v-else class="q-readonly">本题未作答</p>
+              </li>
+            </ol>
+            <aside v-if="!grade && canSubmit" class="q-card" aria-label="答题卡">
+              <div class="q-card-head">
+                <span>答题卡</span>
+                <b>{{ answeredCount }} / {{ questions.length }}</b>
               </div>
-
-              <!-- 作答态：未提交且可提交 -->
-              <template v-if="!grade && canSubmit">
-                <div v-if="questionKind(question) === 'essay'" class="q-options">
-                  <textarea
-                    v-model="answers[String(question.questionId)]"
-                    class="input q-essay"
-                    rows="4"
-                    maxlength="20000"
-                    :aria-label="`第 ${index + 1} 题作答`"
-                    placeholder="填写你的作答…"
-                    :disabled="submitting"
-                  ></textarea>
-                </div>
-                <div v-else-if="questionKind(question) === 'fill'" class="q-options">
-                  <input
-                    v-model="answers[String(question.questionId)]"
-                    class="input q-fill"
-                    type="text"
-                    :aria-label="`第 ${index + 1} 题答案`"
-                    placeholder="填写答案"
-                    :disabled="submitting"
-                  />
-                </div>
-                <div v-else class="q-options">
-                  <button
-                    v-for="option in optionList(question)"
-                    :key="option.key"
-                    type="button"
-                    class="q-option"
-                    :class="{ 'is-picked': isPicked(question, option.key) }"
-                    :aria-pressed="isPicked(question, option.key)"
-                    @click="pick(question, option.key)"
-                  >
-                    <span class="q-option-key">{{ option.key }}</span>
-                    <span>{{ option.text }}</span>
-                  </button>
-                </div>
-              </template>
-
-              <!-- 结果态：已判分 -->
-              <template v-else-if="grade">
-                <ul v-if="questionKind(question) !== 'essay'" class="q-options q-options-review">
-                  <li
-                    v-for="option in optionList(question)"
-                    :key="option.key"
-                    :class="optionState(question, option.key)"
-                  >
-                    <span class="q-option-key">{{ option.key }}</span>
-                    <span>{{ option.text }}</span>
-                  </li>
-                </ul>
-                <p v-else class="q-essay-answer">
-                  <span class="label">我的作答：</span
-                  >{{ rowOf(question)?.studentAnswer || '未作答' }}
-                </p>
-
-                <div v-if="rowOf(question)" class="q-result">
-                  <span class="q-result-line">
-                    我的答案：<b>{{ displayAnswer(rowOf(question)?.studentAnswer) || '未作答' }}</b>
-                    <template v-if="rowOf(question)?.correctAnswer">
-                      · 正确答案：<b>{{ displayAnswer(rowOf(question)?.correctAnswer) }}</b>
-                    </template>
-                  </span>
-                  <span
-                    class="q-result-score"
-                    :class="
-                      rowOf(question)?.subjective
-                        ? 'is-wait'
-                        : rowOf(question)?.correct
-                          ? 'is-ok'
-                          : 'is-bad'
-                    "
-                  >
-                    <template v-if="rowOf(question)?.subjective">待教师批改</template>
-                    <template v-else>
-                      {{ rowOf(question)?.correct ? '✓ 答对' : '✗ 答错' }} ·
-                      {{ scoreText(rowOf(question)?.score) }} /
-                      {{ scoreText(rowOf(question)?.fullScore) }}
-                    </template>
-                  </span>
-                </div>
-                <p v-if="rowOf(question)?.explanation" class="q-explanation">
-                  解析：{{ rowOf(question)?.explanation }}
-                </p>
-                <p v-if="knowledgePointsOf(question).length" class="q-kp">
-                  <span class="label">知识点：</span>
-                  <span
-                    v-for="name in knowledgePointsOf(question)"
-                    :key="name"
-                    class="chip chip-mute"
-                  >
-                    {{ name }}
-                  </span>
-                  <a
-                    class="q-graph-link"
-                    :href="graphUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    查看知识图谱
-                  </a>
-                </p>
-              </template>
-
-              <!-- 只读态：不可提交且未判分 -->
-              <p v-else class="q-readonly">本题未作答</p>
-            </li>
-          </ol>
+              <div class="q-card-grid">
+                <button
+                  v-for="(question, index) in questions"
+                  :key="question.questionId"
+                  type="button"
+                  class="q-card-dot"
+                  :class="{ 'is-done': isAnswered(question) }"
+                  :aria-label="`跳到第 ${index + 1} 题`"
+                  @click="jumpToQuestion(question)"
+                >
+                  {{ index + 1 }}
+                </button>
+              </div>
+              <p class="q-card-tip">点击题号跳转</p>
+            </aside>
+          </div>
         </section>
 
         <section v-if="submission" class="block">
@@ -398,6 +427,20 @@ function pickedKeys(question: AssignmentQuestion): string[] {
   return String(answers[String(question.questionId)] || '')
     .split(',')
     .filter(Boolean)
+}
+
+function isAnswered(question: AssignmentQuestion): boolean {
+  return String(answers[String(question.questionId)] || '').trim().length > 0
+}
+
+const answeredCount = computed(
+  () => questions.value.filter((question) => isAnswered(question)).length,
+)
+
+function jumpToQuestion(question: AssignmentQuestion) {
+  document
+    .getElementById(`q-${question.questionId}`)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 function isPicked(question: AssignmentQuestion, key: string): boolean {
@@ -974,12 +1017,77 @@ onMounted(load)
   color: var(--ink);
   font-family: var(--font-mono);
 }
+.q-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 20px;
+  align-items: start;
+}
 .q-list {
   display: grid;
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.q-card {
+  position: sticky;
+  top: 84px;
+  padding: 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.q-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.q-card-head b {
+  color: var(--ink);
+  font-size: 13px;
+}
+.q-card-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.q-card-dot {
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.q-card-dot.is-done {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.q-card-tip {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+@media (max-width: 880px) {
+  .q-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .q-card {
+    position: static;
+    order: -1;
+  }
+  .q-card-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
 }
 .q-item + .q-item {
   padding-top: 16px;
