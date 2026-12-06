@@ -167,6 +167,23 @@
           <span>总分</span>
           <input v-model.number="form.totalScore" class="input" type="number" min="1" />
         </label>
+        <div class="field span-2">
+          <span>成绩与回顾</span>
+          <div class="switch-row">
+            <label>
+              <input v-model="form.showScore" type="checkbox" />
+              交卷后显示分数
+            </label>
+            <label>
+              <input v-model="form.showCorrectAnswer" type="checkbox" />
+              回顾时显示正确答案
+            </label>
+            <label>
+              <input v-model="form.allowReview" type="checkbox" />
+              允许学生查看试卷
+            </label>
+          </div>
+        </div>
       </div>
       <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
       <template #footer>
@@ -324,7 +341,16 @@ const formOpen = ref(false)
 const editingId = ref<number | null>(null)
 const saving = ref(false)
 const formError = ref('')
-const form = reactive({ courseId: '', title: '', description: '', duration: 90, totalScore: 100 })
+const form = reactive({
+  courseId: '',
+  title: '',
+  description: '',
+  duration: 90,
+  totalScore: 100,
+  showScore: true,
+  showCorrectAnswer: false,
+  allowReview: false,
+})
 
 const questionsOpen = ref(false)
 const questionsLoading = ref(false)
@@ -489,6 +515,9 @@ function openCreate() {
     description: '',
     duration: 90,
     totalScore: 100,
+    showScore: true,
+    showCorrectAnswer: false,
+    allowReview: false,
   })
   formError.value = ''
   formOpen.value = true
@@ -502,6 +531,9 @@ function openEdit(row: ExamRow) {
     description: row.description || '',
     duration: Number(row.duration ?? 90),
     totalScore: Number(row.totalScore ?? 100),
+    showScore: row.showScore !== false,
+    showCorrectAnswer: row.showCorrectAnswer === true,
+    allowReview: row.allowReview === true,
   })
   formError.value = ''
   formOpen.value = true
@@ -533,6 +565,9 @@ async function saveForm() {
       description: form.description.trim(),
       duration: Number(form.duration),
       totalScore: Number(form.totalScore),
+      showScore: form.showScore,
+      showCorrectAnswer: form.showCorrectAnswer,
+      allowReview: form.allowReview,
     }
     if (editingId.value) await updateExamPaper(editingId.value, payload)
     else await createExamPaper(payload)
@@ -735,5 +770,21 @@ onMounted(async () => {
   .cell-sub {
     max-width: 200px;
   }
+}
+
+.switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-top: 4px;
+}
+
+.switch-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
 }
 </style>

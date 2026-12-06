@@ -102,4 +102,32 @@ describe('教师试卷库归档入口', () => {
     expect(api.getAllExamPapers).toHaveBeenCalledTimes(2)
     wrapper.unmount()
   })
+
+  it('新建试卷时把成绩与回顾三开关随请求下发', async () => {
+    api.createExamPaper.mockResolvedValue({ code: 200, message: 'ok', data: { id: 20 } })
+    const wrapper = mount(TeacherExamsView, { global: { stubs } })
+    await flushPromises()
+
+    await wrapper.findAll('button').find((button) => button.text() === '新建试卷')!.trigger('click')
+    const modal = wrapper.find('.modal-stub')
+    expect(modal.exists()).toBe(true)
+
+    await modal.find('select.input').setValue('1')
+    await modal.find('input.input').setValue('期中卷')
+    const toggles = modal.findAll('input[type="checkbox"]')
+    expect(toggles).toHaveLength(3)
+    // 默认：显示分数开、正确答案关、允许回顾关
+    expect((toggles[0].element as HTMLInputElement).checked).toBe(true)
+    expect((toggles[1].element as HTMLInputElement).checked).toBe(false)
+    expect((toggles[2].element as HTMLInputElement).checked).toBe(false)
+
+    await toggles[2].setValue(true)
+    await modal.findAll('button').at(-1)!.trigger('click')
+    await flushPromises()
+
+    expect(api.createExamPaper).toHaveBeenCalledWith(
+      expect.objectContaining({ showScore: true, showCorrectAnswer: false, allowReview: true }),
+    )
+    wrapper.unmount()
+  })
 })

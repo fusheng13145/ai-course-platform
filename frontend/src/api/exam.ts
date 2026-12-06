@@ -193,6 +193,12 @@ export const manualGrade = (
 /** 获取作弊检测信息 */
 export const getCheatingDetect = (sessionId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/exam-sessions/${sessionId}/cheating-detect`) as Promise<ApiEnvelope<ApiData>>
+/**
+ * 试卷回顾：题目 + 本人作答 +（按试卷开关）标准答案与每题得分。
+ * 学生需教师开启「允许查看试卷」且会话已判分，否则后端返回 403。
+ */
+export const getExamReview = (sessionId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/exam-sessions/${sessionId}/review`) as Promise<ApiEnvelope<ApiData>>
 
 /**
  * 默认导出对象：模块/组件配置与导出内容
@@ -231,4 +237,5 @@ export default {
   getActiveExams,
   manualGrade,
   getCheatingDetect,
+  getExamReview,
 }

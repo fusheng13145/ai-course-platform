@@ -183,6 +183,22 @@ public class ExamSessionController {
     }
 
     /**
+     * 试卷回顾：题目 + 本人作答 +（按试卷开关）标准答案与每题得分。
+     *
+     * <p>学生需教师开放「允许查看试卷」且会话已判分；标准答案与每题得分分别再受
+     * 「显示正确答案」「显示分数」控制。教师 / 管理员始终可见全量。</p>
+     */
+    @GetMapping("/{id}/review")
+    @Operation(summary = "试卷回顾",
+            description = "返回当场题目顺序与选项顺序下的题目、本人作答；教师开启「显示正确答案」时附标准答案与解析，"
+                    + "开启「显示分数」时附每题得分。学生未获开放或未判分时返回 403。")
+    public ApiResponse<List<Map<String, Object>>> review(
+            @Parameter(description = "考试会话ID") @PathVariable Long id,
+            Authentication auth) {
+        return ApiResponse.success(examSessionApplicationService.review(id, auth));
+    }
+
+    /**
      * 检测作弊嫌疑
      */
     @GetMapping("/{id}/cheating-detect")
@@ -232,8 +248,7 @@ public class ExamSessionController {
     public ApiResponse<ExamSessionVO> mySession(
             @Parameter(description = "试卷ID") @PathVariable Long examPaperId,
             Authentication auth) {
-        Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(examSessionApplicationService.mySession(examPaperId, userId));
+        return ApiResponse.success(examSessionApplicationService.mySession(examPaperId, auth));
     }
 
     /**
@@ -243,6 +258,6 @@ public class ExamSessionController {
     @Operation(summary = "获取我的考试记录", description = "返回当前用户的所有历史考试会话记录列表，每条附课程维度排名（courseRank/courseTotalStudents）")
     public ApiResponse<List<Map<String, Object>>> mySessions(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
-        return ApiResponse.success(examSessionApplicationService.mySessions(userId));
+        return ApiResponse.success(examSessionApplicationService.mySessions(userId, auth));
     }
 }

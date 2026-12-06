@@ -43,6 +43,16 @@ public class ExamSessionVO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long teachingClassId;
+    /**
+     * 学生视角：本次成绩是否已公布（教师关闭「显示分数」时为 false）。
+     * 教学侧视图保持 null，前端仅在 false 时把分数渲染为「待公布」。
+     */
+    private Boolean scoreVisible;
+    /**
+     * 学生视角：本场试卷是否可回顾（教师开启「允许查看试卷」且会话已判分）。
+     * 教学侧视图保持 null。
+     */
+    private Boolean reviewVisible;
 
     /** 教学侧 / 管理侧视图：全字段。 */
     public static ExamSessionVO from(ExamSession session) {

@@ -68,6 +68,9 @@ class ExamSessionQueryComponentTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private com.aicourse.service.QuestionService questionService;
+
     private ExamSessionQueryComponent component;
 
     @BeforeEach
@@ -332,6 +335,96 @@ class ExamSessionQueryComponentTest {
         assertEquals(100L, result.get(0).get("courseId"));
         assertNull(result.get(0).get("courseRank"));
         assertNull(result.get(0).get("courseTotalStudents"));
+    }
+
+    // ===================== getSessionReview =====================
+    @Test
+    @DisplayName("试卷回顾：返回题目顺序与本人作答，开关打开时附标准答案与得分")
+    void sessionReview_withAnswerAndScore() {
+        ExamSessionQueryComponent rich = reviewComponent();
+        ExamSession session = reviewSession();
+        when(examSessionMapper.selectById(1L)).thenReturn(session);
+        when(examQuestionService.list(any(Wrapper.class)))
+                .thenReturn(List.of(examQuestion(101L, 1, "5")));
+
+        com.aicourse.entity.Question question = new com.aicourse.entity.Question();
+        question.setId(101L);
+        question.setType("single");
+        question.setContent("TCP 属于哪一层？");
+        question.setOptions("[\"应用层\",\"传输层\"]");
+        question.setCorrectAnswers("[\"B\"]");
+        question.setExplanation("TCP 是传输层协议");
+        when(questionService.listByIds(anyCollection())).thenReturn(List.of(question));
+
+        List<Map<String, Object>> review = rich.getSessionReview(1L, true, true);
+
+        assertEquals(1, review.size());
+        Map<String, Object> item = review.get(0);
+        assertEquals(101L, item.get("questionId"));
+        assertEquals("A", item.get("studentAnswer"));
+        assertEquals("B", item.get("correctAnswer"));
+        assertEquals("TCP 是传输层协议", item.get("explanation"));
+        assertEquals(0, new BigDecimal("5").compareTo((BigDecimal) item.get("score")));
+        assertEquals(false, item.get("pendingReview"));
+    }
+
+    @Test
+    @DisplayName("试卷回顾：开关关闭时不泄露答案与得分，待人工题标记 pendingReview")
+    void sessionReview_hidesAnswerAndScore() {
+        ExamSessionQueryComponent rich = reviewComponent();
+        ExamSession session = reviewSession();
+        session.setQuestionScores("{\"101\":-1}");
+        when(examSessionMapper.selectById(1L)).thenReturn(session);
+        when(examQuestionService.list(any(Wrapper.class)))
+                .thenReturn(List.of(examQuestion(101L, 1, "5")));
+
+        com.aicourse.entity.Question question = new com.aicourse.entity.Question();
+        question.setId(101L);
+        question.setContent("简答");
+        question.setCorrectAnswers("参考答案");
+        when(questionService.listByIds(anyCollection())).thenReturn(List.of(question));
+
+        List<Map<String, Object>> review = rich.getSessionReview(1L, false, false);
+
+        Map<String, Object> item = review.get(0);
+        assertFalse(item.containsKey("correctAnswer"));
+        assertFalse(item.containsKey("score"));
+        assertEquals(true, item.get("pendingReview"));
+        assertEquals("A", item.get("studentAnswer"));
+    }
+
+    @Test
+    @DisplayName("试卷回顾：会话不存在抛业务异常")
+    void sessionReview_sessionMissing() {
+        when(examSessionMapper.selectById(99L)).thenReturn(null);
+        assertThrows(BusinessException.class, () -> reviewComponent().getSessionReview(99L, true, true));
+    }
+
+    private ExamSessionQueryComponent reviewComponent() {
+        ExamSessionShuffleComponent shuffle = org.mockito.Mockito.mock(ExamSessionShuffleComponent.class);
+        // 无乱序快照：真实实现返回 null，Mockito 默认返回空 List 会让「无顺序」被误判成「没有题目」。
+        when(shuffle.readQuestionOrder(any(), any())).thenReturn(null);
+        when(shuffle.readOptionOrders(any())).thenReturn(new java.util.HashMap<>());
+        return new ExamSessionQueryComponent(examPaperService, examQuestionService, examSessionMapper,
+                new ObjectMapper(), courseService, userService, questionService, shuffle);
+    }
+
+    private ExamSession reviewSession() {
+        ExamSession session = new ExamSession();
+        session.setId(1L);
+        session.setExamPaperId(10L);
+        session.setStatus(ExamSessionStatus.GRADED);
+        session.setAnswers("{\"101\":\"A\"}");
+        session.setQuestionScores("{\"101\":5}");
+        return session;
+    }
+
+    private ExamQuestion examQuestion(Long questionId, int orderIndex, String points) {
+        ExamQuestion eq = new ExamQuestion();
+        eq.setQuestionId(questionId);
+        eq.setOrderIndex(orderIndex);
+        eq.setPoints(new BigDecimal(points));
+        return eq;
     }
 
     // ===================== parseScoresJson =====================

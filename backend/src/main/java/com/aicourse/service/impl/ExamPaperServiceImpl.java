@@ -575,7 +575,8 @@ public class ExamPaperServiceImpl extends ServiceImpl<ExamPaperMapper, ExamPaper
         // 0 = 不限次数（ExamSessionLifecycleComponent 只在 maxAttempts > 0 时限制）
         examPaper.setMaxAttempts(dto.getMaxAttempts() != null ? dto.getMaxAttempts() : 0);
         examPaper.setTimeLimit(dto.getTimeLimit() != null ? dto.getTimeLimit() : dto.getDuration());
-        examPaper.setAllowReview(dto.getAllowReview() != null ? dto.getAllowReview() : true);
+        // 回顾开关缺省关闭：与 ExamResultVisibilityComponent 的裁定口径一致，未显式开放即不可看卷
+        examPaper.setAllowReview(dto.getAllowReview() != null ? dto.getAllowReview() : false);
         examPaper.setIsActive(true);
         this.save(examPaper);
 

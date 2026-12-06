@@ -1,15 +1,19 @@
 package com.aicourse.application.exam;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.common.RoleConstants;
+import com.aicourse.constant.ExamSessionStatus;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.security.AccessSupport;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.ExamSessionAccessControl;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.UserService;
+import com.aicourse.service.component.exam.ExamResultVisibilityComponent;
 import com.aicourse.vo.ActiveExamSessionVO;
 import com.aicourse.vo.AutoGradeResultVO;
 import com.aicourse.vo.ExamPaperSessionVO;
@@ -21,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,17 +54,20 @@ public class ExamSessionApplicationService {
     private final CourseAccessControl courseAccessControl;
     private final ExamPaperService examPaperService;
     private final UserService userService;
+    private final ExamResultVisibilityComponent resultVisibility;
 
     public ExamSessionApplicationService(ExamSessionService examSessionService,
                                          ExamSessionAccessControl examSessionAccessControl,
                                          CourseAccessControl courseAccessControl,
                                          ExamPaperService examPaperService,
-                                         UserService userService) {
+                                         UserService userService,
+                                         ExamResultVisibilityComponent resultVisibility) {
         this.examSessionService = examSessionService;
         this.examSessionAccessControl = examSessionAccessControl;
         this.courseAccessControl = courseAccessControl;
         this.examPaperService = examPaperService;
         this.userService = userService;
+        this.resultVisibility = resultVisibility;
     }
 
     // ====================== 教师阅卷台 ======================
@@ -132,7 +140,12 @@ public class ExamSessionApplicationService {
     public ExamSessionVO submit(Long sessionId, Map<String, Object> answers, Authentication auth) {
         examSessionAccessControl.assertOwnedByStudent(sessionId, auth);
         ExamSession session = examSessionService.submitExam(sessionId, answers);
-        return ExamSessionVO.forStudent(examSessionService.getById(session.getId()));
+        ExamSession latest = examSessionService.getById(session.getId());
+        if (!isStudent(auth)) {
+            return ExamSessionVO.from(latest);
+        }
+        return resultVisibility.maskForStudent(latest,
+                resultVisibility.policyOf(latest.getExamPaperId()));
     }
 
     /** 剩余时间（秒）。 */
@@ -142,13 +155,31 @@ public class ExamSessionApplicationService {
     }
 
     /** 当前用户在指定试卷上的最新一次会话。 */
-    public ExamSessionVO mySession(Long examPaperId, Long userId) {
-        return ExamSessionVO.forStudent(examSessionService.getLatestSession(examPaperId, userId));
+    public ExamSessionVO mySession(Long examPaperId, Authentication auth) {
+        ExamSession session = examSessionService.getLatestSession(examPaperId, principalId(auth));
+        if (session == null || !isStudent(auth)) {
+            return ExamSessionVO.forStudent(session);
+        }
+        return resultVisibility.maskForStudent(session,
+                resultVisibility.policyOf(session.getExamPaperId()));
     }
 
     /** 当前用户全部历史会话（附课程维度排名）。 */
-    public List<Map<String, Object>> mySessions(Long userId) {
-        return examSessionService.getMySessionsWithCourseRank(userId);
+    public List<Map<String, Object>> mySessions(Long userId, Authentication auth) {
+        List<Map<String, Object>> rows = examSessionService.getMySessionsWithCourseRank(userId);
+        if (rows == null || rows.isEmpty() || !isStudent(auth)) {
+            return rows;
+        }
+        // 同一试卷的可见性只读一次：同一学生多场同卷考试不重复查试卷。
+        Map<Long, ExamResultVisibilityComponent.Policy> policyCache = new HashMap<>();
+        List<Map<String, Object>> masked = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Long paperId = row == null ? null : parseLong(row.get("examPaperId"));
+            ExamResultVisibilityComponent.Policy policy = policyCache.computeIfAbsent(paperId,
+                    resultVisibility::policyOf);
+            masked.add(resultVisibility.maskSessionRowForStudent(row, policy));
+        }
+        return masked;
     }
 
     // ====================== 教师阅卷 / 监考 ======================
@@ -172,16 +203,47 @@ public class ExamSessionApplicationService {
         examSessionService.manualGrade(sessionId, questionId, score, comment != null ? comment : "");
     }
 
-    /** 成绩报告。 */
+    /** 成绩报告。学生视角按试卷的「显示分数」开关裁剪。 */
     public Map<String, Object> report(Long sessionId, Authentication auth) {
         examSessionAccessControl.assertReadable(sessionId, auth);
-        return examSessionService.generateScoreReport(sessionId);
+        Map<String, Object> report = examSessionService.generateScoreReport(sessionId);
+        if (!isStudent(auth)) {
+            return report;
+        }
+        ExamSession session = examSessionService.getById(sessionId);
+        return resultVisibility.maskReportForStudent(report,
+                resultVisibility.policyOf(session == null ? null : session.getExamPaperId()));
     }
 
     /** 考试结果：复用归属校验时已加载的会话对象，避免重复查询。 */
     public ExamSessionVO result(Long sessionId, Authentication auth) {
         ExamSession session = examSessionAccessControl.assertReadable(sessionId, auth);
-        return ExamSessionVO.forStudent(session);
+        if (!isStudent(auth)) {
+            return ExamSessionVO.from(session);
+        }
+        return resultVisibility.maskForStudent(session,
+                resultVisibility.policyOf(session.getExamPaperId()));
+    }
+
+    /**
+     * 试卷回顾：教师端始终可看；学生端需试卷开启「允许查看试卷」且会话已判分。
+     * 标准答案与每题得分分别再受「显示正确答案」「显示分数」控制。
+     */
+    public List<Map<String, Object>> review(Long sessionId, Authentication auth) {
+        ExamSession session = examSessionAccessControl.assertReadable(sessionId, auth);
+        ExamResultVisibilityComponent.Policy policy =
+                resultVisibility.policyOf(session.getExamPaperId());
+        boolean staff = !isStudent(auth);
+        if (!staff) {
+            if (!ExamSessionStatus.GRADED.equals(session.getStatus())) {
+                throw new BusinessException(ApiCode.FORBIDDEN, "试卷尚未完成阅卷，暂不能回顾");
+            }
+            if (!policy.reviewVisible()) {
+                throw new BusinessException(ApiCode.FORBIDDEN, "教师未开放本场考试的试卷回顾");
+            }
+        }
+        return examSessionService.getSessionReview(sessionId,
+                staff || policy.correctAnswerVisible(), staff || policy.scoreVisible());
     }
 
     /** 作弊嫌疑检测（只读）。 */
@@ -212,5 +274,31 @@ public class ExamSessionApplicationService {
         return activeExams.stream()
                 .filter(vo -> vo.getCourseId() != null && readableCourseIds.contains(vo.getCourseId()))
                 .toList();
+    }
+
+    // ====================== 可见性辅助 ======================
+
+    /** 学生视角才做成绩裁剪；教师 / 管理员需要全量数据用于阅卷与复核。 */
+    private boolean isStudent(Authentication auth) {
+        return auth != null && AccessSupport.hasRole(auth, RoleConstants.STUDENT);
+    }
+
+    private Long principalId(Authentication auth) {
+        return AccessSupport.requirePrincipalId(auth);
+    }
+
+    /** 实体 Map 里的 id 可能是 Integer/Long/String，统一转 Long；无法解析时返回 null。 */
+    private Long parseLong(Object raw) {
+        if (raw instanceof Number number) {
+            return number.longValue();
+        }
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return Long.parseLong(String.valueOf(raw).trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

@@ -121,7 +121,10 @@ interface ExamPaper {
   startTime?: string
   endTime?: string
   shuffleQuestions: boolean
+  shuffleOptions?: boolean
   showScore: boolean
+  showCorrectAnswer?: boolean
+  allowReview?: boolean
   maxAttempts: number
 }
 

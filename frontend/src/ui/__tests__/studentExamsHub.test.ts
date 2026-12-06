@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 const mocks = vi.hoisted(() => ({
   getAllExamPapers: vi.fn(),
   getMyExamSessions: vi.fn(),
+  getExamReview: vi.fn(),
   push: vi.fn(),
 }))
 
@@ -11,6 +12,7 @@ vi.mock('@/api/exam', () => ({
   default: {
     getAllExamPapers: mocks.getAllExamPapers,
     getMyExamSessions: mocks.getMyExamSessions,
+    getExamReview: mocks.getExamReview,
   },
 }))
 
@@ -161,5 +163,86 @@ describe('学生考试中心', () => {
 
     expect(wrapper.text()).toContain('考试列表加载失败')
     expect(wrapper.text()).not.toContain('当前没有考试安排')
+  })
+
+  it('教师关闭显示分数时分数列显示「待公布」而非 0 分', async () => {
+    mocks.getMyExamSessions.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: [
+        {
+          id: 11,
+          examPaperId: 1,
+          attemptNumber: 1,
+          status: 'GRADED',
+          totalScore: null,
+          percentage: null,
+          scoreVisible: false,
+          reviewVisible: false,
+          submitTime: past,
+        },
+      ],
+    })
+    const wrapper = mount(StudentExamsView)
+    await flushPromises()
+
+    const row = wrapper.findAll('.exams-row').find((node) => node.text().includes('期中测验'))!
+    expect(row.find('.exams-score').text()).toBe('待公布')
+    expect(wrapper.text()).not.toContain('85 分')
+    // 未开放回顾时不出现「查看试卷」
+    expect(row.text()).not.toContain('查看试卷')
+  })
+
+  it('教师开放回顾后可查看题目、本人作答与标准答案', async () => {
+    mocks.getMyExamSessions.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: [
+        {
+          id: 11,
+          examPaperId: 1,
+          attemptNumber: 1,
+          status: 'GRADED',
+          totalScore: 85,
+          percentage: 85,
+          scoreVisible: true,
+          reviewVisible: true,
+          submitTime: past,
+        },
+      ],
+    })
+    mocks.getExamReview.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: [
+        {
+          questionId: 101,
+          type: 'single',
+          content: 'TCP 属于哪一层？',
+          options: ['应用层', '传输层'],
+          studentAnswer: 'A',
+          correctAnswer: 'B',
+          explanation: 'TCP 是传输层协议',
+          score: 0,
+          pendingReview: false,
+        },
+      ],
+    })
+    const wrapper = mount(StudentExamsView, { attachTo: document.body })
+    await flushPromises()
+
+    const row = wrapper.findAll('.exams-row').find((node) => node.text().includes('期中测验'))!
+    const reviewBtn = row.findAll('button').find((node) => node.text() === '查看试卷')!
+    await reviewBtn.trigger('click')
+    await flushPromises()
+
+    expect(mocks.getExamReview).toHaveBeenCalledWith(11)
+    const modalText = document.body.textContent ?? ''
+    expect(modalText).toContain('TCP 属于哪一层？')
+    expect(modalText).toContain('我的答案：A')
+    expect(modalText).toContain('正确答案：B')
+    expect(modalText).toContain('解析：TCP 是传输层协议')
+    wrapper.unmount()
+    document.body.innerHTML = ''
   })
 })

@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(ExamSessionController.class)
 // 3E-03B：引入真实用例层，让既有的 service/accessControl 打桩与 verify 继续作用于真实编排
-@Import(com.aicourse.application.exam.ExamSessionApplicationService.class)
+@Import({com.aicourse.application.exam.ExamSessionApplicationService.class,
+        com.aicourse.service.component.exam.ExamResultVisibilityComponent.class})
 class ExamSessionControllerTest extends ControllerTestBase {
 
     @MockitoBean

@@ -147,6 +147,115 @@ public class ExamSessionQueryComponent {
     }
 
     /**
+     * 试卷回顾（学生 / 教师共用）：题目 + 本人作答 +（可选）标准答案与得分。
+     *
+     * <p>题目顺序与选项顺序沿用考试当场的快照（{@code question_order} / {@code option_orders}），
+     * 否则学生回顾时看到的选项字母与实际作答位置不一致，会把「选对了」看成「选错了」。</p>
+     *
+     * @param withCorrectAnswer 是否下发标准答案与解析（由试卷 {@code show_correct_answer} 决定）
+     * @param withScore         是否下发每题得分（由试卷 {@code show_score} 决定）
+     */
+    public List<Map<String, Object>> getSessionReview(Long sessionId, boolean withCorrectAnswer,
+                                                      boolean withScore) {
+        ExamSession session = examSessionMapper.selectById(sessionId);
+        if (session == null) {
+            throw new BusinessException("考试会话不存在");
+        }
+        List<ExamQuestion> examQuestions = examQuestionService.list(
+                new LambdaQueryWrapper<ExamQuestion>()
+                        .eq(ExamQuestion::getExamPaperId, session.getExamPaperId())
+                        .orderByAsc(ExamQuestion::getOrderIndex));
+        if (examQuestions == null || examQuestions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> actualIds = examQuestions.stream()
+                .map(ExamQuestion::getQuestionId)
+                .filter(Objects::nonNull)
+                .toList();
+        List<Long> displayOrder = shuffleComponent == null ? null
+                : shuffleComponent.readQuestionOrder(session.getQuestionOrder(), actualIds);
+        Map<Long, int[]> optionOrders = shuffleComponent == null
+                ? Collections.emptyMap() : shuffleComponent.readOptionOrders(session.getOptionOrders());
+
+        Map<Long, ExamQuestion> byQuestionId = new LinkedHashMap<>();
+        for (ExamQuestion eq : examQuestions) {
+            if (eq.getQuestionId() != null) {
+                byQuestionId.putIfAbsent(eq.getQuestionId(), eq);
+            }
+        }
+        Map<Long, Question> questionById = new HashMap<>();
+        if (questionService != null && !actualIds.isEmpty()) {
+            List<Question> questions = questionService.listByIds(actualIds);
+            if (questions != null) {
+                for (Question question : questions) {
+                    if (question != null && question.getId() != null) {
+                        questionById.put(question.getId(), question);
+                    }
+                }
+            }
+        }
+
+        Map<String, Object> answers = parseAnswersJson(session.getAnswers());
+        Map<Long, BigDecimal> scores = parseScoresJson(session.getQuestionScores());
+        List<Long> orderedIds = displayOrder != null ? displayOrder : actualIds;
+
+        List<Map<String, Object>> review = new ArrayList<>(orderedIds.size());
+        for (Long questionId : orderedIds) {
+            ExamQuestion eq = byQuestionId.get(questionId);
+            if (eq == null) {
+                continue;
+            }
+            Question question = questionById.get(questionId);
+            Map<String, Object> item = new HashMap<>();
+            item.put("questionId", questionId);
+            item.put("orderIndex", eq.getOrderIndex());
+            item.put("points", eq.getPoints());
+            if (question != null) {
+                item.put("type", question.getType());
+                item.put("content", question.getContent());
+                item.put("options", displayOptions(question, optionOrders.get(questionId)));
+                if (withCorrectAnswer) {
+                    item.put("correctAnswer", com.aicourse.util.JsonColumnNormalizer
+                            .toPlainAnswer(question.getCorrectAnswers()));
+                    item.put("explanation", question.getExplanation());
+                }
+            }
+            item.put("studentAnswer", answers.get(String.valueOf(questionId)));
+            BigDecimal earned = scores.get(questionId);
+            if (withScore && earned != null && earned.signum() >= 0) {
+                item.put("score", earned);
+            }
+            item.put("pendingReview", earned != null && earned.signum() < 0);
+            review.add(item);
+        }
+        return review;
+    }
+
+    /** 选项按当场展示顺序重排；无映射或解析失败时保留原顺序。 */
+    private List<String> displayOptions(Question question, int[] mapping) {
+        List<String> options = parseOptionsJson(question.getOptions());
+        if (mapping == null || shuffleComponent == null) {
+            return options;
+        }
+        return shuffleComponent.applyOptionOrder(options, mapping);
+    }
+
+    private Map<String, Object> parseAnswersJson(String json) {
+        if (json == null || json.isBlank()) {
+            return Collections.emptyMap();
+        }
+        try {
+            Map<String, Object> parsed = objectMapper.readValue(json,
+                    new TypeReference<Map<String, Object>>() {});
+            return parsed == null ? Collections.emptyMap() : parsed;
+        } catch (Exception e) {
+            log.warn("考试作答 JSON 解析失败，回顾按无作答处理: {}", e.getMessage());
+            return Collections.emptyMap();
+        }
+    }
+
+    /**
      * 获取正在进行的考试列表（B-13 ⑤：VO 化，批量补全试卷名/课程/学生姓名）。
      *
      * <p>participantCount 口径＝同一 examPaperId 当前处于 STARTED 的会话数（不是课程总人数）。

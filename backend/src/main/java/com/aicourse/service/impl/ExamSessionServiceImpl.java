@@ -151,6 +151,13 @@ public class ExamSessionServiceImpl extends ServiceImpl<ExamSessionMapper, ExamS
 
     @Override
     @Transactional(readOnly = true)
+    public List<Map<String, Object>> getSessionReview(Long sessionId, boolean withCorrectAnswer,
+                                                      boolean withScore) {
+        return queryComponent.getSessionReview(sessionId, withCorrectAnswer, withScore);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> getMySessionsWithCourseRank(Long studentId) {
         return queryComponent.getMySessionsWithCourseRank(studentId);
     }

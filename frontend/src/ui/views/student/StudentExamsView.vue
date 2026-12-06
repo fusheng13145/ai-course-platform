@@ -87,6 +87,13 @@
               {{ row.scoreText || '—' }}
             </span>
             <button
+              v-if="row.reviewVisible"
+              class="btn btn-sm btn-ghost"
+              @click="openReview(row)"
+            >
+              查看试卷
+            </button>
+            <button
               class="btn btn-sm"
               :class="row.action.primary ? 'btn-primary' : 'btn-ghost'"
               :disabled="!row.action.enabled"
@@ -100,7 +107,32 @@
       </section>
     </div>
 
-    <p class="exams-foot">成绩以教师最终批阅为准；客观题交卷后即可看到预评分。</p>
+    <Modal v-model:open="reviewOpen" :title="reviewTitle" width="720px">
+      <div v-if="reviewLoading" class="empty-state compact"><b>正在加载试卷…</b></div>
+      <div v-else-if="reviewError" class="empty-state compact">
+        <b>{{ reviewError }}</b>
+        <button class="btn btn-sm btn-ghost" @click="loadReview">重试</button>
+      </div>
+      <div v-else-if="!reviewItems.length" class="empty-state compact"><b>本场考试没有题目记录</b></div>
+      <ol v-else class="review-list">
+        <li v-for="(item, index) in reviewItems" :key="item.questionId" class="review-item">
+          <header class="review-item-head">
+            <b>{{ index + 1 }}. {{ item.typeText }}</b>
+            <span v-if="item.scoreText" class="chip">{{ item.scoreText }}</span>
+            <span v-else-if="item.pendingReview" class="chip chip-mute">待批阅</span>
+          </header>
+          <p class="review-content">{{ item.content }}</p>
+          <p v-if="item.optionsText" class="review-options">{{ item.optionsText }}</p>
+          <p class="review-line">我的答案：{{ item.studentAnswerText }}</p>
+          <p v-if="item.correctAnswerText" class="review-line is-answer">
+            正确答案：{{ item.correctAnswerText }}
+          </p>
+          <p v-if="item.explanation" class="review-line is-muted">解析：{{ item.explanation }}</p>
+        </li>
+      </ol>
+    </Modal>
+
+    <p class="exams-foot">成绩与答案的公布时机由教师设置：开放回顾后可在这里查看本场试卷。</p>
   </section>
 </template>
 
@@ -108,6 +140,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../components/Icon.vue'
+import Modal from '../../components/Modal.vue'
 import examApi from '@/api/exam'
 import logger from '@/utils/logger'
 import { unwrap, pickList } from '@/utils/response'
@@ -124,6 +157,10 @@ interface ExamView {
   chipClass: string
   scoreText: string
   phase: 'pending' | 'done' | 'ended'
+  /** 最新一次会话ID（用于成绩回顾） */
+  sessionId: number | null
+  /** 教师是否开放试卷回顾（后端按 allowReview + 已判分裁定） */
+  reviewVisible: boolean
   action: { label: string; primary: boolean; enabled: boolean; title: string; run?: () => void }
 }
 
@@ -234,7 +271,12 @@ function buildRow(exam: ExamRow, session: SessionRow | null, attempts: number): 
   const beforeStart = Boolean(startsAt && now < startsAt)
   const afterEnd = Boolean(endsAt && now > endsAt)
   const score = session?.totalScore == null ? null : Number(session.totalScore)
-  const scoreText = session && score != null && Number.isFinite(score) ? `${score} 分` : ''
+  // 教师关闭「显示分数」时后端不再下发 totalScore：区分「未出分」与「已出分但不公布」
+  const scoreHidden = session?.scoreVisible === false
+  const scoreText =
+    scoreHidden ? '待公布' : session && score != null && Number.isFinite(score) ? `${score} 分` : ''
+  const sessionId = session?.id == null ? null : Number(session.id)
+  const reviewVisible = session?.reviewVisible === true
 
   let stateText = '待参加'
   let chipClass = 'chip-ok'
@@ -300,6 +342,8 @@ function buildRow(exam: ExamRow, session: SessionRow | null, attempts: number): 
     chipClass,
     scoreText,
     phase,
+    sessionId,
+    reviewVisible,
     action,
   }
 }
@@ -401,8 +445,102 @@ function goCourse(courseId: number) {
   router.push(`/student/courses/${courseId}/exams`)
 }
 
-async function load() {
-  loading.value = true
+/* ==================== 试卷回顾 ==================== */
+
+interface ReviewItem {
+  questionId: number
+  typeText: string
+  content: string
+  optionsText: string
+  studentAnswerText: string
+  correctAnswerText: string
+  explanation: string
+  scoreText: string
+  pendingReview: boolean
+}
+
+const TYPE_LABELS: Record<string, string> = {
+  single: '单选题',
+  single_choice: '单选题',
+  multiple: '多选题',
+  multiple_choice: '多选题',
+  judge: '判断题',
+  true_false: '判断题',
+  fill: '填空题',
+  blank: '填空题',
+  short_answer: '简答题',
+  essay: '简答题',
+}
+
+const reviewOpen = ref(false)
+const reviewLoading = ref(false)
+const reviewError = ref('')
+const reviewItems = ref<ReviewItem[]>([])
+const reviewTitle = ref('试卷回顾')
+const reviewSessionId = ref<number | null>(null)
+
+function textOf(value: unknown): string {
+  return value == null ? '' : String(value).trim()
+}
+
+/** 标准答案 / 学生答案可能是字符串、数字或数组；数组按「、」连接。 */
+function answerText(value: unknown): string {
+  if (value == null) return '未作答'
+  const raw = Array.isArray(value) ? value.map((item) => textOf(item)).filter(Boolean).join('、') : textOf(value)
+  return raw || '未作答'
+}
+
+function optionsText(value: unknown): string {
+  if (!Array.isArray(value)) return ''
+  return value
+    .map((option, index) => `${String.fromCharCode(65 + index)}. ${textOf(option)}`)
+    .filter((line) => line.length > 3)
+    .join('　')
+}
+
+function normalizeReviewItem(raw: Record<string, unknown>): ReviewItem {
+  const type = textOf(raw.type).toLowerCase()
+  const score = raw.score == null ? null : Number(raw.score)
+  return {
+    questionId: Number(raw.questionId ?? 0),
+    typeText: TYPE_LABELS[type] ?? '题目',
+    content: textOf(raw.content) || '（题目内容缺失）',
+    optionsText: optionsText(raw.options),
+    studentAnswerText: answerText(raw.studentAnswer),
+    correctAnswerText: raw.correctAnswer == null ? '' : answerText(raw.correctAnswer),
+    explanation: textOf(raw.explanation),
+    scoreText: score != null && Number.isFinite(score) ? `得分 ${score}` : '',
+    pendingReview: raw.pendingReview === true,
+  }
+}
+
+async function loadReview() {
+  if (reviewSessionId.value == null) return
+  reviewLoading.value = true
+  reviewError.value = ''
+  try {
+    const data = unwrap<unknown>(await examApi.getExamReview(reviewSessionId.value))
+    const list = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
+    reviewItems.value = list.map(normalizeReviewItem)
+  } catch (err) {
+    logger.error('加载试卷回顾失败', err)
+    reviewItems.value = []
+    reviewError.value = '试卷回顾加载失败，请稍后重试'
+  } finally {
+    reviewLoading.value = false
+  }
+}
+
+function openReview(row: ExamView) {
+  if (row.sessionId == null) return
+  reviewSessionId.value = row.sessionId
+  reviewTitle.value = `试卷回顾 · ${row.title}`
+  reviewItems.value = []
+  reviewOpen.value = true
+  void loadReview()
+}
+
+async function load() {  loading.value = true
   error.value = ''
   try {
     const [papers, sessionRes] = await Promise.all([
@@ -662,5 +800,55 @@ onMounted(load)
     grid-area: action;
     justify-self: end;
   }
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--white-line);
+}
+
+.review-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.review-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-content {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.review-options,
+.review-line {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.review-line.is-answer {
+  color: var(--accent);
+}
+
+.review-line.is-muted {
+  color: var(--ink-3);
 }
 </style>

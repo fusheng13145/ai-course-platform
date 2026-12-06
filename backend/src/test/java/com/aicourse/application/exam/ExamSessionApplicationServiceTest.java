@@ -10,6 +10,7 @@ import com.aicourse.security.ExamSessionAccessControl;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.UserService;
+import com.aicourse.service.component.exam.ExamResultVisibilityComponent;
 import com.aicourse.vo.ActiveExamSessionVO;
 import com.aicourse.vo.ExamPaperSessionVO;
 import com.aicourse.vo.ExamSessionVO;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -65,7 +67,7 @@ class ExamSessionApplicationServiceTest {
         examPaperService = mock(ExamPaperService.class);
         userService = mock(UserService.class);
         service = new ExamSessionApplicationService(examSessionService, accessControl, courseAccessControl,
-                examPaperService, userService);
+                examPaperService, userService, new ExamResultVisibilityComponent(examPaperService));
         auth = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
     }
@@ -265,7 +267,152 @@ class ExamSessionApplicationServiceTest {
         assertEquals(2, service.activeExams(auth).size());
     }
 
+    // ------------------------------------------------ 成绩可见性（三开关）
+
+    @Test
+    @DisplayName("学生结果：关闭显示分数时总分与逐题得分不下发，并标记 scoreVisible=false")
+    void result_hidesScoreWhenDisabled() {
+        ExamPaper paper = paper(1L);
+        paper.setShowScore(false);
+        when(examPaperService.getById(1L)).thenReturn(paper);
+
+        ExamSession graded = gradedSession(11L, 9L, 1L);
+        when(accessControl.assertReadable(11L, studentAuth())).thenReturn(graded);
+
+        ExamSessionVO vo = service.result(11L, studentAuth());
+
+        assertNull(vo.getTotalScore());
+        assertNull(vo.getPercentage());
+        assertNull(vo.getQuestionScores());
+        assertEquals(Boolean.FALSE, vo.getScoreVisible());
+        assertEquals(Boolean.FALSE, vo.getReviewVisible());
+    }
+
+    @Test
+    @DisplayName("学生结果：默认显示分数，分数与明细保留；开放回顾且已判分时 reviewVisible=true")
+    void result_showsScoreByDefault() {
+        ExamPaper paper = paper(1L);
+        paper.setAllowReview(true);
+        when(examPaperService.getById(1L)).thenReturn(paper);
+
+        ExamSession graded = gradedSession(11L, 9L, 1L);
+        when(accessControl.assertReadable(11L, studentAuth())).thenReturn(graded);
+
+        ExamSessionVO vo = service.result(11L, studentAuth());
+
+        assertEquals(new BigDecimal("88.00"), vo.getTotalScore());
+        assertEquals(new BigDecimal("88.00"), vo.getPercentage());
+        assertEquals(Boolean.TRUE, vo.getScoreVisible());
+        assertEquals(Boolean.TRUE, vo.getReviewVisible());
+        // 学生视图仍不暴露作弊标记
+        assertNull(vo.getCheatingFlags());
+    }
+
+    @Test
+    @DisplayName("教师结果：不受三开关约束，全字段可见")
+    void result_teacherSeesEverything() {
+        ExamSession graded = gradedSession(11L, 9L, 1L);
+        graded.setCheatingFlags("[\"切屏\"]");
+        when(accessControl.assertReadable(11L, auth)).thenReturn(graded);
+
+        ExamSessionVO vo = service.result(11L, auth);
+
+        assertEquals(new BigDecimal("88.00"), vo.getTotalScore());
+        assertEquals("[\"切屏\"]", vo.getCheatingFlags());
+        assertNull(vo.getScoreVisible());
+        verify(examPaperService, never()).getById(anyLong());
+    }
+
+    @Test
+    @DisplayName("试卷回顾：学生未获开放时 403，且不查题目")
+    void review_rejectedWhenNotAllowed() {
+        ExamSession graded = gradedSession(11L, 9L, 1L);
+        when(accessControl.assertReadable(11L, studentAuth())).thenReturn(graded);
+        when(examPaperService.getById(1L)).thenReturn(paper(1L));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.review(11L, studentAuth()));
+        assertEquals(ApiCode.FORBIDDEN, ex.getCode());
+        verify(examSessionService, never()).getSessionReview(anyLong(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("试卷回顾：未判分的会话不允许学生提前看判分结果")
+    void review_rejectedBeforeGraded() {
+        ExamPaper paper = paper(1L);
+        paper.setAllowReview(true);
+        when(examPaperService.getById(1L)).thenReturn(paper);
+        ExamSession submitted = gradedSession(11L, 9L, 1L);
+        submitted.setStatus("SUBMITTED");
+        when(accessControl.assertReadable(11L, studentAuth())).thenReturn(submitted);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.review(11L, studentAuth()));
+        assertEquals(ApiCode.FORBIDDEN, ex.getCode());
+    }
+
+    @Test
+    @DisplayName("试卷回顾：开放且判分后按两个开关分别下发答案与得分")
+    void review_passesVisibilityFlags() {
+        ExamPaper paper = paper(1L);
+        paper.setAllowReview(true);
+        paper.setShowCorrectAnswer(true);
+        paper.setShowScore(false);
+        when(examPaperService.getById(1L)).thenReturn(paper);
+        ExamSession graded = gradedSession(11L, 9L, 1L);
+        when(accessControl.assertReadable(11L, studentAuth())).thenReturn(graded);
+        when(examSessionService.getSessionReview(11L, true, false)).thenReturn(List.of());
+
+        assertEquals(List.of(), service.review(11L, studentAuth()));
+        verify(examSessionService).getSessionReview(11L, true, false);
+    }
+
+    @Test
+    @DisplayName("我的考试列表：学生行隐去作弊标记，未公布分数时清空分数字段")
+    void mySessions_masksStudentRows() {
+        java.util.Map<String, Object> row = new java.util.HashMap<>();
+        row.put("status", "GRADED");
+        row.put("examPaperId", 1L);
+        row.put("totalScore", new BigDecimal("88.00"));
+        row.put("percentage", new BigDecimal("88.00"));
+        row.put("questionScores", "{\"101\":5}");
+        row.put("cheatingFlags", "[\"切屏\"]");
+        when(examSessionService.getMySessionsWithCourseRank(9L)).thenReturn(List.of(row));
+        ExamPaper paper = paper(1L);
+        paper.setShowScore(false);
+        when(examPaperService.getById(1L)).thenReturn(paper);
+
+        List<java.util.Map<String, Object>> masked = service.mySessions(9L, studentAuth());
+
+        assertEquals(1, masked.size());
+        assertNull(masked.get(0).get("totalScore"));
+        assertNull(masked.get(0).get("questionScores"));
+        assertNull(masked.get(0).get("cheatingFlags"));
+        assertEquals(Boolean.FALSE, masked.get(0).get("scoreVisible"));
+    }
+
     // ------------------------------------------------ helpers
+
+    private Authentication studentAuth() {
+        return new UsernamePasswordAuthenticationToken(9L, "n/a",
+                List.of(new SimpleGrantedAuthority("ROLE_STUDENT")));
+    }
+
+    private ExamPaper paper(Long id) {
+        ExamPaper paper = new ExamPaper();
+        paper.setId(id);
+        paper.setCourseId(100L);
+        return paper;
+    }
+
+    private ExamSession gradedSession(Long id, Long studentId, Long paperId) {
+        ExamSession s = session(id, studentId, "GRADED");
+        s.setExamPaperId(paperId);
+        s.setTotalScore(new BigDecimal("88.00"));
+        s.setPercentage(new BigDecimal("88.00"));
+        s.setQuestionScores("{\"101\":5}");
+        return s;
+    }
 
     private ExamSession session(Long id, Long studentId, String status) {
         ExamSession s = new ExamSession();

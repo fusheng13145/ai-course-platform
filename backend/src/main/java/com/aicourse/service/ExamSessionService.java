@@ -120,6 +120,16 @@ public interface ExamSessionService extends IService<ExamSession> {
     List<Map<String, Object>> getSessionQuestions(Long sessionId);
 
     /**
+     * 试卷回顾：题目 + 本人作答 +（按需）标准答案与每题得分。
+     *
+     * @param sessionId         会话ID
+     * @param withCorrectAnswer 是否下发标准答案与解析
+     * @param withScore         是否下发每题得分
+     * @return 回顾条目
+     */
+    List<Map<String, Object>> getSessionReview(Long sessionId, boolean withCorrectAnswer, boolean withScore);
+
+    /**
      * 超时自动提交
      * @param sessionId 会话ID
      */
