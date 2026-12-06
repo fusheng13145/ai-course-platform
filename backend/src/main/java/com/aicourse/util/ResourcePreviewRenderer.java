@@ -6,6 +6,13 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xslf.usermodel.XSLFShape;
+import org.apache.poi.xslf.usermodel.XSLFSlide;
+import org.apache.poi.xslf.usermodel.XSLFTable;
+import org.apache.poi.xslf.usermodel.XSLFTableCell;
+import org.apache.poi.xslf.usermodel.XSLFTableRow;
+import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFPicture;
@@ -70,6 +77,77 @@ public class ResourcePreviewRenderer {
         } catch (Exception e) {
             throw new IllegalArgumentException("Word 文档解析失败", e);
         }
+    }
+
+    /** 渲染 PowerPoint（.pptx）：逐页提取文本框、表格与备注，最多 40 页。 */
+    public String renderPptx(byte[] bytes, String fileName) {
+        try (XMLSlideShow slideShow = new XMLSlideShow(new ByteArrayInputStream(bytes))) {
+            StringBuilder body = new StringBuilder();
+            body.append("<h1 class=\"doc-title\">").append(escape(fileName)).append("</h1>");
+            List<XSLFSlide> slides = slideShow.getSlides();
+            body.append("<div class=\"doc-meta\">PowerPoint 演示文稿 · 站内预览 · 共 ")
+                    .append(slides.size()).append(" 页</div>");
+            int rendered = 0;
+            for (XSLFSlide slide : slides) {
+                if (rendered >= 40) {
+                    break;
+                }
+                rendered++;
+                body.append("<h2 class=\"sheet-title\">第 ").append(rendered).append(" 页</h2>");
+                boolean hasContent = false;
+                for (XSLFShape shape : slide.getShapes()) {
+                    if (shape instanceof XSLFTextShape textShape) {
+                        String text = textShape.getText();
+                        if (text == null || text.isBlank()) {
+                            continue;
+                        }
+                        hasContent = true;
+                        body.append("<p>").append(escape(text).replace("\n", "<br/>")).append("</p>");
+                    } else if (shape instanceof XSLFTable table) {
+                        hasContent = true;
+                        body.append("<table><tbody>");
+                        for (XSLFTableRow row : table.getRows()) {
+                            body.append("<tr>");
+                            for (XSLFTableCell cell : row.getCells()) {
+                                body.append("<td>").append(escape(cell.getText())).append("</td>");
+                            }
+                            body.append("</tr>");
+                        }
+                        body.append("</tbody></table>");
+                    }
+                }
+                String notes = notesTextOf(slide);
+                if (notes != null && !notes.isBlank()) {
+                    hasContent = true;
+                    body.append("<p class=\"muted\">备注：").append(escape(notes).replace("\n", "<br/>"))
+                            .append("</p>");
+                }
+                if (!hasContent) {
+                    body.append("<p class=\"empty\">本页无可提取的文字。</p>");
+                }
+            }
+            if (slides.size() > 40) {
+                body.append("<p class=\"notice\">共 ").append(slides.size())
+                        .append(" 页，预览仅展示前 40 页；完整内容请下载原文件。</p>");
+            }
+            return wrapHtml(body.toString());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("PPT 文档解析失败", e);
+        }
+    }
+
+    /** 备注页文本：备注页同样是形状集合，逐形状取文本。 */
+    private String notesTextOf(XSLFSlide slide) {
+        if (slide.getNotes() == null) {
+            return null;
+        }
+        StringBuilder notes = new StringBuilder();
+        for (XSLFShape shape : slide.getNotes().getShapes()) {
+            if (shape instanceof XSLFTextShape textShape && textShape.getText() != null) {
+                notes.append(textShape.getText()).append('\n');
+            }
+        }
+        return notes.toString().trim();
     }
 
     /** 渲染 Excel（.xlsx/.xls 首个工作簿，最多 60 行、20 列，避免超大表拖垮浏览器）。 */

@@ -3,6 +3,7 @@ package com.aicourse.vo;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +27,15 @@ public class ResourceStatsVO {
     /** 按文件类型聚合的数量分布 */
     private Map<String, Long> typeDistribution;
 
+    /** 站内预览总次数（V52 起有真实来源；此前恒为 0） */
+    private Long totalViewCount;
+
+    /** 下载总次数 */
+    private Long totalDownloadCount;
+
+    /** 热度前 5 的资料（按预览+下载次数降序） */
+    private List<TopResource> topResources;
+
     public ResourceStatsVO() {
     }
 
@@ -33,5 +43,19 @@ public class ResourceStatsVO {
         this.totalCount = totalCount;
         this.totalSize = totalSize;
         this.typeDistribution = typeDistribution;
+    }
+
+    /** 单条资料的热度统计 */
+    @Data
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class TopResource {
+
+        private Long resourceId;
+
+        private String fileName;
+
+        private Long viewCount;
+
+        private Long downloadCount;
     }
 }

@@ -4,8 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.entity.Resource;
+import com.aicourse.entity.ResourceAccessLog;
 import com.aicourse.entity.ResourceVersion;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.mapper.ResourceAccessLogMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.ResourceVersionService;
@@ -17,6 +19,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -31,8 +34,12 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
 
     private final ResourceVersionService resourceVersionService;
 
-    public ResourceServiceImpl(ResourceVersionService resourceVersionService) {
+    private final ResourceAccessLogMapper resourceAccessLogMapper;
+
+    public ResourceServiceImpl(ResourceVersionService resourceVersionService,
+                               ResourceAccessLogMapper resourceAccessLogMapper) {
         this.resourceVersionService = resourceVersionService;
+        this.resourceAccessLogMapper = resourceAccessLogMapper;
     }
 
     @Override
@@ -118,7 +125,6 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
                 // 内容审核（③）读路径执行点：统计口径同样不计已隐藏资源（否则"已隐藏却仍计入总数"自相矛盾）
                 .ne(Resource::getModerationStatus, Resource.MODERATION_HIDDEN);
         List<Resource> resources = this.list(baseQuery);
-
         // 按文件类型分组统计数量
         Map<String, Long> typeDistribution = resources.stream()
                 .collect(Collectors.groupingBy(
@@ -140,7 +146,82 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
             }
         }
 
-        return new ResourceStatsVO(totalCount, totalSize, typeDistribution);
+        ResourceStatsVO stats = new ResourceStatsVO(totalCount, totalSize, typeDistribution);
+
+        // 访问热度（V52）：日志按课程一次取回后在内存聚合，避免为每个资源各查一次库。
+        List<ResourceAccessLog> accessLogs = resourceAccessLogMapper.selectList(
+                new LambdaQueryWrapper<ResourceAccessLog>()
+                        .eq(ResourceAccessLog::getCourseId, courseId)
+                        .select(ResourceAccessLog::getResourceId,
+                                ResourceAccessLog::getAction));
+        long totalViewCount = 0L;
+        long totalDownloadCount = 0L;
+        Map<Long, long[]> perResource = new HashMap<>();
+        for (ResourceAccessLog accessLog : accessLogs) {
+            boolean download = ResourceAccessLog.ACTION_DOWNLOAD.equals(accessLog.getAction());
+            if (download) {
+                totalDownloadCount++;
+            } else {
+                totalViewCount++;
+            }
+            if (accessLog.getResourceId() != null) {
+                long[] counts = perResource.computeIfAbsent(accessLog.getResourceId(), key -> new long[2]);
+                if (download) {
+                    counts[1]++;
+                } else {
+                    counts[0]++;
+                }
+            }
+        }
+        stats.setTotalViewCount(totalViewCount);
+        stats.setTotalDownloadCount(totalDownloadCount);
+
+        Map<Long, String> fileNameById = resources.stream()
+                .collect(Collectors.toMap(Resource::getId,
+                        r -> r.getFileName() != null ? r.getFileName() : "未命名资源",
+                        (left, right) -> left));
+        List<ResourceStatsVO.TopResource> topResources = perResource.entrySet().stream()
+                .filter(entry -> fileNameById.containsKey(entry.getKey()))
+                .sorted((left, right) -> Long.compare(
+                        right.getValue()[0] + right.getValue()[1],
+                        left.getValue()[0] + left.getValue()[1]))
+                .limit(5)
+                .map(entry -> {
+                    ResourceStatsVO.TopResource top = new ResourceStatsVO.TopResource();
+                    top.setResourceId(entry.getKey());
+                    top.setFileName(fileNameById.get(entry.getKey()));
+                    top.setViewCount(entry.getValue()[0]);
+                    top.setDownloadCount(entry.getValue()[1]);
+                    return top;
+                })
+                .collect(Collectors.toList());
+        stats.setTopResources(topResources);
+        return stats;
+    }
+
+    /**
+     * 记录一次资料访问。最佳努力：异常只记 warn，不影响调用方。
+     */
+    @Override
+    public void recordAccess(Long resourceId, Long userId, String action) {
+        if (resourceId == null || action == null || action.isBlank()) {
+            return;
+        }
+        try {
+            Resource resource = this.getById(resourceId);
+            if (resource == null) {
+                return;
+            }
+            ResourceAccessLog accessLog = new ResourceAccessLog();
+            accessLog.setResourceId(resourceId);
+            accessLog.setCourseId(resource.getCourseId());
+            accessLog.setUserId(userId);
+            accessLog.setAction(action.toUpperCase(Locale.ROOT));
+            accessLog.setCreatedAt(LocalDateTime.now());
+            resourceAccessLogMapper.insert(accessLog);
+        } catch (Exception e) {
+            log.warn("记录资料访问失败（不影响主流程）: resourceId={}, action={}", resourceId, action, e);
+        }
     }
 
     /**

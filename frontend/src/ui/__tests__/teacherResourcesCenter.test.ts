@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 const mocks = vi.hoisted(() => ({
   getCourses: vi.fn(),
   getResourceList: vi.fn(),
+  getResourceStats: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -12,7 +13,10 @@ vi.mock('@/ui/data/api', () => ({
 }))
 
 vi.mock('@/api/resource', () => ({
-  default: { getResourceList: mocks.getResourceList },
+  default: {
+    getResourceList: mocks.getResourceList,
+    getResourceStats: mocks.getResourceStats,
+  },
 }))
 
 vi.mock('@/ui/composables/ui', async () => {
@@ -78,6 +82,17 @@ beforeEach(() => {
   mocks.getResourceList.mockImplementation((courseId: number) =>
     Promise.resolve({ code: 200, message: 'ok', data: resources[courseId] ?? [] }),
   )
+  mocks.getResourceStats.mockImplementation((courseId: number) =>
+    Promise.resolve({
+      code: 200,
+      message: 'ok',
+      data: {
+        totalViewCount: courseId === 1 ? 12 : 3,
+        totalDownloadCount: courseId === 1 ? 5 : 1,
+        topResources: [],
+      },
+    }),
+  )
 })
 
 const stubs = {
@@ -102,6 +117,27 @@ describe('教师资源中心', () => {
     expect(text).toContain('全平台可见')
     expect(text).toContain('仅本课程')
     expect(wrapper.findAll('.res-group')).toHaveLength(2)
+  })
+
+  it('课程卡片展示预览/下载留痕，KPI 汇总全课程访问量', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const kpis = kpiMap(wrapper)
+    expect(kpis['站内浏览']).toBe('15次')
+    expect(kpis['资料下载']).toBe('6次')
+    expect(wrapper.text()).toContain('浏览 12')
+    expect(wrapper.text()).toContain('下载 5')
+    expect(mocks.getResourceStats).toHaveBeenCalledWith(1)
+  })
+
+  it('统计接口失败不影响资源列表与上传入口', async () => {
+    mocks.getResourceStats.mockRejectedValue(new Error('500'))
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('实验指导书.pdf')
+    expect(wrapper.text()).not.toContain('资源中心加载失败')
   })
 
   it('类型筛选与关键字搜索只保留匹配资源', async () => {

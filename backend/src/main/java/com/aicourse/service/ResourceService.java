@@ -58,6 +58,17 @@ public interface ResourceService extends IService<Resource> {
     ResourceStatsVO getResourceStats(Long courseId);
 
     /**
+     * 记录一次资料访问（预览 / 下载）。
+     *
+     * <p>最佳努力：资源不存在或写日志失败只记日志，绝不影响预览/下载本身。</p>
+     *
+     * @param resourceId 资源ID
+     * @param userId     访问人ID（可为 null）
+     * @param action     {@code VIEW} 或 {@code DOWNLOAD}
+     */
+    void recordAccess(Long resourceId, Long userId, String action);
+
+    /**
      * 资源可见性切换
      * @param resourceId 资源ID
      * @param visibleToAll 是否全员可见

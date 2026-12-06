@@ -231,6 +231,10 @@ public class ResourceController {
                     body = previewRenderer.renderWorkbook(bytes, fileName).getBytes(StandardCharsets.UTF_8);
                     contentType = "text/html;charset=UTF-8";
                 }
+                case "pptx" -> {
+                    body = previewRenderer.renderPptx(bytes, fileName).getBytes(StandardCharsets.UTF_8);
+                    contentType = "text/html;charset=UTF-8";
+                }
                 case "txt", "md", "csv", "json", "xml", "log" -> {
                     body = previewRenderer.renderText(bytes, fileName).getBytes(StandardCharsets.UTF_8);
                     contentType = "text/html;charset=UTF-8";
@@ -249,6 +253,7 @@ public class ResourceController {
                     .build());
             headers.set("X-Content-Type-Options", "nosniff");
             headers.setCacheControl("no-store");
+            resourceService.recordAccess(id, currentUserId(auth), "VIEW");
             return ResponseEntity.ok()
                     .headers(headers)
                     .contentType(MediaType.parseMediaType(contentType))
@@ -265,6 +270,10 @@ public class ResourceController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(ApiResponse.error(ApiCode.INTERNAL_SERVER_ERROR, "资源预览服务暂不可用，请稍后重试"));
         }
+    }
+
+    private Long currentUserId(Authentication auth) {
+        return auth != null && auth.getPrincipal() instanceof Long userId ? userId : null;
     }
 
     private String extensionOf(String fileName, String fileType) {
@@ -299,6 +308,7 @@ public class ResourceController {
             }
             // 修复 P1-6：文件名中的 CRLF/引号会污染 Content-Disposition 头（头注入），统一清洗
             String safeFileName = sanitizeHeaderValue(resource.getFileName());
+            resourceService.recordAccess(id, currentUserId(auth), "DOWNLOAD");
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .header("Content-Disposition", "attachment; filename=\"" + safeFileName + "\"")

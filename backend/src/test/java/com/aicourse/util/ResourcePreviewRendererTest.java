@@ -253,4 +253,31 @@ class ResourcePreviewRendererTest {
         paragraph.setStyle(style);
         paragraph.createRun().setText(text);
     }
+
+    @Test
+    @DisplayName("PPTX：逐页输出标题与正文，表格与过期文件降级")
+    void renderPptx_extractsSlides() throws Exception {
+        org.apache.poi.xslf.usermodel.XMLSlideShow show =
+                new org.apache.poi.xslf.usermodel.XMLSlideShow();
+        var slide = show.createSlide();
+        var title = slide.createTextBox();
+        title.setText("第一章 TCP/IP 体系结构");
+        var body = slide.createTextBox();
+        body.setText("三次握手\n四次挥手");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        show.write(out);
+        show.close();
+
+        String html = renderer.renderPptx(out.toByteArray(), "chapter1.pptx");
+
+        assertThat(html).contains("chapter1.pptx");
+        assertThat(html).contains("共 1 页");
+        assertThat(html).contains("第 1 页");
+        assertThat(html).contains("TCP/IP 体系结构");
+        assertThat(html).contains("三次握手<br/>四次挥手");
+
+        assertThatThrownBy(() -> renderer.renderPptx(new byte[] {1, 2, 3}, "broken.pptx"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("PPT");
+    }
 }

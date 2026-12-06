@@ -7,13 +7,7 @@
         <p class="page-summary">{{ summaryLine }}</p>
       </div>
       <div class="page-head-actions">
-        <button
-          class="icon-btn"
-          :disabled="loading"
-          title="刷新"
-          aria-label="刷新"
-          @click="load"
-        >
+        <button class="icon-btn" :disabled="loading" title="刷新" aria-label="刷新" @click="load">
           <Icon name="refresh" />
         </button>
         <button class="btn btn-primary" :disabled="!courses.length" @click="openUpload(0)">
@@ -76,6 +70,10 @@
           </div>
           <div class="res-group-actions">
             <span class="chip chip-mute">{{ group.rows.length }} 个资源</span>
+            <span v-if="statsOf(group.courseId)" class="chip chip-mute">
+              浏览 {{ statsOf(group.courseId)?.totalViewCount ?? 0 }} · 下载
+              {{ statsOf(group.courseId)?.totalDownloadCount ?? 0 }}
+            </span>
             <button class="btn btn-sm btn-ghost" @click="openUpload(group.courseId)">
               上传资源
             </button>
@@ -161,6 +159,18 @@ interface CourseGroup {
   loadFailed: boolean
 }
 
+/** GET /resources/stats/course/{id} 出参（V52 起含访问热度） */
+interface CourseResourceStats {
+  totalViewCount?: number
+  totalDownloadCount?: number
+  topResources?: {
+    resourceId: number
+    fileName: string
+    viewCount: number
+    downloadCount: number
+  }[]
+}
+
 const TYPE_FILTERS = [
   { id: 'all', label: '全部' },
   { id: 'doc', label: '文档' },
@@ -177,6 +187,7 @@ const loading = ref(false)
 const error = ref('')
 const courses = ref<CourseCard[]>([])
 const resourcesByCourse = ref(new Map<number, ResourceRow[]>())
+const statsByCourse = ref(new Map<number, CourseResourceStats>())
 const failedCourses = ref(new Set<number>())
 const typeFilter = ref<(typeof TYPE_FILTERS)[number]['id']>('all')
 const keyword = ref('')
@@ -268,15 +279,25 @@ const groups = computed<CourseGroup[]>(() => {
 const metrics = computed(() => {
   const rows = allRows.value
   const recent = rows.filter((row) => Date.now() - row.uploadedAt < 7 * 24 * 3600 * 1000).length
-  const types = new Set(rows.map((row) => row.ext)).size
   const covered = [...resourcesByCourse.value.values()].filter((rows) => rows.length > 0).length
+  let views = 0
+  let downloads = 0
+  for (const stats of statsByCourse.value.values()) {
+    views += stats.totalViewCount ?? 0
+    downloads += stats.totalDownloadCount ?? 0
+  }
   return [
     { label: '资源总数', value: rows.length, unit: '个', note: '全部在授课程' },
     { label: '覆盖课程', value: covered, unit: '门', note: `共 ${courses.value.length} 门在授` },
-    { label: '文件类型', value: types, unit: '类', note: '按扩展名去重' },
+    { label: '站内浏览', value: views, unit: '次', note: '预览留痕累计' },
+    { label: '资料下载', value: downloads, unit: '次', note: '下载留痕累计' },
     { label: '近 7 天上传', value: recent, unit: '个', note: '含课件与资料' },
   ]
 })
+
+function statsOf(courseId: number): CourseResourceStats | undefined {
+  return statsByCourse.value.get(courseId)
+}
 
 const summaryLine = computed(() => {
   if (loading.value) return '正在汇总课程资源'
@@ -325,6 +346,7 @@ async function load() {
     }
     const failed = new Set<number>()
     const map = new Map<number, ResourceRow[]>()
+    const statsMap = new Map<number, CourseResourceStats>()
     await Promise.all(
       courses.value.map(async (course) => {
         try {
@@ -353,9 +375,19 @@ async function load() {
           failed.add(course.id)
           map.set(course.id, [])
         }
+        try {
+          const stats = unwrap(
+            await resourceApi.getResourceStats(course.id),
+          ) as CourseResourceStats | null
+          if (stats) statsMap.set(course.id, stats)
+        } catch (err) {
+          // 统计失败不影响资源列表：热度条只是附加信息
+          logger.warn(`加载课程 ${course.id} 访问统计失败`, err)
+        }
       }),
     )
     resourcesByCourse.value = map
+    statsByCourse.value = statsMap
     failedCourses.value = failed
   } catch (err) {
     logger.error('加载资源中心失败', err)

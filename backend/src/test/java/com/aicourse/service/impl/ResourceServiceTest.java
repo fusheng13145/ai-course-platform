@@ -36,6 +36,7 @@ class ResourceServiceTest {
 
     @Mock private ResourceMapper mapper;
     @Mock private ResourceVersionService resourceVersionService;
+    @Mock private com.aicourse.mapper.ResourceAccessLogMapper resourceAccessLogMapper;
 
     @InjectMocks private ResourceServiceImpl service;
 
@@ -44,6 +45,11 @@ class ResourceServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.apache.ibatis.builder.MapperBuilderAssistant assistant =
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                assistant, com.aicourse.entity.ResourceAccessLog.class);
         ReflectionTestUtils.setField(service, "baseMapper", mapper);
         resource1 = new Resource();
         resource1.setId(1L);
@@ -259,5 +265,59 @@ class ResourceServiceTest {
         assertNotNull(stats.getTypeDistribution());
         // 批量语义钉死：不再逐资源单查 active 版本（N+1 回归护栏）
         verify(resourceVersionService, never()).getActiveVersion(any());
+    }
+
+    @Test
+    @DisplayName("资源统计-访问热度按课程日志聚合，前 5 按预览+下载排序")
+    void getResourceStats_accessHeat() {
+        Resource second = new Resource();
+        second.setId(2L);
+        second.setFileName("lab.xlsx");
+        second.setCourseId(100L);
+        when(mapper.selectList(any())).thenReturn(List.of(resource1, second));
+        when(resourceVersionService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(Collections.emptyList());
+
+        com.aicourse.entity.ResourceAccessLog v1 = accessLog(1L, "VIEW");
+        com.aicourse.entity.ResourceAccessLog v2 = accessLog(1L, "VIEW");
+        com.aicourse.entity.ResourceAccessLog d1 = accessLog(2L, "DOWNLOAD");
+        when(resourceAccessLogMapper.selectList(any())).thenReturn(List.of(v1, v2, d1));
+
+        com.aicourse.vo.ResourceStatsVO stats = service.getResourceStats(100L);
+
+        assertEquals(2L, stats.getTotalViewCount());
+        assertEquals(1L, stats.getTotalDownloadCount());
+        assertEquals(2, stats.getTopResources().size());
+        assertEquals(1L, stats.getTopResources().get(0).getResourceId(), "预览2次排第一");
+        assertEquals(2L, stats.getTopResources().get(0).getViewCount());
+        assertEquals("lab.xlsx", stats.getTopResources().get(1).getFileName());
+        assertEquals(1L, stats.getTopResources().get(1).getDownloadCount());
+    }
+
+    @Test
+    @DisplayName("记录访问-资源不存在不写库；写库异常被吞掉不影响调用方")
+    void recordAccess_bestEffort() {
+        when(mapper.selectById(9L)).thenReturn(null);
+        service.recordAccess(9L, 2L, "VIEW");
+        verify(resourceAccessLogMapper, never()).insert(any(com.aicourse.entity.ResourceAccessLog.class));
+
+        when(mapper.selectById(1L)).thenReturn(resource1);
+        when(resourceAccessLogMapper.insert(any(com.aicourse.entity.ResourceAccessLog.class)))
+                .thenThrow(new RuntimeException("db down"));
+        assertDoesNotThrow(() -> service.recordAccess(1L, 2L, "download"));
+
+        ArgumentCaptor<com.aicourse.entity.ResourceAccessLog> captor =
+                ArgumentCaptor.forClass(com.aicourse.entity.ResourceAccessLog.class);
+        verify(resourceAccessLogMapper).insert(captor.capture());
+        assertEquals("DOWNLOAD", captor.getValue().getAction());
+        assertEquals(100L, captor.getValue().getCourseId());
+    }
+
+    private com.aicourse.entity.ResourceAccessLog accessLog(Long resourceId, String action) {
+        com.aicourse.entity.ResourceAccessLog log = new com.aicourse.entity.ResourceAccessLog();
+        log.setResourceId(resourceId);
+        log.setCourseId(100L);
+        log.setAction(action);
+        return log;
     }
 }
