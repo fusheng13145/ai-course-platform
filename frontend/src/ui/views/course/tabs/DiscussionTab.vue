@@ -84,6 +84,18 @@
         </select>
       </div>
 
+      <div v-if="canGovern && stats" class="topic-stats">
+        <span class="chip chip-mute">话题 {{ stats.topicCount ?? 0 }}</span>
+        <span class="chip chip-mute">回复 {{ stats.postCount ?? 0 }}</span>
+        <span class="chip chip-mute">参与 {{ stats.participantCount ?? 0 }} 人</span>
+        <span v-if="stats.unrepliedTopicCount" class="chip chip-warn">
+          未回复 {{ stats.unrepliedTopicCount }}
+        </span>
+        <span v-if="stats.scoredPostCount" class="chip chip-accent">
+          已评分 {{ stats.scoredPostCount }} · 均分 {{ stats.averageScore }}
+        </span>
+      </div>
+
       <ul v-if="topics.length" class="topic-list">
         <li v-for="(topic, index) in topics" :key="rowKey(topic, index)" class="topic-item">
           <span class="topic-avatar" aria-hidden="true">{{ avatarOf(topic) }}</span>
@@ -220,6 +232,9 @@
             <span v-if="item.depth > 0" class="post-parent">
               回复 {{ item.parentFloor ? `#${item.parentFloor}` : '上一层' }}
             </span>
+            <span v-if="item.post.score != null" class="chip chip-accent">
+              {{ item.post.score }} 分
+            </span>
             <span class="post-time">{{ fmt(item.post.createdAt) }}</span>
           </div>
           <p class="post-content">{{ item.post.content }}</p>
@@ -243,6 +258,9 @@
               @click="askDeletePost(item.post)"
             >
               删除
+            </button>
+            <button v-if="canGovern" class="text-btn" @click="openScore(item.post)">
+              {{ item.post.score != null ? '改分' : '评分' }}
             </button>
             <button v-if="!isAuthor(item.post)" class="text-btn" @click="openReport(item.post)">
               举报
@@ -300,6 +318,25 @@
       </template>
     </Modal>
 
+    <!-- 教师评分（V51） -->
+    <Modal v-model:open="scoreOpen" title="回复评分" width="420px">
+      <p class="modal-hint">
+        评分只作为形成性评价留痕，当前<b>不计入成绩方案</b>（口径待定：按均分还是最高分）。0-100
+        分。
+      </p>
+      <label class="field span-2">
+        <span>分数 *</span>
+        <input v-model="scoreValue" class="input" type="number" min="0" max="100" step="1" />
+      </label>
+      <p v-if="scoreError" class="form-error">{{ scoreError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="scoreOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="scoring" @click="submitScore">
+          {{ scoring ? '保存中…' : '保存评分' }}
+        </button>
+      </template>
+    </Modal>
+
     <!-- 举报回复（阶段 2-④） -->
     <Modal v-model:open="reportOpen" title="举报回复" width="460px">
       <p class="modal-hint">举报将进入管理员审核队列；请如实填写理由，恶意举报可能影响账号使用。</p>
@@ -342,8 +379,11 @@ import { useUi } from '../../../composables/ui'
 import type { Role } from '../../../nav'
 import { useAuthStore } from '@/stores/auth'
 import discussionApi, {
+  getCourseStats,
   normalizeDiscussionPost,
   normalizeDiscussionTopic,
+  scorePost,
+  type CourseDiscussionStats,
   type DiscussionLikeResult,
 } from '@/api/discussion'
 import chapterApi from '@/api/chapter'
@@ -429,6 +469,12 @@ const page = ref(1)
 const size = 20
 const topicsTotal = ref(0)
 const pageCount = computed(() => Math.max(1, Math.ceil(topicsTotal.value / size)))
+const stats = ref<CourseDiscussionStats | null>(null)
+const scoreOpen = ref(false)
+const scoring = ref(false)
+const scoreError = ref('')
+const scoreTarget = ref<Row | null>(null)
+const scoreValue = ref('')
 
 const lockedChapter = computed(() => props.chapterId != null && props.chapterId !== '')
 const chapterScope = ref<number | string>('')
@@ -551,6 +597,7 @@ async function loadTopics() {
     )
     topics.value = rows
     topicsTotal.value = readTotal(body, rows.length)
+    if (canGovern.value) void loadStats()
   } catch (error) {
     logger.error('加载话题列表失败', error)
     topics.value = []
@@ -584,6 +631,46 @@ function setSort(value: 'HOT' | 'UNREPLIED') {
 }
 
 /** 章节下拉的选项：只列已发布章节；接口返回平铺或两级树都能吃。 */
+/** 教师端统计条：失败不打扰列表（统计是辅助读数）。 */
+async function loadStats() {
+  if (!props.courseId || !canGovern.value) return
+  try {
+    stats.value = unwrap<CourseDiscussionStats>(await getCourseStats(props.courseId)) ?? null
+  } catch {
+    stats.value = null
+  }
+}
+
+function openScore(post: Row) {
+  scoreTarget.value = post
+  scoreValue.value = post.score != null ? String(post.score) : ''
+  scoreError.value = ''
+  scoreOpen.value = true
+}
+
+async function submitScore() {
+  if (scoring.value || !scoreTarget.value?.id) return
+  const value = Number(scoreValue.value)
+  if (!Number.isFinite(value) || value < 0 || value > 100) {
+    scoreError.value = '分数需在 0-100 之间'
+    return
+  }
+  scoring.value = true
+  scoreError.value = ''
+  try {
+    const body = unwrap(await scorePost(scoreTarget.value.id, value))
+    const updated = (body ?? {}) as Record<string, unknown>
+    if (updated.score != null) scoreTarget.value.score = Number(updated.score)
+    scoreOpen.value = false
+    toast('评分已保存', 'ok')
+    void loadStats()
+  } catch (error) {
+    scoreError.value = error instanceof Error ? error.message : '评分失败，请重试'
+  } finally {
+    scoring.value = false
+  }
+}
+
 async function loadChapters() {
   try {
     const body = unwrap(await chapterApi.getChapters(props.courseId))
@@ -1041,6 +1128,13 @@ watch(
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--ink-3);
+}
+.topic-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .topic-meta {
   display: flex;

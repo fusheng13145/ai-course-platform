@@ -135,6 +135,29 @@ export const reportPost = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/discussion/post/${postId}/report`, { reason }) as Promise<ApiEnvelope<ApiData>>
 
+/** 教师给讨论回复评分（0-100，仅课程教师/管理员）。 */
+export const scorePost = (
+  postId: number | string,
+  score: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/discussion/post/${postId}/score`, { score }) as Promise<ApiEnvelope<ApiData>>
+
+/** 课程讨论统计（教师/管理员）。 */
+export interface CourseDiscussionStats {
+  courseId?: number | string
+  topicCount?: number
+  postCount?: number
+  participantCount?: number
+  unrepliedTopicCount?: number
+  scoredPostCount?: number
+  averageScore?: number | string | null
+}
+
+export const getCourseStats = (
+  courseId: number | string,
+): Promise<ApiEnvelope<CourseDiscussionStats>> =>
+  request.get(`/discussion/course/${courseId}/stats`) as Promise<ApiEnvelope<CourseDiscussionStats>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -151,6 +174,8 @@ export default {
   deleteTopic,
   deletePost,
   reportPost,
+  scorePost,
+  getCourseStats,
   // normalize 助手同为模块对外接口：默认导出须与具名导出保持一致
   // （passthrough.test.ts 的「默认导出完整性」用例钉住该口径）。
   normalizeDiscussionTopic,

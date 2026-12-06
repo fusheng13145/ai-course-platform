@@ -426,4 +426,56 @@ class DiscussionControllerTest extends ControllerTestBase {
         assertNull(sent.getModeratedBy());
         assertEquals("回复正文", sent.getContent());
     }
+
+    @Test
+    @DisplayName("POST /discussion/post/{id}/score - 教师打分 200，分数透传给服务")
+    void scorePost_teacher_200() throws Exception {
+        DiscussionPost post = new DiscussionPost();
+        post.setId(5L);
+        post.setScore(new java.math.BigDecimal("88"));
+        when(discussionService.scorePost(eq(5L), any(), any())).thenReturn(post);
+
+        mockMvc.perform(post("/discussion/post/5/score")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"score\":88}")
+                        .with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(88));
+
+        verify(discussionService).scorePost(eq(5L), eq(new java.math.BigDecimal("88")), any());
+    }
+
+    @Test
+    @DisplayName("POST /discussion/post/{id}/score - 分数超 100 400；学生 403")
+    void scorePost_validationAndRole() throws Exception {
+        mockMvc.perform(post("/discussion/post/5/score")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"score\":101}")
+                        .with(withUser(9L, "TEACHER")))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/discussion/post/5/score")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"score\":80}")
+                        .with(withUser(2L, "STUDENT")))
+                .andExpect(status().isForbidden());
+        verify(discussionService, never()).scorePost(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /discussion/course/{id}/stats - 教师 200，统计字段透传")
+    void courseStats_teacher_200() throws Exception {
+        com.aicourse.vo.DiscussionVOs.CourseStatsVO stats =
+                new com.aicourse.vo.DiscussionVOs.CourseStatsVO();
+        stats.setCourseId(1L);
+        stats.setTopicCount(3);
+        stats.setPostCount(9);
+        stats.setParticipantCount(4);
+        when(discussionService.courseStats(eq(1L), any())).thenReturn(stats);
+
+        mockMvc.perform(get("/discussion/course/1/stats").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.topicCount").value(3))
+                .andExpect(jsonPath("$.data.participantCount").value(4));
+    }
 }

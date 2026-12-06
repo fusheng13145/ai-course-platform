@@ -66,6 +66,20 @@ public class DiscussionPost {
     @TableField("moderated_by")
     private Long moderatedBy;
 
+    /* ---- 教师评分（V51）---- */
+
+    /** 教师评分（0-100）；null = 未评分。 */
+    @TableField("score")
+    private java.math.BigDecimal score;
+
+    /** 评分人ID。 */
+    @TableField("scored_by")
+    private Long scoredBy;
+
+    /** 评分时间。 */
+    @TableField("scored_at")
+    private LocalDateTime scoredAt;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

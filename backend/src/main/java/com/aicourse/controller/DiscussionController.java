@@ -10,6 +10,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.vo.DiscussionVOs;
 import com.aicourse.dto.DiscussionPostSaveDTO;
 import com.aicourse.dto.DiscussionReportDTO;
+import com.aicourse.dto.DiscussionScoreDTO;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.exception.BusinessException;
@@ -206,6 +207,28 @@ public class DiscussionController {
     }
 
     /** 删除某条回复：作者本人、本课程教师或管理员 */
+    /**
+     * 教师给讨论回复评分（V51）：0-100，仅话题所属课程的教师/管理员。
+     */
+    @PostMapping("/post/{postId}/score")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<DiscussionVOs.PostVO> scorePost(@PathVariable Long postId,
+                                                       @Valid @RequestBody DiscussionScoreDTO dto,
+                                                       Authentication auth) {
+        DiscussionPost post = discussionService.scorePost(postId, dto.getScore(), auth);
+        return ApiResponse.success("评分成功", DiscussionVOs.PostVO.from(post));
+    }
+
+    /**
+     * 课程讨论统计（V51）：话题数、回复数、参与人数、未回复话题、评分覆盖与平均分。
+     */
+    @GetMapping("/course/{courseId}/stats")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<DiscussionVOs.CourseStatsVO> courseStats(@PathVariable Long courseId,
+                                                                Authentication auth) {
+        return ApiResponse.success(discussionService.courseStats(courseId, auth));
+    }
+
     @DeleteMapping("/post/{postId}")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
     public ApiResponse<Void> deletePost(@PathVariable Long postId, Authentication auth) {

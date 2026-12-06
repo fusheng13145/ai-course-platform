@@ -99,6 +99,10 @@ public final class DiscussionVOs {
         private String authorName;
         /** 当前查看者是否已点赞（V46） */
         private Boolean liked;
+        /** 教师评分（V51，0-100；null=未评分） */
+        private java.math.BigDecimal score;
+        /** 评分时间（V51） */
+        private LocalDateTime scoredAt;
 
         public static PostVO from(DiscussionPost post) {
             if (post == null) {
@@ -123,7 +127,26 @@ public final class DiscussionVOs {
             vo.setUpdatedAt(post.getUpdatedAt());
             vo.setAuthorName(post.getAuthorName());
             vo.setLiked(post.getLiked());
+            vo.setScore(post.getScore());
+            vo.setScoredAt(post.getScoredAt());
             return vo;
         }
+    }
+
+    /**
+     * 课程讨论统计（V51，教师/管理员查看）。
+     *
+     * <p>口径：话题数/回复数按当前库中未删除行统计；参与人数 = 发起人或回复人里去重后的用户数；
+     * 未回复话题 = {@code reply_count = 0}；评分覆盖只算已评分回复，平均分保留一位小数。</p>
+     */
+    @Data
+    public static class CourseStatsVO {
+        private Long courseId;
+        private Integer topicCount;
+        private Integer postCount;
+        private Integer participantCount;
+        private Integer unrepliedTopicCount;
+        private Integer scoredPostCount;
+        private java.math.BigDecimal averageScore;
     }
 }

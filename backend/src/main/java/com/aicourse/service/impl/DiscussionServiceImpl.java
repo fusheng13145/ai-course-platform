@@ -636,6 +636,84 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         return topic;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public DiscussionPost scorePost(Long postId, java.math.BigDecimal score, Authentication auth) {
+        if (score == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "分数不能为空");
+        }
+        if (score.compareTo(java.math.BigDecimal.ZERO) < 0
+                || score.compareTo(java.math.BigDecimal.valueOf(100)) > 0) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "分数需在 0-100 之间");
+        }
+        DiscussionPost post = postId == null ? null : postMapper.selectById(postId);
+        if (post == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "回复不存在");
+        }
+        DiscussionTopic topic = this.getById(post.getTopicId());
+        if (topic == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "话题不存在");
+        }
+        requireCourseManager(topic, auth, "只有课程教师可评分");
+        Long scorer = principalId(auth);
+        LocalDateTime now = LocalDateTime.now();
+        postMapper.update(null, new LambdaUpdateWrapper<DiscussionPost>()
+                .eq(DiscussionPost::getId, postId)
+                .set(DiscussionPost::getScore, score)
+                .set(DiscussionPost::getScoredBy, scorer)
+                .set(DiscussionPost::getScoredAt, now));
+        post.setScore(score);
+        post.setScoredBy(scorer);
+        post.setScoredAt(now);
+        return post;
+    }
+
+    @Override
+    public com.aicourse.vo.DiscussionVOs.CourseStatsVO courseStats(Long courseId, Authentication auth) {
+        if (courseId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "课程ID不能为空");
+        }
+        courseAccessControl.assertCanManageCourse(courseId, auth);
+        List<DiscussionTopic> topics = this.list(new LambdaQueryWrapper<DiscussionTopic>()
+                .eq(DiscussionTopic::getCourseId, courseId));
+        List<Long> topicIds = topics.stream().map(DiscussionTopic::getId).filter(Objects::nonNull).toList();
+        List<DiscussionPost> posts = topicIds.isEmpty() ? List.of()
+                : postMapper.selectList(new LambdaQueryWrapper<DiscussionPost>()
+                        .in(DiscussionPost::getTopicId, topicIds));
+
+        Set<Long> participants = new HashSet<>();
+        int unreplied = 0;
+        for (DiscussionTopic topic : topics) {
+            if (topic.getCreatorId() != null) {
+                participants.add(topic.getCreatorId());
+            }
+            if (topic.getReplyCount() == null || topic.getReplyCount() == 0) {
+                unreplied++;
+            }
+        }
+        java.math.BigDecimal scoreSum = java.math.BigDecimal.ZERO;
+        int scored = 0;
+        for (DiscussionPost post : posts) {
+            if (post.getAuthorId() != null) {
+                participants.add(post.getAuthorId());
+            }
+            if (post.getScore() != null) {
+                scoreSum = scoreSum.add(post.getScore());
+                scored++;
+            }
+        }
+        com.aicourse.vo.DiscussionVOs.CourseStatsVO stats = new com.aicourse.vo.DiscussionVOs.CourseStatsVO();
+        stats.setCourseId(courseId);
+        stats.setTopicCount(topics.size());
+        stats.setPostCount(posts.size());
+        stats.setParticipantCount(participants.size());
+        stats.setUnrepliedTopicCount(unreplied);
+        stats.setScoredPostCount(scored);
+        stats.setAverageScore(scored == 0 ? null
+                : scoreSum.divide(java.math.BigDecimal.valueOf(scored), 1, java.math.RoundingMode.HALF_UP));
+        return stats;
+    }
+
     /** 课程治理权：必须能管理话题所属课程；无课程归属时 fail-closed。 */
     private void requireCourseManager(DiscussionTopic topic, Authentication auth, String message) {
         if (topic == null || topic.getCourseId() == null) {

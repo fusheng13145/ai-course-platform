@@ -889,4 +889,80 @@ class DiscussionServiceImplTest {
 
         verify(notificationService, never()).publishEvent(any(), any());
     }
+
+    @Test
+    @DisplayName("讨论评分-课程教师可打分，落库分数/评分人/时间")
+    void scorePost_teacherOk() {
+        DiscussionPost p = post(5L);
+        when(postMapper.selectById(5L)).thenReturn(p);
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        Authentication teacher = auth(9L, "TEACHER");
+
+        DiscussionPost result = service.scorePost(5L, new java.math.BigDecimal("88"), teacher);
+
+        verify(courseAccessControl).assertCanManageCourse(eq(1L), eq(teacher));
+        assertEquals(new java.math.BigDecimal("88"), result.getScore());
+        assertEquals(9L, result.getScoredBy());
+        assertNotNull(result.getScoredAt());
+        verify(postMapper).update(isNull(), any());
+    }
+
+    @Test
+    @DisplayName("讨论评分-非课程教师被拒（403），不写库")
+    void scorePost_nonTeacherForbidden() {
+        when(postMapper.selectById(5L)).thenReturn(post(5L));
+        when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
+        Authentication student = auth(2L, "STUDENT");
+        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "只有课程教师可评分"))
+                .when(courseAccessControl).assertCanManageCourse(eq(1L), eq(student));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.scorePost(5L, new java.math.BigDecimal("90"), student));
+
+        assertEquals(com.aicourse.common.ApiCode.FORBIDDEN, ex.getCode());
+        verify(postMapper, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("讨论评分-分数越界 400、回复不存在 404")
+    void scorePost_validationAndMissing() {
+        Authentication teacher = auth(9L, "TEACHER");
+        assertThrows(BusinessException.class,
+                () -> service.scorePost(5L, new java.math.BigDecimal("101"), teacher));
+        when(postMapper.selectById(404L)).thenReturn(null);
+        assertThrows(BusinessException.class,
+                () -> service.scorePost(404L, new java.math.BigDecimal("60"), teacher));
+    }
+
+    @Test
+    @DisplayName("讨论统计-话题/回复/参与人/未回复/评分覆盖与均分")
+    void courseStats_countsAndAverage() {
+        DiscussionTopic t1 = topic(1L, "OPEN");
+        t1.setCreatorId(1L);
+        t1.setReplyCount(2);
+        DiscussionTopic t2 = topic(2L, "OPEN");
+        t2.setCreatorId(null);
+        t2.setReplyCount(0);
+        when(topicMapper.selectList(any())).thenReturn(List.of(t1, t2));
+
+        DiscussionPost p1 = post(11L);
+        p1.setTopicId(1L);
+        p1.setAuthorId(2L);
+        p1.setScore(new java.math.BigDecimal("80"));
+        DiscussionPost p2 = post(12L);
+        p2.setTopicId(1L);
+        p2.setAuthorId(null);
+        p2.setScore(new java.math.BigDecimal("90"));
+        when(postMapper.selectList(any())).thenReturn(List.of(p1, p2));
+
+        com.aicourse.vo.DiscussionVOs.CourseStatsVO stats =
+                service.courseStats(1L, auth(9L, "TEACHER"));
+
+        assertEquals(2, stats.getTopicCount());
+        assertEquals(2, stats.getPostCount());
+        assertEquals(2, stats.getParticipantCount(), "参与人 = 发起人 ∪ 回复人，去重后 1、2");
+        assertEquals(1, stats.getUnrepliedTopicCount());
+        assertEquals(2, stats.getScoredPostCount());
+        assertEquals(new java.math.BigDecimal("85.0"), stats.getAverageScore());
+    }
 }

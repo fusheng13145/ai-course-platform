@@ -11,12 +11,14 @@ vi.mock('@/api/request', () => ({ default: requestMocks }))
 import discussionApi, {
   createTopic,
   deleteTopic,
+  getCourseStats,
   getTopics,
   markEssence,
   normalizeDiscussionPost,
   normalizeDiscussionTopic,
   reopenTopic,
   replyTopic,
+  scorePost,
 } from '@/api/discussion'
 
 describe('discussion API response normalization', () => {
@@ -193,5 +195,18 @@ describe('discussion API response normalization', () => {
     expect(topicOf({ viewCount: 12.0 }).viewCount).toBe(12)
     expect(topicOf({}).viewCount).toBe(0)
     expect(topicOf({ viewCount: 'abc' }).viewCount).toBe(0)
+  })
+
+  it('讨论评分 → POST /discussion/post/{id}/score，分数放 body', async () => {
+    requestMocks.post.mockResolvedValue({ code: 200, message: 'ok', data: { score: 88 } })
+    await scorePost(91, 88)
+    expect(requestMocks.post).toHaveBeenCalledWith('/discussion/post/91/score', { score: 88 })
+  })
+
+  it('讨论统计 → GET /discussion/course/{id}/stats', async () => {
+    requestMocks.get.mockResolvedValue({ code: 200, message: 'ok', data: { topicCount: 3 } })
+    const res = await getCourseStats(4007)
+    expect(requestMocks.get).toHaveBeenCalledWith('/discussion/course/4007/stats')
+    expect(res.data.topicCount).toBe(3)
   })
 })

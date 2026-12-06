@@ -134,4 +134,18 @@ public interface DiscussionService extends IService<DiscussionTopic> {
      * 删除话题：作者本人或话题所属课程的教师/管理员，级联清理该话题下全部回复与点赞。
      */
     void deleteTopic(Long id, Authentication auth);
+
+    /**
+     * 教师给讨论回复评分（V51）：仅话题所属课程的教师/管理员可操作，分数 0-100。
+     *
+     * <p>评分是形成性评价痕迹：覆盖写、保留最近一次评分人与时间，不做历史版本。</p>
+     *
+     * @return 更新后的回复（含 score / scoredAt）
+     */
+    DiscussionPost scorePost(Long postId, java.math.BigDecimal score, Authentication auth);
+
+    /**
+     * 课程讨论统计（V51，教师/管理员）：话题数、回复数、参与人数、未回复话题数、评分覆盖与平均分。
+     */
+    com.aicourse.vo.DiscussionVOs.CourseStatsVO courseStats(Long courseId, Authentication auth);
 }
