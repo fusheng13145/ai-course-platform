@@ -2,22 +2,6 @@
   <section class="module">
     <PageHead v-if="!embedded" title="成绩管理">
       <template #actions>
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openPolicy">
-          成绩方案
-        </button>
-        <button
-          class="btn btn-ghost"
-          :disabled="!selectedCourseId || syncing"
-          @click="resyncCourse"
-        >
-          {{ syncing ? '汇总中…' : '重新汇总' }}
-        </button>
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openAdjustments">
-          调整记录
-        </button>
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="downloadCourseCsv">
-          导出 CSV
-        </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
@@ -30,6 +14,7 @@
         >
           <Icon name="refresh" />
         </button>
+        <OverflowMenu :items="secondaryActions" />
       </template>
     </PageHead>
 
@@ -38,22 +23,6 @@
         <h2>成绩管理</h2>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openPolicy">
-          成绩方案
-        </button>
-        <button
-          class="btn btn-ghost"
-          :disabled="!selectedCourseId || syncing"
-          @click="resyncCourse"
-        >
-          {{ syncing ? '汇总中…' : '重新汇总' }}
-        </button>
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="openAdjustments">
-          调整记录
-        </button>
-        <button class="btn btn-ghost" :disabled="!selectedCourseId" @click="downloadCourseCsv">
-          导出 CSV
-        </button>
         <button class="btn btn-ghost" :disabled="!filteredGradeList.length" @click="handleExport">
           导出成绩
         </button>
@@ -66,6 +35,7 @@
         >
           <Icon name="refresh" />
         </button>
+        <OverflowMenu :items="secondaryActions" />
       </div>
     </div>
 
@@ -420,6 +390,8 @@ import PageHead from '../../components/PageHead.vue'
 import Modal from '../../components/Modal.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
+import OverflowMenu from '../../components/OverflowMenu.vue'
+import type { OverflowMenuItem } from '../../components/OverflowMenu.vue'
 import { useUi } from '../../composables/ui'
 import {
   useTeacherGrades,
@@ -472,6 +444,25 @@ const {
   },
   courseId: props.embedCourseId,
 })
+
+/** 标题行只留高频动作（导出成绩、刷新）；成绩方案 / 重新汇总 / 调整记录 / 导出 CSV
+    属低频，收进「更多」，避免六个按钮把标题行挤满。 */
+const secondaryActions = computed<OverflowMenuItem[]>(() => [
+  { key: 'policy', label: '成绩方案', disabled: !selectedCourseId.value, run: openPolicy },
+  {
+    key: 'resync',
+    label: '重新汇总',
+    disabled: !selectedCourseId.value || syncing.value,
+    run: resyncCourse,
+  },
+  {
+    key: 'adjustments',
+    label: '调整记录',
+    disabled: !selectedCourseId.value,
+    run: openAdjustments,
+  },
+  { key: 'csv', label: '导出 CSV', disabled: !selectedCourseId.value, run: downloadCourseCsv },
+])
 
 interface PolicyComponent {
   key: string

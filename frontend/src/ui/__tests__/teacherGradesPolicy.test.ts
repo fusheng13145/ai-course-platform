@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
+/** 页头低频动作已收进「更多」菜单（2026-12-06 按钮收口）：展开菜单并点中该项。 */
+async function pickFromMore(wrapper: ReturnType<typeof mount>, label: string) {
+  const trigger = wrapper.findAll('button').find((b) => b.text().includes('更多'))
+  expect(trigger, '页头缺少「更多」按钮').toBeTruthy()
+  await trigger!.trigger('click')
+  const item = wrapper.findAll('.overflow-menu-item').find((b) => b.text() === label)
+  expect(item, `「更多」菜单里缺少 ${label}`).toBeTruthy()
+  await item!.trigger('click')
+  return item!
+}
+
 const gradeApi = vi.hoisted(() => ({
   getGradePolicy: vi.fn(),
   saveGradePolicy: vi.fn(),
@@ -79,10 +90,8 @@ describe('教师成绩方案', () => {
     const wrapper = mount(TeacherGradesView, { global: { stubs } })
     await flushPromises()
 
-    await wrapper
-      .findAll('.page-head-actions button')
-      .find((node) => node.text() === '成绩方案')!
-      .trigger('click')
+    // 「成绩方案」已收进页头「更多」菜单（2026-12-06 按钮收口）
+    await pickFromMore(wrapper, '成绩方案')
     await flushPromises()
 
     expect(gradeApi.getGradePolicy).toHaveBeenCalledWith(1)
@@ -117,10 +126,7 @@ describe('教师成绩方案', () => {
     const wrapper = mount(TeacherGradesView, { global: { stubs } })
     await flushPromises()
 
-    await wrapper
-      .findAll('.page-head-actions button')
-      .find((node) => node.text() === '成绩方案')!
-      .trigger('click')
+    await pickFromMore(wrapper, '成绩方案')
     await flushPromises()
 
     // 存量方案没有 source：编辑区应回落到「手工录入」，避免被悄悄改成自动来源

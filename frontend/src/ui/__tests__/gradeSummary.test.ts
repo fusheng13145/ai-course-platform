@@ -7,6 +7,16 @@ import { flushPromises, mount } from '@vue/test-utils'
  * <p>覆盖两条新增能力：教师端「重新汇总」与维度手工录入；学生端「总评构成」卡片的展示。</p>
  */
 
+/** 页头低频动作已收进「更多」菜单（2026-12-06 按钮收口）：先展开再取菜单项。 */
+async function pickFromMore(wrapper: ReturnType<typeof mount>, label: string) {
+  const trigger = wrapper.findAll('button').find((b) => b.text().includes('更多'))
+  expect(trigger, '页头缺少「更多」按钮').toBeTruthy()
+  await trigger!.trigger('click')
+  const item = wrapper.findAll('.overflow-menu-item').find((b) => b.text() === label)
+  expect(item, `「更多」菜单里缺少 ${label}`).toBeTruthy()
+  return item!
+}
+
 const gradeApi = vi.hoisted(() => ({
   getGradePolicy: vi.fn(),
   saveGradePolicy: vi.fn(),
@@ -120,7 +130,8 @@ beforeEach(() => {
 describe('教师端 · 重新汇总成绩', () => {
   it('点击「重新汇总」调用课程级重算端点并提示汇总人数', async () => {
     const wrapper = mount(TeacherGradesView, { global: { stubs } })
-    const button = wrapper.findAll('button').find((b) => b.text() === '重新汇总')
+    // 「重新汇总」属低频动作，已收进页头「更多」菜单（2026-12-06 按钮收口）
+    const button = await pickFromMore(wrapper, '重新汇总')
     expect(button).toBeTruthy()
 
     await button!.trigger('click')
@@ -133,7 +144,7 @@ describe('教师端 · 重新汇总成绩', () => {
   it('重算失败时给出失败提示，不吞异常', async () => {
     gradeApi.syncCourseGrades.mockRejectedValue(new Error('boom'))
     const wrapper = mount(TeacherGradesView, { global: { stubs } })
-    const button = wrapper.findAll('button').find((b) => b.text() === '重新汇总')
+    const button = await pickFromMore(wrapper, '重新汇总')
 
     await button!.trigger('click')
     await flushPromises()
