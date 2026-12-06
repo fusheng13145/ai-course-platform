@@ -104,6 +104,8 @@ public class ExamSessionGradingService {
         }
         // GRADED 放行进入下方人工分守卫：无人工分（纯客观题）时重算是安全的重复触发；
         // 含人工分时由守卫整体拒绝，防止抹掉教师 manualGrade 的人工分（修复 A-01 #3）。
+        // 统计只在「首次判分」记一次：重算不重复累计题库使用次数。
+        boolean alreadyGraded = ExamSessionStatus.GRADED.equals(session.getStatus());
 
         // 解析学生答案
         Map<String, Object> studentAnswers = parseJsonToMap(session.getAnswers());
@@ -134,6 +136,8 @@ public class ExamSessionGradingService {
         int wrongCount = 0;
         int pendingReviewCount = 0;
         List<Long> wrongQuestionIds = new ArrayList<>();
+        // 本次判分中「客观题」的对错，用于题库使用次数/正确率回写（主观题不计）
+        Map<Long, Boolean> answerResults = new LinkedHashMap<>();
 
         // 批量取出题目，避免逐题 questionService.getById 的 N+1（一次 listByIds 替代 N 次 getById）
         List<Long> questionIds = new ArrayList<>();
@@ -238,6 +242,10 @@ public class ExamSessionGradingService {
 
             questionScoreMap.put(eq.getQuestionId(), score);
             totalScore = totalScore.add(score.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : score);
+            if (score.compareTo(BigDecimal.ZERO) >= 0) {
+                // 得分 ≥ 0 即客观题（主观题记 -1 待人工）；部分匹配判错，与 correctCount 口径一致
+                answerResults.put(question.getId(), isCorrect);
+            }
 
             if (isCorrect) {
                 correctCount++;
@@ -268,6 +276,13 @@ public class ExamSessionGradingService {
         session.setPercentage(percentage);
         session.setStatus(ExamSessionStatus.GRADED);
         examSessionMapper.updateById(session);
+
+        // 题库统计回写：首次判分才记，重算（GRADED 无人工分放行）不重复累计
+        if (!alreadyGraded) {
+            for (Map.Entry<Long, Boolean> entry : answerResults.entrySet()) {
+                questionService.recordAnswerStats(entry.getKey(), entry.getValue());
+            }
+        }
 
         // 判分落库后同步过程性成绩（P0-7）：考试分是成绩方案「考试」维度的来源，
         // 不同步则该维度永远为空，总评分母为 0。

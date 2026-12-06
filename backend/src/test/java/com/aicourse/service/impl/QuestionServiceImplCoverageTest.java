@@ -314,18 +314,13 @@ class QuestionServiceImplCoverageTest {
     // ===================== 正确率空值 =====================
 
     @Test
-    @DisplayName("正确率：usageCount 与 correctRate 均为 null 时按 0 起算")
+    @DisplayName("正确率：库内 usageCount 与 correctRate 为 null 时由 SQL COALESCE 兜底")
     void updateCorrectRate_nullDefaults() {
-        Question question = q(40L, "空统计", "SINGLE", "MEDIUM");
-        question.setUsageCount(null);
-        question.setCorrectRate(null);
-        when(questionMapper.selectById(40L)).thenReturn(question);
+        when(questionMapper.recordAnswer(40L, 1)).thenReturn(1);
 
         service.updateCorrectRate(40L, true);
 
-        assertEquals(1, question.getUsageCount());
-        assertEquals(new BigDecimal("1.0000"), question.getCorrectRate());
-        verify(questionMapper).updateById(question);
+        verify(questionMapper).recordAnswer(40L, 1);
     }
 
     // ===================== 题库统计重载 =====================

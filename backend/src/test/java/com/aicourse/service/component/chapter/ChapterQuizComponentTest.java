@@ -220,6 +220,11 @@ class ChapterQuizComponentTest {
         assertEquals("D", byQuestion.get(104L).get("correctAnswer"));
 
         verify(wrongQuestionService, times(1)).recordWrongAnswerInNewTx(STUDENT, 104L, COURSE, "", "QUIZ");
+        // 题库统计：每次作答每题各记一次（含未作答的第 104 题，按答错计）
+        verify(questionService).recordAnswerStats(101L, true);
+        verify(questionService).recordAnswerStats(102L, true);
+        verify(questionService).recordAnswerStats(103L, true);
+        verify(questionService).recordAnswerStats(104L, false);
         verify(progressComponent).markQuizSubmitted(STUDENT, quiz);
         assertEquals(1, result.get("attemptCount"));
         assertEquals(true, result.get("canRetake"));

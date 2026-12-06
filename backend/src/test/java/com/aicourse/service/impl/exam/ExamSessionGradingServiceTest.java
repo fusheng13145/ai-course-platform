@@ -105,6 +105,29 @@ class ExamSessionGradingServiceTest {
         verify(objectMapper).writeValueAsString(writeArg.capture());
         assertEquals(Map.of(101L, new BigDecimal("5")), writeArg.getValue(),
                 "writeValueAsString 应序列化逐题得分映射");
+
+        // 题库统计：首次判分把该题计一次「答对」
+        verify(questionService).recordAnswerStats(101L, true);
+    }
+
+    @Test
+    @DisplayName("自动阅卷 - GRADED 无人工分重算时不再累计题库使用次数")
+    void testAutoGrade_regradedDoesNotDoubleCount() throws Exception {
+        testSession.setStatus("GRADED");
+        testSession.setQuestionScores("{}");
+        testSession.setAnswers("{\"101\":\"B\"}");
+        ExamQuestion eq = questionOf(101L, "SINGLE_CHOICE", "B", "5");
+
+        when(examSessionMapper.selectById(1L)).thenReturn(testSession);
+        when(objectMapper.readValue(anyString(), any(TypeReference.class))).thenReturn(Map.of("101", "B"));
+        when(examQuestionService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(eq));
+        when(questionService.listByIds(any())).thenReturn(List.of(questionMap.get(101L)));
+        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
+        when(examSessionMapper.updateById((ExamSession) any())).thenReturn(1);
+
+        gradingService.autoGrade(1L);
+
+        verify(questionService, never()).recordAnswerStats(anyLong(), anyBoolean());
     }
 
     @Test

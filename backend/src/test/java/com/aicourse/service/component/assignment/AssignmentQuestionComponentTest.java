@@ -25,6 +25,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -157,6 +158,27 @@ class AssignmentQuestionComponentTest {
         assertThat(update.getSubmissionData()).contains("reviewCount")   // 既有键不能丢
                 .contains("answers")
                 .contains("questionGrade");
+
+        // 题库统计：客观题判对记一次
+        verify(questionService).recordAnswerStats(101L, true);
+    }
+
+    @Test
+    @DisplayName("写回：只统计已判分的客观题，主观题不计入题库正确率")
+    void appliesGradeOnlyCountsObjective() {
+        Task task = task("[101,201]");
+        when(questionService.listByIds(any())).thenReturn(Arrays.asList(
+                choice(101L, "single", 5, "A"), essay(201L, "essay", 20)));
+        AssignmentQuestionComponent.GradeOutcome outcome =
+                component.grade(task, STUDENT_ID, Map.of(101L, "A", 201L, "我的论述"));
+
+        Submission submission = new Submission();
+        submission.setId(901L);
+        submission.setSubmissionData("{}");
+        component.applyGradeToSubmission(submission, outcome, Map.of(101L, "A", 201L, "我的论述"));
+
+        verify(questionService).recordAnswerStats(101L, true);
+        verify(questionService, never()).recordAnswerStats(eq(201L), anyBoolean());
     }
 
     @Test

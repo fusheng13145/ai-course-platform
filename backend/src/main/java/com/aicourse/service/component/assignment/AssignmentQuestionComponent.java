@@ -244,6 +244,15 @@ public class AssignmentQuestionComponent {
         grade.put("autoFinalized", outcome.autoFinalized());
         payload.put("questionGrade", grade);
 
+        // 题库统计回写：只统计已自动判分的客观题；主观题没有被判对错，计入会把正确率拉偏。
+        // 统计失败由 service 内部消化，不影响本次提交与判分落库。
+        for (Map<String, Object> row : outcome.rows()) {
+            Object questionId = row.get("questionId");
+            if (questionId instanceof Long id && Boolean.TRUE.equals(row.get("graded"))) {
+                questionService.recordAnswerStats(id, Boolean.TRUE.equals(row.get("correct")));
+            }
+        }
+
         com.aicourse.entity.Submission update = new com.aicourse.entity.Submission();
         update.setId(submission.getId());
         update.setSubmissionData(writeJson(payload));

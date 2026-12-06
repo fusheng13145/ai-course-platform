@@ -168,6 +168,10 @@ public class ChapterQuizComponent {
             } else if (question != null) {
                 recordWrongAnswer(userId, courseId, questionId, studentAnswer);
             }
+            if (question != null) {
+                // 题库统计回写：每次作答计一次使用，正确率按历史累计重算（统计失败不影响判分）
+                questionService.recordAnswerStats(questionId, ok);
+            }
             rows.add(row);
         }
 

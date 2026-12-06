@@ -544,10 +544,11 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     }
 
     /**
-     * 更新正确率（批阅后回调）
-     * 正确时: correctRate = (原正确数+1)/(usageCount+1)
-     * 错误时: correctRate = 原正确数/(usageCount+1)
-     * 同时 usageCount++
+     * 更新正确率（批阅后回调）；题目不存在时抛业务异常。
+     *
+     * <p>2026-12-06：改为单条原子 UPDATE（见 {@link QuestionMapper#recordAnswer}）。
+     * 原实现先 {@code getById} 再 {@code updateById}，全班同时交卷时会互相覆盖使用次数；
+     * 且一次作答要读一整行再写回整行。语义不变：正确率 = 历史正确数 / 使用次数。</p>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -555,32 +556,34 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     // 搜索列表中的 correctRate 允许 ≤10min（questionSearch TTL）的短暂滞后
     @CacheEvict(value = "questionDetail", key = "'detail_' + #questionId")
     public void updateCorrectRate(Long questionId, boolean isCorrect) {
-        log.info("更新题目");
-
-        Question question = this.getById(questionId);
-        if (question == null) {
+        int updated = baseMapper.recordAnswer(questionId, isCorrect ? 1 : 0);
+        if (updated == 0) {
             throw new BusinessException("题目不存在");
         }
+    }
 
-        int usageCount = question.getUsageCount() != null ? question.getUsageCount() : 0;
-        BigDecimal currentRate = question.getCorrectRate() != null ? question.getCorrectRate() : BigDecimal.ZERO;
-
-        // 计算原有正确答题数
-        double correctCount = currentRate.doubleValue() * usageCount;
-
-        // 更新使用次数
-        usageCount++;
-        question.setUsageCount(usageCount);
-
-        // 计算新的正确率
-        if (isCorrect) {
-            correctCount++;
+    /**
+     * 作答统计（最佳努力）：判分链路的统计回写。
+     *
+     * <p>统计是派生读数，<b>不能反过来影响判分</b>：题目被停用/删除（affected=0）静默跳过，
+     * 写库异常只记告警。异常在本方法内消化，不会把调用方的判分事务标记为 rollback-only。</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "questionDetail", key = "'detail_' + #questionId")
+    public void recordAnswerStats(Long questionId, boolean correct) {
+        if (questionId == null) {
+            return;
         }
-        BigDecimal newRate = BigDecimal.valueOf(correctCount / usageCount)
-                .setScale(4, RoundingMode.HALF_UP);
-        question.setCorrectRate(newRate);
-
-        this.updateById(question);
+        try {
+            int updated = baseMapper.recordAnswer(questionId, correct ? 1 : 0);
+            if (updated == 0) {
+                log.debug("作答统计跳过：题目不存在或已删除 questionId={}", questionId);
+            }
+        } catch (RuntimeException e) {
+            log.warn("作答统计写入失败（不影响判分）: questionId={}, correct={}, err={}",
+                    questionId, correct, e.getMessage());
+        }
     }
 
     /**

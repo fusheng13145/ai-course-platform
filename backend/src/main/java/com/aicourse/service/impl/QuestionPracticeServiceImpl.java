@@ -139,6 +139,8 @@ public class QuestionPracticeServiceImpl implements QuestionPracticeService {
             if (studentId == null) {
                 throw new BusinessException(ApiCode.UNAUTHORIZED, "未登录或登录态无效");
             }
+            // 学生练习才算题库使用；教师/管理员预览判题不计入统计，避免污染正确率
+            questionService.recordAnswerStats(questionId, correct);
             savePracticeRecord(question, point, correct, studentId);
         }
 

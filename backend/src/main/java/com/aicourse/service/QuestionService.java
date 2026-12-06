@@ -102,11 +102,26 @@ public interface QuestionService extends com.baomidou.mybatisplus.extension.serv
     List<Question> getByKnowledgePoint(Long knowledgePointId);
 
     /**
-     * 更新正确率（批阅后回调）
+     * 更新正确率（批阅后回调）；题目不存在时抛业务异常。
      * @param questionId 题目ID
      * @param isCorrect 本次是否正确
      */
     void updateCorrectRate(Long questionId, boolean isCorrect);
+
+    /**
+     * 作答统计（最佳努力）：使用次数 +1、正确率重算。
+     *
+     * <p>供判分链路调用（章节测验 / 题库练习 / 题目化作业 / 考试自动阅卷）。
+     * 统计是派生读数，<b>不应影响判分主流程</b>：题目已被停用或删除时静默跳过，
+     * 写库异常只记告警。</p>
+     *
+     * <p><b>调用方须保证一次作答只记一次</b>：本方法不做幂等去重，
+     * 重复调用会重复累计使用次数。</p>
+     *
+     * @param questionId 题目ID
+     * @param correct    本次是否答对
+     */
+    void recordAnswerStats(Long questionId, boolean correct);
 
     /**
      * 获取题目使用统计

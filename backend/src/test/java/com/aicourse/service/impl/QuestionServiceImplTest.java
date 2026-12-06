@@ -527,32 +527,47 @@ class QuestionServiceImplTest {
     // ===================== updateCorrectRate =====================
 
     @Test
-    @DisplayName("updateCorrectRate 答对后正确率上升")
+    @DisplayName("updateCorrectRate 答对：原子 SQL 记 1 次正确")
     void rate_correct() {
-        sample.setUsageCount(0);
-        sample.setCorrectRate(BigDecimal.ZERO);
+        when(questionMapper.recordAnswer(100L, 1)).thenReturn(1);
         service.updateCorrectRate(100L, true);
-        assertEquals(1, sample.getUsageCount());
-        assertEquals(new BigDecimal("1.0000"), sample.getCorrectRate());
-        verify(questionMapper).updateById(any(Question.class));
+        verify(questionMapper).recordAnswer(100L, 1);
     }
 
     @Test
-    @DisplayName("updateCorrectRate 答错后正确率下降")
+    @DisplayName("updateCorrectRate 答错：原子 SQL 记 0 次正确")
     void rate_wrong() {
-        sample.setUsageCount(1);
-        sample.setCorrectRate(BigDecimal.ONE);
+        when(questionMapper.recordAnswer(100L, 0)).thenReturn(1);
         service.updateCorrectRate(100L, false);
-        assertEquals(2, sample.getUsageCount());
-        // 原正确数 = 1*1 = 1，答错不变 -> 1/2 = 0.5
-        assertEquals(new BigDecimal("0.5000"), sample.getCorrectRate());
+        verify(questionMapper).recordAnswer(100L, 0);
     }
 
     @Test
     @DisplayName("updateCorrectRate 题目不存在抛异常")
     void rate_null() {
-        when(questionMapper.selectById(anyLong())).thenReturn(null);
+        when(questionMapper.recordAnswer(1L, 1)).thenReturn(0);
         assertThrows(BusinessException.class, () -> service.updateCorrectRate(1L, true));
+    }
+
+    @Test
+    @DisplayName("recordAnswerStats 题目不存在时静默跳过")
+    void recordStats_missingQuestion_noThrow() {
+        when(questionMapper.recordAnswer(9L, 1)).thenReturn(0);
+        assertDoesNotThrow(() -> service.recordAnswerStats(9L, true));
+    }
+
+    @Test
+    @DisplayName("recordAnswerStats 写库异常不外抛（不影响判分）")
+    void recordStats_dbError_swallowed() {
+        when(questionMapper.recordAnswer(9L, 0)).thenThrow(new RuntimeException("db down"));
+        assertDoesNotThrow(() -> service.recordAnswerStats(9L, false));
+    }
+
+    @Test
+    @DisplayName("recordAnswerStats null 题号不落库")
+    void recordStats_nullId_noop() {
+        service.recordAnswerStats(null, true);
+        verify(questionMapper, never()).recordAnswer(any(), anyInt());
     }
 
     // ===================== getQuestionStats =====================
