@@ -222,6 +222,26 @@ class SubmissionServiceImplTest {
         assertEquals("SUBMITTED", r.getStatus());
     }
 
+    @Test
+    @DisplayName("submitAssignment submission_format=BOTH（提交方式枚举）时纯文本提交通过")
+    void submit_formatBothAllowsText() {
+        task.setSubmissionFormat("BOTH");
+        Submission r = service.submitAssignment(1L, 11L, "文本与附件皆可", null);
+        assertEquals("SUBMITTED", r.getStatus());
+    }
+
+    @Test
+    @DisplayName("submitAssignment submission_format=FILE 时附件提交通过、纯文本被拒")
+    void submit_formatFileRequiresAttachment() {
+        task.setSubmissionFormat("FILE");
+        Submission r = service.submitAssignment(1L, 11L, null,
+                List.of("uploads/report.pdf"));
+        assertEquals("SUBMITTED", r.getStatus());
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.submitAssignment(1L, 11L, "只有文字", null));
+        assertTrue(ex.getMessage().contains("提交格式不符合要求"));
+    }
+
     // ===================== saveDraft =====================
 
     @Test

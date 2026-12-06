@@ -151,7 +151,10 @@ public class SubmissionWriteComponent {
             submission.setFileUrls(draft.getFileUrls()); // 正式提交未带新附件时保留草稿期附件
         }
         submission.setStatus(SubmissionStatus.SUBMITTED);
-        assertSubmissionFormat(task, submission.getContent(), submission.getFileUrls());
+        List<String> effectiveFiles = fileUrls != null && !fileUrls.isEmpty()
+                ? fileUrls
+                : parseFileUrls(submission.getFileUrls());
+        assertSubmissionFormat(task, submission.getContent(), effectiveFiles);
         submission.setSubmittedAt(now);
         submission.setAttemptNumber(attemptNumber);
         submission.setIsLate(isLate);
@@ -259,10 +262,11 @@ public class SubmissionWriteComponent {
      * 提交格式校验：{@code task.submissionFormat} 原本只存不用，教师写了要求也不生效。
      *
      * <p>口径：逗号/顿号/空格分隔的允许形式；{@code TEXT}（或「文本」）表示允许在线文本作答，
+     * {@code FILE} 表示附件不限后缀，{@code BOTH} 表示文本与附件皆可（提交方式枚举），
      * 其余按文件后缀匹配（PDF、DOCX…），空表示不限。只要文本或任一附件命中即放行，
      * 避免「要求 PDF 但学生附了 zip 说明」被一刀切拒收。</p>
      */
-    private void assertSubmissionFormat(Task task, String content, String fileUrlsJson) {
+    private void assertSubmissionFormat(Task task, String content, List<String> fileUrls) {
         String format = task.getSubmissionFormat();
         if (format == null || format.isBlank()) {
             return;
@@ -280,11 +284,20 @@ public class SubmissionWriteComponent {
         if (tokens.isEmpty()) {
             return;
         }
+        // BOTH 是「提交方式」枚举（文本 + 附件），不是文件后缀：命中即不限格式。
+        // 不识别它会让 submission_format='BOTH' 的作业把任何作答都判成「格式不符」
+        // （2026-12-06 全栈 e2e 实测：I1/B4/B5 全部 400）。
+        if (tokens.contains("BOTH")) {
+            return;
+        }
         boolean allowsText = tokens.contains("TEXT") || tokens.contains("文本");
         if (allowsText && content != null && !content.isBlank()) {
             return;
         }
-        for (String url : parseFileUrls(fileUrlsJson)) {
+        if (tokens.contains("FILE") && fileUrls != null && !fileUrls.isEmpty()) {
+            return;
+        }
+        for (String url : fileUrls == null ? List.<String>of() : fileUrls) {
             String ext = fileExtensionOf(url);
             if (!ext.isEmpty() && tokens.contains(ext)) {
                 return;
@@ -424,7 +437,8 @@ public class SubmissionWriteComponent {
         }
         newSubmission.setStatus(SubmissionStatus.RESUBMITTED);
         if (task != null) {
-            assertSubmissionFormat(task, newSubmission.getContent(), newSubmission.getFileUrls());
+            assertSubmissionFormat(task, newSubmission.getContent(),
+                    parseFileUrls(newSubmission.getFileUrls()));
         }
         newSubmission.setSubmittedAt(now);
         newSubmission.setIsLate(isLate);
