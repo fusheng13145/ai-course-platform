@@ -288,4 +288,38 @@ describe('沉浸式作业页', () => {
     expect(wrapper.find('a.q-graph-link').attributes('href')).toBe('/student/graph?courseId=4007')
     wrapper.unmount()
   })
+
+  it('逾期且教师未开放逾期提交时不渲染作答表单', async () => {
+    studentApi.getAssignmentDetail.mockResolvedValue(
+      detailResponse(null, { dueDate: '2020-01-01T00:00:00', allowLate: false }),
+    )
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('已过截止时间，且该作业未开放逾期提交')
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.text().includes('提交作业'))).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('提交格式要求 PDF 时纯文本提交被前端拦下，不发请求', async () => {
+    studentApi.getAssignmentDetail.mockResolvedValue(
+      detailResponse(null, { submissionFormat: 'PDF,DOCX' }),
+    )
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    await wrapper.find('textarea').setValue('只有文字')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('提交作业'))
+      ?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('提交格式不符合要求')
+    expect(submissionApi.submitTask).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })

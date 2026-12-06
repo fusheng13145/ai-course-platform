@@ -34,6 +34,8 @@ public class TaskVO {
     private List<Long> teachingClassIds;
     private Boolean isPublished;
     private String submissionFormat;
+    /** 是否允许逾期提交：null/true 允许，false 截止后拒收。 */
+    private Boolean allowLate;
     private String requirements;
     private String attachmentUrl;
 
@@ -68,6 +70,7 @@ public class TaskVO {
         vo.setTeachingClassIds(task.getTeachingClassIds());
         vo.setIsPublished(task.getIsPublished());
         vo.setSubmissionFormat(task.getSubmissionFormat());
+        vo.setAllowLate(task.getAllowLate());
         vo.setRequirements(task.getRequirements());
         vo.setAttachmentUrl(task.getAttachmentUrl());
         vo.setQuestionIds(parseQuestionIds(task.getQuestionIds()));

@@ -186,6 +186,42 @@ class SubmissionServiceImplTest {
         assertThrows(BusinessException.class, () -> service.submitAssignment(1L, 11L, "c", null));
     }
 
+    @Test
+    @DisplayName("submitAssignment 逾期且关闭 allowLate 时拒收")
+    void submit_lateNotAllowed() {
+        task.setDueDate(LocalDateTime.now().minusDays(1));
+        task.setAllowLate(Boolean.FALSE);
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.submitAssignment(1L, 11L, "解答", null));
+        assertTrue(ex.getMessage().contains("不允许逾期"));
+    }
+
+    @Test
+    @DisplayName("submitAssignment allowLate 为 null 时按允许处理（保持历史作业可交）")
+    void submit_lateAllowedByDefault() {
+        task.setDueDate(LocalDateTime.now().minusDays(1));
+        task.setAllowLate(null);
+        Submission r = service.submitAssignment(1L, 11L, "解答", null);
+        assertTrue(r.getIsLate());
+    }
+
+    @Test
+    @DisplayName("submitAssignment 提交格式不含 TEXT 时纯文本提交被拒")
+    void submit_formatRejectsTextOnly() {
+        task.setSubmissionFormat("PDF,DOCX");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.submitAssignment(1L, 11L, "只有文字", null));
+        assertTrue(ex.getMessage().contains("提交格式不符合要求"));
+    }
+
+    @Test
+    @DisplayName("submitAssignment 允许 TEXT 时纯文本提交通过")
+    void submit_formatAllowsText() {
+        task.setSubmissionFormat("PDF,TEXT");
+        Submission r = service.submitAssignment(1L, 11L, "在线作答内容", null);
+        assertEquals("SUBMITTED", r.getStatus());
+    }
+
     // ===================== saveDraft =====================
 
     @Test

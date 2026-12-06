@@ -114,6 +114,11 @@ public class SubmissionWriteComponent {
             latePenalty = latePenalty.setScale(2, RoundingMode.HALF_UP);
         }
 
+        // 逾期策略：allow_late 显式关闭时，过截止即拒收（缺省 null 视为允许，保持历史作业可交）
+        if (isLate && Boolean.FALSE.equals(task.getAllowLate())) {
+            throw new BusinessException("已过截止时间，且该作业不允许逾期提交");
+        }
+
         // 复用该学生的草稿行转为正式提交（避免草稿+正式双行），否则新建
         LambdaQueryWrapper<Submission> draftWrapper = new LambdaQueryWrapper<Submission>()
                 .eq(Submission::getTaskId, taskId)
@@ -146,6 +151,7 @@ public class SubmissionWriteComponent {
             submission.setFileUrls(draft.getFileUrls()); // 正式提交未带新附件时保留草稿期附件
         }
         submission.setStatus(SubmissionStatus.SUBMITTED);
+        assertSubmissionFormat(task, submission.getContent(), submission.getFileUrls());
         submission.setSubmittedAt(now);
         submission.setAttemptNumber(attemptNumber);
         submission.setIsLate(isLate);
@@ -250,6 +256,91 @@ public class SubmissionWriteComponent {
     }
 
     /**
+     * 提交格式校验：{@code task.submissionFormat} 原本只存不用，教师写了要求也不生效。
+     *
+     * <p>口径：逗号/顿号/空格分隔的允许形式；{@code TEXT}（或「文本」）表示允许在线文本作答，
+     * 其余按文件后缀匹配（PDF、DOCX…），空表示不限。只要文本或任一附件命中即放行，
+     * 避免「要求 PDF 但学生附了 zip 说明」被一刀切拒收。</p>
+     */
+    private void assertSubmissionFormat(Task task, String content, String fileUrlsJson) {
+        String format = task.getSubmissionFormat();
+        if (format == null || format.isBlank()) {
+            return;
+        }
+        List<String> tokens = new java.util.ArrayList<>();
+        for (String raw : format.split("[,，、/;；\\s]+")) {
+            String token = raw.trim().toUpperCase(java.util.Locale.ROOT);
+            if (token.startsWith(".")) {
+                token = token.substring(1);
+            }
+            if (!token.isEmpty()) {
+                tokens.add(token);
+            }
+        }
+        if (tokens.isEmpty()) {
+            return;
+        }
+        boolean allowsText = tokens.contains("TEXT") || tokens.contains("文本");
+        if (allowsText && content != null && !content.isBlank()) {
+            return;
+        }
+        for (String url : parseFileUrls(fileUrlsJson)) {
+            String ext = fileExtensionOf(url);
+            if (!ext.isEmpty() && tokens.contains(ext)) {
+                return;
+            }
+        }
+        throw new BusinessException("提交格式不符合要求：允许 "
+                + String.join(" / ", tokens)
+                + (allowsText ? "（可直接在线文本作答）" : ""));
+    }
+
+    private List<String> parseFileUrls(String fileUrlsJson) {
+        if (fileUrlsJson == null || fileUrlsJson.isBlank()) {
+            return List.of();
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = jsonSupport.readTree(fileUrlsJson);
+            if (node == null || !node.isArray()) {
+                return List.of();
+            }
+            List<String> urls = new java.util.ArrayList<>();
+            for (com.fasterxml.jackson.databind.JsonNode item : node) {
+                if (item != null && item.isTextual()) {
+                    urls.add(item.asText());
+                }
+            }
+            return urls;
+        } catch (Exception e) {
+            log.warn("解析提交附件列表失败，按无附件处理: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** URL → 小写后缀（去 query/fragment）；无后缀返回空串。 */
+    private String fileExtensionOf(String url) {
+        if (url == null || url.isBlank()) {
+            return "";
+        }
+        String path = url;
+        int query = path.indexOf('?');
+        if (query >= 0) {
+            path = path.substring(0, query);
+        }
+        int fragment = path.indexOf('#');
+        if (fragment >= 0) {
+            path = path.substring(0, fragment);
+        }
+        int slash = path.lastIndexOf('/');
+        String name = slash >= 0 ? path.substring(slash + 1) : path;
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) {
+            return "";
+        }
+        return name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
      * 重新提交。
      * <p>Q-02：锁键由既有行反推 (taskId, studentId)，与正式提交同一命名空间 —— 重交同样在
      * 「查次数上限 → 插新 attempt 行」的读改写窗口内，不放锁会被 maxSubmissions 绕过。</p>
@@ -332,6 +423,9 @@ public class SubmissionWriteComponent {
             newSubmission.setFileUrls(draft.getFileUrls()); // 未带新附件时保留草稿期附件
         }
         newSubmission.setStatus(SubmissionStatus.RESUBMITTED);
+        if (task != null) {
+            assertSubmissionFormat(task, newSubmission.getContent(), newSubmission.getFileUrls());
+        }
         newSubmission.setSubmittedAt(now);
         newSubmission.setIsLate(isLate);
         newSubmission.setLatePenalty(latePenalty);

@@ -172,6 +172,7 @@ class TaskServiceImplTest {
         sampleTask.setDescription("作业说明");
         sampleTask.setRequirements("提交 PDF");
         sampleTask.setSubmissionFormat("FILE");
+        sampleTask.setAllowLate(Boolean.FALSE);
         sampleTask.setAttachmentUrl("oss://template.pdf");
         when(taskMapper.selectById(1L)).thenReturn(sampleTask);
 
@@ -197,6 +198,7 @@ class TaskServiceImplTest {
         assertEquals("作业说明", saved.getDescription());
         assertEquals("提交 PDF", saved.getRequirements());
         assertEquals("FILE", saved.getSubmissionFormat());
+        assertEquals(Boolean.FALSE, saved.getAllowLate(), "逾期开关必须随复制透传");
         assertEquals("oss://template.pdf", saved.getAttachmentUrl());
         // 截止日期必须留空待教师手动设置：照抄源日期会让副本一出生就截止
         assertNull(saved.getDueDate(), "副本不应继承源任务的截止日期");

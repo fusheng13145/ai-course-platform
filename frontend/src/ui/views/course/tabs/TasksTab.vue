@@ -281,6 +281,20 @@
           </select>
         </label>
         <label class="field span-2">
+          <span>提交格式</span>
+          <input
+            v-model="form.submissionFormat"
+            class="input"
+            placeholder="允许的文件后缀，如 PDF,DOCX；含 TEXT 表示可在线作答；留空不限"
+          />
+        </label>
+        <div class="field span-2">
+          <label class="tasks-check">
+            <input v-model="form.allowLate" type="checkbox" />
+            允许逾期提交（关闭后过了截止时间即无法提交）
+          </label>
+        </div>
+        <label class="field span-2">
           <span>描述</span>
           <textarea
             v-model="form.description"
@@ -908,6 +922,8 @@ const form = reactive({
   dueDate: '',
   chapterId: null as number | null,
   questionIds: [] as number[],
+  allowLate: true,
+  submissionFormat: '',
 })
 
 const extendOpen = ref(false)
@@ -1042,6 +1058,8 @@ function resetForm() {
   form.dueDate = ''
   form.chapterId = null
   form.questionIds = []
+  form.allowLate = true
+  form.submissionFormat = ''
   editingId.value = null
 }
 
@@ -1062,6 +1080,8 @@ function openEdit(row: TaskRow) {
   form.dueDate = (row.dueDate || '').slice(0, 16).replace(' ', 'T')
   form.chapterId = row.chapterId || null
   form.questionIds = Array.isArray(row.questionIds) ? row.questionIds.map(Number) : []
+  form.allowLate = row.allowLate !== false
+  form.submissionFormat = String(row.submissionFormat ?? '')
   dialogOpen.value = true
 }
 
@@ -1080,6 +1100,8 @@ async function save() {
       dueDate: toBackendDate(form.dueDate),
       chapterId: form.chapterId || null,
       questionIds: [...form.questionIds],
+      allowLate: form.allowLate,
+      submissionFormat: form.submissionFormat.trim(),
     }
     if (dialogMode.value === 'create') {
       await taskApi.createTask(payload)
@@ -1255,5 +1277,13 @@ watch(
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
+}
+.tasks-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
 }
 </style>

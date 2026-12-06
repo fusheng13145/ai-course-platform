@@ -59,6 +59,9 @@ public class TaskSaveDTO {
     @Schema(description = "提交格式要求", example = "PDF")
     private String submissionFormat;
 
+    @Schema(description = "是否允许逾期提交；空或 true 表示允许，false 表示截止后拒收", example = "true")
+    private Boolean allowLate;
+
     @Schema(description = "作业要求说明")
     private String requirements;
 
@@ -95,6 +98,7 @@ public class TaskSaveDTO {
         task.setVisibility(visibility);
         task.setTeachingClassIds(teachingClassIds);
         task.setSubmissionFormat(submissionFormat);
+        task.setAllowLate(allowLate);
         task.setRequirements(requirements);
         task.setAttachmentUrl(attachmentUrl);
         task.setStartDate(startDate);

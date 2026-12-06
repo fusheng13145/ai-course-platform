@@ -100,9 +100,15 @@ public class Task {
     private Boolean isPublished;
 
     /**
-     * 提交格式
+     * 提交格式（逗号分隔的允许形式：文件后缀如 PDF,DOCX，或 TEXT 表示允许在线文本；空=不限）
      */
     private String submissionFormat;
+
+    /**
+     * 是否允许逾期提交：缺省视为允许（历史作业保持可交），教师显式关闭后过期即拒收。
+     */
+    @TableField("allow_late")
+    private Boolean allowLate;
 
     /**
      * 作业要求

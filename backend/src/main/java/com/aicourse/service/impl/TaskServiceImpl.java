@@ -215,6 +215,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         newTask.setStatus("DRAFT");
         newTask.setIsPublished(false);
         newTask.setSubmissionFormat(sourceTask.getSubmissionFormat());
+        newTask.setAllowLate(sourceTask.getAllowLate());
         newTask.setRequirements(sourceTask.getRequirements());
         newTask.setAttachmentUrl(sourceTask.getAttachmentUrl());
 

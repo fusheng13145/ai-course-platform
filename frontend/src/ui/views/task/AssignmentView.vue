@@ -287,6 +287,10 @@ interface AssignmentDetail {
   maxSubmissions: number | null
   isPublished: boolean
   courseId: number | null
+  /** 是否允许逾期提交：缺省允许；false 时截止后前端直接拦住提交 */
+  allowLate: boolean
+  /** 提交格式要求原文（逗号分隔后缀，TEXT/文本 表示可在线作答） */
+  submissionFormat: string
 }
 
 interface SubmissionView {
@@ -403,14 +407,25 @@ const attemptHint = computed(() => {
   return used > 0 ? `已提交 ${used} 次，可继续重新提交` : ''
 })
 
+const isPastDue = computed(() => {
+  const text = String(detail.value?.dueDate ?? '')
+  if (!text) return false
+  const time = new Date(text.replace(' ', 'T')).getTime()
+  return Number.isFinite(time) && time < Date.now()
+})
+
 const canSubmit = computed(() => {
   if (!detail.value || !detail.value.isPublished) return false
+  if (isPastDue.value && !detail.value.allowLate) return false
   const max = Number(detail.value.maxSubmissions ?? 0)
   if (Number.isFinite(max) && max > 0 && usedAttempts() >= max) return false
   return true
 })
 
 const blockedHint = computed(() => {
+  if (detail.value && isPastDue.value && !detail.value.allowLate) {
+    return '已过截止时间，且该作业未开放逾期提交。'
+  }
   const max = Number(detail.value?.maxSubmissions ?? 0)
   if (max > 0 && usedAttempts() >= max) return `已达到最大提交次数（${max} 次），无法再次提交。`
   return '该作业当前不可提交；如需补交请联系任课教师。'
@@ -510,6 +525,8 @@ async function load() {
       maxSubmissions: assignment.maxSubmissions == null ? null : Number(assignment.maxSubmissions),
       isPublished: assignment.isPublished === true,
       courseId: assignment.courseId == null ? null : Number(assignment.courseId),
+      allowLate: assignment.allowLate !== false,
+      submissionFormat: String(assignment.submissionFormat ?? ''),
     }
     const formal = toSubmission(body.submission ?? null)
     submission.value = formal && formal.status !== 'DRAFT' ? formal : null
@@ -635,6 +652,30 @@ function answeredQuestions(): Record<string, string> {
   return payload
 }
 
+/**
+ * 与后端 SubmissionWriteComponent#assertSubmissionFormat 同口径：
+ * 逗号/顿号/空格分隔的允许形式，TEXT 或「文本」表示允许在线文本，其余按附件后缀匹配。
+ * 前端先拦一次，避免学生填完才被 400 打回。
+ */
+function formatMismatch(format: string, content: string, urls: string[]): string {
+  if (!String(format ?? '').trim()) return ''
+  const tokens = String(format)
+    .split(/[,，、/;；\s]+/)
+    .map((token) => token.trim().toUpperCase().replace(/^\./, ''))
+    .filter(Boolean)
+  if (!tokens.length) return ''
+  const allowsText = tokens.includes('TEXT') || tokens.includes('文本')
+  if (allowsText && content) return ''
+  const matched = urls.some((url) => {
+    const path = String(url).split('?')[0].split('#')[0]
+    const name = path.substring(path.lastIndexOf('/') + 1)
+    const dot = name.lastIndexOf('.')
+    return dot >= 0 && tokens.includes(name.substring(dot + 1).toUpperCase())
+  })
+  if (matched) return ''
+  return `提交格式不符合要求：允许 ${tokens.join(' / ')}${allowsText ? '（可直接在线文本作答）' : ''}`
+}
+
 async function submit() {
   if (!detail.value || submitting.value) return
   const content = form.content.trim()
@@ -642,6 +683,18 @@ async function submit() {
   const questionAnswers = questions.value.length ? answeredQuestions() : null
   if (!content && !fileUrls.length && !Object.keys(questionAnswers ?? {}).length) {
     formError.value = questions.value.length ? '请至少作答一题' : '请填写作答内容或上传附件'
+    return
+  }
+  if (isPastDue.value && !detail.value.allowLate) {
+    formError.value = '已过截止时间，且该作业未开放逾期提交。'
+    return
+  }
+  // 题目化作业按题作答，不走文本/附件格式约束
+  const formatError = questionAnswers
+    ? ''
+    : formatMismatch(detail.value.submissionFormat, content, fileUrls)
+  if (formatError) {
+    formError.value = formatError
     return
   }
   const isResubmission = Boolean(submission.value)
