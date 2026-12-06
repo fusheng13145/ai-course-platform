@@ -1711,12 +1711,7 @@ body[data-app='ui'] .course-tab-bar {
   flex-wrap: wrap;
 }
 
-body[data-app='ui'] .course-tab-bar h2 {
-  margin: var(--space-1) 0 0;
-  font-family: var(--font-body);
-  font-size: 22px;
-  font-weight: 600;
-}
+/* 2026-12-06 删除：.course-tab-bar h2 的 22px 块，字号与内距统一在下方的 course-tab-bar 块内定义（15px）。 */
 
 body[data-app='ui'] .course-tab-actions {
   display: flex;
@@ -1941,10 +1936,12 @@ body[data-app='ui'][data-style='record'] .nav-badge {
 /* 退出登录按钮已移除：入口收敛到顶栏右上角账号菜单（.user-dropdown） */
 
 /* ---------- 页面标题体系 ---------- */
+/* 2026-12-06：上留白 4 → 2、下间距 18 → 14。此块（0,3,0）是页头盒子的最终胜者，
+   space.css 的基础块只是兜底；页头由 108px 收到 ~78px。 */
 body[data-app='ui'][data-style='record'] .page-head,
 body[data-app='ui'][data-style='record'] .module-head {
-  padding: var(--space-1) 0 14px;
-  margin-bottom: 18px;
+  padding: 2px 0 0;
+  margin-bottom: 14px;
 }
 body[data-app='ui'][data-style='record'] .page-head h1,
 body[data-app='ui'][data-style='record'] .module-head h1,
@@ -2266,9 +2263,7 @@ body[data-style='record'] .module-head h1,
 body[data-app='ui'] .course-title-line h1,
 body[data-app='ui'] .card-head h2,
 body[data-style='record'] .card-head h2,
-body[data-app='ui'] .course-tab-bar h2,
 body[data-app='ui'] .side-card h2,
-body[data-app='ui'] .course-continue h2,
 body[data-app='ui'] .modal-head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -2406,10 +2401,20 @@ body[data-app='ui'] .feed-main small {
    已收敛到 space.css；若要改回下划线，改那一处即可。 */
 
 body[data-app='ui'] .course-tab-bar {
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
+  gap: var(--space-3);
+  /* 2026-12-06：这条 bar 只是「当前小节名 + 就地操作」，不是页面级标题。
+     原来 pb 16 + mb 16 + h2 18px/1.5 叠出 65px，卡片被推到 218px 处，中间一片空。
+     现在无下边线（卡片自带边界）、无内距，整条收到 21px。 */
+  margin-bottom: 10px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+body[data-app='ui'] .course-tab-bar h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 body[data-app='ui'] .nav-label,

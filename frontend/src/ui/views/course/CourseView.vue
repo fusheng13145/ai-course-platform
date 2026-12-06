@@ -4,14 +4,20 @@
     <p>正在返回课程概览…</p>
   </div>
   <template v-else>
+    <!-- 2026-12-06 重排：原来「返回课程库」独占一行、标题一行、状态 chips 再一行，
+         三段竖排把课程头撑到 118px，右侧只剩一个进度环和三个按钮，中间大片留白。
+         现在收成一行：返回图标 + 课程名 + 状态 chips | 进度 | 主操作。 -->
     <header class="course-head course-hero">
-      <div class="course-hero-top">
-        <button class="course-back" @click="backToCourses">
-          <Icon name="chevron" />
-          <span>课程库</span>
-        </button>
-      </div>
       <div class="course-title-line">
+        <button
+          class="course-back"
+          type="button"
+          title="返回课程库"
+          aria-label="返回课程库"
+          @click="backToCourses"
+        >
+          <Icon name="chevron" />
+        </button>
         <div class="course-head-main">
           <!-- 课程名以打字机式浮现：逐字给视觉，完整文本交给读屏（aria-label） -->
           <h1
@@ -37,9 +43,8 @@
         </div>
         <div v-if="courseCard || heroActions.length" class="course-hero-side">
           <div v-if="courseCard" class="course-hero-meter">
-            <ProgressRing :value="courseCard.progress" :size="62" compact label="课程进度" />
+            <ProgressRing :value="courseCard.progress" :size="40" compact label="课程进度" />
             <div class="course-hero-meter-copy">
-              <span>课程进度</span>
               <b>{{ Math.round(courseCard.progress) }}%</b>
               <em v-if="heroFacts.length">
                 <span v-for="fact in heroFacts" :key="fact.label">
@@ -324,20 +329,11 @@ const heroFacts = computed(() => {
   ].filter((item): item is { label: string; value: number } => Boolean(item))
 })
 
+// 2026-12-06：「知识图谱」「AI 助手」两项与左侧「课程图谱」、顶栏「AI 助手」重复，
+// 课程头只留一个主操作，避免同一入口在同屏出现三次。
 const heroActions = computed(() => {
-  if (role.value === 'student') {
-    return [
-      { tab: 'chapters', label: '继续学习', primary: true },
-      { tab: 'graph', label: '知识图谱', primary: false },
-      { tab: 'ai', label: 'AI 助手', primary: false },
-    ]
-  }
-  if (role.value === 'teacher') {
-    return [
-      { tab: 'chapters', label: '继续学习', primary: true },
-      { tab: 'graph', label: '知识图谱', primary: false },
-      { tab: 'ai', label: 'AI 助手', primary: false },
-    ]
+  if (role.value === 'student' || role.value === 'teacher') {
+    return [{ tab: 'chapters', label: '继续学习', primary: true }]
   }
   return []
 })
@@ -432,9 +428,13 @@ watch(
 
 <style scoped>
 .course-title-line {
-  align-items: flex-start;
+  align-items: center;
 }
 .course-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
   min-width: 0;
   flex: 1;
 }
@@ -457,43 +457,37 @@ watch(
 .course-hero-meter {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
 }
 .course-hero-meter-copy {
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
-.course-hero-meter-copy span {
-  color: var(--ink-4);
-  font-size: 9.5px;
-  letter-spacing: 0.05em;
-}
 .course-hero-meter-copy b {
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .course-hero-meter-copy em {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 8px;
-  margin-top: 2px;
+  gap: 0 8px;
   color: var(--ink-3);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-style: normal;
+  line-height: 1.4;
 }
 .course-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-width: 320px;
 }
 .course-hero-actions .btn {
   height: 32px;
-  padding: 0 11px;
+  padding: 0 12px;
   font-size: 12px;
 }
 @media (max-width: 900px) {
@@ -505,9 +499,6 @@ watch(
     justify-content: space-between;
     margin-left: 0;
     padding-left: 0;
-  }
-  .course-hero-actions {
-    max-width: none;
   }
 }
 </style>
