@@ -168,24 +168,24 @@
               </p>
             </div>
 
-            <label class="field pending-feedback">
-              <span>评语（学生可见）</span>
+            <div class="field pending-feedback">
+              <div class="pending-feedback-head">
+                <span>评语（学生可见）</span>
+                <button
+                  type="button"
+                  class="text-btn"
+                  :disabled="gradeModal.polishLoading || !gradeModal.form.feedback"
+                  @click="polishFeedback"
+                >
+                  {{ gradeModal.polishLoading ? '润色中…' : 'AI 润色' }}
+                </button>
+              </div>
               <textarea
                 v-model="gradeModal.form.feedback"
                 class="textarea"
                 rows="4"
                 placeholder="可选，写清扣分点与改进建议"
               ></textarea>
-            </label>
-            <div class="pending-polish">
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost"
-                :disabled="gradeModal.polishLoading || !gradeModal.form.feedback"
-                @click="polishFeedback"
-              >
-                {{ gradeModal.polishLoading ? '润色中…' : 'AI 润色' }}
-              </button>
             </div>
 
             <div class="pending-actions">
@@ -836,10 +836,12 @@ onMounted(() => load())
 .pending-feedback {
   margin-top: 2px;
 }
-.pending-polish {
+/* 评语标题行：右侧挂「AI 润色」，贴着它作用的输入框，不再单独占一行 */
+.pending-feedback-head {
   display: flex;
-  justify-content: flex-end;
-  margin-top: -4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .pending-ai-label {
   margin-right: 6px;
