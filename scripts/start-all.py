@@ -73,6 +73,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from scripts.startup_readiness import (
+    engine_flags as _engine_flags,
+    startup_failures,
+    startup_ready,
+)
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -594,32 +600,8 @@ def shell_path_gap(env: dict):
 
 
 def engine_flags(in_use, ports=PORTS) -> dict:
-    """起后端那一刻现探引擎在册状态。
-
-    绝不能复用启动器开场时的快照：冷启动时引擎必然还在起来，照旧快照注入
-    `KG_ENABLED`/`RAG_ENABLED` 就等于把"要重启后端才切 mode=ENGINE"（§18.5）
-    固化进一键脚本——Java 的 `@Value` 只在启动那一刻读端口，之后不会再改。
-
-    legacy 退役后只有 hub :8600 一个口：四能力是否在册先读它 `/health` 的
-    services[]，再对 KG 做一次真实功能探针。图谱模块可加载但 Neo4j 认证失败时，
-    `/api/v1/graph/health` 会返回 503；此时必须置 False，否则后端标 ENGINE 却打空。
-    """
-    hub_up = bool(in_use(ports["hub"]))
-    capability_ready = {}
-    if hub_up:
-        body = eng.http_json(eng.probe_url("hub"))
-        if isinstance(body, dict):
-            for item in body.get("services") or []:
-                capability_ready[item.get("capability")] = bool(item.get("ready"))
-    kg_ready = hub_up and capability_ready.get("kg", False)
-    if kg_ready:
-        kg_ready = eng.graph_healthy(eng.probe("kg"))
-    return {
-        "kg": kg_ready,
-        "deepgraph": hub_up and capability_ready.get("deepgraph", False),
-        "rag": hub_up and capability_ready.get("rag", False),
-        "hub": hub_up,
-    }
+    """保留启动器公开入口，实际判定由独立就绪模块承担。"""
+    return _engine_flags(eng, in_use, ports)
 
 
 def backend_env(base: dict, dotenv: dict, *, redis_open: bool, kg_up: bool, rag_up: bool,
@@ -1131,35 +1113,6 @@ def snapshot(api_port_value: int = DEFAULT_API_PORT, app_title: str = "") -> dic
         # 同理，5173-5175 只认标题；只看端口会把隔壁项目的 Vite 当成本项目已就绪
         "web": own_dev_port(port_in_use, http_page_title, app_title) is not None,
     }
-
-
-def startup_required_services(want: dict) -> list:
-    """本次配置真正需要就绪的服务；显式不需要的 Ollama/MinIO 不算失败。"""
-    return [
-        name for name in ("ollama", "minio", "neo4j", "hub", "api", "web")
-        if want.get(name)
-    ]
-
-
-def startup_ready(status: dict, want: dict, *, kg_healthy: bool = True) -> bool:
-    """完整启动必须同时满足服务在册和图谱功能探针通过。
-
-    端口在听、Hub 模块加载成功都不能替代 `/api/v1/graph/health`；否则启动器会把
-    “后端起不来”或“图谱查询失败”误报成全部运行。
-    """
-    if want.get("hub") and not kg_healthy:
-        return False
-    return all(bool(status.get(name)) for name in startup_required_services(want))
-
-
-def startup_failures(status: dict, want: dict, *, kg_healthy: bool = True) -> list:
-    failures = [
-        name for name in startup_required_services(want)
-        if not status.get(name)
-    ]
-    if want.get("hub") and not kg_healthy:
-        failures.append("kg")
-    return failures
 
 
 def print_status(sink: Sink, status: dict, env: dict, app_title: str, api_port_value: int = DEFAULT_API_PORT) -> None:

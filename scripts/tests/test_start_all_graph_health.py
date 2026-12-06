@@ -1,4 +1,4 @@
-"""启动器不能把 hub 的 KG 模块加载成功误报成图谱功能可用。"""
+"""启动器的引擎在册探测与完整启动就绪判定。"""
 
 import importlib.util
 from pathlib import Path
@@ -32,3 +32,34 @@ def test_engine_flags_do_not_mistake_loaded_kg_module_for_a_working_graph(monkey
     monkeypatch.setattr(sa.eng, "probe", lambda service: None)
     flags = sa.engine_flags(lambda port: port == 8600)
     assert flags == {"kg": False, "deepgraph": True, "rag": True, "hub": True}
+
+
+def test_engine_flags_hub_unhealthy_is_honest(monkeypatch):
+    """阴性对照：hub 端口在听但 /health 不通时，能力探针不能报假绿。"""
+    monkeypatch.setattr(sa.eng, "http_json", lambda url, timeout=2.0: None)
+    flags = sa.engine_flags(lambda port: port == 8600)
+    assert flags == {"kg": False, "deepgraph": False, "rag": False, "hub": True}
+
+
+def test_startup_ready_requires_every_enabled_service_and_live_graph():
+    want = {
+        "ollama": False,
+        "minio": True,
+        "neo4j": True,
+        "hub": True,
+        "api": True,
+        "web": True,
+    }
+    status = {
+        "ollama": False,
+        "minio": True,
+        "neo4j": True,
+        "hub": True,
+        "api": True,
+        "web": True,
+    }
+    assert sa.startup_ready(status, want, kg_healthy=True) is True
+    # Ollama 不需要时允许不在线，但 API 或图谱功能任一失败都不能算完整启动。
+    assert sa.startup_ready({**status, "api": False}, want, kg_healthy=True) is False
+    assert sa.startup_ready(status, want, kg_healthy=False) is False
+    assert sa.startup_failures({**status, "api": False}, want, kg_healthy=False) == ["api", "kg"]

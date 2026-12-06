@@ -350,38 +350,6 @@ def test_engine_flags_reads_hub_capabilities(monkeypatch):
     assert flags == {"kg": True, "deepgraph": True, "rag": True, "hub": True}
 
 
-def test_engine_flags_hub_unhealthy_is_honest(monkeypatch):
-    """阴性对照：hub 端口在听但 /health 不通时，kg/deepgraph 必须是 False——
-    否则后端被标成 ENGINE 却每次都打空，属静默假绿。"""
-    monkeypatch.setattr(sa.eng, "http_json", lambda url, timeout=2.0: None)
-    flags = sa.engine_flags(lambda p: p == 8600)
-    assert flags == {"kg": False, "deepgraph": False, "rag": False, "hub": True}
-
-
-def test_startup_ready_requires_every_enabled_service_and_live_graph():
-    want = {
-        "ollama": False,
-        "minio": True,
-        "neo4j": True,
-        "hub": True,
-        "api": True,
-        "web": True,
-    }
-    status = {
-        "ollama": False,
-        "minio": True,
-        "neo4j": True,
-        "hub": True,
-        "api": True,
-        "web": True,
-    }
-    assert sa.startup_ready(status, want, kg_healthy=True) is True
-    # Ollama 不需要时允许不在线，但 API 或图谱功能任一失败都不能算完整启动。
-    assert sa.startup_ready({**status, "api": False}, want, kg_healthy=True) is False
-    assert sa.startup_ready(status, want, kg_healthy=False) is False
-    assert sa.startup_failures({**status, "api": False}, want, kg_healthy=False) == ["api", "kg"]
-
-
 def test_print_status_marks_unneeded_ollama_as_skipped(monkeypatch):
     class Sink:
         def __init__(self):
