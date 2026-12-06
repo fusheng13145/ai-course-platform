@@ -1,0 +1,88 @@
+{
+  "schema": "ai-course-platform.knowledge-graph-package/v1",
+  "package": "computer-network-4178",
+  "source": {
+    "system": "AI Course Platform",
+    "databaseTableSource": "MySQL",
+    "courseId": 4178,
+    "courseName": "计算机网络",
+    "courseCode": "CN202"
+  },
+  "generatedAt": "2026-12-05T14:23:22Z",
+  "generator": "scripts/knowledge-graph-demo-data.py",
+  "privacy": {
+    "containsTeacherOrStudentIdentity": false,
+    "containsAccountsOrSessions": false,
+    "containsEnrollmentsOrGrades": false,
+    "containsAiConversations": false,
+    "containsFullTextbookOrTeachingResources": false,
+    "maximumEvidenceCharacters": 500
+  },
+  "counts": {
+    "course": 1,
+    "chapters": 10,
+    "knowledgePoints": 466,
+    "relations": 1997,
+    "chapterPoints": 385,
+    "pointTypes": {
+      "CHAPTER": 10,
+      "CONCEPT": 414,
+      "MODULE": 12,
+      "PRINCIPLE": 17,
+      "SKILL": 13
+    },
+    "relationTypes": {
+      "BELONGS_TO": 1292,
+      "CONTAINS": 181,
+      "CONTAINS_CHAPTER": 120,
+      "PREREQUISITE": 105,
+      "RELATED": 299
+    },
+    "quarantinedRelations": 0
+  },
+  "files": {
+    "course.json": {
+      "records": 1,
+      "sha256": "3068813aba6eac111f78e3220a69a0678876b0185716251a1843272ee3d3669a"
+    },
+    "chapters.json": {
+      "records": 10,
+      "sha256": "d9e0b05b3e81725287160348985baf8378d361c8e17742739d3e3fa8ba11832d"
+    },
+    "knowledge-points.json": {
+      "records": 466,
+      "sha256": "36c6ff0597e62eea03d29c799b8b7d548bfe8c0f752b74e63a405cff7ef8871b"
+    },
+    "relations.json": {
+      "records": 1997,
+      "sha256": "a9ef633a05eea2b640b4b619088483e80ca7df2dbbda6b2e3d9ed4e9bd30e088"
+    },
+    "chapter-points.json": {
+      "records": 385,
+      "sha256": "819252a41fd8facf2ffc3e76726cb3ddd64b8adf04455b3caa7d22a4ec91815c"
+    },
+    "README.md": {
+      "records": 1,
+      "sha256": "2ed97c5ba6840cf33ac8de03052b4f5d36d888a5305dea5f17bbdc7758982f06"
+    }
+  },
+  "knownIssues": [
+    {
+      "type": "duplicate-display-name",
+      "details": [
+        {
+          "name": "路由算法与协议",
+          "ids": [
+            7000025,
+            7100004
+          ],
+          "pointTypes": [
+            "MODULE",
+            "CHAPTER"
+          ]
+        }
+      ],
+      "note": "同名节点保留，因为 pointType 与层级语义不同。"
+    }
+  ]
+}

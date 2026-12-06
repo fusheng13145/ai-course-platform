@@ -11,8 +11,9 @@
   ⑤ start-frontend.bat 自己（Vite 前台）
 现在把 **Ollama / MinIO / Neo4j / EngineHub（KG+DeepGraph+知识库+LoRA）/ Spring Boot / Vite**
 全部收进同一控制台，逐行加服务前缀，同时各自落一份 `logs/<name>.log`（仓库根 `.gitignore`
-已忽略 `*.log`）。MySQL 与 Redis 仍是本机服务，但脚本会在端口未监听时**尝试启动
-Windows 服务/Linux systemd 服务**，不再要求用户先手动起库。
+已忽略 `*.log`）。MySQL 与 Redis 仍是本机依赖，但脚本会在端口未监听时先尝试启动
+Windows 服务/Linux systemd 服务；Redis 服务不存在时再回退到受控的原生进程，不再要求
+用户先手动起库。
 
 与旧三份启动器的关系：**本文件是唯一实现**。`start-all.bat` / `start-backend.bat` /
 `start-frontend.bat` 已于 2026-10-27 合并成一份 `start.bat`（只做 python 定位与子命令透传），
@@ -27,8 +28,9 @@ importlib 显式加载），`.env` 解析、`sk-` 形状门、离线位门、"�
     子进程。8080 被别的应用占用但 `/probe` 不认主时直接报冲突，不把别人的后端当成本项目。
   - **子树收尸**：`mvnw.cmd` 下面挂着 java，只杀父会让 java 被重生并抢不到 8080（本机实测），
     因此 Ctrl+C 走 `taskkill /T /F`。
-  - **依赖可自愈**：MySQL(3306)/Redis(6379) 端口未监听时先尝试启动本机服务；仍失败才
-    fail-fast 并回项目主，绝不拉容器（本阶段 Docker 搁置，§17）。
+  - **依赖可自愈**：MySQL(3306)/Redis(6379) 端口未监听时先尝试启动本机服务。Redis 服务
+    不存在时按 `REDIS_BIN → REDIS_HOME → 仓库 redis/ → PATH` 查找 `redis-server` 并在本
+    启动器内托管；仍失败才 fail-fast 并回项目主，绝不拉容器（本阶段 Docker 搁置，§17）。
   - **全量服务**：`all/backend` 默认编排 MinIO、Ollama（当 AI/FT 需要时）、Neo4j、
     EngineHub :8600（KG / DeepGraph / 知识库 / LoRA 四能力同进程）、Spring Boot；
     `frontend` 只起 Vite。legacy 三端口布局已退役，不存在第二套编排分支。
@@ -52,6 +54,7 @@ importlib 显式加载），`.env` 解析、`sk-` 形状门、离线位门、"�
 from __future__ import annotations
 
 import ctypes
+import atexit
 import importlib.util
 import os
 import queue
@@ -99,6 +102,8 @@ REQUIRED_KEYS = ("MYSQL_ROOT_PASSWORD", "JWT_SECRET")
 # MinIO 原生服务与本地平台服务名（可用 .env 覆盖；缺省按本机实测值）
 DEFAULT_MINIO_BIN = Path.home() / "minio" / ("minio.exe" if os.name == "nt" else "minio")
 DEFAULT_MINIO_DATA = Path.home() / ".aicourse-platform" / "minio-data"
+DEFAULT_REDIS_HOME = ROOT / "redis"
+DEFAULT_REDIS_DATA = ROOT / "data" / "redis"
 DEFAULT_SERVICE_NAMES = {
     "mysql": "MySQL84" if os.name == "nt" else "mysql",
     "redis": "redis" if os.name == "nt" else "redis",
@@ -284,6 +289,33 @@ def stop_command(pid: int) -> list:
     return ["taskkill", "/T", "/F", "/PID", str(pid)]
 
 
+def stop_managed_process(name: str, proc, sink: Sink | None) -> None:
+    """终止本启动器创建的进程树；已退出或 None 表示接管进程，绝不处理。"""
+    if proc is None or proc.poll() is not None:
+        return
+    if sink is not None:
+        sink.info(f"[..] 终止本启动器起的 {name}（PID {proc.pid} 及其子树）")
+    try:
+        result = subprocess.run(
+            stop_command(proc.pid),
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        result = None
+    if result is not None and result.returncode == 0:
+        return
+    # taskkill 在受限容器/沙箱里可能 Access denied；父进程手里的 Popen 句柄仍是可用的。
+    if sink is not None:
+        sink.info(f"[WARN] taskkill 未能终止 {name}，改用进程句柄终止")
+    try:
+        proc.terminate()
+        proc.wait(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        proc.kill()
+
+
 def health_ok(status) -> bool:
     """只有 200 算就绪：复合 /health 的 503 是"没配 AI Key"的设计形态，不是后端死了。"""
     return status == 200
@@ -350,6 +382,58 @@ def minio_data_dir(env: dict) -> Path:
     if data_root:
         return Path(data_root) / "minio-data"
     return DEFAULT_MINIO_DATA
+
+
+def discover_redis_binary(env: dict, exists=None, which=None) -> str | None:
+    """定位原生 Redis：显式 REDIS_BIN → REDIS_HOME → 仓库 redis/ → PATH。
+
+    Windows 服务名配置与原生可执行文件是两条独立通道：`AiCourseRedis` 没有注册时，
+    不能因此要求管理员安装服务；开发机已有 redis-server 时可以直接由启动器托管。
+    """
+    exists = exists or (lambda p: Path(p).is_file())
+    which = which or shutil.which
+    binary_name = "redis-server.exe" if os.name == "nt" else "redis-server"
+    configured = (env.get("REDIS_BIN") or "").strip()
+    if configured:
+        return configured if exists(configured) else None
+    home = (env.get("REDIS_HOME") or "").strip()
+    if home:
+        candidate = str(Path(home) / binary_name)
+        return candidate if exists(candidate) else None
+    candidate = str(DEFAULT_REDIS_HOME / binary_name)
+    if exists(candidate):
+        return candidate
+    return which("redis-server")
+
+
+def redis_data_dir(env: dict) -> Path:
+    """返回可写数据目录；相对路径按仓库根解析，避免被配置目录的权限绑死。"""
+    configured = (env.get("REDIS_DATA_DIR") or "").strip()
+    data = Path(configured) if configured else DEFAULT_REDIS_DATA
+    return data if data.is_absolute() else ROOT / data
+
+
+def redis_native_command(env: dict, exists=None) -> tuple[list, Path] | None:
+    """构造可在当前 Windows 发行包上运行的原生命令。
+
+    redis-server.exe 的 Cygwin 构建不接收 Windows 绝对配置路径，因此把 cwd 切到配置
+    文件目录并只传文件名；可执行文件仍用绝对路径，避免依赖 PATH。
+    """
+    exists = exists or (lambda p: Path(p).is_file())
+    binary = discover_redis_binary(env, exists=exists)
+    if not binary:
+        return None
+    configured_conf = (env.get("REDIS_CONF") or "").strip()
+    overrides = ["--dir", str(redis_data_dir(env)), "--pidfile", ""]
+    if configured_conf:
+        conf = Path(configured_conf)
+        if not exists(str(conf)):
+            return None
+        return [binary, conf.name, *overrides], conf.parent
+    default_conf = Path(binary).parent / "redis.conf"
+    if exists(str(default_conf)):
+        return [binary, default_conf.name, *overrides], default_conf.parent
+    return [binary, *overrides], Path(binary).parent
 
 
 def ollama_needed(env: dict) -> bool:
@@ -754,14 +838,38 @@ def wait_for_web(port: int, timeout: float = WEB_READY_TIMEOUT) -> bool:
     return False
 
 
-def ensure_dependency(kind: str, port: int, env: dict, sink: Sink) -> bool:
-    """MySQL/Redis 端口未监听时尝试启动本机服务；仍失败才让主流程 fail-fast。
+def start_native_redis(env: dict, sink: Sink):
+    """服务未注册时启动受管原生 Redis；失败只记录诊断，不在日志打印口令。"""
+    data_dir = redis_data_dir(env)
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        sink.info(f"[WARN] Redis 数据目录不可写：{data_dir}（{type(exc).__name__}）")
+        return None
+    spec = redis_native_command(env)
+    if not spec:
+        sink.info("[WARN] 未找到可用的 Redis 原生启动器（REDIS_BIN/REDIS_HOME/仓库 redis/PATH）。")
+        return None
+    cmd, cwd = spec
+    sink.put("redis", f"启动原生 Redis（{cmd[0]}，配置目录 {cwd}，本窗口内）")
+    try:
+        proc = spawn_captured(cmd, cwd, dict(os.environ) | env, "redis", sink)
+    except Exception as exc:
+        sink.info(f"[WARN] 原生 Redis 启动失败：{type(exc).__name__}")
+        return None
+    atexit.register(lambda: stop_managed_process("redis", proc, None))
+    return proc
 
-    不拉容器（本阶段 Docker 搁置，§17）。`sc start` / `systemctl start` 可能需要管理员，
-    失败时只报命令退出码与变量名，不把服务输出拼进日志。
+
+def ensure_dependency(kind: str, port: int, env: dict, sink: Sink):
+    """启动本机依赖，返回 `(是否就绪, 本次托管的进程)`。
+
+    服务已存在时由系统托管，进程返回 None；Redis 服务未注册时回退原生进程，并把 PID
+    交给主流程收尸。不拉容器（本阶段 Docker 搁置，§17）。`sc start` / `systemctl start`
+    可能需要管理员，失败时只报命令退出码与变量名，不把服务输出拼进日志。
     """
     if port_in_use(port):
-        return True
+        return True, None
     service = dependency_service_name(kind, env)
     sink.info(f"[..] {kind} :{port} 未监听，尝试启动本机服务 `{service}`（不拉容器）")
     if os.name == "nt":
@@ -778,13 +886,28 @@ def ensure_dependency(kind: str, port: int, env: dict, sink: Sink) -> bool:
         )
     except Exception as exc:
         sink.info(f"[WARN] 启动 {kind} 服务失败：{type(exc).__name__}（命令 `{cmd[0]}`）")
-        return False
-    if result.returncode != 0:
+        result = None
+    if result is not None and result.returncode != 0:
         sink.info(f"[WARN] `{cmd[0]} {service}` 退出码 {result.returncode}（可能需要管理员权限或服务名不匹配）")
-    ok = wait_for_port(port, timeout=30.0)
+    # 非零已经表示服务没能被启动（例如 1060=服务不存在），不必再白等 30 秒；
+    # 成功发起启动时仍给服务管理器留足启动时间。
+    service_wait = 0.0 if result is not None and result.returncode != 0 else 30.0
+    ok = wait_for_port(port, timeout=service_wait)
     if ok:
         sink.info(f"[OK]   {kind} :{port} 已监听")
-    return ok
+        return True, None
+    if kind != "redis":
+        return False, None
+    sink.info("[..] Redis 服务不可用，改用受管原生 redis-server（不安装系统服务）")
+    proc = start_native_redis(env, sink)
+    if proc is None:
+        return False, None
+    ok = wait_for_port(port, timeout=30.0)
+    if ok:
+        sink.info(f"[OK]   redis :{port} 已由本启动器托管")
+        return True, proc
+    stop_managed_process("redis", proc, sink)
+    return False, None
 
 
 def start_minio(env: dict, sink: Sink):
@@ -1008,14 +1131,8 @@ def start_web(node, npm_cli, port: int, env: dict, sink: Sink, api_port_value: i
 
 def cleanup(children: dict, sink: Sink) -> None:
     """只收本启动器起的进程树；接管的进程一台机器上可能同时是同事的演示，绝不碰。"""
-    for name in SERVICES:
-        proc = children.get(name)
-        if proc is None:
-            continue
-        if proc.poll() is not None:
-            continue
-        sink.info(f"[..] 终止本启动器起的 {name}（PID {proc.pid} 及其子树）")
-        subprocess.run(stop_command(proc.pid), check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for name, proc in children.items():
+        stop_managed_process(name, proc, sink)
 
 
 def engine_namespace_conflicts(env: dict, in_use, http_json) -> list:
@@ -1081,18 +1198,21 @@ def main(argv=None) -> int:
 
     # 依赖门按子命令收窄：MySQL/Redis/JDK 只有真要起后端时才必需（旧 start-frontend.bat 也不查它们）。
     # 未监听时先尝试启动本机服务，仍然失败才 fail-fast；不拉容器。
+    redis_proc = None
     if scope["api"]:
-        if not ensure_dependency("mysql", DB_PORT, env, sink):
+        mysql_ok, _mysql_proc = ensure_dependency("mysql", DB_PORT, env, sink)
+        if not mysql_ok:
             sink.info("[ERROR] 本机 3306 无 MySQL 监听，且自动启动失败。请检查服务名 "
                       f"`{dependency_service_name('mysql', env)}`（可用 MYSQL_SERVICE_NAME 覆盖）；"
                       "本机没有 MySQL 请回项目主，不要起容器（Docker 已搁置，§17）。")
             sink.close()
             return 1
-        if not ensure_dependency("redis", CACHE_PORT, env, sink):
+        redis_ok, redis_proc = ensure_dependency("redis", CACHE_PORT, env, sink)
+        if not redis_ok:
             sink.info("[ERROR] 本机 6379 无 Redis 监听，且自动启动失败。Redis 是必需依赖"
                       "（缓存/限流/AI 配额/验证码），后端会 fail-fast。请检查服务名 "
                       f"`{dependency_service_name('redis', env)}`（可用 REDIS_SERVICE_NAME 覆盖）；"
-                      "缺件请回项目主（§17）。")
+                      "也可用 REDIS_BIN / REDIS_CONF 指向本机原生 redis-server 与配置；缺件请回项目主（§17）。")
             sink.close()
             return 1
 
@@ -1152,6 +1272,7 @@ def main(argv=None) -> int:
     want = build_want(env, sink, mode)
     todo, adopted = todo_and_adopt(status, want)
     children = dict.fromkeys(SERVICES, None)
+    children["redis"] = redis_proc
     if adopted:
         sink.info("[OK] 已在监听，本次接管不重启、也不终止：" + ", ".join(adopted))
 
@@ -1250,8 +1371,7 @@ def main(argv=None) -> int:
         sink.info("[..] 收到 Ctrl+C，开始收尸")
     finally:
         cleanup(children, sink)
-        for name in SERVICES:
-            child = children[name]
+        for child in children.values():
             if child is not None and child.poll() is None:
                 child.wait(timeout=10)
         sink.close()

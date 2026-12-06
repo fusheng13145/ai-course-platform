@@ -787,8 +787,10 @@ async function confirmDeleteCourse() {
 
 onMounted(async () => {
   try {
-    const rows = await getCourses(role.value as Role)
-    // 驾驶舱只回课程名与进度；编号/学期/教师从课程目录补齐（同源真实数据）
+    // 课程页是“我的课程”的权威入口：进入页面时强制回源，避免后台
+    // 选课数据修复后仍命中当前 SPA 会话里的旧课程缓存。
+    const rows = await getCourses(role.value as Role, true)
+    // 驾驶舱只回课程名与进度；编号/学期/教师从课程目录补齐（同源真实数据）。
     if (role.value !== 'admin') {
       const catalog = await getCourseCatalog()
       const byId = new Map(catalog.map((item) => [item.id, item]))

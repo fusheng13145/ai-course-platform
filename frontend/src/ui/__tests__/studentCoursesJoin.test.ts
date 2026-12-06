@@ -142,6 +142,15 @@ beforeEach(() => {
 })
 
 describe('学生「加入课程」= 真实选课写口（非演示动作）', () => {
+  it('进入课程页时强制回源，避免后台数据修复后仍读取会话内旧缓存', async () => {
+    const wrapper = mountCourses()
+    await settle()
+
+    expect(dataApi.getCourses).toHaveBeenCalledWith('student', true)
+
+    wrapper.unmount()
+  })
+
   it('点课程卡在新标签页打开课程空间，不替换当前列表页', async () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     const wrapper = mountCourses()

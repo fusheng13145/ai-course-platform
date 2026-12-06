@@ -1,0 +1,14 @@
+{
+  "id": 4178,
+  "code": "CN202",
+  "name": "计算机网络",
+  "year": 2026,
+  "status": "ACTIVE",
+  "credits": 3.5,
+  "category": "计算机",
+  "semester": "2026-2027-1",
+  "difficulty": "中等",
+  "description": "计算机网络课程知识图谱与教学演示。基于谢希仁《计算机网络》（第八版），覆盖章节、知识点、语义关系与 AI 助教检索。",
+  "approvalStatus": "APPROVED",
+  "questionPracticeEnabled": 1
+}
