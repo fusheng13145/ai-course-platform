@@ -43,6 +43,8 @@ public class TaskVO {
     private LocalDateTime scoreVisibleAt;
     /** 答案与解析公布时间；null 表示提交后立即可见。 */
     private LocalDateTime answerVisibleAt;
+    /** 及格分；null 表示不启用自动打回。 */
+    private BigDecimal passScore;
     private String requirements;
     private String attachmentUrl;
 
@@ -80,6 +82,7 @@ public class TaskVO {
         vo.setAllowLate(task.getAllowLate());
         vo.setScoreVisibleAt(task.getScoreVisibleAt());
         vo.setAnswerVisibleAt(task.getAnswerVisibleAt());
+        vo.setPassScore(task.getPassScore());
         vo.setRequirements(task.getRequirements());
         vo.setAttachmentUrl(task.getAttachmentUrl());
         vo.setQuestionIds(parseQuestionIds(task.getQuestionIds()));

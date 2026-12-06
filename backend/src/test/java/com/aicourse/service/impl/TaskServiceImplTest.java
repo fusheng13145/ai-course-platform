@@ -115,6 +115,16 @@ class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("发布任务 - 及格分高于满分拒绝发布")
+    void testPublishTask_passScoreAboveMax_rejected() {
+        sampleTask.setPassScore(BigDecimal.valueOf(101));
+        when(taskMapper.selectById(1L)).thenReturn(sampleTask);
+
+        assertThrows(BusinessException.class, () -> taskService.publishTask(1L));
+        verify(notificationService, never()).publishEvent(any(), any());
+    }
+
+    @Test
     @DisplayName("发布任务 - 不存在抛异常")
     void testPublishTask_notFound() {
         when(taskMapper.selectById(99L)).thenReturn(null);

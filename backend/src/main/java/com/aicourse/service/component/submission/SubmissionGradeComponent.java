@@ -139,6 +139,18 @@ public class SubmissionGradeComponent {
         String updatedData = jsonSupport.updateJsonField(existingData, "reviewCount", String.valueOf(currentReviewCount + 1));
         updatedData = jsonSupport.updateJsonField(updatedData, "lastReviewAt", LocalDateTime.now().toString());
         updatedData = jsonSupport.updateJsonField(updatedData, "lastGraderId", String.valueOf(graderId));
+
+        // 及格分自动打回：教师评分低于任务及格分时置 RETURNED，学生可重做。
+        // 分数与教师评语仍保留，退回原因单列在 submissionData，避免覆盖评语。
+        if (task != null && task.getPassScore() != null
+                && finalScore.compareTo(task.getPassScore()) < 0) {
+            String returnReason = "未达到及格分 "
+                    + task.getPassScore().stripTrailingZeros().toPlainString() + "，已自动退回重做";
+            submission.setStatus(SubmissionStatus.RETURNED);
+            submission.setReturnedAt(LocalDateTime.now());
+            updatedData = jsonSupport.updateJsonField(updatedData, "autoReturned", "true");
+            updatedData = jsonSupport.updateJsonField(updatedData, "returnReason", returnReason);
+        }
         submission.setSubmissionData(updatedData);
 
         submissionMapper.updateById(submission);

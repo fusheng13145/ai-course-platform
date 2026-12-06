@@ -154,6 +154,8 @@ spring:
         - classpath:db/migration/V56__assignment_question_items.sql
         # V57（2026-12-07）：作业分数/答案公布时间（纯加列）
         - classpath:db/migration/V57__task_visibility_window.sql
+        # V58（2026-12-07）：作业及格分与自动打回（纯加列）
+        - classpath:db/migration/V58__task_pass_score.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

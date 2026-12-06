@@ -187,7 +187,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
     public void gradeAndApply(Task task, Long studentId, Map<Long, String> answers,
                               com.aicourse.entity.Submission submission) {
         GradeOutcome outcome = grade(task, studentId, answers);
-        applyGradeToSubmission(submission, outcome, answers);
+        applyGradeToSubmission(submission, outcome, answers, task);
     }
 
     /**
@@ -245,6 +245,18 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
     public void applyGradeToSubmission(com.aicourse.entity.Submission submission,
                                        GradeOutcome outcome,
                                        Map<Long, String> answers) {
+        applyGradeToSubmission(submission, outcome, answers, null);
+    }
+
+    /**
+     * 写回判分结果，并按任务及格分决定是否自动退回。
+     *
+     * @param task 作业；为 null 时保持历史行为（全客观题自动 GRADED）
+     */
+    public void applyGradeToSubmission(com.aicourse.entity.Submission submission,
+                                       GradeOutcome outcome,
+                                       Map<Long, String> answers,
+                                       Task task) {
         if (submission == null || submission.getId() == null || outcome == null || outcome.rows().isEmpty()) {
             return;
         }
@@ -270,16 +282,31 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
 
         com.aicourse.entity.Submission update = new com.aicourse.entity.Submission();
         update.setId(submission.getId());
-        update.setSubmissionData(writeJson(payload));
+        boolean autoReturned = false;
         if (outcome.autoFinalized()) {
             update.setScore(outcome.objectiveScoreRounded());
             update.setStatus(com.aicourse.constant.SubmissionStatus.GRADED);
+            // 客观题全自动判分同样受及格分约束：低于及格线自动退回，学生可重做。
+            if (task != null && task.getPassScore() != null
+                    && outcome.objectiveScoreRounded().compareTo(task.getPassScore()) < 0) {
+                autoReturned = true;
+                String returnReason = "未达到及格分 "
+                        + task.getPassScore().stripTrailingZeros().toPlainString() + "，已自动退回重做";
+                update.setStatus(com.aicourse.constant.SubmissionStatus.RETURNED);
+                update.setReturnedAt(java.time.LocalDateTime.now());
+                payload.put("autoReturned", "true");
+                payload.put("returnReason", returnReason);
+            }
         }
+        update.setSubmissionData(writeJson(payload));
         submissionMapper.updateById(update);
         submission.setSubmissionData(update.getSubmissionData());
         if (outcome.autoFinalized()) {
             submission.setScore(update.getScore());
             submission.setStatus(update.getStatus());
+            if (autoReturned) {
+                submission.setReturnedAt(update.getReturnedAt());
+            }
         }
     }
 

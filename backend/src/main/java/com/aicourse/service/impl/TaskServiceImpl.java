@@ -82,6 +82,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         if (task.getStartDate() != null && !task.getStartDate().isBefore(task.getDueDate())) {
             throw new BusinessException("开始时间必须早于截止时间，无法发布");
         }
+        if (task.getPassScore() != null && task.getPassScore().compareTo(task.getMaxScore()) > 0) {
+            throw new BusinessException("及格分不能高于满分 " + task.getMaxScore().stripTrailingZeros().toPlainString());
+        }
 
         task.setIsPublished(true);
         task.setStatus("PUBLISHED");

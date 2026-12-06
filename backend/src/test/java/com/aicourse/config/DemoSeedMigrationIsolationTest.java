@@ -145,7 +145,9 @@ class DemoSeedMigrationIsolationTest {
             // V56（2026-12-06）：tasks.question_ids 作业题目化 —— 结构迁移
             "V56__assignment_question_items.sql",
             // V57（2026-12-07）：tasks 分数/答案公布时间 —— 结构迁移
-            "V57__task_visibility_window.sql");
+            "V57__task_visibility_window.sql",
+            // V58（2026-12-07）：tasks 及格分 —— 结构迁移
+            "V58__task_pass_score.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

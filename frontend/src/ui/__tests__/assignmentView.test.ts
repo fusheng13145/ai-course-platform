@@ -237,6 +237,34 @@ describe('沉浸式作业页', () => {
     wrapper.unmount()
   })
 
+  it('已退回：展示自动打回的退回原因，并保留教师评语', async () => {
+    studentApi.getAssignmentDetail.mockResolvedValue(
+      detailResponse({
+        id: 5601,
+        status: 'RETURNED',
+        score: 50,
+        maxScore: 100,
+        feedback: '思路还需补充',
+        submissionData: JSON.stringify({
+          returnReason: '未达到及格分 60，已自动退回重做',
+          autoReturned: 'true',
+        }),
+        content: '第一次作答',
+        attemptNumber: 1,
+        submittedAt: '2026-12-07T10:00:00',
+      }),
+    )
+
+    const wrapper = mount(AssignmentView)
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('已退回')
+    expect(text).toContain('未达到及格分 60，已自动退回重做')
+    expect(text).toContain('思路还需补充')
+    wrapper.unmount()
+  })
+
   it('保存草稿走 /submissions/draft 并提示已保存', async () => {
     studentApi.getAssignmentDetail.mockResolvedValue(detailResponse(null))
 

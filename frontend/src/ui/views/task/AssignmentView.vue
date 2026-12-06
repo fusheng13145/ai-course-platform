@@ -226,6 +226,9 @@
               附件 {{ index + 1 }}
             </a>
           </p>
+          <p v-if="returnReason" class="body-text">
+            <span class="label">退回原因：</span>{{ returnReason }}
+          </p>
           <p v-if="submission.feedback" class="body-text">
             <span class="label">教师评语：</span>{{ submission.feedback }}
           </p>
@@ -405,6 +408,18 @@ const statusChip = computed(() => {
 const grade = computed(() =>
   submission.value ? parseSubmissionData(submission.value.submissionData).grade : null,
 )
+
+/** 退回原因：后端写入 submissionData.returnReason，不覆盖教师评语。 */
+const returnReason = computed(() => {
+  const text = String(submission.value?.submissionData ?? '').trim()
+  if (!text) return ''
+  try {
+    const data = JSON.parse(text) as Record<string, unknown>
+    return typeof data.returnReason === 'string' ? data.returnReason : ''
+  } catch {
+    return ''
+  }
+})
 
 /** 本卷满分：按题分值累加（题库分值缺失时落 0，与后端同口径） */
 const paperFullScore = computed(() =>

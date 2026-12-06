@@ -164,6 +164,28 @@ class AssignmentQuestionComponentTest {
     }
 
     @Test
+    @DisplayName("全客观题低于及格分：自动退回并写入退回原因")
+    void autoFinalizedBelowPassScoreReturns() {
+        Task task = task("[101]");
+        task.setPassScore(new BigDecimal("10"));
+        when(questionService.listByIds(any())).thenReturn(
+                Collections.singletonList(choice(101L, "single", 5, "A")));
+        Submission submission = new Submission();
+        submission.setId(902L);
+        submission.setSubmissionData("{}");
+
+        component.gradeAndApply(task, STUDENT_ID, Map.of(101L, "A"), submission);
+
+        ArgumentCaptor<Submission> captor = ArgumentCaptor.forClass(Submission.class);
+        verify(submissionMapper).updateById(captor.capture());
+        Submission update = captor.getValue();
+        assertThat(update.getStatus()).isEqualTo("RETURNED");
+        assertThat(update.getScore()).isEqualByComparingTo(new BigDecimal("5.00"));
+        assertThat(update.getReturnedAt()).isNotNull();
+        assertThat(update.getSubmissionData()).contains("autoReturned").contains("未达到及格分 10");
+    }
+
+    @Test
     @DisplayName("写回：只统计已判分的客观题，主观题不计入题库正确率")
     void appliesGradeOnlyCountsObjective() {
         Task task = task("[101,201]");

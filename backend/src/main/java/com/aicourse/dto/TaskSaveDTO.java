@@ -2,6 +2,7 @@ package com.aicourse.dto;
 
 import com.aicourse.entity.Task;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMin;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -68,6 +69,10 @@ public class TaskSaveDTO {
     @Schema(description = "答案与解析公布时间；空表示提交后立即可见", example = "2026-12-31T20:00:00")
     private LocalDateTime answerVisibleAt;
 
+    @Schema(description = "及格分；空表示不启用自动打回，低于该分自动退回", example = "60")
+    @DecimalMin(value = "0", message = "及格分不能为负")
+    private BigDecimal passScore;
+
     @Schema(description = "作业要求说明")
     private String requirements;
 
@@ -107,6 +112,7 @@ public class TaskSaveDTO {
         task.setAllowLate(allowLate);
         task.setScoreVisibleAt(scoreVisibleAt);
         task.setAnswerVisibleAt(answerVisibleAt);
+        task.setPassScore(passScore);
         task.setRequirements(requirements);
         task.setAttachmentUrl(attachmentUrl);
         task.setStartDate(startDate);

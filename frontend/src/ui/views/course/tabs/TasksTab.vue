@@ -319,6 +319,17 @@
         <p class="field span-2 tasks-hint">
           留空表示批改/判分后立即可见；设置后学生只能看到自己的作答。
         </p>
+        <label class="field">
+          <span>及格分</span>
+          <input
+            v-model="form.passScore"
+            class="input"
+            type="number"
+            min="0"
+            step="0.5"
+            placeholder="留空不自动打回"
+          />
+        </label>
         <label class="field span-2">
           <span>描述</span>
           <textarea
@@ -442,6 +453,7 @@ interface TaskRow {
   startDate?: string
   scoreVisibleAt?: string
   answerVisibleAt?: string
+  passScore?: number | string | null
   chapterId?: number | null
   isPublished?: boolean
   [key: string]: unknown
@@ -954,6 +966,7 @@ const form = reactive({
   allowLate: true,
   scoreVisibleAt: '',
   answerVisibleAt: '',
+  passScore: '' as number | string | null,
   submissionFormat: '',
 })
 
@@ -1090,6 +1103,7 @@ function resetForm() {
   form.startDate = ''
   form.scoreVisibleAt = ''
   form.answerVisibleAt = ''
+  form.passScore = ''
   form.chapterId = null
   form.questionIds = []
   form.allowLate = true
@@ -1115,6 +1129,7 @@ function openEdit(row: TaskRow) {
   form.startDate = (row.startDate || '').slice(0, 16).replace(' ', 'T')
   form.scoreVisibleAt = (row.scoreVisibleAt || '').slice(0, 16).replace(' ', 'T')
   form.answerVisibleAt = (row.answerVisibleAt || '').slice(0, 16).replace(' ', 'T')
+  form.passScore = row.passScore ?? ''
   form.chapterId = row.chapterId || null
   form.questionIds = Array.isArray(row.questionIds) ? row.questionIds.map(Number) : []
   form.allowLate = row.allowLate !== false
@@ -1138,6 +1153,7 @@ async function save() {
       startDate: toBackendDate(form.startDate),
       scoreVisibleAt: toBackendDate(form.scoreVisibleAt),
       answerVisibleAt: toBackendDate(form.answerVisibleAt),
+      passScore: form.passScore === '' || form.passScore === null ? null : Number(form.passScore),
       chapterId: form.chapterId || null,
       questionIds: [...form.questionIds],
       allowLate: form.allowLate,

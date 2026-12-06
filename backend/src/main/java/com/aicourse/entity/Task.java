@@ -123,6 +123,12 @@ public class Task {
     private LocalDateTime answerVisibleAt;
 
     /**
+     * 及格分：NULL 表示不启用自动打回；教师评分低于该分时自动置为 RETURNED。
+     */
+    @TableField("pass_score")
+    private BigDecimal passScore;
+
+    /**
      * 作业要求
      */
     private String requirements;
