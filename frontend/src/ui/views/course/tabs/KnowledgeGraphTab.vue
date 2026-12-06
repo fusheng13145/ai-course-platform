@@ -3235,7 +3235,10 @@ watch(
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 20px;
-  align-items: start;
+  /* 2026-12-06：右侧导读栏内容天然短于主视图（433 vs 817），start 对齐时
+     会在页面右侧留下近 400px 裸露的背景空白。改为 stretch，让导读栏与主卡等高，
+     右侧读起来是一块完整的侧栏，而不是一张浮在半空的短卡。 */
+  align-items: stretch;
 }
 .kg-graph-card {
   min-width: 0;
