@@ -460,8 +460,8 @@ body[data-app='ui'] .hv-panel-head {
   padding: 0 16px;
   border-bottom: 1px solid var(--line-soft);
 }
-body[data-app='ui'] .hv-panel-head h2,
-body[data-app='ui'] .card-head h2,
+/* 2026-12-06 删除：14px/600 覆盖（与最终层冲突）。字号统一由 space.css 的 --fs-section 收口。
+   h3 不在最终层收口范围内，仍保留本层字号声明以免层级丢失。 */
 body[data-app='ui'] .card-head h3 {
   font-size: 14px;
   font-weight: 600;

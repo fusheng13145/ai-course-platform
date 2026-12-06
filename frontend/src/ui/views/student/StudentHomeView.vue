@@ -580,12 +580,12 @@ onMounted(loadAll)
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
+/* 2026-12-06：字号/字重/行高/字距统一由 space.css 的卡片标题收口（原 font-weight:600、
+   letter-spacing:-0.01em 与全站 650/0 不一致，实测该页 H2 行高 26.4px 偏离全局 20.8px）。
+   本处只保留本组件特有的颜色声明。 */
 .sh-card-head h2 {
   margin: 0;
   color: var(--ink);
-  font-size: var(--fs-section);
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 .sh-card-head p {
   margin: var(--space-1) 0 0;

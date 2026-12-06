@@ -406,11 +406,7 @@ body[data-app='ui'] .card {
 body[data-app='ui'] .card-head {
   margin-bottom: 16px;
 }
-body[data-app='ui'] .card-head h2 {
-  font-size: 16px;
-  letter-spacing: -0.015em;
-  font-weight: 600;
-}
+/* 2026-12-06 删除：16px/600 覆盖（与最终层重复定义）。字号统一由 space.css 的 --fs-section 收口。 */
 body[data-app='ui'] .btn {
   height: 34px;
   padding: 0 13px;
