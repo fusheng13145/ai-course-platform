@@ -2209,7 +2209,9 @@ const chapterGraphOption = computed(() => {
 })
 
 const relationsGraphOption = computed(() =>
-  buildRelationsGraphOption(relationsGraphView.value, nodeDisplayName),
+  relationsGraphView.value.nodes.length
+    ? buildRelationsGraphOption(relationsGraphView.value, nodeDisplayName)
+    : null,
 )
 
 const activeEchartsOption = computed(() => {

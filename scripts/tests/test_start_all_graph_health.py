@@ -1,6 +1,8 @@
 """启动器的引擎在册探测与完整启动就绪判定。"""
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +17,23 @@ def _load_module():
 
 
 sa = _load_module()
+
+
+def test_launcher_runs_directly_from_repository_root():
+    """双击入口从仓库根执行时，也能加载拆出的 startup_readiness 模块。"""
+    result = subprocess.run(
+        [sys.executable, str(MODULE_PATH), "status"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "mode=status" in result.stdout
+    assert "ModuleNotFoundError" not in result.stderr
 
 
 def test_engine_flags_do_not_mistake_loaded_kg_module_for_a_working_graph(monkeypatch):

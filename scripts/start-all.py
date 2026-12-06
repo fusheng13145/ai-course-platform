@@ -73,6 +73,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from scripts.startup_readiness import (
     engine_flags as _engine_flags,
     startup_failures,
@@ -85,7 +89,6 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:  # pragma: no cover - 极老的运行时，不影响判定
         pass
 
-ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "logs"
 
 # 依赖序即启动序：Ollama（AI/FT 本地生成）→ MinIO（对象存储）→ Neo4j →
