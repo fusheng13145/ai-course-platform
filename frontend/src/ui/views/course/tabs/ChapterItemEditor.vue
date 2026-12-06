@@ -143,7 +143,7 @@
               </label>
             </div>
           </div>
-          <label class="field span-2">
+          <label class="field">
             <span>最多次数（0 为不限）</span>
             <input
               v-model.number="form.maxAttempts"
@@ -152,6 +152,10 @@
               min="0"
               max="100"
             />
+          </label>
+          <label class="field">
+            <span>限时（分钟，0 为不限）</span>
+            <input v-model.number="form.timeLimit" class="input" type="number" min="0" max="600" />
           </label>
         </template>
 
@@ -279,6 +283,7 @@ const form = reactive({
   questionIds: [] as number[],
   questionScores: {} as Record<string, number>,
   maxAttempts: 0,
+  timeLimit: 0,
   isTaskPoint: false,
   requiredValue: 0,
   isPublished: true,
@@ -374,6 +379,7 @@ function resetForm(type: string) {
   form.questionIds = []
   form.questionScores = {}
   form.maxAttempts = 0
+  form.timeLimit = 0
   form.isTaskPoint = type === 'VIDEO'
   form.requiredValue = type === 'VIDEO' ? 90 : 60
   form.isPublished = true
@@ -398,6 +404,7 @@ function openEdit(item: OutlineItem) {
   form.questionIds = [...item.questionIds]
   form.questionScores = { ...item.questionScores }
   form.maxAttempts = item.maxAttempts
+  form.timeLimit = item.timeLimit ?? 0
   form.isTaskPoint = item.isTaskPoint
   form.requiredValue = item.requiredValue ?? (item.itemType === 'VIDEO' ? 90 : 60)
   form.isPublished = item.isPublished
@@ -429,6 +436,7 @@ function payloadOf(source: typeof form, orderIndex?: number): ChapterItemSavePay
         )
       : undefined,
     maxAttempts: isQuiz ? Math.max(0, Number(source.maxAttempts) || 0) : 0,
+    timeLimit: isQuiz ? Math.max(0, Number(source.timeLimit) || 0) : 0,
     isTaskPoint: taskPointForced({ itemType: type }) || source.isTaskPoint,
     requiredValue:
       type === 'VIDEO' || type === 'PAGE' || type === 'DOCUMENT'
@@ -495,6 +503,7 @@ async function quickSave(item: OutlineItem, patch: Partial<typeof form>) {
           questionIds: item.questionIds,
           questionScores: item.questionScores,
           maxAttempts: item.maxAttempts,
+          timeLimit: item.timeLimit ?? 0,
           isTaskPoint: item.isTaskPoint,
           requiredValue: item.requiredValue ?? 0,
           isPublished: item.isPublished,

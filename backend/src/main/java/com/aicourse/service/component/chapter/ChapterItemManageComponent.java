@@ -123,6 +123,7 @@ public class ChapterItemManageComponent {
         existing.setOrderIndex(incoming.getOrderIndex());
         existing.setTitle(incoming.getTitle());
         existing.setMaxAttempts(0);
+        existing.setTimeLimit(incoming.getTimeLimit() == null ? 0 : incoming.getTimeLimit());
         existing.setIsTaskPoint(incoming.getIsTaskPoint());
         existing.setRequiredValue(incoming.getRequiredValue());
         existing.setIsPublished(incoming.getIsPublished());
@@ -165,6 +166,7 @@ public class ChapterItemManageComponent {
                 .set(ChapterItem::getQuestionIds, item.getQuestionIds())
                 .set(ChapterItem::getQuestionScores, item.getQuestionScores())
                 .set(ChapterItem::getMaxAttempts, item.getMaxAttempts())
+                .set(ChapterItem::getTimeLimit, item.getTimeLimit())
                 .set(ChapterItem::getIsTaskPoint, item.getIsTaskPoint())
                 .set(ChapterItem::getRequiredValue, item.getRequiredValue())
                 .set(ChapterItem::getOrderIndex, item.getOrderIndex())
@@ -226,6 +228,7 @@ public class ChapterItemManageComponent {
         item.setQuestionIds(null);
         item.setQuestionScores(null);
         item.setMaxAttempts(0);
+        item.setTimeLimit(0);
 
         switch (type) {
             case ChapterItem.TYPE_PAGE -> item.setContent(dto.getContent() == null ? "" : dto.getContent());
@@ -309,6 +312,7 @@ public class ChapterItemManageComponent {
         item.setQuestionIds(JsonUtils.toJson(questionIds));
         item.setQuestionScores(JsonUtils.toJson(scores));
         item.setMaxAttempts(dto.getMaxAttempts() == null ? 0 : Math.max(0, dto.getMaxAttempts()));
+        item.setTimeLimit(dto.getTimeLimit() == null ? 0 : Math.max(0, dto.getTimeLimit()));
         if (item.getTitle() == null) {
             item.setTitle("章节测验");
         }

@@ -16,6 +16,8 @@ export interface OutlineItem {
   completed: boolean
   requiredValue: number | null
   maxAttempts: number
+  /** QUIZ 限时（分钟）；0 表示不限时 */
+  timeLimit: number
   content: string
   resourceId: number | null
   fileName: string | null
@@ -136,6 +138,7 @@ export function normalizeItem(raw: unknown): OutlineItem {
     completed: flag(row.completed),
     requiredValue: nullableNum(row.requiredValue),
     maxAttempts: num(row.maxAttempts),
+    timeLimit: num(row.timeLimit),
     content: text(row.content),
     resourceId: nullableNum(row.resourceId),
     fileName: row.fileName == null ? null : text(row.fileName),

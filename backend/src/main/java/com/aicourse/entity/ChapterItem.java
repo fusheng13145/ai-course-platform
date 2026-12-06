@@ -65,6 +65,12 @@ public class ChapterItem {
     /** QUIZ 最多次数；0 表示不限 */
     private Integer maxAttempts;
 
+    /**
+     * QUIZ 限时（分钟）：0 表示不限时；到点由前端自动交卷，服务端按 time_spent 做超时兜底。
+     */
+    @TableField("time_limit")
+    private Integer timeLimit;
+
     /** 是否计入任务点 */
     @TableField("is_task_point")
     private Boolean isTaskPoint;

@@ -53,6 +53,11 @@ public class ChapterItemSaveDTO {
     @Schema(description = "QUIZ 最多次数；0 表示不限")
     private Integer maxAttempts;
 
+    @Min(value = 0, message = "限时不能为负")
+    @Max(value = 600, message = "限时不能超过 600 分钟")
+    @Schema(description = "QUIZ 限时（分钟）；0 或空表示不限时", example = "30")
+    private Integer timeLimit;
+
     @Schema(description = "是否计入任务点")
     private Boolean isTaskPoint;
 

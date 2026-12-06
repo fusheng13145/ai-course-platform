@@ -124,17 +124,38 @@ public class ChapterQuizComponent {
         result.put("attemptCount", attempts.size());
         result.put("bestScore", bestScore(attempts));
         result.put("canRetake", canRetake(item, attempts.size()));
+        result.put("timeLimit", item.getTimeLimit() != null ? item.getTimeLimit() : Integer.valueOf(0));
         return result;
     }
 
-    /** 提交一次作答：逐题判分 → 落作答记录 → 标记任务点完成。 */
-    @Transactional(rollbackFor = Exception.class)
+    /** 限时容差：交卷请求的网络延迟、前端计时抖动留 60 秒，不把正常自动交卷判成超时。 */
+    private static final int TIME_LIMIT_GRACE_SECONDS = 60;
+
+    /**
+     * 限时兜底：前端到点会自动交卷，但客户端计时可被绕过，
+     * 服务端按提交回传的 time_spent 与 item.time_limit 再判一次（超过限时 + 容差即拒收）。
+     */
+    private void assertWithinTimeLimit(ChapterItem item, ChapterQuizSubmitDTO dto) {
+        Integer limitMinutes = item.getTimeLimit();
+        if (limitMinutes == null || limitMinutes <= 0) {
+            return;
+        }
+        int spent = dto.getTimeSpent() == null ? 0 : Math.max(0, dto.getTimeSpent());
+        int limitSeconds = limitMinutes * 60;
+        if (spent > limitSeconds + TIME_LIMIT_GRACE_SECONDS) {
+            throw new BusinessException(ApiCode.BAD_REQUEST,
+                    "作答已超时（限时 " + limitMinutes + " 分钟），本次提交未记录");
+        }
+    }
+
+    /** 提交一次作答：逐题判分 → 落作答记录 → 标记任务点完成。 */    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> submit(Long userId, Long courseId, Long itemId, ChapterQuizSubmitDTO dto) {
         ChapterItem item = requireQuizItem(userId, courseId, itemId);
         List<ChapterQuizAttempt> existing = attemptsOf(userId, itemId);
         if (!canRetake(item, existing.size())) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "已达本章测验的最多次数");
         }
+        assertWithinTimeLimit(item, dto);
         List<Long> questionIds = view.questionIdsOf(item);
         Map<Long, BigDecimal> scores = view.questionScoresOf(item);
         Map<Long, Question> questions = loadQuestions(questionIds);

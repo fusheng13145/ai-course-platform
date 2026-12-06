@@ -13,6 +13,9 @@
     <template v-else>
       <div class="quiz-meta">
         <span>题量: {{ quiz.questions.length }} · 满分: {{ score(quiz.fullScore) }}</span>
+        <span v-if="timerActive" class="quiz-timer" :class="{ 'is-urgent': remainingSeconds <= 60 }">
+          剩余 {{ remainingText }}
+        </span>
         <label v-if="quiz.attempts.length && mode !== 'take'" class="quiz-attempt-pick">
           <span class="sr-only">选择作答记录</span>
           <select v-model="attemptId" @change="loadAttempt">
@@ -41,7 +44,7 @@
         <span v-else-if="canStudent && !quiz.canRetake" class="quiz-exhausted">作答次数已用完</span>
       </div>
 
-      <form v-if="mode === 'take'" class="quiz-form" @submit.prevent="submit">
+      <form v-if="mode === 'take'" class="quiz-form" @submit.prevent="submit()">
         <ol class="quiz-list">
           <li v-for="(question, index) in quiz.questions" :key="question.id" class="quiz-question">
             <template v-if="question.available">
@@ -80,7 +83,7 @@
         </ol>
         <div class="quiz-actions">
           <span v-if="formError" class="form-error" role="alert">{{ formError }}</span>
-          <button class="btn btn-ghost" type="button" @click="mode = 'review'">取消</button>
+          <button class="btn btn-ghost" type="button" @click="cancelTake">取消</button>
           <button class="btn btn-primary" type="submit" :disabled="submitting">
             {{ submitting ? '提交中…' : '提交' }}
           </button>
@@ -201,6 +204,8 @@ interface QuizPayload {
   questions: QuizQuestion[]
   attempts: Attempt[]
   canRetake: boolean
+  /** 限时（分钟）：0 / 缺省表示不限时 */
+  timeLimit?: number
 }
 interface Review extends Attempt {
   answers: Record<string, string>
@@ -223,6 +228,18 @@ const explanation = ref<{ text: string; sources: string[]; error: string }>({
 })
 let explainController: AbortController | null = null
 const startedAt = ref(Date.now())
+/** 限时剩余秒数：0 表示不限时 */
+const remainingSeconds = ref(0)
+let timer: ReturnType<typeof setInterval> | null = null
+
+const limitSeconds = computed(() => Math.max(0, Number(quiz.value?.timeLimit ?? 0)) * 60)
+const timerActive = computed(() => mode.value === 'take' && limitSeconds.value > 0)
+const remainingText = computed(() => {
+  const total = Math.max(0, remainingSeconds.value)
+  const mm = String(Math.floor(total / 60)).padStart(2, '0')
+  const ss = String(total % 60).padStart(2, '0')
+  return `${mm}:${ss}`
+})
 
 const canStudent = computed(() => props.role === 'student')
 
@@ -363,6 +380,7 @@ function normalize(raw: unknown): QuizPayload {
     questions,
     attempts,
     canRetake: body.canRetake !== false,
+    timeLimit: Number(body.timeLimit) > 0 ? Number(body.timeLimit) : 0,
   }
 }
 
@@ -403,14 +421,46 @@ function startTake() {
   draft.value = {}
   formError.value = ''
   startedAt.value = Date.now()
+  startTimer()
 }
 
-async function submit() {
+function cancelTake() {
+  stopTimer()
+  mode.value = 'review'
+}
+
+/** 起表：到点自动交卷（客户端计时只是体验，服务端仍按 time_spent 兜底）。 */
+function startTimer() {
+  stopTimer()
+  if (limitSeconds.value <= 0) {
+    remainingSeconds.value = 0
+    return
+  }
+  remainingSeconds.value = limitSeconds.value
+  timer = setInterval(() => {
+    const elapsed = Math.round((Date.now() - startedAt.value) / 1000)
+    remainingSeconds.value = Math.max(0, limitSeconds.value - elapsed)
+    if (remainingSeconds.value <= 0) {
+      stopTimer()
+      void submit(true)
+    }
+  }, 1000)
+}
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
+async function submit(auto = false) {
   if (submitting.value || !quiz.value) return
   const unanswered = quiz.value.questions.filter(
     (question) => question.available && !String(draft.value[String(question.id)] || '').trim(),
   ).length
-  if (unanswered === quiz.value.questions.filter((question) => question.available).length) {
+  // 自动交卷不要求至少答一题：到点了交白卷也是有效作答记录
+  if (!auto && unanswered === quiz.value.questions.filter((question) => question.available).length) {
     formError.value = '请至少作答一题'
     return
   }
@@ -425,8 +475,9 @@ async function submit() {
         timeSpent: Math.max(0, Math.round((Date.now() - startedAt.value) / 1000)),
       }),
     )
+    stopTimer()
     mode.value = 'review'
-    ui.toast('已提交', 'ok')
+    ui.toast(auto ? '已到限时，自动交卷' : '已提交', 'ok')
     await load()
     emit('submitted')
   } catch (raw) {
@@ -477,7 +528,10 @@ function toggleExplain(question: QuizQuestion) {
 }
 
 watch(() => props.item.id, load, { immediate: true })
-onBeforeUnmount(() => explainController?.abort())
+onBeforeUnmount(() => {
+  explainController?.abort()
+  stopTimer()
+})
 </script>
 
 <style scoped>
@@ -667,5 +721,14 @@ onBeforeUnmount(() => explainController?.abort())
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+.quiz-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.quiz-timer.is-urgent {
+  color: #b3261e;
+  font-weight: 600;
 }
 </style>

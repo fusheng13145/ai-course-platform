@@ -66,6 +66,8 @@ export interface ChapterItemSavePayload {
   questionIds?: Array<number | string>
   questionScores?: Record<string, number>
   maxAttempts?: number
+  /** QUIZ 限时（分钟）；0 表示不限时 */
+  timeLimit?: number
   isTaskPoint?: boolean
   /** 完成阈值：视频为百分比（50–100），图文 / 文档为停留秒数；测验与作业不传 */
   requiredValue?: number | null

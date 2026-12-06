@@ -34,6 +34,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -246,6 +247,53 @@ class ChapterQuizComponentTest {
         assertEquals(ApiCode.BAD_REQUEST, ex.getCode());
         verify(attemptMapper, never()).insert(any(ChapterQuizAttempt.class));
         verify(progressComponent, never()).markQuizSubmitted(any(), any());
+    }
+
+    @Test
+    @DisplayName("限时-超过限时加容差后提交被拒收，不落作答记录")
+    void submitRejectsWhenTimeLimitExceeded() {
+        loadAllQuestions();
+        quiz.setTimeLimit(10); // 10 分钟 = 600 秒，容差 60 秒
+        ChapterQuizSubmitDTO dto = new ChapterQuizSubmitDTO();
+        dto.setAnswers(Map.of(101L, "B"));
+        dto.setTimeSpent(700);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> component.submit(STUDENT, COURSE, ITEM, dto));
+
+        assertEquals(ApiCode.BAD_REQUEST, ex.getCode());
+        assertTrue(ex.getMessage().contains("超时"));
+        verify(attemptMapper, never()).insert(any(ChapterQuizAttempt.class));
+    }
+
+    @Test
+    @DisplayName("限时-容差内的自动交卷正常记录")
+    void submitAcceptsWithinGrace() {
+        loadAllQuestions();
+        quiz.setTimeLimit(10);
+        ChapterQuizSubmitDTO dto = new ChapterQuizSubmitDTO();
+        dto.setAnswers(Map.of(101L, "B"));
+        dto.setTimeSpent(630); // 超 30 秒，仍在 60 秒容差内
+
+        Map<String, Object> result = component.submit(STUDENT, COURSE, ITEM, dto);
+
+        assertNotNull(result.get("attempt"));
+        verify(attemptMapper).insert(any(ChapterQuizAttempt.class));
+    }
+
+    @Test
+    @DisplayName("限时-0 表示不限时，长时作答照收")
+    void submitIgnoresTimeLimitWhenZero() {
+        loadAllQuestions();
+        quiz.setTimeLimit(0);
+        ChapterQuizSubmitDTO dto = new ChapterQuizSubmitDTO();
+        dto.setAnswers(Map.of(101L, "B"));
+        dto.setTimeSpent(7200);
+
+        Map<String, Object> result = component.submit(STUDENT, COURSE, ITEM, dto);
+
+        assertNotNull(result.get("attempt"));
+        verify(attemptMapper).insert(any(ChapterQuizAttempt.class));
     }
 
     @Test

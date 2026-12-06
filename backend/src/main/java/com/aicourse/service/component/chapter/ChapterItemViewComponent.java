@@ -132,6 +132,7 @@ public class ChapterItemViewComponent {
         map.put("isPublished", Boolean.TRUE.equals(item.getIsPublished()));
         map.put("requiredValue", ChapterItemRules.normalizeRequiredValue(item.getItemType(), item.getRequiredValue()));
         map.put("maxAttempts", item.getMaxAttempts() != null ? item.getMaxAttempts() : Integer.valueOf(0));
+        map.put("timeLimit", item.getTimeLimit() != null ? item.getTimeLimit() : Integer.valueOf(0));
         map.put("fromLegacyContent", Boolean.TRUE.equals(item.getFromLegacyContent()));
         switch (String.valueOf(item.getItemType())) {
             case ChapterItem.TYPE_PAGE -> {
