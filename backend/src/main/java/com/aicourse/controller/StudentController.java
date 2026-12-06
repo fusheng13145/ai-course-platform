@@ -16,6 +16,7 @@ import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
+import com.aicourse.service.TeachingClassInviteService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.AssignmentDetailVO;
 import com.aicourse.vo.CourseVOs;
@@ -25,6 +26,7 @@ import com.aicourse.vo.TaskVO;
 import com.aicourse.vo.TeachingClassOptionVO;
 import com.aicourse.vo.WrongQuestionVOs;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -59,6 +61,7 @@ public class StudentController {
     private final CourseAccessControl courseAccessControl;
     private final SubmissionApplicationService submissionApplicationService;
     private final StudentLearningApplicationService studentLearningApplicationService;
+    private final TeachingClassInviteService teachingClassInviteService;
 
     public StudentController(CourseEnrollmentService enrollmentService,
                              TaskService taskService,
@@ -67,7 +70,8 @@ public class StudentController {
                              LearningRecordService learningRecordService,
                              CourseAccessControl courseAccessControl,
                              SubmissionApplicationService submissionApplicationService,
-                             StudentLearningApplicationService studentLearningApplicationService) {
+                             StudentLearningApplicationService studentLearningApplicationService,
+                             TeachingClassInviteService teachingClassInviteService) {
         this.enrollmentService = enrollmentService;
         this.taskService = taskService;
         this.submissionService = submissionService;
@@ -76,6 +80,7 @@ public class StudentController {
         this.courseAccessControl = courseAccessControl;
         this.submissionApplicationService = submissionApplicationService;
         this.studentLearningApplicationService = studentLearningApplicationService;
+        this.teachingClassInviteService = teachingClassInviteService;
     }
 
     // ==================== 学习中心（5个接口） ====================
@@ -118,13 +123,39 @@ public class StudentController {
      * 加入课程（可指定教学班；未指定时自动选中课程下唯一启用的教学班）
      */
     @PostMapping("/courses/{courseId}/enroll")
-    public ApiResponse<Void> enrollCourse(@PathVariable Long courseId,
-                                          @RequestParam(required = false) Long teachingClassId,
-                                          Authentication auth) {
+    public ApiResponse<CourseVOs.EnrollmentVO> enrollCourse(@PathVariable Long courseId,
+                                                            @RequestParam(required = false) Long teachingClassId,
+                                                            Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         // 课程存在性校验、重复加入校验、教学班解析与报名落库下沉至服务层（事务化）
-        enrollmentService.enrollStudent(userId, courseId, teachingClassId);
-        return ApiResponse.success("加入成功", null);
+        com.aicourse.entity.CourseEnrollment enrollment =
+                enrollmentService.enrollStudent(userId, courseId, teachingClassId);
+        return ApiResponse.success("加入成功", CourseVOs.EnrollmentVO.from(enrollment));
+    }
+
+    /** 学生端可加入课程（服务端按真实可加入口径筛选，避免前端拉全量课程目录）。 */
+    @GetMapping("/courses/joinable")
+    public ApiResponse<List<com.aicourse.vo.JoinableCourseVO>> joinableCourses(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(enrollmentService.listJoinableCourses(userId));
+    }
+
+    /** 学生端待审核选课申请。 */
+    @GetMapping("/courses/pending")
+    public ApiResponse<List<com.aicourse.vo.PendingEnrollmentVO>> pendingEnrollments(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(enrollmentService.listPendingEnrollments(userId));
+    }
+
+    /** 学生按教学班邀请码加入；邀请码只定位教学班，准入仍走选课状态机。 */
+    @PostMapping("/courses/join-by-code")
+    public ApiResponse<CourseVOs.EnrollmentVO> joinByCode(@RequestBody Map<String, String> body,
+                                                          Authentication auth,
+                                                          HttpServletRequest request) {
+        Long userId = (Long) auth.getPrincipal();
+        com.aicourse.entity.CourseEnrollment enrollment = teachingClassInviteService.joinByCode(
+                userId, body.get("code"), request.getRemoteAddr());
+        return ApiResponse.success("加入成功", CourseVOs.EnrollmentVO.from(enrollment));
     }
 
     /**

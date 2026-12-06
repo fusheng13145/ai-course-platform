@@ -6,8 +6,10 @@ import com.aicourse.entity.TeachingClass;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.service.RosterService;
+import com.aicourse.service.TeachingClassInviteService;
 import com.aicourse.service.TeachingClassService;
 import com.aicourse.vo.RosterSyncResultVO;
+import com.aicourse.vo.TeachingClassInviteVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -43,6 +45,9 @@ class TeachingClassControllerTest extends ControllerTestBase {
 
     @MockitoBean
     private TeachingClassAccessControl teachingClassAccessControl;
+
+    @MockitoBean
+    private TeachingClassInviteService teachingClassInviteService;
 
     @Test
     @DisplayName("未登录访问教学班列表返回 401")
@@ -185,5 +190,39 @@ class TeachingClassControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(5))
                 .andExpect(jsonPath("$.data[0].code").value("CS2201"));
+    }
+
+    @Test
+    @DisplayName("教师读取邀请码返回 code 与有效期")
+    void teacherCanReadInvite() throws Exception {
+        when(adminScopeGuard.currentUserId()).thenReturn(100L);
+        TeachingClassInviteVO invite = new TeachingClassInviteVO();
+        invite.setTeachingClassId(30L);
+        invite.setInviteCode("ABCDEFGHIJ");
+        when(teachingClassInviteService.get(30L, 100L)).thenReturn(invite);
+
+        mockMvc.perform(withUser(get("/teaching-classes/30/invite"), 100L, "TEACHER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inviteCode").value("ABCDEFGHIJ"));
+    }
+
+    @Test
+    @DisplayName("教师生成邀请码默认 7 天")
+    void teacherCanGenerateInvite() throws Exception {
+        when(adminScopeGuard.currentUserId()).thenReturn(100L);
+        TeachingClassInviteVO invite = new TeachingClassInviteVO();
+        invite.setInviteCode("ABCDEFGHIJ");
+        when(teachingClassInviteService.generate(30L, 100L, 7)).thenReturn(invite);
+
+        mockMvc.perform(withUser(post("/teaching-classes/30/invite"), 100L, "TEACHER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.inviteCode").value("ABCDEFGHIJ"));
+    }
+
+    @Test
+    @DisplayName("学生不能生成邀请码")
+    void studentCannotGenerateInvite() throws Exception {
+        mockMvc.perform(withUser(post("/teaching-classes/30/invite"), 2L, "STUDENT"))
+                .andExpect(status().isForbidden());
     }
 }

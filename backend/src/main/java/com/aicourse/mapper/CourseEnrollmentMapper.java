@@ -33,4 +33,8 @@ public interface CourseEnrollmentMapper extends BaseMapper<CourseEnrollment> {
      */
     @Select("SELECT COUNT(*) FROM course_enrollments WHERE teaching_class_id = #{teachingClassId} AND is_active = 1 FOR UPDATE")
     long countActiveByTeachingClassForUpdate(@Param("teachingClassId") Long teachingClassId);
+
+    /** 普通读统计某教学班有效选课数；仅用于课程目录展示剩余名额，不参与并发容量判定。 */
+    @Select("SELECT COUNT(*) FROM course_enrollments WHERE teaching_class_id = #{teachingClassId} AND is_active = 1")
+    long countActiveByTeachingClass(@Param("teachingClassId") Long teachingClassId);
 }

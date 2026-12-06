@@ -29,6 +29,15 @@ export const getAvailableTeachingClasses = (
   courseId: number | string,
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/student/courses/${courseId}/teaching-classes`) as Promise<ApiEnvelope<ApiData>>
+/** 服务端判定的可加入课程（已过审、启用、未结课、有班、未满、未加入） */
+export const getJoinableCourses = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/student/courses/joinable') as Promise<ApiEnvelope<ApiData>>
+/** 待审核选课申请 */
+export const getPendingEnrollments = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/student/courses/pending') as Promise<ApiEnvelope<ApiData>>
+/** 按教学班邀请码加入 */
+export const enrollByInviteCode = (code: string): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/student/courses/join-by-code', { code }) as Promise<ApiEnvelope<ApiData>>
 /**
  * 导出函数 unenrollCourse：业务逻辑处理
  */
@@ -129,6 +138,9 @@ export default {
   getCourseDetail,
   enrollCourse,
   getAvailableTeachingClasses,
+  getJoinableCourses,
+  getPendingEnrollments,
+  enrollByInviteCode,
   unenrollCourse,
   getPendingAssignments,
   getCompletedAssignments,

@@ -51,6 +51,8 @@ class StudentControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.TeachingClassService teachingClassService;
     @MockitoBean
+    private com.aicourse.service.TeachingClassInviteService teachingClassInviteService;
+    @MockitoBean
     private CourseAccessControl courseAccessControl;
 
     @MockitoBean
@@ -160,6 +162,55 @@ class StudentControllerTest extends ControllerTestBase {
     void enrollCourse_teacher_forbidden_403() throws Exception {
         mockMvc.perform(post("/student/courses/1/enroll").with(withUser(2L, "TEACHER")))
                 .andExpect(status().isForbidden());
+    }
+
+
+    @Test
+    @DisplayName("GET /student/courses/joinable - 返回服务端判定的可加入课程")
+    void joinableCourses_returnsRows() throws Exception {
+        com.aicourse.vo.JoinableCourseVO row = new com.aicourse.vo.JoinableCourseVO();
+        row.setId(10L);
+        row.setName("计算机网络");
+        com.aicourse.vo.TeachingClassOptionVO section = new com.aicourse.vo.TeachingClassOptionVO();
+        section.setId(100L);
+        section.setName("计网 1 班");
+        section.setRemaining(3);
+        row.setTeachingClasses(List.of(section));
+        when(enrollmentService.listJoinableCourses(1L)).thenReturn(List.of(row));
+
+        mockMvc.perform(get("/student/courses/joinable").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].name").value("计算机网络"))
+                .andExpect(jsonPath("$.data[0].teachingClasses[0].remaining").value(3));
+    }
+
+    @Test
+    @DisplayName("GET /student/courses/pending - 返回待审核申请")
+    void pendingEnrollments_returnsRows() throws Exception {
+        com.aicourse.vo.PendingEnrollmentVO row = new com.aicourse.vo.PendingEnrollmentVO();
+        row.setEnrollmentId(7L);
+        row.setCourseName("计算机网络");
+        when(enrollmentService.listPendingEnrollments(1L)).thenReturn(List.of(row));
+
+        mockMvc.perform(get("/student/courses/pending").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].courseName").value("计算机网络"));
+    }
+
+    @Test
+    @DisplayName("POST /student/courses/join-by-code - 委托邀请码服务")
+    void joinByCode_delegates() throws Exception {
+        when(teachingClassInviteService.joinByCode(eq(1L), eq("ABCDEFGHIJ"), anyString()))
+                .thenReturn(null);
+
+        mockMvc.perform(post("/student/courses/join-by-code")
+                        .with(withUser(1L, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"ABCDEFGHIJ\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        verify(teachingClassInviteService).joinByCode(eq(1L), eq("ABCDEFGHIJ"), anyString());
     }
 
 

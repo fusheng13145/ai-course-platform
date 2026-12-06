@@ -97,7 +97,7 @@
             :disabled="!rosterSelected || rosterBusy"
             @click="doImport"
           >
-            {{ rosterBusy ? '处理中…' : '导入' }}
+            {{ rosterBusy ? '处理中…' : '导入并选课' }}
           </button>
           <button
             class="btn btn-ghost"

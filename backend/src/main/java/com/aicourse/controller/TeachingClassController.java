@@ -9,10 +9,12 @@ import com.aicourse.entity.TeachingClass;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.service.RosterService;
+import com.aicourse.service.TeachingClassInviteService;
 import com.aicourse.service.TeachingClassService;
 import com.aicourse.vo.CourseVOs;
 import com.aicourse.vo.OrgVOs;
 import com.aicourse.vo.RosterSyncResultVO;
+import com.aicourse.vo.TeachingClassInviteVO;
 import com.aicourse.vo.TeachingClassVOs;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,15 +41,18 @@ public class TeachingClassController {
     private final RosterService rosterService;
     private final AdminScopeGuard adminScopeGuard;
     private final TeachingClassAccessControl teachingClassAccessControl;
+    private final TeachingClassInviteService teachingClassInviteService;
 
     public TeachingClassController(TeachingClassService teachingClassService,
                                    RosterService rosterService,
                                    AdminScopeGuard adminScopeGuard,
-                                   TeachingClassAccessControl teachingClassAccessControl) {
+                                   TeachingClassAccessControl teachingClassAccessControl,
+                                   TeachingClassInviteService teachingClassInviteService) {
         this.teachingClassService = teachingClassService;
         this.rosterService = rosterService;
         this.adminScopeGuard = adminScopeGuard;
         this.teachingClassAccessControl = teachingClassAccessControl;
+        this.teachingClassInviteService = teachingClassInviteService;
     }
 
     @GetMapping("/course/{courseId}")
@@ -120,6 +125,32 @@ public class TeachingClassController {
     @Operation(summary = "教学班名单", description = "仅本教学班主讲可读；管理员治理只读放行")
     public ApiResponse<List<CourseVOs.EnrollmentVO>> members(@PathVariable Long id) {
         return ApiResponse.success(CourseVOs.EnrollmentVO.from(teachingClassService.listMembers(id, adminScopeGuard.currentUserId())));
+    }
+
+    // ==================== 邀请码 ====================
+
+    @GetMapping("/{id}/invite")
+    @Operation(summary = "读取教学班邀请码", description = "课程负责人/本班主讲/管理员可读；未生成时 inviteCode 为空")
+    public ApiResponse<TeachingClassInviteVO> getInvite(@PathVariable Long id) {
+        return ApiResponse.success(teachingClassInviteService.get(id, adminScopeGuard.currentUserId()));
+    }
+
+    @PostMapping("/{id}/invite")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "生成/重置教学班邀请码", description = "课程负责人或本班主讲；有效期 1–30 天")
+    public ApiResponse<TeachingClassInviteVO> generateInvite(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "7") int days) {
+        return ApiResponse.success("邀请码已生成",
+                teachingClassInviteService.generate(id, adminScopeGuard.currentUserId(), days));
+    }
+
+    @DeleteMapping("/{id}/invite")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "停用教学班邀请码", description = "课程负责人或本班主讲；停用后按码加入立即失效")
+    public ApiResponse<Void> revokeInvite(@PathVariable Long id) {
+        teachingClassInviteService.revoke(id, adminScopeGuard.currentUserId());
+        return ApiResponse.success("邀请码已停用", null);
     }
 
     @GetMapping("/{id}/members/detail")

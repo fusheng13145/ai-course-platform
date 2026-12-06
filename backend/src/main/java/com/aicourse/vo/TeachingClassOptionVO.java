@@ -15,6 +15,10 @@ public class TeachingClassOptionVO {
     private String name;
     private String code;
     private Integer capacity;
+    /** 当前有效选课人数（含待审批）；仅在「可加入课程」聚合中填充。 */
+    private Long enrolled;
+    /** 剩余名额；null 表示不限制。 */
+    private Integer remaining;
 
     public static TeachingClassOptionVO from(TeachingClass item) {
         TeachingClassOptionVO vo = new TeachingClassOptionVO();
@@ -22,6 +26,13 @@ public class TeachingClassOptionVO {
         vo.setName(item.getName());
         vo.setCode(item.getCode());
         vo.setCapacity(item.getCapacity());
+        return vo;
+    }
+
+    public static TeachingClassOptionVO from(TeachingClass item, long enrolled, Integer max) {
+        TeachingClassOptionVO vo = from(item);
+        vo.setEnrolled(enrolled);
+        vo.setRemaining(max == null || max <= 0 ? null : Math.max(0, max - (int) enrolled));
         return vo;
     }
 }

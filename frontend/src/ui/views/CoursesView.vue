@@ -25,6 +25,9 @@
         <button v-if="role === 'admin'" class="btn btn-ghost" @click="managerOpen = true">
           课程管理
         </button>
+        <button v-if="role === 'student'" class="btn btn-ghost" @click="inviteOpen = true">
+          邀请码加入
+        </button>
         <button class="btn btn-primary" :disabled="joining" @click="onPrimary">
           {{ primaryLabel }}
         </button>
@@ -93,6 +96,28 @@
       <span
         ><b>{{ summaryProgress }}%</b>平均{{ role === 'student' ? '学习' : '教学' }}进度</span
       >
+    </div>
+
+    <div
+      v-if="role === 'student' && pendingApplications.length"
+      class="pending-strip card"
+      aria-label="待审核选课申请"
+    >
+      <div class="pending-strip-head">
+        <b>待审核申请</b>
+        <span>{{ pendingApplications.length }} 门</span>
+      </div>
+      <div
+        v-for="item in pendingApplications"
+        :key="String(item.enrollmentId ?? item.courseId)"
+        class="pending-row"
+      >
+        <span>
+          <b>{{ item.courseName || `课程 #${item.courseId}` }}</b>
+          <small>{{ item.teachingClassName || '教学班待定' }}</small>
+        </span>
+        <button class="text-btn" @click="withdrawPending(item)">撤回申请</button>
+      </div>
     </div>
 
     <div v-if="loaded && courses.length && filtered.length" class="courses-grid-3">
@@ -334,13 +359,49 @@
       </template>
     </Modal>
 
+    <!-- 邀请码加入：教师把教学班邀请码发到群里，学生直接输码，不必在目录里找课 -->
+    <Modal v-model:open="inviteOpen" title="邀请码加入" width="420px">
+      <label class="field">
+        <span>教学班邀请码</span>
+        <input
+          v-model="inviteCode"
+          class="input mono"
+          maxlength="32"
+          autocomplete="off"
+          placeholder="输入教师提供的邀请码"
+          @keyup.enter="joinByInvite"
+        />
+      </label>
+      <p v-if="inviteError" class="form-error" role="alert">{{ inviteError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="inviteJoining" @click="inviteOpen = false">
+          取消
+        </button>
+        <button
+          class="btn btn-primary"
+          :disabled="inviteJoining || !inviteCode.trim()"
+          @click="joinByInvite"
+        >
+          {{ inviteJoining ? '加入中…' : '加入' }}
+        </button>
+      </template>
+    </Modal>
+
     <!-- 选班：同一开课任务下有多个启用教学班时，先选班再加入 -->
     <Modal v-model:open="sectionOpen" title="选择教学班" width="420px">
       <div class="section-list">
         <label v-for="item in sections" :key="String(item.id)" class="section-option">
           <input v-model="selectedSectionId" type="radio" :value="String(item.id)" />
           <span>{{ item.name || `教学班 ${item.id}` }}</span>
-          <small>{{ item.capacity ?? '—' }} 人</small>
+          <small>
+            {{
+              item.remaining != null
+                ? `余 ${item.remaining} 人`
+                : item.capacity
+                  ? `${item.capacity} 人`
+                  : '不限'
+            }}
+          </small>
         </label>
       </div>
       <template #footer>
@@ -401,13 +462,43 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const filter = ref<'all' | 'active' | 'done'>('all')
 const keyword = ref('')
 const semester = ref('')
-// 学生「加入课程」：从课程目录里挑一门未选课程，走真实选课写口（非演示动作）。
+// 学生「加入课程」：服务端返回的真实可加入目录（已过审、启用、未结课、有班、未满、未加入）。
 const selectedCourseId = ref<number | ''>('')
-const joinable = ref<CourseCard[]>([])
+interface JoinableSection {
+  id?: number | string
+  name?: string
+  capacity?: number | null
+  enrolled?: number | null
+  remaining?: number | null
+}
+interface JoinableCourse {
+  id: number
+  name: string
+  code?: string
+  semester?: string
+  sections: JoinableSection[]
+}
+interface PendingApplication {
+  enrollmentId?: number | string
+  courseId?: number | string
+  courseName?: string
+  courseCode?: string
+  teachingClassName?: string
+  enrolledAt?: string
+}
+const joinable = ref<JoinableCourse[]>([])
+const pendingApplications = ref<PendingApplication[]>([])
 const joining = ref(false)
+// 邀请码加入：教师把码发到班级群，学生不必先找到课程。
+const inviteOpen = ref(false)
+const inviteCode = ref('')
+const inviteJoining = ref(false)
+const inviteError = ref('')
 // 选班：一门开课任务可能有多个启用教学班，加入前必须先确定教学班。
 const sectionOpen = ref(false)
-const sections = ref<{ id?: number | string; name?: string; capacity?: number | null }[]>([])
+const sections = ref<
+  { id?: number | string; name?: string; capacity?: number | null; remaining?: number | null }[]
+>([])
 const selectedSectionId = ref('')
 const pendingCourseId = ref<number | null>(null)
 // 退选：后端 DELETE /student/courses/{courseId}/enroll 已存在，二次确认后走真实写口。
@@ -531,11 +622,48 @@ function open(id: number) {
   window.open(href, '_blank', 'noopener')
 }
 
-/** 可加入课程 = 课程目录剔除已在修课程（按 id 去重，剔除 id<=0 的脏行）。 */
+/** 可加入课程由服务端判定，前端不再拉全量课程目录自行过滤。 */
 async function refreshJoinable() {
-  const joined = new Set(courses.value.map((course) => course.id))
-  const catalog = await getCourseCatalog()
-  joinable.value = catalog.filter((course) => course.id > 0 && !joined.has(course.id))
+  try {
+    const payload = unwrap<unknown>(await studentApi.getJoinableCourses())
+    const rows = pickList<Record<string, unknown>>(payload)
+    joinable.value = rows
+      .map((row) => ({
+        id: Number(row.id ?? row.courseId ?? 0),
+        name: String(row.name ?? row.courseName ?? ''),
+        code: String(row.code ?? ''),
+        semester: String(row.semester ?? ''),
+        sections: pickList<Record<string, unknown>>(row.teachingClasses).map((item) => ({
+          id: item.id as number | string | undefined,
+          name: item.name as string | undefined,
+          capacity: item.capacity as number | null | undefined,
+          enrolled: item.enrolled as number | null | undefined,
+          remaining: item.remaining as number | null | undefined,
+        })),
+      }))
+      .filter((row) => row.id > 0 && row.sections.length > 0)
+    if (
+      selectedCourseId.value &&
+      !joinable.value.some((course) => course.id === Number(selectedCourseId.value))
+    ) {
+      selectedCourseId.value = ''
+    }
+  } catch {
+    joinable.value = []
+  }
+}
+
+async function refreshPending() {
+  if (role.value !== 'student') {
+    pendingApplications.value = []
+    return
+  }
+  try {
+    const payload = unwrap<unknown>(await studentApi.getPendingEnrollments())
+    pendingApplications.value = pickList<PendingApplication>(payload)
+  } catch {
+    pendingApplications.value = []
+  }
 }
 
 async function joinSelectedCourse() {
@@ -544,47 +672,83 @@ async function joinSelectedCourse() {
     toast(joinable.value.length ? '请先选择要加入的课程' : '暂无可加入的课程', 'warn')
     return
   }
-  try {
-    const payload = unwrap<unknown>(await studentApi.getAvailableTeachingClasses(courseId))
-    sections.value = pickList<{ id?: number | string; name?: string; capacity?: number | null }>(
-      payload,
-    )
-    if (!sections.value.length) {
-      toast('该课程暂无启用教学班', 'warn')
-      return
-    }
-    if (sections.value.length === 1) {
-      await enrollWithSection(courseId, sections.value[0].id)
-      return
-    }
-    pendingCourseId.value = courseId
-    selectedSectionId.value = String(sections.value[0].id)
-    sectionOpen.value = true
-  } catch {
-    toast('教学班读取失败，请稍后重试', 'warn')
+  const course = joinable.value.find((item) => item.id === courseId)
+  sections.value = course?.sections ?? []
+  if (!sections.value.length) {
+    toast('该课程暂无启用教学班', 'warn')
+    return
   }
+  if (sections.value.length === 1) {
+    await enrollWithSection(courseId, sections.value[0].id)
+    return
+  }
+  pendingCourseId.value = courseId
+  selectedSectionId.value = String(sections.value[0].id)
+  sectionOpen.value = true
 }
 
 async function enrollWithSection(courseId: number, teachingClassId: unknown) {
   joining.value = true
   try {
-    await studentApi.enrollCourse(courseId, teachingClassId as number | string)
-    toast('已加入课程', 'ok')
+    const result = unwrap<{ approvalStatus?: string }>(
+      await studentApi.enrollCourse(courseId, teachingClassId as number | string),
+    )
+    if (result?.approvalStatus === 'PENDING') {
+      toast('已提交申请，等待教师审核', 'ok')
+    } else {
+      toast('已加入课程', 'ok')
+    }
     selectedCourseId.value = ''
     sectionOpen.value = false
     pendingCourseId.value = null
     courses.value = await getCourses('student', true)
-    await refreshJoinable()
-  } catch {
-    toast('加入课程失败：课程可能未通过审核、已满员或已加入', 'warn')
+    await Promise.all([refreshJoinable(), refreshPending()])
+  } catch (error) {
+    const message = errorText(error, '加入课程失败，请稍后重试')
+    toast(message, 'warn')
   } finally {
     joining.value = false
+  }
+}
+
+/** 撤回待审核申请：复用退课状态机，申请记录保留为已取消。 */
+async function withdrawPending(item: PendingApplication) {
+  if (item.courseId == null) return
+  try {
+    await studentApi.unenrollCourse(item.courseId)
+    toast('已撤回申请', 'ok')
+    await Promise.all([refreshPending(), refreshJoinable()])
+  } catch (error) {
+    toast(errorText(error, '撤回失败，请稍后重试'), 'warn')
   }
 }
 
 async function confirmJoinSection() {
   if (!selectedSectionId.value || pendingCourseId.value == null) return
   await enrollWithSection(pendingCourseId.value, selectedSectionId.value)
+}
+
+async function joinByInvite() {
+  const code = inviteCode.value.trim()
+  if (!code || inviteJoining.value) return
+  inviteJoining.value = true
+  inviteError.value = ''
+  try {
+    const result = unwrap<{ approvalStatus?: string }>(await studentApi.enrollByInviteCode(code))
+    if (result?.approvalStatus === 'PENDING') {
+      toast('已提交申请，等待教师审核', 'ok')
+    } else {
+      toast('已加入课程', 'ok')
+    }
+    inviteOpen.value = false
+    inviteCode.value = ''
+    courses.value = await getCourses('student', true)
+    await Promise.all([refreshJoinable(), refreshPending()])
+  } catch (error) {
+    inviteError.value = errorText(error, '邀请码无效或已过期')
+  } finally {
+    inviteJoining.value = false
+  }
 }
 
 /** 打开退选确认弹层（二次确认后才发写请求）。 */
@@ -606,7 +770,7 @@ async function runDrop() {
     dropOpen.value = false
     dropTarget.value = null
     courses.value = await getCourses('student', true)
-    await refreshJoinable()
+    await Promise.all([refreshJoinable(), refreshPending()])
   } catch {
     toast('退选失败，请稍后重试', 'warn')
   } finally {
@@ -632,9 +796,13 @@ async function onPrimary() {
   }
 }
 
-function definitionErrorText(error: unknown): string {
+function errorText(error: unknown, fallback: string): string {
   const err = error as { response?: { data?: { message?: string } }; message?: string } | null
-  return err?.response?.data?.message || '保存失败，请稍后重试'
+  return err?.response?.data?.message || fallback
+}
+
+function definitionErrorText(error: unknown): string {
+  return errorText(error, '保存失败，请稍后重试')
 }
 
 async function loadLibrary() {
@@ -800,7 +968,7 @@ onMounted(async () => {
         semester: course.semester || byId.get(course.id)?.semester || '',
         teacher: course.teacher || byId.get(course.id)?.teacher || '',
       }))
-      if (role.value === 'student') await refreshJoinable()
+      if (role.value === 'student') await Promise.all([refreshJoinable(), refreshPending()])
     } else {
       courses.value = rows
     }
@@ -941,6 +1109,43 @@ onMounted(async () => {
 }
 .courses-search input::placeholder {
   color: var(--ink-4);
+}
+.pending-strip {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-color: color-mix(in srgb, var(--warn) 28%, var(--line));
+}
+.pending-strip-head,
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pending-strip-head {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pending-row {
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.pending-row > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pending-row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pending-row small {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 @media (max-width: 1180px) {
   .courses-search {

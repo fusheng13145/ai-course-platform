@@ -37,6 +37,23 @@ export const deleteTeachingClass = (id: number | string): Promise<ApiEnvelope<Ap
 export const getRosterSources = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/teaching-classes/${id}/admin-classes`) as Promise<ApiEnvelope<ApiData>>
 
+/** 读取教学班邀请码 */
+export const getTeachingClassInvite = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/teaching-classes/${id}/invite`) as Promise<ApiEnvelope<ApiData>>
+
+/** 生成/重置教学班邀请码 */
+export const generateTeachingClassInvite = (
+  id: number | string,
+  days = 7,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/teaching-classes/${id}/invite`, null, {
+    params: { days },
+  }) as Promise<ApiEnvelope<ApiData>>
+
+/** 停用教学班邀请码 */
+export const revokeTeachingClassInvite = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/teaching-classes/${id}/invite`) as Promise<ApiEnvelope<ApiData>>
+
 /** 教学班名单（含学生姓名/学号/状态） */
 export const getTeachingClassMembers = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/teaching-classes/${id}/members/detail`) as Promise<ApiEnvelope<ApiData>>

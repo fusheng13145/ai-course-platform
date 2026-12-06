@@ -46,6 +46,15 @@ public class TeachingClass {
      */
     private Integer capacity;
 
+    /** 邀请码；NULL 表示尚未生成。 */
+    private String inviteCode;
+
+    /** 邀请码失效时间；NULL 表示尚未生成。 */
+    private LocalDateTime inviteExpiresAt;
+
+    /** 邀请码开关：1 启用，0 停用。 */
+    private Boolean inviteEnabled;
+
     /**
      * 状态：DRAFT-草稿，ACTIVE-启用，CLOSED-结班
      */

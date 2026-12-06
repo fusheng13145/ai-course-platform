@@ -422,4 +422,69 @@ class CourseEnrollmentServiceImplTest {
         assertThrows(BusinessException.class,
                 () -> service.cancelEnrollment(5L, 1L, " "));
     }
+
+    // ===== 可加入课程 / 待审核 =====
+
+    @Test
+    @DisplayName("listJoinableCourses 返回有余额的教学班并计算剩余名额")
+    void listJoinableCourses_hasRemaining() {
+        Course course = enrollableCourse(10L, "OPEN");
+        course.setName("计算机网络");
+        TeachingClass tc = activeClass(10L, 2);
+        when(courseService.list(any(Wrapper.class))).thenReturn(List.of(course));
+        when(enrollmentMapper.selectList(any())).thenReturn(List.of());
+        when(teachingClassMapper.selectList(any())).thenReturn(List.of(tc));
+        when(enrollmentMapper.countActiveByTeachingClass(100L)).thenReturn(1L);
+
+        var rows = service.listJoinableCourses(1L);
+
+        assertEquals(1, rows.size());
+        assertEquals(10L, rows.get(0).getId());
+        assertEquals(1, rows.get(0).getTeachingClasses().size());
+        assertEquals(1, rows.get(0).getTeachingClasses().get(0).getRemaining());
+    }
+
+    @Test
+    @DisplayName("listJoinableCourses 已加入课程不再返回")
+    void listJoinableCourses_excludesJoined() {
+        Course course = enrollableCourse(10L, "OPEN");
+        when(courseService.list(any(Wrapper.class))).thenReturn(List.of(course));
+        when(enrollmentMapper.selectList(any())).thenReturn(List.of(ce(1L, 1L, 10L, true)));
+
+        assertTrue(service.listJoinableCourses(1L).isEmpty());
+    }
+
+    @Test
+    @DisplayName("listJoinableCourses 满员教学班不再返回")
+    void listJoinableCourses_excludesFull() {
+        Course course = enrollableCourse(10L, "OPEN");
+        TeachingClass tc = activeClass(10L, 2);
+        when(courseService.list(any(Wrapper.class))).thenReturn(List.of(course));
+        when(enrollmentMapper.selectList(any())).thenReturn(List.of());
+        when(teachingClassMapper.selectList(any())).thenReturn(List.of(tc));
+        when(enrollmentMapper.countActiveByTeachingClass(100L)).thenReturn(2L);
+
+        assertTrue(service.listJoinableCourses(1L).isEmpty());
+    }
+
+    @Test
+    @DisplayName("listPendingEnrollments 返回课程名与教学班名")
+    void listPendingEnrollments_mapsNames() {
+        CourseEnrollment pending = ce(7L, 1L, 10L, true);
+        pending.setTeachingClassId(100L);
+        pending.setApprovalStatus("PENDING");
+        Course course = enrollableCourse(10L, "APPROVAL");
+        course.setName("计算机网络");
+        TeachingClass tc = activeClass(10L, 10);
+        tc.setName("计网 1 班");
+        when(enrollmentMapper.selectList(any())).thenReturn(List.of(pending));
+        when(courseService.listByIds(any())).thenReturn(List.of(course));
+        when(teachingClassMapper.selectBatchIds(any())).thenReturn(List.of(tc));
+
+        var rows = service.listPendingEnrollments(1L);
+
+        assertEquals(1, rows.size());
+        assertEquals("计算机网络", rows.get(0).getCourseName());
+        assertEquals("计网 1 班", rows.get(0).getTeachingClassName());
+    }
 }

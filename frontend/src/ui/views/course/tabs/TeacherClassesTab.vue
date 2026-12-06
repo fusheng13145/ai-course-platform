@@ -44,6 +44,41 @@
       </button>
     </div>
 
+    <section v-if="selectedClass" class="card invite-card">
+      <header class="card-head">
+        <div>
+          <h2>邀请码</h2>
+          <p class="invite-hint">学生输入邀请码即可加入本教学班，仍受容量与审批规则约束。</p>
+        </div>
+        <div class="member-tools">
+          <button v-if="invite?.inviteCode" class="btn btn-sm btn-ghost" @click="copyInviteCode">
+            复制
+          </button>
+          <button class="btn btn-sm" :disabled="inviteBusy" @click="generateInvite">
+            {{ invite?.inviteCode ? '重置' : '生成邀请码' }}
+          </button>
+          <button
+            v-if="invite?.inviteCode"
+            class="btn btn-sm btn-ghost"
+            :disabled="inviteBusy"
+            @click="revokeInvite"
+          >
+            停用
+          </button>
+        </div>
+      </header>
+      <div v-if="inviteLoading" class="empty-state compact"><b>正在读取邀请码…</b></div>
+      <div v-else-if="invite?.inviteCode" class="invite-code-row">
+        <code class="invite-code">{{ invite.inviteCode }}</code>
+        <span v-if="invite.expiresAt" class="invite-expiry">
+          有效期至 {{ formatTime(invite.expiresAt) }}
+        </span>
+      </div>
+      <div v-else class="empty-state compact">
+        <b>尚未生成邀请码</b>
+      </div>
+    </section>
+
     <section v-if="selectedClass" class="card table-card members-card">
       <header class="card-head">
         <div>
@@ -157,7 +192,12 @@ import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
 import { useUi } from '../../../composables/ui'
 import { getCourseClasses } from '@/api/teacher'
-import { getTeachingClassMembers } from '@/api/teachingClass'
+import {
+  generateTeachingClassInvite,
+  getTeachingClassInvite,
+  getTeachingClassMembers,
+  revokeTeachingClassInvite,
+} from '@/api/teachingClass'
 import { cancelEnrollment } from '@/api/enrollment'
 import { pickList, unwrap } from '@/utils/response'
 
@@ -200,6 +240,13 @@ const cancelReason = ref('')
 const cancelConfirmed = ref(false)
 const cancelError = ref('')
 const cancelling = ref(false)
+const invite = ref<{
+  inviteCode?: string | null
+  expiresAt?: string | null
+  enabled?: boolean | null
+} | null>(null)
+const inviteLoading = ref(false)
+const inviteBusy = ref(false)
 
 const selectedClass = computed(
   () => classes.value.find((item) => String(item.key) === selectedKey.value) || null,
@@ -245,7 +292,7 @@ function canCancel(member: MemberRow): boolean {
   )
 }
 
-function formatTime(value?: string): string {
+function formatTime(value?: string | null): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -268,7 +315,7 @@ async function loadClasses() {
     if (!classes.value.some((item) => String(item.key) === selectedKey.value)) {
       selectedKey.value = first ? String(first.key) : ''
     }
-    await loadMembers()
+    await Promise.all([loadMembers(), loadInvite()])
   } catch (error) {
     classes.value = []
     members.value = []
@@ -300,7 +347,62 @@ async function loadMembers() {
 async function selectClass(key: string) {
   selectedKey.value = String(key)
   memberKeyword.value = ''
-  await loadMembers()
+  await Promise.all([loadMembers(), loadInvite()])
+}
+
+async function loadInvite() {
+  if (!selectedKey.value) {
+    invite.value = null
+    return
+  }
+  inviteLoading.value = true
+  try {
+    invite.value = unwrap(await getTeachingClassInvite(selectedKey.value)) as typeof invite.value
+  } catch {
+    invite.value = null
+  } finally {
+    inviteLoading.value = false
+  }
+}
+
+async function generateInvite() {
+  if (!selectedKey.value || inviteBusy.value) return
+  inviteBusy.value = true
+  try {
+    invite.value = unwrap(
+      await generateTeachingClassInvite(selectedKey.value, 7),
+    ) as typeof invite.value
+    toast('邀请码已生成，7 天内有效', 'ok')
+  } catch (error) {
+    toast(errorText(error, '邀请码生成失败'), 'warn')
+  } finally {
+    inviteBusy.value = false
+  }
+}
+
+async function revokeInvite() {
+  if (!selectedKey.value || inviteBusy.value) return
+  inviteBusy.value = true
+  try {
+    await revokeTeachingClassInvite(selectedKey.value)
+    await loadInvite()
+    toast('邀请码已停用', 'ok')
+  } catch (error) {
+    toast(errorText(error, '停用失败'), 'warn')
+  } finally {
+    inviteBusy.value = false
+  }
+}
+
+async function copyInviteCode() {
+  const code = invite.value?.inviteCode
+  if (!code) return
+  try {
+    await navigator.clipboard.writeText(code)
+    toast('邀请码已复制', 'ok')
+  } catch {
+    toast('复制失败，请手动选择邀请码', 'warn')
+  }
 }
 
 function askCancel(member: MemberRow) {
@@ -380,6 +482,37 @@ onMounted(loadClasses)
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.invite-card {
+  padding: 14px 16px;
+}
+.invite-hint {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.invite-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.invite-code {
+  padding: 8px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  background: var(--glass-ctl);
+  font:
+    600 18px/1.2 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  letter-spacing: 0.14em;
+}
+.invite-expiry {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 .search-input {
   width: 180px;

@@ -14,6 +14,9 @@ import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
+import com.aicourse.vo.JoinableCourseVO;
+import com.aicourse.vo.PendingEnrollmentVO;
+import com.aicourse.vo.TeachingClassOptionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
@@ -21,7 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 
 /**
@@ -123,14 +132,14 @@ public class CourseEnrollmentServiceImpl extends ServiceImpl<CourseEnrollmentMap
     /** 课程选课相关操作 */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void enrollStudent(Long studentId, Long courseId) {
-        enrollStudent(studentId, courseId, null);
+    public CourseEnrollment enrollStudent(Long studentId, Long courseId) {
+        return enrollStudent(studentId, courseId, null);
     }
 
     /** 课程选课相关操作（V14 / WP5：按教学班容量与开课状态校验） */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void enrollStudent(Long studentId, Long courseId, Long teachingClassId) {
+    public CourseEnrollment enrollStudent(Long studentId, Long courseId, Long teachingClassId) {
         // 修复（2026-09-14）：原实现仅校验「课程存在 + 未重复加入」，
         // 恒把 approval_status 置为 APPROVED，且完全不校验容量，
         // 导致三条越权/状态机漏洞：①审批型(APPROVAL)课程被直接放行
@@ -170,7 +179,7 @@ public class CourseEnrollmentServiceImpl extends ServiceImpl<CourseEnrollmentMap
             inactive.setProgress(BigDecimal.ZERO);
             inactive.setEnrolledAt(LocalDateTime.now());
             this.updateById(inactive);
-            return;
+            return inactive;
         }
 
         CourseEnrollment enrollment = new CourseEnrollment();
@@ -184,6 +193,96 @@ public class CourseEnrollmentServiceImpl extends ServiceImpl<CourseEnrollmentMap
         enrollment.setEnrolledAt(LocalDateTime.now());
 
         this.save(enrollment);
+        return enrollment;
+    }
+
+    /**
+     * 学生端可加入课程。
+     *
+     * <p>筛选口径与 {@link #enrollStudent} 完全一致：课程存在且已过审、启用、未结课；
+     * 至少有一个 ACTIVE 教学班且仍有名额；学生没有有效选课记录（PENDING 也算已占用，
+     * 由「待审核」入口单独展示）。</p>
+     */
+    @Override
+    public List<JoinableCourseVO> listJoinableCourses(Long studentId) {
+        List<Course> candidates = courseService.list(new LambdaQueryWrapper<Course>()
+                .and(w -> w.isNull(Course::getStatus).or().eq(Course::getStatus, "ACTIVE"))
+                .and(w -> w.isNull(Course::getApprovalStatus).or().eq(Course::getApprovalStatus, "APPROVED"))
+                .isNull(Course::getCompletedAt)
+                .orderByDesc(Course::getCreatedAt));
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> joinedCourseIds = this.list(new LambdaQueryWrapper<CourseEnrollment>()
+                        .eq(CourseEnrollment::getStudentId, studentId)
+                        .eq(CourseEnrollment::getIsActive, true))
+                .stream()
+                .map(CourseEnrollment::getCourseId)
+                .collect(Collectors.toCollection(HashSet::new));
+
+        List<JoinableCourseVO> rows = new ArrayList<>();
+        for (Course course : candidates) {
+            if (joinedCourseIds.contains(course.getId())) {
+                continue;
+            }
+            List<TeachingClass> activeClasses = teachingClassMapper.selectList(
+                    new LambdaQueryWrapper<TeachingClass>()
+                            .eq(TeachingClass::getCourseId, course.getId())
+                            .eq(TeachingClass::getStatus, CLASS_STATUS_ACTIVE)
+                            .orderByAsc(TeachingClass::getId));
+            List<TeachingClassOptionVO> options = new ArrayList<>();
+            for (TeachingClass teachingClass : activeClasses) {
+                long enrolled = baseMapper.countActiveByTeachingClass(teachingClass.getId());
+                Integer max = teachingClass.getCapacity() != null
+                        ? teachingClass.getCapacity() : course.getMaxStudents();
+                if (max != null && max > 0 && enrolled >= max) {
+                    continue;
+                }
+                options.add(TeachingClassOptionVO.from(teachingClass, enrolled, max));
+            }
+            if (!options.isEmpty()) {
+                rows.add(JoinableCourseVO.from(course, options));
+            }
+        }
+        return rows;
+    }
+
+    /** 学生端待审核选课申请。 */
+    @Override
+    public List<PendingEnrollmentVO> listPendingEnrollments(Long studentId) {
+        List<CourseEnrollment> pending = this.list(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getStudentId, studentId)
+                .eq(CourseEnrollment::getIsActive, true)
+                .eq(CourseEnrollment::getApprovalStatus, STATUS_PENDING)
+                .orderByDesc(CourseEnrollment::getEnrolledAt));
+        if (pending.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> courseIds = pending.stream().map(CourseEnrollment::getCourseId)
+                .collect(Collectors.toSet());
+        Set<Long> classIds = pending.stream().map(CourseEnrollment::getTeachingClassId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, Course> courseMap = courseService.listByIds(courseIds).stream()
+                .collect(Collectors.toMap(Course::getId, Function.identity()));
+        Map<Long, TeachingClass> classMap = classIds.isEmpty() ? Map.of()
+                : teachingClassMapper.selectBatchIds(classIds).stream()
+                .collect(Collectors.toMap(TeachingClass::getId, Function.identity()));
+
+        List<PendingEnrollmentVO> rows = new ArrayList<>();
+        for (CourseEnrollment enrollment : pending) {
+            Course course = courseMap.get(enrollment.getCourseId());
+            TeachingClass teachingClass = classMap.get(enrollment.getTeachingClassId());
+            PendingEnrollmentVO vo = new PendingEnrollmentVO();
+            vo.setEnrollmentId(enrollment.getId());
+            vo.setCourseId(enrollment.getCourseId());
+            vo.setCourseName(course == null ? null : course.getName());
+            vo.setCourseCode(course == null ? null : course.getCode());
+            vo.setTeachingClassId(enrollment.getTeachingClassId());
+            vo.setTeachingClassName(teachingClass == null ? null : teachingClass.getName());
+            vo.setEnrolledAt(enrollment.getEnrolledAt());
+            rows.add(vo);
+        }
+        return rows;
     }
 
     /** 课程选课相关操作 */

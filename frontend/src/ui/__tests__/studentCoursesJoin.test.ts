@@ -22,6 +22,9 @@ const studentApi = vi.hoisted(() => ({
   enrollCourse: vi.fn(),
   unenrollCourse: vi.fn(),
   getAvailableTeachingClasses: vi.fn(),
+  getJoinableCourses: vi.fn(),
+  getPendingEnrollments: vi.fn(),
+  enrollByInviteCode: vi.fn(),
 }))
 // 只接管视图真正用到的两个数据面，避免把整条 @/api 依赖图拉进单测
 const dataApi = vi.hoisted(() => ({
@@ -132,6 +135,20 @@ beforeEach(() => {
   studentApi.getAvailableTeachingClasses.mockResolvedValue(
     envelope([{ id: 11, name: '默认教学班', capacity: 100 }]),
   )
+  // 服务端可加入目录：已选课程不在候选里，每个课程带一个启用教学班
+  studentApi.getJoinableCourses.mockImplementation(() =>
+    Promise.resolve(
+      envelope(
+        CATALOG.filter((course) => !store.enrollments.includes(course.id)).map((course) => ({
+          id: course.id,
+          name: course.name,
+          teachingClasses: [{ id: 11, name: '默认教学班', capacity: 100, remaining: 99 }],
+        })),
+      ),
+    ),
+  )
+  studentApi.getPendingEnrollments.mockResolvedValue(envelope([]))
+  studentApi.enrollByInviteCode.mockResolvedValue(envelope({ approvalStatus: 'APPROVED' }))
 
   dataApi.getCourses.mockImplementation((role: string) =>
     Promise.resolve(role === 'student' ? store.enrollments.map(card) : []),
@@ -156,7 +173,7 @@ describe('学生「加入课程」= 真实选课写口（非演示动作）', ()
     const wrapper = mountCourses()
     await settle()
 
-    await wrapper.find('.cf-hit').trigger('click')
+    await wrapper.find('.cf').trigger('click')
 
     expect(router.resolve).toHaveBeenCalledWith('/student/courses/4008/overview')
     // 打开前先把登录态镜像给新标签页，否则新页会被守卫弹回登录页
@@ -202,6 +219,22 @@ describe('学生「加入课程」= 真实选课写口（非演示动作）', ()
       uiState.toast.mock.calls.some(([msg]) => /演示数据|尚未接入/.test(String(msg))),
       '学生「加入课程」不得再走演示 toast',
     ).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('审批型课程返回 PENDING：提示等待审核，不谎报已加入', async () => {
+    studentApi.enrollCourse.mockResolvedValueOnce(envelope({ approvalStatus: 'PENDING' }))
+
+    const wrapper = mountCourses()
+    await settle()
+
+    await joinSelect(wrapper).setValue(4007)
+    await primaryButton(wrapper)!.trigger('click')
+    await settle()
+
+    expect(uiState.toast).toHaveBeenCalledWith('已提交申请，等待教师审核', 'ok')
+    expect(uiState.toast).not.toHaveBeenCalledWith('已加入课程', 'ok')
 
     wrapper.unmount()
   })

@@ -70,4 +70,16 @@ DROP TABLE IF EXISTS chapter_items;
 -- V47__unify_completion_state.sql：只做历史完成态回填（INSERT ... ON DUPLICATE KEY UPDATE），
 -- 不建任何新表 → 本清单无需新增 DROP 条目（旧表 task_completions / learning_records 由 V1 建、由 V1 清理）。
 
+-- V52__resource_access_log.sql
+DROP TABLE IF EXISTS resource_access_logs;
+
+-- V53__grade_item_change_log.sql
+DROP TABLE IF EXISTS grade_item_changes;
+
+-- V54__classroom_rush_activity.sql
+DROP TABLE IF EXISTS classroom_rush_activities;
+
+-- V55__teaching_class_invite_code.sql（先子后父；teaching_classes 已在上方清理）
+DROP TABLE IF EXISTS teaching_class_invite_logs;
+
 SET FOREIGN_KEY_CHECKS = 1;

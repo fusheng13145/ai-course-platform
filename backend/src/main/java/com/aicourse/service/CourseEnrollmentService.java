@@ -1,7 +1,11 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.vo.JoinableCourseVO;
+import com.aicourse.vo.PendingEnrollmentVO;
 import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.util.List;
 
 
 /**
@@ -39,8 +43,9 @@ public interface CourseEnrollmentService extends IService<CourseEnrollment> {
      *
      * @param studentId 学生ID
      * @param courseId  课程ID
+     * @return 报名记录
      */
-    void enrollStudent(Long studentId, Long courseId);
+    CourseEnrollment enrollStudent(Long studentId, Long courseId);
 
     /**
      * 学生加入课程（可指定教学班，V14 / B-12-P-08 WP5）。
@@ -48,8 +53,18 @@ public interface CourseEnrollmentService extends IService<CourseEnrollment> {
      * @param studentId       学生ID
      * @param courseId        课程ID
      * @param teachingClassId 教学班ID，可为 null
+     * @return 报名记录（含 APPROVED/PENDING，供前端区分“已加入”与“已提交申请”）
      */
-    void enrollStudent(Long studentId, Long courseId, Long teachingClassId);
+    CourseEnrollment enrollStudent(Long studentId, Long courseId, Long teachingClassId);
+
+    /**
+     * 学生端可加入课程：服务端按与 {@code enrollStudent} 同一口径筛出
+     * 「已过审、启用、未结课、有启用教学班、未满员、未加入」的课程。
+     */
+    List<JoinableCourseVO> listJoinableCourses(Long studentId);
+
+    /** 学生端待审核选课申请。 */
+    List<PendingEnrollmentVO> listPendingEnrollments(Long studentId);
 
     /**
      * 学生软退课（/enrollments/{id} 与 /student/courses/{courseId}/enroll 共用）：
