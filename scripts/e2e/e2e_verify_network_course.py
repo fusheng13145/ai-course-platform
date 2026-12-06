@@ -540,9 +540,23 @@ def main():
     record("H1", "学生查询课程资源列表", "HTTP 200，返回视频与讲义",
            f"HTTP {st} code={obj.get('code')} 资源数={n}", st == 200 and n >= 2)
 
-    st, obj, _ = student.req("GET", f"/student/courses/{cid}/learning-center")
-    record("H2", "学习中心（章节任务点/闯关解锁态）", "HTTP 200 返回章节任务点结构",
-           f"HTTP {st} code={obj.get('code')}", st == 200 and obj.get("code") == 200)
+    # V47：learning-center / progress-summary 已下线，统一走章节大纲 outline
+    # 先让教师建一个已发布的 PAGE 任务点，保证 outline 里有可上报的图文任务点
+    st_i, o_i, _ = teacher.req("POST", f"/chapters/{ch1}/items",
+                               {"itemType": "PAGE", "title": "E2E 图文任务点", "content": "<p>e2e</p>",
+                                "isTaskPoint": True, "requiredValue": 1, "isPublished": True})
+    e2e_item = (o_i.get("data") or {}).get("id")
+    record("H2a", "教师新增图文任务点", "HTTP 200 返回 item.id", f"HTTP {st_i} itemId={e2e_item}",
+           st_i == 200 and e2e_item is not None)
+    st, obj, _ = student.req("GET", f"/student/courses/{cid}/outline")
+    outline = obj.get("data") or {}
+    ol_chapters = outline.get("chapters") or []
+    task_items = [it for ch in ol_chapters for it in (ch.get("items") or []) if it.get("isTaskPoint")]
+    record("H2", "章节大纲（章节树 + 任务点完成态）", "HTTP 200 且返回章节树与任务点计数",
+           f"HTTP {st} code={obj.get('code')} 章节数={len(ol_chapters)} 任务点={len(task_items)}"
+           f" 完成={outline.get('taskPointDone')}/{outline.get('taskPointTotal')}",
+           st == 200 and obj.get("code") == 200 and len(ol_chapters) > 0
+           and "completionPercent" in outline)
 
     st, obj, _ = student.req("GET", f"/resources/download/{vid}")
     record("H3", "已选课学生下载视频资源", "HTTP 200（放行）", f"HTTP {st}", st == 200)
@@ -550,13 +564,27 @@ def main():
     st, obj, _ = student4.req("GET", f"/resources/download/{vid}")
     record("H4", "越权：未选课学生下载资源", "HTTP 403（拒绝）", f"HTTP {st}", st == 403)
 
-    st, obj, _ = student.req("POST", f"/student/courses/{cid}/tasks/{task}/complete", {"completionType": "DOC"})
-    tc = db1(f"select completed from {DB}.task_completions where student_id=4 and task_id={task};")
-    record("H5", "学生完成任务点（视频/文档类）", "HTTP 200 且 task_completions 落库 completed=1",
-           f"HTTP {st} code={obj.get('code')} completed={tc}", st == 200 and tc == "1")
+    # V47：完成态统一到 chapter_item_progress，走 items/{itemId}/progress
+    doc_item = next((it for it in task_items
+                     if str(it.get("itemType") or "").upper() in ("PAGE", "DOC", "DOCUMENT", "VIDEO", "TEXT")
+                     and str(it.get("itemType") or "").upper() != "ASSIGNMENT"), None)
+    item_id = e2e_item or (doc_item.get("id") if doc_item else None)
+    if item_id:
+        st, obj, _ = student.req("POST", f"/student/courses/{cid}/items/{item_id}/progress",
+                                 {"dwellSeconds": 5})
+        row = db1(f"select completed from {DB}.chapter_item_progress where student_id=4 and item_id={item_id};")
+        record("H5", "学生上报任务点进度（图文/文档）", "HTTP 200 且 chapter_item_progress 落库",
+               f"HTTP {st} code={obj.get('code')} item={item_id} row_completed={row}",
+               st == 200 and row is not None,
+               "完成判定只认服务端累计有效时长，脚本只验上报通道与落库")
+    else:
+        record("H5", "学生上报任务点进度（图文/文档）", "存在可上报任务点", "未找到任务点", False)
 
-    st, obj, _ = student.req("GET", f"/student/courses/{cid}/progress-summary")
-    record("H6", "课程任务点完成度统计", "HTTP 200", f"HTTP {st} code={obj.get('code')}", st == 200)
+    st, obj, _ = student.req("GET", f"/student/courses/{cid}/outline")
+    outline2 = obj.get("data") or {}
+    record("H6", "课程任务点完成度统计", "HTTP 200 且给出 completionPercent",
+           f"HTTP {st} code={obj.get('code')} completionPercent={outline2.get('completionPercent')}",
+           st == 200 and isinstance(outline2.get("completionPercent"), (int, float)))
 
     # ============ I. 环节8 完成作业 ============
     print("\n----- I. 环节8：学生完成作业 -----")
@@ -626,20 +654,54 @@ def main():
            f"HTTP {st} 题数={len(qs)} 含答案字段={leak}", st == 200 and len(qs) == 3 and not leak)
 
     order = [q.get("id") or q.get("questionId") for q in qs]
-    # 构造"全部正确答案"的作答：答案取自题库（json_unquote 还原为普通字符串，即学生应填的值）
+    # 构造"全部正确答案"的作答：答案取自题库，按前端作答语义还原
+    # （单选 "A"→A；多选 ["A","C"]→A,C；判断 true→true）
     sess_qids = [r.split("\t")[0] for r in
                  db(f"select question_id from {DB}.exam_questions where exam_paper_id={paper} order by order_index;")]
     correct_map = {}
     if sess_qids:
-        for r in db(f"select id, json_unquote(correct_answers) from {DB}.questions where id in ({','.join(sess_qids)});"):
-            p = r.split("\t")
+        for r in db(f"select id, correct_answers from {DB}.questions where id in ({','.join(sess_qids)});"):
+            p = r.split("\t", 1)
             if len(p) >= 2:
-                correct_map[p[0]] = p[1]
-    fill = {q: correct_map.get(q, "") for q in sess_qids}
+                raw = p[1].strip()
+                try:
+                    val = json.loads(raw)
+                except (ValueError, TypeError):
+                    val = raw
+                if isinstance(val, list):
+                    val = ",".join(str(x) for x in val)
+                elif isinstance(val, bool):
+                    val = "true" if val else "false"
+                correct_map[p[0]] = str(val)
+    # 选项乱序：学生看到的字母是展示位，判分按 optionOrder 反解回原题下标，
+    # 所以"题库原始正确字母"必须先映射成展示位字母，否则会被判错（2026-12-06 实测 10→0）
+    st_q, q_obj, _ = student.req("GET", f"/exam-sessions/{sess}/questions")
+    opt_orders = {}
+    for item in (q_obj.get("data") or []):
+        qid = str(item.get("questionId") or item.get("id") or "")
+        if qid and item.get("optionOrder"):
+            opt_orders[qid] = item.get("optionOrder")
+
+    def to_display(ans, qid):
+        order = opt_orders.get(qid)
+        if not order:
+            return ans
+        out = []
+        for tok in str(ans).replace("，", ",").split(","):
+            t = tok.strip()
+            if len(t) == 1 and "A" <= t.upper() <= "Z":
+                orig = ord(t.upper()) - 65
+                idx = order.index(orig) if orig in order else orig
+                out.append(chr(65 + idx))
+            else:
+                out.append(t)
+        return ",".join(out)
+
+    fill = {q: to_display(correct_map.get(q, ""), q) for q in sess_qids}
     record("J3b", "构造满分作答（答案取自题库）", "3 题答案均非空",
            f"answers={json.dumps(fill, ensure_ascii=False)}",
            all(v != "" for v in fill.values()) and len(fill) == 3,
-           "学生应填值 = json_unquote(correct_answers)，与前端作答语义一致")
+           "学生应填值 = 题库 correct_answers 按前端语义还原（多选数组拼成 A,C）")
 
     st, obj, _ = student.req("POST", f"/exam-sessions/{sess}/auto-save", {"sessionId": sess, "answers": fill})
     record("J4", "作答自动保存", "HTTP 200", f"HTTP {st} code={obj.get('code')}", st == 200)

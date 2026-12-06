@@ -204,6 +204,11 @@ def build_fixture() -> dict:
     st, o, _ = teacher.req("POST", f"/teacher/courses/{cid}/chapters",
                            {"title": "压测章节", "orderIndex": 1, "isPublished": True})
     fx["chid"] = (o.get("data") or {}).get("id")
+    # V47：任务点完成态走 items/{itemId}/progress，建一个已发布的 PAGE 任务点供写压测
+    st, o, _ = teacher.req("POST", f"/chapters/{fx['chid']}/items",
+                           {"itemType": "PAGE", "title": "压测图文任务点", "content": "<p>stress</p>",
+                            "isTaskPoint": True, "requiredValue": 1, "isPublished": True})
+    fx["item"] = (o.get("data") or {}).get("id")
 
     _body, _ct = _pdf_multipart(cid)
     st, o, _ = teacher.req("POST", "/resources/upload", raw=_body, ctype=_ct)
@@ -250,7 +255,9 @@ def build_fixture() -> dict:
     fx["dashboard_ok"] = (o.get("code") == 200)
     # 写清单按夹具实际可用性裁剪：资源上传失败则剔除依赖 {rid} 的项，避免把
     # 「夹具缺件」误判成「接口 404 缺陷」。
-    fx["wplan"] = [op for op in WRITE_PLAN if "{rid}" not in op[3] or fx.get("rid")]
+    fx["wplan"] = [op for op in WRITE_PLAN
+                   if ("{rid}" not in op[3] or fx.get("rid"))
+                   and ("{item}" not in op[3] or fx.get("item"))]
 
     print(f"[fixture] cid={cid} chid={fx['chid']} rid={fx['rid']} "
           f"task={fx['task']} paper={fx['paper']} 审批通过学生={fx['enrolled']} "
@@ -299,8 +306,8 @@ READ_PLAN = [
     ("GET", "/courses?page=1&size=20", None, "student"),
     ("GET", "/courses/{cid}", None, "student"),
     ("GET", "/resources/course/{cid}", None, "student"),
-    ("GET", "/student/courses/{cid}/learning-center", None, "student"),
-    ("GET", "/student/courses/{cid}/progress-summary", None, "student"),
+    ("GET", "/student/courses/{cid}/outline", None, "student"),
+    ("GET", "/chapters/course/{cid}/outline", None, "teacher"),
     ("GET", "/student/grades", None, "student"),
     ("GET", "/courses/my", None, "teacher"),
     ("GET", "/teacher/courses/{cid}/dashboard", None, "teacher"),
@@ -336,8 +343,8 @@ def _worker_read(cookies: dict, fx: dict, n: int, durations: list, codes: dict,
 #   W2 作业提交：夹具 maxSubmissions=0 表示不限次，每次真实 INSERT 新提交记录（INSERT 语义）
 #   W3 资源可见性：教师域，真实 UPDATE；字段名为 visibleToAll（非 visibility）
 WRITE_PLAN = [
-    ("complete", "student", "POST",
-     "/student/courses/{cid}/tasks/{task}/complete", {"completionType": "text"}),
+    ("progress", "student", "POST",
+     "/student/courses/{cid}/items/{item}/progress", {"dwellSeconds": 1}),
     ("submit", "student", "POST",
      "/student/assignments/{task}/submit", {"content": "压测提交内容", "fileUrls": []}),
     ("visibility", "teacher", "PATCH",
@@ -345,7 +352,7 @@ WRITE_PLAN = [
 ]
 
 # 各写操作在 2xx 之外「可预期的业务拒绝码」：计入业务拒绝，不计入故障。
-WRITE_ACCEPT_EXTRA = {"complete": {409}, "submit": {409}, "visibility": set()}
+WRITE_ACCEPT_EXTRA = {"progress": {409}, "submit": {409}, "visibility": set()}
 
 
 def _worker_write(cookies: dict, fx: dict, n: int, durations: list, codes: dict,
@@ -362,6 +369,7 @@ def _worker_write(cookies: dict, fx: dict, n: int, durations: list, codes: dict,
         key, role, meth, tmpl, body = plan[(wid + i) % len(plan)]
         path = (tmpl.replace("{cid}", str(fx["cid"]))
                     .replace("{task}", str(fx["task"]))
+                    .replace("{item}", str(fx.get("item")))
                     .replace("{rid}", str(fx["rid"])))
         payload = dict(body)
         if "visibleToAll" in payload:
@@ -771,7 +779,7 @@ def main() -> int:
     post_ok = post.login("student")
     st_list, o_list, dt1 = post.req("GET", "/courses?page=1&size=20")
     st_dash, o_dash, dt2 = post.req("GET", f"/courses/{fx['cid']}")
-    st_prog, o_prog, dt3 = post.req("GET", f"/student/courses/{fx['cid']}/progress-summary")
+    st_prog, o_prog, dt3 = post.req("GET", f"/student/courses/{fx['cid']}/outline")
     post.close()
     print(f"  重新登录={'成功' if post_ok else '失败'} | 课程列表 HTTP {st_list} | "
           f"课程详情 HTTP {st_dash} | 学习进度 HTTP {st_prog}")
