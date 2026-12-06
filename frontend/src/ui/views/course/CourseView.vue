@@ -176,6 +176,10 @@
           :course-id="courseId"
           :role="role"
         />
+        <ClassroomActivitiesTab
+          v-else-if="currentTab === 'activities' && role === 'student'"
+          :course-id="courseId"
+        />
         <TabUnavailable v-else />
       </div>
     </div>
@@ -196,6 +200,7 @@ import SettingsTab from './tabs/SettingsTab.vue'
 import TeacherClassesTab from './tabs/TeacherClassesTab.vue'
 import TabUnavailable from './tabs/TabUnavailable.vue'
 import CourseNoticesTab from './tabs/CourseNoticesTab.vue'
+import ClassroomActivitiesTab from './tabs/ClassroomActivitiesTab.vue'
 import TeacherBankView from '../teacher/TeacherBankView.vue'
 import TeacherExamsView from '../teacher/TeacherExamsView.vue'
 import TeacherGradesView from '../teacher/TeacherGradesView.vue'

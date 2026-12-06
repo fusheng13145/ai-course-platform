@@ -179,6 +179,12 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
     () => interactionApi.getSignInList(3),
   ],
   [
+    'interaction.getStudentSignIns',
+    'get',
+    '/interaction/sign-in/course/3/student',
+    () => interactionApi.getStudentSignIns(3),
+  ],
+  [
     'interaction.getStudentSignInDetail',
     'get',
     '/interaction/sign-in/5/detail',
@@ -228,6 +234,18 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
     'get',
     '/interaction/vote/6/result',
     () => interactionApi.getVoteResult(6),
+  ],
+  [
+    'interaction.getStudentVotes',
+    'get',
+    '/interaction/vote/course/3/student',
+    () => interactionApi.getStudentVotes(3),
+  ],
+  [
+    'interaction.castVote',
+    'post',
+    '/interaction/vote/6/vote',
+    () => interactionApi.castVote(6, {}),
   ],
   // knowledgePointRelation（create 委托 knowledge.addRelation，另测）
   [
@@ -442,8 +460,8 @@ describe('纯转发模块契约（method + URL）', () => {
       interaction: Object.keys(interactionApi).filter((k) => k !== 'default').length,
     }
     expect(counts.permission).toBe(6)
-    expect(counts.grade).toBe(8)
-    expect(counts.interaction).toBe(15)
+    expect(counts.grade).toBe(10)
+    expect(counts.interaction).toBe(18)
   })
 })
 

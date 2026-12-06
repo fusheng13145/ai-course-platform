@@ -1,9 +1,11 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Vote;
 import com.aicourse.entity.VoteRecord;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.VoteMapper;
 import com.aicourse.mapper.VoteRecordMapper;
@@ -38,6 +40,8 @@ class VoteServiceImplTest {
     @Mock
     private CourseMapper courseMapper;
     @Mock
+    private CourseEnrollmentMapper enrollmentMapper;
+    @Mock
     private Authentication auth;
 
     private VoteServiceImpl service;
@@ -46,8 +50,10 @@ class VoteServiceImplTest {
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Vote.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), VoteRecord.class);
-        service = new VoteServiceImpl(courseMapper, voteRecordMapper);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), CourseEnrollment.class);
+        service = new VoteServiceImpl(courseMapper, voteRecordMapper, enrollmentMapper);
         ReflectionTestUtils.setField(service, "baseMapper", voteMapper);
+        lenient().when(enrollmentMapper.selectCount(any())).thenReturn(1L);
     }
 
     private Vote vote(Long id, Long courseId, String mode, String status) {
@@ -280,5 +286,42 @@ class VoteServiceImplTest {
         r.setChoice("A");
         when(voteRecordMapper.selectOne(any(Wrapper.class))).thenReturn(r);
         assertSame(r, service.myVote(1L, 5L));
+    }
+
+    // ===== 学生课程活动 =====
+    @Test
+    @DisplayName("vote 未选课拒绝参与")
+    void vote_notEnrolled() {
+        when(voteMapper.selectById(1L)).thenReturn(vote(1L, 10L, Vote.MODE_SINGLE, Vote.STATUS_ONGOING));
+        when(enrollmentMapper.selectCount(any())).thenReturn(0L);
+        VoteRecord rec = new VoteRecord();
+        rec.setChoice("A");
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.vote(1L, rec, 5L, "1.1.1.1", "ua"));
+        assertEquals(403, ex.getCode());
+        verify(voteRecordMapper, never()).insert(any(VoteRecord.class));
+    }
+
+    @Test
+    @DisplayName("listStudentByCourse 回填本人选择")
+    void listStudent_ok() {
+        when(voteMapper.selectList(any())).thenReturn(List.of(
+                vote(1L, 10L, Vote.MODE_SINGLE, Vote.STATUS_ONGOING),
+                vote(2L, 10L, Vote.MODE_SINGLE, Vote.STATUS_CLOSED)));
+        VoteRecord mine = new VoteRecord();
+        mine.setVoteId(1L);
+        mine.setChoice("B");
+        when(voteRecordMapper.selectList(any())).thenReturn(List.of(mine));
+        List<com.aicourse.vo.InteractionVOs.StudentVoteVO> rows = service.listStudentByCourse(10L, 5L);
+        assertEquals(2, rows.size());
+        assertEquals("B", rows.get(0).getMyChoice());
+        assertNull(rows.get(1).getMyChoice());
+    }
+
+    @Test
+    @DisplayName("listStudentByCourse 未选课拒绝")
+    void listStudent_notEnrolled() {
+        when(enrollmentMapper.selectCount(any())).thenReturn(0L);
+        assertThrows(BusinessException.class, () -> service.listStudentByCourse(10L, 5L));
     }
 }

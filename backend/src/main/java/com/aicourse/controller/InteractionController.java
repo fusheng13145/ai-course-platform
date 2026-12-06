@@ -112,6 +112,15 @@ public class InteractionController {
 
     // ===================== 签到（学生） =====================
 
+    /** 学生查看本课程全部签到活动及本人签到状态 */
+    @GetMapping("/sign-in/course/{courseId}/student")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<List<InteractionVOs.StudentSignInVO>> listStudentSignIns(@PathVariable Long courseId,
+                                                                               Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(signInService.listStudentByCourse(courseId, userId));
+    }
+
     /** 学生查看签到详情；服务层校验必须已选该课程。 */
     @GetMapping("/sign-in/{id}/detail")
     @PreAuthorize("hasRole('STUDENT')")
@@ -177,6 +186,15 @@ public class InteractionController {
     public ApiResponse<List<InteractionVOs.VoteVO>> listVotes(@PathVariable Long courseId, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(InteractionVOs.VoteVO.from(voteService.listByCourse(courseId, userId, auth)));
+    }
+
+    /** 学生查看本课程全部投票活动及本人选择 */
+    @GetMapping("/vote/course/{courseId}/student")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<List<InteractionVOs.StudentVoteVO>> listStudentVotes(@PathVariable Long courseId,
+                                                                           Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(voteService.listStudentByCourse(courseId, userId));
     }
 
     // ===================== 投票（公开查询 / 学生） =====================

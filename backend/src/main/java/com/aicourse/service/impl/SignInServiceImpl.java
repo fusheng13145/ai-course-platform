@@ -159,6 +159,32 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         return this.list(qw);
     }
 
+    /**
+     * 学生课程签到列表：只返回本人已选课程的活动，并用一次查询回填本人签到状态。
+     */
+    @Override
+    public List<com.aicourse.vo.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId) {
+        assertStudentEnrolled(courseId, userId);
+        List<SignIn> activities = this.list(new LambdaQueryWrapper<SignIn>()
+                .eq(SignIn::getCourseId, courseId)
+                .ne(SignIn::getStatus, SignIn.STATUS_PENDING)
+                .orderByDesc(SignIn::getCreatedAt));
+        if (activities.isEmpty()) {
+            return List.of();
+        }
+        List<SignInRecord> mine = signInRecordMapper.selectList(new LambdaQueryWrapper<SignInRecord>()
+                .eq(SignInRecord::getStudentId, userId)
+                .in(SignInRecord::getSignInId, activities.stream().map(SignIn::getId).toList()));
+        Map<Long, SignInRecord> byActivity = new HashMap<>();
+        if (mine != null) {
+            mine.forEach(record -> byActivity.put(record.getSignInId(), record));
+        }
+        return activities.stream()
+                .map(activity -> com.aicourse.vo.InteractionVOs.StudentSignInVO.from(
+                        activity, byActivity.get(activity.getId())))
+                .toList();
+    }
+
 
     /** 签到相关操作 */
     @Override

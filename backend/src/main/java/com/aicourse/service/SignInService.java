@@ -91,4 +91,12 @@ public interface SignInService extends IService<SignIn> {
      * @return 该学生所有签到记录
      */
     List<SignInRecord> listMyRecords(Long userId);
+
+    /**
+     * 学生课程活动列表：本人已选课程下的全部签到，并带上本人签到状态。
+     *
+     * <p>教师端 {@link #listByCourse} 首行即做课程归属校验，学生无法复用；学生侧必须
+     * 以「已选课」为边界，否则拿到 courseId 就能看到别的课程活动。</p>
+     */
+    List<com.aicourse.vo.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId);
 }

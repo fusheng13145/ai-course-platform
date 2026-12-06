@@ -1,0 +1,584 @@
+<template>
+  <section class="classroom-activities" aria-label="课堂活动">
+    <div class="course-tab-bar">
+      <div>
+        <h2>
+          课堂活动
+          <span class="chip chip-mute">{{ openCount }} 项进行中</span>
+        </h2>
+      </div>
+      <div class="course-tab-actions">
+        <button class="btn btn-ghost" type="button" :disabled="loading" @click="load()">
+          {{ loading ? '刷新中…' : '刷新' }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="error" class="callout danger" role="alert">
+      <span>{{ error }}</span>
+      <button class="btn btn-sm" type="button" :disabled="loading" @click="load()">重试</button>
+    </div>
+
+    <template v-else>
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2>
+              签到 <span class="chip chip-mute">{{ signIns.length }} 次</span>
+            </h2>
+          </div>
+        </header>
+
+        <ul v-if="signIns.length" class="activity-list">
+          <li v-for="row in signIns" :key="`sign-${row.id}`" class="activity-row">
+            <div class="activity-main">
+              <b>{{ row.title || `签到 #${row.id}` }}</b>
+              <span class="activity-meta">
+                <span class="chip chip-mute">{{ signTypeText(row.type) }}</span>
+                <span class="chip" :class="statusChip(row.status)">{{
+                  statusText(row.status)
+                }}</span>
+                <span v-if="row.signed" class="chip chip-ok">已签到</span>
+                <time>{{ formatTime(row.startedAt || row.createdAt) }}</time>
+              </span>
+            </div>
+            <div class="activity-actions">
+              <template v-if="row.status === 'ONGOING'">
+                <span v-if="row.signed" class="muted">已签到，无需重复</span>
+                <span v-else-if="row.type === 'GESTURE'" class="muted">
+                  手势签到需按教师现场手势完成
+                </span>
+                <template v-else>
+                  <input
+                    v-if="needsCode(row.type)"
+                    v-model="codeInput[row.id]"
+                    class="input code-input"
+                    :placeholder="row.type === 'QR' ? '二维码内容' : '签到码'"
+                    :aria-label="`签到码 ${row.title || row.id}`"
+                  />
+                  <button
+                    class="btn btn-primary btn-sm"
+                    type="button"
+                    :disabled="submittingSign === row.id"
+                    @click="submitSign(row)"
+                  >
+                    {{ submittingSign === row.id ? '签到中…' : '签到' }}
+                  </button>
+                </template>
+              </template>
+              <span v-else-if="row.signed" class="muted">已签到</span>
+              <span v-else class="muted">已结束</span>
+            </div>
+          </li>
+        </ul>
+        <div v-else-if="loading" class="empty-state compact"><b>正在加载签到…</b></div>
+        <div v-else class="empty-state compact">
+          <span class="e-ico"><Icon name="check" /></span>
+          <b>本课程暂无签到</b>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2>
+              投票 <span class="chip chip-mute">{{ votes.length }} 项</span>
+            </h2>
+          </div>
+        </header>
+
+        <ul v-if="votes.length" class="activity-list">
+          <li v-for="row in votes" :key="`vote-${row.id}`" class="activity-row vote-row">
+            <div class="activity-main">
+              <b>{{ row.title || `投票 #${row.id}` }}</b>
+              <span class="activity-meta">
+                <span class="chip chip-mute">{{ voteModeText(row.voteMode) }}</span>
+                <span class="chip" :class="statusChip(row.status)">{{
+                  statusText(row.status)
+                }}</span>
+                <span v-if="answered(row)" class="chip chip-ok">已投票</span>
+                <time>{{ formatTime(row.startedAt || row.createdAt) }}</time>
+              </span>
+              <p v-if="row.description" class="vote-desc">{{ row.description }}</p>
+
+              <div v-if="row.status === 'ONGOING'" class="vote-options">
+                <template v-if="row.voteMode === 'TEXT'">
+                  <textarea
+                    v-model="draft[row.id]"
+                    class="input"
+                    rows="2"
+                    placeholder="填写你的回答"
+                    :aria-label="`回答 ${row.title || row.id}`"
+                  ></textarea>
+                </template>
+                <template v-else>
+                  <label v-for="option in optionsOf(row)" :key="option.id" class="vote-option">
+                    <input
+                      v-model="draft[row.id]"
+                      :type="row.voteMode === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
+                      :value="option.id"
+                      :name="`vote-${row.id}`"
+                    />
+                    <span>{{ option.text }}</span>
+                  </label>
+                </template>
+              </div>
+
+              <div v-if="resultOf(row)" class="vote-result">
+                <div v-for="option in optionsOf(row)" :key="option.id" class="result-line">
+                  <span class="result-label">{{ option.text }}</span>
+                  <span class="result-bar">
+                    <i :style="{ width: resultPercent(row, option.id) + '%' }"></i>
+                  </span>
+                  <b>{{ resultCount(row, option.id) }}</b>
+                </div>
+                <p class="result-total">共 {{ resultOf(row)?.total || 0 }} 票</p>
+              </div>
+            </div>
+            <div class="activity-actions">
+              <button
+                v-if="row.status === 'ONGOING'"
+                class="btn btn-primary btn-sm"
+                type="button"
+                :disabled="submittingVote === row.id"
+                @click="submitVote(row)"
+              >
+                {{ submittingVote === row.id ? '提交中…' : answered(row) ? '改投' : '投票' }}
+              </button>
+              <span v-else class="muted">已结束</span>
+            </div>
+          </li>
+        </ul>
+        <div v-else-if="loading" class="empty-state compact"><b>正在加载投票…</b></div>
+        <div v-else class="empty-state compact">
+          <span class="e-ico"><Icon name="clipboard" /></span>
+          <b>本课程暂无投票</b>
+        </div>
+      </section>
+    </template>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import Icon from '../../../components/Icon.vue'
+import interactionApi from '@/api/interaction'
+import { unwrap } from '@/utils/response'
+import { useUi } from '../../../composables/ui'
+
+interface SignInRow {
+  id: number
+  title?: string
+  type?: string
+  status?: string
+  signed?: boolean
+  startedAt?: string | null
+  createdAt?: string | null
+}
+
+interface VoteOption {
+  id: string
+  text: string
+}
+
+interface VoteRow {
+  id: number
+  title?: string
+  description?: string
+  voteMode?: string
+  options?: string
+  status?: string
+  myChoice?: string | null
+  myTextAnswer?: string | null
+  startedAt?: string | null
+  createdAt?: string | null
+}
+
+interface VoteResult {
+  total: number
+  counts: Record<string, number>
+}
+
+const props = defineProps<{ courseId: number }>()
+const ui = useUi()
+
+const signIns = ref<SignInRow[]>([])
+const votes = ref<VoteRow[]>([])
+const results = ref<Record<number, VoteResult>>({})
+const loading = ref(false)
+const error = ref('')
+const submittingSign = ref<number | null>(null)
+const submittingVote = ref<number | null>(null)
+const codeInput = ref<Record<number, string>>({})
+const draft = ref<Record<number, string | string[]>>({})
+
+const openCount = computed(
+  () =>
+    signIns.value.filter((row) => row.status === 'ONGOING' && !row.signed).length +
+    votes.value.filter((row) => row.status === 'ONGOING').length,
+)
+
+function errMsg(e: unknown, fallback: string): string {
+  const resp = (e as { response?: { data?: { message?: string } } })?.response
+  return resp?.data?.message || fallback
+}
+
+function rowList<T>(value: unknown): T[] {
+  const data = unwrap<T[] | { list?: T[]; records?: T[] }>(value)
+  if (Array.isArray(data)) return data
+  return data?.list || data?.records || []
+}
+
+function optionsOf(row: VoteRow): VoteOption[] {
+  if (!row.options) return []
+  try {
+    const parsed = JSON.parse(row.options)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((item, index) => {
+        if (typeof item === 'string') return { id: item, text: item }
+        if (item && typeof item === 'object') {
+          const raw = item as Record<string, unknown>
+          const id = String(raw.id ?? raw.value ?? index)
+          return { id, text: String(raw.text ?? raw.label ?? id) }
+        }
+        return { id: String(index), text: String(item) }
+      })
+      .filter((item) => item.id !== '')
+  } catch {
+    return []
+  }
+}
+
+function answered(row: VoteRow): boolean {
+  return Boolean(row.myChoice || row.myTextAnswer)
+}
+
+function resultOf(row: VoteRow): VoteResult | null {
+  return results.value[row.id] || null
+}
+
+function resultCount(row: VoteRow, optionId: string): number {
+  return resultOf(row)?.counts?.[optionId] || 0
+}
+
+function resultPercent(row: VoteRow, optionId: string): number {
+  const total = resultOf(row)?.total || 0
+  if (!total) return 0
+  return Math.round((resultCount(row, optionId) / total) * 100)
+}
+
+function syncDraft(rows: VoteRow[]) {
+  const next: Record<number, string | string[]> = {}
+  for (const row of rows) {
+    const current = draft.value[row.id]
+    if (current !== undefined) {
+      next[row.id] = current
+      continue
+    }
+    if (row.voteMode === 'TEXT') {
+      next[row.id] = row.myTextAnswer || ''
+    } else if (row.voteMode === 'MULTIPLE_CHOICE') {
+      next[row.id] = parseMulti(row.myChoice)
+    } else {
+      next[row.id] = row.myChoice || ''
+    }
+  }
+  draft.value = next
+}
+
+function parseMulti(value?: string | null): string[] {
+  if (!value) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return [value]
+  }
+}
+
+async function loadResults(rows: VoteRow[]) {
+  const targets = rows.filter((row) => row.status !== 'ONGOING' || answered(row))
+  const pairs = await Promise.all(
+    targets.map(async (row) => {
+      try {
+        const res = await interactionApi.getVoteResult(row.id)
+        return [row.id, unwrap<VoteResult>(res)] as const
+      } catch {
+        return [row.id, null] as const
+      }
+    }),
+  )
+  const next: Record<number, VoteResult> = {}
+  for (const [id, result] of pairs) {
+    if (result) next[id] = result
+  }
+  results.value = next
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const [signRes, voteRes] = await Promise.all([
+      interactionApi.getStudentSignIns(props.courseId),
+      interactionApi.getStudentVotes(props.courseId),
+    ])
+    signIns.value = rowList<SignInRow>(signRes)
+    votes.value = rowList<VoteRow>(voteRes)
+    syncDraft(votes.value)
+    await loadResults(votes.value)
+  } catch (e) {
+    error.value = errMsg(e, '课堂活动加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function needsCode(type?: string): boolean {
+  return type === 'CODE' || type === 'QR'
+}
+
+function signTypeText(type?: string): string {
+  const map: Record<string, string> = {
+    NORMAL: '普通签到',
+    QR: '二维码签到',
+    CODE: '签到码',
+    GESTURE: '手势签到',
+    LOCATION: '定位签到',
+  }
+  return map[type || ''] || '签到'
+}
+
+function voteModeText(mode?: string): string {
+  const map: Record<string, string> = {
+    SINGLE_CHOICE: '单选',
+    MULTIPLE_CHOICE: '多选',
+    TEXT: '问答',
+  }
+  return map[mode || ''] || '投票'
+}
+
+function statusText(status?: string): string {
+  const map: Record<string, string> = { PENDING: '未发布', ONGOING: '进行中', CLOSED: '已结束' }
+  return map[status || ''] || '未知'
+}
+
+function statusChip(status?: string): string {
+  if (status === 'ONGOING') return 'chip-ok'
+  if (status === 'PENDING') return 'chip-warn'
+  return 'chip-mute'
+}
+
+function formatTime(value?: string | null): string {
+  if (!value) return '时间未知'
+  return String(value).replace('T', ' ').slice(0, 16)
+}
+
+function locate(): Promise<{ latitude: number; longitude: number } | null> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve(null)
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      () => resolve(null),
+      { timeout: 8000 },
+    )
+  })
+}
+
+async function submitSign(row: SignInRow) {
+  if (submittingSign.value === row.id) return
+  const payload: Record<string, unknown> = {}
+  if (needsCode(row.type)) {
+    const code = String(codeInput.value[row.id] || '').trim()
+    if (!code) {
+      ui.toast('请先输入签到码', 'danger')
+      return
+    }
+    payload.submittedCode = code
+  }
+  if (row.type === 'LOCATION') {
+    const point = await locate()
+    if (!point) {
+      ui.toast('无法获取位置，请在浏览器允许定位后重试', 'danger')
+      return
+    }
+    payload.latitude = point.latitude
+    payload.longitude = point.longitude
+  }
+  submittingSign.value = row.id
+  try {
+    await interactionApi.signIn(row.id, payload)
+    ui.toast('签到成功', 'ok')
+    await load()
+  } catch (e) {
+    ui.toast(errMsg(e, '签到失败'), 'danger')
+  } finally {
+    submittingSign.value = null
+  }
+}
+
+async function submitVote(row: VoteRow) {
+  if (submittingVote.value === row.id) return
+  const value = draft.value[row.id]
+  const payload: Record<string, unknown> = {}
+  if (row.voteMode === 'TEXT') {
+    const text = String(value || '').trim()
+    if (!text) {
+      ui.toast('请先填写回答', 'danger')
+      return
+    }
+    payload.textAnswer = text
+  } else if (row.voteMode === 'MULTIPLE_CHOICE') {
+    const choices = Array.isArray(value) ? value : []
+    if (!choices.length) {
+      ui.toast('请至少选择一个选项', 'danger')
+      return
+    }
+    payload.choice = JSON.stringify(choices)
+  } else {
+    if (!value) {
+      ui.toast('请先选择选项', 'danger')
+      return
+    }
+    payload.choice = String(value)
+  }
+  submittingVote.value = row.id
+  try {
+    await interactionApi.castVote(row.id, payload)
+    ui.toast('投票成功', 'ok')
+    await load()
+  } catch (e) {
+    ui.toast(errMsg(e, '投票失败'), 'danger')
+  } finally {
+    submittingVote.value = null
+  }
+}
+
+onMounted(load)
+watch(
+  () => props.courseId,
+  () => load(),
+)
+</script>
+
+<style scoped>
+.classroom-activities {
+  display: grid;
+  gap: 16px;
+}
+
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activity-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid var(--line, #e7e9ee);
+}
+
+.activity-row:first-child {
+  border-top: none;
+}
+
+.activity-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
+
+.activity-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: none;
+}
+
+.code-input {
+  width: 120px;
+}
+
+.muted {
+  color: var(--muted, #6b7280);
+  font-size: 13px;
+}
+
+.vote-desc {
+  margin: 0;
+  color: var(--muted, #6b7280);
+  font-size: 13px;
+}
+
+.vote-options {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+}
+
+.vote-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.vote-result {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f6f7f9);
+}
+
+.result-line {
+  display: grid;
+  grid-template-columns: 96px 1fr 40px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.result-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line, #e7e9ee);
+  overflow: hidden;
+}
+
+.result-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent, #106f63);
+}
+
+.result-total {
+  margin: 0;
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
+</style>

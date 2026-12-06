@@ -243,4 +243,35 @@ class SignInServiceImplCoverageTest {
         verify(signInRecordMapper).updateById(any(SignInRecord.class));
         verify(signInRecordMapper, never()).insert(any(SignInRecord.class));
     }
+
+    @Test
+    @DisplayName("学生课程签到列表：回填本人签到状态")
+    void listStudentByCourse_marksMine() {
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""), SignIn.class);
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""), SignInRecord.class);
+        SignIn a = sign(1L, SignIn.STATUS_ONGOING, SignIn.TYPE_NORMAL);
+        SignIn b = sign(2L, SignIn.STATUS_CLOSED, SignIn.TYPE_NORMAL);
+        when(signInMapper.selectList(any())).thenReturn(List.of(a, b));
+        SignInRecord mine = new SignInRecord();
+        mine.setSignInId(1L);
+        mine.setStatus(SignInRecord.STATUS_SIGNED);
+        when(signInRecordMapper.selectList(any())).thenReturn(List.of(mine));
+
+        List<com.aicourse.vo.InteractionVOs.StudentSignInVO> rows = service.listStudentByCourse(1L, 5L);
+
+        assertEquals(2, rows.size());
+        assertTrue(rows.get(0).getSigned());
+        assertFalse(rows.get(1).getSigned());
+    }
+
+    @Test
+    @DisplayName("学生课程签到列表：未选课拒绝")
+    void listStudentByCourse_notEnrolled() {
+        when(enrollmentMapper.selectCount(any())).thenReturn(0L);
+        assertThrows(BusinessException.class, () -> service.listStudentByCourse(1L, 5L));
+    }
 }

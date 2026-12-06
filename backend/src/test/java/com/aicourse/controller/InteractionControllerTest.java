@@ -477,4 +477,28 @@ class InteractionControllerTest extends ControllerTestBase {
         assertNull(sent.getUserAgent());
         assertEquals("http://x/p.jpg", sent.getPhotoUrl());
     }
+
+    // ==================== 学生课程活动列表 ====================
+
+    @Test
+    @DisplayName("GET /interaction/sign-in/course/3/student - 学生返回本人签到状态")
+    void listStudentSignIns_ok() throws Exception {
+        com.aicourse.vo.InteractionVOs.StudentSignInVO row = new com.aicourse.vo.InteractionVOs.StudentSignInVO();
+        row.setId(9L);
+        row.setSigned(true);
+        when(signInService.listStudentByCourse(eq(3L), eq(1L))).thenReturn(List.of(row));
+
+        mockMvc.perform(get("/interaction/sign-in/course/3/student").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data[0].id").value(9))
+                .andExpect(jsonPath("$.data[0].signed").value(true));
+    }
+
+    @Test
+    @DisplayName("GET /interaction/vote/course/3/student - 教师越权返回403")
+    void listStudentVotes_forbidden_for_teacher() throws Exception {
+        mockMvc.perform(get("/interaction/vote/course/3/student").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isForbidden());
+    }
 }

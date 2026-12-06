@@ -6,9 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Vote;
 import com.aicourse.entity.VoteRecord;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.VoteMapper;
 import com.aicourse.mapper.VoteRecordMapper;
@@ -35,11 +37,14 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
 
     private final CourseMapper courseMapper;
     private final VoteRecordMapper voteRecordMapper;
+    private final CourseEnrollmentMapper enrollmentMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public VoteServiceImpl(CourseMapper courseMapper, VoteRecordMapper voteRecordMapper) {
+    public VoteServiceImpl(CourseMapper courseMapper, VoteRecordMapper voteRecordMapper,
+                           CourseEnrollmentMapper enrollmentMapper) {
         this.courseMapper = courseMapper;
         this.voteRecordMapper = voteRecordMapper;
+        this.enrollmentMapper = enrollmentMapper;
     }
 
 
@@ -130,6 +135,7 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
         if (!Vote.STATUS_ONGOING.equals(vote.getStatus())) {
             throw new BusinessException("投票未在进行中");
         }
+        assertStudentEnrolled(vote.getCourseId(), userId);
         LambdaQueryWrapper<VoteRecord> qw = new LambdaQueryWrapper<VoteRecord>()
                 .eq(VoteRecord::getVoteId, id)
                 .eq(VoteRecord::getStudentId, userId);
@@ -194,7 +200,43 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
         return voteRecordMapper.selectOne(qw);
     }
 
+    /**
+     * 学生课程投票列表：只返回本人已选课程的活动，并用一次查询回填本人选择。
+     */
+    @Override
+    public List<com.aicourse.vo.InteractionVOs.StudentVoteVO> listStudentByCourse(Long courseId, Long userId) {
+        assertStudentEnrolled(courseId, userId);
+        List<Vote> votes = this.list(new LambdaQueryWrapper<Vote>()
+                .eq(Vote::getCourseId, courseId)
+                .ne(Vote::getStatus, Vote.STATUS_PENDING)
+                .orderByDesc(Vote::getCreatedAt));
+        if (votes.isEmpty()) {
+            return List.of();
+        }
+        List<VoteRecord> mine = voteRecordMapper.selectList(new LambdaQueryWrapper<VoteRecord>()
+                .eq(VoteRecord::getStudentId, userId)
+                .in(VoteRecord::getVoteId, votes.stream().map(Vote::getId).toList()));
+        Map<Long, VoteRecord> byVote = new HashMap<>();
+        if (mine != null) {
+            mine.forEach(record -> byVote.put(record.getVoteId(), record));
+        }
+        return votes.stream()
+                .map(vote -> com.aicourse.vo.InteractionVOs.StudentVoteVO.from(vote, byVote.get(vote.getId())))
+                .toList();
+    }
+
     // ===================== 私有辅助 =====================
+
+    /** 学生参与投票必须已选该课：原实现只校验投票进行中，拿到 voteId 即可投任意课程。 */
+    private void assertStudentEnrolled(Long courseId, Long userId) {
+        long count = enrollmentMapper.selectCount(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getCourseId, courseId)
+                .eq(CourseEnrollment::getStudentId, userId)
+                .eq(CourseEnrollment::getIsActive, true));
+        if (count == 0) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "未选该课程，无法参与课堂活动");
+        }
+    }
 
     private void assertCourseOwner(Long courseId, Long userId, Authentication auth) {
         Course course = courseMapper.selectById(courseId);

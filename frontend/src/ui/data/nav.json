@@ -328,6 +328,11 @@
         "icon": "dashboard"
       },
       {
+        "id": "activities",
+        "label": "课堂活动",
+        "icon": "play"
+      },
+      {
         "id": "grades",
         "label": "成绩",
         "icon": "award"

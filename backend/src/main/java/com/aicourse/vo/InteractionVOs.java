@@ -240,4 +240,46 @@ public final class InteractionVOs {
             return records == null ? List.of() : records.stream().map(VoteRecordVO::from).toList();
         }
     }
+
+    /**
+     * 学生侧投票卡片：活动信息 + 本人已投内容。
+     *
+     * <p>不回传 {@code ip}/{@code userAgent}，也不回传他人记录；学生只看到题目与自己的选择，
+     * 票数统计走公开的 {@code /vote/{id}/result}。</p>
+     */
+    @Data
+    public static class StudentVoteVO {
+        private Long id;
+        private Long courseId;
+        private String title;
+        private String description;
+        private String voteMode;
+        private String options;
+        private String status;
+        private LocalDateTime startedAt;
+        private LocalDateTime closedAt;
+        private String myChoice;
+        private String myTextAnswer;
+
+        public static StudentVoteVO from(Vote vote, VoteRecord record) {
+            if (vote == null) {
+                return null;
+            }
+            StudentVoteVO vo = new StudentVoteVO();
+            vo.setId(vote.getId());
+            vo.setCourseId(vote.getCourseId());
+            vo.setTitle(vote.getTitle());
+            vo.setDescription(vote.getDescription());
+            vo.setVoteMode(vote.getVoteMode());
+            vo.setOptions(vote.getOptions());
+            vo.setStatus(vote.getStatus());
+            vo.setStartedAt(vote.getStartedAt());
+            vo.setClosedAt(vote.getClosedAt());
+            if (record != null) {
+                vo.setMyChoice(record.getChoice());
+                vo.setMyTextAnswer(record.getTextAnswer());
+            }
+            return vo;
+        }
+    }
 }

@@ -20,6 +20,9 @@ export const closeSignIn = (id: number | string): Promise<ApiEnvelope<ApiData>> 
 // 课程签到列表（教师）
 export const getSignInList = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/interaction/sign-in/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
+// 课程签到列表（学生，含本人签到状态）
+export const getStudentSignIns = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/sign-in/course/${courseId}/student`) as Promise<ApiEnvelope<ApiData>>
 /**
  * 学生查看签到详情：只返回展示字段，不暴露签到码/手势。
  */
@@ -69,6 +72,15 @@ export const getVoteDetail = (id: number | string): Promise<ApiEnvelope<ApiData>
 // 投票结果
 export const getVoteResult = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/interaction/vote/${id}/result`) as Promise<ApiEnvelope<ApiData>>
+// 课程投票列表（学生，含本人选择）
+export const getStudentVotes = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/interaction/vote/course/${courseId}/student`) as Promise<ApiEnvelope<ApiData>>
+// 学生投票 body: { choice, textAnswer? }
+export const castVote = (
+  id: number | string,
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/interaction/vote/${id}/vote`, data) as Promise<ApiEnvelope<ApiData>>
 
 /**
  * 默认导出对象：模块/组件配置与导出内容
@@ -78,6 +90,7 @@ export default {
   publishSignIn,
   closeSignIn,
   getSignInList,
+  getStudentSignIns,
   getStudentSignInDetail,
   signIn,
   getMySignIn,
@@ -89,4 +102,6 @@ export default {
   getVoteList,
   getVoteDetail,
   getVoteResult,
+  getStudentVotes,
+  castVote,
 }

@@ -141,7 +141,7 @@ const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>>
     { label: '学习', ids: ['chapters', 'points', 'ai', 'graph'] },
     { label: '作业与测评', ids: ['tasks', 'exams', 'grades', 'wrongbook'] },
     { label: '资源与练习', ids: ['resources', 'practice', 'records'] },
-    { label: '概览与交流', ids: ['overview', 'discussion', 'notices'] },
+    { label: '概览与交流', ids: ['overview', 'activities', 'discussion', 'notices'] },
   ],
   teacher: [
     { label: '教学', ids: ['chapters', 'classes', 'grading', 'interaction'] },
