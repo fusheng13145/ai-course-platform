@@ -152,15 +152,17 @@ body[data-theme='dark'] {
 }
 body[data-style='record'][data-theme='dark'] {
   --bg: #0f1117;
-  --surface: #151821;
-  --surface-2: #1b1f2a;
-  --surface-3: #242936;
+  /* 2026-12-06：卡片底与背景只差 6 级、边框几乎不可见，暗色下整页糊成一片。
+     表面提亮一级、line 提亮到 2b3140，卡片边界重新可辨。 */
+  --surface: #171b25;
+  --surface-2: #1e232e;
+  --surface-3: #272c39;
   --input-bg: #1b1f2a;
   --ink: #f2f4f8;
   --ink-2: #c3c8d2;
   --ink-3: #8c94a3;
   --ink-4: #667080;
-  --line: #262b37;
+  --line: #2b3140;
   --line-soft: #202530;
   --line-strong: #343b4a;
   --accent: #7d9bff;

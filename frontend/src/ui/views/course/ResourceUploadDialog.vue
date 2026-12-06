@@ -6,6 +6,15 @@
     :close-on-backdrop="!submitting"
     @update:open="onRequestOpen"
   >
+    <label v-if="!courseId && courseOptions.length" class="field">
+      <span>归属课程</span>
+      <select v-model.number="selectedCourseId" class="input" :disabled="submitting">
+        <option :value="0" disabled>选择课程</option>
+        <option v-for="option in courseOptions" :key="option.id" :value="option.id">
+          {{ option.name }}
+        </option>
+      </select>
+    </label>
     <FilePicker
       ref="pickerRef"
       :items="pickerItems"
@@ -56,13 +65,19 @@ import { useChunkedUpload } from '@/composables/useChunkedUpload'
 import { createResourceFromUploadSession, uploadResource } from '@/api/resource'
 import logger from '@/utils/logger'
 
-const props = defineProps<{
-  open: boolean
-  courseId: number
-  /** 可选：上传后直接归入该章节；缺省为课程级资料 */
-  chapterId?: number | null
-  chapterTitle?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    /** 0 / 缺省表示未锁定课程，由用户在弹窗内选择 */
+    courseId?: number
+    /** 可选：上传后直接归入该章节；缺省为课程级资料 */
+    chapterId?: number | null
+    chapterTitle?: string
+    /** 未锁定课程时供选择的课程清单 */
+    courseOptions?: { id: number; name: string }[]
+  }>(),
+  { courseId: 0, chapterId: null, chapterTitle: '', courseOptions: () => [] },
+)
 const emit = defineEmits<{
   (event: 'update:open', value: boolean): void
   (event: 'success'): void
@@ -86,6 +101,9 @@ const description = ref('')
 const submitting = ref(false)
 const failed = ref(false)
 const formError = ref('')
+/** 未锁定课程时的选择结果；打开时回填为 props.courseId */
+const selectedCourseId = ref(0)
+const targetCourseId = computed(() => props.courseId || selectedCourseId.value)
 
 /** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
 const pickerItems = computed<PickedFile[]>(() => {
@@ -121,6 +139,7 @@ function reset() {
   submitting.value = false
   failed.value = false
   formError.value = ''
+  selectedCourseId.value = props.courseId || 0
   chunked.reset()
   pickerRef.value?.reset()
 }
@@ -182,8 +201,8 @@ async function submit() {
     formError.value = '请选择要上传的文件'
     return
   }
-  if (!props.courseId || props.courseId <= 0) {
-    formError.value = '课程信息缺失，无法上传资源'
+  if (!targetCourseId.value || targetCourseId.value <= 0) {
+    formError.value = '请选择要上传到的课程'
     return
   }
   submitting.value = true
@@ -192,7 +211,7 @@ async function submit() {
     if (isChunked.value) {
       const result = await chunked.upload(pickedFile.value, { chunkThreshold: MAX_BYTES })
       await createResourceFromUploadSession(result.sessionId, {
-        courseId: props.courseId,
+        courseId: targetCourseId.value,
         ...(props.chapterId ? { chapterId: props.chapterId } : {}),
         description: description.value,
       })
@@ -200,7 +219,7 @@ async function submit() {
       // 单文件直传 /resources/upload：小文件沿用旧路径，避免为分片而分片。
       await uploadResource({
         file: pickedFile.value,
-        courseId: props.courseId,
+        courseId: targetCourseId.value,
         ...(props.chapterId ? { chapterId: props.chapterId } : {}),
         description: description.value,
       })

@@ -49,9 +49,9 @@
           <span>起始章节</span>
           <b>{{ firstChapter || '--' }}</b>
         </div>
-        <button class="btn btn-primary" @click="goTab('chapters')">
-          继续学习 <Icon name="arrow" />
-        </button>
+        <!-- 2026-12-06：删除本卡内的「继续学习」主按钮。
+             进入章节的入口已由上方 course-entries 与课程头主按钮各承担一次，
+             这里再放一个主按钮属于同一功能第三处入口。 -->
       </section>
 
       <section class="card course-facts-card">

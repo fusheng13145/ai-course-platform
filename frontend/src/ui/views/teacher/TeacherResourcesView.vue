@@ -8,6 +8,9 @@
       </div>
       <div class="page-head-actions">
         <button class="btn btn-ghost" :disabled="loading" @click="load">刷新</button>
+        <button class="btn btn-primary" :disabled="!courses.length" @click="openUpload(0)">
+          上传资源
+        </button>
       </div>
     </header>
 
@@ -65,7 +68,7 @@
           </div>
           <div class="res-group-actions">
             <span class="chip chip-mute">{{ group.rows.length }} 个资源</span>
-            <button class="btn btn-sm btn-primary" @click="openUpload(group.courseId)">
+            <button class="btn btn-sm btn-ghost" @click="openUpload(group.courseId)">
               上传资源
             </button>
           </div>
@@ -112,6 +115,7 @@
     <ResourceUploadDialog
       :open="uploadOpen"
       :course-id="uploadCourseId"
+      :course-options="courseOptions"
       @update:open="uploadOpen = $event"
       @success="onUploaded"
     />
@@ -271,6 +275,11 @@ const summaryLine = computed(() => {
   if (error.value) return '资源数据暂不可用'
   return `${allRows.value.length} 个资源 · 覆盖 ${courses.value.length} 门课程`
 })
+
+/** 页头统一上传入口用：未锁定课程时在弹窗里选择归属课程 */
+const courseOptions = computed(() =>
+  courses.value.map((course) => ({ id: course.id, name: course.name })),
+)
 
 function openPreview(row: ResourceRow) {
   previewRow.value = { id: row.id, fileName: row.fileName, fileType: row.ext.toLowerCase() }

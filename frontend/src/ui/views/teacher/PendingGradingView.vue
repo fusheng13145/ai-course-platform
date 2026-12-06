@@ -906,8 +906,8 @@ onMounted(() => load())
   }
   .pending-queue {
     height: auto;
-    max-height: none;
-    /* 单列时列表按内容高度收，不留整屏空白 */
+    /* 单列时列表按内容收，但不超过半屏：138 条全展开会把详情推到几屏之外 */
+    max-height: 60vh;
     min-height: 0;
   }
   .pending-detail {

@@ -126,6 +126,9 @@ body[data-app='ui'][data-theme='dark'] {
   --sh-card-hover: 0 1px 3px rgba(0, 0, 0, 0.45);
   --sh-pop: 0 10px 28px rgba(0, 0, 0, 0.5);
   --focus: 0 0 0 3px rgba(79, 179, 164, 0.2);
+  /* 壳层尺寸与浅色同步：暗色实测顶栏曾因 theme.css 基座 58px 比浅色高 2px */
+  --nav-w: 208px;
+  --header-h: 56px;
 }
 
 /* 渐变地：固定附着，滚动时不产生色带位移 */
@@ -1047,7 +1050,9 @@ body[data-app='ui'] .modal-panel,
 body[data-app='ui'] .confirm-card {
   border: 1px solid var(--white-line);
   border-radius: var(--r-xl);
-  background: var(--glass-3, rgba(255, 255, 255, 0.94));
+  /* 2026-12-06：弹窗由半透明玻璃改实底——0.94 的玻璃仍会让背后的指标数字透上来，
+     表单类浮层需要完全不透。 */
+  background: var(--surface);
   box-shadow: var(--sh-pop);
 }
 
@@ -1298,9 +1303,10 @@ body[data-app='ui'] .page-summary {
 
 body[data-app='ui'] .kpi-grid {
   display: grid;
-  /* 指标数量按页而定（3–5 张）：auto-fit 让 4 张仍为四列，3 张不再留空格、5 张不换行 */
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+  /* 指标数量按页而定（3–5 张）：auto-fit 让 4 张仍为四列，3 张不再留空格、5 张不换行。
+     2026-12-06：最小列宽 180 → 168，1024 档内容区 726px 时 4 张不再掉成 3+1。 */
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
   margin-top: 20px;
 }
 
@@ -3425,9 +3431,11 @@ body[data-app='ui'] .cf:focus-within {
   body[data-app='ui'] .topbar-search .search-label {
     display: none;
   }
-  body[data-app='ui'] .search-trigger {
+  /* 选择器带上 .topbar 才能与宽屏规则同特异性；宽度靠 --search-min 令牌切换，
+     不靠特异性互压（250px 写死曾把 1024 档压成空框） */
+  body[data-app='ui'] .topbar .search-trigger {
+    --search-min: 34px;
     width: 34px;
-    min-width: 34px;
     padding: 0;
     justify-content: center;
   }
@@ -4299,7 +4307,9 @@ body[data-app='ui'] .context-page {
 }
 
 body[data-app='ui'] .topbar .search-trigger {
-  min-width: 250px;
+  /* 2026-12-06：宽度改由令牌决定。此前写死 250px 且特异性高于 1180 媒体块里的
+     34px 收缩规则，导致 1024 档搜索框塌成一个 250px 的空框。 */
+  min-width: var(--search-min, 250px);
   min-height: 32px;
   border-color: var(--line);
   border-radius: var(--r-ctl);
