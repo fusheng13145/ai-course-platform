@@ -74,29 +74,8 @@ body[data-app='ui'] .btn-sm .icon {
 }
 
 /* ---------------- 图标按钮 ---------------- */
-
-body[data-app='ui'] .icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--r-ctl, 8px);
-  background: transparent;
-  color: var(--ink-3);
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-body[data-app='ui'] .icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--ink);
-}
+/* 2026-12-06 收敛：基础块与 hover 已迁至 space.css（该层最后加载，30px 尺寸与透明底由它赢下）。
+   本文件保留无重复的焦点环与图标尺寸。 */
 
 body[data-app='ui'] .icon-btn:focus-visible {
   outline: none;

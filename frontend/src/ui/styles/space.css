@@ -1309,6 +1309,36 @@ body[data-app='ui'][data-style='record'] .text-btn {
   font-size: var(--fs-meta);
 }
 
+/* 2026-12-06 收敛：.icon-btn 基础态原先在 app.css（两处）、buttons、redesign 各写一块，
+   尺寸从 36 递减到 32 再到 30，只有最后一层赢。此处按当前生效值写唯一一套。
+   注：place-items 是 app.css 时代 display:grid 的遗留，后来 display 被改成 inline-flex，
+   该属性已不产生效果；保留是为了让渲染与收敛前逐字节一致，待像素基线后另行清理。 */
+body[data-app='ui'] .icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+body[data-app='ui'] .icon-btn:hover {
+  border-color: transparent;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
 body[data-app='ui'] .chip,
 body[data-app='ui'] .tag-chip {
   height: 24px;

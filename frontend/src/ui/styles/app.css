@@ -173,19 +173,8 @@ body[data-app='ui'] kbd {
   color: var(--ink-3);
   background: var(--surface-2);
 }
-body[data-app='ui'] .icon-btn {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 1px solid transparent;
-  position: relative;
-}
-body[data-app='ui'] .icon-btn:hover {
-  background: var(--surface-2);
-  border-color: var(--line);
-  color: var(--ink);
-}
+/* 2026-12-06 删除：.icon-btn 基础块与 hover（尺寸 36、grid 布局、透明边框）。
+   实际生效值由后加载的层逐项改写，已收敛到 space.css 唯一一处；此处只留图标尺寸。 */
 body[data-app='ui'] .icon-btn .icon {
   width: 18px;
   height: 18px;
@@ -1275,15 +1264,7 @@ body[data-app='ui'] .role-switch button.is-active {
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
-body[data-app='ui'] .icon-btn {
-  border-color: var(--line);
-  background: var(--surface);
-  width: 32px;
-  height: 32px;
-}
-body[data-app='ui'] .icon-btn:hover {
-  background: var(--surface-2);
-}
+/* 2026-12-06 删除：.icon-btn 的 32px 尺寸与底色覆盖块，已并入 space.css 的唯一一套。 */
 /* 账号菜单：右上角用户胶囊（下拉触发器），内含个人中心 / 退出登录 */
 body[data-app='ui'] .user-menu {
   position: relative;

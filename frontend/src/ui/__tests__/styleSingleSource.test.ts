@@ -38,6 +38,7 @@ const OWNER: Record<string, string> = {
   'btn-danger': 'components/buttons.css',
   'btn-block': 'components/buttons.css',
   'text-btn': 'space.css',
+  'icon-btn': 'space.css',
 }
 
 /**

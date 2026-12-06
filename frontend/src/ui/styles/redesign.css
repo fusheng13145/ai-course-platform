@@ -303,19 +303,8 @@ body[data-app='ui'] .search-trigger kbd {
   color: var(--ink-4);
   font-size: 10px;
 }
-body[data-app='ui'] .icon-btn {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-3);
-}
-body[data-app='ui'] .icon-btn:hover {
-  border-color: transparent;
-  background: var(--surface-2);
-  color: var(--ink);
-}
+/* 2026-12-06 删除：.icon-btn 基础块与 hover（30px/6px 圆角/透明底这一层是最后生效者）。
+   已连同 app 与 buttons 的同名块收敛到 space.css 唯一一处。 */
 body[data-app='ui'] .ai-trigger {
   height: 30px;
   padding: 0 9px;
