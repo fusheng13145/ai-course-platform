@@ -1414,7 +1414,7 @@ watch(
   width: 272px;
   overflow: hidden;
   border-right: 1px solid var(--line);
-  box-shadow: 0 18px 44px color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 18%, transparent);
   transform: translateX(-102%);
   transition: transform 0.24s var(--ease);
 }
@@ -2306,7 +2306,7 @@ watch(
     z-index: 20;
     width: 272px;
     border-right: 1px solid var(--line);
-    box-shadow: 0 18px 44px color-mix(in srgb, var(--ink) 22%, transparent);
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 18%, transparent);
   }
   .ai-side.is-collapsed {
     width: 272px;

@@ -907,21 +907,19 @@ onMounted(loadHome)
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
-  padding: 16px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--r-tile);
   background: var(--glass-wash);
   text-align: left;
   cursor: pointer;
   transition:
-    transform 0.22s var(--ease),
     border-color 0.22s ease,
     background 0.18s ease;
 }
 
 .hv-course:hover {
-  transform: translateY(-2px);
-  border-color: var(--white-line-2);
+  border-color: var(--line-strong);
   background: var(--glass-ctl);
 }
 

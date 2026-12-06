@@ -282,18 +282,16 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 .course-facts-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 .course-fact {
   min-width: 0;
-  padding: 16px 18px;
+  padding: 12px 14px;
   border: 1px solid var(--white-line);
   border-radius: var(--r-tile);
-  background: var(--glass-2);
+  background: var(--surface);
   box-shadow: var(--sh-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .course-fact small {
@@ -305,10 +303,10 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
 
 .course-fact b {
   display: block;
-  margin-top: 8px;
+  margin-top: 6px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
@@ -342,14 +340,12 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
   box-shadow: var(--sh-card);
   text-align: left;
   cursor: pointer;
-  transition:
-    transform 0.24s ease,
-    box-shadow 0.24s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .course-entry:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-hover);
+  border-color: var(--line-strong);
+  background: var(--glass-ctl);
 }
 
 .course-entry small {

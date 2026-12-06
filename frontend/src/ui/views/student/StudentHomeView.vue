@@ -706,10 +706,8 @@ onMounted(loadAll)
     transform 0.2s ease-out;
 }
 .sh-course:hover {
-  transform: translateY(-2px);
-  border-color: var(--white-line-2);
+  border-color: var(--line-strong);
   background: var(--glass-ctl);
-  box-shadow: var(--sh-card-hover);
 }
 .sh-course:focus-visible {
   outline: none;

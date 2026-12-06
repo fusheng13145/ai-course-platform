@@ -442,7 +442,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px 14px;
+  padding: 12px 16px 10px;
 }
 
 .res-group-title {
@@ -484,7 +484,7 @@ onMounted(load)
 
 .res-note,
 .res-empty {
-  padding: 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--line-soft);
   color: var(--ink-3);
   font-size: 12px;

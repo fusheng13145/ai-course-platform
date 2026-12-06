@@ -219,10 +219,8 @@ onUnmounted(() => {
 }
 .cf:hover,
 .cf:focus-visible {
-  transform: translateY(-3px);
-  border-color: var(--white-line-2);
+  border-color: var(--line-strong);
   background: var(--glass-ctl-hover);
-  box-shadow: var(--sh-card-hover);
 }
 .cf:focus-visible {
   outline: none;

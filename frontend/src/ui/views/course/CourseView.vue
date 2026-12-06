@@ -18,7 +18,6 @@
             class="course-title-type"
             :class="{ 'is-typing': !titleTypedDone }"
             :aria-label="courseTitleText"
-            :style="{ fontSize: 'clamp(26px, 2.2vw, 32px)', lineHeight: 1.25 }"
           >
             <span aria-hidden="true">{{ titleTyped }}</span>
           </h1>
@@ -442,7 +441,7 @@ watch(
 /* 课程名是页内主标题：此前没有任何规则给它设字号，走的是浏览器默认 h1（2em≈38px），
    视觉重量压过下方内容区。收敛到 26–32px，与元信息行、进度环形成清晰层级。 */
 .course-title-line h1 {
-  font-size: clamp(26px, 2.2vw, 32px);
+  font-size: 22px;
   line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;

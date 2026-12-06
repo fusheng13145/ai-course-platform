@@ -267,7 +267,7 @@ onMounted(load)
 
 .signin-card h1 {
   margin: 0;
-  font-size: clamp(20px, 3vw, 26px);
+  font-size: 20px;
   line-height: 1.35;
 }
 
@@ -329,7 +329,7 @@ onMounted(load)
 }
 
 .state-box {
-  padding: 40px 0;
+  padding: 32px 0;
   color: var(--muted, #64748b);
 }
 

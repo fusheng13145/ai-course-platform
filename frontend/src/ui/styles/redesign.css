@@ -210,12 +210,12 @@ body[data-app='ui'] .course-tabs {
   gap: 6px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-lg);
   background: var(--surface-2);
 }
 body[data-app='ui'] .course-head + .tabs button,
 body[data-app='ui'] .course-tabs button {
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
 }
 body[data-app='ui'] .course-head + .tabs button.is-active,
 body[data-app='ui'] .course-tabs button.is-active {

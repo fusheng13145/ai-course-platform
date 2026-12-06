@@ -2086,13 +2086,13 @@ body[data-app='ui'][data-style='record'] .cell-sub {
   font-size: 10.5px;
 }
 body[data-app='ui'][data-style='record'] .table-empty td {
-  padding: 34px var(--space-3);
+  padding: 28px var(--space-3);
   font-size: 12px;
 }
 
 /* ---------- 空状态 ---------- */
 body[data-app='ui'][data-style='record'] .empty-state {
-  padding: 40px var(--space-6);
+  padding: 32px var(--space-6);
 }
 body[data-app='ui'][data-style='record'] .empty-state b {
   font-size: 14px;
@@ -2728,9 +2728,9 @@ body[data-app='ui'][data-style='record'] .search-trigger:hover {
   color: var(--ink);
 }
 
-/* ---------- 内容卡：20px 内边距，表卡不重复加粗边框 ---------- */
+/* ---------- 内容卡：16px 内边距（2026-12-06 由 20px 收紧，把高度还给内容），表卡不重复加粗边框 ---------- */
 body[data-app='ui'][data-style='record'] .card {
-  padding: 20px;
+  padding: 16px;
 }
 
 body[data-app='ui'][data-style='record'] .card.table-card,

@@ -549,7 +549,7 @@ onMounted(async () => {
 }
 .result {
   text-align: center;
-  padding: 40px 0;
+  padding: 32px 0;
 }
 .score b {
   display: block;

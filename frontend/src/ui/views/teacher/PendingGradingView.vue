@@ -540,13 +540,15 @@ onMounted(() => load())
   /* 2026-12-06 布局重排：队列是辅助选择器，300px；两卡等高，把宽度与高度都还给作答区 */
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
+  /* 顶部对齐：详情高度跟随内容，不为了和队列齐平而在评分区下方留出大块空白 */
+  align-items: start;
 }
 .pending-queue {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - var(--header-h) - 128px);
-  min-height: 480px;
+  /* 队列固定占满一屏（内部滚动），详情卡按内容自适应但不超过同一高度 */
+  height: calc(100dvh - var(--header-h) - 132px);
+  min-height: 360px;
 }
 .pending-filters {
   display: flex;
@@ -667,8 +669,8 @@ onMounted(() => load())
 .pending-detail {
   display: flex;
   flex-direction: column;
-  min-height: 480px;
-  max-height: calc(100vh - var(--header-h) - 128px);
+  min-height: 360px;
+  max-height: calc(100dvh - var(--header-h) - 132px);
   overflow: hidden;
 }
 .pending-detail-head {
@@ -903,12 +905,14 @@ onMounted(() => load())
     grid-template-columns: minmax(0, 1fr);
   }
   .pending-queue {
+    height: auto;
     max-height: none;
     /* 单列时列表按内容高度收，不留整屏空白 */
     min-height: 0;
   }
   .pending-detail {
     max-height: none;
+    min-height: 0;
   }
   .pending-body {
     grid-template-columns: minmax(0, 1fr);
