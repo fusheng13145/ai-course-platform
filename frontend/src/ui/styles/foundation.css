@@ -453,14 +453,7 @@ body[data-app='ui'] .chip-mute {
 /* ============================================================
    6. 卡片、表格、空态
    ============================================================ */
-/* 2026-12-06：.card 已从本组移除（基础态收敛到 space.css），.stat 仍由本组承载。 */
-body[data-app='ui'] .stat {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-
+/* 2026-12-06：.card 与 .stat 均已收敛到 space.css 的唯一一套，本组不再承载基础态。 */
 body[data-app='ui'] .card-head {
   background: var(--surface);
 }

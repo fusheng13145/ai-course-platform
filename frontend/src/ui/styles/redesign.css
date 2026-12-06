@@ -530,12 +530,7 @@ body[data-app='ui'] .bar i,
 body[data-app='ui'] .progress i {
   background: var(--accent);
 }
-body[data-app='ui'] .stat {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
+/* 2026-12-06 删除：.stat 基础块（surface 底 + --r-card 圆角），已并入 space.css 唯一一套。 */
 
 /* ============ 课程空间 ============ */
 body[data-app='ui'] .course-overview-grid .card {

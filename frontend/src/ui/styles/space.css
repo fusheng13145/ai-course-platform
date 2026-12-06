@@ -1064,8 +1064,30 @@ body[data-app='ui'] .stat-grid {
   overflow: visible;
 }
 
+/* 2026-12-06 收敛：.stat 的基础态原先在 app.css（五处）、foundation、redesign 各写一块，
+   底色在 surface 与 glass-2 之间切换四次，内距在 16 / 18 / 18-20-17 之间跳，圆角在
+   --r-card 与 --r-tile 之间摇摆；只有最后加载的 space 生效。
+   此处按当前生效值写唯一一套。它原先与 .hv-stat / .sh-stat 共用一个选择器组，
+   现单独拆出——那两个类不共享 position/overflow/语义色变量，绑在一起会误伤。
+   断点覆盖（小屏 padding 14px 15px、reduced-motion 关位移）仍保留在本文件媒体查询里。 */
+body[data-app='ui'] .stat {
+  --stat-tint: var(--accent);
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  padding: 18px 20px 17px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    transform var(--dur-move) var(--ease-inout),
+    box-shadow var(--dur-move) ease;
+}
+
 body[data-app='ui'] .hv-stat,
-body[data-app='ui'] .stat,
 body[data-app='ui'] .sh-stat {
   min-height: 0;
   padding: 18px 20px 17px;

@@ -376,9 +376,9 @@ body[data-app='ui'] .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
-body[data-app='ui'] .stat {
-  position: relative;
-}
+/* 2026-12-06 删除：.stat 共五处基础块（本文件内三处 + 两处多选择器组），
+   底色/内距/圆角在多轮迭代里反复改写，只有最后加载的 space 生效。
+   现统一收敛到 space.css 唯一一套；.stat 的语义色变量、position、overflow 一并迁移。 */
 body[data-app='ui'] .stat-top {
   display: flex;
   justify-content: space-between;
@@ -1536,13 +1536,7 @@ body[data-app='ui'] .stat-grid {
   gap: var(--space-3);
   margin: 0 0 18px;
 }
-body[data-app='ui'] .stat {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-  overflow: hidden;
-}
+/* 2026-12-06 删除：.stat 的第二处基础块（surface 底 + overflow），已并入 space.css。 */
 body[data-app='ui'] .stat::after {
   display: none;
 }
@@ -3208,24 +3202,9 @@ body[data-app='ui'] .form-foot {
   border-top: 1px solid var(--line-soft);
 }
 
-/* 2026-12-06：.card 已从本组移除（基础态收敛到 space.css），.stat 仍由本组承载。 */
-body[data-app='ui'] .stat {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-
-/* .card 的 16px 内距为死值（被 redesign 的 20px 覆盖，已并入 space 的 20px），此处删除；
-   下方 @media 内的 16px 仍保留，是窄屏断点的真实覆盖。 */
-
-body[data-app='ui'] .stat:hover,
+/* 2026-12-06：.card 已移除（基础态收敛到 space.css）；.stat 也已收敛，本组改只承载 hover 阴影。 */
 body[data-app='ui'] .card:not(.table-card):not(.course-tile):hover {
   box-shadow: var(--sh-card-hover);
-}
-
-body[data-app='ui'] .stat {
-  padding: var(--space-4);
 }
 
 body[data-app='ui'] .stat-grid,
@@ -3687,13 +3666,9 @@ body[data-app='ui'] .table-wrap tbody tr:hover td {
    渐变只做 6%–8% 的语义色晕染（指标卡右上角），不做大面积铺色。
    ============================================================ */
 
-/* ---------- 指标卡：语义色晕染 + 更大留白 ---------- */
-body[data-app='ui'] .stat {
-  --stat-tint: var(--accent);
-  position: relative;
-  padding: 18px 20px;
-  overflow: hidden;
-}
+/* ---------- 指标卡：语义晕染由 space.css 的 --stat-tint 与 ::before 承担 ---------- */
+/* 2026-12-06 删除：.stat 的第五处基础块（--stat-tint / position / padding / overflow），
+   已并入 space.css 唯一一套；下方 ::before 的晕染绘制仍在本层。 */
 
 body[data-app='ui'] .stat::before {
   content: '';
