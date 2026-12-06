@@ -15,6 +15,7 @@ const wrongApi = vi.hoisted(() => ({
   getMyWrongQuestionStats: vi.fn(),
   generateMyWrongPractice: vi.fn(),
   getMyWrongGroups: vi.fn(),
+  getMyKnowledgeProfile: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
 const confirm = vi.hoisted(() => vi.fn())
@@ -132,6 +133,28 @@ beforeEach(() => {
   })
   wrongApi.getMyWrongQuestionStats.mockResolvedValue({
     data: { total: 4, mastered: 1, unmastered: 3, masteryRate: 0.75 },
+  })
+  wrongApi.getMyKnowledgeProfile.mockResolvedValue({
+    data: [
+      {
+        knowledgePointId: 701,
+        knowledgePointName: 'TCP 与传输层',
+        totalCount: 2,
+        masteredCount: 0,
+        unmasteredCount: 2,
+        masteryRate: 0,
+        level: 'WEAK',
+      },
+      {
+        knowledgePointId: 702,
+        knowledgePointName: '拥塞控制',
+        totalCount: 2,
+        masteredCount: 2,
+        unmasteredCount: 0,
+        masteryRate: 100,
+        level: 'GOOD',
+      },
+    ],
   })
   wrongApi.generateMyWrongPractice.mockResolvedValue({
     data: [
@@ -432,5 +455,50 @@ describe('错题按知识点分组（批次 7）', () => {
     await flushPromises()
     expect(wrongApi.getMyWrongGroups).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('共 1 条')
+  })
+})
+
+describe('错题知识点画像（批次 12）', () => {
+  const openProfile = async (wrapper: ReturnType<typeof mount>) => {
+    await wrapper
+      .findAll('.tabs button')
+      .find((n) => n.text() === '画像')!
+      .trigger('click')
+    await flushPromises()
+  }
+
+  it('切到「画像」才请求画像端点，并渲染掌握率、级别与薄弱统计', async () => {
+    const wrapper = mount(WrongBookPanel)
+    await flushPromises()
+    expect(wrongApi.getMyKnowledgeProfile).not.toHaveBeenCalled()
+    await openProfile(wrapper)
+
+    expect(wrongApi.getMyKnowledgeProfile).toHaveBeenCalledWith({})
+    const text = wrapper.text()
+    expect(text).toContain('TCP 与传输层')
+    expect(text).toContain('0.0%')
+    expect(text).toContain('100.0%')
+    expect(text).toContain('薄弱')
+    expect(text).toContain('良好')
+    expect(text).toContain('1 个薄弱（掌握率 < 50%）')
+  })
+
+  it('课程筛选把 courseId 带进画像请求；画像失败给出可重试错误态', async () => {
+    wrongApi.getMyKnowledgeProfile.mockRejectedValueOnce(new Error('boom'))
+    const wrapper = mount(WrongBookPanel)
+    await flushPromises()
+    await wrapper.find('.wb-filter').setValue('1')
+    await flushPromises()
+    await openProfile(wrapper)
+    expect(wrongApi.getMyKnowledgeProfile).toHaveBeenLastCalledWith({ courseId: 1 })
+    expect(wrapper.text()).toContain('知识点画像加载失败')
+  })
+
+  it('画像为空时给明确空态', async () => {
+    wrongApi.getMyKnowledgeProfile.mockResolvedValueOnce({ data: [] })
+    const wrapper = mount(WrongBookPanel)
+    await flushPromises()
+    await openProfile(wrapper)
+    expect(wrapper.text()).toContain('还没有可用于画像的错题')
   })
 })

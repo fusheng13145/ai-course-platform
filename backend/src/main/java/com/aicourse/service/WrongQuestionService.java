@@ -108,6 +108,15 @@ public interface WrongQuestionService extends com.baomidou.mybatisplus.extension
     List<WrongQuestionGroupVO> getByKnowledgePoints(Long studentId, Long courseId);
 
     /**
+     * 知识点掌握画像：按知识点聚合错题数、已掌握数与掌握率，按待掌握降序。
+     *
+     * @param studentId 学生ID
+     * @param courseId  课程ID（可选）
+     * @return 每个知识点的画像条目；没有错题时返回空列表
+     */
+    List<com.aicourse.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId);
+
+    /**
      * 错题统计
      * @param studentId 学生ID
      * @param courseId 课程ID（可选）

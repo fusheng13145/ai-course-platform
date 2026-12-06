@@ -147,6 +147,20 @@ public class WrongQuestionController {
     }
 
     /**
+     * 知识点掌握画像：每个知识点的错题数、已掌握数与掌握率，按待掌握降序。
+     *
+     * <p>与 {@code /by-kp} 的分工：后者带题目明细用于补标签；本端点只给聚合读数，
+     * 供「画像」视图回答「哪几个知识点最薄弱」，不把整本错题拉进页面。</p>
+     */
+    @GetMapping("/knowledge-profile")
+    public ApiResponse<List<com.aicourse.vo.KnowledgeProfileVO>> knowledgeProfile(
+            @RequestParam(required = false) Long courseId,
+            Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(wrongQuestionService.getKnowledgeProfile(userId, courseId));
+    }
+
+    /**
      * 错题统计
      * @param courseId 课程ID（可选）
      * @param auth 认证信息

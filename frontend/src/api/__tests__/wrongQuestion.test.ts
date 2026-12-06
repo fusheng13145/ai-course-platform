@@ -60,6 +60,13 @@ const CONTRACT: Array<
   ],
   ['getRelatedQuestions', 'get', '/wrong-questions/6/related', [6], []],
   ['getRelated', 'get', '/wrong-questions/6/related', [6], []],
+  [
+    'getMyKnowledgeProfile',
+    'get',
+    '/wrong-questions/knowledge-profile',
+    [{ courseId: 7 }],
+    [{ params: { courseId: 7 } }],
+  ],
 ]
 
 describe('wrongQuestion 契约（方法 / URL / 参数位置）', () => {

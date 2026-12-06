@@ -309,4 +309,23 @@ class WrongQuestionControllerTest extends ControllerTestBase {
         mockMvc.perform(delete("/wrong-questions/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("GET /wrong-questions/knowledge-profile - 画像条目透传且按登录用户查询")
+    void knowledgeProfile_returns_items() throws Exception {
+        com.aicourse.vo.KnowledgeProfileVO item = new com.aicourse.vo.KnowledgeProfileVO();
+        item.setKnowledgePointName("TCP握手");
+        item.setTotalCount(3);
+        item.setMasteredCount(1);
+        item.setUnmasteredCount(2);
+        item.setMasteryRate(33.3);
+        item.setLevel("WEAK");
+        when(wrongQuestionService.getKnowledgeProfile(eq(1L), eq(9L))).thenReturn(List.of(item));
+
+        mockMvc.perform(get("/wrong-questions/knowledge-profile?courseId=9").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].knowledgePointName").value("TCP握手"))
+                .andExpect(jsonPath("$.data[0].unmasteredCount").value(2))
+                .andExpect(jsonPath("$.data[0].level").value("WEAK"));
+    }
 }

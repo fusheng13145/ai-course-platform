@@ -123,6 +123,15 @@ export const getMyWrongGroups = (
   request.get('/wrong-questions/by-kp', { params }) as Promise<ApiEnvelope<ApiData>>
 
 /**
+ * 知识点掌握画像（服务端按 auth 主体作用域）。
+ * 每条含 totalCount / masteredCount / unmasteredCount / masteryRate / level，不携带题目明细。
+ */
+export const getMyKnowledgeProfile = (
+  params: Record<string, unknown> = {},
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/wrong-questions/knowledge-profile', { params }) as Promise<ApiEnvelope<ApiData>>
+
+/**
  * 默认导出对象：模块/组件配置与导出内容
  */
 export default {
@@ -143,4 +152,5 @@ export default {
   getMyWrongQuestionStats,
   generateMyWrongPractice,
   getMyWrongGroups,
+  getMyKnowledgeProfile,
 }

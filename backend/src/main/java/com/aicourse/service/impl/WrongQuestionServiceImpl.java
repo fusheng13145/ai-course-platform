@@ -301,19 +301,73 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
         }
 
         // 回填知识点ID：一次批量查询，避免逐组查询造成 N+1
-        Map<String, Long> idByName = new HashMap<>();
-        List<KnowledgePoint> points = knowledgePointMapper.selectList(
-                new LambdaQueryWrapper<KnowledgePoint>()
-                        .eq(courseId != null, KnowledgePoint::getCourseId, courseId)
-                        .in(KnowledgePoint::getName, grouped.keySet()));
-        for (KnowledgePoint kp : points) {
-            idByName.putIfAbsent(kp.getName(), kp.getId());
-        }
+        Map<String, Long> idByName = resolveKnowledgePointIds(grouped.keySet(), courseId);
 
         return grouped.entrySet().stream()
                 .map(e -> new WrongQuestionGroupVO(idByName.get(e.getKey()), e.getKey(), e.getValue()))
                 .sorted(Comparator.comparing(WrongQuestionGroupVO::getCount).reversed())
                 .toList();
+    }
+
+    @Override
+    public List<com.aicourse.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId) {
+        LambdaQueryWrapper<WrongQuestion> queryWrapper = new LambdaQueryWrapper<WrongQuestion>()
+                .eq(WrongQuestion::getStudentId, studentId)
+                .eq(courseId != null, WrongQuestion::getCourseId, courseId);
+        List<WrongQuestion> wrongQuestions = this.list(queryWrapper);
+        if (wrongQuestions.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, Question> questionById = loadQuestionsById(wrongQuestions);
+        Map<String, List<WrongQuestion>> grouped = new LinkedHashMap<>();
+        for (WrongQuestion wq : wrongQuestions) {
+            for (String kpName : extractKnowledgePointNames(questionById.get(wq.getQuestionId()))) {
+                grouped.computeIfAbsent(kpName, key -> new ArrayList<>()).add(wq);
+            }
+        }
+        Map<String, Long> idByName = resolveKnowledgePointIds(grouped.keySet(), courseId);
+
+        return grouped.entrySet().stream().map(entry -> {
+            List<WrongQuestion> items = entry.getValue();
+            long total = items.size();
+            long mastered = items.stream().filter(wq -> Boolean.TRUE.equals(wq.getMastered())).count();
+            double rate = total == 0 ? 0 : Math.round((double) mastered / total * 1000) / 10.0;
+            com.aicourse.vo.KnowledgeProfileVO profile = new com.aicourse.vo.KnowledgeProfileVO();
+            profile.setKnowledgePointId(idByName.get(entry.getKey()));
+            profile.setKnowledgePointName(entry.getKey());
+            profile.setTotalCount(total);
+            profile.setMasteredCount(mastered);
+            profile.setUnmasteredCount(total - mastered);
+            profile.setMasteryRate(rate);
+            profile.setLastWrongAt(items.stream()
+                    .map(WrongQuestion::getCreatedAt)
+                    .filter(Objects::nonNull)
+                    .max(LocalDateTime::compareTo)
+                    .orElse(null));
+            profile.setLevel(rate >= 80 ? "GOOD" : rate >= 50 ? "ATTENTION" : "WEAK");
+            return profile;
+        })
+                .sorted(Comparator.comparingLong(com.aicourse.vo.KnowledgeProfileVO::getUnmasteredCount)
+                        .reversed()
+                        .thenComparing(com.aicourse.vo.KnowledgeProfileVO::getKnowledgePointName))
+                .toList();
+    }
+
+    /** 知识点名称 → 知识点ID（一次批量查询，避免逐组查询造成 N+1）。 */
+    private Map<String, Long> resolveKnowledgePointIds(Set<String> names, Long courseId) {
+        Map<String, Long> idByName = new HashMap<>();
+        if (names == null || names.isEmpty()) {
+            return idByName;
+        }
+        List<KnowledgePoint> points = knowledgePointMapper.selectList(
+                new LambdaQueryWrapper<KnowledgePoint>()
+                        .eq(courseId != null, KnowledgePoint::getCourseId, courseId)
+                        .in(KnowledgePoint::getName, names));
+        for (KnowledgePoint kp : points) {
+            idByName.putIfAbsent(kp.getName(), kp.getId());
+        }
+        return idByName;
     }
 
     /**

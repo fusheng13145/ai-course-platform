@@ -35,6 +35,7 @@ class WrongQuestionServiceImplTest {
 
     @Mock private QuestionService questionService;
     @Mock private WrongQuestionMapper wrongQuestionMapper;
+    @Mock private com.aicourse.mapper.KnowledgePointMapper knowledgePointMapper;
     @Mock private AIService aiService;
 
     @InjectMocks private WrongQuestionServiceImpl wrongQuestionService;
@@ -44,6 +45,11 @@ class WrongQuestionServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        org.apache.ibatis.builder.MapperBuilderAssistant assistant =
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                assistant, com.aicourse.entity.KnowledgePoint.class);
         ReflectionTestUtils.setField(wrongQuestionService, "baseMapper", wrongQuestionMapper);
 
         testWrongQuestion = new WrongQuestion();
@@ -417,5 +423,71 @@ class WrongQuestionServiceImplTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("知识点画像-按知识点聚合错题与掌握率，待掌握多的排前，级别按掌握率划分")
+    void testGetKnowledgeProfile() {
+        WrongQuestion wq1 = wrongQuestion(1L, 201L, false);
+        WrongQuestion wq2 = wrongQuestion(2L, 202L, false);
+        WrongQuestion wq3 = wrongQuestion(3L, 203L, true);
+        WrongQuestion wq4 = wrongQuestion(4L, 204L, false);
+        when(wrongQuestionMapper.selectList(any())).thenReturn(List.of(wq1, wq2, wq3, wq4));
+
+        Question q1 = question(201L, "[\"TCP握手\"]");
+        Question q2 = question(202L, "[\"TCP握手\"]");
+        Question q3 = question(203L, "[\"拥塞控制\"]");
+        Question q4 = question(204L, "");
+        when(questionService.listByIds(any())).thenReturn(List.of(q1, q2, q3, q4));
+
+        com.aicourse.entity.KnowledgePoint tcp = new com.aicourse.entity.KnowledgePoint();
+        tcp.setId(9L);
+        tcp.setName("TCP握手");
+        when(knowledgePointMapper.selectList(any())).thenReturn(List.of(tcp));
+
+        List<com.aicourse.vo.KnowledgeProfileVO> profile =
+                wrongQuestionService.getKnowledgeProfile(100L, 10L);
+
+        assertEquals(3, profile.size());
+        com.aicourse.vo.KnowledgeProfileVO first = profile.get(0);
+        assertEquals("TCP握手", first.getKnowledgePointName());
+        assertEquals(9L, first.getKnowledgePointId());
+        assertEquals(2, first.getTotalCount());
+        assertEquals(0, first.getMasteredCount());
+        assertEquals(2, first.getUnmasteredCount());
+        assertEquals(0.0, first.getMasteryRate());
+        assertEquals("WEAK", first.getLevel());
+
+        com.aicourse.vo.KnowledgeProfileVO good = profile.stream()
+                .filter(item -> "拥塞控制".equals(item.getKnowledgePointName()))
+                .findFirst().orElseThrow();
+        assertEquals(1, good.getMasteredCount());
+        assertEquals(100.0, good.getMasteryRate());
+        assertEquals("GOOD", good.getLevel());
+        assertEquals("未知知识点", profile.get(1).getKnowledgePointName());
+    }
+
+    @Test
+    @DisplayName("知识点画像-没有错题返回空列表")
+    void testGetKnowledgeProfile_empty() {
+        when(wrongQuestionMapper.selectList(any())).thenReturn(List.of());
+        assertTrue(wrongQuestionService.getKnowledgeProfile(100L, null).isEmpty());
+    }
+
+    private WrongQuestion wrongQuestion(Long id, Long questionId, boolean mastered) {
+        WrongQuestion wq = new WrongQuestion();
+        wq.setId(id);
+        wq.setStudentId(100L);
+        wq.setQuestionId(questionId);
+        wq.setCourseId(10L);
+        wq.setMastered(mastered);
+        return wq;
+    }
+
+    private Question question(Long id, String knowledgePoints) {
+        Question q = new Question();
+        q.setId(id);
+        q.setKnowledgePoints(knowledgePoints);
+        return q;
     }
 }

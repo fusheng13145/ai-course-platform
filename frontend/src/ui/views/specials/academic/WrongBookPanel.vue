@@ -21,6 +21,15 @@
           >
             按知识点
           </button>
+          <button
+            type="button"
+            role="tab"
+            :class="{ 'is-active': view === 'profile' }"
+            :aria-selected="view === 'profile'"
+            @click="switchView('profile')"
+          >
+            画像
+          </button>
         </div>
         <select
           v-if="!props.courseId"
@@ -165,7 +174,7 @@
       </div>
     </template>
 
-    <template v-else>
+    <template v-else-if="view === 'grouped'">
       <p v-if="groupsError" class="form-error">{{ groupsError }}</p>
       <div v-else-if="groupsLoading" class="empty-state compact"><b>正在汇总知识点…</b></div>
       <div v-else-if="!groups.length" class="empty-state compact">
@@ -208,6 +217,55 @@
         <p v-if="allUnclassified" class="academic-note">
           当前题库的题目尚未打知识点标签，错题因此全部归入「未知知识点」；给题目补齐知识点后会自动细分。
         </p>
+      </template>
+    </template>
+
+    <template v-else>
+      <p v-if="profileError" class="form-error">{{ profileError }}</p>
+      <div v-else-if="profileLoading" class="empty-state compact"><b>正在计算掌握画像…</b></div>
+      <div v-else-if="!profile.length" class="empty-state compact">
+        <b>还没有可用于画像的错题</b>
+      </div>
+      <template v-else>
+        <p class="academic-note">
+          共 {{ profile.length }} 个知识点：{{ weakCount }} 个薄弱（掌握率 &lt; 50%）、{{
+            attentionCount
+          }}
+          个需巩固。按待掌握题数倒序。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>知识点</th>
+                <th class="num">错题</th>
+                <th class="num">已掌握</th>
+                <th class="num">待掌握</th>
+                <th class="w-160">掌握率</th>
+                <th class="w-128">级别</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in profile" :key="item.key">
+                <td>{{ item.name }}</td>
+                <td class="num">{{ item.totalCount }}</td>
+                <td class="num">{{ item.masteredCount }}</td>
+                <td class="num">{{ item.unmasteredCount }}</td>
+                <td>
+                  <span class="wb-bar" :class="'is-' + item.level.toLowerCase()">
+                    <span :style="{ width: item.masteryRate + '%' }"></span>
+                  </span>
+                  <small class="academic-note">{{ item.masteryRate.toFixed(1) }}%</small>
+                </td>
+                <td>
+                  <span class="chip" :class="levelChip(item.level)">{{
+                    levelText(item.level)
+                  }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </template>
     </template>
 
@@ -258,6 +316,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   generateMyWrongPractice,
+  getMyKnowledgeProfile,
   getMyWrongGroups,
   getMyWrongQuestionStats,
   getMyWrongQuestions,
@@ -310,7 +369,7 @@ const error = ref('')
 const expanded = ref<number | string | null>(null)
 const busyId = ref<number | string | null>(null)
 
-type ViewMode = 'list' | 'grouped'
+type ViewMode = 'list' | 'grouped' | 'profile'
 const view = ref<ViewMode>('list')
 interface WrongGroup {
   key: string
@@ -327,6 +386,35 @@ const groupedTotal = computed(() =>
 const allUnclassified = computed(
   () => groups.value.length === 1 && /未知|未归类/.test(groups.value[0]?.name || ''),
 )
+
+interface ProfileItem {
+  key: string
+  name: string
+  totalCount: number
+  masteredCount: number
+  unmasteredCount: number
+  masteryRate: number
+  level: string
+}
+const profile = ref<ProfileItem[]>([])
+const profileLoading = ref(false)
+const profileError = ref('')
+const weakCount = computed(() => profile.value.filter((item) => item.level === 'WEAK').length)
+const attentionCount = computed(
+  () => profile.value.filter((item) => item.level === 'ATTENTION').length,
+)
+
+function levelText(level: string): string {
+  if (level === 'GOOD') return '良好'
+  if (level === 'ATTENTION') return '需巩固'
+  return '薄弱'
+}
+
+function levelChip(level: string): string {
+  if (level === 'GOOD') return 'chip-ok'
+  if (level === 'ATTENTION') return 'chip-mute'
+  return 'chip-warn'
+}
 
 async function loadGroups() {
   groupsLoading.value = true
@@ -362,6 +450,43 @@ function switchView(next: ViewMode) {
   view.value = next
   expanded.value = null
   if (next === 'grouped') void loadGroups()
+  if (next === 'profile') void loadProfile()
+}
+
+async function loadProfile() {
+  profileLoading.value = true
+  profileError.value = ''
+  try {
+    const params: Record<string, number | string> = {}
+    if (courseFilter.value != null) params.courseId = courseFilter.value
+    const body = unwrap(await getMyKnowledgeProfile(params))
+    const list = Array.isArray(body)
+      ? (body as {
+          knowledgePointId?: number | null
+          knowledgePointName?: string | null
+          totalCount?: number
+          masteredCount?: number
+          unmasteredCount?: number
+          masteryRate?: number
+          level?: string
+        }[])
+      : []
+    profile.value = list.map((item, index) => ({
+      key: String(item.knowledgePointId ?? 'p-' + index),
+      name: item.knowledgePointName || '未归类知识点',
+      totalCount: Number(item.totalCount || 0),
+      masteredCount: Number(item.masteredCount || 0),
+      unmasteredCount: Number(item.unmasteredCount || 0),
+      masteryRate: Number(item.masteryRate || 0),
+      level: item.level || 'WEAK',
+    }))
+  } catch (err) {
+    logger.error('加载知识点画像失败', err)
+    profileError.value = '知识点画像加载失败，请稍后重试'
+    profile.value = []
+  } finally {
+    profileLoading.value = false
+  }
 }
 
 interface StatsBody {
@@ -499,6 +624,7 @@ function reload() {
   void load()
   void loadStats()
   if (view.value === 'grouped') void loadGroups()
+  if (view.value === 'profile') void loadProfile()
 }
 function goto(target: number) {
   page.value = target
@@ -519,6 +645,7 @@ async function markMastered(row: WrongRow) {
     toast('已标记为掌握', 'ok')
     void loadStats()
     if (view.value === 'grouped') void loadGroups()
+    if (view.value === 'profile') void loadProfile()
   } catch (err) {
     logger.error('标记掌握失败', err)
     toast('标记失败，请稍后重试', 'warn')
@@ -543,6 +670,7 @@ async function remove(row: WrongRow) {
     await load()
     await loadStats()
     if (view.value === 'grouped') void loadGroups()
+    if (view.value === 'profile') void loadProfile()
   } catch (err) {
     logger.error('移除错题失败', err)
     toast('移除失败，请稍后重试', 'warn')
@@ -568,6 +696,31 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.wb-bar {
+  display: inline-block;
+  width: 96px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.wb-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand, #106f63);
+}
+.wb-bar.is-good > span {
+  background: #2f855a;
+}
+.wb-bar.is-attention > span {
+  background: #b7791f;
+}
+.wb-bar.is-weak > span {
+  background: #c05621;
+}
 .wb-groups {
   display: flex;
   flex-direction: column;
