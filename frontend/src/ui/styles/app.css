@@ -1339,21 +1339,23 @@ body[data-app='ui'] .course-progress-row b {
 }
 body[data-app='ui'] .mini-defs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  /* 2026-12-06：2 列 → 4 列。卡片改为全宽后，2 列会把 label 与值各推到半屏之外，
+     8 项键值被拉成一条细长的竖表；4 列 × 2 行才是这张表的正常阅读节奏。 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
   margin: 2px 0 var(--space-3);
 }
 body[data-app='ui'] .mini-defs div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 body[data-app='ui'] .mini-defs span {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 body[data-app='ui'] .mini-defs b {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
 }

@@ -42,7 +42,11 @@
 
     <div class="sh-layout">
       <main class="sh-main">
-        <section class="sh-card sh-tasks" aria-labelledby="sh-task-title">
+        <section
+          class="sh-card sh-tasks"
+          :class="{ 'is-empty': !loading && !queueRows.length }"
+          aria-labelledby="sh-task-title"
+        >
           <header class="sh-card-head">
             <div>
               <h2 id="sh-task-title">今日待办</h2>
@@ -70,7 +74,11 @@
           </div>
         </section>
 
-        <section class="sh-card sh-courses" aria-labelledby="sh-course-title">
+        <section
+          class="sh-card sh-courses"
+          :class="{ 'is-empty': !loading && !courseCards.length }"
+          aria-labelledby="sh-course-title"
+        >
           <header class="sh-card-head">
             <div>
               <h2 id="sh-course-title">在学课程</h2>
@@ -916,6 +924,17 @@ onMounted(loadAll)
 }
 .sh-empty.compact {
   padding: var(--space-2) 0;
+}
+/* 2026-12-06：空态不再沿用有内容时的卡高。原先卡头 margin 16 + 空态 padding 14/14
+   叠加成 136px 的卡，只为显示一行"今天没有待办"，首屏被一块没有信息量的卡占掉。 */
+.sh-card.is-empty {
+  padding-block: 14px;
+}
+.sh-card.is-empty .sh-card-head {
+  margin-bottom: 4px;
+}
+.sh-card.is-empty .sh-empty {
+  padding: 2px 0;
 }
 @media (max-width: 1120px) {
   .sh-layout {

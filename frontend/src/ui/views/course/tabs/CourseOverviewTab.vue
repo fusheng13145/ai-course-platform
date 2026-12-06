@@ -40,20 +40,10 @@
     </nav>
 
     <div class="course-overview-cols">
-      <section v-if="role !== 'admin'" class="card course-continue">
-        <div class="course-progress-row">
-          <span>已发布章节</span>
-          <b>{{ chapterCountText }}</b>
-        </div>
-        <div class="course-progress-row">
-          <span>起始章节</span>
-          <b>{{ firstChapter || '--' }}</b>
-        </div>
-        <!-- 2026-12-06：删除本卡内的「继续学习」主按钮。
-             进入章节的入口已由上方 course-entries 与课程头主按钮各承担一次，
-             这里再放一个主按钮属于同一功能第三处入口。 -->
-      </section>
-
+      <!-- 2026-12-06：删除原先与「课程信息」并排的两行卡（已发布章节 / 起始章节）。
+           它的两条读数在别处已各有一处：章节数在上方数据条与「章节与资料」入口，
+           起始章节在「章节导览」第一条；并排时它比右卡矮 100px，在内容区中间留下大块空白。
+           现把两条并入「课程信息」键值表，信息不丢，空白消失。 -->
       <section class="card course-facts-card">
         <header class="card-head">
           <div>
@@ -166,6 +156,8 @@ const courseFacts = computed(() => [
   { label: '课程性质', value: props.course?.category || '--' },
   { label: '授课教师', value: props.course?.teacher || '--' },
   { label: '状态', value: approvalText.value },
+  { label: '已发布章节', value: chapterCountText.value },
+  { label: '起始章节', value: firstChapter.value || '--' },
 ])
 
 const descriptionText = computed(() => String(props.course?.description || '').trim())
@@ -367,65 +359,22 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
   font-size: 11px;
 }
 
+/* 单列：两张并排卡里较矮的一张会在内容区中间留下大块空白 */
 .course-overview-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 
-.course-continue {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.course-progress-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.course-continue .course-progress-row:first-child {
-  padding-top: 4px;
-}
-
-.course-progress-row b {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.course-continue .btn {
-  align-self: flex-start;
-  margin-top: 16px;
-}
-
-.mini-defs {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 12px 14px;
-  font-size: 12px;
-}
-
+/* 栅格与字号由 app.css 的 .mini-defs 唯一承担（2026-12-06 已改 4 列 × 2 行）；
+   本处只补长值截断，避免课程名过长把格撑开。 */
 .mini-defs span {
-  color: var(--ink-3);
   white-space: nowrap;
 }
 
 .mini-defs b {
   overflow: hidden;
-  color: var(--ink);
-  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -476,12 +425,6 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
   }
   .course-facts-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .course-overview-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mini-defs {
-    grid-template-columns: auto minmax(0, 1fr);
   }
   .overview-outline-list {
     grid-template-columns: minmax(0, 1fr);

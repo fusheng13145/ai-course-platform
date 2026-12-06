@@ -2307,20 +2307,8 @@ body[data-app='ui'] .course-overview-grid .card {
   padding: var(--space-4);
 }
 
-body[data-app='ui'] .course-continue {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-body[data-app='ui'] .course-progress-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 10px;
-  color: var(--ink-3);
-  margin-top: 3px;
-}
+/* 2026-12-06：.course-continue / .course-progress-row 随概览页两行卡一并删除
+   （其中两条读数已并入「课程信息」键值表）。 */
 
 body[data-app='ui'] .settings-grid .card:last-child {
   grid-column: 1 / -1;
@@ -3259,27 +3247,7 @@ body[data-app='ui'] .course-overview-grid .card {
   padding: 20px;
 }
 
-body[data-app='ui'] .course-continue {
-  align-items: flex-start;
-  gap: 14px;
-  min-height: 0;
-}
-
-body[data-app='ui'] .course-continue .course-progress-row {
-  width: 100%;
-  margin: 0;
-  padding: 11px 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--surface-2);
-  font-size: 12px;
-}
-
-body[data-app='ui'] .course-continue .btn {
-  align-self: flex-start;
-  width: auto;
-  min-width: 128px;
-}
+/* 2026-12-06：.course-continue / .course-progress-row 已随概览页两行卡删除。 */
 
 body[data-app='ui'] .course-hero {
   display: block;
@@ -5339,13 +5307,6 @@ body[data-app='ui'] .card {
    （`.module.card` 特异性 0,2,1 高于 `.card` 的 0,2,0，全站主卡片因此一直是玻璃）。
    统一回到实底 + 实边框，与 .card 同一套材质。 */
 body[data-app='ui'] .table-card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--sh-card);
-}
-
-body[data-app='ui'] .course-continue {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
