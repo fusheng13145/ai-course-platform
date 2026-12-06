@@ -17,6 +17,7 @@ const courseApi = vi.hoisted(() => ({ getCourseById: vi.fn() }))
 const knowledgeApi = vi.hoisted(() => ({
   getRelationGraphData: vi.fn(),
   getKnowledgeOverview: vi.fn(),
+  getLearningMap: vi.fn(),
   getMastery: vi.fn(),
   getKnowledgePointById: vi.fn(),
   planLearningPath: vi.fn(),
@@ -119,6 +120,7 @@ beforeEach(() => {
     },
   })
   knowledgeApi.getKnowledgeOverview.mockResolvedValue({ data: {} })
+  knowledgeApi.getLearningMap.mockResolvedValue({ data: null })
   knowledgeApi.getKnowledgePointById.mockResolvedValue({ data: null })
   knowledgeApi.getMastery.mockResolvedValue({ data: { score: 78, level: '熟练' } })
 })
@@ -478,6 +480,51 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     expect(wrapper.text()).toContain('78 分')
   })
 
+  it('学生选中知识点后可从卡片进入教材、资料、专项练习和 AI，并携带 point 参数', async () => {
+    const wrapper = mount(KnowledgeGraphTab, { props: { courseId, mode: 'student' } })
+    await flushPromises()
+    await wrapper.findAll('.kg-node')[0].trigger('click')
+    await flushPromises()
+
+    const actions = wrapper.find('.kg-study-actions')
+    expect(actions.exists()).toBe(true)
+    expect(actions.findAll('button').map((node) => node.text())).toEqual([
+      '读教材',
+      '看资料',
+      '做练习',
+      '问 AI',
+    ])
+
+    await findButton(wrapper, '读教材')!.trigger('click')
+    expect(router.push).toHaveBeenCalledWith({
+      path: `/student/courses/${courseId}/chapters`,
+      query: { point: '1' },
+    })
+
+    await findButton(wrapper, '做练习')!.trigger('click')
+    expect(router.push).toHaveBeenCalledWith({
+      path: `/student/courses/${courseId}/practice`,
+      query: { point: '1' },
+    })
+  })
+
+  it('教师选中知识点后进入现有题库页，不跳转到不存在的教师练习页', async () => {
+    const wrapper = mount(KnowledgeGraphTab, {
+      props: { courseId, mode: 'teacher' },
+    })
+    await flushPromises()
+    await wrapper.findAll('.kg-node')[0].trigger('click')
+    await flushPromises()
+
+    expect(findButton(wrapper, '去题库')).toBeTruthy()
+    expect(findButton(wrapper, '做练习')).toBeUndefined()
+    await findButton(wrapper, '去题库')!.trigger('click')
+    expect(router.push).toHaveBeenCalledWith({
+      path: `/teacher/courses/${courseId}/bank`,
+      query: { point: '1' },
+    })
+  })
+
   it('教师模式不拉掌握度（该读数只面向学生本人）', async () => {
     const wrapper = mount(KnowledgeGraphTab, {
       props: { courseId, mode: 'teacher' },
@@ -741,6 +788,62 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     const all = wrapper.findAll('button').find((node) => node.text() === '全部')
     await all!.trigger('click')
     expect(wrapper.findAll('.kg-node')).toHaveLength(7)
+  })
+
+  it('全景章节目录默认收起子章节，圆形按钮只切换目录展开状态', async () => {
+    knowledgeApi.getRelationGraphData.mockResolvedValue({
+      data: {
+        nodes: [
+          { id: 'c4', name: '第4章 网络层', category: 'CHAPTER', importance: 10 },
+          { id: 'c41', name: '4.1 网络层概念', category: 'CHAPTER', importance: 8 },
+          { id: 'c411', name: '4.1.1 两种服务', category: 'CHAPTER', importance: 5 },
+          { id: 'c5', name: '第5章 传输层', category: 'CHAPTER', importance: 9 },
+        ],
+        links: [
+          { source: 'c41', target: 'c4', relationType: '包含章节' },
+          { source: 'c411', target: 'c41', relationType: '包含章节' },
+        ],
+      },
+    })
+    const wrapper = mount(KnowledgeGraphTab, { props: { courseId, mode: 'student' } })
+    await flushPromises()
+
+    const index = wrapper.find('.kg-chapter-index')
+    const focusSelect = wrapper.find('select[aria-label="聚焦章节"]')
+    expect(index.text()).toContain('第4章 网络层')
+    expect(index.text()).toContain('第5章 传输层')
+    expect(index.text()).not.toContain('4.1 网络层概念')
+    expect(index.findAll('.kg-chapter-index-toggle')).toHaveLength(1)
+
+    const toggle = index.get('.kg-chapter-index-toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-label')).toBe('展开第4章 网络层的小章节')
+    expect(toggle.text()).toBe('↓')
+    await toggle.trigger('click')
+
+    expect(index.text()).toContain('4.1 网络层概念')
+    expect(index.text()).not.toContain('4.1.1 两种服务')
+    expect(index.get('.kg-chapter-index-toggle').attributes('aria-expanded')).toBe('true')
+    expect(index.get('.kg-chapter-index-toggle').text()).toBe('↑')
+    expect(focusSelect.element).toHaveProperty('value', '')
+
+    const childToggle = index.get(
+      '.kg-chapter-index-toggle[aria-label="展开4.1 网络层概念的小章节"]',
+    )
+    expect(childToggle.text()).toBe('↓')
+    await childToggle.trigger('click')
+
+    expect(index.text()).toContain('4.1.1 两种服务')
+    expect(
+      index.get('.kg-chapter-index-toggle[aria-label="收起4.1 网络层概念的小章节"]').text(),
+    ).toBe('↑')
+    expect(focusSelect.element).toHaveProperty('value', '')
+
+    const child = index
+      .findAll('.kg-chapter-index-main')
+      .find((node) => node.text().includes('4.1 网络层概念'))
+    await child!.trigger('click')
+    expect(focusSelect.element).toHaveProperty('value', 'c41')
   })
 
   it('章节聚焦、搜索与重置共用同一套可见节点骨架', async () => {

@@ -1,19 +1,26 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Course;
+import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseService;
+import com.aicourse.service.KnowledgePointService;
+import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
+import com.aicourse.vo.MasteryVO;
 import com.aicourse.vo.QuestionPracticeResultVO;
 import com.aicourse.vo.QuestionPracticeVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -37,13 +44,16 @@ class QuestionPracticeServiceImplTest {
     @Mock private QuestionService questionService;
     @Mock private CourseService courseService;
     @Mock private CourseAccessControl courseAccessControl;
+    @Mock private KnowledgePointService knowledgePointService;
+    @Mock private LearningRecordService learningRecordService;
     @Mock private Authentication auth;
 
     private QuestionPracticeServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new QuestionPracticeServiceImpl(questionService, courseService, courseAccessControl);
+        service = new QuestionPracticeServiceImpl(questionService, courseService, courseAccessControl,
+                knowledgePointService, learningRecordService);
         when(auth.getPrincipal()).thenReturn(2L);
         when(courseAccessControl.isStudent(auth)).thenReturn(true);
         Course course = new Course();
@@ -119,5 +129,122 @@ class QuestionPracticeServiceImplTest {
         QuestionPracticeResultVO result = service.checkAnswer(1L, "B", auth);
         assertFalse(result.isCorrect());
         assertEquals("A", result.getCorrectAnswer());
+    }
+
+    @Test
+    @DisplayName("知识点筛选按归一化名称精确匹配，同名子串不误入")
+    void listByKnowledgePoint_exactMatchOnly() {
+        enablePractice();
+        KnowledgePoint point = point(7100045L, 1L, "4.2.4 地址解析协议ARP");
+        when(knowledgePointService.getById(7100045L)).thenReturn(point);
+
+        Question exact = question();
+        exact.setKnowledgePoints("[\"4.2.4 地址解析协议ARP\"]");
+        Question substring = question();
+        substring.setId(2L);
+        substring.setKnowledgePoints("[\"4.2.4 地址解析协议ARP扩展\"]");
+        Question otherCourse = question();
+        otherCourse.setId(3L);
+        otherCourse.setCourseId(2L);
+        otherCourse.setKnowledgePoints("[\"4.2.4 地址解析协议ARP\"]");
+        when(questionService.list(any(LambdaQueryWrapper.class)))
+                .thenReturn(List.of(exact, substring, otherCourse));
+
+        Page<QuestionPracticeVO> result = service.listPracticeQuestions(
+                1L, 7100045L, null, null, 1, 10, auth);
+
+        assertEquals(1, result.getTotal());
+        assertEquals(1L, result.getRecords().get(0).getId());
+    }
+
+    @Test
+    @DisplayName("指定跨课程知识点时拒绝练习，不退化为课程全量题")
+    void listByKnowledgePoint_crossCourseRejected() {
+        enablePractice();
+        when(knowledgePointService.getById(7100045L)).thenReturn(point(7100045L, 2L, "ARP"));
+
+        assertThrows(BusinessException.class, () -> service.listPracticeQuestions(
+                1L, 7100045L, null, null, 1, 10, auth));
+        verify(questionService, never()).list(any(LambdaQueryWrapper.class));
+    }
+
+    @Test
+    @DisplayName("题目未关联指定知识点时拒绝提交，不写学习记录")
+    void checkAnswer_rejectsQuestionOutsidePoint() {
+        enablePractice();
+        Question question = question();
+        question.setKnowledgePoints("[\"IP地址\"]");
+        when(questionService.getById(1L)).thenReturn(question);
+        when(knowledgePointService.getById(7100045L))
+                .thenReturn(point(7100045L, 1L, "ARP"));
+
+        assertThrows(BusinessException.class,
+                () -> service.checkAnswer(1L, "A", 7100045L, auth));
+        verify(learningRecordService, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("提交知识点练习时写 PRACTICE_ANSWER 记录并返回最新掌握度")
+    void checkAnswer_persistsPracticeEvidenceAndMastery() {
+        enablePractice();
+        Question question = question();
+        question.setKnowledgePoints("[\"ARP\",\"IP地址\"]");
+        when(questionService.getById(1L)).thenReturn(question);
+        when(knowledgePointService.getById(7100045L))
+                .thenReturn(point(7100045L, 1L, "ARP"));
+        MasteryVO mastery = new MasteryVO();
+        mastery.setAnswered(true);
+        mastery.setScore(new BigDecimal("100"));
+        when(knowledgePointService.calculateMasteryDetail(7100045L, 2L)).thenReturn(mastery);
+
+        QuestionPracticeResultVO result = service.checkAnswer(1L, "A", 7100045L, auth);
+
+        assertTrue(result.isCorrect());
+        assertEquals(7100045L, result.getKnowledgePointId());
+        assertSame(mastery, result.getMastery());
+        ArgumentCaptor<LearningRecord> captor = ArgumentCaptor.forClass(LearningRecord.class);
+        verify(learningRecordService).save(captor.capture());
+        LearningRecord record = captor.getValue();
+        assertEquals(2L, record.getUserId());
+        assertEquals(1L, record.getCourseId());
+        assertEquals("PRACTICE_ANSWER", record.getActionType());
+        assertTrue(record.getMetadata().contains("\"questionId\":1"));
+        assertTrue(record.getMetadata().contains("\"knowledgePointId\":7100045"));
+        assertTrue(record.getMetadata().contains("\"correct\":true"));
+    }
+
+    @Test
+    @DisplayName("答错也写练习证据，供掌握度按最新结果更新")
+    void checkAnswer_wrongAlsoPersistsPracticeEvidence() {
+        enablePractice();
+        Question question = question();
+        question.setKnowledgePoints("[\"ARP\"]");
+        when(questionService.getById(1L)).thenReturn(question);
+        when(knowledgePointService.getById(7100045L))
+                .thenReturn(point(7100045L, 1L, "ARP"));
+        when(knowledgePointService.calculateMasteryDetail(7100045L, 2L))
+                .thenReturn(MasteryVO.unknown(1, "该知识点暂无作答记录"));
+
+        QuestionPracticeResultVO result = service.checkAnswer(1L, "B", 7100045L, auth);
+
+        assertFalse(result.isCorrect());
+        ArgumentCaptor<LearningRecord> captor = ArgumentCaptor.forClass(LearningRecord.class);
+        verify(learningRecordService).save(captor.capture());
+        assertTrue(captor.getValue().getMetadata().contains("\"correct\":false"));
+    }
+
+    private void enablePractice() {
+        Course course = new Course();
+        course.setId(1L);
+        course.setQuestionPracticeEnabled(true);
+        when(courseService.getById(1L)).thenReturn(course);
+    }
+
+    private static KnowledgePoint point(Long id, Long courseId, String name) {
+        KnowledgePoint point = new KnowledgePoint();
+        point.setId(id);
+        point.setCourseId(courseId);
+        point.setName(name);
+        return point;
     }
 }

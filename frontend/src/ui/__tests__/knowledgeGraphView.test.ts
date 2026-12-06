@@ -279,4 +279,50 @@ describe('层次知识树', () => {
     expect(options.indexOf(section46!)).toBeGreaterThan(options.indexOf(chapter4!))
     expect(options.indexOf(section461!)).toBeGreaterThan(options.indexOf(section46!))
   })
+
+  it('章和节的编号按数字段自然排序，不把 4.10 排在 4.2 前面', () => {
+    const numberedNodes: KnowledgeGraphNode[] = [
+      { id: 'course', name: '计算机网络', category: 'CHAPTER' },
+      { id: 'chapter10', name: '第10章 无线网络和移动网络', category: 'CHAPTER' },
+      { id: 'chapter4', name: '第4章 网络层', category: 'CHAPTER' },
+      { id: 'section410', name: '4.10 IPv6', category: 'CHAPTER' },
+      { id: 'section42', name: '4.2 网际协议', category: 'CHAPTER' },
+      { id: 'section41', name: '4.1 网络层提供的两种服务', category: 'CHAPTER' },
+      { id: 'section41010', name: '4.10.10 过渡策略', category: 'CHAPTER' },
+      { id: 'section4102', name: '4.10.2 IPv6 地址', category: 'CHAPTER' },
+      { id: 'section4101', name: '4.10.1 IPv6 数据报', category: 'CHAPTER' },
+    ]
+    const numberedLinks: KnowledgeGraphLink[] = [
+      { source: 'chapter10', target: 'course', relationType: '包含章节' },
+      { source: 'chapter4', target: 'course', relationType: '包含章节' },
+      { source: 'section410', target: 'chapter4', relationType: '包含章节' },
+      { source: 'section42', target: 'chapter4', relationType: '包含章节' },
+      { source: 'section41', target: 'chapter4', relationType: '包含章节' },
+      { source: 'section41010', target: 'section410', relationType: '包含章节' },
+      { source: 'section4102', target: 'section410', relationType: '包含章节' },
+      { source: 'section4101', target: 'section410', relationType: '包含章节' },
+    ]
+    const hierarchy = buildKnowledgeHierarchy({
+      nodes: numberedNodes,
+      links: numberedLinks,
+    })
+
+    const course = hierarchy?.root.children?.[0]
+    const chapter4 = course?.children?.find((node) => node.id === 'chapter4')
+
+    expect(course?.children?.map((node) => node.name)).toEqual([
+      '第4章 网络层',
+      '第10章 无线网络和移动网络',
+    ])
+    expect(chapter4?.children?.map((node) => node.name)).toEqual([
+      '4.1 网络层提供的两种服务',
+      '4.2 网际协议',
+      '4.10 IPv6',
+    ])
+    expect(chapter4?.children?.[2].children?.map((node) => node.name)).toEqual([
+      '4.10.1 IPv6 数据报',
+      '4.10.2 IPv6 地址',
+      '4.10.10 过渡策略',
+    ])
+  })
 })

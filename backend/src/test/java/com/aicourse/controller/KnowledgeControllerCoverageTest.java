@@ -86,6 +86,7 @@ class KnowledgeControllerCoverageTest extends ControllerTestBase {
     @MockitoBean private CourseEnrollmentService courseEnrollmentService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
     @MockitoBean private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
+    @MockitoBean private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
 
     @BeforeEach
     void registerEntityMetadata() {

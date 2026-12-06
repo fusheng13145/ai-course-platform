@@ -18,9 +18,24 @@ public interface QuestionPracticeService {
                                                    long page, long size, Authentication auth);
 
     /**
+     * 学生练习题目分页，可按知识点精确筛选。
+     * 题目关联仍使用 {@code questions.knowledge_points} 的统一拆分/归一化口径，不做 JSON 子串匹配。
+     */
+    Page<QuestionPracticeVO> listPracticeQuestions(Long courseId, Long knowledgePointId,
+                                                   String type, String difficulty,
+                                                   long page, long size, Authentication auth);
+
+    /**
      * 学生提交答案并即时判分；正确答案与解析只在此时返回。
      */
     QuestionPracticeResultVO checkAnswer(Long questionId, String answer, Authentication auth);
+
+    /**
+     * 学生提交指定知识点的练习答案。学生本人会写入 PRACTICE_ANSWER 学习记录，
+     * 返回判分结果与该知识点最新掌握度。
+     */
+    QuestionPracticeResultVO checkAnswer(Long questionId, String answer, Long knowledgePointId,
+                                         Authentication auth);
 
     /**
      * 校验某课程当前是否允许学生刷题。

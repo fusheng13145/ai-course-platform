@@ -21,6 +21,12 @@ public class QuestionPracticeResultVO {
     @Schema(description = "题目解析", example = "Java 的基本数据类型包括 int 等。")
     private String explanation;
 
+    @Schema(description = "本次练习绑定的知识点ID；未指定时为空", example = "7100045")
+    private Long knowledgePointId;
+
+    @Schema(description = "提交后重新计算的知识点最新掌握度；仅学生指定知识点时返回")
+    private MasteryVO mastery;
+
     public QuestionPracticeResultVO() {
     }
 
@@ -61,5 +67,21 @@ public class QuestionPracticeResultVO {
 
     public void setExplanation(String explanation) {
         this.explanation = explanation;
+    }
+
+    public Long getKnowledgePointId() {
+        return knowledgePointId;
+    }
+
+    public void setKnowledgePointId(Long knowledgePointId) {
+        this.knowledgePointId = knowledgePointId;
+    }
+
+    public MasteryVO getMastery() {
+        return mastery;
+    }
+
+    public void setMastery(MasteryVO mastery) {
+        this.mastery = mastery;
     }
 }

@@ -39,7 +39,8 @@ class QuestionPracticeControllerTest extends ControllerTestBase {
     void list_student_returns_success() throws Exception {
         Page<QuestionPracticeVO> page = new Page<>(1, 10, 1);
         page.setRecords(java.util.List.of(sample()));
-        when(questionPracticeService.listPracticeQuestions(eq(1L), isNull(), isNull(), eq(1L), eq(10L), any()))
+        when(questionPracticeService.listPracticeQuestions(
+                eq(1L), isNull(), isNull(), isNull(), eq(1L), eq(10L), any()))
                 .thenReturn(page);
 
         mockMvc.perform(get("/questions/practice?courseId=1").with(withUser(2L, "STUDENT")))
@@ -60,7 +61,7 @@ class QuestionPracticeControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /questions/practice/check - 提交答案返回判分与解析")
     void check_returns_result() throws Exception {
-        when(questionPracticeService.checkAnswer(eq(1L), eq("A"), any()))
+        when(questionPracticeService.checkAnswer(eq(1L), eq("A"), isNull(), any()))
                 .thenReturn(new QuestionPracticeResultVO(1L, true, "A", "解析"));
 
         mockMvc.perform(post("/questions/practice/check")
@@ -82,6 +83,37 @@ class QuestionPracticeControllerTest extends ControllerTestBase {
                         .content("{\"questionId\":1}")
                         .with(withUser(2L, "STUDENT")))
                 .andExpect(status().isBadRequest());
-        verify(questionPracticeService, never()).checkAnswer(any(), any(), any());
+        verify(questionPracticeService, never()).checkAnswer(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /questions/practice - knowledgePointId 透传知识点筛选")
+    void list_passesKnowledgePointId() throws Exception {
+        Page<QuestionPracticeVO> page = new Page<>(1, 10, 0);
+        when(questionPracticeService.listPracticeQuestions(
+                eq(1L), eq(7100045L), isNull(), isNull(), eq(1L), eq(10L), any()))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/questions/practice?courseId=1&knowledgePointId=7100045")
+                        .with(withUser(2L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+    }
+
+    @Test
+    @DisplayName("POST /questions/practice/check - knowledgePointId 透传并返回掌握度")
+    void check_passesKnowledgePointIdAndReturnsMastery() throws Exception {
+        QuestionPracticeResultVO result = new QuestionPracticeResultVO(
+                1L, true, "A", "解析");
+        result.setKnowledgePointId(7100045L);
+        when(questionPracticeService.checkAnswer(eq(1L), eq("A"), eq(7100045L), any()))
+                .thenReturn(result);
+
+        mockMvc.perform(post("/questions/practice/check")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"questionId\":1,\"answer\":\"A\",\"knowledgePointId\":7100045}")
+                        .with(withUser(2L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.knowledgePointId").value(7100045));
     }
 }

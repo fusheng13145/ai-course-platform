@@ -8,11 +8,17 @@ import { mount, flushPromises } from '@vue/test-utils'
  */
 
 const chapterApi = vi.hoisted(() => ({ getStudentOutline: vi.fn() }))
+const knowledgeApi = vi.hoisted(() => ({ getStudyContext: vi.fn() }))
 
 vi.mock('@/api/chapter', () => ({ default: chapterApi }))
+vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
 
 const push = vi.hoisted(() => vi.fn())
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+const route = vi.hoisted(() => ({ hash: '' }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push }),
+  useRoute: () => route,
+}))
 
 import ReaderTab from '../views/course/tabs/ReaderTab.vue'
 
@@ -67,8 +73,8 @@ const outline = {
   ],
 }
 
-function mountReader() {
-  return mount(ReaderTab, { props: { courseId: COURSE_ID } })
+function mountReader(pointId?: number) {
+  return mount(ReaderTab, { props: { courseId: COURSE_ID, pointId } })
 }
 
 const findButton = (wrapper: ReturnType<typeof mount>, label: string) =>
@@ -76,8 +82,10 @@ const findButton = (wrapper: ReturnType<typeof mount>, label: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  route.hash = ''
   push.mockResolvedValue(undefined)
   chapterApi.getStudentOutline.mockResolvedValue({ data: outline })
+  knowledgeApi.getStudyContext.mockResolvedValue({ data: null })
 })
 
 describe('学生课程目录 · 展示', () => {
@@ -272,6 +280,101 @@ describe('学生课程目录 · 失败态', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('已完成任务点：0/0')
     expect(wrapper.text()).toContain('本课程还没有章节')
+    wrapper.unmount()
+  })
+})
+
+describe('学生课程目录 · 图谱知识点纵向学习入口', () => {
+  it('按 point 深链加载教材证据、标记匹配章节，并提供资料和练习入口', async () => {
+    knowledgeApi.getStudyContext.mockResolvedValue({
+      data: {
+        courseId: COURSE_ID,
+        knowledgePoint: { id: 7100045, name: '4.2.4 地址解析协议ARP' },
+        textbookEvidence: '教材证据行 8748、8853',
+        chapterId: 6102,
+        chapterPath: ['第4章 网络层'],
+        resources: [
+          {
+            id: 94,
+            fileName: 'ARP实验指导.pdf',
+            chapterId: 6102,
+            uploadTime: '2026-12-01T08:00:00',
+          },
+        ],
+        practiceQuestionCount: 3,
+        mastery: {
+          score: 67,
+          level: '合格',
+          answered: true,
+          note: '基于 2 道作答',
+        },
+      },
+    })
+
+    const wrapper = mountReader(7100045)
+    await flushPromises()
+
+    expect(knowledgeApi.getStudyContext).toHaveBeenCalledWith(7100045)
+    expect(wrapper.find('.point-context').text()).toContain('4.2.4 地址解析协议ARP')
+    expect(wrapper.find('.point-context').text()).toContain('教材证据行 8748、8853')
+    expect(wrapper.find('.point-context').text()).toContain('我的掌握度 67 分 · 合格')
+    expect(wrapper.find('.outline-row.is-point-chapter').text()).toContain('协议分层')
+    expect(wrapper.find('#reader-resources').exists()).toBe(true)
+
+    await findButton(wrapper, '看资料（1）')?.trigger('click')
+    expect(wrapper.find('.point-resource-list').text()).toContain('ARP实验指导.pdf')
+    expect(wrapper.find('.point-resource-list a').attributes('href')).toBe(
+      '/api/resources/94/preview',
+    )
+    await findButton(wrapper, '读教材')?.trigger('click')
+    expect(push).toHaveBeenLastCalledWith(`/learn/${COURSE_ID}/6102`)
+
+    await findButton(wrapper, '做练习（3）')?.trigger('click')
+    expect(push).toHaveBeenLastCalledWith({
+      path: `/student/courses/${COURSE_ID}/practice`,
+      query: { point: '7100045' },
+    })
+    wrapper.unmount()
+  })
+
+  it('从 #reader-resources 深链进入时自动展开知识点资料区', async () => {
+    route.hash = '#reader-resources'
+    knowledgeApi.getStudyContext.mockResolvedValue({
+      data: {
+        courseId: COURSE_ID,
+        knowledgePoint: { id: 7100045, name: '4.2.4 地址解析协议ARP' },
+        chapterId: 6102,
+        chapterPath: ['第4章 网络层'],
+        resources: [
+          {
+            id: 94,
+            fileName: 'ARP实验指导.pdf',
+            chapterId: 6102,
+          },
+        ],
+        practiceQuestionCount: 0,
+      },
+    })
+
+    const wrapper = mountReader(7100045)
+    await flushPromises()
+
+    expect(wrapper.find('#reader-resources').exists()).toBe(true)
+    expect(wrapper.find('.point-resource-list').text()).toContain('ARP实验指导.pdf')
+    wrapper.unmount()
+  })
+
+  it('知识点上下文失败只影响卡片，不阻断目录与任务点跳转', async () => {
+    knowledgeApi.getStudyContext.mockRejectedValueOnce(new Error('503'))
+    const wrapper = mountReader(7100045)
+    await flushPromises()
+
+    expect(wrapper.find('.point-context [role="alert"]').text()).toContain(
+      '教材、资料与练习上下文加载失败',
+    )
+    expect(wrapper.findAll('.outline-item')).toHaveLength(4)
+    await wrapper.findAll('.outline-item')[1].trigger('click')
+    expect(push).toHaveBeenLastCalledWith(`/learn/${COURSE_ID}/6101/102`)
     wrapper.unmount()
   })
 })

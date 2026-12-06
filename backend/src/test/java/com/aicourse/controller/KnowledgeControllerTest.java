@@ -61,6 +61,8 @@ class KnowledgeControllerTest extends ControllerTestBase {
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
     @MockitoBean
     private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
+    @MockitoBean
+    private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
 
     private KnowledgePoint samplePoint() {
         KnowledgePoint p = new KnowledgePoint();

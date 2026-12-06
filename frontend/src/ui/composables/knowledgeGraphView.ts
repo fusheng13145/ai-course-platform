@@ -154,6 +154,11 @@ function chapterOrder(name: string): number {
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER
 }
 
+const chapterNameCollator = new Intl.Collator('zh-Hans-CN', {
+  numeric: true,
+  sensitivity: 'base',
+})
+
 function isOutlineNode(name: string): boolean {
   return /^第\s*\d+\s*章/.test(name) || /^\d+(?:\.\d+)+(?:\s|$)/.test(name)
 }
@@ -263,7 +268,7 @@ export function buildKnowledgeHierarchy<
     [...ids].sort((a, b) => {
       const nameA = String(nodeById.get(a)?.name ?? a)
       const nameB = String(nodeById.get(b)?.name ?? b)
-      return chapterOrder(nameA) - chapterOrder(nameB) || nameA.localeCompare(nameB, 'zh-Hans-CN')
+      return chapterOrder(nameA) - chapterOrder(nameB) || chapterNameCollator.compare(nameA, nameB)
     })
   const sortMembers = (ids: string[]) =>
     [...ids].sort((a, b) => {

@@ -301,7 +301,13 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
     .evaluateAll((circles) => circles.map((circle) => circle.getAttribute('r')))
   expect(new Set(focusedRadii)).toEqual(new Set(['8']))
 
-  await page.locator('.kg-chapter-index button').filter({ hasText: '1.1 计算模型' }).click()
+  const expandChapterOne = page.getByRole('button', { name: '展开第1章 引论的小章节' })
+  await expect(expandChapterOne).toBeVisible()
+  await expandChapterOne.click()
+  await expect(
+    page.locator('.kg-chapter-index-main').filter({ hasText: '1.1 计算模型' }),
+  ).toBeVisible()
+  await page.locator('.kg-chapter-index-main').filter({ hasText: '1.1 计算模型' }).click()
   await expect(focusSelect).toHaveValue('102')
   await expect(page.getByRole('button', { name: '返回全景' })).toBeVisible()
 

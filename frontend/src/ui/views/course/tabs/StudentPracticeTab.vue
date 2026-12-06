@@ -2,7 +2,8 @@
   <section class="practice-tab">
     <div class="course-tab-bar">
       <div>
-        <h2>课程刷题</h2>
+        <h2>{{ pointId ? '知识点专项练习' : '课程刷题' }}</h2>
+        <p v-if="pointId" class="practice-scope">当前仅展示与所选知识点精确关联的题目</p>
       </div>
       <div class="course-tab-actions">
         <button class="btn btn-sm btn-ghost" :disabled="loading || !enabled" @click="loadQuestions">
@@ -26,7 +27,8 @@
     </div>
 
     <div v-else-if="!questions.length" class="empty-state compact">
-      <b>本课程题库暂无启用题目</b>
+      <b>{{ pointId ? '当前知识点暂无可练习题目' : '本课程题库暂无启用题目' }}</b>
+      <p v-if="pointId">课程题库可能已有其他题目，可从知识图谱选择其他知识点继续学习。</p>
     </div>
 
     <template v-else>
@@ -117,6 +119,9 @@
             <b>{{ results[question.id]?.correct ? '回答正确' : '回答错误' }}</b>
             <p>正确答案：{{ results[question.id]?.correctAnswer || '—' }}</p>
             <p v-if="results[question.id]?.explanation">{{ results[question.id]?.explanation }}</p>
+            <p v-if="results[question.id]?.mastery" class="practice-mastery">
+              本次作答后的掌握度：{{ masteryText(results[question.id]?.mastery) }}
+            </p>
           </div>
         </article>
       </div>
@@ -130,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Pagination from '../../../components/Pagination.vue'
 import { getCourseById } from '@/api/course'
 import { checkPracticeAnswer, getPracticeQuestions } from '@/api/question'
@@ -153,9 +158,21 @@ interface PracticeResult {
   correct: boolean
   correctAnswer?: string
   explanation?: string
+  knowledgePointId?: number
+  mastery?: PracticeMastery
 }
 
-const props = defineProps<{ courseId: number }>()
+interface PracticeMastery {
+  score?: number | string | null
+  level?: string
+  answered?: boolean
+  note?: string
+}
+
+const props = defineProps<{
+  courseId: number
+  pointId?: number | string | null
+}>()
 
 const loading = ref(false)
 const loadError = ref('')
@@ -170,6 +187,10 @@ const submitting = reactive<Record<string, boolean>>({})
 const errors = reactive<Record<string, string>>({})
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+const knowledgePointId = computed<number | null>(() => {
+  const id = Number(props.pointId)
+  return Number.isFinite(id) && id > 0 ? id : null
+})
 
 const TYPE_LABELS: Record<string, string> = {
   SINGLE: '单选题',
@@ -192,6 +213,15 @@ function difficultyLabel(value: unknown): string {
   if (text === 'MEDIUM') return '中等'
   if (text === 'HARD') return '困难'
   return text || '未标注'
+}
+
+function masteryText(mastery?: PracticeMastery | null): string {
+  if (!mastery) return '未评估'
+  const score = Number(mastery.score)
+  if (mastery.answered && Number.isFinite(score)) {
+    return `${Math.round(score)} 分${mastery.level ? ` · ${mastery.level}` : ''}`
+  }
+  return mastery.level || mastery.note || '未评估'
 }
 
 function isChoice(type: unknown): boolean {
@@ -254,7 +284,12 @@ async function loadQuestions(): Promise<void> {
   loadError.value = ''
   try {
     const payload = unwrap<{ list?: PracticeQuestion[]; total?: number }>(
-      await getPracticeQuestions({ courseId: props.courseId, page: page.value, size: pageSize }),
+      await getPracticeQuestions({
+        courseId: props.courseId,
+        knowledgePointId: knowledgePointId.value ?? undefined,
+        page: page.value,
+        size: pageSize,
+      }),
     )
     questions.value = Array.isArray(payload?.list) ? payload.list : []
     total.value = Number(payload?.total || questions.value.length)
@@ -288,6 +323,7 @@ async function submit(question: PracticeQuestion): Promise<void> {
       await checkPracticeAnswer({
         questionId: question.id,
         answer,
+        knowledgePointId: knowledgePointId.value ?? undefined,
       }),
     ) || {}) as PracticeResult
     results[question.id] = result
@@ -305,12 +341,31 @@ onMounted(async () => {
     await loadQuestions()
   }
 })
+
+watch(
+  () => props.pointId,
+  () => {
+    page.value = 1
+    questions.value = []
+    total.value = 0
+    for (const key of Object.keys(answers)) delete answers[key]
+    for (const key of Object.keys(results)) delete results[key]
+    for (const key of Object.keys(errors)) delete errors[key]
+    if (enabled.value) void loadQuestions()
+  },
+)
 </script>
 
 <style scoped>
 .practice-tab {
   display: grid;
   gap: 16px;
+}
+
+.practice-scope {
+  margin: 5px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
 .practice-list {
@@ -421,6 +476,12 @@ onMounted(async () => {
 .practice-result p {
   margin: 4px 0 0;
   white-space: pre-wrap;
+}
+
+.practice-result .practice-mastery {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-weight: 600;
 }
 
 .practice-foot {

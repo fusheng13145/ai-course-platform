@@ -26,6 +26,94 @@
       </label>
     </div>
 
+    <section
+      v-if="hasPointContext"
+      id="reader-resources"
+      ref="resourcesAnchor"
+      class="card point-context"
+      aria-label="当前知识点学习上下文"
+    >
+      <div v-if="pointContext" class="point-context-head">
+        <div>
+          <span class="point-context-kicker">当前知识点</span>
+          <h2>
+            {{
+              pointContext.knowledgePoint?.name ||
+              `知识点 #${pointContext.knowledgePoint?.id ?? pointId}`
+            }}
+          </h2>
+          <small v-if="pointContext.chapterPath?.length">
+            {{ pointContext.chapterPath.join(' / ') }}
+          </small>
+        </div>
+        <span
+          v-if="pointContext.mastery"
+          class="chip"
+          :class="pointContext.mastery.answered ? 'chip-ok' : 'chip-mute'"
+          :title="pointContext.mastery.note || ''"
+        >
+          我的掌握度 {{ masteryText(pointContext.mastery) }}
+        </span>
+      </div>
+
+      <p v-if="pointContextLoading" class="point-context-state">正在加载知识点学习上下文…</p>
+      <div v-else-if="pointContextError" class="callout danger" role="alert">
+        <span>{{ pointContextError }}</span>
+        <button class="btn btn-sm" type="button" @click="loadPointContext">重试</button>
+      </div>
+
+      <template v-if="pointContext">
+        <p v-if="pointContext.textbookEvidence" class="point-evidence">
+          <b>教材证据</b>
+          {{ pointContext.textbookEvidence }}
+        </p>
+        <div class="point-context-actions">
+          <button
+            class="btn btn-sm btn-primary"
+            type="button"
+            :disabled="!pointContext.chapterId"
+            @click="openTextbook"
+          >
+            读教材
+          </button>
+          <button class="btn btn-sm btn-ghost" type="button" @click="showPointResources = !showPointResources">
+            看资料（{{ pointResources.length }}）
+          </button>
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            :disabled="!pointContext.practiceQuestionCount"
+            :title="
+              pointContext.practiceQuestionCount
+                ? `打开 ${pointContext.practiceQuestionCount} 道关联题目`
+                : '当前知识点暂无题目'
+            "
+            @click="openPractice"
+          >
+            做练习（{{ pointContext.practiceQuestionCount || 0 }}）
+          </button>
+          <button class="btn btn-sm btn-ghost" type="button" @click="openAi">
+            问 AI 讲解
+          </button>
+        </div>
+
+        <ul v-if="showPointResources" class="point-resource-list">
+          <li v-for="resource in pointResources" :key="resource.id">
+            <a
+              :href="resourcePreviewUrl(resource.id)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ resource.fileName || `资料 #${resource.id}` }}
+            </a>
+          </li>
+          <li v-if="!pointResources.length" class="point-resource-empty">
+            当前知识点暂无关联资料。
+          </li>
+        </ul>
+      </template>
+    </section>
+
     <div v-if="error" class="callout danger" role="alert">
       <span>{{ error }}</span>
       <button class="btn btn-sm" :disabled="loading" @click="load">重试</button>
@@ -56,7 +144,12 @@
           v-for="row in rows"
           :key="row.key"
           class="outline-row"
-          :class="row.kind === 'chapter' ? 'is-chapter' : 'is-item'"
+          :class="{
+            'is-chapter': row.kind === 'chapter',
+            'is-item': row.kind === 'item',
+            'is-point-chapter':
+              row.kind === 'chapter' && row.chapter.id === pointContext?.chapterId,
+          }"
           :style="{ '--depth': row.depth }"
         >
           <div v-if="row.kind === 'chapter'" class="outline-chapter-row">
@@ -113,10 +206,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
+import knowledgeApi from '@/api/knowledge'
 import Icon from '../../../components/Icon.vue'
+import { aiTutorLocation } from '@/utils/aiTutor'
 import { unwrap } from '@/utils/response'
 import {
   chapterLearnPath,
@@ -126,16 +221,47 @@ import {
   ITEM_TYPE_LABEL,
   normalizeOutline,
   numberChapters,
+  resourcePreviewUrl,
   type ChapterOutline,
   type OutlineChapter,
   type OutlineItem,
 } from '@/utils/chapterOutline'
 
+interface PointMastery {
+  score?: number | string | null
+  level?: string
+  answered?: boolean
+  note?: string
+}
+
+interface PointResource {
+  id: number | string
+  fileName?: string
+}
+
+interface StudyContext {
+  courseId: number
+  knowledgePoint?: { id: number; name?: string }
+  textbookEvidence?: string
+  chapterId?: number | null
+  chapterPath?: string[]
+  resources?: PointResource[]
+  practiceQuestionCount?: number
+  mastery?: PointMastery
+}
+
 /**
  * 学生课程目录（学习通式）：顶部「已完成任务点 x/y」+ 进度条 + 搜索，下面是章节 / 任务点两级目录。
  * 完成态来自服务端（chapter_item_progress），这里只负责展示与跳转。
+ *
+ * 从知识图谱带 point 深链进入时，在其上方展示单知识点学习上下文；
+ * 正文仍在 /learn 沉浸式学习页完成，避免维护第二套章节正文阅读器。
  */
-const props = defineProps<{ courseId: number }>()
+const props = defineProps<{
+  courseId: number
+  pointId?: number | string | null
+}>()
+const route = useRoute()
 const router = useRouter()
 
 const outline = ref<ChapterOutline | null>(null)
@@ -144,6 +270,18 @@ const error = ref('')
 const keyword = ref('')
 /** 收起状态的章节 ID；不在集合里的章节一律展开 */
 const collapsed = ref<Set<number>>(new Set())
+
+const pointContext = ref<StudyContext | null>(null)
+const pointContextLoading = ref(false)
+const pointContextError = ref('')
+const showPointResources = ref(false)
+const resourcesAnchor = ref<HTMLElement | null>(null)
+let pointContextRequest = 0
+
+const hasPointContext = computed(
+  () => Boolean(props.pointId) || pointContextLoading.value || Boolean(pointContextError.value),
+)
+const pointResources = computed(() => pointContext.value?.resources ?? [])
 
 type Row =
   | { kind: 'chapter'; key: string; chapter: OutlineChapter; depth: number; number: string }
@@ -217,6 +355,82 @@ function setAllCollapsed(value: boolean) {
   collapsed.value = next
 }
 
+function masteryText(mastery: PointMastery): string {
+  const score = Number(mastery.score)
+  if (mastery.answered && Number.isFinite(score)) {
+    return `${Math.round(score)} 分${mastery.level ? ` · ${mastery.level}` : ''}`
+  }
+  return mastery.level || mastery.note || '未评估'
+}
+
+async function loadPointContext() {
+  const requestId = ++pointContextRequest
+  pointContext.value = null
+  pointContextError.value = ''
+  showPointResources.value = false
+  const pointId = Number(props.pointId)
+  if (!props.pointId || !Number.isFinite(pointId) || pointId <= 0) {
+    pointContextLoading.value = false
+    return
+  }
+
+  pointContextLoading.value = true
+  try {
+    const raw = (unwrap(await knowledgeApi.getStudyContext(pointId)) || null) as StudyContext | null
+    if (requestId !== pointContextRequest) return
+    if (!raw || Number(raw.courseId) !== props.courseId) {
+      throw new Error('知识点不属于当前课程')
+    }
+    pointContext.value = raw
+  } catch {
+    if (requestId !== pointContextRequest) return
+    pointContextError.value = '当前知识点的教材、资料与练习上下文加载失败，请稍后重试。'
+  } finally {
+    if (requestId === pointContextRequest) {
+      pointContextLoading.value = false
+      await revealResourcesFromHash()
+    }
+  }
+}
+
+async function revealResourcesFromHash() {
+  if (route.hash !== '#reader-resources') return
+  showPointResources.value = true
+  await nextTick()
+  const anchor = resourcesAnchor.value
+  if (typeof anchor?.scrollIntoView === 'function') {
+    anchor.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+function openTextbook() {
+  const chapterId = Number(pointContext.value?.chapterId)
+  if (!Number.isFinite(chapterId) || chapterId <= 0) return
+  void router.push(chapterLearnPath(props.courseId, chapterId))
+}
+
+function openPractice() {
+  const pointId = pointContext.value?.knowledgePoint?.id
+  if (!pointId || !pointContext.value?.practiceQuestionCount) return
+  void router.push({
+    path: `/student/courses/${props.courseId}/practice`,
+    query: { point: String(pointId) },
+  })
+}
+
+function openAi() {
+  const point = pointContext.value?.knowledgePoint
+  if (!point) return
+  const chapterId = Number(pointContext.value?.chapterId)
+  void router.push(
+    aiTutorLocation('student', props.courseId, {
+      chapterId: Number.isFinite(chapterId) ? chapterId : undefined,
+      knowledgePointId: point.id,
+      ask: `请讲解「${point.name || `知识点 #${point.id}`}」的核心概念，并结合教材证据与先修知识给出一个例子。`,
+    }),
+  )
+}
+
 /** 落点的章节取目录树上它所在的章节，不依赖任务点出参自带的 chapterId。 */
 function openItem(row: Extract<Row, { kind: 'item' }>) {
   void router.push(chapterLearnPath(props.courseId, row.chapter.id, row.item.id))
@@ -245,8 +459,13 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadPointContext()
+})
 watch(() => props.courseId, load)
+watch(() => props.pointId, loadPointContext)
+watch(() => route.hash, () => void revealResourcesFromHash())
 </script>
 
 <style scoped>
@@ -311,6 +530,71 @@ watch(() => props.courseId, load)
   font: inherit;
   font-size: 13px;
 }
+.point-context {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+}
+.point-context-head,
+.point-context-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.point-context-head h2 {
+  margin: 3px 0 0;
+  font-size: 18px;
+}
+.point-context-head small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-3);
+}
+.point-context-kicker {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.point-context-state,
+.point-evidence {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.point-evidence b {
+  margin-right: 6px;
+  color: var(--ink);
+}
+.point-context-actions {
+  justify-content: flex-start;
+}
+.point-resource-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  list-style: none;
+}
+.point-resource-list a {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+.point-resource-list a:hover {
+  text-decoration: underline;
+}
+.point-resource-empty {
+  color: var(--ink-3);
+  font-size: 12px;
+}
 .outline-head h2 {
   margin: 0;
 }
@@ -321,6 +605,9 @@ watch(() => props.courseId, load)
 }
 .outline-row {
   --depth: 0;
+}
+.outline-row.is-point-chapter {
+  background: color-mix(in srgb, var(--accent-soft) 48%, transparent);
 }
 .outline-chapter-row {
   display: flex;

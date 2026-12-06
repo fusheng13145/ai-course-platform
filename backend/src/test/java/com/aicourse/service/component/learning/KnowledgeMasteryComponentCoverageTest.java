@@ -4,12 +4,14 @@ import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.service.QuestionService;
+import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.MasteryVO;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -49,18 +51,20 @@ class KnowledgeMasteryComponentCoverageTest {
     @Mock private ExamPaperMapper examPaperMapper;
     @Mock private ExamSessionMapper examSessionMapper;
     @Mock private ExamQuestionMapper examQuestionMapper;
+    @Mock private LearningRecordService learningRecordService;
 
     private KnowledgeMasteryComponent component;
 
     @BeforeEach
     void setUp() {
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
-                examPaperMapper, examSessionMapper, examQuestionMapper);
+                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService);
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examQuestionMapper.selectList(any())).thenReturn(List.of());
+        lenient().when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
     }
 
     @Test
@@ -110,6 +114,48 @@ class KnowledgeMasteryComponentCoverageTest {
 
         assertFalse(result.isAnswered());
         assertEquals("该知识点暂无作答记录", result.getNote());
+    }
+
+    @Test
+    @DisplayName("练习证据：脏记录逐条跳过，同题只取最新一条，旧结果不回退")
+    void practiceEvidence_latestAndDirtyRows() {
+        when(questionService.list(any(Wrapper.class)))
+                .thenReturn(List.of(question(11L, 100L, "TCP")));
+        LearningRecord nullRecord = null;
+        LearningRecord blankMetadata = practiceRecord(11L, true,
+                LocalDateTime.of(2026, 12, 5, 12, 0), 9L);
+        blankMetadata.setMetadata(" ");
+        LearningRecord invalidJson = practiceRecord(11L, true,
+                LocalDateTime.of(2026, 12, 5, 11, 0), 8L);
+        invalidJson.setMetadata("{bad");
+        LearningRecord missingCorrect = practiceRecord(11L, true,
+                LocalDateTime.of(2026, 12, 5, 10, 0), 7L);
+        missingCorrect.setMetadata("{\"questionId\":11}");
+        LearningRecord latest = practiceRecord(11L, false,
+                LocalDateTime.of(2026, 12, 5, 9, 0), 6L);
+        LearningRecord older = practiceRecord(11L, true,
+                LocalDateTime.of(2026, 12, 4, 9, 0), 5L);
+        when(learningRecordService.list(any(Wrapper.class))).thenReturn(
+                java.util.Arrays.asList(nullRecord, blankMetadata, invalidJson,
+                        missingCorrect, latest, older));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertTrue(result.isAnswered());
+        assertEquals(0, result.getScore().compareTo(BigDecimal.ZERO));
+        assertEquals(1, result.getWrongQuestions());
+    }
+
+    @Test
+    @DisplayName("练习证据：数据源返回 null 不产生作答证据")
+    void practiceEvidence_nullSource() {
+        when(questionService.list(any(Wrapper.class)))
+                .thenReturn(List.of(question(11L, 100L, "TCP")));
+        when(learningRecordService.list(any(Wrapper.class))).thenReturn(null);
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertFalse(result.isAnswered());
     }
 
     @Test
@@ -311,5 +357,17 @@ class KnowledgeMasteryComponentCoverageTest {
         session.setAttemptNumber(attempt);
         session.setQuestionScores(scores);
         return session;
+    }
+
+    private static LearningRecord practiceRecord(Long questionId, boolean correct,
+                                                 LocalDateTime createdAt, Long id) {
+        LearningRecord record = new LearningRecord();
+        record.setId(id);
+        record.setUserId(2L);
+        record.setCourseId(100L);
+        record.setActionType("PRACTICE_ANSWER");
+        record.setMetadata("{\"questionId\":" + questionId + ",\"correct\":" + correct + "}");
+        record.setCreatedAt(createdAt);
+        return record;
     }
 }

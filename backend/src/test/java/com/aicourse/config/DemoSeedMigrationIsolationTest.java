@@ -125,7 +125,9 @@ class DemoSeedMigrationIsolationTest {
             // V46（2026-12-05）：章节任务点学习流 —— 4 张新表 + notes / discussion_topics 加性列，结构迁移
             "V46__chapter_task_points.sql",
             // V47（2026-12-05）：完成态统一到 chapter_item_progress —— 纯历史完成态回填（无演示数据）
-            "V47__unify_completion_state.sql");
+            "V47__unify_completion_state.sql",
+            // V48（2026-12-05）：4178 ARP 单知识点闭环数据契约 —— 纯 DML，无演示账号/课程
+            "V48__arp_study_loop_foundation.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

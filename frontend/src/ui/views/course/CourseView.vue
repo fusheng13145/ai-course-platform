@@ -89,6 +89,7 @@
         <ReaderTab
           v-else-if="currentTab === 'chapters' && role === 'student'"
           :course-id="courseId"
+          :point-id="routePointId"
         />
         <AnalyticsTab v-else-if="currentTab === 'analytics'" :course-id="courseId" />
         <AdminReadOnlyTab v-else-if="adminReadOnly" :tab="currentTab" />
@@ -131,6 +132,7 @@
         <StudentPracticeTab
           v-else-if="currentTab === 'practice' && role === 'student'"
           :course-id="courseId"
+          :point-id="routePointId"
         />
         <SettingsTab
           v-else-if="currentTab === 'settings' || currentTab === 'approval'"
@@ -221,6 +223,11 @@ const detail = ref<CourseDetail | null>(null)
 const card = ref<CourseCard | null>(null)
 const fallbackName = ref('')
 const courseId = computed(() => Number(route.params.id) || 0)
+const routePointId = computed<number | null>(() => {
+  const raw = Array.isArray(route.query.point) ? route.query.point[0] : route.query.point
+  const id = Number(raw)
+  return Number.isFinite(id) && id > 0 ? id : null
+})
 const LEGACY_TAB_TARGETS: Record<string, { tab: string; query?: Record<string, string> }> = {
   proctor: { tab: 'exams', query: { tab: 'proctor' } },
   corpus: { tab: 'ai' },

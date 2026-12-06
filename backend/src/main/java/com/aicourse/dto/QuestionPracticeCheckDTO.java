@@ -19,6 +19,9 @@ public class QuestionPracticeCheckDTO {
     @Schema(description = "学生答案：单选 A、多选 A,B、判断 true/false、填空/简答文本", example = "A")
     private String answer;
 
+    @Schema(description = "当前练习的知识点ID；传入后校验题目确属该知识点并返回最新掌握度", example = "7100045")
+    private Long knowledgePointId;
+
     public Long getQuestionId() {
         return questionId;
     }
@@ -33,5 +36,13 @@ public class QuestionPracticeCheckDTO {
 
     public void setAnswer(String answer) {
         this.answer = answer;
+    }
+
+    public Long getKnowledgePointId() {
+        return knowledgePointId;
+    }
+
+    public void setKnowledgePointId(Long knowledgePointId) {
+        this.knowledgePointId = knowledgePointId;
     }
 }
