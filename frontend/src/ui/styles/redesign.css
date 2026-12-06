@@ -268,18 +268,8 @@ body[data-app='ui'] .topbar-brand-divider {
   background: var(--line);
   margin: 0 2px 0 4px;
 }
-body[data-app='ui'] .topbar-context {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  /* 2026-12-06：与 foundation / workbench 两层同选择器重复定义，此处 gap 7px；
-     三处统一为 8px（窄屏折叠态由本文件下方的 gap:0 规则处理）。 */
-  gap: 8px;
-  font-size: 11.5px;
-  letter-spacing: 0;
-  color: var(--ink-4);
-}
+/* 2026-12-06：.topbar-context 的定义已收敛到 workbench.css（三层重复定义合并为一处）；
+   本文件只保留窄屏折叠态的 gap:0 覆盖（见下方媒体查询）。 */
 body[data-app='ui'] .context-home .icon {
   width: 12px;
   height: 12px;
@@ -859,10 +849,8 @@ body[data-app='ui'] .cf:focus-within {
   body[data-app='ui'] .topbar-brand-divider {
     margin: 0 1px 0 0;
   }
-  body[data-app='ui'] .topbar-context {
-    gap: 0;
-    font-size: 12px;
-  }
+  /* .topbar-context 的窄屏 gap / 字号覆盖已移到 workbench.css：
+     本文件早于 workbench.css 加载，同特异性的基础规则会把它盖掉，放在这里等于死规则。 */
   body[data-app='ui'] .topbar-context .context-group,
   body[data-app='ui'] .topbar-context .context-sep {
     display: none;

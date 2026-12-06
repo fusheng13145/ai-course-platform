@@ -1,6 +1,5 @@
 <template>
   <Sprite />
-  <a class="skip-link" href="#main">跳到主要内容</a>
   <div class="shell" :class="{ 'is-scrolled': scrolled }">
     <Topbar />
     <div class="layout">

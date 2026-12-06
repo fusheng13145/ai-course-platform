@@ -65,25 +65,11 @@ body[data-app='ui'] ::selection {
  * 表现：.skip-link 失去 position:fixed 与 top:-70px，以普通链接渲染在页面左上角（白底绿字）；
  * 且这 51 个令牌在 theme.css 与 space.css 中全部已有定义（实测缺失 0 个），属违反
  * 「令牌只允许定义在 theme.css」治理规则的冗余重复定义。
- * 删除后变量取值零变化（原本就未生效），.skip-link 规则恢复生效。
- * 注意：本注释内不得出现星号加斜杠的组合，否则会提前闭合注释并再次吞掉后续规则。
+ *
+ * 2026-12-06 二次清理：.skip-link 元素与它的两条规则一并删除。该链接无业务价值，
+ * 正常操作路径用不到，却会在样式链被破坏时以普通链接形态出现在左上角（本次问题的现象），
+ * 属于「无效残留元素」。删除后 Shell 不再渲染它，样式表也不再有对应选择器。
  */
-body[data-app='ui'] .skip-link {
-  position: fixed;
-  left: 16px;
-  top: -70px;
-  z-index: 500;
-  background: var(--ink);
-  color: var(--bg);
-  padding: 10px var(--space-4);
-  border-radius: var(--r-ctl);
-  text-decoration: none;
-  font-size: 12px;
-  transition: top 0.2s var(--ease);
-}
-body[data-app='ui'] .skip-link:focus {
-  top: 12px;
-}
 body[data-app='ui'][data-style]
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   /* 焦点指示：半透明柔和描边，不用硬边实线（原来点任意控件都套一个深色方框，

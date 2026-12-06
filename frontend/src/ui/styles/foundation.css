@@ -85,18 +85,7 @@ body[data-app='ui'] .topbar-brand-divider {
   background: var(--line);
 }
 
-body[data-app='ui'] .topbar-context {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  /* 2026-12-06：原 gap 7px 使面包屑「教学 / 工作台」分隔符两侧仅 6px（实测），
-     顶栏左端读起来拥挤；统一为 8px，与站内其它分隔间距一致。 */
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
+/* 2026-12-06：.topbar-context 的定义已收敛到 workbench.css（三层重复定义合并为一处）。 */
 body[data-app='ui'] .context-group {
   color: var(--ink-3);
 }

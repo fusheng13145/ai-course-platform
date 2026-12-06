@@ -76,12 +76,29 @@ body[data-app='ui'] .topbar-brand-divider {
   background: var(--line);
 }
 body[data-app='ui'] .topbar-context {
-  /* 2026-12-06：与 foundation/redesign 两层同选择器重复定义，此处（最后加载）曾胜出为
-     gap 6px / 11px，使顶栏左端面包屑「教学 / 工作台」分隔符两侧仅 6px、整体偏挤。
-     三处统一为 gap 8px / 11.5px；窄屏折叠态由 redesign.css 的 gap:0 规则另行处理。 */
+  /* 2026-12-06 收敛：foundation / redesign / workbench 三层曾各自定义同一选择器，
+     末层胜出导致「谁最后加载谁说了算」的隐性覆盖链。现合并为唯一一处，属性取三层并集：
+     结构（display / align-items / min-width / white-space）来自 foundation，
+     层级（position / z-index / letter-spacing）来自 redesign，
+     间距与字色（gap 8px / 11.5px / --ink-3）取末层实测值。
+     窄屏折叠态的覆盖规则必须与基础规则同层（见本文件下方 640px 媒体查询），
+     放在更早加载的 redesign.css 里会被这条基础规则盖掉。 */
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-width: 0;
   gap: 8px;
-  color: var(--ink-3);
   font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  body[data-app='ui'] .topbar-context {
+    gap: 0;
+    font-size: 12px;
+  }
 }
 body[data-app='ui'] .context-group {
   color: var(--ink-3);
