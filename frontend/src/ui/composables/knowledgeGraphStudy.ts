@@ -163,3 +163,25 @@ export function weakStudentsOf(
     )
     .slice(0, Math.max(0, limit))
 }
+
+/**
+ * 学生视角下按掌握度升序取薄弱知识点，供图谱页直接跳练习。
+ * 只收有掌握度证据且低于 60 分的非结构节点；未评估点不参与排名。
+ */
+export function weakPointsOf(points: PointStudy[] | null | undefined, limit = 5): PointStudy[] {
+  return [...(points ?? [])]
+    .filter(
+      (point) =>
+        !['CHAPTER', 'MODULE'].includes(String(point.pointType || '').toUpperCase()) &&
+        point.answered !== false &&
+        typeof point.masteryScore === 'number' &&
+        Number.isFinite(point.masteryScore) &&
+        point.masteryScore < 60,
+    )
+    .sort(
+      (left, right) =>
+        (left.masteryScore as number) - (right.masteryScore as number) ||
+        String(left.pointId).localeCompare(String(right.pointId), 'zh-Hans-CN'),
+    )
+    .slice(0, Math.max(0, limit))
+}

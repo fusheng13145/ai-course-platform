@@ -363,6 +363,21 @@
           <button type="button" class="text-btn" @click="focusStudyStudent(null)">班级平均</button>
         </div>
 
+        <div v-if="isStudent && weakStudyPoints.length" class="kg-study-weak">
+          <span class="kg-study-weak-label">薄弱点</span>
+          <button
+            v-for="point in weakStudyPoints"
+            :key="`weak-point-${point.pointId}`"
+            type="button"
+            class="kg-study-weak-chip"
+            :title="`去练习：${point.pointName || `知识点 #${point.pointId}`}`"
+            @click="practicePoint(point.pointId)"
+          >
+            {{ point.pointName || `知识点 #${point.pointId}` }}
+            <b>{{ Math.round(point.masteryScore ?? 0) }}</b>
+          </button>
+        </div>
+
         <div v-if="activeView === 'chapter'" class="kg-chapter-picker">
           <button
             class="btn btn-ghost"
@@ -987,6 +1002,7 @@ import {
   studyRateOf,
   studyValueText,
   toStudyMap,
+  weakPointsOf,
   weakStudentsOf,
   type PointStudy,
   type StudentStudySummary,
@@ -1151,6 +1167,7 @@ const studyClassStudents = ref<StudentStudySummary[]>([])
 const studyMap = computed(() => toStudyMap(studyOverview.value))
 const studySummary = computed(() => studyOverview.value?.summary ?? null)
 const weakStudyStudents = computed(() => weakStudentsOf(studyClassStudents.value, 5))
+const weakStudyPoints = computed(() => weakPointsOf(studyOverview.value?.points, 5))
 const studyScopeLabel = computed(() => {
   const overview = studyOverview.value
   if (!overview) return ''
@@ -3484,6 +3501,14 @@ function goCourseTab(tab: 'chapters' | 'tasks' | 'exams' | 'practice' | 'bank') 
   router.push({
     path: `/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/${tab}`,
     query: pointId == null ? {} : { point: String(pointId) },
+  })
+}
+
+/** 薄弱点清单直接进入该点练习，不要求先在图里选中节点。 */
+function practicePoint(pointId: number | string) {
+  router.push({
+    path: `/${isStudent.value ? 'student' : 'teacher'}/courses/${props.courseId}/practice`,
+    query: { point: String(pointId) },
   })
 }
 

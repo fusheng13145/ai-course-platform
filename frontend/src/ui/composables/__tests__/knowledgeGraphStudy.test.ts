@@ -7,6 +7,7 @@ import {
   studyLevelOf,
   studyRateOf,
   toStudyMap,
+  weakPointsOf,
   weakStudentsOf,
   type StudyOverview,
 } from '../knowledgeGraphStudy'
@@ -73,5 +74,20 @@ describe('knowledgeGraphStudy', () => {
     expect(weakStudentsOf(students, 2).map((student) => student.studentId)).toEqual([3, 4])
     expect(weakStudentsOf([], 5)).toEqual([])
     expect(weakStudentsOf(null, 5)).toEqual([])
+  })
+
+  it('薄弱知识点只取有掌握度证据且低于 60 分者，按分数升序并截断', () => {
+    const points = [
+      { pointId: 1, pointName: '甲', pointType: 'CONCEPT', answered: true, masteryScore: 20 },
+      { pointId: 2, pointName: '乙', pointType: 'PRINCIPLE', answered: true, masteryScore: 59 },
+      { pointId: 3, pointName: '丙', pointType: 'CONCEPT', answered: true, masteryScore: 60 },
+      { pointId: 4, pointName: '丁', pointType: 'CONCEPT', answered: false, masteryScore: 10 },
+      { pointId: 5, pointName: '戊', pointType: 'CONCEPT', answered: true, masteryScore: null },
+      { pointId: 6, pointName: '第1章', pointType: 'CHAPTER', answered: true, masteryScore: 0 },
+      { pointId: 7, pointName: '模块', pointType: 'MODULE', answered: true, masteryScore: 0 },
+    ]
+    expect(weakPointsOf(points, 2).map((point) => point.pointId)).toEqual([1, 2])
+    expect(weakPointsOf([], 5)).toEqual([])
+    expect(weakPointsOf(null, 5)).toEqual([])
   })
 })
