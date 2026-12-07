@@ -84,6 +84,7 @@ DROP TABLE IF EXISTS notes;
 DROP TABLE IF EXISTS learning_path_nodes;
 DROP TABLE IF EXISTS learning_paths;
 DROP TABLE IF EXISTS wrong_questions;
+DROP TABLE IF EXISTS question_knowledge_points;
 DROP TABLE IF EXISTS chapter_knowledge_points;
 DROP TABLE IF EXISTS knowledge_point_resources;
 DROP TABLE IF EXISTS knowledge_point_relations;
@@ -957,6 +958,21 @@ CREATE TABLE knowledge_points (
   CONSTRAINT fk_knowledge_points_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_knowledge_points_parent FOREIGN KEY (parent_id) REFERENCES knowledge_points(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识点表';;
+
+-- question_knowledge_points
+CREATE TABLE question_knowledge_points (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  question_id BIGINT NOT NULL COMMENT '题目ID（questions.id）',
+  knowledge_point_id BIGINT NOT NULL COMMENT '知识点ID（knowledge_points.id）',
+  created_by BIGINT NULL COMMENT '显式绑定教师ID（users.id）；迁移回填为空',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '绑定时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_qkp_question_point (question_id, knowledge_point_id) COMMENT '同题同点只绑一次',
+  KEY idx_qkp_point (knowledge_point_id) COMMENT '按知识点反查题目',
+  CONSTRAINT fk_qkp_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_qkp_point FOREIGN KEY (knowledge_point_id) REFERENCES knowledge_points(id) ON DELETE CASCADE,
+  CONSTRAINT fk_qkp_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目知识点显式绑定';;
 
 -- knowledge_point_relations
 CREATE TABLE knowledge_point_relations (

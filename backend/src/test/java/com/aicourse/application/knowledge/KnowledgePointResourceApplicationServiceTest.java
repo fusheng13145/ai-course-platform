@@ -9,6 +9,7 @@ import com.aicourse.service.KnowledgePointResourceService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.vo.KnowledgePointResourceBindVO;
+import com.aicourse.vo.KnowledgeVOs;
 import com.aicourse.vo.ResourceVOs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -112,6 +113,47 @@ class KnowledgePointResourceApplicationServiceTest {
 
         verify(mappingService).remove(any());
         verify(courseAccessControl).assertCanManageCourse(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("资源侧反查按绑定顺序返回同课程知识点")
+    void pointsOfResource_keepsOrder() {
+        when(resourceService.getById(11L)).thenReturn(resource(11L, 100L, false, null));
+        KnowledgePointResource first = new KnowledgePointResource();
+        first.setResourceId(11L);
+        first.setKnowledgePointId(2L);
+        KnowledgePointResource second = new KnowledgePointResource();
+        second.setResourceId(11L);
+        second.setKnowledgePointId(1L);
+        when(mappingService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(List.of(first, second));
+        when(knowledgePointService.listByIds(any())).thenReturn(List.of(
+                point(1L, 100L, "TCP"), point(2L, 100L, "IP")));
+
+        List<KnowledgeVOs.PointVO> result = service.pointsOfResource(11L, auth);
+
+        assertEquals(List.of(2L, 1L), result.stream().map(KnowledgeVOs.PointVO::getId).toList());
+    }
+
+    @Test
+    @DisplayName("资源侧整组替换拒绝跨课程知识点，且不清理旧挂接")
+    void replaceForResource_rejectsCrossCoursePoint() {
+        when(resourceService.getById(11L)).thenReturn(resource(11L, 100L, false, null));
+        when(knowledgePointService.listByIds(any())).thenReturn(List.of(point(1L, 200L, "别的课")));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.replaceForResource(11L, List.of(1L), auth));
+
+        assertTrue(error.getMessage().contains("不属于当前资源所在课程"));
+        verify(mappingService, never()).remove(any());
+    }
+
+    private KnowledgePoint point(Long id, Long courseId, String name) {
+        KnowledgePoint point = new KnowledgePoint();
+        point.setId(id);
+        point.setCourseId(courseId);
+        point.setName(name);
+        return point;
     }
 
     private Resource resource(Long id, Long courseId, boolean visible, String moderation) {

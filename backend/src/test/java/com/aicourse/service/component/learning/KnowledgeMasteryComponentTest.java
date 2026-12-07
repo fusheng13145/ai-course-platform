@@ -8,6 +8,7 @@ import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
+import com.aicourse.entity.QuestionKnowledgePoint;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
@@ -66,6 +67,7 @@ class KnowledgeMasteryComponentTest {
     @Mock private LearningRecordService learningRecordService;
     @Mock private KnowledgePointMapper knowledgePointMapper;
     @Mock private KnowledgePointRelationMapper relationMapper;
+    @Mock private com.aicourse.mapper.QuestionKnowledgePointMapper questionKnowledgePointMapper;
 
     private KnowledgeMasteryComponent component;
 
@@ -75,7 +77,8 @@ class KnowledgeMasteryComponentTest {
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
                 examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService,
-                knowledgePointMapper, relationMapper);
+                knowledgePointMapper, relationMapper, questionKnowledgePointMapper);
+        lenient().when(questionKnowledgePointMapper.selectList(any())).thenReturn(List.of());
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
@@ -295,8 +298,45 @@ class KnowledgeMasteryComponentTest {
         assertTrue(result.getWeakPrerequisites().isEmpty());
     }
 
+    @Test
+    @DisplayName("显式绑定优先于名称：题目改标签后仍按绑定计入掌握度")
+    void explicitBindingOverridesNameTags() {
+        stubQuestions(question(11L, 100L, "旧名称"), question(12L, 100L, "TCP"));
+        stubBindings(binding(1L, 11L));
+        stubWrongBook(wrong(11L, true));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(1, result.getTotalQuestions());
+        assertEquals(0, result.getScore().compareTo(new BigDecimal("100")));
+    }
+
+    @Test
+    @DisplayName("只绑定停用题时不回退名称匹配，避免解绑后历史标签复活")
+    void explicitBindingToInactiveQuestionDoesNotFallBackToName() {
+        stubQuestions(question(11L, 100L, "TCP"));
+        stubBindings(binding(1L, 99L));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(0, result.getTotalQuestions());
+        assertNull(result.getScore());
+        assertEquals("该知识点暂无关联题目", result.getNote());
+    }
+
     private void stubQuestions(Question... questions) {
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of(questions));
+    }
+
+    private void stubBindings(QuestionKnowledgePoint... bindings) {
+        lenient().when(questionKnowledgePointMapper.selectList(any())).thenReturn(List.of(bindings));
+    }
+
+    private static QuestionKnowledgePoint binding(Long pointId, Long questionId) {
+        QuestionKnowledgePoint binding = new QuestionKnowledgePoint();
+        binding.setKnowledgePointId(pointId);
+        binding.setQuestionId(questionId);
+        return binding;
     }
 
     private void stubWrongBook(WrongQuestion... records) {

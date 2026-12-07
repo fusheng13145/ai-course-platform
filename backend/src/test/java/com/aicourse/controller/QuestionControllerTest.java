@@ -412,20 +412,20 @@ class QuestionControllerTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("POST /questions - TEACHER角色返回200且正确委托save")
+    @DisplayName("POST /questions - TEACHER角色返回200且正确委托createQuestion")
     void createBasic_authorized_returns_success() throws Exception {
-        when(questionService.save(any())).thenReturn(true);
+        when(questionService.createQuestion(any())).thenReturn(sampleQuestion());
         mockMvc.perform(post("/questions").contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"题干\",\"courseId\":1,\"type\":\"SINGLE_CHOICE\"}").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data").exists());
-        verify(questionService).save(any(Question.class));
+        verify(questionService).createQuestion(any(Question.class));
     }
 
     @Test
     @DisplayName("POST /questions - JSON 文本原样落库（QuestionSaveDTO 契约：String 入参不做二次规范化）")
     void createBasic_keepsJsonTextAsIs() throws Exception {
-        when(questionService.save(any())).thenReturn(true);
+        when(questionService.createQuestion(any())).thenReturn(sampleQuestion());
         mockMvc.perform(post("/questions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"题干\",\"courseId\":1,\"type\":\"MULTIPLE_CHOICE\","
                                 + "\"correctAnswers\":\"[\\\"A\\\",\\\"B\\\"]\","
@@ -436,7 +436,7 @@ class QuestionControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.code").value(200));
 
         ArgumentCaptor<Question> captor = ArgumentCaptor.forClass(Question.class);
-        verify(questionService).save(captor.capture());
+        verify(questionService).createQuestion(captor.capture());
         Question saved = captor.getValue();
         assertEquals("[\"A\",\"B\"]", saved.getCorrectAnswers(), "JSON 文本必须原样落库");
         assertEquals("[\"选项1\",\"选项2\"]", saved.getOptions());
@@ -451,7 +451,7 @@ class QuestionControllerTest extends ControllerTestBase {
                         .with(withUser(1L, "TEACHER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
-        verify(questionService, never()).save(any(Question.class));
+        verify(questionService, never()).createQuestion(any(Question.class));
     }
 
     @Test
@@ -462,7 +462,7 @@ class QuestionControllerTest extends ControllerTestBase {
                         .with(withUser(1L, "TEACHER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
-        verify(questionService, never()).save(any(Question.class));
+        verify(questionService, never()).createQuestion(any(Question.class));
     }
 
     @Test
@@ -695,7 +695,7 @@ class QuestionControllerTest extends ControllerTestBase {
                         .content("{\"content\":\"题干\",\"courseId\":1,\"type\":\"SINGLE_CHOICE\"}")
                         .with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
-        verify(questionService, never()).save(any(Question.class));
+        verify(questionService, never()).createQuestion(any(Question.class));
     }
 
     @Test

@@ -25,6 +25,17 @@ export const updateQuestion = (
 /** 删除题目 */
 export const deleteQuestion = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.delete(`/questions/${id}`) as Promise<ApiEnvelope<ApiData>>
+/** 查询题目显式绑定的知识点 */
+export const getQuestionKnowledgePoints = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/questions/${id}/knowledge-points`) as Promise<ApiEnvelope<ApiData>>
+/** 整组替换题目知识点；空数组表示解绑全部 */
+export const replaceQuestionKnowledgePoints = (
+  id: number | string,
+  knowledgePointIds: Array<number | string>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/questions/${id}/knowledge-points`, { knowledgePointIds }) as Promise<
+    ApiEnvelope<ApiData>
+  >
 /** AI 生成题目 */
 export const generateByAI = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
   request.post('/questions/ai-generate', data) as Promise<ApiEnvelope<ApiData>>
@@ -98,6 +109,8 @@ export default {
   createQuestion,
   updateQuestion,
   deleteQuestion,
+  getQuestionKnowledgePoints,
+  replaceQuestionKnowledgePoints,
   generateByAI,
   reviewQuestion,
   copyQuestion,

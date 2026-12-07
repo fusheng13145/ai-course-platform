@@ -11,6 +11,7 @@ import com.aicourse.service.KnowledgePointResourceService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.vo.KnowledgePointResourceBindVO;
+import com.aicourse.vo.KnowledgeVOs;
 import com.aicourse.vo.ResourceVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
@@ -77,6 +78,85 @@ public class KnowledgePointResourceApplicationService {
             ordered.add(resource);
         }
         return ResourceVOs.ResourceVO.from(ordered);
+    }
+
+    /** 资源侧反查：该资源显式挂接了哪些知识点；按绑定顺序返回。 */
+    public List<KnowledgeVOs.PointVO> pointsOfResource(Long resourceId, Authentication auth) {
+        Resource resource = requireResource(resourceId);
+        courseAccessControl.assertCanReadCourse(resource.getCourseId(), auth);
+        List<KnowledgePointResource> mappings = safeList(mappingService.list(
+                new LambdaQueryWrapper<KnowledgePointResource>()
+                        .eq(KnowledgePointResource::getResourceId, resource.getId())
+                        .orderByAsc(KnowledgePointResource::getId)));
+        List<Long> pointIds = mappings.stream()
+                .map(KnowledgePointResource::getKnowledgePointId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (pointIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, KnowledgePoint> points = knowledgePointService.listByIds(pointIds).stream()
+                .filter(Objects::nonNull)
+                .filter(point -> point.getId() != null)
+                .filter(point -> Objects.equals(point.getCourseId(), resource.getCourseId()))
+                .collect(Collectors.toMap(KnowledgePoint::getId, Function.identity(),
+                        (left, right) -> left));
+        List<KnowledgeVOs.PointVO> result = new ArrayList<>();
+        for (Long pointId : pointIds) {
+            KnowledgePoint point = points.get(pointId);
+            if (point != null) {
+                result.add(KnowledgeVOs.PointVO.from(point));
+            }
+        }
+        return result;
+    }
+
+    /** 资源侧整组替换：一个资源最终挂哪些知识点；空数组表示全部解绑。 */
+    @Transactional(rollbackFor = Exception.class)
+    public List<KnowledgeVOs.PointVO> replaceForResource(Long resourceId, List<Long> rawPointIds,
+                                                          Authentication auth) {
+        Resource resource = requireResource(resourceId);
+        courseAccessControl.assertCanManageCourse(resource.getCourseId(), auth);
+        List<Long> pointIds = new ArrayList<>(new LinkedHashSet<>(
+                rawPointIds == null ? List.of() : rawPointIds));
+        pointIds.removeIf(Objects::isNull);
+        if (pointIds.size() > 50) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "一个资源最多挂接 50 个知识点");
+        }
+        Map<Long, KnowledgePoint> points = pointIds.isEmpty()
+                ? Map.of()
+                : knowledgePointService.listByIds(pointIds).stream()
+                        .filter(Objects::nonNull)
+                        .filter(point -> point.getId() != null)
+                        .collect(Collectors.toMap(KnowledgePoint::getId, Function.identity(),
+                                (left, right) -> left));
+        for (Long pointId : pointIds) {
+            KnowledgePoint point = points.get(pointId);
+            if (point == null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "知识点不存在或已删除：" + pointId);
+            }
+            if (!Objects.equals(point.getCourseId(), resource.getCourseId())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "知识点不属于当前资源所在课程：" + pointId);
+            }
+        }
+
+        mappingService.remove(new LambdaQueryWrapper<KnowledgePointResource>()
+                .eq(KnowledgePointResource::getResourceId, resource.getId()));
+        Long userId = AccessSupport.requirePrincipalId(auth);
+        for (Long pointId : pointIds) {
+            KnowledgePointResource mapping = new KnowledgePointResource();
+            mapping.setKnowledgePointId(pointId);
+            mapping.setResourceId(resource.getId());
+            mapping.setCreatedBy(userId);
+            mappingService.save(mapping);
+        }
+        List<KnowledgeVOs.PointVO> result = new ArrayList<>();
+        for (Long pointId : pointIds) {
+            result.add(KnowledgeVOs.PointVO.from(points.get(pointId)));
+        }
+        return result;
     }
 
     /** 教师批量绑定；已存在的挂接跳过，不因重复勾选失败。 */
@@ -164,6 +244,24 @@ public class KnowledgePointResourceApplicationService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "知识点未归属课程");
         }
         return point;
+    }
+
+    private Resource requireResource(Long resourceId) {
+        if (resourceId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "资源ID不能为空");
+        }
+        Resource resource = resourceService.getById(resourceId);
+        if (resource == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "资源不存在");
+        }
+        if (resource.getCourseId() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "资源未归属课程");
+        }
+        return resource;
+    }
+
+    private static <T> List<T> safeList(List<T> source) {
+        return source == null ? List.of() : source;
     }
 
     /**

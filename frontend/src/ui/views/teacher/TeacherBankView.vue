@@ -91,7 +91,7 @@
               <th class="w-96">难度</th>
               <th v-if="!isCourseScope" class="w-140">所属课程</th>
               <th class="w-96">审核</th>
-              <th class="w-220 th-actions">操作</th>
+              <th class="w-260 th-actions">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -116,6 +116,7 @@
               <td>
                 <div class="row-actions">
                   <button class="text-btn" @click="openEdit(row)">编辑</button>
+                  <button class="text-btn" @click="openPointBind(row)">知识点</button>
                   <button class="text-btn" @click="openReview(row)">审核</button>
                   <button class="text-btn" @click="copyRow(row)">复制</button>
                   <button class="text-btn danger" @click="removeRow(row)">删除</button>
@@ -289,6 +290,46 @@
       </template>
     </Modal>
 
+    <!-- 题目知识点显式绑定 -->
+    <Modal v-model:open="pointBindOpen" title="题目知识点" width="620px">
+      <p class="modal-text">{{ pointBindRow ? questionText(pointBindRow) : '' }}</p>
+      <p v-if="pointBindLoading" class="academic-note">正在加载知识点…</p>
+      <template v-else>
+        <input
+          v-model="pointBindKeyword"
+          class="input"
+          placeholder="筛选知识点名称"
+          aria-label="筛选知识点名称"
+        />
+        <p class="academic-note">
+          已选 {{ pointBindSelected.length }} 个 · 共 {{ pointBindOptions.length }} 个
+        </p>
+        <p v-if="!pointBindOptions.length" class="academic-note">
+          该课程还没有知识点；可在「知识点管理」里创建后再回来绑定。
+        </p>
+        <p v-else-if="!pointBindFiltered.length" class="academic-note">没有匹配的知识点。</p>
+        <div v-else class="kp-picker">
+          <label v-for="kp in pointBindFiltered" :key="kp.id" class="kp-chip">
+            <input v-model="pointBindSelected" type="checkbox" :value="kp.id" />
+            <span>{{ kp.name }}</span>
+          </label>
+        </div>
+      </template>
+      <p v-if="pointBindError" class="form-error" role="alert">{{ pointBindError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="pointBindSaving" @click="pointBindOpen = false">
+          取消
+        </button>
+        <button
+          class="btn btn-primary"
+          :disabled="pointBindSaving || pointBindLoading || !pointBindLoaded"
+          @click="savePointBind"
+        >
+          {{ pointBindSaving ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
+
     <!-- AI 出题 -->
     <Modal v-model:open="aiOpen" title="AI 出题" width="560px">
       <div class="form-grid">
@@ -371,6 +412,8 @@ import {
   generateByAI,
   getAllQuestions,
   getByKnowledgePoint,
+  getQuestionKnowledgePoints,
+  replaceQuestionKnowledgePoints,
   reviewQuestion,
   updateQuestion,
 } from '@/api/question'
@@ -621,6 +664,82 @@ const reviewRow = ref<QuestionRow | null>(null)
 const reviewStatus = ref('APPROVED')
 const reviewComment = ref('')
 const reviewing = ref(false)
+
+const pointBindOpen = ref(false)
+const pointBindRow = ref<QuestionRow | null>(null)
+const pointBindOptions = ref<{ id: number | string; name: string }[]>([])
+const pointBindSelected = ref<Array<number | string>>([])
+const pointBindKeyword = ref('')
+const pointBindLoading = ref(false)
+const pointBindLoaded = ref(false)
+const pointBindSaving = ref(false)
+const pointBindError = ref('')
+const pointBindFiltered = computed(() => {
+  const keyword = pointBindKeyword.value.trim().toLowerCase()
+  return keyword
+    ? pointBindOptions.value.filter((item) => item.name.toLowerCase().includes(keyword))
+    : pointBindOptions.value
+})
+
+async function openPointBind(row: QuestionRow) {
+  if (!row.courseId) {
+    toast('题目未归属课程，无法绑定知识点', 'danger')
+    return
+  }
+  pointBindOpen.value = true
+  pointBindRow.value = row
+  pointBindError.value = ''
+  pointBindSelected.value = []
+  pointBindOptions.value = []
+  pointBindKeyword.value = ''
+  pointBindLoading.value = true
+  pointBindLoaded.value = false
+  try {
+    const [pointsBody, boundBody] = await Promise.all([
+      knowledgeApi.getKnowledgePoints(row.courseId),
+      getQuestionKnowledgePoints(row.id),
+    ])
+    const rawPoints = unwrap(pointsBody)
+    const points: Array<{ id?: number | string; name?: string }> = Array.isArray(rawPoints)
+      ? rawPoints
+      : []
+    pointBindOptions.value = points
+      .map((item) => ({
+        id: item.id,
+        name: String(item.name || '').trim(),
+      }))
+      .filter((item): item is { id: number | string; name: string } => {
+        return item.id !== undefined && Boolean(item.name)
+      })
+    const rawBound = unwrap(boundBody)
+    const bound: Array<{ id?: number | string }> = Array.isArray(rawBound) ? rawBound : []
+    pointBindSelected.value = bound
+      .map((item) => item.id)
+      .filter((id: number | string | undefined): id is number | string => id !== undefined)
+    pointBindLoaded.value = true
+  } catch {
+    pointBindError.value = '知识点加载失败，请稍后重试'
+  } finally {
+    pointBindLoading.value = false
+  }
+}
+
+async function savePointBind() {
+  const row = pointBindRow.value
+  if (!row || pointBindSaving.value || !pointBindLoaded.value) return
+  pointBindSaving.value = true
+  pointBindError.value = ''
+  try {
+    await replaceQuestionKnowledgePoints(row.id, pointBindSelected.value)
+    toast('知识点绑定已保存', 'ok')
+    pointBindOpen.value = false
+    await loadQuestions()
+  } catch {
+    pointBindError.value = '保存失败，请稍后重试'
+  } finally {
+    pointBindSaving.value = false
+  }
+}
 
 const aiOpen = ref(false)
 const aiBusy = ref(false)

@@ -9,12 +9,14 @@ import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
+import com.aicourse.entity.QuestionKnowledgePoint;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.KnowledgePointMapper;
 import com.aicourse.mapper.KnowledgePointRelationMapper;
+import com.aicourse.mapper.QuestionKnowledgePointMapper;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
@@ -73,6 +75,7 @@ public class KnowledgeMasteryComponent {
     private final LearningRecordService learningRecordService;
     private final KnowledgePointMapper knowledgePointMapper;
     private final KnowledgePointRelationMapper relationMapper;
+    private final QuestionKnowledgePointMapper questionKnowledgePointMapper;
 
     public KnowledgeMasteryComponent(QuestionService questionService,
                                      WrongQuestionService wrongQuestionService,
@@ -81,7 +84,8 @@ public class KnowledgeMasteryComponent {
                                      ExamQuestionMapper examQuestionMapper,
                                      LearningRecordService learningRecordService,
                                      KnowledgePointMapper knowledgePointMapper,
-                                     KnowledgePointRelationMapper relationMapper) {
+                                     KnowledgePointRelationMapper relationMapper,
+                                     QuestionKnowledgePointMapper questionKnowledgePointMapper) {
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
         this.examPaperMapper = examPaperMapper;
@@ -90,6 +94,7 @@ public class KnowledgeMasteryComponent {
         this.learningRecordService = learningRecordService;
         this.knowledgePointMapper = knowledgePointMapper;
         this.relationMapper = relationMapper;
+        this.questionKnowledgePointMapper = questionKnowledgePointMapper;
     }
 
     /**
@@ -124,6 +129,8 @@ public class KnowledgeMasteryComponent {
                         .in(Question::getCourseId, courseIds)
                         .eq(Question::getIsActive, true)));
         Map<Long, Map<String, List<Long>>> questionIndex = indexQuestions(questions);
+        Map<Long, List<Long>> explicitByPoint = indexExplicitBindings(questions, points);
+        QuestionIndex index = new QuestionIndex(questionIndex, explicitByPoint);
         Set<Long> allQuestionIds = questions.stream()
                 .map(Question::getId)
                 .filter(java.util.Objects::nonNull)
@@ -139,13 +146,11 @@ public class KnowledgeMasteryComponent {
             if (point == null || point.getId() == null) {
                 continue;
             }
-            List<Long> linkedQuestionIds = questionIndex
-                    .getOrDefault(point.getCourseId(), Collections.emptyMap())
-                    .getOrDefault(KnowledgePointNameUtils.normalize(point.getName()), Collections.emptyList());
+            List<Long> linkedQuestionIds = index.questionsOf(point);
             result.put(point.getId(), evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
                     latestExamRatioByQuestion, latestPracticeRatioByQuestion));
         }
-        attachWeakPrerequisites(points, result, questionIndex, wrongMasteredByQuestion,
+        attachWeakPrerequisites(points, result, index, wrongMasteredByQuestion,
                 latestExamRatioByQuestion, latestPracticeRatioByQuestion);
         return result;
     }
@@ -158,7 +163,7 @@ public class KnowledgeMasteryComponent {
      */
     private void attachWeakPrerequisites(List<KnowledgePoint> points,
                                          Map<Long, MasteryVO> result,
-                                         Map<Long, Map<String, List<Long>>> questionIndex,
+                                         QuestionIndex questionIndex,
                                          Map<Long, Boolean> wrongMasteredByQuestion,
                                          Map<Long, BigDecimal> latestExamRatioByQuestion,
                                          Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
@@ -235,13 +240,11 @@ public class KnowledgeMasteryComponent {
     }
 
     private MasteryVO masteryForPoint(KnowledgePoint point,
-                                      Map<Long, Map<String, List<Long>>> questionIndex,
+                                      QuestionIndex questionIndex,
                                       Map<Long, Boolean> wrongMasteredByQuestion,
                                       Map<Long, BigDecimal> latestExamRatioByQuestion,
                                       Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
-        List<Long> linkedQuestionIds = questionIndex
-                .getOrDefault(point.getCourseId(), Collections.emptyMap())
-                .getOrDefault(KnowledgePointNameUtils.normalize(point.getName()), Collections.emptyList());
+        List<Long> linkedQuestionIds = questionIndex.questionsOf(point);
         return evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
                 latestExamRatioByQuestion, latestPracticeRatioByQuestion);
     }
@@ -325,6 +328,70 @@ public class KnowledgeMasteryComponent {
             }
         }
         return index;
+    }
+
+    private Map<Long, List<Long>> indexExplicitBindings(List<Question> questions,
+                                                        List<KnowledgePoint> points) {
+        List<Long> pointIds = points.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(KnowledgePoint::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (pointIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Set<Long> activeQuestionIds = questions.stream()
+                .map(Question::getId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, List<Long>> index = new LinkedHashMap<>();
+        for (QuestionKnowledgePoint mapping : safeList(questionKnowledgePointMapper.selectList(
+                new LambdaQueryWrapper<QuestionKnowledgePoint>()
+                        .in(QuestionKnowledgePoint::getKnowledgePointId, pointIds)))) {
+            if (mapping == null || mapping.getQuestionId() == null
+                    || mapping.getKnowledgePointId() == null) {
+                continue;
+            }
+            // 只要知识点存在绑定记录，就登记该知识点（列表可为空），
+            // 避免“只绑定了停用题”时被历史名称重新匹配。
+            List<Long> ids = index.computeIfAbsent(mapping.getKnowledgePointId(),
+                    ignored -> new ArrayList<>());
+            if (activeQuestionIds.contains(mapping.getQuestionId())
+                    && !ids.contains(mapping.getQuestionId())) {
+                ids.add(mapping.getQuestionId());
+            }
+        }
+        return index;
+    }
+
+    /**
+     * 掌握度题目索引：显式绑定优先，名称索引只服务未绑定过的存量题。
+     */
+    private static final class QuestionIndex {
+        private final Map<Long, Map<String, List<Long>>> byName;
+        private final Map<Long, List<Long>> explicitByPoint;
+
+        private QuestionIndex(Map<Long, Map<String, List<Long>>> byName,
+                              Map<Long, List<Long>> explicitByPoint) {
+            this.byName = byName;
+            this.explicitByPoint = explicitByPoint;
+        }
+
+        private List<Long> questionsOf(KnowledgePoint point) {
+            if (point == null || point.getId() == null) {
+                return Collections.emptyList();
+            }
+            // 有显式绑定就以显式关系为准，即使列表为空也不回退名称，
+            // 否则教师解绑后会被历史名称重新匹配。
+            if (explicitByPoint.containsKey(point.getId())) {
+                return explicitByPoint.getOrDefault(point.getId(), Collections.emptyList());
+            }
+            return byName
+                    .getOrDefault(point.getCourseId(), Collections.emptyMap())
+                    .getOrDefault(KnowledgePointNameUtils.normalize(point.getName()),
+                            Collections.emptyList());
+        }
     }
 
     private Map<Long, Boolean> loadWrongBook(Long studentId, Collection<Long> questionIds) {

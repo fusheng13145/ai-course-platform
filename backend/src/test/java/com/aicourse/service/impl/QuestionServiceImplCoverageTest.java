@@ -45,13 +45,14 @@ class QuestionServiceImplCoverageTest {
     @Mock private AIService aiService;
     @Mock private QuestionMapper questionMapper;
     @Mock private KnowledgePointMapper knowledgePointMapper;
+    @Mock private com.aicourse.service.QuestionKnowledgePointService questionKnowledgePointService;
 
     private QuestionServiceImpl service;
 
     @BeforeEach
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
-        service = new QuestionServiceImpl(aiService, knowledgePointMapper);
+        service = new QuestionServiceImpl(aiService, knowledgePointMapper, questionKnowledgePointService);
         ReflectionTestUtils.setField(service, "baseMapper", questionMapper);
 
         when(questionMapper.insert(any(Question.class))).thenReturn(1);

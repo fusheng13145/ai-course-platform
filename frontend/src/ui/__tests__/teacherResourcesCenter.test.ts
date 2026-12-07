@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   getCourses: vi.fn(),
   getResourceList: vi.fn(),
   getResourceStats: vi.fn(),
+  getKnowledgePoints: vi.fn(),
+  getResourcePoints: vi.fn(),
+  replaceResourcePoints: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -16,6 +19,14 @@ vi.mock('@/api/resource', () => ({
   default: {
     getResourceList: mocks.getResourceList,
     getResourceStats: mocks.getResourceStats,
+  },
+}))
+
+vi.mock('@/api/knowledge', () => ({
+  default: {
+    getKnowledgePoints: mocks.getKnowledgePoints,
+    getResourcePoints: mocks.getResourcePoints,
+    replaceResourcePoints: mocks.replaceResourcePoints,
   },
 }))
 
@@ -93,6 +104,18 @@ beforeEach(() => {
       },
     }),
   )
+  mocks.getKnowledgePoints.mockResolvedValue({
+    code: 200,
+    data: [
+      { id: 101, name: '变量与数据类型' },
+      { id: 102, name: '控制结构' },
+    ],
+  })
+  mocks.getResourcePoints.mockResolvedValue({
+    code: 200,
+    data: [{ id: 101, name: '变量与数据类型' }],
+  })
+  mocks.replaceResourcePoints.mockResolvedValue({ code: 200, data: [] })
 })
 
 const stubs = {
@@ -167,5 +190,31 @@ describe('教师资源中心', () => {
     expect(wrapper.text()).toContain('该课程资源加载失败')
     expect(wrapper.text()).toContain('实验指导书.pdf')
     expect(wrapper.text()).not.toContain('资源中心加载失败')
+  })
+
+  it('资源行「知识点」入口回填挂接并按 ID 整组保存', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const bindBtn = wrapper
+      .findAll('.res-table tbody tr')
+      .find((row) => row.text().includes('变量与数据类型'))!
+      .findAll('button')
+      .find((node) => node.text() === '知识点')!
+    await bindBtn.trigger('click')
+    await flushPromises()
+
+    expect(mocks.getKnowledgePoints).toHaveBeenCalledWith(1)
+    expect(mocks.getResourcePoints).toHaveBeenCalledWith(11)
+    const checked = Array.from(
+      document.body.querySelectorAll('.kp-chip input:checked'),
+    ) as HTMLInputElement[]
+    expect(checked.map((node) => node.value)).toEqual(['101'])
+    const save = Array.from(document.body.querySelectorAll('button')).find(
+      (node) => node.textContent === '保存',
+    ) as HTMLButtonElement
+    save.click()
+    await flushPromises()
+    expect(mocks.replaceResourcePoints).toHaveBeenCalledWith(11, [101])
   })
 })

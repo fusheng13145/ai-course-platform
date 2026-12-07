@@ -9,6 +9,8 @@ const questionApi = vi.hoisted(() => ({
   copyQuestion: vi.fn(),
   generateByAI: vi.fn(),
   reviewQuestion: vi.fn(),
+  getQuestionKnowledgePoints: vi.fn(),
+  replaceQuestionKnowledgePoints: vi.fn(),
 }))
 const courseApi = vi.hoisted(() => ({ getAllMyCourses: vi.fn() }))
 const knowledgeApi = vi.hoisted(() => ({ getKnowledgePoints: vi.fn() }))
@@ -83,6 +85,8 @@ beforeEach(() => {
   questionApi.getAllQuestions.mockResolvedValue([])
   questionApi.createQuestion.mockResolvedValue({ data: {} })
   questionApi.updateQuestion.mockResolvedValue({ data: {} })
+  questionApi.getQuestionKnowledgePoints.mockResolvedValue({ data: [] })
+  questionApi.replaceQuestionKnowledgePoints.mockResolvedValue({ data: [] })
   knowledgeApi.getKnowledgePoints.mockResolvedValue({ data: KP_LIST })
 })
 
@@ -176,6 +180,35 @@ describe('教师题库：知识点标签（批次 8）', () => {
     await flushPromises()
     await openCreate(wrapper)
     expect(modal()!.textContent).toContain('该课程还没有知识点')
+  })
+
+  it('单题「知识点」入口回填显式绑定，并按 ID 整组保存', async () => {
+    questionApi.getAllQuestions.mockResolvedValue([
+      {
+        id: 501,
+        content: 'ARP 的作用是什么？',
+        type: 'SINGLE_CHOICE',
+        difficulty: 'MEDIUM',
+        courseId: 1,
+        knowledgePoints: '["TCP与传输层"]',
+      },
+    ])
+    questionApi.getQuestionKnowledgePoints.mockResolvedValue({
+      data: [{ id: 11, name: 'TCP与传输层' }],
+    })
+    const wrapper = mount(TeacherBank, { props: { courseId: 1 } })
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((n) => n.text() === '知识点')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('题目知识点')
+    expect(modalInputs('.kp-chip input:checked').map((el) => el.value)).toEqual(['11'])
+    modalButton('保存')!.click()
+    await flushPromises()
+    expect(questionApi.replaceQuestionKnowledgePoints).toHaveBeenCalledWith(501, [11])
   })
 })
 

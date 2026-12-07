@@ -155,7 +155,9 @@ class DemoSeedMigrationIsolationTest {
             // V61（2026-12-07）：group_tasks / group_task_submissions —— 结构迁移
             "V61__group_tasks.sql",
             // V62（2026-12-07）：knowledge_point_resources —— 结构迁移
-            "V62__knowledge_point_resources.sql");
+            "V62__knowledge_point_resources.sql",
+            // V63（2026-12-07）：question_knowledge_points —— 结构迁移 + 精确名称回填
+            "V63__question_knowledge_points.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

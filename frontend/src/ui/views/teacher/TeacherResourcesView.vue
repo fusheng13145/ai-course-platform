@@ -108,6 +108,9 @@
                   <div class="row-actions">
                     <button class="text-btn" @click="openPreview(row)">预览</button>
                     <button class="text-btn" @click="download(row)">下载</button>
+                    <button class="text-btn" @click="openPointBind(group.courseId, row)">
+                      知识点
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -118,6 +121,44 @@
     </div>
 
     <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
+    <Modal v-model:open="pointBindOpen" title="资源知识点" width="620px">
+      <p class="modal-text">{{ pointBindRow?.fileName || '' }}</p>
+      <p v-if="pointBindLoading" class="academic-note">正在加载知识点…</p>
+      <template v-else>
+        <input
+          v-model="pointBindKeyword"
+          class="input"
+          placeholder="筛选知识点名称"
+          aria-label="筛选知识点名称"
+        />
+        <p class="academic-note">
+          已选 {{ pointBindSelected.length }} 个 · 共 {{ pointBindOptions.length }} 个
+        </p>
+        <p v-if="!pointBindOptions.length" class="academic-note">
+          该课程还没有知识点；可在「知识点管理」里创建后再回来挂接。
+        </p>
+        <p v-else-if="!pointBindFiltered.length" class="academic-note">没有匹配的知识点。</p>
+        <div v-else class="kp-picker">
+          <label v-for="kp in pointBindFiltered" :key="kp.id" class="kp-chip">
+            <input v-model="pointBindSelected" type="checkbox" :value="kp.id" />
+            <span>{{ kp.name }}</span>
+          </label>
+        </div>
+      </template>
+      <p v-if="pointBindError" class="form-error" role="alert">{{ pointBindError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="pointBindSaving" @click="pointBindOpen = false">
+          取消
+        </button>
+        <button
+          class="btn btn-primary"
+          :disabled="pointBindSaving || pointBindLoading || !pointBindLoaded"
+          @click="savePointBind"
+        >
+          {{ pointBindSaving ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
     <ResourceUploadDialog
       :open="uploadOpen"
       :course-id="uploadCourseId"
@@ -131,9 +172,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Icon from '../../components/Icon.vue'
+import Modal from '../../components/Modal.vue'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import ResourceUploadDialog from '../course/ResourceUploadDialog.vue'
 import resourceApi from '@/api/resource'
+import knowledgeApi from '@/api/knowledge'
 import logger from '@/utils/logger'
 import { pickList, unwrap } from '@/utils/response'
 import { downloadResourceFile } from '../../utils'
@@ -195,6 +238,22 @@ const previewOpen = ref(false)
 const previewRow = ref<{ id: number; fileName: string; fileType: string } | null>(null)
 const uploadOpen = ref(false)
 const uploadCourseId = ref(0)
+
+const pointBindOpen = ref(false)
+const pointBindRow = ref<ResourceRow | null>(null)
+const pointBindOptions = ref<{ id: number | string; name: string }[]>([])
+const pointBindSelected = ref<Array<number | string>>([])
+const pointBindKeyword = ref('')
+const pointBindLoading = ref(false)
+const pointBindLoaded = ref(false)
+const pointBindSaving = ref(false)
+const pointBindError = ref('')
+const pointBindFiltered = computed(() => {
+  const keyword = pointBindKeyword.value.trim().toLowerCase()
+  return keyword
+    ? pointBindOptions.value.filter((item) => item.name.toLowerCase().includes(keyword))
+    : pointBindOptions.value
+})
 
 const todayLabel = computed(() =>
   new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(
@@ -321,6 +380,60 @@ async function download(row: ResourceRow) {
   } catch (err) {
     logger.error('下载资源失败', err)
     toast('资源下载失败，请稍后重试', 'danger')
+  }
+}
+
+async function openPointBind(courseId: number, row: ResourceRow) {
+  pointBindOpen.value = true
+  pointBindRow.value = row
+  pointBindOptions.value = []
+  pointBindSelected.value = []
+  pointBindKeyword.value = ''
+  pointBindError.value = ''
+  pointBindLoading.value = true
+  pointBindLoaded.value = false
+  try {
+    const [pointsBody, boundBody] = await Promise.all([
+      knowledgeApi.getKnowledgePoints(courseId),
+      knowledgeApi.getResourcePoints(row.id),
+    ])
+    const rawPoints = unwrap(pointsBody)
+    const points: Array<{ id?: number | string; name?: string }> = Array.isArray(rawPoints)
+      ? rawPoints
+      : []
+    pointBindOptions.value = points
+      .map((item) => ({ id: item.id, name: String(item.name || '').trim() }))
+      .filter((item): item is { id: number | string; name: string } => {
+        return item.id !== undefined && Boolean(item.name)
+      })
+    const rawBound = unwrap(boundBody)
+    const bound: Array<{ id?: number | string }> = Array.isArray(rawBound) ? rawBound : []
+    pointBindSelected.value = bound
+      .map((item) => item.id)
+      .filter((id): id is number | string => id !== undefined)
+    pointBindLoaded.value = true
+  } catch (err) {
+    logger.error('加载资源知识点失败', err)
+    pointBindError.value = '知识点加载失败，请稍后重试'
+  } finally {
+    pointBindLoading.value = false
+  }
+}
+
+async function savePointBind() {
+  const row = pointBindRow.value
+  if (!row || pointBindSaving.value || !pointBindLoaded.value) return
+  pointBindSaving.value = true
+  pointBindError.value = ''
+  try {
+    await knowledgeApi.replaceResourcePoints(row.id, pointBindSelected.value)
+    toast('资源知识点已保存', 'ok')
+    pointBindOpen.value = false
+  } catch (err) {
+    logger.error('保存资源知识点失败', err)
+    pointBindError.value = '保存失败，请稍后重试'
+  } finally {
+    pointBindSaving.value = false
   }
 }
 
@@ -556,6 +669,22 @@ body[data-app='ui'] .res-group {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
+}
+
+.kp-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.kp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
 }
 
 @media (max-width: 760px) {

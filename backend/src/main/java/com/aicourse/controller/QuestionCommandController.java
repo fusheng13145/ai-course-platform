@@ -106,8 +106,8 @@ public class QuestionCommandController {
         Question question = dto.toEntity();
         courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
         question.setCreatedBy((Long) auth.getPrincipal());
-        questionService.save(question);
-        return ApiResponse.success("创建成功", TeacherQuestionVO.from(question));
+        Question created = questionService.createQuestion(question);
+        return ApiResponse.success("创建成功", TeacherQuestionVO.from(created));
     }
 
     /**

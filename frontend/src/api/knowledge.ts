@@ -233,6 +233,28 @@ export const unbindPointResource = (
   >
 
 /**
+ * 资源侧查询该资源挂接的知识点。
+ *
+ * @param {number|string} resourceId 资源 ID
+ */
+export const getResourcePoints = (resourceId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/resources/${resourceId}/knowledge-points`) as Promise<ApiEnvelope<ApiData>>
+
+/**
+ * 资源侧整组替换挂接知识点；空数组表示解绑全部。
+ *
+ * @param {number|string} resourceId 资源 ID
+ * @param {Array<number|string>} knowledgePointIds 知识点 ID 列表
+ */
+export const replaceResourcePoints = (
+  resourceId: number | string,
+  knowledgePointIds: Array<number | string>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/resources/${resourceId}/knowledge-points`, { knowledgePointIds }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/**
  * 默认导出对象：模块/组件配置与导出内容
  */
 export default {
@@ -260,6 +282,8 @@ export default {
   getPointResources,
   bindPointResources,
   unbindPointResource,
+  getResourcePoints,
+  replaceResourcePoints,
   ingestKnowledgeGraph,
   getKnowledgeSubGraph,
   importKnowledgePointsExcel,

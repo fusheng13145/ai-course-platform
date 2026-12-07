@@ -56,6 +56,7 @@ class KnowledgeMasteryComponentCoverageTest {
     @Mock private LearningRecordService learningRecordService;
     @Mock private KnowledgePointMapper knowledgePointMapper;
     @Mock private KnowledgePointRelationMapper relationMapper;
+    @Mock private com.aicourse.mapper.QuestionKnowledgePointMapper questionKnowledgePointMapper;
 
     private KnowledgeMasteryComponent component;
 
@@ -63,8 +64,9 @@ class KnowledgeMasteryComponentCoverageTest {
     void setUp() {
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
                 examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService,
-                knowledgePointMapper, relationMapper);
+                knowledgePointMapper, relationMapper, questionKnowledgePointMapper);
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
+        lenient().when(questionKnowledgePointMapper.selectList(any())).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of());

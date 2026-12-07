@@ -10,6 +10,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.KnowledgePointMapper;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.service.AIService;
+import com.aicourse.service.QuestionKnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.vo.QuestionBankStatisticsVO;
 import com.aicourse.vo.QuestionStatsVO;
@@ -43,13 +44,17 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private final ObjectMapper objectMapper;
     /** 知识点查询按名称匹配题库 JSON 列；只依赖 Mapper，避免与 KnowledgePointService 形成构造期环。 */
     private final KnowledgePointMapper knowledgePointMapper;
+    private final QuestionKnowledgePointService questionKnowledgePointService;
 
     // @Lazy 打破与 AIServiceImpl 的构造期循环依赖：
     // AIServiceImpl -> RAGServiceImpl -> KnowledgePointServiceImpl -> QuestionServiceImpl -> AIServiceImpl
     // 本类仅在运行时方法（generateQuestion）中使用 AIService，构造期无需立即就绪。
-    public QuestionServiceImpl(@Lazy AIService aiService, KnowledgePointMapper knowledgePointMapper) {
+    public QuestionServiceImpl(@Lazy AIService aiService,
+                               KnowledgePointMapper knowledgePointMapper,
+                               QuestionKnowledgePointService questionKnowledgePointService) {
         this.aiService = aiService;
         this.knowledgePointMapper = knowledgePointMapper;
+        this.questionKnowledgePointService = questionKnowledgePointService;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -77,6 +82,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             question.setIsActive(true);
         }
         this.save(question);
+        questionKnowledgePointService.syncByExactNames(question, question.getCreatedBy());
         return question;
     }
 
@@ -151,6 +157,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             question.setIsActive(true);
 
             this.save(question);
+            questionKnowledgePointService.syncByExactNames(question, question.getCreatedBy());
             return question;
         } catch (Exception e) {
             log.error("生成题目失败: {}", e.getMessage(), e);
@@ -202,6 +209,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             q.setIsActive(true);
             q.setCreatedBy(createdBy);
             this.save(q);
+            questionKnowledgePointService.syncByExactNames(q, createdBy);
             saved.add(q);
         }
         if (saved.isEmpty()) {
@@ -245,6 +253,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             }
             q.setCreatedBy(createdBy);
             this.save(q);
+            questionKnowledgePointService.syncByExactNames(q, createdBy);
             imported++;
         }
         return imported;
@@ -403,6 +412,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         copy.setIsActive(true);
 
         this.save(copy);
+        questionKnowledgePointService.syncByExactNames(copy, copy.getCreatedBy());
         return copy;
     }
 
@@ -533,8 +543,16 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         if (kp == null || kp.getName() == null || kp.getName().isBlank()) {
             return Collections.emptyList();
         }
-        // P0-A1 修正：题目 JSON 列存的是知识点名称，原实现 LIKE(kpId) 只能命中数字 ID，
-        // 读路径与掌握度（按名称归一）口径分叉。这里按名称做 JSON 精确包含匹配。
+        // P1-6：显式绑定优先。只要该知识点存在绑定记录（哪怕绑的题已停用），就以显式
+        // 关系为准，不再回退名称匹配，避免教师解绑后被历史名称重新“复活”。
+        List<Long> explicitQuestionIds = questionKnowledgePointService.questionIdsOf(knowledgePointId);
+        if (!explicitQuestionIds.isEmpty()) {
+            return this.list(new LambdaQueryWrapper<Question>()
+                    .in(Question::getId, explicitQuestionIds)
+                    .eq(Question::getIsActive, true)
+                    .orderByDesc(Question::getCreatedAt));
+        }
+        // 未绑定过的存量题继续按名称做 JSON 精确包含匹配，保持兼容。
         LambdaQueryWrapper<Question> queryWrapper = new LambdaQueryWrapper<Question>()
                 .apply("JSON_CONTAINS(knowledge_points, JSON_QUOTE({0}))", kp.getName())
                 .eq(Question::getIsActive, true)

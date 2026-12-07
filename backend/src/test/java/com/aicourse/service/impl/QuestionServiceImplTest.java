@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -46,6 +47,7 @@ class QuestionServiceImplTest {
     @Mock private AIService aiService;
     @Mock private QuestionMapper questionMapper;
     @Mock private KnowledgePointMapper knowledgePointMapper;
+    @Mock private com.aicourse.service.QuestionKnowledgePointService questionKnowledgePointService;
 
     @InjectMocks
     private QuestionServiceImpl service;
@@ -56,7 +58,7 @@ class QuestionServiceImplTest {
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
 
-        service = new QuestionServiceImpl(aiService, knowledgePointMapper);
+        service = new QuestionServiceImpl(aiService, knowledgePointMapper, questionKnowledgePointService);
         ReflectionTestUtils.setField(service, "baseMapper", questionMapper);
 
         sample = q(100L, "SINGLE", new BigDecimal("5"), "函数");
@@ -504,6 +506,26 @@ class QuestionServiceImplTest {
         when(questionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(a));
         List<Question> r = service.getByKnowledgePoint(7L);
         assertEquals(1, r.size());
+    }
+
+    @Test
+    @DisplayName("getByKnowledgePoint 有显式绑定时不再回退名称匹配")
+    void byKp_explicitBindingSkipsNameFallback() {
+        KnowledgePoint kp = new KnowledgePoint();
+        kp.setId(7L);
+        kp.setName("函数");
+        when(knowledgePointMapper.selectById(7L)).thenReturn(kp);
+        when(questionKnowledgePointService.questionIdsOf(7L)).thenReturn(List.of(11L));
+        Question a = q(11L, "SINGLE", new BigDecimal("5"), "旧名称");
+        when(questionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(a));
+
+        List<Question> r = service.getByKnowledgePoint(7L);
+
+        assertEquals(1, r.size());
+        ArgumentCaptor<Wrapper<Question>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(questionMapper).selectList(captor.capture());
+        assertFalse(captor.getValue().getSqlSegment().contains("JSON_CONTAINS"),
+                "显式绑定存在时不得再按名称 JSON 匹配");
     }
 
     @Test
