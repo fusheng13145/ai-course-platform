@@ -41,7 +41,12 @@ import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
 import com.aicourse.application.submission.SubmissionApplicationService;
+import com.aicourse.service.TaskAttachmentArchiveService;
 import com.aicourse.vo.UnsubmittedStudentVO;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /**
  * 作业提交与评分接口控制器
@@ -61,17 +66,21 @@ public class SubmissionController {
     private final SubmissionApplicationService submissionApplicationService;
     /** 教师评语 AI 润色用（走 AIService 接口，不直连组件层）。 */
     private final com.aicourse.service.AIService aiService;
+    /** 作业附件打包下载（只读聚合，不参与批阅写入）。 */
+    private final TaskAttachmentArchiveService taskAttachmentArchiveService;
 
     public SubmissionController(SubmissionService submissionService,
                                 SubmissionAccessControl accessControl,
                                 com.aicourse.service.PlagiarismCheckService plagiarismCheckService,
                                 SubmissionApplicationService submissionApplicationService,
-                                com.aicourse.service.AIService aiService) {
+                                com.aicourse.service.AIService aiService,
+                                TaskAttachmentArchiveService taskAttachmentArchiveService) {
         this.submissionService = submissionService;
         this.accessControl = accessControl;
         this.plagiarismCheckService = plagiarismCheckService;
         this.submissionApplicationService = submissionApplicationService;
         this.aiService = aiService;
+        this.taskAttachmentArchiveService = taskAttachmentArchiveService;
     }
 
     /**
@@ -157,6 +166,29 @@ public class SubmissionController {
             @RequestParam(defaultValue = "10") long size) {
         // 任务可列性授权 + 学生仅本人视角统一在 application 层（3E-05E）
         return ApiResponse.success(submissionApplicationService.listByTask(taskId, page, size, auth));
+    }
+
+    /**
+     * 打包下载某任务全部附件（教师/管理员，只读）。
+     *
+     * <p>管理员沿用 {@code SubmissionAccessControl#assertCanListTask} 的课程作用域只读口径；
+     * 学生即使命中该方法也会被 {@code @PreAuthorize} 拦住，不会拿到整班附件。</p>
+     */
+    @GetMapping("/task/{taskId}/attachments/zip")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ResponseEntity<byte[]> downloadTaskAttachments(@PathVariable Long taskId,
+                                                          Authentication auth) {
+        accessControl.assertCanListTask(taskId, auth);
+        TaskAttachmentArchiveService.ArchiveResult archive =
+                taskAttachmentArchiveService.build(taskId);
+        String filename = "task-" + taskId + "-attachments.zip";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(filename).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .contentLength(archive.bytes().length)
+                .body(archive.bytes());
     }
 
     /**

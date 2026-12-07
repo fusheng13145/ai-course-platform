@@ -99,6 +99,12 @@ export const remindUnsubmitted = (taskId: number | string): Promise<ApiEnvelope<
 export const polishFeedback = (content: string): Promise<ApiEnvelope<ApiData>> =>
   request.post('/submissions/feedback/polish', { content }) as Promise<ApiEnvelope<ApiData>>
 
+/** 打包下载某任务全部附件（教师 / 管理员，返回 zip Blob） */
+export const downloadTaskAttachments = (taskId: number | string): Promise<Blob> =>
+  request.get(`/submissions/task/${taskId}/attachments/zip`, {
+    responseType: 'blob',
+  }) as unknown as Promise<Blob>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -119,4 +125,5 @@ export default {
   getUnsubmitted,
   remindUnsubmitted,
   polishFeedback,
+  downloadTaskAttachments,
 }

@@ -21,6 +21,8 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -63,6 +65,9 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     /** 提交控制器新增的 AI 依赖（预批改入口）。 */
     @MockitoBean
     private com.aicourse.service.AIService aiService;
+    /** 附件打包门面（本用例只验证越权闭环，不验证 zip 内容）。 */
+    @MockitoBean
+    private com.aicourse.service.TaskAttachmentArchiveService taskAttachmentArchiveService;
 
 
     private Submission submission(Long id, Long studentId, Long taskId) {
@@ -139,6 +144,30 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
                         .contentType("application/json")
                         .content("{\"score\":90,\"feedback\":\"good\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void studentDownloadsTaskAttachments_returns403() throws Exception {
+        mvc.perform(get("/submissions/task/5/attachments/zip")
+                        .with(withUser(10L, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teacherDownloadsTaskAttachments_returnsZip() throws Exception {
+        when(taskMapper.selectById(5L)).thenReturn(taskOf(7L));
+        when(courseMapper.selectById(7L)).thenReturn(courseOf(7L, 20L));
+        when(taskAttachmentArchiveService.build(5L)).thenReturn(
+                new com.aicourse.service.TaskAttachmentArchiveService.ArchiveResult(
+                        "zip-bytes".getBytes(), 1));
+
+        mvc.perform(get("/submissions/task/5/attachments/zip")
+                        .with(withUser(20L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/zip"))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=\"task-5-attachments.zip\""))
+                .andExpect(content().bytes("zip-bytes".getBytes()));
     }
 
     private Task taskOf(Long courseId) {

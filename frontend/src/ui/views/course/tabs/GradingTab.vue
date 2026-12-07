@@ -9,17 +9,27 @@
         <div>
           <h2>待批阅队列</h2>
         </div>
-        <select
-          v-if="tasks.length"
-          class="input task-select"
-          :value="selectedTaskId ?? ''"
-          aria-label="选择作业"
-          @change="onTaskChange(($event.target as HTMLSelectElement).value)"
-        >
-          <option v-for="task in tasks" :key="task.id" :value="task.id">
-            {{ task.title || `作业 #${task.id}` }}
-          </option>
-        </select>
+        <div class="head-actions">
+          <button
+            v-if="selectedTaskId"
+            class="btn btn-sm btn-ghost"
+            :disabled="archiveLoading"
+            @click="downloadAllAttachments"
+          >
+            {{ archiveLoading ? '打包中…' : '打包下载附件' }}
+          </button>
+          <select
+            v-if="tasks.length"
+            class="input task-select"
+            :value="selectedTaskId ?? ''"
+            aria-label="选择作业"
+            @change="onTaskChange(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="task in tasks" :key="task.id" :value="task.id">
+              {{ task.title || `作业 #${task.id}` }}
+            </option>
+          </select>
+        </div>
       </header>
 
       <div class="tabs grade-filter" role="tablist" aria-label="提交状态筛选">
@@ -365,7 +375,7 @@ import {
 } from '@/composables/useSubmissionGrading'
 import Stat from '../../../components/Stat.vue'
 import Modal from '../../../components/Modal.vue'
-import { getPlagiarismResult, checkPlagiarism } from '@/api/submission'
+import { getPlagiarismResult, checkPlagiarism, downloadTaskAttachments } from '@/api/submission'
 import { unwrap } from '@/utils/response'
 import {
   displayAnswer,
@@ -394,6 +404,7 @@ const selectedTaskId = ref<number | null>(null)
 const submissions = ref<Submission[]>([])
 const selectedId = ref<number | null>(null)
 const loading = ref(false)
+const archiveLoading = ref(false)
 const courseIdRef = ref<number | null>(props.courseId)
 const filters = SUBMISSION_FILTER_OPTIONS
 
@@ -762,6 +773,29 @@ function reload() {
   loadSubmissions()
 }
 
+/** 打包下载当前作业全部附件：服务端聚合 zip，前端只负责触发浏览器下载。 */
+async function downloadAllAttachments() {
+  if (!selectedTaskId.value || archiveLoading.value) return
+  archiveLoading.value = true
+  try {
+    const blob = await downloadTaskAttachments(selectedTaskId.value)
+    const href = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = href
+    link.download = `task-${selectedTaskId.value}-attachments.zip`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    // 立即 revoke 在部分浏览器会打断下载，延后释放更稳。
+    setTimeout(() => URL.revokeObjectURL(href), 1000)
+    ui.toast('附件包已开始下载', 'ok')
+  } catch (error) {
+    ui.toast((error as { message?: string })?.message || '附件打包失败，请稍后重试', 'danger')
+  } finally {
+    archiveLoading.value = false
+  }
+}
+
 /** 退回重做：先确认未保存改动，再关掉批阅弹窗、打开退回弹窗（避免两层弹窗叠放）。 */
 function startReturn() {
   const row = selected.value
@@ -822,6 +856,12 @@ onBeforeUnmount(() => {
 <style scoped>
 .task-select {
   max-width: 210px;
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .grade-filter {
   margin-bottom: 8px;
