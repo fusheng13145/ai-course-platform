@@ -81,6 +81,7 @@
       <footer class="card-foot">
         <span>{{ submissions.length }} 份提交 · {{ pendingCount }} 待批阅</span>
         <span class="queue-hint">↑ ↓ 切换 · Enter 打开</span>
+        <button v-if="selectedTaskId" class="text-btn" @click="openUnsubmitted">未提交名单</button>
         <button class="text-btn" @click="reload">刷新</button>
       </footer>
     </section>
@@ -357,6 +358,44 @@
         <button class="btn btn-primary" @click="commitReturn">确认退回</button>
       </template>
     </Modal>
+
+    <Modal
+      :open="unsubmittedModal.visible"
+      title="未提交名单"
+      width="min(560px, 92vw)"
+      @update:open="onUnsubmittedToggle"
+    >
+      <div v-if="unsubmittedModal.loading" class="empty-state compact">
+        <b>正在加载未提交名单…</b>
+      </div>
+      <div v-else-if="unsubmittedModal.error" class="empty-state compact">
+        <b>{{ unsubmittedModal.error }}</b>
+        <button class="text-btn" @click="openUnsubmitted">重试</button>
+      </div>
+      <div v-else-if="!unsubmittedModal.rows.length" class="empty-state compact">
+        <span class="e-ico"><Icon name="check" /></span>
+        <b>该作业没有未提交学生</b>
+      </div>
+      <ul v-else class="unsubmitted-list">
+        <li v-for="row in unsubmittedModal.rows" :key="row.studentId">
+          <b>{{ row.fullName || row.username || `学生 #${row.studentId}` }}</b>
+          <small>{{ row.studentNo || row.username || '' }}</small>
+        </li>
+      </ul>
+      <template #footer>
+        <span v-if="unsubmittedModal.rows.length" class="unsubmitted-count">
+          共 {{ unsubmittedModal.rows.length }} 人未提交
+        </span>
+        <button class="btn btn-ghost" @click="closeUnsubmitted">关闭</button>
+        <button
+          class="btn btn-primary"
+          :disabled="unsubmittedModal.reminding || !unsubmittedModal.rows.length"
+          @click="remindAllUnsubmitted"
+        >
+          {{ unsubmittedModal.reminding ? '发送中…' : '一键催交' }}
+        </button>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -395,6 +434,13 @@ interface TaskRow {
   [key: string]: unknown
 }
 
+interface UnsubmittedStudent {
+  studentId: number
+  username?: string
+  fullName?: string
+  studentNo?: string
+}
+
 const props = defineProps<{ courseId: number; role: Role }>()
 const route = useRoute()
 const ui = useUi()
@@ -405,6 +451,19 @@ const submissions = ref<Submission[]>([])
 const selectedId = ref<number | null>(null)
 const loading = ref(false)
 const archiveLoading = ref(false)
+const unsubmittedModal = reactive<{
+  visible: boolean
+  loading: boolean
+  reminding: boolean
+  error: string
+  rows: UnsubmittedStudent[]
+}>({
+  visible: false,
+  loading: false,
+  reminding: false,
+  error: '',
+  rows: [],
+})
 const courseIdRef = ref<number | null>(props.courseId)
 const filters = SUBMISSION_FILTER_OPTIONS
 
@@ -520,6 +579,7 @@ watch(
       selectedId.value = null
       selectedTaskId.value = null
       returnModal.row = null
+      closeUnsubmitted()
       void loadTasks()
     }
   },
@@ -766,6 +826,7 @@ function onTaskChange(value: string) {
   selectedTaskId.value = id
   selectedId.value = null
   returnModal.row = null
+  closeUnsubmitted()
   loadSubmissions()
 }
 
@@ -793,6 +854,60 @@ async function downloadAllAttachments() {
     ui.toast((error as { message?: string })?.message || '附件打包失败，请稍后重试', 'danger')
   } finally {
     archiveLoading.value = false
+  }
+}
+
+/** 打开未提交名单：每次打开都重新取，避免任务切换后看到旧名单。 */
+async function openUnsubmitted() {
+  if (!selectedTaskId.value) return
+  unsubmittedModal.visible = true
+  unsubmittedModal.loading = true
+  unsubmittedModal.error = ''
+  unsubmittedModal.rows = []
+  try {
+    const rows = unwrap<UnsubmittedStudent[]>(
+      await submissionApi.getUnsubmitted(selectedTaskId.value),
+    )
+    unsubmittedModal.rows = Array.isArray(rows) ? rows : []
+  } catch (error) {
+    unsubmittedModal.error =
+      (error as { message?: string })?.message || '未提交名单加载失败，请稍后重试'
+  } finally {
+    unsubmittedModal.loading = false
+  }
+}
+
+function closeUnsubmitted() {
+  unsubmittedModal.visible = false
+  unsubmittedModal.error = ''
+  unsubmittedModal.rows = []
+}
+
+function onUnsubmittedToggle(value: boolean) {
+  if (!value) closeUnsubmitted()
+}
+
+/** 一键催交：给当前任务所有未提交学生发系统通知；后端已有计数与文案。 */
+async function remindAllUnsubmitted() {
+  if (!selectedTaskId.value || unsubmittedModal.reminding) return
+  const count = unsubmittedModal.rows.length
+  if (!count) {
+    ui.toast('该作业没有未提交学生', 'ok')
+    return
+  }
+  if (!window.confirm(`向 ${count} 名未提交学生发送催交通知？`)) return
+  unsubmittedModal.reminding = true
+  try {
+    const result = unwrap<{ count?: number }>(
+      await submissionApi.remindUnsubmitted(selectedTaskId.value),
+    )
+    const sent = result?.count ?? count
+    ui.toast(sent > 0 ? `已向 ${sent} 名学生发送催交通知` : '没有未提交的学生', 'ok')
+    closeUnsubmitted()
+  } catch (error) {
+    ui.toast((error as { message?: string })?.message || '催交失败，请稍后重试', 'danger')
+  } finally {
+    unsubmittedModal.reminding = false
   }
 }
 
@@ -862,6 +977,32 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.unsubmitted-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow: auto;
+}
+.unsubmitted-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.unsubmitted-list li:last-child {
+  border-bottom: 0;
+}
+.unsubmitted-list small {
+  color: var(--ink-4);
+}
+.unsubmitted-count {
+  margin-right: auto;
+  color: var(--ink-4);
+  font-size: 12px;
 }
 .grade-filter {
   margin-bottom: 8px;
