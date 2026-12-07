@@ -5,12 +5,15 @@ import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.mapper.KnowledgePointRelationMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
@@ -61,6 +64,8 @@ class KnowledgeMasteryComponentTest {
     @Mock private ExamSessionMapper examSessionMapper;
     @Mock private ExamQuestionMapper examQuestionMapper;
     @Mock private LearningRecordService learningRecordService;
+    @Mock private KnowledgePointMapper knowledgePointMapper;
+    @Mock private KnowledgePointRelationMapper relationMapper;
 
     private KnowledgeMasteryComponent component;
 
@@ -69,13 +74,16 @@ class KnowledgeMasteryComponentTest {
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
-                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService);
+                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService,
+                knowledgePointMapper, relationMapper);
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examQuestionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
+        lenient().when(relationMapper.selectList(any())).thenReturn(List.of());
+        lenient().when(knowledgePointMapper.selectBatchIds(any())).thenReturn(List.of());
     }
 
     @Test
@@ -243,6 +251,48 @@ class KnowledgeMasteryComponentTest {
         assertEquals(0, result.get(1L).getScore().compareTo(new BigDecimal("100")));
         assertFalse(result.get(2L).isAnswered());
         assertNull(result.get(2L).getScore());
+    }
+
+    @Test
+    @DisplayName("直接前置同样薄弱：返回可解释的前置归因，不改当前点分数")
+    void weakPrerequisite_isAttributedWithoutChangingScore() {
+        stubQuestions(question(11L, 100L, "TCP"), question(12L, 100L, "IP"));
+        stubWrongBook(wrong(11L, false), wrong(12L, false));
+        KnowledgePointRelation relation = new KnowledgePointRelation();
+        relation.setSourceId(2L);
+        relation.setTargetId(1L);
+        relation.setRelationType("PREREQUISITE");
+        relation.setIsQuarantined(false);
+        lenient().when(relationMapper.selectList(any())).thenReturn(List.of(relation));
+        lenient().when(knowledgePointMapper.selectBatchIds(any()))
+                .thenReturn(List.of(point(2L, 100L, "IP")));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(0, result.getScore().compareTo(BigDecimal.ZERO));
+        assertEquals(1, result.getWeakPrerequisites().size());
+        assertEquals("IP", result.getWeakPrerequisites().get(0).getName());
+        assertEquals(0, result.getWeakPrerequisites().get(0).getScore().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    @DisplayName("跨课程前置边不参与归因")
+    void weakPrerequisite_ignoresCrossCourseRelation() {
+        stubQuestions(question(11L, 100L, "TCP"), question(12L, 200L, "IP"));
+        stubWrongBook(wrong(11L, false), wrong(12L, false));
+        KnowledgePointRelation relation = new KnowledgePointRelation();
+        relation.setSourceId(2L);
+        relation.setTargetId(1L);
+        relation.setRelationType("PREREQUISITE");
+        relation.setIsQuarantined(false);
+        lenient().when(relationMapper.selectList(any())).thenReturn(List.of(relation));
+        lenient().when(knowledgePointMapper.selectBatchIds(any()))
+                .thenReturn(List.of(point(2L, 200L, "IP")));
+
+        MasteryVO result = component.evaluate(point(1L, 100L, "TCP"), 2L);
+
+        assertEquals(0, result.getScore().compareTo(BigDecimal.ZERO));
+        assertTrue(result.getWeakPrerequisites().isEmpty());
     }
 
     private void stubQuestions(Question... questions) {

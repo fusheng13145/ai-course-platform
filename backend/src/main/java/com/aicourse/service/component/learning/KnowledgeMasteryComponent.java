@@ -6,16 +6,20 @@ import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.mapper.KnowledgePointRelationMapper;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.MasteryVO;
+import com.aicourse.vo.WeakPrerequisiteVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -52,6 +56,8 @@ import java.util.stream.Collectors;
 public class KnowledgeMasteryComponent {
 
     private static final String PRACTICE_ANSWER = "PRACTICE_ANSWER";
+    private static final String PREREQUISITE = "PREREQUISITE";
+    private static final BigDecimal WEAK_THRESHOLD = new BigDecimal("60");
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal FULL_SCORE = BigDecimal.ONE;
     private static final org.slf4j.Logger log =
@@ -65,19 +71,25 @@ public class KnowledgeMasteryComponent {
     private final ExamSessionMapper examSessionMapper;
     private final ExamQuestionMapper examQuestionMapper;
     private final LearningRecordService learningRecordService;
+    private final KnowledgePointMapper knowledgePointMapper;
+    private final KnowledgePointRelationMapper relationMapper;
 
     public KnowledgeMasteryComponent(QuestionService questionService,
                                      WrongQuestionService wrongQuestionService,
                                      ExamPaperMapper examPaperMapper,
                                      ExamSessionMapper examSessionMapper,
                                      ExamQuestionMapper examQuestionMapper,
-                                     LearningRecordService learningRecordService) {
+                                     LearningRecordService learningRecordService,
+                                     KnowledgePointMapper knowledgePointMapper,
+                                     KnowledgePointRelationMapper relationMapper) {
         this.questionService = questionService;
         this.wrongQuestionService = wrongQuestionService;
         this.examPaperMapper = examPaperMapper;
         this.examSessionMapper = examSessionMapper;
         this.examQuestionMapper = examQuestionMapper;
         this.learningRecordService = learningRecordService;
+        this.knowledgePointMapper = knowledgePointMapper;
+        this.relationMapper = relationMapper;
     }
 
     /**
@@ -133,7 +145,112 @@ public class KnowledgeMasteryComponent {
             result.put(point.getId(), evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
                     latestExamRatioByQuestion, latestPracticeRatioByQuestion));
         }
+        attachWeakPrerequisites(points, result, questionIndex, wrongMasteredByQuestion,
+                latestExamRatioByQuestion, latestPracticeRatioByQuestion);
         return result;
+    }
+
+    /**
+     * 直接前置归因：当前点与直接前置点都已判弱时，给出可解释的原因。
+     *
+     * <p>只读 {@code knowledge_point_relations} 的直接 PREREQUISITE 边，最多一层；
+     * 不递归、不改分。没有前置证据或前置点未评估时不写空壳。</p>
+     */
+    private void attachWeakPrerequisites(List<KnowledgePoint> points,
+                                         Map<Long, MasteryVO> result,
+                                         Map<Long, Map<String, List<Long>>> questionIndex,
+                                         Map<Long, Boolean> wrongMasteredByQuestion,
+                                         Map<Long, BigDecimal> latestExamRatioByQuestion,
+                                         Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
+        List<Long> targetIds = points.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(KnowledgePoint::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (targetIds.isEmpty()) {
+            return;
+        }
+        List<KnowledgePointRelation> relations = safeList(relationMapper.selectList(
+                new LambdaQueryWrapper<KnowledgePointRelation>()
+                        .in(KnowledgePointRelation::getTargetId, targetIds)
+                        .eq(KnowledgePointRelation::getRelationType, PREREQUISITE)
+                        .and(wrapper -> wrapper.isNull(KnowledgePointRelation::getIsQuarantined)
+                                .or()
+                                .eq(KnowledgePointRelation::getIsQuarantined, false))));
+        if (relations.isEmpty()) {
+            return;
+        }
+        Set<Long> sourceIds = relations.stream()
+                .map(KnowledgePointRelation::getSourceId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (sourceIds.isEmpty()) {
+            return;
+        }
+        Map<Long, KnowledgePoint> sourcePoints = safeList(knowledgePointMapper.selectBatchIds(sourceIds))
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .filter(point -> point.getId() != null)
+                .collect(Collectors.toMap(KnowledgePoint::getId, point -> point, (left, right) -> left));
+        Map<Long, KnowledgePoint> targetPoints = points.stream()
+                .filter(java.util.Objects::nonNull)
+                .filter(point -> point.getId() != null)
+                .collect(Collectors.toMap(KnowledgePoint::getId, point -> point, (left, right) -> left));
+
+        Map<Long, List<WeakPrerequisiteVO>> weakByTarget = new LinkedHashMap<>();
+        Set<String> seen = new java.util.HashSet<>();
+        for (KnowledgePointRelation relation : relations) {
+            MasteryVO current = result.get(relation.getTargetId());
+            KnowledgePoint source = sourcePoints.get(relation.getSourceId());
+            KnowledgePoint target = targetPoints.get(relation.getTargetId());
+            if (!isWeak(current) || source == null || target == null) {
+                continue;
+            }
+            if (!java.util.Objects.equals(source.getCourseId(), target.getCourseId())) {
+                continue;
+            }
+            String key = relation.getTargetId() + ":" + source.getId();
+            if (!seen.add(key)) {
+                continue;
+            }
+            MasteryVO sourceMastery = masteryForPoint(source, questionIndex, wrongMasteredByQuestion,
+                    latestExamRatioByQuestion, latestPracticeRatioByQuestion);
+            if (!isWeak(sourceMastery)) {
+                continue;
+            }
+            WeakPrerequisiteVO weak = new WeakPrerequisiteVO();
+            weak.setId(source.getId());
+            weak.setName(source.getName());
+            weak.setScore(sourceMastery.getScore());
+            weak.setLevel(sourceMastery.getLevel());
+            weakByTarget.computeIfAbsent(relation.getTargetId(), ignored -> new ArrayList<>()).add(weak);
+        }
+        weakByTarget.forEach((targetId, weakList) -> {
+            MasteryVO target = result.get(targetId);
+            if (target != null) {
+                target.setWeakPrerequisites(weakList);
+            }
+        });
+    }
+
+    private MasteryVO masteryForPoint(KnowledgePoint point,
+                                      Map<Long, Map<String, List<Long>>> questionIndex,
+                                      Map<Long, Boolean> wrongMasteredByQuestion,
+                                      Map<Long, BigDecimal> latestExamRatioByQuestion,
+                                      Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
+        List<Long> linkedQuestionIds = questionIndex
+                .getOrDefault(point.getCourseId(), Collections.emptyMap())
+                .getOrDefault(KnowledgePointNameUtils.normalize(point.getName()), Collections.emptyList());
+        return evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
+                latestExamRatioByQuestion, latestPracticeRatioByQuestion);
+    }
+
+    private boolean isWeak(MasteryVO mastery) {
+        return mastery != null
+                && mastery.isAnswered()
+                && mastery.getScore() != null
+                && mastery.getScore().compareTo(WEAK_THRESHOLD) < 0;
     }
 
     private MasteryVO evaluatePoint(List<Long> linkedQuestionIds,

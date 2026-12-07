@@ -3,6 +3,8 @@ package com.aicourse.vo;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 知识点掌握度出参。
@@ -37,6 +39,9 @@ public class MasteryVO {
 
     /** 数据说明，供前端展示“为什么没有分数”或“基于多少题计算” */
     private String note;
+
+    /** 直接前置知识点中同样薄弱的部分；无证据时不返回空壳 */
+    private List<WeakPrerequisiteVO> weakPrerequisites = new ArrayList<>();
 
     public MasteryVO() {
     }

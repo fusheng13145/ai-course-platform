@@ -538,6 +538,13 @@
             我的掌握度 {{ masteryText }}
           </span>
           <span
+            v-if="isStudent && weakPrerequisitesText"
+            class="chip chip-warn"
+            :title="`直接前置知识点同样薄弱：${weakPrerequisitesText}`"
+          >
+            前置薄弱 {{ weakPrerequisitesText }}
+          </span>
+          <span
             v-if="studyPointFor(selectedNode.id)"
             class="chip chip-mute"
             :title="studyPointFor(selectedNode.id)?.note || ''"
@@ -3300,6 +3307,7 @@ const mastery = ref<{
   answeredQuestions?: number
   totalQuestions?: number
   note?: string
+  weakPrerequisites?: Array<{ id?: number; name?: string; score?: number | null }>
 } | null>(null)
 const masteryLoading = ref(false)
 const masteryError = ref('')
@@ -3320,6 +3328,12 @@ const masteryText = computed(() => {
   if (!mastery.value || !mastery.value.answered || mastery.value.score === null) return '未评估'
   return `${Math.round(mastery.value.score)} 分${mastery.value.level ? ' · ' + mastery.value.level : ''}`
 })
+const weakPrerequisitesText = computed(() =>
+  (mastery.value?.weakPrerequisites ?? [])
+    .map((item) => item.name || '')
+    .filter(Boolean)
+    .join('、'),
+)
 
 async function loadMastery(pointId: number) {
   const userId = auth.userId
@@ -3337,6 +3351,7 @@ async function loadMastery(pointId: number) {
           answeredQuestions?: number
           totalQuestions?: number
           note?: string
+          weakPrerequisites?: Array<{ id?: number; name?: string; score?: number | null }>
         }
       | null
     if (typeof raw === 'number') {
@@ -3352,6 +3367,7 @@ async function loadMastery(pointId: number) {
       answeredQuestions: raw?.answeredQuestions ?? 0,
       totalQuestions: raw?.totalQuestions ?? 0,
       note: raw?.note,
+      weakPrerequisites: Array.isArray(raw?.weakPrerequisites) ? raw.weakPrerequisites : [],
     }
   } catch (e) {
     masteryError.value = e instanceof Error ? e.message : '掌握度读取失败'

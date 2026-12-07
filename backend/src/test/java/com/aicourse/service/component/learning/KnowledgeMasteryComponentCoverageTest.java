@@ -10,6 +10,8 @@ import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.mapper.KnowledgePointRelationMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
@@ -52,19 +54,24 @@ class KnowledgeMasteryComponentCoverageTest {
     @Mock private ExamSessionMapper examSessionMapper;
     @Mock private ExamQuestionMapper examQuestionMapper;
     @Mock private LearningRecordService learningRecordService;
+    @Mock private KnowledgePointMapper knowledgePointMapper;
+    @Mock private KnowledgePointRelationMapper relationMapper;
 
     private KnowledgeMasteryComponent component;
 
     @BeforeEach
     void setUp() {
         component = new KnowledgeMasteryComponent(questionService, wrongQuestionService,
-                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService);
+                examPaperMapper, examSessionMapper, examQuestionMapper, learningRecordService,
+                knowledgePointMapper, relationMapper);
         lenient().when(questionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
         lenient().when(examPaperMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examSessionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(examQuestionMapper.selectList(any())).thenReturn(List.of());
         lenient().when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
+        lenient().when(relationMapper.selectList(any())).thenReturn(List.of());
+        lenient().when(knowledgePointMapper.selectBatchIds(any())).thenReturn(List.of());
     }
 
     @Test
