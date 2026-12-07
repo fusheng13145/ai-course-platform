@@ -172,6 +172,33 @@ class ChapterOutlineComponentTest {
         return chapter;
     }
 
+    @Test
+    @DisplayName("图谱学情：按章任务点完成率只数已发布任务点，并忽略非任务点进度")
+    void taskPointCompletionCountsOnlyPublishedTaskPoints() {
+        ChapterItem published = item(101L, 1L, ChapterItem.TYPE_PAGE, true);
+        ChapterItem unpublished = item(102L, 1L, ChapterItem.TYPE_VIDEO, true);
+        unpublished.setIsPublished(false);
+        ChapterItem plainItem = item(103L, 1L, ChapterItem.TYPE_PAGE, false);
+        when(reconcileComponent.itemsByChapter(COURSE))
+                .thenReturn(Map.of(1L, List.of(published, unpublished, plainItem)));
+        when(progressMapper.selectList(any(Wrapper.class))).thenReturn(List.of(
+                progress(101L), progress(102L), progress(103L)));
+
+        Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress> result =
+                component.taskPointCompletion(STUDENT, COURSE);
+
+        assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(1, 1), result.get(1L));
+    }
+
+    private ChapterItemProgress progress(Long itemId) {
+        ChapterItemProgress progress = new ChapterItemProgress();
+        progress.setItemId(itemId);
+        progress.setStudentId(STUDENT);
+        progress.setCourseId(COURSE);
+        progress.setCompleted(true);
+        return progress;
+    }
+
     private ChapterItem item(Long id, Long chapterId, String type, boolean taskPoint) {
         ChapterItem item = new ChapterItem();
         item.setId(id);

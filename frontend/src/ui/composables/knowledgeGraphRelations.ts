@@ -22,7 +22,11 @@ interface RelationsGraphView<Node extends KnowledgeGraphNode, Link extends Knowl
 export function buildRelationsGraphOption<
   Node extends KnowledgeGraphNode,
   Link extends KnowledgeGraphLink,
->(view: RelationsGraphView<Node, Link>, nodeDisplayName: (node: Node) => string) {
+>(
+  view: RelationsGraphView<Node, Link>,
+  nodeDisplayName: (node: Node) => string,
+  nodeColor?: (node: Node) => string | null,
+) {
   const palette = ['#68BDF6', '#6DCE9E', '#FFD86E', '#FF9800', '#E91E63']
   const degree = new Map(view.nodes.map((node) => [String(node.id), 0]))
   const seenEdges = new Set<string>()
@@ -49,15 +53,16 @@ export function buildRelationsGraphOption<
   const data = view.nodes.map((node) => {
     const nodeDegree = degree.get(String(node.id)) ?? 0
     const category = Math.min(Math.floor((nodeDegree / maxDegree) * 5), 4)
+    const studyColor = nodeColor?.(node) ?? null
     return {
       id: String(node.id),
       name: nodeDisplayName(node),
       category,
       symbolSize: degreeRange ? 15 + (35 * (nodeDegree - minDegree)) / degreeRange : 25,
       itemStyle: {
-        color: palette[category],
+        color: studyColor ?? palette[category],
         borderColor: '#fff',
-        borderWidth: 2,
+        borderWidth: studyColor ? 3 : 2,
         shadowBlur: 6,
         shadowColor: 'rgba(0,0,0,0.15)',
       },

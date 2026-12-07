@@ -1,12 +1,14 @@
 package com.aicourse.controller;
 
 import com.aicourse.application.knowledge.CourseLearningMapService;
+import com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService;
 import com.aicourse.application.knowledge.KnowledgePointApplicationService;
 import com.aicourse.application.knowledge.KnowledgeStudyContextService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.KnowledgePointSaveDTO;
 import com.aicourse.vo.CourseLearningMapVO;
+import com.aicourse.vo.KnowledgeGraphStudyOverviewVO;
 import com.aicourse.vo.KnowledgeGraphVO;
 import com.aicourse.vo.KnowledgePointRelationsVO;
 import com.aicourse.vo.KnowledgeTreeNodeVO;
@@ -47,13 +49,16 @@ public class KnowledgeController {
     private final KnowledgePointApplicationService knowledgePointApplicationService;
     private final CourseLearningMapService courseLearningMapService;
     private final KnowledgeStudyContextService knowledgeStudyContextService;
+    private final KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
 
     public KnowledgeController(KnowledgePointApplicationService knowledgePointApplicationService,
                                CourseLearningMapService courseLearningMapService,
-                               KnowledgeStudyContextService knowledgeStudyContextService) {
+                               KnowledgeStudyContextService knowledgeStudyContextService,
+                               KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService) {
         this.knowledgePointApplicationService = knowledgePointApplicationService;
         this.courseLearningMapService = courseLearningMapService;
         this.knowledgeStudyContextService = knowledgeStudyContextService;
+        this.knowledgeGraphStudyOverviewService = knowledgeGraphStudyOverviewService;
     }
 
     // ==================== 知识点 CRUD / 列表（/knowledge/points） ====================
@@ -187,5 +192,20 @@ public class KnowledgeController {
     public ApiResponse<CourseLearningMapVO> getLearningMap(@PathVariable Long courseId,
                                                            Authentication auth) {
         return ApiResponse.success(courseLearningMapService.build(courseId, auth));
+    }
+
+    /**
+     * 课程图谱学情总览：全图着色所需的逐知识点掌握度、练习覆盖率与章节任务完成率。
+     * 学生只能读自己；教师/管理员可传 {@code studentId} 看单个学生，不传则返回班级聚合。
+     */
+    @GetMapping("/course/{courseId}/study-overview")
+    @Operation(summary = "获取课程图谱学情总览",
+            description = "逐知识点掌握度与完成率；学生看自己，教师可看指定学生或班级聚合")
+    public ApiResponse<KnowledgeGraphStudyOverviewVO> getStudyOverview(
+            @PathVariable Long courseId,
+            @RequestParam(required = false) Long studentId,
+            Authentication auth) {
+        return ApiResponse.success(
+                knowledgeGraphStudyOverviewService.build(courseId, studentId, auth));
     }
 }

@@ -133,6 +133,53 @@ public class ChapterOutlineComponent {
         }
     }
 
+    /**
+     * 学生按章节的任务点完成数/总数。
+     *
+     * <p>与 {@link #studentOutline} 的区别：这里不按“章节是否发布”过滤，因为真实课程存在
+     * 知识点挂在教材章节、任务点挂在未发布副本章节的双轨数据；图谱学情需要按任务点真实
+     * 记录显示完成率，不能因目录发布状态把整门课判成 0。分母仍只数已发布且计入任务点的条目。</p>
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, ChapterTaskPointProgress> taskPointCompletion(Long userId, Long courseId) {
+        if (courseId == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, List<ChapterItem>> taskPointsByChapter = new HashMap<>();
+        List<Long> itemIds = new ArrayList<>();
+        for (Map.Entry<Long, List<ChapterItem>> entry
+                : reconcileComponent.itemsByChapter(courseId).entrySet()) {
+            for (ChapterItem item : entry.getValue()) {
+                if (Boolean.TRUE.equals(item.getIsTaskPoint())
+                        && Boolean.TRUE.equals(item.getIsPublished()) && item.getId() != null) {
+                    taskPointsByChapter.computeIfAbsent(entry.getKey(), key -> new ArrayList<>()).add(item);
+                    itemIds.add(item.getId());
+                }
+            }
+        }
+        Set<Long> completedItemIds = new HashSet<>();
+        if (userId != null && !itemIds.isEmpty()) {
+            for (ChapterItemProgress progress : progressMapper.selectList(
+                    new LambdaQueryWrapper<ChapterItemProgress>()
+                            .eq(ChapterItemProgress::getStudentId, userId)
+                            .eq(ChapterItemProgress::getCourseId, courseId)
+                            .eq(ChapterItemProgress::getCompleted, true)
+                            .in(ChapterItemProgress::getItemId, itemIds))) {
+                completedItemIds.add(progress.getItemId());
+            }
+        }
+        Map<Long, ChapterTaskPointProgress> result = new HashMap<>();
+        taskPointsByChapter.forEach((chapterId, items) -> result.put(chapterId,
+                new ChapterTaskPointProgress(
+                        (int) items.stream().filter(item -> completedItemIds.contains(item.getId())).count(),
+                        items.size())));
+        return result;
+    }
+
+    /** 章节任务点完成数/总数（图谱学情桥接用，不暴露给前端）。 */
+    public record ChapterTaskPointProgress(int done, int total) {
+    }
+
     /** 学生视角：已发布章节 + 可见任务点，附本人完成态与课程级完成度。 */
     @Transactional(readOnly = true)
     public Map<String, Object> studentOutline(Long userId, Long courseId) {

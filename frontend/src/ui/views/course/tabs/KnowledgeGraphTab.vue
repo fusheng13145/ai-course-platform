@@ -149,6 +149,49 @@
             </div>
           </div>
 
+          <div class="kg-control-group">
+            <span class="kg-control-label">学情</span>
+            <div v-if="studyOverview" class="kg-segmented" role="group" aria-label="学情着色口径">
+              <button
+                v-for="metric in STUDY_METRICS"
+                :key="metric"
+                class="btn btn-ghost"
+                :class="{ 'is-active': studyMetric === metric }"
+                :aria-pressed="studyMetric === metric"
+                @click="onStudyMetricChange(metric)"
+              >
+                {{ studyMetricLabel(metric) }}
+              </button>
+            </div>
+            <button
+              v-else-if="!isStudent"
+              class="btn btn-ghost"
+              type="button"
+              :disabled="studyLoading"
+              @click="loadStudyOverview()"
+            >
+              {{ studyLoading ? '加载中…' : '加载班级学情' }}
+            </button>
+            <span v-else class="kg-control-label">{{
+              studyLoading ? '学情读取中…' : studyError || '暂无学情'
+            }}</span>
+          </div>
+
+          <label v-if="!isStudent && studyStudents.length" class="kg-control-field">
+            <span class="kg-control-label">看学生</span>
+            <select
+              v-model="studyStudentId"
+              class="kg-select"
+              aria-label="选择学生查看个人图谱"
+              @change="onStudyStudentChange"
+            >
+              <option value="">班级平均</option>
+              <option v-for="student in studyStudents" :key="`study-${student.studentId}`" :value="String(student.studentId)">
+                {{ student.studentName || student.studentNo || `学生 #${student.studentId}` }}
+              </option>
+            </select>
+          </label>
+
           <label class="kg-control-field">
             <span class="kg-control-label">关系</span>
             <select
@@ -274,6 +317,26 @@
           </button>
         </div>
 
+        <div v-if="studyOverview" class="kg-study-strip">
+          <span class="kg-study-summary">
+            {{ studyOverview.scope === 'class' ? '班级平均' : '我的学情' }} ·
+            已评估 {{ studySummary?.assessedPointCount ?? 0 }}/{{ studySummary?.pointCount ?? 0 }} 点
+            <template v-if="studySummary?.averageMastery !== null && studySummary?.averageMastery !== undefined">
+              · 平均掌握 {{ Math.round(studySummary.averageMastery) }} 分
+            </template>
+            <template v-if="studyOverview.scope === 'class' && studySummary?.studentCount">
+              · {{ studySummary.studentCount }} 人
+            </template>
+          </span>
+          <span class="kg-study-legend" aria-label="学情颜色图例">
+            <span v-for="item in studyLegend(studyMetric)" :key="`legend-${item.level}`">
+              <i :style="{ background: item.color }"></i>{{ item.label }}
+            </span>
+          </span>
+          <span v-if="studyError" class="kg-study-error">{{ studyError }}</span>
+          <span v-else-if="studyLoading" class="kg-study-loading">更新中…</span>
+        </div>
+
         <div v-if="activeView === 'chapter'" class="kg-chapter-picker">
           <button
             class="btn btn-ghost"
@@ -360,6 +423,7 @@
                 :class="[
                   'kg-node',
                   'kg-node--' + String(node.category ?? 'CONCEPT').toLowerCase(),
+                  studyClassFor(node.id),
                   {
                     'is-selected': node.id === selectedId,
                     'is-path': inPath(node.id),
@@ -383,7 +447,11 @@
                   :y2="node.ly"
                 />
                 <circle :cx="node.x" :cy="node.y" :r="node.r" />
-                <title>{{ node.labelText }}</title>
+                <title>
+                  {{ node.labelText
+                  }}<template v-if="studyOverview">
+                    · {{ studyMetricLabel(studyMetric) }} {{ studyLabelFor(node.id) }}</template>
+                </title>
                 <text :x="node.lx" :y="node.ly" :text-anchor="node.anchor">
                   {{ node.labelText }}
                 </text>
@@ -442,6 +510,14 @@
           <span>{{ selectedNode.name }} · {{ categoryText(selectedNode.category) }}</span>
           <span v-if="isStudent" class="chip chip-mute" :title="masteryError || masteryHint">
             我的掌握度 {{ masteryText }}
+          </span>
+          <span
+            v-if="studyPointFor(selectedNode.id)"
+            class="chip chip-mute"
+            :title="studyPointFor(selectedNode.id)?.note || ''"
+          >
+            {{ studyOverview?.scope === 'class' ? '班级' : '图谱' }}{{ studyMetricLabel(studyMetric) }}
+            {{ studyLabelFor(selectedNode.id) }}
           </span>
           <button class="text-btn" @click="select(null)">取消选中</button>
         </footer>
@@ -891,6 +967,18 @@ import {
   type KnowledgeGraphRelationFilter,
 } from '../../../composables/knowledgeGraphView'
 import { buildRelationsGraphOption } from '../../../composables/knowledgeGraphRelations'
+import {
+  studyClassOf,
+  studyColorOf,
+  studyLegend,
+  studyMetricLabel,
+  studyRateOf,
+  studyValueText,
+  toStudyMap,
+  type PointStudy,
+  type StudyMetric,
+  type StudyOverview,
+} from '../../../composables/knowledgeGraphStudy'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
 import { getGraphPalette } from '@/utils/chartTheme'
@@ -1036,6 +1124,35 @@ const overview = reactive<Record<string, number | null>>({
 })
 const overviewLoading = ref(false)
 const overviewError = ref('')
+
+/** 全图学情：学生自动加载自己的；教师按需加载班级或指定学生，避免默认拖慢图谱。 */
+const studyOverview = ref<StudyOverview | null>(null)
+const studyLoading = ref(false)
+const studyError = ref('')
+const studyMetric = ref<StudyMetric>('mastery')
+const STUDY_METRICS: StudyMetric[] = ['mastery', 'completion']
+const studyStudentId = ref('')
+const studyMap = computed(() => toStudyMap(studyOverview.value))
+const studySummary = computed(() => studyOverview.value?.summary ?? null)
+const studyStudents = computed(() => studyOverview.value?.students ?? [])
+const studyColorFor = (pointId: number | string): string | null => {
+  const point = studyMap.value.get(String(pointId))
+  if (!point) return null
+  if (studyRateOf(point, studyMetric.value) === null) return null
+  return studyColorOf(point, studyMetric.value)
+}
+const studyClassFor = (pointId: number | string): string => {
+  if (!studyOverview.value) return ''
+  const point = studyMap.value.get(String(pointId))
+  if (!point) return 'is-study-unknown'
+  return studyClassOf(point, studyMetric.value)
+}
+const studyLabelFor = (pointId: number | string): string => {
+  const point = studyMap.value.get(String(pointId))
+  return studyValueText(point, studyMetric.value)
+}
+const studyPointFor = (pointId: number | string): PointStudy | undefined =>
+  studyMap.value.get(String(pointId))
 
 const nodes = ref<KgNode[]>([])
 const links = ref<KgLink[]>([])
@@ -1974,6 +2091,7 @@ function buildTreeOption(
   hierarchy: KnowledgeHierarchy | null,
   expandedChapterIds: ReadonlySet<string> = new Set(),
   graphFullscreen = false,
+  studyColor?: (id: number | string) => string | null,
 ) {
   if (!hierarchy) return null
   const visibleTreeStats = countVisibleTreeNodes(hierarchy.root, expandedChapterIds)
@@ -1999,7 +2117,7 @@ function buildTreeOption(
         ? `${chapterPrefix}\n${chapterTitle}`
         : node.name
       : undefined
-    const color = isRoot
+    const categoryColor = isRoot
       ? TREE_COLORS.root
       : isChapter
         ? depth === 1
@@ -2008,6 +2126,10 @@ function buildTreeOption(
         : node.category === 'SKILL'
           ? TREE_COLORS.skill
           : TREE_COLORS.subText
+    const color =
+      isRoot || node.id === undefined
+        ? categoryColor
+        : (studyColor?.(node.id) ?? categoryColor)
     return {
       id: node.id,
       name: node.name,
@@ -2091,7 +2213,7 @@ function buildTreeOption(
 }
 
 const treeOption = computed(() =>
-  buildTreeOption(treeHierarchy.value, currentTreeExpandedIds, isGraphFullscreen.value),
+  buildTreeOption(treeHierarchy.value, currentTreeExpandedIds, isGraphFullscreen.value, studyColorFor),
 )
 
 interface ForceGraphNode {
@@ -2159,7 +2281,7 @@ const chapterGraphOption = computed(() => {
       name: nodeDisplayName(chapterNode),
       category: 0,
       symbolSize: 18,
-      itemStyle: { color: TREE_COLORS.chapter },
+      itemStyle: { color: studyColorFor(selectedChapterId.value) ?? TREE_COLORS.chapter },
       label: { fontWeight: 600, fontSize: 13 },
     },
     ...childChapters.map((n) => ({
@@ -2167,7 +2289,7 @@ const chapterGraphOption = computed(() => {
       name: nodeDisplayName(n),
       category: 2,
       symbolSize: 18,
-      itemStyle: { color: '#f39c12' },
+      itemStyle: { color: studyColorFor(n.id) ?? '#f39c12' },
       label: { fontWeight: 600, fontSize: 11 },
     })),
     ...nodes.value
@@ -2177,7 +2299,7 @@ const chapterGraphOption = computed(() => {
         name: nodeDisplayName(n),
         category: 1,
         symbolSize: 18,
-        itemStyle: { color: TREE_COLORS.entity },
+        itemStyle: { color: studyColorFor(n.id) ?? TREE_COLORS.entity },
       })),
   ]
   const linksIn = links.value
@@ -2222,7 +2344,11 @@ const chapterGraphOption = computed(() => {
 
 const relationsGraphOption = computed(() =>
   relationsGraphView.value.nodes.length
-    ? buildRelationsGraphOption(relationsGraphView.value, nodeDisplayName)
+    ? buildRelationsGraphOption(
+        relationsGraphView.value,
+        nodeDisplayName,
+        (node) => studyColorFor(node.id),
+      )
     : null,
 )
 
@@ -2313,6 +2439,7 @@ function onTreeExpandAndCollapse(params: EchartsEventParams) {
         treeHierarchy.value,
         currentTreeExpandedIds,
         isGraphFullscreen.value,
+        studyColorFor,
       )
       if (option) chartInstance?.setOption(option, { notMerge: true })
     })
@@ -2989,7 +3116,12 @@ function toggleTreeChapter(id: number | string) {
 
 function collapseAllTreeChapters() {
   const expandedIds = new Set<string>()
-  const option = buildTreeOption(treeHierarchy.value, expandedIds, isGraphFullscreen.value)
+  const option = buildTreeOption(
+    treeHierarchy.value,
+    expandedIds,
+    isGraphFullscreen.value,
+    studyColorFor,
+  )
   if (!chartInstance || !option) return
 
   // 连续派发多个 treeExpandAndCollapse 会基于不断变化的树状态互相覆盖。
@@ -3001,7 +3133,12 @@ function collapseAllTreeChapters() {
 
 function expandAllTreeChapters() {
   const expandedIds = new Set(expandableTreeChapterIds.value)
-  const option = buildTreeOption(treeHierarchy.value, expandedIds, isGraphFullscreen.value)
+  const option = buildTreeOption(
+    treeHierarchy.value,
+    expandedIds,
+    isGraphFullscreen.value,
+    studyColorFor,
+  )
   if (!chartInstance || !option) return
 
   chartInstance.setOption(option, { notMerge: true })
@@ -3200,6 +3337,35 @@ async function loadOverview() {
 function numberOrNull(value: unknown): number | null {
   const number = Number(value)
   return value === null || value === undefined || !Number.isFinite(number) ? null : number
+}
+
+async function loadStudyOverview(studentId?: number | string | null) {
+  if (!props.courseId) return
+  studyLoading.value = true
+  studyError.value = ''
+  try {
+    const targetId = isStudent.value ? null : (studentId ?? studyStudentId.value ?? null)
+    const body = (unwrap(await knowledgeApi.getStudyOverview(props.courseId, targetId)) ||
+      null) as StudyOverview | null
+    studyOverview.value = body
+    if (body?.scope === 'student' && body.studentId !== undefined && body.studentId !== null) {
+      studyStudentId.value = String(body.studentId)
+    }
+  } catch (error) {
+    logger.error('加载图谱学情失败', error)
+    studyOverview.value = null
+    studyError.value = '图谱学情加载失败，请检查网络后重试'
+  } finally {
+    studyLoading.value = false
+  }
+}
+
+function onStudyStudentChange() {
+  void loadStudyOverview(studyStudentId.value || null)
+}
+
+function onStudyMetricChange(metric: StudyMetric) {
+  studyMetric.value = metric
 }
 
 async function loadLearningMap() {
@@ -3406,9 +3572,14 @@ function loadAll() {
   subNote.value = ''
   syncMode.value = ''
   syncNote.value = ''
+  studyOverview.value = null
+  studyError.value = ''
+  studyMetric.value = 'mastery'
+  studyStudentId.value = ''
   void loadOverview()
   void loadLearningMap()
   void loadGraph()
+  if (isStudent.value) void loadStudyOverview()
 }
 
 watch(() => props.courseId, loadAll, { immediate: true })
@@ -3825,6 +3996,62 @@ watch(
 .kg-node--skill text {
   font-size: 10px;
   fill: var(--ok);
+}
+/* 学情着色：放在节点类型之后，确保同一节点不再被类型色覆盖。 */
+.kg-node.is-study-excellent circle {
+  fill: #2f9e76;
+  stroke: #1c6d52;
+}
+.kg-node.is-study-good circle {
+  fill: #3b9ab8;
+  stroke: #226e83;
+}
+.kg-node.is-study-pass circle {
+  fill: #d9a441;
+  stroke: #9c6d1d;
+}
+.kg-node.is-study-weak circle {
+  fill: #cf5b4a;
+  stroke: #8f3024;
+}
+.kg-node.is-study-unknown circle {
+  fill: #c9d1d9;
+  stroke: #9aa4ae;
+}
+.kg-study-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.kg-study-summary {
+  color: var(--ink-2);
+}
+.kg-study-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.kg-study-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kg-study-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.kg-study-error {
+  color: var(--danger, #b42318);
+}
+.kg-study-loading {
+  color: var(--ink-3);
 }
 /* 章节骨架边（包含章节）：暖黄色框架线；先修关系：青色长点划线并带方向箭头。 */
 .kg-svg line.is-chapter-frame {

@@ -97,6 +97,19 @@ export const getLearningMap = (courseId: number | string): Promise<ApiEnvelope<A
   request.get(`/knowledge/course/${courseId}/learning-map`) as Promise<ApiEnvelope<ApiData>>
 
 /**
+ * 课程图谱学情总览（GET /knowledge/course/{courseId}/study-overview）
+ * 一次返回逐知识点掌握度、练习覆盖率与章节任务完成率；学生看自己，
+ * 教师/管理员可传 studentId 看指定学生，不传则取班级聚合。
+ */
+export const getStudyOverview = (
+  courseId: number | string,
+  studentId?: number | string | null,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/knowledge/course/${courseId}/study-overview`, {
+    params: studentId === undefined || studentId === null || studentId === '' ? {} : { studentId },
+  }) as Promise<ApiEnvelope<ApiData>>
+
+/**
  * 单知识点学习上下文。
  * 聚合教材证据、平台章节、本章资料、关联练习数、掌握度和先修/后继，
  * 供图谱节点直接进入「读教材 → 看资料 → 做练习 → 问 AI」闭环。
@@ -187,6 +200,7 @@ export default {
   extractKnowledgePoints,
   getRelationGraphData,
   getLearningMap,
+  getStudyOverview,
   getStudyContext,
   planLearningPath,
   ingestKnowledgeGraph,
