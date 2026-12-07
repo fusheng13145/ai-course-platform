@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   buildExtractionApplyPayload,
   extractionRelationKey,
+  parseExtractionDraft,
+  type ExtractionDraft,
   type ExtractionPreview,
 } from '../knowledgeExtraction'
 
@@ -73,5 +75,43 @@ describe('AI 建图 payload', () => {
     expect(payload.relations).toEqual([
       { source: '网络协议', target: '分层模型', relationType: 'PREREQUISITE' },
     ])
+  })
+
+  it('教师改过说明和类型后，payload 使用修改后的值', () => {
+    const edited: ExtractionPreview = {
+      ...preview,
+      nodes: preview.nodes.map((node) =>
+        node.name === '分层模型'
+          ? { ...node, content: '教师修正后的说明', type: 'PRINCIPLE' }
+          : node,
+      ),
+    }
+    const payload = buildExtractionApplyPayload(edited, ['分层模型'], [], null)
+    expect(payload.nodes).toEqual([
+      { name: '分层模型', content: '教师修正后的说明', type: 'PRINCIPLE' },
+    ])
+  })
+})
+
+describe('AI 建图本地草稿', () => {
+  const draft: ExtractionDraft = {
+    version: 1,
+    courseId: '4178',
+    sourceText: '第三章 数据链路层',
+    preview,
+    selectedNodes: ['分层模型'],
+    selectedRelations: [extractionRelationKey(preview.relations[0])],
+    chapterId: '7100000',
+  }
+
+  it('同一课程的有效草稿可恢复', () => {
+    expect(parseExtractionDraft(JSON.stringify(draft), 4178)).toEqual(draft)
+  })
+
+  it('课程不匹配、版本不符或 JSON 损坏时丢弃草稿', () => {
+    expect(parseExtractionDraft(JSON.stringify(draft), 4179)).toBeNull()
+    expect(parseExtractionDraft(JSON.stringify({ ...draft, version: 2 }), 4178)).toBeNull()
+    expect(parseExtractionDraft('{broken', 4178)).toBeNull()
+    expect(parseExtractionDraft(null, 4178)).toBeNull()
   })
 })

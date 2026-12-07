@@ -34,6 +34,55 @@ export interface ExtractionApplyPayload {
   relations: Array<{ source: string; target: string; relationType: string }>
 }
 
+export interface ExtractionDraft {
+  version: 1
+  courseId: string
+  sourceText: string
+  preview: ExtractionPreview | null
+  selectedNodes: string[]
+  selectedRelations: string[]
+  chapterId: string
+}
+
+/** 本机草稿：只接受同一课程、形状可用的数据，损坏时当作没有草稿。 */
+export function parseExtractionDraft(
+  raw: string | null,
+  courseId: number | string,
+): ExtractionDraft | null {
+  if (!raw) return null
+  try {
+    const value = JSON.parse(raw) as Partial<ExtractionDraft> | null
+    if (
+      !value ||
+      value.version !== 1 ||
+      String(value.courseId) !== String(courseId) ||
+      typeof value.sourceText !== 'string' ||
+      typeof value.chapterId !== 'string' ||
+      !Array.isArray(value.selectedNodes) ||
+      !Array.isArray(value.selectedRelations)
+    ) {
+      return null
+    }
+    const preview = value.preview ?? null
+    if (preview !== null && (!Array.isArray(preview.nodes) || !Array.isArray(preview.relations))) {
+      return null
+    }
+    return {
+      version: 1,
+      courseId: String(courseId),
+      sourceText: value.sourceText,
+      preview,
+      selectedNodes: value.selectedNodes.filter((item): item is string => typeof item === 'string'),
+      selectedRelations: value.selectedRelations.filter(
+        (item): item is string => typeof item === 'string',
+      ),
+      chapterId: value.chapterId,
+    }
+  } catch {
+    return null
+  }
+}
+
 export function extractionRelationKey(relation: ExtractionRelation): string {
   return `${relation.source}\u0000${relation.target}\u0000${relation.relationType}`
 }

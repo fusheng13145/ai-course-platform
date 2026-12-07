@@ -7,10 +7,14 @@
             <b>教材 / 大纲</b>
             <span class="ke-hint">粘贴章节文本，先出候选，再由你逐条确认入库</span>
           </div>
-          <label class="text-btn ke-file">
-            导入 .txt / .md
-            <input type="file" accept=".txt,.md,text/plain,text/markdown" @change="onFile" />
-          </label>
+          <div class="ke-source-actions">
+            <span v-if="restored" class="chip chip-mute">已恢复草稿</span>
+            <button class="text-btn" type="button" @click="clearDraftAndState">清空</button>
+            <label class="text-btn ke-file">
+              导入 .txt / .md
+              <input type="file" accept=".txt,.md,text/plain,text/markdown" @change="onFile" />
+            </label>
+          </div>
         </div>
         <textarea
           v-model="sourceText"
@@ -50,25 +54,43 @@
               <b>知识点</b>
               <button type="button" class="text-btn" @click="selectAllNodes">全选可新增</button>
             </header>
-            <label
+            <div
               v-for="node in previewData.nodes"
               :key="`kn-${node.name}`"
               class="ke-row"
               :class="{ 'is-disabled': node.existing }"
             >
-              <input
-                type="checkbox"
-                :checked="selectedNodes.includes(node.name)"
-                :disabled="node.existing"
-                @change="toggleNode(node.name)"
-              />
-              <span class="ke-row-main">
-                <b>{{ node.name }}</b>
-                <em>{{ typeLabel(node.type) }}</em>
-                <small v-if="node.content">{{ node.content }}</small>
+              <label class="ke-row-toggle">
+                <input
+                  type="checkbox"
+                  :checked="selectedNodes.includes(node.name)"
+                  :disabled="node.existing"
+                  @change="toggleNode(node.name)"
+                />
+                <span class="ke-row-main">
+                  <b>{{ node.name }}</b>
+                  <template v-if="node.existing">
+                    <em>{{ typeLabel(node.type) }}</em>
+                    <small v-if="node.content">{{ node.content }}</small>
+                  </template>
+                </span>
+              </label>
+              <span v-if="!node.existing" class="ke-node-edit">
+                <select v-model="node.type" class="input ke-edit-type" aria-label="知识点类型">
+                  <option v-for="option in TYPE_OPTIONS" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <input
+                  v-model="node.content"
+                  class="input ke-edit-content"
+                  maxlength="1000"
+                  placeholder="补充说明（可选）"
+                  aria-label="知识点说明"
+                />
               </span>
               <span v-if="node.existing" class="chip chip-mute">已存在</span>
-            </label>
+            </div>
             <p v-if="!previewData.nodes.length" class="ke-empty">没有识别到知识点。</p>
           </section>
 
@@ -137,13 +159,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Modal from '../../../components/Modal.vue'
 import knowledgeApi from '@/api/knowledge'
 import { unwrap } from '@/utils/response'
 import {
   buildExtractionApplyPayload,
   extractionRelationKey,
+  parseExtractionDraft,
+  type ExtractionDraft,
   type ExtractionPreview,
   type ExtractionRelation,
 } from '../../../composables/knowledgeExtraction'
@@ -169,8 +193,12 @@ const selectedRelations = ref<string[]>([])
 const chapterId = ref('')
 const previewing = ref(false)
 const applying = ref(false)
+const applied = ref(false)
+const restored = ref(false)
 const error = ref('')
 const done = ref('')
+const draftKey = computed(() => `kg-extraction-draft:v1:${props.courseId}`)
+let saveTimer: number | undefined
 
 const payload = computed(() =>
   buildExtractionApplyPayload(
@@ -198,6 +226,8 @@ const TYPE_LABELS: Record<string, string> = {
   FACT: '事实',
 }
 
+const TYPE_OPTIONS = Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))
+
 const RELATION_LABELS: Record<string, string> = {
   PREREQUISITE: '前置知识',
   CONTAINS: '包含',
@@ -215,9 +245,108 @@ function relationLabel(type: string): string {
   return RELATION_LABELS[type] || type
 }
 
+function resetState() {
+  sourceText.value = ''
+  previewData.value = null
+  selectedNodes.value = []
+  selectedRelations.value = []
+  chapterId.value = ''
+  previewing.value = false
+  applying.value = false
+  applied.value = false
+  restored.value = false
+  error.value = ''
+  done.value = ''
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(draftKey.value)
+  } catch {
+    /* 隐私模式下 localStorage 可能不可用，草稿只是增强能力。 */
+  }
+}
+
+function saveDraft() {
+  if (!props.open || applied.value || (!sourceText.value.trim() && !previewData.value)) return
+  const draft: ExtractionDraft = {
+    version: 1,
+    courseId: String(props.courseId),
+    sourceText: sourceText.value,
+    preview: previewData.value,
+    selectedNodes: selectedNodes.value,
+    selectedRelations: selectedRelations.value,
+    chapterId: chapterId.value,
+  }
+  try {
+    localStorage.setItem(draftKey.value, JSON.stringify(draft))
+  } catch {
+    /* 配额不足或隐私模式：不影响当前会话。 */
+  }
+}
+
+function restoreDraft() {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(draftKey.value)
+  } catch {
+    return
+  }
+  const draft = parseExtractionDraft(raw, props.courseId)
+  if (!draft) return
+  sourceText.value = draft.sourceText
+  previewData.value = draft.preview
+  chapterId.value = draft.chapterId
+  if (draft.preview) {
+    const availableNodes = new Set(
+      draft.preview.nodes.filter((node) => !node.existing).map((node) => node.name),
+    )
+    const availableRelations = new Set(
+      draft.preview.relations
+        .filter((relation) => relation.valid && !relation.duplicate)
+        .map((relation) => extractionRelationKey(relation)),
+    )
+    selectedNodes.value = draft.selectedNodes.filter((name) => availableNodes.has(name))
+    selectedRelations.value = draft.selectedRelations.filter((key) => availableRelations.has(key))
+  }
+  restored.value = true
+}
+
+function clearDraftAndState() {
+  clearDraft()
+  resetState()
+}
+
 function onOpenChange(open: boolean) {
+  if (!open) {
+    if (saveTimer !== undefined) window.clearTimeout(saveTimer)
+    saveDraft()
+    resetState()
+  }
   emit('update:open', open)
 }
+
+watch([sourceText, previewData, selectedNodes, selectedRelations, chapterId], () => {
+  if (!props.open || applied.value) return
+  if (saveTimer !== undefined) window.clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(saveDraft, 400)
+})
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) restoreDraft()
+  },
+)
+
+onMounted(() => {
+  if (props.open) restoreDraft()
+})
+
+onBeforeUnmount(() => {
+  if (saveTimer !== undefined) window.clearTimeout(saveTimer)
+  saveDraft()
+})
 
 async function onFile(event: Event) {
   const input = event.target as HTMLInputElement
@@ -238,6 +367,8 @@ async function preview() {
   error.value = ''
   done.value = ''
   previewData.value = null
+  applied.value = false
+  restored.value = false
   try {
     const body = (unwrap(
       await knowledgeApi.previewKnowledgeExtraction({
@@ -245,6 +376,7 @@ async function preview() {
         content,
       }),
     ) || null) as ExtractionPreview | null
+    if (!props.open) return
     previewData.value = body
     if (!body) {
       error.value = 'AI 没有返回候选，请换一段文本重试。'
@@ -304,6 +436,8 @@ async function apply() {
     done.value = `已入库：新增 ${createdNodes} 个知识点、${createdRelations} 条关系${
       chapterBindings ? `，并挂到章节 ${chapterBindings} 次` : ''
     }。`
+    applied.value = true
+    clearDraft()
     emit('applied', result)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '入库失败，请稍后重试。'
@@ -338,6 +472,13 @@ async function apply() {
 .ke-source-head b,
 .ke-list-head b {
   color: var(--ink);
+}
+.ke-source-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .ke-hint {
   color: var(--ink-3);
@@ -390,20 +531,30 @@ async function apply() {
 }
 .ke-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
   padding: 8px;
   border-radius: var(--r-sm);
-  cursor: pointer;
 }
 .ke-row:hover {
   background: var(--surface-2);
 }
 .ke-row.is-disabled {
-  cursor: default;
   opacity: 0.72;
 }
-.ke-row input {
+.ke-row-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.ke-row.is-disabled .ke-row-toggle {
+  cursor: default;
+}
+.ke-row input[type='checkbox'] {
   margin-top: 3px;
 }
 .ke-row-main {
@@ -428,6 +579,20 @@ async function apply() {
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+.ke-node-edit {
+  display: flex;
+  flex: 0 0 100%;
+  gap: 6px;
+  margin-left: 24px;
+}
+.ke-edit-type {
+  flex: 0 0 88px;
+  min-width: 0;
+}
+.ke-edit-content {
+  flex: 1;
+  min-width: 0;
 }
 .ke-empty,
 .ke-empty-state {
