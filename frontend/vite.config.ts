@@ -4,20 +4,23 @@ import { fileURLToPath, URL } from 'node:url'
 import Components from 'unplugin-vue-components/vite'
 
 export default defineConfig(({ mode }) => ({
-  plugins: [
-    vue(),
-    Components({}),
-  ],
+  plugins: [vue(), Components({})],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Vue 编译期能力开关：全仓组件均为 <script setup> / Composition API，
+  // 关闭 Options API 运行时与生产 devtools 后，vue-vendor 可剔除对应分支。
+  define: {
+    __VUE_OPTIONS_API__: false,
+    __VUE_PROD_DEVTOOLS__: false,
+  },
   // 依赖预构建：显式列出全部重依赖，避免懒加载路由首次打开时
   // 触发 Vite 运行时"发现新依赖 → 重新预构建 → 强制整页刷新"的问题
   // （症状：切换标签页卡顿数秒后页面自动 reload，且路由跳转丢失）
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia', 'axios', 'dayjs', 'dompurify'],
+    include: ['vue', 'vue-router', 'pinia', 'axios', 'dompurify'],
   },
   server: {
     port: 5173,
