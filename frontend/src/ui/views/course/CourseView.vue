@@ -133,6 +133,7 @@
         <TeacherBankView
           v-else-if="currentTab === 'bank' && role === 'teacher'"
           :course-id="courseId"
+          :point-id="routePointId"
         />
         <TeacherExamsView
           v-else-if="currentTab === 'exams' && role === 'teacher'"

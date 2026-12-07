@@ -75,6 +75,10 @@
           </label>
           <button class="btn btn-sm" @click="applyFilters">查询</button>
           <button class="btn btn-sm btn-ghost" @click="resetFilters">重置</button>
+          <span v-if="activePointId" class="chip chip-mute">
+            知识点：{{ pointName || `#${activePointId}` }}
+            <button class="text-btn" type="button" @click="clearPointFilter">清除</button>
+          </span>
         </div>
       </div>
 
@@ -366,6 +370,7 @@ import {
   deleteQuestion,
   generateByAI,
   getAllQuestions,
+  getByKnowledgePoint,
   reviewQuestion,
   updateQuestion,
 } from '@/api/question'
@@ -414,10 +419,11 @@ interface CourseRow {
   title?: string
 }
 
-const props = defineProps<{ courseId?: number }>()
+const props = defineProps<{ courseId?: number; pointId?: number | null }>()
 const { toast, toasts, dismissToast } = useUi()
 
 const isCourseScope = computed(() => Number(props.courseId) > 0)
+const activePointId = ref<number | null>(Number(props.pointId) > 0 ? Number(props.pointId) : null)
 const allQuestions = ref<QuestionRow[]>([])
 const courses = ref<CourseRow[]>([])
 const loading = ref(false)
@@ -470,6 +476,9 @@ const form = reactive({
 // 题目侧的知识点标签：后端 question.knowledge_points 存 JSON 数组文本，兼容逗号分隔
 const kpOptions = ref<{ id?: number | string; name: string }[]>([])
 const kpLoading = ref(false)
+const pointName = computed(
+  () => kpOptions.value.find((item) => String(item.id) === String(activePointId.value))?.name || '',
+)
 
 // correct_answers 是 MySQL JSON 列：直接发纯文本会 400（数据完整性校验失败）。
 // 单答/判断存 JSON 字符串（"B"），多选存 JSON 数组（["A","C"]）。
@@ -737,10 +746,10 @@ async function loadCourses() {
 async function loadQuestions() {
   loading.value = true
   try {
-    const list = await getAllQuestions(
-      isCourseScope.value ? { courseId: Number(props.courseId) } : {},
-    )
-    const rows = (Array.isArray(list) ? list : []) as QuestionRow[]
+    const list = activePointId.value
+      ? await getByKnowledgePoint(activePointId.value)
+      : await getAllQuestions(isCourseScope.value ? { courseId: Number(props.courseId) } : {})
+    const rows = (Array.isArray(list) ? list : pickList(unwrap(list))) as QuestionRow[]
     const owned = new Set(courses.value.map((course) => Number(course.id)))
     allQuestions.value = isCourseScope.value
       ? rows
@@ -762,7 +771,15 @@ function resetFilters() {
   filters.difficulty = ''
   filters.keyword = ''
   filters.courseId = isCourseScope.value ? String(props.courseId) : ''
+  activePointId.value = null
   applyFilters()
+  void loadQuestions()
+}
+
+function clearPointFilter() {
+  activePointId.value = null
+  applyFilters()
+  void loadQuestions()
 }
 
 function goPage(delta: number) {
@@ -987,15 +1004,26 @@ watch(
   () => props.courseId,
   (value) => {
     filters.courseId = Number(value) > 0 ? String(value) : ''
+    activePointId.value = null
     page.value = 1
-    loadQuestions()
+    void loadQuestions()
+  },
+)
+
+watch(
+  () => props.pointId,
+  (value) => {
+    const id = Number(value)
+    activePointId.value = id > 0 ? id : null
+    page.value = 1
+    void loadQuestions()
   },
 )
 
 onMounted(async () => {
   filters.courseId = isCourseScope.value ? String(props.courseId) : ''
   await loadCourses()
-  await loadQuestions()
+  await Promise.all([loadQuestions(), loadKpOptions(props.courseId)])
 })
 </script>
 
