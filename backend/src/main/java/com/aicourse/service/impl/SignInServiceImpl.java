@@ -41,14 +41,17 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
     private final SignInRecordMapper signInRecordMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
     private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
 
     public SignInServiceImpl(CourseMapper courseMapper, SignInRecordMapper signInRecordMapper,
                              CourseEnrollmentMapper enrollmentMapper,
-                             com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
+                             com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc,
+                             com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier) {
         this.courseMapper = courseMapper;
         this.signInRecordMapper = signInRecordMapper;
         this.enrollmentMapper = enrollmentMapper;
         this.gradeAutoRecalc = gradeAutoRecalc;
+        this.activityNotifier = activityNotifier;
     }
 
 
@@ -74,6 +77,7 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
 
     /** 发布签到 */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public SignIn publish(Long id, Long userId, Authentication auth) {
         log.info("发布签到");
 
@@ -85,6 +89,8 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         signIn.setStatus(SignIn.STATUS_ONGOING);
         signIn.setStartedAt(LocalDateTime.now());
         this.updateById(signIn);
+        activityNotifier.notifyPublished(signIn.getCourseId(), "SIGN_IN", signIn.getId(),
+                "课堂签到", signIn.getTitle(), "/student/sign-in/" + signIn.getId());
         return signIn;
     }
 

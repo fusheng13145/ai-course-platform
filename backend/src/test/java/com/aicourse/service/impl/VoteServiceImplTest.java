@@ -42,6 +42,8 @@ class VoteServiceImplTest {
     @Mock
     private CourseEnrollmentMapper enrollmentMapper;
     @Mock
+    private com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
+    @Mock
     private Authentication auth;
 
     private VoteServiceImpl service;
@@ -51,7 +53,7 @@ class VoteServiceImplTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Vote.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), VoteRecord.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), CourseEnrollment.class);
-        service = new VoteServiceImpl(courseMapper, voteRecordMapper, enrollmentMapper);
+        service = new VoteServiceImpl(courseMapper, voteRecordMapper, enrollmentMapper, activityNotifier);
         ReflectionTestUtils.setField(service, "baseMapper", voteMapper);
         lenient().when(enrollmentMapper.selectCount(any())).thenReturn(1L);
     }
@@ -160,6 +162,8 @@ class VoteServiceImplTest {
         Vote r = service.publish(1L, 1L, auth);
         assertEquals(Vote.STATUS_ONGOING, r.getStatus());
         assertNotNull(r.getStartedAt());
+        verify(activityNotifier).notifyPublished(eq(10L), eq("VOTE"), eq(1L), eq("课堂投票"),
+                any(), eq("/student/courses/10/activities"));
     }
 
     @Test

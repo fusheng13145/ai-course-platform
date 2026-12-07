@@ -39,13 +39,16 @@ public class ClassroomActivityServiceImpl
     private final CourseMapper courseMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
     private final UserMapper userMapper;
+    private final com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
 
     public ClassroomActivityServiceImpl(CourseMapper courseMapper,
                                         CourseEnrollmentMapper enrollmentMapper,
-                                        UserMapper userMapper) {
+                                        UserMapper userMapper,
+                                        com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier) {
         this.courseMapper = courseMapper;
         this.enrollmentMapper = enrollmentMapper;
         this.userMapper = userMapper;
+        this.activityNotifier = activityNotifier;
     }
 
     @Override
@@ -60,6 +63,8 @@ public class ClassroomActivityServiceImpl
         activity.setStatus(ClassroomRushActivity.STATUS_OPEN);
         activity.setCreatedAt(LocalDateTime.now());
         this.save(activity);
+        activityNotifier.notifyPublished(courseId, "RUSH", activity.getId(),
+                "课堂抢答", activity.getQuestion(), "/student/courses/" + courseId + "/activities");
         return toVO(activity);
     }
 

@@ -41,6 +41,7 @@ class SignInServiceImplTest {
     @Mock private CourseMapper courseMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
     @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
     @Mock private CourseEnrollmentMapper enrollmentMapper;
     @InjectMocks private SignInServiceImpl service;
 
@@ -153,6 +154,8 @@ class SignInServiceImplTest {
         when(signInMapper.updateById(any(SignIn.class))).thenReturn(1);
         SignIn r = service.publish(1L, 1L, auth(false));
         assertEquals(SignIn.STATUS_ONGOING, r.getStatus());
+        verify(activityNotifier).notifyPublished(eq(1L), eq("SIGN_IN"), eq(1L), eq("课堂签到"),
+                any(), eq("/student/sign-in/1"));
     }
 
     @Test

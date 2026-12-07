@@ -38,13 +38,16 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
     private final CourseMapper courseMapper;
     private final VoteRecordMapper voteRecordMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
+    private final com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public VoteServiceImpl(CourseMapper courseMapper, VoteRecordMapper voteRecordMapper,
-                           CourseEnrollmentMapper enrollmentMapper) {
+                           CourseEnrollmentMapper enrollmentMapper,
+                           com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier) {
         this.courseMapper = courseMapper;
         this.voteRecordMapper = voteRecordMapper;
         this.enrollmentMapper = enrollmentMapper;
+        this.activityNotifier = activityNotifier;
     }
 
 
@@ -101,6 +104,8 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
         vote.setStatus(Vote.STATUS_ONGOING);
         vote.setStartedAt(LocalDateTime.now());
         this.updateById(vote);
+        activityNotifier.notifyPublished(vote.getCourseId(), "VOTE", vote.getId(),
+                "课堂投票", vote.getTitle(), "/student/courses/" + vote.getCourseId() + "/activities");
         return vote;
     }
 

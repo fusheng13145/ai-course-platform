@@ -44,6 +44,8 @@ class ClassroomActivityServiceImplTest {
     @Mock
     private UserMapper userMapper;
     @Mock
+    private com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
+    @Mock
     private Authentication auth;
 
     private ClassroomActivityServiceImpl service;
@@ -54,7 +56,7 @@ class ClassroomActivityServiceImplTest {
                 ClassroomRushActivity.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""),
                 CourseEnrollment.class);
-        service = new ClassroomActivityServiceImpl(courseMapper, enrollmentMapper, userMapper);
+        service = new ClassroomActivityServiceImpl(courseMapper, enrollmentMapper, userMapper, activityNotifier);
         ReflectionTestUtils.setField(service, "baseMapper", rushMapper);
     }
 
@@ -92,6 +94,8 @@ class ClassroomActivityServiceImplTest {
         assertEquals("题目", vo.getQuestion());
         assertEquals(ClassroomRushActivity.STATUS_OPEN, vo.getStatus());
         verify(rushMapper).insert(any(ClassroomRushActivity.class));
+        verify(activityNotifier).notifyPublished(eq(10L), eq("RUSH"), any(), eq("课堂抢答"),
+                eq("题目"), eq("/student/courses/10/activities"));
     }
 
     @Test
