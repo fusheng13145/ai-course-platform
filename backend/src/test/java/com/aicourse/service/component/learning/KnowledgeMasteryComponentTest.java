@@ -45,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -257,6 +258,21 @@ class KnowledgeMasteryComponentTest {
     }
 
     @Test
+    @DisplayName("班级批量：证据一次读取，按学生隔离返回")
+    void batchEvaluateForStudentsLoadsEvidenceOnce() {
+        stubQuestions(question(11L, 100L, "TCP"));
+        stubWrongBook(wrongFor(2L, 11L, true), wrongFor(3L, 11L, false));
+
+        Map<Long, Map<Long, MasteryVO>> result = component.evaluateForStudents(
+                List.of(point(1L, 100L, "TCP")), List.of(2L, 3L));
+
+        assertEquals(2, result.size());
+        assertEquals(0, result.get(2L).get(1L).getScore().compareTo(new BigDecimal("100")));
+        assertEquals(0, result.get(3L).get(1L).getScore().compareTo(BigDecimal.ZERO));
+        verify(wrongQuestionService, times(1)).list(any(Wrapper.class));
+    }
+
+    @Test
     @DisplayName("直接前置同样薄弱：返回可解释的前置归因，不改当前点分数")
     void weakPrerequisite_isAttributedWithoutChangingScore() {
         stubQuestions(question(11L, 100L, "TCP"), question(12L, 100L, "IP"));
@@ -381,8 +397,12 @@ class KnowledgeMasteryComponentTest {
     }
 
     private static WrongQuestion wrong(Long questionId, boolean mastered) {
+        return wrongFor(2L, questionId, mastered);
+    }
+
+    private static WrongQuestion wrongFor(Long studentId, Long questionId, boolean mastered) {
         WrongQuestion wrong = new WrongQuestion();
-        wrong.setStudentId(2L);
+        wrong.setStudentId(studentId);
         wrong.setQuestionId(questionId);
         wrong.setMastered(mastered);
         return wrong;

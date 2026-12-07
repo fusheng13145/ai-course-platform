@@ -180,6 +180,102 @@ public class ChapterOutlineComponent {
     public record ChapterTaskPointProgress(int done, int total) {
     }
 
+    /**
+     * 班级维度批量取“已发布章节 + 学生可见任务点”的完成数/总数。
+     *
+     * <p>与 {@link #studentOutline} 的章节完成口径一致，但把章节树、可见性与任务点集合只算一次，
+     * 完成记录按学生一次查出；班级 60 人时不再逐人重建整棵章节树。</p>
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Map<Long, ChapterTaskPointProgress>> taskPointCompletionForStudents(
+            Long courseId, java.util.Collection<Long> studentIds) {
+        if (courseId == null || studentIds == null || studentIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Long> ids = studentIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (ids.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<CourseChapter> chapters = chaptersOf(courseId).stream()
+                .filter(chapter -> Boolean.TRUE.equals(chapter.getIsPublished()))
+                .toList();
+        Map<Long, List<ChapterItem>> itemsByChapter = reconcileComponent.itemsByChapter(courseId);
+        List<ChapterItem> visible = chapters.stream()
+                .flatMap(chapter -> itemsByChapter.getOrDefault(chapter.getId(),
+                        Collections.emptyList()).stream())
+                .toList();
+        Resolved resolved = view.resolve(visible, false);
+
+        Map<Long, List<ChapterItem>> taskPointsByChapter = new HashMap<>();
+        List<Long> itemIds = new ArrayList<>();
+        collectTaskPoints(chapters, itemsByChapter, resolved, taskPointsByChapter, itemIds);
+        if (itemIds.isEmpty()) {
+            // 与 studentOutline 的回退口径一致：教材章节未发布、任务点挂在副本章节时，
+            // 改用全部章节中“已发布任务点”，不再按学生可见性过滤（与 taskPointCompletion 同口径）。
+            chapters = chaptersOf(courseId);
+            taskPointsByChapter.clear();
+            for (CourseChapter chapter : chapters) {
+                for (ChapterItem item : itemsByChapter.getOrDefault(chapter.getId(),
+                        Collections.emptyList())) {
+                    if (Boolean.TRUE.equals(item.getIsTaskPoint())
+                            && Boolean.TRUE.equals(item.getIsPublished()) && item.getId() != null) {
+                        taskPointsByChapter.computeIfAbsent(chapter.getId(),
+                                key -> new ArrayList<>()).add(item);
+                        itemIds.add(item.getId());
+                    }
+                }
+            }
+        }
+
+        Map<Long, Set<Long>> completedByStudent = new HashMap<>();
+        if (!itemIds.isEmpty()) {
+            for (ChapterItemProgress progress : progressMapper.selectList(
+                    new LambdaQueryWrapper<ChapterItemProgress>()
+                            .in(ChapterItemProgress::getStudentId, ids)
+                            .eq(ChapterItemProgress::getCourseId, courseId)
+                            .eq(ChapterItemProgress::getCompleted, true)
+                            .in(ChapterItemProgress::getItemId, itemIds))) {
+                if (progress.getStudentId() != null && progress.getItemId() != null) {
+                    completedByStudent.computeIfAbsent(progress.getStudentId(),
+                            key -> new HashSet<>()).add(progress.getItemId());
+                }
+            }
+        }
+
+        Map<Long, Map<Long, ChapterTaskPointProgress>> result = new LinkedHashMap<>();
+        for (Long studentId : ids) {
+            Set<Long> completed = completedByStudent.getOrDefault(studentId, Collections.emptySet());
+            Map<Long, ChapterTaskPointProgress> byChapter = new LinkedHashMap<>();
+            taskPointsByChapter.forEach((chapterId, items) -> byChapter.put(chapterId,
+                    new ChapterTaskPointProgress(
+                            (int) items.stream().filter(item -> completed.contains(item.getId())).count(),
+                            items.size())));
+            result.put(studentId, byChapter);
+        }
+        return result;
+    }
+
+    private void collectTaskPoints(List<CourseChapter> chapters,
+                                   Map<Long, List<ChapterItem>> itemsByChapter,
+                                   Resolved resolved,
+                                   Map<Long, List<ChapterItem>> taskPointsByChapter,
+                                   List<Long> itemIds) {
+        for (CourseChapter chapter : chapters) {
+            for (ChapterItem item : itemsByChapter.getOrDefault(chapter.getId(),
+                    Collections.emptyList())) {
+                if (view.visibleToStudents(item, resolved)
+                        && Boolean.TRUE.equals(item.getIsTaskPoint()) && item.getId() != null) {
+                    taskPointsByChapter.computeIfAbsent(chapter.getId(), key -> new ArrayList<>())
+                            .add(item);
+                    itemIds.add(item.getId());
+                }
+            }
+        }
+    }
+
     /** 学生视角：已发布章节 + 可见任务点，附本人完成态与课程级完成度。 */
     @Transactional(readOnly = true)
     public Map<String, Object> studentOutline(Long userId, Long courseId) {

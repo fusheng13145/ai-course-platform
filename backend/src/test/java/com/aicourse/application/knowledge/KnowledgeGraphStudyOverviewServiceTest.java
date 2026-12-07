@@ -168,14 +168,14 @@ class KnowledgeGraphStudyOverviewServiceTest {
                 enrollment(1L), enrollment(2L)));
         when(userService.listByIds(List.of(1L, 2L))).thenReturn(List.of(
                 user(1L, "李四", "2024002"), user(2L, "王五", "2024003")));
-        when(masteryComponent.evaluate(anyList(), eq(1L))).thenReturn(Map.of(
-                POINT_ID, mastery(90, 2, 2)));
-        when(masteryComponent.evaluate(anyList(), eq(2L))).thenReturn(Map.of(
-                POINT_ID, mastery(50, 2, 1)));
-        when(chapterOutlineComponent.studentOutline(1L, COURSE_ID)).thenReturn(
-                outline(CHAPTER_ID, "第一章", 4, 2));
-        when(chapterOutlineComponent.studentOutline(2L, COURSE_ID)).thenReturn(
-                outline(CHAPTER_ID, "第一章", 4, 4));
+        when(masteryComponent.evaluateForStudents(anyList(), eq(List.of(1L, 2L))))
+                .thenReturn(Map.of(
+                        1L, Map.of(POINT_ID, mastery(90, 2, 2)),
+                        2L, Map.of(POINT_ID, mastery(50, 2, 1))));
+        when(chapterOutlineComponent.taskPointCompletionForStudents(eq(COURSE_ID), eq(List.of(1L, 2L))))
+                .thenReturn(Map.of(
+                        1L, Map.of(CHAPTER_ID, new ChapterOutlineComponent.ChapterTaskPointProgress(2, 4)),
+                        2L, Map.of(CHAPTER_ID, new ChapterOutlineComponent.ChapterTaskPointProgress(4, 4))));
 
         KnowledgeGraphStudyOverviewVO vo = service.build(COURSE_ID, null, auth);
 

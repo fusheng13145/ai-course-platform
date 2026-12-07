@@ -204,17 +204,27 @@ public class KnowledgeGraphStudyOverviewService {
                 : userService.listByIds(studentIds).stream()
                 .collect(Collectors.toMap(User::getId, user -> user, (a, b) -> a));
         boolean collectCompletion = studentIds.size() <= MAX_CLASS_COMPLETION_STUDENTS;
+        Map<Long, Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress>> classTaskPoints =
+                collectCompletion
+                        ? chapterOutlineComponent.taskPointCompletionForStudents(courseId, studentIds)
+                        : Collections.emptyMap();
 
         Map<Long, PointAccumulator> accumulators = new LinkedHashMap<>();
         for (KnowledgePoint point : points) {
             accumulators.put(point.getId(), new PointAccumulator());
         }
         List<KnowledgeGraphStudyOverviewVO.StudentStudyVO> students = new ArrayList<>();
+        Map<Long, Map<Long, MasteryVO>> masteryByStudent = studentIds.isEmpty()
+                ? Collections.emptyMap()
+                : masteryComponent.evaluateForStudents(points, studentIds);
 
         for (Long studentId : studentIds) {
-            Map<Long, MasteryVO> mastery = masteryComponent.evaluate(points, studentId);
+            Map<Long, MasteryVO> mastery = masteryByStudent.getOrDefault(studentId,
+                    Collections.emptyMap());
             Map<Long, ChapterCompletion> completion = collectCompletion
-                    ? loadChapterCompletion(studentId, courseId, chapterById) : Collections.emptyMap();
+                    ? completionFromTaskPoints(classTaskPoints.getOrDefault(studentId,
+                            Collections.emptyMap()), chapterById)
+                    : Collections.emptyMap();
             List<BigDecimal> studentMastery = new ArrayList<>();
             List<BigDecimal> studentPractice = new ArrayList<>();
             List<BigDecimal> studentChapter = new ArrayList<>();
@@ -349,6 +359,12 @@ public class KnowledgeGraphStudyOverviewService {
             Long studentId, Long courseId, Map<Long, CourseChapter> chapterById) {
         Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress> taskPoints =
                 chapterOutlineComponent.taskPointCompletion(studentId, courseId);
+        return completionFromTaskPoints(taskPoints, chapterById);
+    }
+
+    private Map<Long, ChapterCompletion> completionFromTaskPoints(
+            Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress> taskPoints,
+            Map<Long, CourseChapter> chapterById) {
         Map<Long, ChapterCompletion> result = new HashMap<>();
         taskPoints.forEach((chapterId, progress) -> {
             CourseChapter chapter = chapterById.get(chapterId);

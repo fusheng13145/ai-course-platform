@@ -32,6 +32,8 @@ import logging
 import os
 import re
 import threading
+import time
+from collections import OrderedDict
 from pathlib import Path
 from typing import Optional
 
@@ -270,6 +272,10 @@ _loaded = False
 # 已建索引标记： {course_id: {"indexed_chunks": n, "doc_ids": [...], "built_at": ts}}
 _INDEX_META: dict[int, dict] = {}
 
+# 检索热路径缓存：chunks / 分词 / BM25 / FAISS 索引按课程常驻内存。
+# 用文件 mtime+size 做签名，索引重建或删除后自动失效，避免多进程重建时读到旧索引。
+_COURSE_RUNTIME: dict[int, dict] = {}
+
 
 def _load_store() -> None:
     """载入全局文档表。
@@ -363,10 +369,17 @@ def reset_store() -> None:
     因此重建不在此处实现——正确流程是「停 RAG 服务 → 清空 ``RAG_DATA_DIR`` → 重启 → 重新灌库」。
     调用本函数后 ``_loaded=False``，下次访问会重新从磁盘加载现有快照。</p>
     """
-    global _NEXT_ID, _loaded
+    global _NEXT_ID, _loaded, _HYDE_FAIL_COUNT, _HYDE_FAIL_UNTIL
     with _LOCK:
         _DOCS.clear()
         _INDEX_META.clear()
+        _COURSE_RUNTIME.clear()
+        with _SEARCH_CACHE_LOCK:
+            _SEARCH_CACHE.clear()
+        with _HYDE_CACHE_LOCK:
+            _HYDE_CACHE.clear()
+            _HYDE_FAIL_COUNT = 0
+            _HYDE_FAIL_UNTIL = 0.0
         _model_holder["model"] = None
         _NEXT_ID = 1
         _loaded = False
@@ -540,17 +553,18 @@ RRF_K = 60.0
 
 
 def bm25_rank(corpus_tokens: list[list[str]], query_tokens: list[str],
-              pool: int) -> list[tuple[int, float]]:
+              pool: int, bm25=None) -> list[tuple[int, float]]:
     """BM25 召回：返回按分数降序、仅保留正分、截断到 pool 的 (chunk_idx, score)。
 
     空查询 / 纯标点（分词后为空） / 全未知词都返回 []，不抛异常。
+    传入已构建好的 `bm25` 时复用其统计量，避免每次查询重建整个语料的 BM25。
     """
     if _BM25Okapi is None or not query_tokens or not corpus_tokens:
         return []
     if not any(corpus_tokens):
         return []
-    bm25 = _BM25Okapi(corpus_tokens)
-    scores = bm25.get_scores(query_tokens)
+    scorer = bm25 if bm25 is not None else _BM25Okapi(corpus_tokens)
+    scores = scorer.get_scores(query_tokens)
     ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
     return [(i, float(scores[i])) for i in ranked[:pool] if scores[i] > 0]
 
@@ -709,6 +723,9 @@ def build_course_index(course_id: int) -> dict:
             "doc_ids": [d["id"] for d in docs],
             "embed_model": embed_model_name(),
         }
+        _COURSE_RUNTIME.pop(course_id, None)
+        with _SEARCH_CACHE_LOCK:
+            _SEARCH_CACHE.clear()
         _save_store()
     return {"success": True, "indexed_chunks": len(chunks)}
 
@@ -720,10 +737,58 @@ def _load_course_chunks(course_id: int) -> Optional[list[dict]]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _course_files_signature(course_dir: Path):
+    """索引文件的 mtime+size 签名；任一文件缺失返回 None。"""
+    parts = []
+    for name in ("chunks.json", "index.faiss"):
+        path = course_dir / name
+        if not path.exists():
+            return None
+        stat = path.stat()
+        parts.append((name, stat.st_mtime_ns, stat.st_size))
+    return tuple(parts)
+
+
+def _load_course_runtime(course_id: int) -> Optional[dict]:
+    """按课程懒加载并缓存检索运行时（chunks / BM25 / FAISS）。
+
+    文件签名变化（重建、删除、外部进程覆写）时自动重载，避免读到旧索引。
+    """
+    course_dir = _course_dir(course_id)
+    signature = _course_files_signature(course_dir)
+    if signature is None:
+        _COURSE_RUNTIME.pop(course_id, None)
+        return None
+    cached = _COURSE_RUNTIME.get(course_id)
+    if cached and cached.get("signature") == signature:
+        return cached
+    with _LOCK:
+        cached = _COURSE_RUNTIME.get(course_id)
+        if cached and cached.get("signature") == signature:
+            return cached
+        chunks = json.loads((course_dir / "chunks.json").read_text(encoding="utf-8"))
+        corpus_tokens = [tokenize(chunk["text"]) for chunk in chunks]
+        bm25 = _BM25Okapi(corpus_tokens) if (_BM25Okapi is not None and corpus_tokens) else None
+        raw = _np.frombuffer((course_dir / "index.faiss").read_bytes(), dtype=_np.uint8)
+        index = _faiss.deserialize_index(raw)
+        runtime = {
+            "signature": signature,
+            "chunks": chunks,
+            "corpus_tokens": corpus_tokens,
+            "bm25": bm25,
+            "index": index,
+        }
+        _COURSE_RUNTIME[course_id] = runtime
+        return runtime
+
+
 def clear_course_index(course_id: int) -> None:
     with _LOCK:
         _load_store()
         _INDEX_META.pop(course_id, None)
+        _COURSE_RUNTIME.pop(course_id, None)
+        with _SEARCH_CACHE_LOCK:
+            _SEARCH_CACHE.clear()
         cdir = _course_dir(course_id)
         if cdir.exists():
             for f in cdir.glob("index.*"):
@@ -745,17 +810,29 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
         meta = _INDEX_META.get(course_id)
     if not meta:
         return None
-    chunks = _load_course_chunks(course_id)
+    runtime = _load_course_runtime(course_id)
+    if not runtime:
+        return None
+    chunks = runtime["chunks"]
     if not chunks:
         return None
 
     top_k = max(1, min(top_k or 5, 50))
+    cache_key = (course_id, (query or "").strip(), top_k, runtime["signature"])
+    now = time.monotonic()
+    if _SEARCH_CACHE_TTL > 0:
+        with _SEARCH_CACHE_LOCK:
+            cached = _SEARCH_CACHE.get(cache_key)
+            if cached and now - cached[0] < _SEARCH_CACHE_TTL:
+                _SEARCH_CACHE.move_to_end(cache_key)
+                return [dict(item) for item in cached[1]]
+            if cached:
+                _SEARCH_CACHE.pop(cache_key, None)
     # 召回池：兼顾 top_k×4、重排池与下限 20 —— 重排要有比 top_k 更宽的候选面才有意义
     pool = max(top_k * 4, rerank_pool() if rerank_enabled() else 20, 20)
 
     # --- BM25 支路（始终用原 query：假设答案只在向量空间生效）---
-    corpus_tokens = [tokenize(c["text"]) for c in chunks]
-    bm25_scores = bm25_rank(corpus_tokens, tokenize(query), pool)
+    bm25_scores = bm25_rank(runtime["corpus_tokens"], tokenize(query), pool, runtime["bm25"])
 
     # --- HyDE：生成假设答案，仅替换向量支路的查询文本 ---
     hyde_text = _hyde_generate(query)
@@ -763,10 +840,8 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
 
     # --- 向量支路 ---
     vec_scores: list[tuple[int, float]] = []
-    index_path = _course_dir(course_id) / "index.faiss"
-    if index_path.exists():
-        raw = _np.frombuffer(index_path.read_bytes(), dtype=_np.uint8)
-        index = _faiss.deserialize_index(raw)
+    index = runtime.get("index")
+    if index is not None:
         qv = _embed([vec_query])
         vec_scores = vector_rank_from_index(index, qv, pool)
 
@@ -790,7 +865,14 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
             "retrieval": "HYDE" if hyde_text else "QUERY",
         })
 
-    return rerank_candidates(query, candidates, top_k)
+    result = rerank_candidates(query, candidates, top_k)
+    if result and _SEARCH_CACHE_TTL > 0:
+        with _SEARCH_CACHE_LOCK:
+            _SEARCH_CACHE[cache_key] = (now, [dict(item) for item in result])
+            _SEARCH_CACHE.move_to_end(cache_key)
+            while len(_SEARCH_CACHE) > _SEARCH_CACHE_MAX:
+                _SEARCH_CACHE.popitem(last=False)
+    return result
 
 
 # ---------------------------------------------------------------- HyDE（查询扩展）
@@ -799,6 +881,28 @@ _HYDE_PROMPT = (
     "以课程教材的口吻，写一段不超过 150 字的解释段落，直接回答下面的问题。"
     "只输出段落正文：不要分点、不要复述问题、不要写“根据资料”这类开场。"
 )
+
+# HyDE 是检索里唯一的外网 LLM 调用（本机实测约 300ms）。同一问题在短 TTL 内复用
+# 假设答案，不改变单次检索语义；缓存键带 provider，切换模型不会串结果。
+_HYDE_CACHE: "OrderedDict[tuple[str, str], tuple[float, str]]" = OrderedDict()
+_HYDE_CACHE_LOCK = threading.Lock()
+_HYDE_CACHE_MAX = max(16, int(os.getenv("RAG_HYDE_CACHE_MAX", "512")))
+_HYDE_CACHE_TTL = max(0.0, float(os.getenv("RAG_HYDE_CACHE_TTL", "300")))
+
+# HyDE 熔断：密钥失效（401）或持续超时时，每次检索都白等一个外网往返。
+# 连续失败达到阈值后冷却一段时间，期间直接回退原 query；成功后立即恢复。
+_HYDE_FAIL_COUNT = 0
+_HYDE_FAIL_UNTIL = 0.0
+_HYDE_FAIL_LOCK = threading.Lock()
+_HYDE_FAIL_THRESHOLD = max(1, int(os.getenv("RAG_HYDE_FAIL_THRESHOLD", "3")))
+_HYDE_FAIL_COOLDOWN = max(1.0, float(os.getenv("RAG_HYDE_FAIL_COOLDOWN", "60")))
+
+# 检索结果短 TTL 缓存：同课程、同 query、同 top_k 且索引文件签名未变时直接复用。
+# 索引重建/删除会改变签名，旧条目自然不再命中；TTL 兜底防止长期占用内存。
+_SEARCH_CACHE: "OrderedDict[tuple, tuple[float, list[dict]]]" = OrderedDict()
+_SEARCH_CACHE_LOCK = threading.Lock()
+_SEARCH_CACHE_MAX = max(16, int(os.getenv("RAG_SEARCH_CACHE_MAX", "256")))
+_SEARCH_CACHE_TTL = max(0.0, float(os.getenv("RAG_SEARCH_CACHE_TTL", "60")))
 
 
 def hyde_llm_ready() -> bool:
@@ -819,6 +923,20 @@ def _hyde_generate(query: str) -> Optional[str]:
     text = (query or "").strip()
     if not text or not hyde_llm_ready():
         return None
+    global _HYDE_FAIL_COUNT, _HYDE_FAIL_UNTIL
+    now = time.monotonic()
+    with _HYDE_FAIL_LOCK:
+        if now < _HYDE_FAIL_UNTIL:
+            return None
+    cache_key = (llm_provider(), text)
+    if _HYDE_CACHE_TTL > 0:
+        with _HYDE_CACHE_LOCK:
+            cached = _HYDE_CACHE.get(cache_key)
+            if cached and now - cached[0] < _HYDE_CACHE_TTL:
+                _HYDE_CACHE.move_to_end(cache_key)
+                return cached[1]
+            if cached:
+                _HYDE_CACHE.pop(cache_key, None)
     try:
         import httpx
 
@@ -855,9 +973,25 @@ def _hyde_generate(query: str) -> Optional[str]:
             resp.raise_for_status()
             # 思考内容不进假设答案（与生成链路同口径）
             content = ((resp.json().get("message") or {}).get("content") or "").strip()
-        return content[:600] or None
+        value = content[:600] or None
+        if value:
+            with _HYDE_FAIL_LOCK:
+                _HYDE_FAIL_COUNT = 0
+                _HYDE_FAIL_UNTIL = 0.0
+            if _HYDE_CACHE_TTL > 0:
+                with _HYDE_CACHE_LOCK:
+                    _HYDE_CACHE[cache_key] = (now, value)
+                    _HYDE_CACHE.move_to_end(cache_key)
+                    while len(_HYDE_CACHE) > _HYDE_CACHE_MAX:
+                        _HYDE_CACHE.popitem(last=False)
+        return value
     except Exception as e:
         # 不记 dep_error：HyDE 是增强项，单次失败不代表引擎故障
+        with _HYDE_FAIL_LOCK:
+            _HYDE_FAIL_COUNT += 1
+            if _HYDE_FAIL_COUNT >= _HYDE_FAIL_THRESHOLD:
+                _HYDE_FAIL_UNTIL = time.monotonic() + _HYDE_FAIL_COOLDOWN
+                _HYDE_FAIL_COUNT = 0
         logger.debug("HyDE 生成失败，回退原 query：%s: %s", type(e).__name__, e)
         return None
 

@@ -198,44 +198,50 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { track } from '@/utils/track'
 import CourseOverviewTab from './tabs/CourseOverviewTab.vue'
-import GradingTab from './tabs/GradingTab.vue'
-import ReaderTab from './tabs/ReaderTab.vue'
-import AnalyticsTab from './tabs/AnalyticsTab.vue'
 import AdminReadOnlyTab from './tabs/AdminReadOnlyTab.vue'
 import GradesTab from './tabs/GradesTab.vue'
-import SettingsTab from './tabs/SettingsTab.vue'
-import TeacherClassesTab from './tabs/TeacherClassesTab.vue'
-import GroupsTab from './tabs/GroupsTab.vue'
-import GroupTasksTab from './tabs/GroupTasksTab.vue'
-import TabUnavailable from './tabs/TabUnavailable.vue'
-import CourseNoticesTab from './tabs/CourseNoticesTab.vue'
-import ClassroomActivitiesTab from './tabs/ClassroomActivitiesTab.vue'
-import TeacherBankView from '../teacher/TeacherBankView.vue'
-import TeacherExamsView from '../teacher/TeacherExamsView.vue'
-import TeacherGradesView from '../teacher/TeacherGradesView.vue'
-import InteractionView from '../teacher/InteractionView.vue'
-import KnowledgeManagementView from '../teacher/KnowledgeManagementView.vue'
 import ChaptersTab from './tabs/ChaptersTab.vue'
-import TasksTab from './tabs/TasksTab.vue'
-import DiscussionTab from './tabs/DiscussionTab.vue'
-import TaskPointsTab from './tabs/TaskPointsTab.vue'
-import CourseResourcesTab from './tabs/CourseResourcesTab.vue'
-import LearningRecordsTab from './tabs/LearningRecordsTab.vue'
-import KnowledgeGraphTab from './tabs/KnowledgeGraphTab.vue'
-import AiCenterTab from './tabs/AiCenterTab.vue'
-import StudentExamPanel from '../exam/StudentExamPanel.vue'
-import StudentPracticeTab from './tabs/StudentPracticeTab.vue'
-import WrongBookPanel from '../specials/academic/WrongBookPanel.vue'
+import TabUnavailable from './tabs/TabUnavailable.vue'
 import { courseTabs, type Role } from '../../nav'
 import Icon from '../../components/Icon.vue'
 import ProgressRing from '../../components/ProgressRing.vue'
 import { useUi } from '../../composables/ui'
 import { useTypewriter } from '../../composables/useTypewriter'
 import { loadCourse, getCourses, type CourseCard, type CourseDetail } from '../../data/api'
+
+// 非首屏页签按需加载：课程页只下载当前页签，避免一次拉入全部 tab（含 xlsx / 图谱等重依赖）。
+const GradingTab = defineAsyncComponent(() => import('./tabs/GradingTab.vue'))
+const ReaderTab = defineAsyncComponent(() => import('./tabs/ReaderTab.vue'))
+const AnalyticsTab = defineAsyncComponent(() => import('./tabs/AnalyticsTab.vue'))
+const SettingsTab = defineAsyncComponent(() => import('./tabs/SettingsTab.vue'))
+const TeacherClassesTab = defineAsyncComponent(() => import('./tabs/TeacherClassesTab.vue'))
+const GroupsTab = defineAsyncComponent(() => import('./tabs/GroupsTab.vue'))
+const GroupTasksTab = defineAsyncComponent(() => import('./tabs/GroupTasksTab.vue'))
+const CourseNoticesTab = defineAsyncComponent(() => import('./tabs/CourseNoticesTab.vue'))
+const ClassroomActivitiesTab = defineAsyncComponent(
+  () => import('./tabs/ClassroomActivitiesTab.vue'),
+)
+const TeacherBankView = defineAsyncComponent(() => import('../teacher/TeacherBankView.vue'))
+const TeacherExamsView = defineAsyncComponent(() => import('../teacher/TeacherExamsView.vue'))
+const TeacherGradesView = defineAsyncComponent(() => import('../teacher/TeacherGradesView.vue'))
+const InteractionView = defineAsyncComponent(() => import('../teacher/InteractionView.vue'))
+const KnowledgeManagementView = defineAsyncComponent(
+  () => import('../teacher/KnowledgeManagementView.vue'),
+)
+const TasksTab = defineAsyncComponent(() => import('./tabs/TasksTab.vue'))
+const DiscussionTab = defineAsyncComponent(() => import('./tabs/DiscussionTab.vue'))
+const TaskPointsTab = defineAsyncComponent(() => import('./tabs/TaskPointsTab.vue'))
+const CourseResourcesTab = defineAsyncComponent(() => import('./tabs/CourseResourcesTab.vue'))
+const LearningRecordsTab = defineAsyncComponent(() => import('./tabs/LearningRecordsTab.vue'))
+const KnowledgeGraphTab = defineAsyncComponent(() => import('./tabs/KnowledgeGraphTab.vue'))
+const AiCenterTab = defineAsyncComponent(() => import('./tabs/AiCenterTab.vue'))
+const StudentExamPanel = defineAsyncComponent(() => import('../exam/StudentExamPanel.vue'))
+const StudentPracticeTab = defineAsyncComponent(() => import('./tabs/StudentPracticeTab.vue'))
+const WrongBookPanel = defineAsyncComponent(() => import('../specials/academic/WrongBookPanel.vue'))
 
 const route = useRoute()
 const router = useRouter()

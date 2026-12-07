@@ -115,44 +115,128 @@ public class KnowledgeMasteryComponent {
         if (points == null || points.isEmpty() || studentId == null) {
             return Collections.emptyMap();
         }
+        MasteryContext context = buildContext(points);
+        if (context == null) {
+            return Collections.emptyMap();
+        }
+        return evaluateWithContext(context, studentId,
+                loadWrongBook(studentId, context.allQuestionIds()),
+                loadExamEvidence(studentId, context.courseIds()),
+                loadPracticeEvidence(studentId, context.courseIds()));
+    }
+
+    /**
+     * 多名学生共用一次题目/关系索引，证据按学生批量读取。
+     * 班级学情用它替代“逐人 evaluate”，把 N 名学生 × 固定查询压成固定次数查询。
+     */
+    public Map<Long, Map<Long, MasteryVO>> evaluateForStudents(List<KnowledgePoint> points,
+                                                               Collection<Long> studentIds) {
+        if (points == null || points.isEmpty() || studentIds == null || studentIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Long> ids = studentIds.stream()
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (ids.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        MasteryContext context = buildContext(points);
+        if (context == null) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, Map<Long, Boolean>> wrongByStudent =
+                loadWrongBookForStudents(ids, context.allQuestionIds());
+        Map<Long, Map<Long, BigDecimal>> examByStudent =
+                loadExamEvidenceForStudents(ids, context.courseIds());
+        Map<Long, Map<Long, BigDecimal>> practiceByStudent =
+                loadPracticeEvidenceForStudents(ids, context.courseIds());
+
+        Map<Long, Map<Long, MasteryVO>> result = new LinkedHashMap<>();
+        for (Long studentId : ids) {
+            result.put(studentId, evaluateWithContext(context, studentId,
+                    wrongByStudent.getOrDefault(studentId, Collections.emptyMap()),
+                    examByStudent.getOrDefault(studentId, Collections.emptyMap()),
+                    practiceByStudent.getOrDefault(studentId, Collections.emptyMap())));
+        }
+        return result;
+    }
+
+    private MasteryContext buildContext(List<KnowledgePoint> points) {
         List<Long> courseIds = points.stream()
                 .map(KnowledgePoint::getCourseId)
                 .filter(java.util.Objects::nonNull)
                 .distinct()
                 .toList();
         if (courseIds.isEmpty()) {
-            return Collections.emptyMap();
+            return null;
         }
-
         List<Question> questions = safeList(questionService.list(
                 new LambdaQueryWrapper<Question>()
                         .in(Question::getCourseId, courseIds)
                         .eq(Question::getIsActive, true)));
-        Map<Long, Map<String, List<Long>>> questionIndex = indexQuestions(questions);
-        Map<Long, List<Long>> explicitByPoint = indexExplicitBindings(questions, points);
-        QuestionIndex index = new QuestionIndex(questionIndex, explicitByPoint);
+        QuestionIndex index = new QuestionIndex(indexQuestions(questions),
+                indexExplicitBindings(questions, points));
         Set<Long> allQuestionIds = questions.stream()
                 .map(Question::getId)
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toSet());
+        List<KnowledgePointRelation> relations = loadPrerequisiteRelations(points);
+        return new MasteryContext(points, courseIds, index, allQuestionIds, relations,
+                loadRelationSources(relations));
+    }
 
-        Map<Long, Boolean> wrongMasteredByQuestion = loadWrongBook(studentId, allQuestionIds);
-        Map<Long, BigDecimal> latestExamRatioByQuestion = loadExamEvidence(studentId, courseIds);
-        Map<Long, BigDecimal> latestPracticeRatioByQuestion =
-                loadPracticeEvidence(studentId, courseIds);
-
+    private Map<Long, MasteryVO> evaluateWithContext(MasteryContext context, Long studentId,
+                                                     Map<Long, Boolean> wrongMasteredByQuestion,
+                                                     Map<Long, BigDecimal> latestExamRatioByQuestion,
+                                                     Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
         Map<Long, MasteryVO> result = new LinkedHashMap<>();
-        for (KnowledgePoint point : points) {
+        for (KnowledgePoint point : context.points()) {
             if (point == null || point.getId() == null) {
                 continue;
             }
-            List<Long> linkedQuestionIds = index.questionsOf(point);
+            List<Long> linkedQuestionIds = context.index().questionsOf(point);
             result.put(point.getId(), evaluatePoint(linkedQuestionIds, wrongMasteredByQuestion,
                     latestExamRatioByQuestion, latestPracticeRatioByQuestion));
         }
-        attachWeakPrerequisites(points, result, index, wrongMasteredByQuestion,
-                latestExamRatioByQuestion, latestPracticeRatioByQuestion);
+        attachWeakPrerequisites(context.points(), result, context.index(),
+                wrongMasteredByQuestion, latestExamRatioByQuestion,
+                latestPracticeRatioByQuestion, context.relations(), context.sourcePoints());
         return result;
+    }
+
+    private List<KnowledgePointRelation> loadPrerequisiteRelations(List<KnowledgePoint> points) {
+        List<Long> targetIds = points.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(KnowledgePoint::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (targetIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return safeList(relationMapper.selectList(
+                new LambdaQueryWrapper<KnowledgePointRelation>()
+                        .in(KnowledgePointRelation::getTargetId, targetIds)
+                        .eq(KnowledgePointRelation::getRelationType, PREREQUISITE)
+                        .and(wrapper -> wrapper.isNull(KnowledgePointRelation::getIsQuarantined)
+                                .or()
+                                .eq(KnowledgePointRelation::getIsQuarantined, false))));
+    }
+
+    private Map<Long, KnowledgePoint> loadRelationSources(List<KnowledgePointRelation> relations) {
+        Set<Long> sourceIds = relations.stream()
+                .map(KnowledgePointRelation::getSourceId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (sourceIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return safeList(knowledgePointMapper.selectBatchIds(sourceIds)).stream()
+                .filter(java.util.Objects::nonNull)
+                .filter(point -> point.getId() != null)
+                .collect(Collectors.toMap(KnowledgePoint::getId, point -> point, (left, right) -> left));
     }
 
     /**
@@ -166,38 +250,12 @@ public class KnowledgeMasteryComponent {
                                          QuestionIndex questionIndex,
                                          Map<Long, Boolean> wrongMasteredByQuestion,
                                          Map<Long, BigDecimal> latestExamRatioByQuestion,
-                                         Map<Long, BigDecimal> latestPracticeRatioByQuestion) {
-        List<Long> targetIds = points.stream()
-                .filter(java.util.Objects::nonNull)
-                .map(KnowledgePoint::getId)
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .toList();
-        if (targetIds.isEmpty()) {
+                                         Map<Long, BigDecimal> latestPracticeRatioByQuestion,
+                                         List<KnowledgePointRelation> relations,
+                                         Map<Long, KnowledgePoint> sourcePoints) {
+        if (relations.isEmpty() || sourcePoints.isEmpty()) {
             return;
         }
-        List<KnowledgePointRelation> relations = safeList(relationMapper.selectList(
-                new LambdaQueryWrapper<KnowledgePointRelation>()
-                        .in(KnowledgePointRelation::getTargetId, targetIds)
-                        .eq(KnowledgePointRelation::getRelationType, PREREQUISITE)
-                        .and(wrapper -> wrapper.isNull(KnowledgePointRelation::getIsQuarantined)
-                                .or()
-                                .eq(KnowledgePointRelation::getIsQuarantined, false))));
-        if (relations.isEmpty()) {
-            return;
-        }
-        Set<Long> sourceIds = relations.stream()
-                .map(KnowledgePointRelation::getSourceId)
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (sourceIds.isEmpty()) {
-            return;
-        }
-        Map<Long, KnowledgePoint> sourcePoints = safeList(knowledgePointMapper.selectBatchIds(sourceIds))
-                .stream()
-                .filter(java.util.Objects::nonNull)
-                .filter(point -> point.getId() != null)
-                .collect(Collectors.toMap(KnowledgePoint::getId, point -> point, (left, right) -> left));
         Map<Long, KnowledgePoint> targetPoints = points.stream()
                 .filter(java.util.Objects::nonNull)
                 .filter(point -> point.getId() != null)
@@ -365,6 +423,18 @@ public class KnowledgeMasteryComponent {
         return index;
     }
 
+    private record MasteryContext(List<KnowledgePoint> points,
+                                  List<Long> courseIds,
+                                  QuestionIndex index,
+                                  Set<Long> allQuestionIds,
+                                  List<KnowledgePointRelation> relations,
+                                  Map<Long, KnowledgePoint> sourcePoints) {
+    }
+
+    private record ExamPaperContext(List<Long> paperIds,
+                                    Map<String, BigDecimal> pointsByPaperQuestion) {
+    }
+
     /**
      * 掌握度题目索引：显式绑定优先，名称索引只服务未绑定过的存量题。
      */
@@ -411,11 +481,70 @@ public class KnowledgeMasteryComponent {
         return result;
     }
 
+    private Map<Long, Map<Long, Boolean>> loadWrongBookForStudents(Collection<Long> studentIds,
+                                                                  Collection<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<WrongQuestion> records = safeList(wrongQuestionService.list(
+                new LambdaQueryWrapper<WrongQuestion>()
+                        .in(WrongQuestion::getStudentId, studentIds)
+                        .in(WrongQuestion::getQuestionId, questionIds)));
+        Map<Long, Map<Long, Boolean>> result = new HashMap<>();
+        for (WrongQuestion record : records) {
+            if (record == null || record.getStudentId() == null || record.getQuestionId() == null) {
+                continue;
+            }
+            result.computeIfAbsent(record.getStudentId(), ignored -> new HashMap<>())
+                    .put(record.getQuestionId(), Boolean.TRUE.equals(record.getMastered()));
+        }
+        return result;
+    }
+
     /**
      * 取该学生在这些课程中“最近一次已阅卷考试”的每题得分比例。
      * 同一道题只保留最近一次记录；待人工评分的 {@code -1} 不产生证据。
      */
     private Map<Long, BigDecimal> loadExamEvidence(Long studentId, List<Long> courseIds) {
+        ExamPaperContext paperContext = loadExamPaperContext(courseIds);
+        if (paperContext.paperIds().isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ExamSession> sessions = safeList(examSessionMapper.selectList(
+                new LambdaQueryWrapper<ExamSession>()
+                        .eq(ExamSession::getStudentId, studentId)
+                        .in(ExamSession::getExamPaperId, paperContext.paperIds())
+                        .eq(ExamSession::getStatus, ExamSessionStatus.GRADED)
+                        .isNotNull(ExamSession::getQuestionScores)));
+        return ratiosFromSessions(sessions, paperContext.pointsByPaperQuestion());
+    }
+
+    private Map<Long, Map<Long, BigDecimal>> loadExamEvidenceForStudents(
+            Collection<Long> studentIds, List<Long> courseIds) {
+        ExamPaperContext paperContext = loadExamPaperContext(courseIds);
+        if (paperContext.paperIds().isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ExamSession> sessions = safeList(examSessionMapper.selectList(
+                new LambdaQueryWrapper<ExamSession>()
+                        .in(ExamSession::getStudentId, studentIds)
+                        .in(ExamSession::getExamPaperId, paperContext.paperIds())
+                        .eq(ExamSession::getStatus, ExamSessionStatus.GRADED)
+                        .isNotNull(ExamSession::getQuestionScores)));
+        Map<Long, List<ExamSession>> byStudent = new LinkedHashMap<>();
+        for (ExamSession session : sessions) {
+            if (session != null && session.getStudentId() != null) {
+                byStudent.computeIfAbsent(session.getStudentId(), ignored -> new ArrayList<>())
+                        .add(session);
+            }
+        }
+        Map<Long, Map<Long, BigDecimal>> result = new HashMap<>();
+        byStudent.forEach((studentId, studentSessions) -> result.put(studentId,
+                ratiosFromSessions(studentSessions, paperContext.pointsByPaperQuestion())));
+        return result;
+    }
+
+    private ExamPaperContext loadExamPaperContext(List<Long> courseIds) {
         List<ExamPaper> papers = safeList(examPaperMapper.selectList(
                 new LambdaQueryWrapper<ExamPaper>().in(ExamPaper::getCourseId, courseIds)));
         List<Long> paperIds = papers.stream()
@@ -423,9 +552,8 @@ public class KnowledgeMasteryComponent {
                 .filter(java.util.Objects::nonNull)
                 .toList();
         if (paperIds.isEmpty()) {
-            return Collections.emptyMap();
+            return new ExamPaperContext(Collections.emptyList(), Collections.emptyMap());
         }
-
         Map<String, BigDecimal> pointsByPaperQuestion = new HashMap<>();
         for (ExamQuestion examQuestion : safeList(examQuestionMapper.selectList(
                 new LambdaQueryWrapper<ExamQuestion>().in(ExamQuestion::getExamPaperId, paperIds)))) {
@@ -435,21 +563,18 @@ public class KnowledgeMasteryComponent {
                         examQuestion.getQuestionId()), examQuestion.getPoints());
             }
         }
+        return new ExamPaperContext(paperIds, pointsByPaperQuestion);
+    }
 
-        List<ExamSession> sessions = safeList(examSessionMapper.selectList(
-                new LambdaQueryWrapper<ExamSession>()
-                        .eq(ExamSession::getStudentId, studentId)
-                        .in(ExamSession::getExamPaperId, paperIds)
-                        .eq(ExamSession::getStatus, ExamSessionStatus.GRADED)
-                        .isNotNull(ExamSession::getQuestionScores)))
-                .stream()
+    private Map<Long, BigDecimal> ratiosFromSessions(List<ExamSession> source,
+                                                     Map<String, BigDecimal> pointsByPaperQuestion) {
+        List<ExamSession> sessions = safeList(source).stream()
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toCollection(ArrayList::new));
         sessions.sort(latestSessionFirst());
-
         Map<Long, BigDecimal> latestRatio = new HashMap<>();
         for (ExamSession session : sessions) {
-            if (session == null || session.getExamPaperId() == null) {
+            if (session.getExamPaperId() == null) {
                 continue;
             }
             Map<Long, BigDecimal> scores = parseQuestionScores(session.getQuestionScores());
@@ -490,9 +615,36 @@ public class KnowledgeMasteryComponent {
                         .isNotNull(LearningRecord::getMetadata)
                         .orderByDesc(LearningRecord::getCreatedAt)
                         .orderByDesc(LearningRecord::getId)));
+        return practiceEvidenceFromRecords(records);
+    }
+
+    private Map<Long, Map<Long, BigDecimal>> loadPracticeEvidenceForStudents(
+            Collection<Long> studentIds, List<Long> courseIds) {
+        List<LearningRecord> records = safeList(learningRecordService.list(
+                new LambdaQueryWrapper<LearningRecord>()
+                        .in(LearningRecord::getUserId, studentIds)
+                        .in(LearningRecord::getCourseId, courseIds)
+                        .eq(LearningRecord::getActionType, PRACTICE_ANSWER)
+                        .isNotNull(LearningRecord::getMetadata)
+                        .orderByDesc(LearningRecord::getCreatedAt)
+                        .orderByDesc(LearningRecord::getId)));
+        Map<Long, List<LearningRecord>> byStudent = new LinkedHashMap<>();
+        for (LearningRecord record : records) {
+            if (record != null && record.getUserId() != null) {
+                byStudent.computeIfAbsent(record.getUserId(), ignored -> new ArrayList<>())
+                        .add(record);
+            }
+        }
+        Map<Long, Map<Long, BigDecimal>> result = new HashMap<>();
+        byStudent.forEach((studentId, studentRecords) -> result.put(studentId,
+                practiceEvidenceFromRecords(studentRecords)));
+        return result;
+    }
+
+    private Map<Long, BigDecimal> practiceEvidenceFromRecords(List<LearningRecord> records) {
         Map<Long, BigDecimal> result = new HashMap<>();
         Set<Long> seenQuestions = new java.util.HashSet<>();
-        for (LearningRecord record : records) {
+        for (LearningRecord record : safeList(records)) {
             if (record == null || record.getMetadata() == null || record.getMetadata().isBlank()) {
                 continue;
             }
