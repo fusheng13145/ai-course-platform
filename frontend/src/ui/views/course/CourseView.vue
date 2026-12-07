@@ -90,6 +90,11 @@
           v-else-if="currentTab === 'classes' && role === 'teacher'"
           :course-id="courseId"
         />
+        <GroupsTab
+          v-else-if="currentTab === 'groups' && (role === 'teacher' || role === 'student')"
+          :course-id="courseId"
+          :role="role"
+        />
         <ReaderTab
           v-else-if="currentTab === 'chapters' && role === 'student'"
           :course-id="courseId"
@@ -198,6 +203,7 @@ import AdminReadOnlyTab from './tabs/AdminReadOnlyTab.vue'
 import GradesTab from './tabs/GradesTab.vue'
 import SettingsTab from './tabs/SettingsTab.vue'
 import TeacherClassesTab from './tabs/TeacherClassesTab.vue'
+import GroupsTab from './tabs/GroupsTab.vue'
 import TabUnavailable from './tabs/TabUnavailable.vue'
 import CourseNoticesTab from './tabs/CourseNoticesTab.vue'
 import ClassroomActivitiesTab from './tabs/ClassroomActivitiesTab.vue'

@@ -158,6 +158,8 @@ spring:
         - classpath:db/migration/V58__task_pass_score.sql
         # V59（2026-12-07）：定位签到地理围栏中心点与半径（纯加列）
         - classpath:db/migration/V59__sign_in_location_fence.sql
+        # V60（2026-12-07）：课程固定分组（新表）
+        - classpath:db/migration/V60__course_groups.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

@@ -31,7 +31,8 @@
 --      teaching_class_invite_logs 四表；表数 72 → 76
 --  12. 2026-12-07 回补 V57：tasks 加 score_visible_at / answer_visible_at（分数/答案公布时间）；
 --      回补 V58：tasks 加 pass_score（低于及格分自动退回）；
---      回补 V59：sign_ins 加定位围栏中心点与半径（LOCATION 签到真实校验）
+--      回补 V59：sign_ins 加定位围栏中心点与半径（LOCATION 签到真实校验）；
+--      回补 V60：course_groups / course_group_members（课程固定分组，PBL 基础）
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -458,6 +459,34 @@ CREATE TABLE teaching_class_invite_logs (
   KEY idx_tcil_class_time (teaching_class_id, created_at) COMMENT '教学班-时间索引',
   KEY idx_tcil_code (invite_code) COMMENT '邀请码索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班邀请码操作与使用留痕';;
+
+-- course_groups（V60）
+CREATE TABLE course_groups (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    course_id BIGINT NOT NULL COMMENT '课程ID（courses.id）',
+    name VARCHAR(80) NOT NULL COMMENT '分组名称',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '排序（越小越前）',
+    created_by BIGINT NULL COMMENT '创建教师ID',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_course_groups_course_name (course_id, name) COMMENT '同课程内组名唯一',
+    KEY idx_course_groups_course (course_id, sort_order) COMMENT '按课程取组'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程固定分组';;
+
+-- course_group_members（V60）
+CREATE TABLE course_group_members (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    group_id BIGINT NOT NULL COMMENT '分组ID（course_groups.id）',
+    course_id BIGINT NOT NULL COMMENT '课程ID（冗余，用于同课程唯一约束）',
+    student_id BIGINT NOT NULL COMMENT '学生用户ID（users.id）',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '加入时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_cgm_group_student (group_id, student_id) COMMENT '组内学生唯一',
+    UNIQUE KEY uk_cgm_course_student (course_id, student_id) COMMENT '同课程一个学生只进一个组',
+    KEY idx_cgm_group (group_id) COMMENT '按组取成员',
+    KEY idx_cgm_course (course_id) COMMENT '按课程取成员'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组学生';;
 
 -- course_chapters
 CREATE TABLE course_chapters (

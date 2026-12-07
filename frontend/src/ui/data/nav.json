@@ -333,6 +333,11 @@
         "icon": "play"
       },
       {
+        "id": "groups",
+        "label": "分组",
+        "icon": "users"
+      },
+      {
         "id": "grades",
         "label": "成绩",
         "icon": "award"
@@ -377,6 +382,11 @@
       {
         "id": "classes",
         "label": "教学班",
+        "icon": "users"
+      },
+      {
+        "id": "groups",
+        "label": "分组",
         "icon": "users"
       },
       {

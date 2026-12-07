@@ -149,7 +149,9 @@ class DemoSeedMigrationIsolationTest {
             // V58（2026-12-07）：tasks 及格分 —— 结构迁移
             "V58__task_pass_score.sql",
             // V59（2026-12-07）：sign_ins 定位围栏 —— 结构迁移
-            "V59__sign_in_location_fence.sql");
+            "V59__sign_in_location_fence.sql",
+            // V60（2026-12-07）：course_groups / course_group_members —— 结构迁移
+            "V60__course_groups.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
