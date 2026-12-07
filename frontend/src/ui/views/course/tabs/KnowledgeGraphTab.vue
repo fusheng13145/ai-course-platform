@@ -753,7 +753,7 @@
             </section>
           </div>
 
-          <div v-if="!isStudent" class="kg-actions">
+          <div class="kg-actions">
             <button class="btn btn-ghost" @click="setPathEndpoint('source')">设为路径起点</button>
             <button class="btn btn-ghost" @click="setPathEndpoint('target')">设为路径终点</button>
           </div>
@@ -762,10 +762,9 @@
     </div>
 
     <div class="kg-grid">
-      <!-- 路径规划只对教师/管理员开放：POST /knowledge/path/plan 目前被安全配置归入
-           「资源写操作」而仅限 TEACHER/ADMIN，学生调用恒 403（已登记 后端待办项 B-13㉖）。
-           入口按真实能力隐藏，而不是让学生点进去收一条「规划失败」。 -->
-      <section v-if="!isStudent" class="card">
+      <!-- 学习路径规划：POST /knowledge/path/plan 已在 SecurityConfig 放行给所有已登录用户，
+           且控制器按课程可读性做 ACL；教师与学生共用同一入口。 -->
+      <section class="card">
         <header class="card-head">
           <div>
             <h2>学习路径规划</h2>
@@ -792,7 +791,7 @@
           </label>
           <label class="field">
             <span>最大跳数</span>
-            <input v-model.number="maxHops" class="input" type="number" min="1" max="8" />
+            <input v-model.number="maxHops" class="input" type="number" min="1" max="12" />
           </label>
           <div class="field">
             <span>&nbsp;</span>
@@ -813,7 +812,7 @@
           </li>
         </ol>
         <p v-else-if="pathResult && !pathResult.found" class="modal-hint">
-          两点之间在 {{ maxHops }} 跳内不可达。
+          没有找到可用路径。
         </p>
         <footer v-if="pathResult" class="card-foot">
           <span>{{ pathResult.hops ?? 0 }} 跳</span>
@@ -1096,7 +1095,7 @@ const RELATIONS_CORE_LIMITS: {
 
 const pathSource = ref(0)
 const pathTarget = ref(0)
-const maxHops = ref(5)
+const maxHops = ref(12)
 const planning = ref(false)
 const pathError = ref('')
 const pathResult = ref<PathResult | null>(null)

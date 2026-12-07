@@ -30,6 +30,21 @@ class LocalKnowledgeGraphProviderTest {
         return mock(KnowledgePointRelationService.class);
     }
 
+    private KnowledgePoint point(long id, long courseId) {
+        KnowledgePoint point = new KnowledgePoint();
+        point.setId(id);
+        point.setCourseId(courseId);
+        return point;
+    }
+
+    private KnowledgePointRelation relation(long sourceId, long targetId, String relationType) {
+        KnowledgePointRelation relation = new KnowledgePointRelation();
+        relation.setSourceId(sourceId);
+        relation.setTargetId(targetId);
+        relation.setRelationType(relationType);
+        return relation;
+    }
+
     @Test
     void healthCheck_returnsFalse_noPythonEngine() {
         var provider = new LocalKnowledgeGraphProvider(mockPointService(), mockRelationService(), 2);
@@ -49,10 +64,9 @@ class LocalKnowledgeGraphProviderTest {
         r23.setTargetId(3L);
         r23.setRelationType("prerequisite");
         // 修复后：按起点知识点归属课程过滤关系加载（不再全表 list()）
-        KnowledgePoint source = new KnowledgePoint();
-        source.setId(1L);
-        source.setCourseId(10L);
+        KnowledgePoint source = point(1L, 10L);
         when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L), point(3L, 10L)));
         when(rel.listByCourse(10L)).thenReturn(List.of(r12, r23));
 
         var provider = new LocalKnowledgeGraphProvider(kp, rel, 2);
@@ -75,10 +89,9 @@ class LocalKnowledgeGraphProviderTest {
         r12.setSourceId(1L);
         r12.setTargetId(2L);
         r12.setRelationType("prerequisite");
-        KnowledgePoint source = new KnowledgePoint();
-        source.setId(1L);
-        source.setCourseId(10L);
+        KnowledgePoint source = point(1L, 10L);
         when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L)));
         // listByCourse 仅返回本课程关系（r12），跨课程关系 r23 不在其中 -> 1→3 不可达
         when(rel.listByCourse(10L)).thenReturn(List.of(r12));
 
@@ -132,6 +145,7 @@ class LocalKnowledgeGraphProviderTest {
         source.setId(1L);
         source.setCourseId(10L);
         when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L)));
         when(rel.listByCourse(10L)).thenReturn(List.of(r12));
 
         var provider = new LocalKnowledgeGraphProvider(kp, rel, 3);
@@ -140,6 +154,68 @@ class LocalKnowledgeGraphProviderTest {
 
         assertFalse(r.found());
         assertEquals(KnowledgeGraphContract.Mode.LOCAL, r.mode());
+    }
+
+    @Test
+    void planLearningPath_ignoresTaxonomyShortcut_usesPrerequisiteChain() {
+        // 1 --BELONGS_TO--> 2 是章节/归属捷径；真正的学习路径是 1 -> 3 -> 2。
+        var kp = mockPointService();
+        var rel = mockRelationService();
+        KnowledgePoint source = point(1L, 10L);
+        when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L), point(3L, 10L)));
+        when(rel.listByCourse(10L)).thenReturn(List.of(
+                relation(1L, 2L, "BELONGS_TO"),
+                relation(1L, 3L, "PREREQUISITE"),
+                relation(3L, 2L, "PREREQUISITE")));
+
+        var provider = new LocalKnowledgeGraphProvider(kp, rel, 5);
+        KnowledgeGraphContract.PathPlanResult r = provider.planLearningPath(
+                new KnowledgeGraphContract.PathPlanRequest(1L, 2L, 5));
+
+        assertTrue(r.found());
+        assertEquals(List.of(1L, 3L, 2L), r.path());
+        assertEquals(2, r.hops());
+        assertTrue(r.note().contains("先修"));
+    }
+
+    @Test
+    void planLearningPath_relatedFallback_isLabelledReferenceOnly() {
+        // 没有先修边时，RELATED 可作为参考路径，但必须明确不代表学习先后顺序。
+        var kp = mockPointService();
+        var rel = mockRelationService();
+        KnowledgePoint source = point(1L, 10L);
+        when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L)));
+        when(rel.listByCourse(10L)).thenReturn(List.of(relation(1L, 2L, "RELATED")));
+
+        var provider = new LocalKnowledgeGraphProvider(kp, rel, 5);
+        KnowledgeGraphContract.PathPlanResult r = provider.planLearningPath(
+                new KnowledgeGraphContract.PathPlanRequest(1L, 2L, 5));
+
+        assertTrue(r.found());
+        assertEquals(List.of(1L, 2L), r.path());
+        assertTrue(r.note().contains("参考路径"));
+        assertTrue(r.note().contains("不代表学习先后顺序"));
+    }
+
+    @Test
+    void planLearningPath_containsChapterNeverBecomesPath() {
+        // 只有章节包含边时不得产生“路径”，否则会掩盖真正的先修关系缺口。
+        var kp = mockPointService();
+        var rel = mockRelationService();
+        KnowledgePoint source = point(1L, 10L);
+        when(kp.getById(1L)).thenReturn(source);
+        when(kp.listByCourse(10L)).thenReturn(List.of(source, point(2L, 10L)));
+        when(rel.listByCourse(10L)).thenReturn(List.of(relation(1L, 2L, "CONTAINS_CHAPTER")));
+
+        var provider = new LocalKnowledgeGraphProvider(kp, rel, 5);
+        KnowledgeGraphContract.PathPlanResult r = provider.planLearningPath(
+                new KnowledgeGraphContract.PathPlanRequest(1L, 2L, 5));
+
+        assertFalse(r.found());
+        assertTrue(r.path().isEmpty());
+        assertTrue(r.note().contains("未找到"));
     }
 
     @Test

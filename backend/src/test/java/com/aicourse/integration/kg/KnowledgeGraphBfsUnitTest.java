@@ -1,5 +1,6 @@
 package com.aicourse.integration.kg;
 
+import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.service.KnowledgePointRelationService;
 import com.aicourse.service.KnowledgePointService;
@@ -20,16 +21,10 @@ import static org.mockito.Mockito.when;
  * 本地 BFS 兜底路径规划（{@link LocalKnowledgeGraphProvider}）单元测试。
  *
  * <p>该实现是知识图谱引擎（Python 8001）未接入时的<strong>消费侧兜底</strong>：直接读取
- * {@code knowledge_point_relations} 全部关系，构建无向邻接后做 BFS 最短跳数回溯。
- * 本测试脱离 Spring 上下文，仅用 Mockito 桩 {@link KnowledgePointRelationService}，
- * 验证 BFS 行为的正确性与边界，并固化「全量关系未过滤课程维度」的性能/跨课程连通隐患认知。</p>
- *
- * <p>边界结论（详见 docs/系统架构设计.md 的标准化集成层章节）：
- * <ol>
- *   <li>数据完整性依赖 {@code knowledge_point_relations} 行的存在；关系稀疏则路径 found=false（优雅降级）；</li>
- *   <li>性能上限：{@code relationService.list()} 每次全表加载所有课程关系，规模增长时为 O(全表关系) 内存+遍历，未做课程过滤；</li>
- *   <li>跨课程连通风险：邻接按全局关系构建，BFS 可能跨课程连通（见 testCrossCourseEdgesAreNotFiltered）。</li>
- * </ol>
+ * {@code knowledge_point_relations} 关系，但只把 PREREQUISITE / FOLLOW_UP 当作有向学习边；
+ * 没有先修路径时才用 RELATED 生成参考路径，章节/归属边永不参与。</p>
+ * <p>本测试脱离 Spring 上下文，仅用 Mockito 桩 {@link KnowledgePointRelationService}，
+ * 验证路径语义、边界与课程隔离。</p>
  */
 @ExtendWith(MockitoExtension.class)
 class KnowledgeGraphBfsUnitTest {
@@ -85,13 +80,13 @@ class KnowledgeGraphBfsUnitTest {
 
     @Test
     void pathNotFound_whenSourceHasNoRelations() {
-        when(relationService.list()).thenReturn(List.of(rel(2L, 3L, "X")));
+        when(relationService.list()).thenReturn(List.of(rel(2L, 3L, "PREREQUISITE")));
 
         KnowledgeGraphContract.PathPlanResult res =
                 provider(5).planLearningPath(new KnowledgeGraphContract.PathPlanRequest(1L, 3L, 5));
 
         assertFalse(res.found());
-        assertTrue(res.note().contains("不存在任何关联关系"));
+        assertTrue(res.note().contains("未找到"));
     }
 
     @Test
@@ -118,19 +113,28 @@ class KnowledgeGraphBfsUnitTest {
     }
 
     @Test
-    void crossCourseEdgesAreNotFiltered() {
-        // planLearningPath 仅读取关系表的 source/target/type，不按课程过滤：
-        // 即便关系语义上分属不同课程（此处以不同 ID 段模拟），邻接仍按全局关系构建，
-        // BFS 可跨课程连通——这是规模增长时的性能上限与跨课程连通风险来源。
-        when(relationService.list()).thenReturn(List.of(
-                rel(10L, 20L, "A"),
-                rel(20L, 30L, "A")));
+    void crossCourseEdgesAreFiltered() {
+        // 起点课程 1 只包含 10、20；20→30 的边指向课程外节点，必须被过滤。
+        KnowledgePoint source = new KnowledgePoint();
+        source.setId(10L);
+        source.setCourseId(1L);
+        KnowledgePoint second = new KnowledgePoint();
+        second.setId(20L);
+        second.setCourseId(1L);
+        when(knowledgePointService.getById(10L)).thenReturn(source);
+        when(knowledgePointService.listByCourse(1L)).thenReturn(List.of(source, second));
+        when(relationService.listByCourse(1L)).thenReturn(List.of(
+                rel(10L, 20L, "PREREQUISITE"),
+                rel(20L, 30L, "PREREQUISITE")));
 
-        KnowledgeGraphContract.PathPlanResult res =
+        KnowledgeGraphContract.PathPlanResult inside =
+                provider(5).planLearningPath(new KnowledgeGraphContract.PathPlanRequest(10L, 20L, 5));
+        assertTrue(inside.found());
+        assertEquals(List.of(10L, 20L), inside.path());
+
+        KnowledgeGraphContract.PathPlanResult outside =
                 provider(5).planLearningPath(new KnowledgeGraphContract.PathPlanRequest(10L, 30L, 5));
-
-        assertTrue(res.found());
-        assertEquals(List.of(10L, 20L, 30L), res.path());
+        assertFalse(outside.found());
     }
 
     /** 1—2—3—4—5 线性链：端点 1→5 的真实最短距离为 4 跳。 */

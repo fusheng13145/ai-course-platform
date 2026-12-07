@@ -312,7 +312,7 @@ def test_neo4j_store_backend_contract_with_fake_driver(monkeypatch):
             return neo4j_fake.FakeResult({"rid": 1})
         if "count(n)" in query:
             return neo4j_fake.FakeResult({"c": 1})
-        if "shortestPath" in query:
+        if "MATCH p=(a:Kp" in query:
             return neo4j_fake.FakeResult({"ids": [1, 2],
                                           "edges": [{"source_id": 1, "target_id": 2,
                                                      "relation_type": "PREREQ"}]})

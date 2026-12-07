@@ -36,6 +36,53 @@ def _uri() -> str:
     return (os.getenv("KG_NEO4J_URI") or os.getenv("NEO4J_URI") or "").strip()
 
 
+# 学习路径只认“先后顺序”关系；章节/归属/包含边永不参与。
+_LEARNING_RELATION_TYPES = {"PREREQUISITE", "FOLLOW_UP"}
+# 没有先修路径时，只允许 RELATED 作为参考路径，并在响应中明确标注。
+_REFERENCE_RELATION_TYPES = {"RELATED"}
+
+_RELATION_ALIASES = {
+    "PREREQUISITE": "PREREQUISITE", "PREREQ": "PREREQUISITE", "PRE": "PREREQUISITE",
+    "前置": "PREREQUISITE", "前置知识": "PREREQUISITE",
+    "FOLLOW_UP": "FOLLOW_UP", "FOLLOWUP": "FOLLOW_UP", "SUCCESSOR": "FOLLOW_UP",
+    "后续": "FOLLOW_UP", "后续知识": "FOLLOW_UP",
+    "RELATED": "RELATED", "RELATION": "RELATED", "RELATED_TO": "RELATED", "相关": "RELATED",
+}
+
+
+def _relation_code(raw: Any) -> str:
+    """把历史小写/中文/别名归一为路径判断使用的领域编码。"""
+    text = str(raw or "").strip().upper().replace("-", "_").replace(" ", "_")
+    return _RELATION_ALIASES.get(text, text)
+
+
+def _bfs_path(adj: Dict[int, List[int]], source_id: int, target_id: int):
+    """返回 (path, hops)；只求最短跳数，不做 max_hops 剪枝。"""
+    if source_id == target_id:
+        return [source_id], 0
+    if source_id not in adj:
+        return [], 0
+    dist: Dict[int, int] = {source_id: 0}
+    prev: Dict[int, Optional[int]] = {source_id: None}
+    q = deque([source_id])
+    while q:
+        cur = q.popleft()
+        for nxt in adj.get(cur, []):
+            if nxt not in dist:
+                dist[nxt] = dist[cur] + 1
+                prev[nxt] = cur
+                q.append(nxt)
+    if target_id not in dist:
+        return [], 0
+    path: List[int] = []
+    step: Optional[int] = target_id
+    while step is not None:
+        path.append(step)
+        step = prev.get(step)
+    path.reverse()
+    return path, dist[target_id]
+
+
 class MemoryStore:
     name = "memory"
 
@@ -165,48 +212,66 @@ class MemoryStore:
         return [dict(r) for r in self.relations if r["source_id"] in ids]
 
     def path_plan(self, source_id: int, target_id: int, max_hops: int) -> dict:
-        adj: Dict[int, List[int]] = {}
-        for r in self.relations:
-            adj.setdefault(r["source_id"], []).append(r["target_id"])
-            adj.setdefault(r["target_id"], []).append(r["source_id"])
-        if source_id == target_id:
-            return {"path": [source_id], "edges": [], "hops": 0}
-        if source_id not in adj:
-            return {"path": [], "edges": [], "hops": 0}
-        dist: Dict[int, int] = {source_id: 0}
-        prev: Dict[int, Optional[int]] = {source_id: None}
-        q = deque([source_id])
-        reached = False
-        while q:
-            cur = q.popleft()
-            if cur == target_id:
-                reached = True
-                break
-            if dist[cur] >= max_hops:
-                continue
-            for nxt in adj.get(cur, []):
-                if nxt not in dist:
-                    dist[nxt] = dist[cur] + 1
-                    prev[nxt] = cur
-                    q.append(nxt)
-        if not reached:
-            return {"path": [], "edges": [], "hops": 0}
-        id_path: List[int] = []
-        step: Optional[int] = target_id
-        while step is not None:
-            id_path.append(step)
-            step = prev.get(step)
-        id_path.reverse()
-        edges = []
-        for i in range(len(id_path) - 1):
-            a, b = id_path[i], id_path[i + 1]
+        """先修/后继有向最短路；无先修路径时退回 RELATED 参考路径。
+
+        章节、归属、包含边即使跳数更少也不参与，避免“图上的最短路”被误当成
+        “学习路径”。参考路径会在 note 中明确标注，不冒充先修顺序。
+        """
+        limit = max(1, min(int(max_hops or 2), 12))
+
+        def build_adj(allowed: set, directed: bool) -> Dict[int, List[int]]:
+            adj: Dict[int, List[int]] = {}
             for r in self.relations:
-                if (r["source_id"] == a and r["target_id"] == b) or (
-                        r["source_id"] == b and r["target_id"] == a):
-                    edges.append({"source_id": r["source_id"], "target_id": r["target_id"],
-                                  "relation_type": r["relation_type"]})
-                    break
-        return {"path": id_path, "edges": edges, "hops": max(len(id_path) - 1, 0)}
+                code = _relation_code(r.get("relation_type"))
+                if code not in allowed:
+                    continue
+                s, t = r["source_id"], r["target_id"]
+                adj.setdefault(s, []).append(t)
+                if not directed:
+                    adj.setdefault(t, []).append(s)
+            return adj
+
+        def edges_for(path: List[int], allowed: set, directed: bool) -> List[dict]:
+            edges: List[dict] = []
+            for a, b in zip(path, path[1:]):
+                for r in self.relations:
+                    code = _relation_code(r.get("relation_type"))
+                    if code not in allowed:
+                        continue
+                    forward = r["source_id"] == a and r["target_id"] == b
+                    backward = not directed and r["source_id"] == b and r["target_id"] == a
+                    if forward or backward:
+                        edges.append({"source_id": a, "target_id": b,
+                                      "relation_type": r["relation_type"]})
+                        break
+            return edges
+
+        # 第一优先级：先修/后继有向路径。
+        strict_path, strict_hops = _bfs_path(
+            build_adj(_LEARNING_RELATION_TYPES, True), source_id, target_id)
+        if strict_path:
+            if strict_hops > limit:
+                return {"path": [], "edges": [], "hops": 0, "relation_mode": "PREREQUISITE",
+                        "note": f"先修路径需 {strict_hops} 跳，超过所设上限 {limit} 跳"}
+            return {"path": strict_path,
+                    "edges": edges_for(strict_path, _LEARNING_RELATION_TYPES, True),
+                    "hops": strict_hops, "relation_mode": "PREREQUISITE",
+                    "note": "按先修/后继关系规划（不经过章节/归属边）"}
+
+        # 第二优先级：只允许 RELATED，且明确是参考路径。
+        ref_path, ref_hops = _bfs_path(
+            build_adj(_REFERENCE_RELATION_TYPES, False), source_id, target_id)
+        if ref_path:
+            if ref_hops > limit:
+                return {"path": [], "edges": [], "hops": 0, "relation_mode": "RELATED",
+                        "note": f"相关参考路径需 {ref_hops} 跳，超过所设上限 {limit} 跳"}
+            return {"path": ref_path,
+                    "edges": edges_for(ref_path, _REFERENCE_RELATION_TYPES, False),
+                    "hops": ref_hops, "relation_mode": "RELATED",
+                    "note": "未找到先修路径，已按相关关系给出参考路径；该路径不代表学习先后顺序"}
+
+        return {"path": [], "edges": [], "hops": 0, "relation_mode": "NONE",
+                "note": "先修/后继关系与相关关系中均未找到可达路径"}
 
 
 class Neo4jStore:
@@ -374,21 +439,50 @@ class Neo4jStore:
             return [dict(rec) for rec in recs]
 
     def path_plan(self, source_id: int, target_id: int, max_hops: int) -> dict:
-        hops = max(1, min(int(max_hops or 2), 10))
+        limit = max(1, min(int(max_hops or 2), 12))
+        if source_id == target_id:
+            return {"path": [source_id], "edges": [], "hops": 0,
+                    "relation_mode": "PREREQUISITE", "note": "起点与终点相同，无需规划"}
+
+        strict = self._query_path(source_id, target_id, limit, ["PREREQUISITE", "FOLLOW_UP"])
+        if strict:
+            return {"path": strict["ids"], "edges": strict["edges"], "hops": strict["hops"],
+                    "relation_mode": "PREREQUISITE",
+                    "note": "按先修/后继关系规划（不经过章节/归属边）"}
+
+        ref = self._query_path(source_id, target_id, limit, sorted(_REFERENCE_RELATION_TYPES))
+        if ref:
+            return {"path": ref["ids"], "edges": ref["edges"], "hops": ref["hops"],
+                    "relation_mode": "RELATED",
+                    "note": "未找到先修路径，已按相关关系给出参考路径；该路径不代表学习先后顺序"}
+
+        return {"path": [], "edges": [], "hops": 0, "relation_mode": "NONE",
+                "note": "先修/后继关系与相关关系中均未找到可达路径"}
+
+    def _query_path(self, source_id: int, target_id: int, limit: int,
+                    relation_types: List[str]) -> Optional[dict]:
+        """在 :Kp 子图内找一条只含指定关系类型的最短路径。
+
+        使用路径枚举 + ORDER BY length(p) 而不是 shortestPath：shortestPath 先选最短路，
+        再被 WHERE 过滤时可能把“唯一合法的先修路径”漏掉。
+        """
         with self._session() as s:
             rec = s.run(f"""
-                MATCH (a:Kp {{id: $s}}), (b:Kp {{id: $t}})
-                MATCH p = shortestPath((a)-[:RELATES*..{hops}]-(b))
+                MATCH p=(a:Kp {{id: $s}})-[:RELATES*1..{limit}]-(b:Kp {{id: $t}})
+                WHERE all(r IN relationships(p) WHERE toUpper(r.relation_type) IN $types)
                 RETURN [n IN nodes(p) | n.id] AS ids,
                        [r IN relationships(p) | {{
                            source_id: startNode(r).id,
                            target_id: endNode(r).id,
                            relation_type: r.relation_type}}] AS edges
-            """, s=source_id, t=target_id).single()
-        if not rec or not rec["ids"]:
-            return {"path": [], "edges": [], "hops": 0}
-        return {"path": rec["ids"], "edges": rec["edges"],
-                "hops": max(len(rec["ids"]) - 1, 0)}
+                ORDER BY length(p) ASC
+                LIMIT 1
+            """, s=source_id, t=target_id, types=relation_types).single()
+        if not rec or not rec.get("ids"):
+            return None
+        ids = list(rec["ids"])
+        return {"ids": ids, "edges": list(rec.get("edges") or []),
+                "hops": max(len(ids) - 1, 0)}
 
 
 def _now() -> str:

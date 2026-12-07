@@ -73,7 +73,8 @@ class HttpKnowledgeGraphProviderContractTest {
 
     @Test
     void planLearningPath_callsEngineEndpoint_andParsesEngineResult() throws Exception {
-        startStub("{\"path\":[1,2,3],\"edges\":[],\"hops\":2}");
+        startStub("{\"path\":[1,2,3],\"edges\":[],\"hops\":2,"
+                + "\"note\":\"按先修/后继关系规划（不经过章节/归属边）\"}");
         KnowledgeGraphContract fallback = mock(KnowledgeGraphContract.class);
         HttpKnowledgeGraphProvider provider = newProvider(fallback);
 
@@ -84,6 +85,7 @@ class HttpKnowledgeGraphProviderContractTest {
         assertEquals(KnowledgeGraphContract.Mode.ENGINE, r.mode());
         assertEquals(java.util.List.of(1L, 2L, 3L), r.path());
         assertEquals(2, r.hops());
+        assertTrue(r.note().contains("先修"), "note=" + r.note()); // 引擎的语义说明必须透传，不能被本地兜底文案覆盖
         verifyNoInteractions(fallback); // 引擎已找到路径，不应回退
     }
 

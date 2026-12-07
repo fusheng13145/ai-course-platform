@@ -14,6 +14,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -103,8 +104,7 @@ public class HttpKnowledgeGraphProvider implements KnowledgeGraphContract {
                     body.put(ContractPaths.F_SOURCE_ID, request.sourceId());
                     body.put(ContractPaths.F_TARGET_ID, request.targetId());
                     body.put(ContractPaths.F_MAX_HOPS, hops);
-                    String raw = restClient.post().uri(ContractPaths.KG_PATH_PLAN)
-                            .body(body).retrieve().body(String.class);
+                    String raw = postUtf8(ContractPaths.KG_PATH_PLAN, body);
                     PathPlanResult parsed = parseEnginePlan(raw, request.sourceId(), request.targetId());
                     if (parsed != null && parsed.found()) {
                         return parsed;
@@ -137,8 +137,7 @@ public class HttpKnowledgeGraphProvider implements KnowledgeGraphContract {
             body.put(ContractPaths.F_COURSE_ID, request.courseId());
             body.put("nodes", toNodePayload(request.nodes()));
             body.put("relations", toRelationPayload(request.relations()));
-            String raw = restClient.post().uri(ContractPaths.KG_INGEST)
-                    .body(body).retrieve().body(String.class);
+            String raw = postUtf8(ContractPaths.KG_INGEST, body);
             return parseIngest(raw, request.courseId());
         }, "图谱摄取", () -> unavailableIngest(request.courseId()));
     }
@@ -185,10 +184,21 @@ public class HttpKnowledgeGraphProvider implements KnowledgeGraphContract {
             Map<String, Object> body = new LinkedHashMap<>();
             body.put(ContractPaths.F_COURSE_ID, courseId);
             body.put(ContractPaths.F_MAX_HOPS, hops);
-            String raw = restClient.post().uri(ContractPaths.KG_SUBGRAPH)
-                    .body(body).retrieve().body(String.class);
+            String raw = postUtf8(ContractPaths.KG_SUBGRAPH, body);
             return parseSubGraph(raw, courseId, hops);
         }, "获取子图", () -> unavailableSubGraph(courseId, hops));
+    }
+
+    /**
+     * 统一按 UTF-8 读取引擎响应。
+     *
+     * <p>不能直接用 {@code body(String.class)}：Python/FastAPI 的 {@code application/json}
+     * 往往不带 charset，RestClient 的字符串转换器会按 ISO-8859-1 解码，中文 note、知识点名
+     * 会变成乱码。JSON 本身是 UTF-8，先取字节再显式解码。</p>
+     */
+    private String postUtf8(String uri, Map<String, Object> body) {
+        byte[] bytes = restClient.post().uri(uri).body(body).retrieve().body(byte[].class);
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
     // ===================== 解析 =====================
@@ -223,8 +233,10 @@ public class HttpKnowledgeGraphProvider implements KnowledgeGraphContract {
                 }
             }
             int hops = root.has(ContractPaths.R_HOPS) ? root.get(ContractPaths.R_HOPS).asInt() : Math.max(ids.size() - 1, 0);
-            return new PathPlanResult(sourceId, targetId, ids, edges, hops, true, Mode.ENGINE,
-                    "由知识图谱引擎（8001）计算返回");
+            String note = root.has("note") && !root.get("note").asText().isBlank()
+                    ? root.get("note").asText()
+                    : "由知识图谱引擎（8001）计算返回";
+            return new PathPlanResult(sourceId, targetId, ids, edges, hops, true, Mode.ENGINE, note);
         } catch (Exception e) {
             log.debug("图谱引擎返回解析失败：{}", e.getMessage());
             return null;

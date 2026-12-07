@@ -1,5 +1,6 @@
 package com.aicourse.integration.kg;
 
+import com.aicourse.domain.knowledge.RelationType;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.integration.ContractPaths;
@@ -11,9 +12,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 知识图谱<b>本地占位实现</b>（当前阶段默认）。
@@ -21,7 +25,8 @@ import java.util.Map;
  * 不依赖任何 Python 服务，完全基于消费侧 MySQL 的 {@code knowledge_points} /
  * {@code knowledge_point_relations} 完成：
  * <ul>
- *   <li>{@link #planLearningPath} —— 无向邻接 BFS 最短跳数路径规划（未指定跳数即给出真实最短路径）；</li>
+ *   <li>{@link #planLearningPath} —— 仅沿 PREREQUISITE / FOLLOW_UP 的有向边做 BFS；
+ *       无先修路径时才用 RELATED 生成“参考路径”，章节/归属边永不参与；</li>
  *   <li>{@link #ingest} —— 仅确认消费侧该课程知识点数量（不真正摄取至引擎）；</li>
  *   <li>{@link #getSubGraph} —— 直接返回消费侧该课程的知识点节点与关系边；</li>
  *   <li>{@link #healthCheck} —— 返回 false（无 Python 引擎）。</li>
@@ -35,6 +40,14 @@ public class LocalKnowledgeGraphProvider implements KnowledgeGraphContract {
 
     /** 请求未指定跳数（{@code <=0}）时的语义：不设上限，直接给出真实最短路径。 */
     private static final int UNLIMITED_HOPS = Integer.MAX_VALUE;
+
+    /** 真正能构成学习先后顺序的关系；章节/归属/包含边一律不参与。 */
+    private static final Set<RelationType> LEARNING_RELATIONS =
+            EnumSet.of(RelationType.PREREQUISITE, RelationType.FOLLOW_UP);
+
+    /** 先修路径不存在时的参考路径：只允许 RELATED，且明确标注“不代表学习先后顺序”。 */
+    private static final Set<RelationType> REFERENCE_RELATIONS =
+            EnumSet.of(RelationType.RELATED);
 
     private final KnowledgePointService knowledgePointService;
     private final KnowledgePointRelationService relationService;
@@ -62,9 +75,7 @@ public class LocalKnowledgeGraphProvider implements KnowledgeGraphContract {
         int maxHops = request.maxHops() > 0 ? request.maxHops() : UNLIMITED_HOPS;
 
         if (request.sourceId() == null || request.targetId() == null) {
-            return new PathPlanResult(request.sourceId(), request.targetId(),
-                    Collections.emptyList(), Collections.emptyList(), 0, false, Mode.LOCAL,
-                    "起点或目标知识点ID为空");
+            return notFound(request.sourceId(), request.targetId(), "起点或目标知识点ID为空");
         }
 
         // 按起点知识点归属课程隔离关系加载：既避免每次全表加载所有课程关系（O(全表)），
@@ -83,27 +94,82 @@ public class LocalKnowledgeGraphProvider implements KnowledgeGraphContract {
         List<KnowledgePointRelation> allRelations = sourceCourseId != null
                 ? safeList(relationService.listByCourse(sourceCourseId))
                 : safeList(relationService.list());
+        Set<Long> coursePointIds = loadCoursePointIds(sourceCourseId);
+        List<KnowledgePointRelation> scopedRelations = scopeRelations(allRelations, coursePointIds);
+
+        // 第一优先级：只走 PREREQUISITE / FOLLOW_UP 的有向边。
+        // 这是“学习路径”与“图上最短路”的分界线：BELONGS_TO / CONTAINS_CHAPTER 等
+        // 目录边即使跳数更少，也绝不能把学生从一章“传送”到另一章。
+        SearchResult learning = shortestPath(
+                buildAdjacency(scopedRelations, LEARNING_RELATIONS, true), sourceId, targetId);
+        if (learning.reachable()) {
+            if (learning.hops() > maxHops) {
+                return notFound(request.sourceId(), request.targetId(),
+                        "先修路径需 " + learning.hops() + " 跳，超过所设上限 " + maxHops + " 跳");
+            }
+            return new PathPlanResult(request.sourceId(), request.targetId(), learning.path(),
+                    buildPathEdges(learning.path(), scopedRelations, LEARNING_RELATIONS, true),
+                    learning.hops(), true, Mode.LOCAL,
+                    "按先修/后继关系规划（不经过章节/归属边）");
+        }
+
+        // 第二优先级：没有先修路径时，只允许 RELATED 作无向参考路径，
+        // 并在 note 中明确“不代表学习先后顺序”。绝不把目录边混进来充数。
+        SearchResult reference = shortestPath(
+                buildAdjacency(scopedRelations, REFERENCE_RELATIONS, false), sourceId, targetId);
+        if (reference.reachable()) {
+            if (reference.hops() > maxHops) {
+                return notFound(request.sourceId(), request.targetId(),
+                        "相关参考路径需 " + reference.hops() + " 跳，超过所设上限 " + maxHops + " 跳");
+            }
+            return new PathPlanResult(request.sourceId(), request.targetId(), reference.path(),
+                    buildPathEdges(reference.path(), scopedRelations, REFERENCE_RELATIONS, false),
+                    reference.hops(), true, Mode.LOCAL,
+                    "未找到先修路径，已按相关关系给出参考路径；该路径不代表学习先后顺序");
+        }
+
+        return notFound(request.sourceId(), request.targetId(),
+                "先修/后继关系与相关关系中均未找到可达路径");
+    }
+
+    /**
+     * 从关系表构建遍历图。
+     *
+     * @param directed true：只允许 source → target（先修/后继）；false：双向（相关参考路径）
+     */
+    private Map<Long, List<Edge>> buildAdjacency(List<KnowledgePointRelation> relations,
+                                                  Set<RelationType> allowed,
+                                                  boolean directed) {
         Map<Long, List<Edge>> adj = new HashMap<>();
-        for (KnowledgePointRelation r : allRelations) {
-            if (r.getSourceId() == null || r.getTargetId() == null) {
+        for (KnowledgePointRelation relation : relations) {
+            if (relation == null || relation.getSourceId() == null || relation.getTargetId() == null) {
                 continue;
             }
-            adj.computeIfAbsent(r.getSourceId(), k -> new ArrayList<>())
-                    .add(new Edge(r.getSourceId(), r.getTargetId(), r.getRelationType()));
-            adj.computeIfAbsent(r.getTargetId(), k -> new ArrayList<>())
-                    .add(new Edge(r.getTargetId(), r.getSourceId(), r.getRelationType()));
+            RelationType type = RelationType.known(relation.getRelationType());
+            if (type == null || !allowed.contains(type)) {
+                continue;
+            }
+            adj.computeIfAbsent(relation.getSourceId(), key -> new ArrayList<>())
+                    .add(new Edge(relation.getSourceId(), relation.getTargetId(), type.code()));
+            if (!directed) {
+                adj.computeIfAbsent(relation.getTargetId(), key -> new ArrayList<>())
+                        .add(new Edge(relation.getTargetId(), relation.getSourceId(), type.code()));
+            }
         }
+        return adj;
+    }
 
+    /**
+     * 全量 BFS 求最短跳数；不因 maxHops 剪枝，便于区分“真的不可达”和“超过上限”。
+     */
+    private SearchResult shortestPath(Map<Long, List<Edge>> adj, long sourceId, long targetId) {
+        if (sourceId == targetId) {
+            return new SearchResult(true, List.of(sourceId), 0);
+        }
         if (!adj.containsKey(sourceId)) {
-            return new PathPlanResult(request.sourceId(), request.targetId(),
-                    Collections.emptyList(), Collections.emptyList(), 0, false, Mode.LOCAL,
-                    "起点知识点不存在任何关联关系，无法进行路径规划");
+            return SearchResult.unreachable();
         }
 
-        // 一次全量 BFS 求出起点到各连通点的最短跳数，并记录前驱以回溯路径。
-        // 跳数上限只用于「是否采纳」的判定，不参与遍历剪枝：课程图规模有限（数百节点/数百边），
-        // 全量遍历开销可忽略，换来的是上限不足时仍能回传真实最短跳数，
-        // 避免用户面对一句无信息量的「未找到」。
         Map<Long, Long> prev = new HashMap<>();
         Map<Long, Integer> dist = new HashMap<>();
         Deque<Long> queue = new ArrayDeque<>();
@@ -114,55 +180,102 @@ public class LocalKnowledgeGraphProvider implements KnowledgeGraphContract {
         while (!queue.isEmpty()) {
             long cur = queue.removeFirst();
             int d = dist.get(cur);
-            for (Edge e : adj.getOrDefault(cur, Collections.emptyList())) {
-                if (!dist.containsKey(e.to)) {
-                    dist.put(e.to, d + 1);
-                    prev.put(e.to, cur);
-                    queue.add(e.to);
+            for (Edge edge : adj.getOrDefault(cur, Collections.emptyList())) {
+                if (!dist.containsKey(edge.to)) {
+                    dist.put(edge.to, d + 1);
+                    prev.put(edge.to, cur);
+                    queue.add(edge.to);
                 }
             }
         }
 
         Integer shortest = dist.get(targetId);
         if (shortest == null) {
-            return new PathPlanResult(request.sourceId(), request.targetId(),
-                    Collections.emptyList(), Collections.emptyList(), 0, false, Mode.LOCAL,
-                    "起点与目标之间不存在任何可达路径（两者不在同一连通分量内）");
-        }
-        if (shortest > maxHops) {
-            return new PathPlanResult(request.sourceId(), request.targetId(),
-                    Collections.emptyList(), Collections.emptyList(), 0, false, Mode.LOCAL,
-                    "两点最短需 " + shortest + " 跳，超过所设上限 " + maxHops + " 跳");
+            return SearchResult.unreachable();
         }
 
-        // 回溯路径（有序节点ID）
-        List<Long> idPath = new ArrayList<>();
-        long step = targetId;
-        while (step != -1) {
-            idPath.add(step);
-            Long p = prev.get(step);
-            step = (p == null) ? -1 : p;
+        List<Long> path = new ArrayList<>();
+        Long step = targetId;
+        while (step != null) {
+            path.add(step);
+            step = prev.get(step);
         }
-        Collections.reverse(idPath);
+        Collections.reverse(path);
+        return new SearchResult(true, path, shortest);
+    }
 
-        int hops = shortest;
-
-        // 收集相邻边（PathEdge）
+    /** 按实际遍历方向回填路径边的原始关系类型。 */
+    private List<PathEdge> buildPathEdges(List<Long> path,
+                                          List<KnowledgePointRelation> relations,
+                                          Set<RelationType> allowed,
+                                          boolean directed) {
         List<PathEdge> edges = new ArrayList<>();
-        for (int i = 0; i < idPath.size() - 1; i++) {
-            long a = idPath.get(i);
-            long b = idPath.get(i + 1);
-            for (KnowledgePointRelation r : allRelations) {
-                if ((r.getSourceId() != null && r.getSourceId().equals(a) && r.getTargetId() != null && r.getTargetId().equals(b))
-                        || (r.getSourceId() != null && r.getSourceId().equals(b) && r.getTargetId() != null && r.getTargetId().equals(a))) {
-                    edges.add(new PathEdge(a, b, r.getRelationType()));
+        for (int i = 0; i < path.size() - 1; i++) {
+            long from = path.get(i);
+            long to = path.get(i + 1);
+            for (KnowledgePointRelation relation : relations) {
+                if (relation == null || relation.getSourceId() == null || relation.getTargetId() == null) {
+                    continue;
+                }
+                RelationType type = RelationType.known(relation.getRelationType());
+                if (type == null || !allowed.contains(type)) {
+                    continue;
+                }
+                boolean forward = relation.getSourceId().equals(from) && relation.getTargetId().equals(to);
+                boolean backward = !directed
+                        && relation.getSourceId().equals(to) && relation.getTargetId().equals(from);
+                if (forward || backward) {
+                    edges.add(new PathEdge(from, to, relation.getRelationType()));
                     break;
                 }
             }
         }
+        return edges;
+    }
 
-        return new PathPlanResult(request.sourceId(), request.targetId(), idPath, edges, hops,
-                true, Mode.LOCAL, "由消费侧本地 BFS 兜底（基于知识点关系表）");
+    /** 只保留两端都在本课程内的关系，避免跨课程边被本地 BFS 误用。 */
+    private List<KnowledgePointRelation> scopeRelations(List<KnowledgePointRelation> relations,
+                                                        Set<Long> coursePointIds) {
+        if (coursePointIds == null) {
+            return relations;
+        }
+        if (coursePointIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<KnowledgePointRelation> scoped = new ArrayList<>();
+        for (KnowledgePointRelation relation : relations) {
+            if (relation != null
+                    && relation.getSourceId() != null
+                    && relation.getTargetId() != null
+                    && coursePointIds.contains(relation.getSourceId())
+                    && coursePointIds.contains(relation.getTargetId())) {
+                scoped.add(relation);
+            }
+        }
+        return scoped;
+    }
+
+    private Set<Long> loadCoursePointIds(Long courseId) {
+        if (courseId == null) {
+            return null;
+        }
+        try {
+            Set<Long> ids = new HashSet<>();
+            for (KnowledgePoint point : safeList(knowledgePointService.listByCourse(courseId))) {
+                if (point != null && point.getId() != null) {
+                    ids.add(point.getId());
+                }
+            }
+            return ids;
+        } catch (Exception e) {
+            log.debug("本地路径规划加载课程知识点失败：{}", e.getMessage());
+            return Collections.emptySet();
+        }
+    }
+
+    private PathPlanResult notFound(Long sourceId, Long targetId, String note) {
+        return new PathPlanResult(sourceId, targetId, Collections.emptyList(), Collections.emptyList(),
+                0, false, Mode.LOCAL, note);
     }
 
     @Override
@@ -194,6 +307,13 @@ public class LocalKnowledgeGraphProvider implements KnowledgeGraphContract {
 
     private static <T> List<T> safeList(List<T> in) {
         return in == null ? Collections.emptyList() : in;
+    }
+
+    /** 一次最短路搜索结果：reachable=false 时 path 为空。 */
+    private record SearchResult(boolean reachable, List<Long> path, int hops) {
+        static SearchResult unreachable() {
+            return new SearchResult(false, Collections.emptyList(), 0);
+        }
     }
 
     /** 本地 BFS 用轻量有向边（含关系类型）。 */

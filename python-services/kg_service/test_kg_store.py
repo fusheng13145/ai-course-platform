@@ -113,17 +113,41 @@ def test_explicit_id_overwrite_clears_stale_edges(mem):
 # ================================================================== 路径规划
 def test_path_plan_multi_hop_and_unreachable(mem):
     ids = [mem.create_node(2, n, "", "CONCEPT")["id"] for n in "ABCD"]
-    mem.create_relation(ids[0], ids[1], "P")
-    mem.create_relation(ids[1], ids[2], "P")
+    mem.create_relation(ids[0], ids[1], "PREREQUISITE")
+    mem.create_relation(ids[1], ids[2], "PREREQUISITE")
     plan = mem.path_plan(ids[0], ids[2], max_hops=3)
     assert plan["path"] == ids[0:3]
     assert plan["hops"] == 2
     assert len(plan["edges"]) == 2
+    assert plan["relation_mode"] == "PREREQUISITE"
 
     # D 与链不连通 -> 空 path
     assert mem.path_plan(ids[0], ids[3], max_hops=3)["path"] == []
     # 超出 max_hops 范围 -> 空 path
     assert mem.path_plan(ids[0], ids[2], max_hops=1)["path"] == []
+
+
+def test_path_plan_ignores_taxonomy_shortcut(mem):
+    """章节/归属边跳数更少，也不能替代真正的先修链。"""
+    ids = [mem.create_node(2, n, "", "CONCEPT")["id"] for n in "ABC"]
+    a, b, c = ids
+    mem.create_relation(a, b, "BELONGS_TO")
+    mem.create_relation(a, c, "PREREQUISITE")
+    mem.create_relation(c, b, "PREREQUISITE")
+
+    plan = mem.path_plan(a, b, max_hops=5)
+    assert plan["path"] == [a, c, b]
+    assert plan["relation_mode"] == "PREREQUISITE"
+
+
+def test_path_plan_related_fallback_is_reference_only(mem):
+    ids = [mem.create_node(2, n, "", "CONCEPT")["id"] for n in "AB"]
+    mem.create_relation(ids[0], ids[1], "RELATED")
+
+    plan = mem.path_plan(ids[0], ids[1], max_hops=5)
+    assert plan["path"] == ids
+    assert plan["relation_mode"] == "RELATED"
+    assert "不代表学习先后顺序" in plan["note"]
 
 
 # ================================================================== Neo4jStore（fake driver）
@@ -194,23 +218,25 @@ def test_neo4j_delete_node_and_relation_return_bool(monkeypatch):
 
 def test_neo4j_path_plan_bounded_hops_and_params(monkeypatch):
     def respond(query, params):
-        if "shortestPath" in query:
+        if "MATCH p=(a:Kp" in query:
             return FakeResult({"ids": [1, 2, 3],
                                "edges": [{"source_id": 1, "target_id": 2,
-                                          "relation_type": "P"}]})
+                                          "relation_type": "PREREQUISITE"}]})
         return FakeResult(None)
 
     store, drv = _neo4j_store_with_fake(monkeypatch, respond)
     try:
-        plan = store.path_plan(1, 3, max_hops=99)  # 越界被夹到 1..10
+        plan = store.path_plan(1, 3, max_hops=99)  # 越界被夹到 1..12
     finally:
         store.close()
 
     assert plan["path"] == [1, 2, 3]
     assert plan["hops"] == 2
-    q, params = [c for c in drv.calls if "shortestPath" in c[0]][0]
-    assert params == {"s": 1, "t": 3}             # 起终点走参数
-    assert "*..10" in q                           # 跳数上限被 clamp 成 10，非裸 99
+    q, params = [c for c in drv.calls if "MATCH p=(a:Kp" in c[0]][0]
+    assert params["s"] == 1 and params["t"] == 3   # 起终点走参数
+    assert params["types"] == ["PREREQUISITE", "FOLLOW_UP"]
+    assert "*1..12" in q                           # 跳数上限被 clamp 成 12，非裸 99
+    assert "toUpper(r.relation_type) IN $types" in q
 
 
 def test_neo4j_sessions_and_connection_released(monkeypatch):

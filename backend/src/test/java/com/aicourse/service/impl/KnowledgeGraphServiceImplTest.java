@@ -66,9 +66,11 @@ class KnowledgeGraphServiceImplTest {
         var r12 = new KnowledgePointRelation();
         r12.setSourceId(1L);
         r12.setTargetId(2L);
+        r12.setRelationType("PREREQUISITE");
         var r23 = new KnowledgePointRelation();
         r23.setSourceId(2L);
         r23.setTargetId(3L);
+        r23.setRelationType("PREREQUISITE");
         when(rel.list()).thenReturn(List.of(r12, r23));
         stubListByIds(kp);
 
@@ -219,6 +221,7 @@ class KnowledgeGraphServiceImplTest {
         var r12 = new KnowledgePointRelation();
         r12.setSourceId(1L);
         r12.setTargetId(2L);
+        r12.setRelationType("PREREQUISITE");
         when(rel.list()).thenReturn(List.of(r12));
         stubListByIds(kp);
 
