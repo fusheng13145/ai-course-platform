@@ -32,7 +32,8 @@
 --  12. 2026-12-07 回补 V57：tasks 加 score_visible_at / answer_visible_at（分数/答案公布时间）；
 --      回补 V58：tasks 加 pass_score（低于及格分自动退回）；
 --      回补 V59：sign_ins 加定位围栏中心点与半径（LOCATION 签到真实校验）；
---      回补 V60：course_groups / course_group_members（课程固定分组，PBL 基础）
+--      回补 V60：course_groups / course_group_members（课程固定分组，PBL 基础）；
+--      回补 V61：group_tasks / group_task_submissions（分组任务，按组提交与评分）
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -487,6 +488,44 @@ CREATE TABLE course_group_members (
     KEY idx_cgm_group (group_id) COMMENT '按组取成员',
     KEY idx_cgm_course (course_id) COMMENT '按课程取成员'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组学生';;
+
+-- group_tasks（V61）
+CREATE TABLE group_tasks (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    course_id BIGINT NOT NULL COMMENT '课程ID（courses.id）',
+    title VARCHAR(200) NOT NULL COMMENT '任务标题',
+    description TEXT NULL COMMENT '任务说明',
+    due_at DATETIME NULL COMMENT '截止时间（NULL=不设截止）',
+    max_score DECIMAL(6,2) NOT NULL DEFAULT 100.00 COMMENT '满分',
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/PUBLISHED/CLOSED',
+    created_by BIGINT NULL COMMENT '创建教师ID',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_group_tasks_course (course_id, status, created_at) COMMENT '按课程取任务'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组任务';;
+
+-- group_task_submissions（V61）
+CREATE TABLE group_task_submissions (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    task_id BIGINT NOT NULL COMMENT '分组任务ID（group_tasks.id）',
+    course_id BIGINT NOT NULL COMMENT '课程ID（冗余，便于权限与统计）',
+    group_id BIGINT NOT NULL COMMENT '分组ID（course_groups.id）',
+    content TEXT NULL COMMENT '组内协作成果（在线文本）',
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/SUBMITTED/GRADED',
+    score DECIMAL(6,2) NULL COMMENT '组得分',
+    feedback TEXT NULL COMMENT '教师评语',
+    submitted_by BIGINT NULL COMMENT '最后提交人用户ID',
+    submitted_at DATETIME NULL COMMENT '最后提交时间',
+    graded_by BIGINT NULL COMMENT '评分教师ID',
+    graded_at DATETIME NULL COMMENT '评分时间',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_gts_task_group (task_id, group_id) COMMENT '一个组每个任务一份提交',
+    KEY idx_gts_task_status (task_id, status) COMMENT '按任务统计提交',
+    KEY idx_gts_course_group (course_id, group_id) COMMENT '按课程/组取提交'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='分组任务提交';;
 
 -- course_chapters
 CREATE TABLE course_chapters (

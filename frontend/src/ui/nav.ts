@@ -139,12 +139,15 @@ const COURSE_TAB_SECTIONS: Record<Role, Array<{ label: string; ids: string[] }>>
   // 未被任何分组命中的页签会落到最后的「其他」组，不会凭空消失。
   student: [
     { label: '学习', ids: ['chapters', 'points', 'ai', 'graph'] },
-    { label: '作业与测评', ids: ['tasks', 'exams', 'grades', 'wrongbook'] },
+    { label: '作业与测评', ids: ['tasks', 'exams', 'groupTasks', 'grades', 'wrongbook'] },
     { label: '资源与练习', ids: ['resources', 'practice', 'records'] },
     { label: '概览与交流', ids: ['overview', 'activities', 'groups', 'discussion', 'notices'] },
   ],
   teacher: [
-    { label: '教学', ids: ['chapters', 'classes', 'groups', 'grading', 'interaction'] },
+    {
+      label: '教学',
+      ids: ['chapters', 'classes', 'groups', 'groupTasks', 'grading', 'interaction'],
+    },
     { label: '作业与测评', ids: ['tasks', 'exams', 'grades', 'analytics', 'bank'] },
     { label: '工具与资源', ids: ['knowledge', 'graph', 'ai'] },
     { label: '概览与设置', ids: ['overview', 'discussion', 'notices', 'settings'] },

@@ -74,9 +74,9 @@ describe('导航与路由一致性', () => {
   })
 
   it('课程页签数量与原型 IA 对齐，监考与语料已并入考试/AI 助教', () => {
-    // 学生侧 16：课堂互动（activities）与课程分组（groups）上线后与教师端对齐。
-    expect(COURSE_TABS.student).toHaveLength(16)
-    expect(COURSE_TABS.teacher).toHaveLength(16)
+    // 学生侧 17：课堂互动（activities）、课程分组（groups）与分组任务（groupTasks）上线后与教师端对齐。
+    expect(COURSE_TABS.student).toHaveLength(17)
+    expect(COURSE_TABS.teacher).toHaveLength(17)
     expect(ADMIN_COURSE_TABS).toHaveLength(10)
     const teacherTabs = courseTabs('teacher').map((tab) => tab.id)
     expect(courseTabs('teacher')).toHaveLength(COURSE_TABS.teacher.length + 1)
@@ -108,6 +108,7 @@ describe('导航与路由一致性', () => {
       'overview',
       'activities',
       'groups',
+      'groupTasks',
       'grades',
       'notices',
     ])
@@ -121,6 +122,7 @@ describe('导航与路由一致性', () => {
       'exams',
       'classes',
       'groups',
+      'groupTasks',
       'grading',
       'interaction',
       'analytics',

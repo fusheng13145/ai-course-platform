@@ -160,6 +160,8 @@ spring:
         - classpath:db/migration/V59__sign_in_location_fence.sql
         # V60（2026-12-07）：课程固定分组（新表）
         - classpath:db/migration/V60__course_groups.sql
+        # V61（2026-12-07）：分组任务（新表）
+        - classpath:db/migration/V61__group_tasks.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

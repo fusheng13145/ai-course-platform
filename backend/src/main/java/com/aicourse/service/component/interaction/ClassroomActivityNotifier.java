@@ -47,6 +47,17 @@ public class ClassroomActivityNotifier {
      */
     public void notifyPublished(Long courseId, String activityKind, Long activityId,
                                 String activityLabel, String title, String actionUrl) {
+        notifyPublished(courseId, activityKind, activityId, activityLabel, title, actionUrl,
+                "CLASSROOM_ACTIVITY", "CLASSROOM_ACTIVITY");
+    }
+
+    /**
+     * 通用课程受众通知：同一套收件人查询与批量投递，交给调用方指定通知类型与幂等前缀。
+     * 分组任务等非课堂活动复用本入口，避免再复制一份选课查询。
+     */
+    public void notifyPublished(Long courseId, String activityKind, Long activityId,
+                                String activityLabel, String title, String actionUrl,
+                                String notificationType, String dedupePrefix) {
         List<Long> studentIds = enrollmentMapper.selectList(new LambdaQueryWrapper<CourseEnrollment>()
                         .eq(CourseEnrollment::getCourseId, courseId)
                         .eq(CourseEnrollment::getIsActive, true)
@@ -68,11 +79,11 @@ public class ClassroomActivityNotifier {
                 activityLabel + "已开始",
                 "《" + courseName + "》" + activityLabel + "：" + safeTitle + "，请尽快参与。",
                 "COURSE",
-                "CLASSROOM_ACTIVITY",
+                notificationType,
                 "HIGH",
                 actionUrl,
                 null,
-                "CLASSROOM_ACTIVITY:" + activityKind + ":" + activityId);
+                dedupePrefix + ":" + activityKind + ":" + activityId);
         log.info("[ClassroomActivity] 课程 {} 的 {}({}) 已通知 {} 名学生",
                 courseId, activityLabel, activityId, studentIds.size());
     }

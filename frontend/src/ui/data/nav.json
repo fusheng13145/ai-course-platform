@@ -338,6 +338,11 @@
         "icon": "users"
       },
       {
+        "id": "groupTasks",
+        "label": "分组任务",
+        "icon": "clipboard"
+      },
+      {
         "id": "grades",
         "label": "成绩",
         "icon": "award"
@@ -388,6 +393,11 @@
         "id": "groups",
         "label": "分组",
         "icon": "users"
+      },
+      {
+        "id": "groupTasks",
+        "label": "分组任务",
+        "icon": "clipboard"
       },
       {
         "id": "grading",
