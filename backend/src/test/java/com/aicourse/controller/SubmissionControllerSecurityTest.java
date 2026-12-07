@@ -154,6 +154,15 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     }
 
     @Test
+    void studentBatchReturns_returns403() throws Exception {
+        mvc.perform(post("/submissions/task/5/return")
+                        .with(withUser(10L, "STUDENT"))
+                        .contentType("application/json")
+                        .content("{\"submissionIds\":[1],\"reason\":\"重做\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void teacherDownloadsTaskAttachments_returnsZip() throws Exception {
         when(taskMapper.selectById(5L)).thenReturn(taskOf(7L));
         when(courseMapper.selectById(7L)).thenReturn(courseOf(7L, 20L));

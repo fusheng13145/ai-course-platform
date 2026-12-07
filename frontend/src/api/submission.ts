@@ -105,6 +105,13 @@ export const downloadTaskAttachments = (taskId: number | string): Promise<Blob> 
     responseType: 'blob',
   }) as unknown as Promise<Blob>
 
+/** 批量退回作业：单份失败不拖垮整批，返回成功/失败明细 */
+export const batchReturnTask = (
+  taskId: number | string,
+  data: { submissionIds: number[]; reason: string },
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/submissions/task/${taskId}/return`, data) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -126,4 +133,5 @@ export default {
   remindUnsubmitted,
   polishFeedback,
   downloadTaskAttachments,
+  batchReturnTask,
 }

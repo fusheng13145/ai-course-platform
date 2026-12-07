@@ -3,6 +3,7 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
+import com.aicourse.dto.BatchReturnDTO;
 import com.aicourse.dto.EssayDTO;
 import com.aicourse.dto.GradeDTO;
 import com.aicourse.dto.SubmissionCreateDTO;
@@ -245,6 +246,21 @@ public class SubmissionController {
         String reason = body.get("reason");
         Submission submission = submissionApplicationService.returnSubmission(id, reason, auth);
         return ApiResponse.success("退回成功", SubmissionVO.from(submission));
+    }
+
+    /**
+     * 批量退回作业：教师逐份处理，单份失败不拖垮整批，返回成功/失败明细。
+     */
+    @PostMapping("/task/{taskId}/return")
+    @PreAuthorize("hasRole('TEACHER')")
+    public ApiResponse<SubmissionApplicationService.BatchReturnOutcome> batchReturn(
+            @PathVariable Long taskId,
+            @Valid @RequestBody BatchReturnDTO body,
+            Authentication auth) {
+        SubmissionApplicationService.BatchReturnOutcome outcome =
+                submissionApplicationService.batchReturn(
+                        taskId, body.getSubmissionIds(), body.getReason(), auth);
+        return ApiResponse.success("批量退回完成", outcome);
     }
 
     /**

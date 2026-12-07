@@ -260,6 +260,60 @@ public class SubmissionApplicationService {
         return submission;
     }
 
+    /**
+     * 批量退回：逐份复用 {@link #returnSubmission}，单份失败不拖垮整批。
+     *
+     * <p>没有把整批放进一个事务，是因为逐份退回各自要发通知、写退回原因，且教师需要知道
+     * 哪几份没成功；返回成功/失败明细比整批回滚更有用。任务归属先校验一次，后续每份仍走
+     * {@link SubmissionAccessControl#assertManageable} 的对象级兜底。</p>
+     */
+    public BatchReturnOutcome batchReturn(Long taskId, List<Long> submissionIds,
+                                          String reason, Authentication auth) {
+        requireManageableTask(taskId, auth);
+        if (submissionIds == null || submissionIds.isEmpty()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请选择要退回的提交");
+        }
+        List<Long> ids = new ArrayList<>(new LinkedHashSet<>(submissionIds));
+        if (ids.size() > 200) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "单次最多退回 200 份提交");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请填写退回原因");
+        }
+        int success = 0;
+        List<BatchReturnFailure> failures = new ArrayList<>();
+        for (Long id : ids) {
+            if (id == null) {
+                failures.add(new BatchReturnFailure(null, "提交 ID 为空"));
+                continue;
+            }
+            Submission submission = submissionService.getById(id);
+            if (submission == null) {
+                failures.add(new BatchReturnFailure(id, "提交记录不存在"));
+                continue;
+            }
+            if (!taskId.equals(submission.getTaskId())) {
+                failures.add(new BatchReturnFailure(id, "提交不属于当前作业"));
+                continue;
+            }
+            try {
+                returnSubmission(id, reason, auth);
+                success++;
+            } catch (BusinessException e) {
+                failures.add(new BatchReturnFailure(id, e.getMessage()));
+            }
+        }
+        return new BatchReturnOutcome(success, failures.size(), failures);
+    }
+
+    /** 批量退回结果；失败明细保留提交 ID 与原因，供前端逐条展示。 */
+    public record BatchReturnOutcome(int successCount, int failureCount,
+                                     List<BatchReturnFailure> failures) {
+    }
+
+    public record BatchReturnFailure(Long submissionId, String message) {
+    }
+
     /** 触发/重跑 AI 评分（管理权限断言）。 */
     public Submission aiGrade(Long submissionId, Authentication auth) {
         accessControl.assertManageable(submissionId, auth);

@@ -53,10 +53,16 @@
           v-for="row in filteredSubmissions"
           :key="row.id"
           class="grade-row"
-          :class="{ 'is-active': selected?.id === row.id }"
+          :class="{
+            'is-active': selected?.id === row.id,
+            'is-batch-selected': isBatchSelected(row.id),
+          }"
           :aria-current="selected?.id === row.id ? 'true' : undefined"
-          @click="select(row)"
+          @click="onRowClick(row)"
         >
+          <span v-if="batchReturnMode" class="batch-check" aria-hidden="true">
+            {{ isBatchSelected(row.id) ? '✓' : '' }}
+          </span>
           <span class="grade-avatar">{{ initial(row) }}</span>
           <span class="grade-main">
             <b>{{ studentName(row) }}</b>
@@ -80,9 +86,21 @@
 
       <footer class="card-foot">
         <span>{{ submissions.length }} 份提交 · {{ pendingCount }} 待批阅</span>
-        <span class="queue-hint">↑ ↓ 切换 · Enter 打开</span>
-        <button v-if="selectedTaskId" class="text-btn" @click="openUnsubmitted">未提交名单</button>
-        <button class="text-btn" @click="reload">刷新</button>
+        <template v-if="batchReturnMode">
+          <span class="queue-hint">已选 {{ batchReturnIds.length }} 份</span>
+          <button class="text-btn" @click="exitBatchReturn">取消</button>
+          <button class="text-btn danger-text" @click="openBatchReturn">确认退回</button>
+        </template>
+        <template v-else>
+          <span class="queue-hint">↑ ↓ 切换 · Enter 打开</span>
+          <button v-if="selectedTaskId" class="text-btn" @click="openUnsubmitted">
+            未提交名单
+          </button>
+          <button v-if="selectedTaskId && pendingCount" class="text-btn" @click="enterBatchReturn">
+            批量退回
+          </button>
+          <button class="text-btn" @click="reload">刷新</button>
+        </template>
       </footer>
     </section>
 
@@ -396,6 +414,45 @@
         </button>
       </template>
     </Modal>
+
+    <Modal
+      :open="batchReturnModal.visible"
+      title="批量退回"
+      width="min(520px, 92vw)"
+      @update:open="onBatchReturnToggle"
+    >
+      <div class="return-body">
+        <p class="cell-sub">已选择 {{ batchReturnIds.length }} 份提交，退回后学生可继续重做。</p>
+        <label class="field">
+          <span>退回原因</span>
+          <textarea
+            v-model="batchReturnModal.reason"
+            class="textarea"
+            rows="4"
+            maxlength="500"
+            aria-label="批量退回原因"
+          ></textarea>
+        </label>
+        <ul v-if="batchReturnModal.failures.length" class="batch-failures">
+          <li
+            v-for="item in batchReturnModal.failures"
+            :key="`${item.submissionId}-${item.message}`"
+          >
+            提交 #{{ item.submissionId ?? '—' }}：{{ item.message }}
+          </li>
+        </ul>
+      </div>
+      <template #footer>
+        <button class="btn btn-ghost" @click="closeBatchReturn">取消</button>
+        <button
+          class="btn btn-primary"
+          :disabled="batchReturnModal.submitting"
+          @click="submitBatchReturn"
+        >
+          {{ batchReturnModal.submitting ? '退回中…' : '确认退回' }}
+        </button>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -464,6 +521,14 @@ const unsubmittedModal = reactive<{
   error: '',
   rows: [],
 })
+const batchReturnMode = ref(false)
+const batchReturnIds = ref<number[]>([])
+const batchReturnModal = reactive<{
+  visible: boolean
+  reason: string
+  submitting: boolean
+  failures: Array<{ submissionId: number | null; message: string }>
+}>({ visible: false, reason: '', submitting: false, failures: [] })
 const courseIdRef = ref<number | null>(props.courseId)
 const filters = SUBMISSION_FILTER_OPTIONS
 
@@ -580,6 +645,8 @@ watch(
       selectedTaskId.value = null
       returnModal.row = null
       closeUnsubmitted()
+      exitBatchReturn()
+      closeBatchReturn()
       void loadTasks()
     }
   },
@@ -827,6 +894,8 @@ function onTaskChange(value: string) {
   selectedId.value = null
   returnModal.row = null
   closeUnsubmitted()
+  exitBatchReturn()
+  closeBatchReturn()
   loadSubmissions()
 }
 
@@ -911,6 +980,96 @@ async function remindAllUnsubmitted() {
   }
 }
 
+function isBatchSelected(id: number): boolean {
+  return batchReturnIds.value.includes(id)
+}
+
+function onRowClick(row: Submission) {
+  if (!batchReturnMode.value) {
+    select(row)
+    return
+  }
+  batchReturnIds.value = isBatchSelected(row.id)
+    ? batchReturnIds.value.filter((id) => id !== row.id)
+    : [...batchReturnIds.value, row.id]
+}
+
+function enterBatchReturn() {
+  batchReturnMode.value = true
+  batchReturnIds.value = []
+  closeUnsubmitted()
+}
+
+function exitBatchReturn() {
+  batchReturnMode.value = false
+  batchReturnIds.value = []
+}
+
+function openBatchReturn() {
+  if (!batchReturnIds.value.length) {
+    ui.toast('请先选择要退回的提交', 'danger')
+    return
+  }
+  batchReturnModal.reason = ''
+  batchReturnModal.failures = []
+  batchReturnModal.visible = true
+}
+
+function closeBatchReturn() {
+  batchReturnModal.visible = false
+  batchReturnModal.failures = []
+}
+
+function onBatchReturnToggle(value: boolean) {
+  if (!value) closeBatchReturn()
+}
+
+async function submitBatchReturn() {
+  if (!selectedTaskId.value || batchReturnModal.submitting) return
+  const reason = batchReturnModal.reason.trim()
+  if (!reason) {
+    ui.toast('请填写退回原因', 'danger')
+    return
+  }
+  batchReturnModal.submitting = true
+  try {
+    const result = unwrap<{
+      successCount?: number
+      failureCount?: number
+      failures?: Array<{ submissionId?: number | null; message?: string }>
+    }>(
+      await submissionApi.batchReturnTask(selectedTaskId.value, {
+        submissionIds: batchReturnIds.value,
+        reason,
+      }),
+    )
+    const success = result?.successCount ?? 0
+    const failures = (result?.failures ?? []).map((item) => ({
+      submissionId: item.submissionId ?? null,
+      message: item.message || '退回失败',
+    }))
+    batchReturnModal.failures = failures
+    if (success > 0) {
+      await loadSubmissions()
+    }
+    if (failures.length) {
+      const failedIds = failures
+        .map((item) => item.submissionId)
+        .filter((id): id is number => id != null)
+      batchReturnIds.value = failedIds
+      ui.toast(`已退回 ${success} 份，${failures.length} 份失败`, 'danger')
+      return
+    }
+    ui.toast(`已退回 ${success} 份提交`, 'ok')
+    closeBatchReturn()
+    exitBatchReturn()
+  } catch (error) {
+    ui.toast((error as { message?: string })?.message || '批量退回失败，请稍后重试', 'danger')
+  } finally {
+    batchReturnModal.submitting = false
+  }
+}
+
 /** 退回重做：先确认未保存改动，再关掉批阅弹窗、打开退回弹窗（避免两层弹窗叠放）。 */
 function startReturn() {
   const row = selected.value
@@ -954,6 +1113,8 @@ watch(
     if (selectedTaskId.value === id) return
     selectedTaskId.value = id
     selectedId.value = null
+    exitBatchReturn()
+    closeBatchReturn()
     void loadSubmissions()
   },
 )
@@ -1002,6 +1163,32 @@ onBeforeUnmount(() => {
 .unsubmitted-count {
   margin-right: auto;
   color: var(--ink-4);
+  font-size: 12px;
+}
+.batch-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  color: var(--accent);
+  font-size: 12px;
+}
+.grade-row.is-batch-selected {
+  background: var(--accent-soft);
+}
+.grade-row.is-batch-selected .batch-check {
+  border-color: var(--accent);
+}
+.danger-text {
+  color: var(--danger);
+}
+.batch-failures {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--danger);
   font-size: 12px;
 }
 .grade-filter {

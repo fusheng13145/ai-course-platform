@@ -247,6 +247,32 @@ class SubmissionApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("批量退回：只处理当前任务，单份失败进失败明细")
+    void batchReturn_processesCurrentTaskAndCollectsFailures() {
+        Authentication teacher = new UsernamePasswordAuthenticationToken(20L, "n/a",
+                List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
+        when(taskService.getById(9L)).thenReturn(taskWith(9L, 3L, "作业一", null));
+        Submission current = submissionWithId(13L);
+        current.setTaskId(9L);
+        current.setStudentId(77L);
+        Submission otherTask = submissionWithId(14L);
+        otherTask.setTaskId(8L);
+        when(submissionService.getById(13L)).thenReturn(current);
+        when(submissionService.getById(14L)).thenReturn(otherTask);
+        when(submissionService.getById(15L)).thenReturn(null);
+        when(submissionService.returnSubmission(13L, "批量重做")).thenReturn(current);
+
+        SubmissionApplicationService.BatchReturnOutcome outcome =
+                service.batchReturn(9L, List.of(13L, 14L, 15L, 13L), "批量重做", teacher);
+
+        assertEquals(1, outcome.successCount());
+        assertEquals(2, outcome.failureCount());
+        verify(courseAccessControl).assertCanManageCourse(3L, teacher);
+        verify(submissionService, times(1)).returnSubmission(13L, "批量重做");
+        verify(accessControl).assertManageable(13L, teacher);
+    }
+
+    @Test
     @DisplayName("重新提交：读权限断言（学生本人或任教教师）")
     void resubmit_assertsReadable() {
         SubmissionResubmitDTO body = new SubmissionResubmitDTO();
