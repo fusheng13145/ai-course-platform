@@ -1,0 +1,126 @@
+package com.aicourse.application.knowledge;
+
+import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.KnowledgePointResource;
+import com.aicourse.entity.Resource;
+import com.aicourse.exception.BusinessException;
+import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.KnowledgePointResourceService;
+import com.aicourse.service.KnowledgePointService;
+import com.aicourse.service.ResourceService;
+import com.aicourse.vo.KnowledgePointResourceBindVO;
+import com.aicourse.vo.ResourceVOs;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("KnowledgePointResourceApplicationService：点级资源挂接")
+class KnowledgePointResourceApplicationServiceTest {
+
+    @Mock private KnowledgePointService knowledgePointService;
+    @Mock private KnowledgePointResourceService mappingService;
+    @Mock private ResourceService resourceService;
+    @Mock private CourseAccessControl courseAccessControl;
+
+    private KnowledgePointResourceApplicationService service;
+    private Authentication auth;
+
+    @BeforeEach
+    void setUp() {
+        service = new KnowledgePointResourceApplicationService(
+                knowledgePointService, mappingService, resourceService, courseAccessControl);
+        auth = new UsernamePasswordAuthenticationToken(9L, "n/a", List.of());
+        KnowledgePoint point = new KnowledgePoint();
+        point.setId(1L);
+        point.setCourseId(100L);
+        point.setName("TCP");
+        lenient().when(knowledgePointService.getById(1L)).thenReturn(point);
+    }
+
+    @Test
+    @DisplayName("学生可见显式挂接资源，只排除审核隐藏，并保持绑定顺序")
+    void list_studentFiltersHiddenOnly() {
+        when(courseAccessControl.isStudent(auth)).thenReturn(true);
+        when(mappingService.resourceIdsOf(1L)).thenReturn(List.of(11L, 12L, 13L));
+        when(resourceService.listByIds(any())).thenReturn(List.of(
+                resource(11L, 100L, true, null),
+                resource(12L, 100L, false, null),
+                resource(13L, 100L, true, Resource.MODERATION_HIDDEN)));
+
+        List<ResourceVOs.ResourceVO> result = service.list(1L, auth);
+
+        assertEquals(2, result.size());
+        assertEquals(11L, result.get(0).getId());
+        assertEquals(12L, result.get(1).getId());
+    }
+
+    @Test
+    @DisplayName("教师绑定：跳过已存在，只保存新增")
+    void bind_skipsExistingAndSavesNew() {
+        when(resourceService.listByIds(any())).thenReturn(List.of(
+                resource(11L, 100L, true, null), resource(12L, 100L, true, null)));
+        KnowledgePointResource existing = new KnowledgePointResource();
+        existing.setKnowledgePointId(1L);
+        existing.setResourceId(11L);
+        when(mappingService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(List.of(existing));
+
+        KnowledgePointResourceBindVO result = service.bind(1L, List.of(11L, 12L), auth);
+
+        assertEquals(1, result.getBound());
+        assertEquals(1, result.getSkipped());
+        verify(mappingService).save(any(KnowledgePointResource.class));
+    }
+
+    @Test
+    @DisplayName("跨课程资源不能挂到该知识点")
+    void bind_rejectsCrossCourseResource() {
+        when(resourceService.listByIds(any())).thenReturn(List.of(
+                resource(11L, 200L, true, null)));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.bind(1L, List.of(11L), auth));
+
+        assertTrue(error.getMessage().contains("不属于当前知识点所在课程"));
+        verify(mappingService, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("解绑按知识点+资源精确删除")
+    void unbind_removesOnlyTargetMapping() {
+        when(mappingService.remove(any())).thenReturn(true);
+
+        assertTrue(service.unbind(1L, 11L, auth));
+
+        verify(mappingService).remove(any());
+        verify(courseAccessControl).assertCanManageCourse(anyLong(), any());
+    }
+
+    private Resource resource(Long id, Long courseId, boolean visible, String moderation) {
+        Resource resource = new Resource();
+        resource.setId(id);
+        resource.setCourseId(courseId);
+        resource.setFileName("r" + id + ".pdf");
+        resource.setVisibleToAll(visible);
+        resource.setModerationStatus(moderation);
+        return resource;
+    }
+}

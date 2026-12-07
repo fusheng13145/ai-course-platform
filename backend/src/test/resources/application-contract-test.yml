@@ -162,6 +162,8 @@ spring:
         - classpath:db/migration/V60__course_groups.sql
         # V61（2026-12-07）：分组任务（新表）
         - classpath:db/migration/V61__group_tasks.sql
+        # V62（2026-12-07）：知识点资源显式挂接（新表）
+        - classpath:db/migration/V62__knowledge_point_resources.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

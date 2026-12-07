@@ -73,6 +73,15 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
   ],
   ['getRelationGraphData', 'get', '/knowledge/relations/graph/3', [3], []],
   ['getStudyContext', 'get', '/knowledge/points/4/study-context', [4], []],
+  ['getPointResources', 'get', '/knowledge/points/4/resources', [4], []],
+  [
+    'bindPointResources',
+    'post',
+    '/knowledge/points/4/resources',
+    [4, [11, 12]],
+    [{ resourceIds: [11, 12] }],
+  ],
+  ['unbindPointResource', 'delete', '/knowledge/points/4/resources/11', [4, 11], []],
   [
     'planLearningPath',
     'post',

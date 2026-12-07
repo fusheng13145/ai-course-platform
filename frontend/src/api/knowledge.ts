@@ -197,6 +197,42 @@ export const importKnowledgePointsExcel = (
 }
 
 /**
+ * 查询知识点显式挂接的课程资源。
+ *
+ * @param {number|string} pointId 知识点 ID
+ */
+export const getPointResources = (pointId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/knowledge/points/${pointId}/resources`) as Promise<ApiEnvelope<ApiData>>
+
+/**
+ * 教师批量绑定知识点资源；重复绑定由后端跳过。
+ *
+ * @param {number|string} pointId 知识点 ID
+ * @param {Array<number|string>} resourceIds 资源 ID 列表
+ */
+export const bindPointResources = (
+  pointId: number | string,
+  resourceIds: Array<number | string>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/knowledge/points/${pointId}/resources`, { resourceIds }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/**
+ * 教师解绑单个知识点资源。
+ *
+ * @param {number|string} pointId 知识点 ID
+ * @param {number|string} resourceId 资源 ID
+ */
+export const unbindPointResource = (
+  pointId: number | string,
+  resourceId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/knowledge/points/${pointId}/resources/${resourceId}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/**
  * 默认导出对象：模块/组件配置与导出内容
  */
 export default {
@@ -221,6 +257,9 @@ export default {
   getStudyOverview,
   getStudyContext,
   planLearningPath,
+  getPointResources,
+  bindPointResources,
+  unbindPointResource,
   ingestKnowledgeGraph,
   getKnowledgeSubGraph,
   importKnowledgePointsExcel,

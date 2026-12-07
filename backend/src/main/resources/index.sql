@@ -85,6 +85,7 @@ DROP TABLE IF EXISTS learning_path_nodes;
 DROP TABLE IF EXISTS learning_paths;
 DROP TABLE IF EXISTS wrong_questions;
 DROP TABLE IF EXISTS chapter_knowledge_points;
+DROP TABLE IF EXISTS knowledge_point_resources;
 DROP TABLE IF EXISTS knowledge_point_relations;
 DROP TABLE IF EXISTS knowledge_points;
 DROP TABLE IF EXISTS exam_sessions;
@@ -105,6 +106,10 @@ DROP TABLE IF EXISTS resources;
 DROP TABLE IF EXISTS teaching_class_invite_logs;
 DROP TABLE IF EXISTS teaching_class_admin_classes;
 DROP TABLE IF EXISTS teaching_classes;
+DROP TABLE IF EXISTS course_group_members;
+DROP TABLE IF EXISTS course_groups;
+DROP TABLE IF EXISTS group_task_submissions;
+DROP TABLE IF EXISTS group_tasks;
 DROP TABLE IF EXISTS course_approval_records;
 DROP TABLE IF EXISTS course_enrollments;
 -- V46：章节任务点学习流（先子后父）
@@ -526,6 +531,18 @@ CREATE TABLE group_task_submissions (
     KEY idx_gts_task_status (task_id, status) COMMENT '按任务统计提交',
     KEY idx_gts_course_group (course_id, group_id) COMMENT '按课程/组取提交'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='分组任务提交';;
+
+-- knowledge_point_resources（V62）
+CREATE TABLE knowledge_point_resources (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    knowledge_point_id BIGINT NOT NULL COMMENT '知识点ID（knowledge_points.id）',
+    resource_id BIGINT NOT NULL COMMENT '资源ID（resources.id）',
+    created_by BIGINT NULL COMMENT '绑定教师ID（users.id）',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '绑定时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_kpr_point_resource (knowledge_point_id, resource_id) COMMENT '同一点同一资源只挂一次',
+    KEY idx_kpr_resource (resource_id) COMMENT '按资源反查挂接知识点'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识点资源挂接';;
 
 -- course_chapters
 CREATE TABLE course_chapters (

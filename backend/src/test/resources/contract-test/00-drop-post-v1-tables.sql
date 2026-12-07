@@ -82,4 +82,15 @@ DROP TABLE IF EXISTS classroom_rush_activities;
 -- V55__teaching_class_invite_code.sql（先子后父；teaching_classes 已在上方清理）
 DROP TABLE IF EXISTS teaching_class_invite_logs;
 
+-- V60__course_groups.sql（先子后父）
+DROP TABLE IF EXISTS course_group_members;
+DROP TABLE IF EXISTS course_groups;
+
+-- V61__group_tasks.sql（先子后父）
+DROP TABLE IF EXISTS group_task_submissions;
+DROP TABLE IF EXISTS group_tasks;
+
+-- V62__knowledge_point_resources.sql（先子后父；resources / knowledge_points 由 V1 清理）
+DROP TABLE IF EXISTS knowledge_point_resources;
+
 SET FOREIGN_KEY_CHECKS = 1;

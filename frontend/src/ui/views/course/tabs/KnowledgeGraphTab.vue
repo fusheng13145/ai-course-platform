@@ -590,40 +590,15 @@
           </header>
           <div class="legend">
             <div class="legend-row">
-              <svg viewBox="0 0 64 10" class="legend-line legend-prerequisite">
-                <defs>
-                  <marker
-                    id="kg-legend-prerequisite-arrow"
-                    markerWidth="8"
-                    markerHeight="8"
-                    refX="8"
-                    refY="4"
-                    orient="auto"
-                    markerUnits="userSpaceOnUse"
-                  >
-                    <path class="kg-prerequisite-arrow-head" d="M0 0 L8 4 L0 8 Z" />
-                  </marker>
-                </defs>
-                <line
-                  x1="2"
-                  y1="5"
-                  x2="58"
-                  y2="5"
-                  marker-end="url(#kg-legend-prerequisite-arrow)"
-                />
-              </svg>
+              <span class="legend-line legend-prerequisite" aria-hidden="true"></span>
               <span>前置依赖（先修 → 后继）</span>
             </div>
             <div class="legend-row">
-              <svg viewBox="0 0 64 10" class="legend-line legend-related">
-                <line x1="2" y1="5" x2="62" y2="5" />
-              </svg>
+              <span class="legend-line legend-related" aria-hidden="true"></span>
               <span>相关（同一主题的横向关联）</span>
             </div>
             <div class="legend-row">
-              <svg viewBox="0 0 64 10" class="legend-line">
-                <line x1="2" y1="5" x2="62" y2="5" class="is-chapter-frame" />
-              </svg>
+              <span class="legend-line legend-chapter" aria-hidden="true"></span>
               <span>包含章节（教材章节骨架）</span>
             </div>
             <div class="legend-row">
@@ -722,12 +697,6 @@
             <span v-if="selectedNode.difficultyLevel" class="chip chip-mute">
               难度 · {{ selectedNode.difficultyLevel }}
             </span>
-            <span class="chip chip-mute"
-              >重要性 {{ stars(Number(selectedNode.importance ?? 0)) }}</span
-            >
-            <span v-if="nodeDetail?.estimatedTime" class="chip chip-mute">
-              约 {{ nodeDetail.estimatedTime }} 分钟
-            </span>
           </div>
 
           <p class="kg-desc">
@@ -809,10 +778,26 @@
 
             <section class="kg-learn-group">
               <h4>
-                资料 <em>{{ selectedResources.length }}</em>
+                资料 <em>{{ shownResources.length }}</em>
               </h4>
-              <ul v-if="selectedResources.length">
-                <li v-for="resource in selectedResources" :key="`learn-res-${resource.id}`">
+              <details v-if="!isStudent" class="kg-point-resource-manage">
+                <summary>点级资料（{{ pointResources.length }}）</summary>
+                <p v-if="pointResourcesLoading" class="kg-learn-empty">读取中…</p>
+                <template v-else>
+                  <button
+                    v-for="resource in learningMap?.resources ?? []"
+                    :key="`point-res-${resource.id}`"
+                    class="text-btn"
+                    type="button"
+                    @click="togglePointResource(resource)"
+                  >
+                    {{ isPointResourceBound(resource) ? '移除' : '绑定' }} ·
+                    {{ resource.fileName || '未命名资料' }}
+                  </button>
+                </template>
+              </details>
+              <ul v-if="shownResources.length">
+                <li v-for="resource in shownResources" :key="`learn-res-${resource.id}`">
                   <button class="text-btn" type="button" @click="openResource(resource)">
                     {{ resource.fileName || '未命名资料' }}
                   </button>
@@ -846,19 +831,6 @@
                 </li>
               </ul>
               <p v-else class="kg-learn-empty">本章暂无作业</p>
-            </section>
-
-            <section v-if="selectedExams.length" class="kg-learn-group">
-              <h4>
-                课程考试 <em>{{ selectedExams.length }}</em>
-              </h4>
-              <ul>
-                <li v-for="exam in selectedExams" :key="`learn-exam-${exam.id}`">
-                  <button class="text-btn" type="button" @click="goCourseTab('exams')">
-                    {{ exam.title || '未命名考试' }}
-                  </button>
-                </li>
-              </ul>
             </section>
           </div>
 
@@ -1080,7 +1052,6 @@ interface LayoutLink extends KgLink {
 
 interface KgNodeDetail extends KgNode {
   description?: string
-  estimatedTime?: number
 }
 
 interface PathStep {
@@ -2985,13 +2956,24 @@ const selectedChapterTitles = computed(() => {
 const selectedResources = computed<LearningResource[]>(() =>
   resourcesInChapters(learningMap.value, selectedChapterIds.value),
 )
+/** 教师显式挂到当前知识点的资料；与章节资料合并展示，点级优先。 */
+const pointResources = ref<LearningResource[]>([])
+const pointResourcesLoading = ref(false)
+const shownResources = computed<LearningResource[]>(() => {
+  const seen = new Set<string>()
+  return [...pointResources.value, ...selectedResources.value].filter((resource) => {
+    const key = String(resource.id)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+})
 const selectedTasks = computed<LearningTask[]>(() =>
   tasksInChapters(learningMap.value, selectedChapterIds.value),
 )
-const selectedExams = computed(() => learningMap.value?.exams ?? [])
 const fallbackResources = computed(() =>
   unboundResources(learningMap.value).filter(
-    (resource) => !selectedResources.value.some((item) => String(item.id) === String(resource.id)),
+    (resource) => !shownResources.value.some((item) => String(item.id) === String(resource.id)),
   ),
 )
 
@@ -3004,7 +2986,9 @@ watch(selectedId, async (id) => {
   nodeDetail.value = null
   mastery.value = null
   masteryError.value = ''
+  pointResources.value = []
   if (id === null) return
+  void loadPointResources(id)
   const key = String(id)
   if (detailCache.has(key)) {
     nodeDetail.value = detailCache.get(key) ?? null
@@ -3025,11 +3009,6 @@ watch(selectedId, async (id) => {
   }
   if (isStudent.value) void loadMastery(Number(id))
 })
-
-function stars(value: number): string {
-  const clamped = Math.max(0, Math.min(5, value))
-  return '★'.repeat(clamped) + '☆'.repeat(5 - clamped)
-}
 
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
@@ -3466,6 +3445,38 @@ function applyChapterQuery() {
 function openResource(resource: LearningResource) {
   previewRow.value = { id: resource.id, fileName: resource.fileName, fileType: resource.fileType }
   previewOpen.value = true
+}
+
+async function loadPointResources(id: number | string) {
+  pointResourcesLoading.value = true
+  try {
+    const rows = unwrap(await knowledgeApi.getPointResources(id)) as LearningResource[]
+    if (selectedId.value === null || String(selectedId.value) !== String(id)) return
+    pointResources.value = Array.isArray(rows) ? rows : []
+  } catch (error) {
+    logger.error('知识点资料加载失败', error)
+  } finally {
+    pointResourcesLoading.value = false
+  }
+}
+
+function isPointResourceBound(resource: LearningResource): boolean {
+  return pointResources.value.some((item) => String(item.id) === String(resource.id))
+}
+
+async function togglePointResource(resource: LearningResource) {
+  if (selectedId.value === null || pointResourcesLoading.value) return
+  try {
+    if (isPointResourceBound(resource)) {
+      await knowledgeApi.unbindPointResource(selectedId.value, resource.id)
+    } else {
+      await knowledgeApi.bindPointResources(selectedId.value, [resource.id])
+    }
+    await loadPointResources(selectedId.value)
+  } catch (error) {
+    logger.error('知识点资料保存失败', error)
+    toast(error instanceof Error ? error.message : '点级资料保存失败', 'danger')
+  }
 }
 
 function goCourseTab(tab: 'chapters' | 'tasks' | 'exams' | 'practice' | 'bank') {
@@ -4505,6 +4516,22 @@ watch(
   color: var(--ink-3);
   font-size: 12px;
 }
+.kg-point-resource-manage {
+  margin: 0 0 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.kg-point-resource-manage summary {
+  cursor: pointer;
+}
+.kg-point-resource-manage .text-btn {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
 .legend {
   display: flex;
   flex-direction: column;
@@ -4518,30 +4545,37 @@ watch(
   color: var(--ink-2);
 }
 .legend-line {
+  position: relative;
   width: 64px;
   height: 10px;
   flex: none;
 }
-.legend-line line {
-  stroke: var(--line-strong, var(--line));
-  stroke-width: 1.6;
+.legend-line::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 2px;
+  left: 2px;
+  border-top: 1.6px solid var(--line-strong, var(--line));
 }
-.legend-related line {
-  stroke-dasharray: 5 4;
-  stroke: var(--ink-3);
+.legend-related::before {
+  border-top-style: dashed;
+  border-top-color: var(--ink-3);
 }
-.legend-prerequisite line {
-  stroke: #168b9c;
-  stroke-width: 2.1;
-  stroke-dasharray: 10 4 2 4;
-  stroke-linecap: round;
+.legend-prerequisite::before {
+  border-top: 2.1px dashed #168b9c;
 }
-.legend-prerequisite .kg-prerequisite-arrow-head {
-  fill: #168b9c;
+.legend-prerequisite::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-left: 7px solid #168b9c;
 }
-.legend-line line.is-chapter-frame {
-  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
-  stroke-width: 1.6;
+.legend-chapter::before {
+  border-top-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .kg-chapter-index {
   padding-top: 12px;
