@@ -15,6 +15,7 @@ import com.aicourse.mapper.GroupTaskMapper;
 import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.UserMapper;
 import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
 import com.aicourse.service.component.interaction.ClassroomActivityNotifier;
 import com.aicourse.vo.GroupTaskVOs;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -51,6 +52,7 @@ class GroupTaskServiceImplTest {
     @Mock private UserMapper userMapper;
     @Mock private CourseAccessControl courseAccessControl;
     @Mock private ClassroomActivityNotifier activityNotifier;
+    @Mock private GradeAutoRecalcComponent gradeAutoRecalc;
 
     private GroupTaskServiceImpl service;
     private final List<GroupTask> tasks = new ArrayList<>();
@@ -68,7 +70,7 @@ class GroupTaskServiceImplTest {
                 CourseGroupMember.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), User.class);
         service = new GroupTaskServiceImpl(taskMapper, submissionMapper, groupMapper, groupMemberMapper,
-                userMapper, courseAccessControl, activityNotifier);
+                userMapper, courseAccessControl, activityNotifier, gradeAutoRecalc);
         tasks.clear();
         submissions.clear();
         when(taskMapper.selectList(any())).thenAnswer(inv -> new ArrayList<>(tasks));
@@ -178,11 +180,14 @@ class GroupTaskServiceImplTest {
         GroupTaskGradeDTO dto = new GroupTaskGradeDTO();
         dto.setScore(new BigDecimal("88.5"));
         dto.setFeedback("结构清晰");
+        when(groupMemberMapper.selectList(any())).thenReturn(List.of(
+                membership(1L, 10L, 2L), membership(1L, 10L, 3L)));
         GroupTaskVOs.GroupSubmissionVO vo = service.grade(10L, 1L, 5L, dto,
                 new UsernamePasswordAuthenticationToken(20L, null));
         assertEquals("GRADED", vo.getStatus());
         assertEquals(new BigDecimal("88.5"), vo.getScore());
         assertEquals("第1组", vo.getGroupName());
+        verify(gradeAutoRecalc).recalcStudentsAfterCommit(eq(List.of(2L, 3L)), eq(10L));
     }
 
     @Test

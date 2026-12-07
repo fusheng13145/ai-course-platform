@@ -6,10 +6,13 @@ import com.aicourse.entity.ChapterItem;
 import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.CourseGroupMember;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
+import com.aicourse.entity.GroupTask;
+import com.aicourse.entity.GroupTaskSubmission;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Submission;
@@ -18,9 +21,12 @@ import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.mapper.CourseGroupMemberMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.GroupTaskMapper;
+import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.mapper.SubmissionMapper;
@@ -56,7 +62,7 @@ import java.util.Set;
  * 于是总评的分母恒为空、{@code finalScore} 恒为 0，页面上的「总评」没有真数据。</p>
  *
  * <p><b>维度如何对应到来源</b>：方案 {@code components[]} 里每个维度可带 {@code source} 字段
- * （约定见 {@code GradePolicy} 实体注释：{@code sign_in}/{@code submission}/{@code exam}/{@code quiz}/{@code task_point}）。
+ * （约定见 {@code GradePolicy} 实体注释：{@code sign_in}/{@code submission}/{@code exam}/{@code quiz}/{@code task_point}/{@code group_task}）。
  * 匹配采用<b>双轨</b>：{@code source} 命中优先；{@code source} 缺失时按 {@code key} 别名回退
  * （存量方案大多只写了 key、没有 source——若只认 source，存量方案将永远无法自动汇总）。</p>
  *
@@ -66,7 +72,8 @@ import java.util.Set;
  *   <li>考试维度：同一试卷多次作答只取<b>最新一场已判分</b>；跨卷取各场得分百分比的<b>算术平均</b>；</li>
  *   <li>测验维度：同一任务点多次作答取<b>最高一次</b>；跨任务点取各次最高百分比的<b>算术平均</b>；</li>
  *   <li>任务点维度：已完成任务点数 / 已发布任务点数，即<b>任务点完成率</b>；</li>
- *   <li>签到维度：已结束签到中「已签到 / 迟到」占比，<b>请假不计入分母</b>（不因请假扣分）。</li>
+ *   <li>签到维度：已结束签到中「已签到 / 迟到」占比，<b>请假不计入分母</b>（不因请假扣分）；</li>
+ *   <li>分组任务维度：学生所在小组的<b>已评分</b>提交百分比算术平均，未评分不按 0 分压低总评。</li>
  * </ul>
  * <p>归一化分（{@code score}，0~100）参与加权；原始分（{@code raw_score}）仅供追溯，不参与加权。
  * 比例型维度（任务点 / 签到）没有天然原始分，{@code raw_score} 记实际计数（完成任务点数 / 出勤次数）。</p>
@@ -101,7 +108,9 @@ public class GradeSyncComponent {
         /** 任务点：来自任务点完成进度（chapter_item_progress），按完成率计。 */
         TASK_POINT("任务点"),
         /** 签到：来自已结束签到的出勤记录（sign_in_records），请假不计分母。 */
-        SIGN_IN("签到");
+        SIGN_IN("签到"),
+        /** 分组任务：来自学生所在小组的已评分提交（group_task_submissions），按已评分任务平均。 */
+        GROUP_TASK("分组任务");
 
         private final String label;
 
@@ -128,7 +137,10 @@ public class GradeSyncComponent {
             Map.entry("taskpoint", AutoSource.TASK_POINT),
             Map.entry("sign_in", AutoSource.SIGN_IN),
             Map.entry("signin", AutoSource.SIGN_IN),
-            Map.entry("attendance", AutoSource.SIGN_IN));
+            Map.entry("attendance", AutoSource.SIGN_IN),
+            Map.entry("group_task", AutoSource.GROUP_TASK),
+            Map.entry("grouptask", AutoSource.GROUP_TASK),
+            Map.entry("pbl", AutoSource.GROUP_TASK));
 
     /**
      * {@code components[].key} 到来源类型的回退别名。
@@ -148,7 +160,10 @@ public class GradeSyncComponent {
             Map.entry("taskpoint", AutoSource.TASK_POINT),
             Map.entry("sign_in", AutoSource.SIGN_IN),
             Map.entry("signin", AutoSource.SIGN_IN),
-            Map.entry("attendance", AutoSource.SIGN_IN));
+            Map.entry("attendance", AutoSource.SIGN_IN),
+            Map.entry("group_task", AutoSource.GROUP_TASK),
+            Map.entry("grouptask", AutoSource.GROUP_TASK),
+            Map.entry("pbl", AutoSource.GROUP_TASK));
 
     private final GradeService gradeService;
     private final GradeItemMapper gradeItemMapper;
@@ -162,6 +177,9 @@ public class GradeSyncComponent {
     private final ChapterItemProgressMapper chapterItemProgressMapper;
     private final SignInMapper signInMapper;
     private final SignInRecordMapper signInRecordMapper;
+    private final GroupTaskMapper groupTaskMapper;
+    private final GroupTaskSubmissionMapper groupTaskSubmissionMapper;
+    private final CourseGroupMemberMapper courseGroupMemberMapper;
     private final ObjectMapper objectMapper;
 
     public GradeSyncComponent(GradeService gradeService, GradeItemMapper gradeItemMapper,
@@ -172,6 +190,9 @@ public class GradeSyncComponent {
                               ChapterItemMapper chapterItemMapper,
                               ChapterItemProgressMapper chapterItemProgressMapper,
                               SignInMapper signInMapper, SignInRecordMapper signInRecordMapper,
+                              GroupTaskMapper groupTaskMapper,
+                              GroupTaskSubmissionMapper groupTaskSubmissionMapper,
+                              CourseGroupMemberMapper courseGroupMemberMapper,
                               ObjectMapper objectMapper) {
         this.gradeService = gradeService;
         this.gradeItemMapper = gradeItemMapper;
@@ -185,6 +206,9 @@ public class GradeSyncComponent {
         this.chapterItemProgressMapper = chapterItemProgressMapper;
         this.signInMapper = signInMapper;
         this.signInRecordMapper = signInRecordMapper;
+        this.groupTaskMapper = groupTaskMapper;
+        this.groupTaskSubmissionMapper = groupTaskSubmissionMapper;
+        this.courseGroupMemberMapper = courseGroupMemberMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -309,6 +333,7 @@ public class GradeSyncComponent {
             case QUIZ -> aggregateQuiz(studentId, courseId);
             case TASK_POINT -> aggregateTaskPoint(studentId, courseId);
             case SIGN_IN -> aggregateSignIn(studentId, courseId);
+            case GROUP_TASK -> aggregateGroupTask(studentId, courseId);
         };
         cache.put(source, aggregate);
         return aggregate;
@@ -614,6 +639,78 @@ public class GradeSyncComponent {
                 .setScale(2, RoundingMode.HALF_UP);
         return new Aggregate(percent, BigDecimal.valueOf(attended), latestSourceId,
                 AutoSource.SIGN_IN.getLabel() + "维度出勤 " + attended + "/" + expected + " 次（请假不计）");
+    }
+
+    /**
+     * 分组任务维度聚合：先定位学生所在小组，再取该组「已评分」提交的百分比算术平均。
+     *
+     * <p>只计已评分任务，未评分/未提交不按 0 分计入，避免教师在批改前就把学生总评压低；
+     * 同一组每个任务只有一条提交（V61 唯一键），因此不需要再按任务取最新。</p>
+     */
+    Aggregate aggregateGroupTask(Long studentId, Long courseId) {
+        CourseGroupMember membership = courseGroupMemberMapper.selectOne(
+                new LambdaQueryWrapper<CourseGroupMember>()
+                        .eq(CourseGroupMember::getCourseId, courseId)
+                        .eq(CourseGroupMember::getStudentId, studentId)
+                        .last("LIMIT 1"));
+        if (membership == null || membership.getGroupId() == null) {
+            return null;
+        }
+        List<GroupTask> tasks = groupTaskMapper.selectList(new LambdaQueryWrapper<GroupTask>()
+                .eq(GroupTask::getCourseId, courseId)
+                .in(GroupTask::getStatus, "PUBLISHED", "CLOSED"));
+        if (tasks == null || tasks.isEmpty()) {
+            return null;
+        }
+        Map<Long, GroupTask> taskById = new HashMap<>();
+        for (GroupTask task : tasks) {
+            if (task != null && task.getId() != null) {
+                taskById.put(task.getId(), task);
+            }
+        }
+        if (taskById.isEmpty()) {
+            return null;
+        }
+        List<GroupTaskSubmission> submissions = groupTaskSubmissionMapper.selectList(
+                new LambdaQueryWrapper<GroupTaskSubmission>()
+                        .in(GroupTaskSubmission::getTaskId, taskById.keySet())
+                        .eq(GroupTaskSubmission::getGroupId, membership.getGroupId())
+                        .eq(GroupTaskSubmission::getStatus, "GRADED"));
+        if (submissions == null || submissions.isEmpty()) {
+            return null;
+        }
+        BigDecimal percentSum = BigDecimal.ZERO;
+        BigDecimal rawSum = BigDecimal.ZERO;
+        int counted = 0;
+        Long latestSourceId = null;
+        LocalDateTime latestAt = null;
+        for (GroupTaskSubmission submission : submissions) {
+            GroupTask task = submission == null ? null : taskById.get(submission.getTaskId());
+            if (task == null || task.getMaxScore() == null
+                    || task.getMaxScore().compareTo(BigDecimal.ZERO) <= 0
+                    || submission.getScore() == null) {
+                continue;
+            }
+            BigDecimal percent = submission.getScore()
+                    .divide(task.getMaxScore(), 4, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"));
+            percentSum = percentSum.add(percent);
+            rawSum = rawSum.add(submission.getScore());
+            counted++;
+            if (latestAt == null || (submission.getGradedAt() != null && submission.getGradedAt().isAfter(latestAt))) {
+                latestAt = submission.getGradedAt();
+                latestSourceId = submission.getId();
+            }
+        }
+        if (counted == 0) {
+            return null;
+        }
+        BigDecimal divisor = BigDecimal.valueOf(counted);
+        return new Aggregate(
+                percentSum.divide(divisor, 2, RoundingMode.HALF_UP),
+                rawSum.divide(divisor, 2, RoundingMode.HALF_UP),
+                latestSourceId,
+                AutoSource.GROUP_TASK.getLabel() + "维度按 " + counted + " 个已评分任务平均");
     }
 
     /**

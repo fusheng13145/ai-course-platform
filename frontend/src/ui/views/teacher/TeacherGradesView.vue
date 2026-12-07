@@ -559,6 +559,7 @@ const policySourceOptions = [
   { value: 'submission', label: '作业（自动）' },
   { value: 'quiz', label: '章节测验（自动）' },
   { value: 'task_point', label: '任务点（自动）' },
+  { value: 'group_task', label: '分组任务（自动）' },
   { value: 'exam', label: '考试（自动）' },
 ]
 

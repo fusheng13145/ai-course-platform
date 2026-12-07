@@ -88,4 +88,21 @@ class GradeAutoRecalcComponentTest {
         component.recalcCourseAfterCommit(4178L);
         verify(gradeSyncComponent).syncCourse(4178L);
     }
+
+    @Test
+    @DisplayName("小组评分后按去重后的组员集合重算")
+    void recalcStudents() {
+        component.recalcStudentsAfterCommit(java.util.Arrays.asList(11L, 12L, 11L, null), 4178L);
+        verify(gradeSyncComponent).syncStudentCourse(11L, 4178L);
+        verify(gradeSyncComponent).syncStudentCourse(12L, 4178L);
+    }
+
+    @Test
+    @DisplayName("学生集合为空或课程为空时不重算")
+    void recalcStudentsIgnoresEmpty() {
+        component.recalcStudentsAfterCommit(java.util.List.of(), 4178L);
+        component.recalcStudentsAfterCommit(null, 4178L);
+        component.recalcStudentsAfterCommit(java.util.List.of(11L), null);
+        verify(gradeSyncComponent, never()).syncStudentCourse(any(), any());
+    }
 }

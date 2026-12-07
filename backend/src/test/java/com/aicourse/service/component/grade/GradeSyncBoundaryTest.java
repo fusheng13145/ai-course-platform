@@ -11,9 +11,12 @@ import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.mapper.CourseGroupMemberMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.GroupTaskMapper;
+import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.mapper.SubmissionMapper;
@@ -66,6 +69,9 @@ class GradeSyncBoundaryTest {
     @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
     @Mock private SignInMapper signInMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
+    @Mock private GroupTaskMapper groupTaskMapper;
+    @Mock private GroupTaskSubmissionMapper groupTaskSubmissionMapper;
+    @Mock private CourseGroupMemberMapper courseGroupMemberMapper;
 
     private GradeSyncComponent component;
 
@@ -74,7 +80,8 @@ class GradeSyncBoundaryTest {
         component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
                 examPaperMapper, examSessionMapper, courseEnrollmentMapper,
                 chapterQuizAttemptMapper, chapterItemMapper, chapterItemProgressMapper,
-                signInMapper, signInRecordMapper, new ObjectMapper());
+                signInMapper, signInRecordMapper, groupTaskMapper, groupTaskSubmissionMapper,
+                courseGroupMemberMapper, new ObjectMapper());
     }
 
     @Test

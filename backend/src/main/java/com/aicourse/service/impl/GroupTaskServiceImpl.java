@@ -17,6 +17,7 @@ import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.UserMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.GroupTaskService;
+import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
 import com.aicourse.service.component.interaction.ClassroomActivityNotifier;
 import com.aicourse.vo.GroupTaskVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -55,6 +56,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     private final UserMapper userMapper;
     private final CourseAccessControl courseAccessControl;
     private final ClassroomActivityNotifier activityNotifier;
+    private final GradeAutoRecalcComponent gradeAutoRecalc;
 
     public GroupTaskServiceImpl(GroupTaskMapper taskMapper,
                                 GroupTaskSubmissionMapper submissionMapper,
@@ -62,7 +64,8 @@ public class GroupTaskServiceImpl implements GroupTaskService {
                                 CourseGroupMemberMapper groupMemberMapper,
                                 UserMapper userMapper,
                                 CourseAccessControl courseAccessControl,
-                                ClassroomActivityNotifier activityNotifier) {
+                                ClassroomActivityNotifier activityNotifier,
+                                GradeAutoRecalcComponent gradeAutoRecalc) {
         this.taskMapper = taskMapper;
         this.submissionMapper = submissionMapper;
         this.groupMapper = groupMapper;
@@ -70,6 +73,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
         this.userMapper = userMapper;
         this.courseAccessControl = courseAccessControl;
         this.activityNotifier = activityNotifier;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
     @Override
@@ -233,6 +237,13 @@ public class GroupTaskServiceImpl implements GroupTaskService {
         submission.setGradedAt(LocalDateTime.now());
         submissionMapper.updateById(submission);
         CourseGroup group = groupMapper.selectById(submission.getGroupId());
+        List<Long> memberIds = groupMemberMapper.selectList(new LambdaQueryWrapper<CourseGroupMember>()
+                        .eq(CourseGroupMember::getGroupId, submission.getGroupId()))
+                .stream()
+                .map(CourseGroupMember::getStudentId)
+                .filter(Objects::nonNull)
+                .toList();
+        gradeAutoRecalc.recalcStudentsAfterCommit(memberIds, courseId);
         Map<Long, User> users = usersByIds(submission.getSubmittedBy() == null
                 ? Set.of() : Set.of(submission.getSubmittedBy()));
         return toGroupRow(group, group == null ? 0 : memberCount(group.getId()), submission, users);

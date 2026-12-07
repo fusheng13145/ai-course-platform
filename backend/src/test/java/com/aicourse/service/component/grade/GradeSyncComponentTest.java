@@ -6,10 +6,13 @@ import com.aicourse.entity.ChapterItem;
 import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.CourseGroupMember;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
+import com.aicourse.entity.GroupTask;
+import com.aicourse.entity.GroupTaskSubmission;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Submission;
@@ -18,9 +21,12 @@ import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.mapper.CourseGroupMemberMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
+import com.aicourse.mapper.GroupTaskMapper;
+import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.mapper.SubmissionMapper;
@@ -86,6 +92,9 @@ class GradeSyncComponentTest {
     @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
     @Mock private SignInMapper signInMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
+    @Mock private GroupTaskMapper groupTaskMapper;
+    @Mock private GroupTaskSubmissionMapper groupTaskSubmissionMapper;
+    @Mock private CourseGroupMemberMapper courseGroupMemberMapper;
 
     private GradeSyncComponent component;
 
@@ -95,13 +104,15 @@ class GradeSyncComponentTest {
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
         for (Class<?> entity : List.of(ChapterItem.class, ChapterItemProgress.class,
-                ChapterQuizAttempt.class, SignIn.class, SignInRecord.class)) {
+                ChapterQuizAttempt.class, SignIn.class, SignInRecord.class,
+                GroupTask.class, GroupTaskSubmission.class, CourseGroupMember.class)) {
             TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), entity);
         }
         component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
                 examPaperMapper, examSessionMapper, courseEnrollmentMapper,
                 chapterQuizAttemptMapper, chapterItemMapper, chapterItemProgressMapper,
-                signInMapper, signInRecordMapper, new ObjectMapper());
+                signInMapper, signInRecordMapper, groupTaskMapper, groupTaskSubmissionMapper,
+                courseGroupMemberMapper, new ObjectMapper());
     }
 
     // ==================== 维度匹配 ====================
@@ -304,6 +315,39 @@ class GradeSyncComponentTest {
         when(signInRecordMapper.selectList(any(Wrapper.class))).thenReturn(
                 Collections.singletonList(signInRecord(1L, 1L, SignInRecord.STATUS_LEAVE)));
         assertThat(component.aggregateSignIn(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    // ==================== 分组任务聚合 ====================
+
+    @Test
+    @DisplayName("分组任务维度：按学生所在小组的已评分提交百分比平均")
+    void aggregatesGroupTaskDimension() {
+        when(courseGroupMemberMapper.selectOne(any(Wrapper.class))).thenReturn(groupMember(7L));
+        when(groupTaskMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                groupTask(1L, "100"), groupTask(2L, "50")));
+        when(groupTaskSubmissionMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                groupTaskSubmission(11L, 1L, "80", LocalDateTime.of(2026, 12, 1, 9, 0)),
+                groupTaskSubmission(12L, 2L, "40", LocalDateTime.of(2026, 12, 2, 9, 0))));
+
+        GradeSyncComponent.Aggregate aggregate = component.aggregateGroupTask(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("80.00"));
+        assertThat(aggregate.rawScore()).isEqualByComparingTo(new BigDecimal("60.00"));
+        assertThat(aggregate.remark()).contains("2 个已评分任务");
+    }
+
+    @Test
+    @DisplayName("分组任务维度：未分组、未评分或任务无满分时不计入")
+    void groupTaskDimensionSkipsMissingData() {
+        when(courseGroupMemberMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+        assertThat(component.aggregateGroupTask(STUDENT_ID, COURSE_ID)).isNull();
+
+        when(courseGroupMemberMapper.selectOne(any(Wrapper.class))).thenReturn(groupMember(7L));
+        when(groupTaskMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(groupTask(1L, "100")));
+        when(groupTaskSubmissionMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateGroupTask(STUDENT_ID, COURSE_ID)).isNull();
     }
 
     // ==================== 同步写入 ====================
@@ -567,6 +611,35 @@ class GradeSyncComponentTest {
         record.setStudentId(STUDENT_ID);
         record.setStatus(status);
         return record;
+    }
+
+    private CourseGroupMember groupMember(Long groupId) {
+        CourseGroupMember member = new CourseGroupMember();
+        member.setGroupId(groupId);
+        member.setCourseId(COURSE_ID);
+        member.setStudentId(STUDENT_ID);
+        return member;
+    }
+
+    private GroupTask groupTask(Long id, String maxScore) {
+        GroupTask task = new GroupTask();
+        task.setId(id);
+        task.setCourseId(COURSE_ID);
+        task.setStatus("PUBLISHED");
+        task.setMaxScore(new BigDecimal(maxScore));
+        return task;
+    }
+
+    private GroupTaskSubmission groupTaskSubmission(Long id, Long taskId, String score, LocalDateTime gradedAt) {
+        GroupTaskSubmission submission = new GroupTaskSubmission();
+        submission.setId(id);
+        submission.setTaskId(taskId);
+        submission.setCourseId(COURSE_ID);
+        submission.setGroupId(7L);
+        submission.setStatus("GRADED");
+        submission.setScore(new BigDecimal(score));
+        submission.setGradedAt(gradedAt);
+        return submission;
     }
 
     private GradeItem autoRow(String remark) {        GradeItem item = new GradeItem();

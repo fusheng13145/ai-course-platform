@@ -8,6 +8,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
+import java.util.Objects;
+
 /**
  * 成绩自动汇总的事件触发器。
  *
@@ -54,6 +57,25 @@ public class GradeAutoRecalcComponent {
         }
         runAfterCommit(() -> runQuietly(() -> gradeSyncComponent.syncCourse(courseId),
                 "course=" + courseId));
+    }
+
+    /**
+     * 事件入口：本事务提交后重算指定学生集合（如小组评分，只影响该组成员）。
+     * 一次事务内完成整组重算，避免按人开事务把大组评分放大成多次提交。
+     */
+    public void recalcStudentsAfterCommit(List<Long> studentIds, Long courseId) {
+        if (studentIds == null || studentIds.isEmpty() || courseId == null) {
+            return;
+        }
+        List<Long> ids = studentIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        runAfterCommit(() -> runQuietly(() -> {
+            for (Long studentId : ids) {
+                gradeSyncComponent.syncStudentCourse(studentId, courseId);
+            }
+        }, "course=" + courseId + ", students=" + ids.size()));
     }
 
     private void runAfterCommit(Runnable task) {
