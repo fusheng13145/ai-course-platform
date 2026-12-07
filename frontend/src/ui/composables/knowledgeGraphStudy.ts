@@ -142,3 +142,24 @@ export function studyLegend(
     { level: 'unknown', label: '未评估', color: COLORS.unknown },
   ]
 }
+
+/**
+ * 班级视角下按平均掌握度升序取薄弱学生，供教师直接下钻。
+ * 只收有掌握度证据的学生；未评估不参与排名，避免把“没作答”误当 0 分。
+ */
+export function weakStudentsOf(
+  students: StudentStudySummary[] | null | undefined,
+  limit = 5,
+): StudentStudySummary[] {
+  return [...(students ?? [])]
+    .filter(
+      (student) =>
+        typeof student.averageMastery === 'number' && Number.isFinite(student.averageMastery),
+    )
+    .sort(
+      (left, right) =>
+        (left.averageMastery as number) - (right.averageMastery as number) ||
+        String(left.studentId).localeCompare(String(right.studentId), 'zh-Hans-CN'),
+    )
+    .slice(0, Math.max(0, limit))
+}

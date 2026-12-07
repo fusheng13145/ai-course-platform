@@ -177,7 +177,7 @@
             }}</span>
           </div>
 
-          <label v-if="!isStudent && studyStudents.length" class="kg-control-field">
+          <label v-if="!isStudent && studyClassStudents.length" class="kg-control-field">
             <span class="kg-control-label">看学生</span>
             <select
               v-model="studyStudentId"
@@ -186,7 +186,7 @@
               @change="onStudyStudentChange"
             >
               <option value="">班级平均</option>
-              <option v-for="student in studyStudents" :key="`study-${student.studentId}`" :value="String(student.studentId)">
+              <option v-for="student in studyClassStudents" :key="`study-${student.studentId}`" :value="String(student.studentId)">
                 {{ student.studentName || student.studentNo || `学生 #${student.studentId}` }}
               </option>
             </select>
@@ -319,7 +319,7 @@
 
         <div v-if="studyOverview" class="kg-study-strip">
           <span class="kg-study-summary">
-            {{ studyOverview.scope === 'class' ? '班级平均' : '我的学情' }} ·
+            {{ studyScopeLabel }} ·
             已评估 {{ studySummary?.assessedPointCount ?? 0 }}/{{ studySummary?.pointCount ?? 0 }} 点
             <template v-if="studySummary?.averageMastery !== null && studySummary?.averageMastery !== undefined">
               · 平均掌握 {{ Math.round(studySummary.averageMastery) }} 分
@@ -335,6 +335,24 @@
           </span>
           <span v-if="studyError" class="kg-study-error">{{ studyError }}</span>
           <span v-else-if="studyLoading" class="kg-study-loading">更新中…</span>
+        </div>
+
+        <div v-if="!isStudent && weakStudyStudents.length" class="kg-study-weak">
+          <span class="kg-study-weak-label">薄弱学生</span>
+          <button
+            v-for="student in weakStudyStudents"
+            :key="`weak-${student.studentId}`"
+            type="button"
+            class="kg-study-weak-chip"
+            :class="{ 'is-active': studyStudentId === String(student.studentId) }"
+            @click="focusStudyStudent(student.studentId)"
+          >
+            {{ student.studentName || student.studentNo || `学生 #${student.studentId}` }}
+            <b v-if="student.averageMastery !== null && student.averageMastery !== undefined">
+              {{ Math.round(student.averageMastery) }}
+            </b>
+          </button>
+          <button type="button" class="text-btn" @click="focusStudyStudent(null)">班级平均</button>
         </div>
 
         <div v-if="activeView === 'chapter'" class="kg-chapter-picker">
@@ -975,7 +993,9 @@ import {
   studyRateOf,
   studyValueText,
   toStudyMap,
+  weakStudentsOf,
   type PointStudy,
+  type StudentStudySummary,
   type StudyMetric,
   type StudyOverview,
 } from '../../../composables/knowledgeGraphStudy'
@@ -1132,9 +1152,18 @@ const studyError = ref('')
 const studyMetric = ref<StudyMetric>('mastery')
 const STUDY_METRICS: StudyMetric[] = ['mastery', 'completion']
 const studyStudentId = ref('')
+/** 教师从班级视角下钻到单个学生后，班级名单不能随当前 overview 丢失，单独缓存。 */
+const studyClassStudents = ref<StudentStudySummary[]>([])
 const studyMap = computed(() => toStudyMap(studyOverview.value))
 const studySummary = computed(() => studyOverview.value?.summary ?? null)
-const studyStudents = computed(() => studyOverview.value?.students ?? [])
+const weakStudyStudents = computed(() => weakStudentsOf(studyClassStudents.value, 5))
+const studyScopeLabel = computed(() => {
+  const overview = studyOverview.value
+  if (!overview) return ''
+  if (overview.scope === 'class') return '班级平均'
+  if (isStudent.value) return '我的学情'
+  return overview.studentName || '学生学情'
+})
 const studyColorFor = (pointId: number | string): string | null => {
   const point = studyMap.value.get(String(pointId))
   if (!point) return null
@@ -3348,6 +3377,10 @@ async function loadStudyOverview(studentId?: number | string | null) {
     const body = (unwrap(await knowledgeApi.getStudyOverview(props.courseId, targetId)) ||
       null) as StudyOverview | null
     studyOverview.value = body
+    if (body?.scope === 'class') {
+      studyClassStudents.value = body.students ?? []
+      if (!isStudent.value) studyStudentId.value = ''
+    }
     if (body?.scope === 'student' && body.studentId !== undefined && body.studentId !== null) {
       studyStudentId.value = String(body.studentId)
     }
@@ -3361,6 +3394,11 @@ async function loadStudyOverview(studentId?: number | string | null) {
 }
 
 function onStudyStudentChange() {
+  void loadStudyOverview(studyStudentId.value || null)
+}
+
+function focusStudyStudent(studentId: number | string | null) {
+  studyStudentId.value = studentId === null ? '' : String(studentId)
   void loadStudyOverview(studyStudentId.value || null)
 }
 
@@ -4045,13 +4083,44 @@ watch(
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--r-pill);
 }
 .kg-study-error {
   color: var(--danger, #b42318);
 }
 .kg-study-loading {
   color: var(--ink-3);
+}
+.kg-study-weak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.kg-study-weak-label {
+  color: var(--ink-3);
+}
+.kg-study-weak-chip {
+  border: 1px solid var(--line-soft, #e3e7eb);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  padding: 2px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.kg-study-weak-chip:hover {
+  border-color: var(--accent, #106f63);
+}
+.kg-study-weak-chip.is-active {
+  border-color: var(--accent, #106f63);
+  color: var(--accent, #106f63);
+}
+.kg-study-weak-chip b {
+  margin-left: 3px;
+  font-weight: 600;
 }
 /* 章节骨架边（包含章节）：暖黄色框架线；先修关系：青色长点划线并带方向箭头。 */
 .kg-svg line.is-chapter-frame {

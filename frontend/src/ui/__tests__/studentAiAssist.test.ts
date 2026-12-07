@@ -17,6 +17,7 @@ const courseApi = vi.hoisted(() => ({ getCourseById: vi.fn() }))
 const knowledgeApi = vi.hoisted(() => ({
   getRelationGraphData: vi.fn(),
   getKnowledgeOverview: vi.fn(),
+  getStudyOverview: vi.fn(),
   getLearningMap: vi.fn(),
   getMastery: vi.fn(),
   getKnowledgePointById: vi.fn(),
@@ -120,6 +121,7 @@ beforeEach(() => {
     },
   })
   knowledgeApi.getKnowledgeOverview.mockResolvedValue({ data: {} })
+  knowledgeApi.getStudyOverview.mockResolvedValue({ data: null })
   knowledgeApi.getLearningMap.mockResolvedValue({ data: null })
   knowledgeApi.getKnowledgePointById.mockResolvedValue({ data: null })
   knowledgeApi.getMastery.mockResolvedValue({ data: { score: 78, level: '熟练' } })
@@ -715,7 +717,7 @@ describe('知识图谱 · 路径规划与高亮', () => {
     expect(wrapper.findAll('.kg-node.is-dim')).toHaveLength(0)
   })
 
-  it('后端 404（无路可走）按"不可达"呈现，不报"规划失败"', async () => {
+  it('后端 404（无路可走）按"没有找到可用路径"呈现，不报"规划失败"', async () => {
     mockChainGraph()
     // 后端对"无路径"返回 404 + note，axios 会 reject —— 这是业务结论，不是故障
     knowledgeApi.planLearningPath.mockRejectedValue({
@@ -727,12 +729,12 @@ describe('知识图谱 · 路径规划与高亮', () => {
 
     await planTo(wrapper, '1', '3')
 
-    expect(wrapper.text()).toContain('不可达')
+    expect(wrapper.text()).toContain('没有找到可用路径')
     expect(wrapper.text()).not.toContain('路径规划失败')
     expect(wrapper.findAll('.kg-node.is-path')).toHaveLength(0)
   })
 
-  it('未找到路径：如实提示不可达，且一个点都不点亮（不可达不等于全图重要）', async () => {
+  it('未找到路径：如实提示没有可用路径，且一个点都不点亮（不可达不等于全图重要）', async () => {
     mockChainGraph()
     knowledgeApi.planLearningPath.mockResolvedValue({
       data: { found: false, hops: 0, mode: 'LOCAL', path: [] },
@@ -743,7 +745,7 @@ describe('知识图谱 · 路径规划与高亮', () => {
 
     await planTo(wrapper, '1', '3')
 
-    expect(wrapper.text()).toContain('不可达')
+    expect(wrapper.text()).toContain('没有找到可用路径')
     expect(wrapper.findAll('.kg-node.is-path')).toHaveLength(0)
     expect(wrapper.findAll('.kg-svg line.is-path')).toHaveLength(0)
     expect(wrapper.findAll('.kg-node.is-dim')).toHaveLength(0)

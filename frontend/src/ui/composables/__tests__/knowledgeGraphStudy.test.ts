@@ -7,6 +7,7 @@ import {
   studyLevelOf,
   studyRateOf,
   toStudyMap,
+  weakStudentsOf,
   type StudyOverview,
 } from '../knowledgeGraphStudy'
 
@@ -60,5 +61,17 @@ describe('knowledgeGraphStudy', () => {
     expect(studyColorOf({ pointId: 8, answered: true, masteryScore: 59 }, 'mastery')).toBe(
       '#cf5b4a',
     )
+  })
+
+  it('薄弱学生只取有掌握度证据者，按分数升序并截断', () => {
+    const students = [
+      { studentId: 1, studentName: '甲', averageMastery: 90 },
+      { studentId: 2, studentName: '乙', averageMastery: null },
+      { studentId: 3, studentName: '丙', averageMastery: 40 },
+      { studentId: 4, studentName: '丁', averageMastery: 70 },
+    ]
+    expect(weakStudentsOf(students, 2).map((student) => student.studentId)).toEqual([3, 4])
+    expect(weakStudentsOf([], 5)).toEqual([])
+    expect(weakStudentsOf(null, 5)).toEqual([])
   })
 })
