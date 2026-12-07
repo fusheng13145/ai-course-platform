@@ -83,6 +83,22 @@ export const extractKnowledgePoints = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/knowledge/extract', data) as Promise<ApiEnvelope<ApiData>>
 /**
+ * AI 建图预览（POST /knowledge/extract/preview，教师/管理员权限）
+ * 只返回候选节点/关系与 existing/valid/duplicate 标记，不落库。
+ */
+export const previewKnowledgeExtraction = (
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/knowledge/extract/preview', data) as Promise<ApiEnvelope<ApiData>>
+/**
+ * AI 建图确认落库（POST /knowledge/extract/apply，教师/管理员权限）
+ * 只写入选中的新节点/关系；可选 chapterId 把节点挂到章节。
+ */
+export const applyKnowledgeExtraction = (
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/knowledge/extract/apply', data) as Promise<ApiEnvelope<ApiData>>
+/**
  * 课程知识图谱可视化图数据（GET /knowledge/relations/graph/{courseId}，nodes + links）
  * @param {number} courseId 课程ID
  */
@@ -198,6 +214,8 @@ export default {
   getRootPoints,
   getKnowledgeOverview,
   extractKnowledgePoints,
+  previewKnowledgeExtraction,
+  applyKnowledgeExtraction,
   getRelationGraphData,
   getLearningMap,
   getStudyOverview,

@@ -65,6 +65,8 @@ class KnowledgeControllerTest extends ControllerTestBase {
     private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
     @MockitoBean
     private com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
+    @MockitoBean
+    private com.aicourse.application.knowledge.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
 
     private KnowledgePoint samplePoint() {
         KnowledgePoint p = new KnowledgePoint();

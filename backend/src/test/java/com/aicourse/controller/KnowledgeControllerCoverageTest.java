@@ -88,6 +88,7 @@ class KnowledgeControllerCoverageTest extends ControllerTestBase {
     @MockitoBean private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
     @MockitoBean private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
     @MockitoBean private com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
+    @MockitoBean private com.aicourse.application.knowledge.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
 
     @BeforeEach
     void registerEntityMetadata() {

@@ -57,6 +57,20 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
     [{ courseId: 3, content: '文本' }],
     [{ courseId: 3, content: '文本' }],
   ],
+  [
+    'previewKnowledgeExtraction',
+    'post',
+    '/knowledge/extract/preview',
+    [{ courseId: 3, content: '文本' }],
+    [{ courseId: 3, content: '文本' }],
+  ],
+  [
+    'applyKnowledgeExtraction',
+    'post',
+    '/knowledge/extract/apply',
+    [{ courseId: 3, nodes: [], relations: [] }],
+    [{ courseId: 3, nodes: [], relations: [] }],
+  ],
   ['getRelationGraphData', 'get', '/knowledge/relations/graph/3', [3], []],
   ['getStudyContext', 'get', '/knowledge/points/4/study-context', [4], []],
   [

@@ -5,6 +5,14 @@
         <h2>知识图谱</h2>
       </div>
       <div class="course-tab-actions">
+        <button
+          v-if="!isStudent"
+          class="btn btn-ghost"
+          type="button"
+          @click="extractionOpen = true"
+        >
+          AI 建图
+        </button>
         <button class="btn btn-ghost" :disabled="graphLoading" @click="loadGraph">重载图谱</button>
         <button class="btn btn-ghost" :disabled="overviewLoading" @click="loadOverview">
           重载概览
@@ -959,6 +967,12 @@
     </div>
 
     <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
+    <KnowledgeExtractionModal
+      v-model:open="extractionOpen"
+      :course-id="props.courseId"
+      :chapters="chapterOptions"
+      @applied="onExtractionApplied"
+    />
   </section>
 </template>
 
@@ -967,6 +981,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import Icon from '../../../components/Icon.vue'
+import KnowledgeExtractionModal from './KnowledgeExtractionModal.vue'
 import { useUi } from '../../../composables/ui'
 import {
   buildChapterOptions,
@@ -1134,6 +1149,7 @@ const router = useRouter()
 /** 课程学习地图：图谱节点详情里的资料/作业/考试与章节页共用同一份章节归属。 */
 const learningMap = ref<LearningMap | null>(null)
 const previewOpen = ref(false)
+const extractionOpen = ref(false)
 const previewRow = ref<{ id: number | string; fileName?: string; fileType?: string } | null>(null)
 
 const overview = reactive<Record<string, number | null>>({
@@ -3504,6 +3520,13 @@ async function loadGraph() {
   } finally {
     graphLoading.value = false
   }
+}
+
+async function onExtractionApplied(result: Record<string, unknown>) {
+  const createdNodes = Number(result.createdNodes ?? 0)
+  const createdRelations = Number(result.createdRelations ?? 0)
+  toast(`建图已入库：新增 ${createdNodes} 点 / ${createdRelations} 关系`)
+  await Promise.all([loadGraph(), loadOverview(), loadLearningMap()])
 }
 
 async function planPath() {

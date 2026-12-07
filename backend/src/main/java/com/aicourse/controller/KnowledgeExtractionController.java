@@ -1,8 +1,10 @@
 package com.aicourse.controller;
 
+import com.aicourse.application.knowledge.KnowledgeExtractionApplicationService;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.KnowledgeExtractDTO;
+import com.aicourse.dto.KnowledgeExtractionApplyDTO;
 import com.aicourse.dto.KnowledgePathPlanDTO;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
@@ -13,6 +15,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.KnowledgeGraphService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.common.AiCallContext;
+import com.aicourse.vo.KnowledgeExtractionPreviewVO;
 import com.aicourse.vo.KnowledgePathPlanVO;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -48,17 +51,20 @@ public class KnowledgeExtractionController {
     private final AIService aiService;
     private final KnowledgeGraphService knowledgeGraphService;
     private final CourseAccessControl courseAccessControl;
+    private final KnowledgeExtractionApplicationService extractionApplicationService;
 
     public KnowledgeExtractionController(KnowledgeAccessSupport knowledgeAccessSupport,
                                          KnowledgePointService knowledgePointService,
                                          AIService aiService,
                                          KnowledgeGraphService knowledgeGraphService,
-                                         CourseAccessControl courseAccessControl) {
+                                         CourseAccessControl courseAccessControl,
+                                         KnowledgeExtractionApplicationService extractionApplicationService) {
         this.knowledgeAccessSupport = knowledgeAccessSupport;
         this.knowledgePointService = knowledgePointService;
         this.aiService = aiService;
         this.knowledgeGraphService = knowledgeGraphService;
         this.courseAccessControl = courseAccessControl;
+        this.extractionApplicationService = extractionApplicationService;
     }
 
     /**
@@ -83,6 +89,39 @@ public class KnowledgeExtractionController {
             Object nodeCount = result.getOrDefault("nodeCount", 0);
             return ApiResponse.success("AI 抽取完成，共写入 " + nodeCount + " 个知识点", result);
         };
+    }
+
+    /**
+     * AI 建图预览：调用抽取模型但只返回候选，不落库。
+     * 教师审核后走 {@link #applyExtraction(KnowledgeExtractionApplyDTO, Authentication)}。
+     */
+    @PostMapping("/extract/preview")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public Callable<ApiResponse<KnowledgeExtractionPreviewVO>> previewExtraction(
+            @Valid @RequestBody KnowledgeExtractDTO dto, Authentication auth) {
+        final Long courseId = dto.getCourseId();
+        final String content = dto.getContent() != null ? dto.getContent() : "";
+        final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
+        courseAccessControl.assertCanManageCourse(courseId, auth);
+        return () -> {
+            if (content.isBlank()) {
+                return ApiResponse.error(ApiCode.BAD_REQUEST, "请提供待抽取的课程内容");
+            }
+            String json = AiCallContext.run(userId, courseId, "GRAPH_EXTRACT_PREVIEW",
+                    () -> aiService.extractKnowledgeGraphJson(content));
+            return ApiResponse.success("AI 候选已生成，请审核后入库",
+                    extractionApplicationService.preview(courseId, json));
+        };
+    }
+
+    /** 教师确认后落库：只写入选中的新节点/关系，可同时挂到指定章节。 */
+    @PostMapping("/extract/apply")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<Map<String, Object>> applyExtraction(
+            @Valid @RequestBody KnowledgeExtractionApplyDTO dto, Authentication auth) {
+        courseAccessControl.assertCanManageCourse(dto.getCourseId(), auth);
+        Map<String, Object> result = extractionApplicationService.apply(dto);
+        return ApiResponse.success("建图候选已入库", result);
     }
 
     /** 起点到目标知识点的最优（最短跳数）学习路径规划。 */
