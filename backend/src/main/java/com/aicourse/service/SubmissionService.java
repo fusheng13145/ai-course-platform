@@ -58,6 +58,13 @@ public interface SubmissionService extends IService<Submission> {
     Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId);
 
     /**
+     * 教师评分（按题给分版）：questionScores 非空时服务端以逐题合计作为总分，
+     * 并把主观题得分回写 submission_data.questionGrade.rows。
+     */
+    Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
+                               java.util.Map<Long, BigDecimal> questionScores);
+
+    /**
      * 教师端批改作业（/teacher/assignments/{id}/submissions/{sid} 接口业务下沉）：
      * 校验提交记录存在且属于指定作业，其余语义与 {@link #gradeSubmission} 完全一致
      * （2026-11-14 P1-2 批阅语义统一：此前本路径不含逾期扣分/百分比/reviewCount，

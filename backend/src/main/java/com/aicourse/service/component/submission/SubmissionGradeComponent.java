@@ -26,6 +26,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 提交评分组件：教师评分 / 教师端批改 / AI 智能评分 / 逾期扣分重算。
@@ -85,6 +86,16 @@ public class SubmissionGradeComponent {
      * 教师评分
      */
     public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId) {
+        return gradeSubmission(submissionId, score, feedback, graderId, null);
+    }
+
+    /**
+     * 教师评分（按题给分版）。
+     *
+     * @param questionScores 题目ID → 得分；非空时只允许覆盖主观题，总分改为逐题合计
+     */
+    public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
+                                      Map<Long, BigDecimal> questionScores) {
         Submission submission = submissionMapper.selectById(submissionId);
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
@@ -101,7 +112,8 @@ public class SubmissionGradeComponent {
         Task task = taskService.getById(submission.getTaskId());
         BigDecimal maxScore = task != null && task.getMaxScore() != null
                 ? task.getMaxScore() : submission.getMaxScore();
-        if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+        boolean perQuestion = questionScores != null && !questionScores.isEmpty();
+        if (!perQuestion && maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
                 && score.compareTo(maxScore) > 0) {
             throw new BusinessException(ApiCode.BAD_REQUEST,
                     "分数不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
@@ -109,11 +121,25 @@ public class SubmissionGradeComponent {
         // 回填展示字段（不落库），使批改响应 VO 携带满分与百分比
         submission.setMaxScore(maxScore);
 
+        // 按题给分：先回写逐题得分并重算总分，再叠加逾期扣分。
+        String existingData = submission.getSubmissionData() != null ? submission.getSubmissionData() : "{}";
+        BigDecimal baseScore = score;
+        if (questionScores != null && !questionScores.isEmpty()) {
+            QuestionScoreResult questionResult = applyQuestionScores(existingData, questionScores);
+            existingData = questionResult.submissionData();
+            baseScore = questionResult.totalScore();
+            if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+                    && baseScore.compareTo(maxScore) > 0) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "逐题合计不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
+            }
+        }
+
         // 计算实际得分（扣除逾期扣分）
-        BigDecimal finalScore = score;
+        BigDecimal finalScore = baseScore;
         if (Boolean.TRUE.equals(submission.getIsLate()) && submission.getLatePenalty() != null &&
                 submission.getLatePenalty().compareTo(BigDecimal.ZERO) > 0) {
-            finalScore = score.subtract(submission.getLatePenalty());
+            finalScore = baseScore.subtract(submission.getLatePenalty());
             if (finalScore.compareTo(BigDecimal.ZERO) < 0) {
                 finalScore = BigDecimal.ZERO;
             }
@@ -134,7 +160,6 @@ public class SubmissionGradeComponent {
         }
 
         // 在submissionData中记录批阅次数（reviewCount）
-        String existingData = submission.getSubmissionData() != null ? submission.getSubmissionData() : "{}";
         int currentReviewCount = jsonSupport.extractIntFromJson(existingData, "reviewCount");
         String updatedData = jsonSupport.updateJsonField(existingData, "reviewCount", String.valueOf(currentReviewCount + 1));
         updatedData = jsonSupport.updateJsonField(updatedData, "lastReviewAt", LocalDateTime.now().toString());
@@ -170,6 +195,77 @@ public class SubmissionGradeComponent {
         recalcGradeItems(submission, task);
 
         return submission;
+    }
+
+    /**
+     * 把教师按题给分写回 {@code submission_data.questionGrade.rows}，返回逐题合计。
+     * 只允许改主观题；客观题分数由自动判分产生，避免同一题出现两套口径。
+     */
+    @SuppressWarnings("unchecked")
+    private QuestionScoreResult applyQuestionScores(String existingData, Map<Long, BigDecimal> questionScores) {
+        Map<String, Object> data = jsonSupport.parseData(existingData);
+        Object gradeObject = data.get("questionGrade");
+        if (!(gradeObject instanceof Map<?, ?>)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "该提交没有逐题判分明细，不能按题给分");
+        }
+        Map<String, Object> grade = (Map<String, Object>) gradeObject;
+        Object rowsObject = grade.get("rows");
+        if (!(rowsObject instanceof List<?>)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "该提交没有逐题判分明细，不能按题给分");
+        }
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) rowsObject;
+        for (Map.Entry<Long, BigDecimal> entry : questionScores.entrySet()) {
+            Map<String, Object> row = rows.stream()
+                    .filter(item -> String.valueOf(item.get("questionId")).equals(String.valueOf(entry.getKey())))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException(ApiCode.BAD_REQUEST,
+                            "题目 #" + entry.getKey() + " 不属于本次提交"));
+            if (!Boolean.TRUE.equals(row.get("subjective"))) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "题目 #" + entry.getKey() + " 是客观题，由系统判分，不能单独改分");
+            }
+            BigDecimal fullScore = toDecimal(row.get("fullScore"));
+            BigDecimal value = entry.getValue();
+            if (value == null || value.compareTo(BigDecimal.ZERO) < 0
+                    || (fullScore != null && value.compareTo(fullScore) > 0)) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "题目 #" + entry.getKey() + " 得分需在 0"
+                                + (fullScore == null ? "" : "~" + fullScore.stripTrailingZeros().toPlainString())
+                                + " 之间");
+            }
+            row.put("score", value);
+            row.put("graded", true);
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (Map<String, Object> row : rows) {
+            BigDecimal score = toDecimal(row.get("score"));
+            if (score != null) {
+                total = total.add(score);
+            }
+        }
+        data.put("questionGrade", grade);
+        data.put("teacherScored", "true");
+        return new QuestionScoreResult(jsonSupport.serializeData(data), total);
+    }
+
+    private BigDecimal toDecimal(Object value) {
+        if (value instanceof BigDecimal decimal) {
+            return decimal;
+        }
+        if (value instanceof Number number) {
+            return new BigDecimal(number.toString());
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            try {
+                return new BigDecimal(text.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private record QuestionScoreResult(String submissionData, BigDecimal totalScore) {
     }
 
     /**

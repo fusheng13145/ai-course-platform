@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   gradeSubmission: vi.fn(),
   returnSubmission: vi.fn(),
   aiGrade: vi.fn(),
+  getTaskQuestions: vi.fn(),
   message: Object.assign(vi.fn(), {
     info: vi.fn(),
     success: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock('@/api/submission', () => ({
     aiGrade: mocks.aiGrade,
   },
 }))
+vi.mock('@/api/task', () => ({ default: { getTaskQuestions: mocks.getTaskQuestions } }))
 // 浮层宿主接缝：断言经同一组 message spy 观察，语义不变。
 import { setOverlayHost } from '@/bootstrap/overlayHost'
 setOverlayHost({ message: mocks.message })
@@ -34,6 +36,10 @@ const message = mocks.message
 function makeSubmission(overrides: Partial<Submission>): Submission {
   return { id: 1, taskId: 31, studentId: 8, status: 'SUBMITTED', ...overrides }
 }
+
+beforeEach(() => {
+  mocks.getTaskQuestions.mockResolvedValue({ data: [] })
+})
 
 function setup(submissions: Submission[]) {
   const list = ref<Submission[]>(submissions)
@@ -126,6 +132,54 @@ describe('useSubmissionGrading - 批改流校验', () => {
     await expect(grading.submitGrade()).resolves.toBe(false)
     expect(grading.gradeModal.visible).toBe(true)
     expect(onGraded).not.toHaveBeenCalled()
+  })
+
+  it('题目化作业按题给分：主观题输入后总分合计，payload 带 questionScores', async () => {
+    const row = makeSubmission({
+      id: 43,
+      maxScore: 100,
+      submissionData: JSON.stringify({
+        questionGrade: {
+          rows: [
+            { questionId: 101, subjective: true, fullScore: 20, score: null },
+            { questionId: 102, subjective: false, fullScore: 10, score: 8 },
+          ],
+        },
+      }),
+    })
+    mocks.gradeSubmission.mockResolvedValue({ code: 200, data: {} })
+    const { grading } = setup([row])
+    grading.openGrade(row)
+
+    expect(grading.hasPerQuestionGrading.value).toBe(true)
+    grading.gradeModal.form.questionScores['101'] = 15
+    grading.recalcScoreFromQuestions()
+    expect(grading.gradeModal.form.score).toBe(23)
+
+    await expect(grading.submitGrade()).resolves.toBe(true)
+    expect(mocks.gradeSubmission).toHaveBeenCalledWith(43, {
+      score: 23,
+      feedback: '',
+      questionScores: { 101: 15 },
+    })
+  })
+
+  it('主观题未填分时不提交', async () => {
+    const row = makeSubmission({
+      id: 44,
+      maxScore: 100,
+      submissionData: JSON.stringify({
+        questionGrade: {
+          rows: [{ questionId: 101, subjective: true, fullScore: 20, score: null }],
+        },
+      }),
+    })
+    const { grading } = setup([row])
+    grading.openGrade(row)
+
+    await expect(grading.submitGrade()).resolves.toBe(false)
+    expect(message.warning).toHaveBeenCalledWith('请填写第 1 题得分')
+    expect(mocks.gradeSubmission).not.toHaveBeenCalled()
   })
 })
 

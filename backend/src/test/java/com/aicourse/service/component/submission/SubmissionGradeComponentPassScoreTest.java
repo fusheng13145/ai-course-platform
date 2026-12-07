@@ -3,6 +3,7 @@ package com.aicourse.service.component.submission;
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
+import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
@@ -14,9 +15,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -91,5 +94,41 @@ class SubmissionGradeComponentPassScoreTest {
         assertEquals(0, new BigDecimal("60").compareTo(result.getScore()));
         assertTrue(!result.getSubmissionData().contains("autoReturned"));
         verify(submissionMapper).updateById(any(Submission.class));
+    }
+
+    @Test
+    @DisplayName("按题给分：主观题得分写回逐题明细，总分按逐题合计")
+    void questionScores_recalculateTotal() {
+        task.setPassScore(null);
+        submission.setSubmissionData("""
+                {"questionGrade":{"rows":[
+                  {"questionId":101,"subjective":true,"fullScore":20,"score":null},
+                  {"questionId":102,"subjective":false,"fullScore":10,"score":10}
+                ]}}
+                """);
+
+        Submission result = component.gradeSubmission(
+                1L, new BigDecimal("999"), "按题批改", 7L,
+                Map.of(101L, new BigDecimal("15")));
+
+        assertEquals(0, new BigDecimal("25").compareTo(result.getScore()));
+        assertEquals(SubmissionStatus.GRADED, result.getStatus());
+        assertTrue(result.getSubmissionData().contains("\"teacherScored\":\"true\""));
+        assertTrue(result.getSubmissionData().contains("\"questionId\":101"));
+        assertTrue(result.getSubmissionData().contains("\"score\":15"));
+    }
+
+    @Test
+    @DisplayName("按题给分：客观题不允许单独改分")
+    void questionScores_rejectObjectiveOverride() {
+        submission.setSubmissionData("""
+                {"questionGrade":{"rows":[
+                  {"questionId":102,"subjective":false,"fullScore":10,"score":10}
+                ]}}
+                """);
+
+        assertThrows(BusinessException.class, () -> component.gradeSubmission(
+                1L, new BigDecimal("10"), "", 7L,
+                Map.of(102L, new BigDecimal("10"))));
     }
 }

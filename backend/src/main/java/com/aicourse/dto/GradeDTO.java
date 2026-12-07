@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 /**
  * 作业评分请求 DTO（白名单）
@@ -25,4 +26,11 @@ public class GradeDTO {
     @Schema(description = "教师评语")
     @Size(max = 5000, message = "评语过长")
     private String feedback;
+
+    /**
+     * 按题给分：题目ID → 该题得分。仅允许用于主观题；提供后服务端以各题合计作为总分，
+     * 并回写 submission_data.questionGrade.rows，便于学生逐题回看。
+     */
+    @Schema(description = "按题给分（题目ID → 得分），仅主观题；提供后总分按逐题合计")
+    private Map<Long, BigDecimal> questionScores;
 }

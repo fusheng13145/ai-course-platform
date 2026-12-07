@@ -161,6 +161,20 @@
                     </template>
                   </template>
                 </p>
+                <div v-if="row.subjective" class="grade-q-input">
+                  <label :for="`grade-score-${row.questionId}`">本题得分</label>
+                  <input
+                    :id="`grade-score-${row.questionId}`"
+                    v-model="gradeModal.form.questionScores[String(row.questionId)]"
+                    class="input"
+                    type="number"
+                    min="0"
+                    :max="Number(row.fullScore ?? 0)"
+                    step="0.5"
+                    @input="recalcScoreFromQuestions"
+                  />
+                  <span>/ {{ scoreText(row.fullScore) }}</span>
+                </div>
               </li>
             </ol>
           </section>
@@ -250,12 +264,13 @@
           </section>
 
           <label class="field">
-            <span>评分（0–{{ maxScore }}）</span>
+            <span>{{ hasPerQuestionGrading ? '总分（按题合计）' : `评分（0–${maxScore}）` }}</span>
             <input
               v-model="gradeModal.form.score"
               class="input"
               inputmode="numeric"
               aria-label="评分"
+              :readonly="hasPerQuestionGrading"
             />
           </label>
 
@@ -278,7 +293,13 @@
             </button>
           </div>
 
-          <p class="hint">AI 只回填建议分，提交后才写入成绩。</p>
+          <p class="hint">
+            {{
+              hasPerQuestionGrading
+                ? '主观题逐题给分，总分自动合计；客观题沿用系统判分。'
+                : 'AI 只回填建议分，提交后才写入成绩。'
+            }}
+          </p>
         </div>
       </div>
 
@@ -500,6 +521,8 @@ const {
   gradeModal,
   gradeRowHasContent,
   gradeRows,
+  hasPerQuestionGrading,
+  recalcScoreFromQuestions,
   gradeQuestionOf,
   returnModal,
   runAiPreview,
@@ -1091,5 +1114,16 @@ onBeforeUnmount(() => {
   margin: 4px 0 0;
   color: var(--ink-3);
   font-size: var(--fs-compact);
+}
+.grade-q-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: var(--fs-compact);
+}
+.grade-q-input .input {
+  width: 92px;
 }
 </style>

@@ -109,7 +109,18 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
             @CacheEvict(cacheNames = "analytics", key = "'teacher_' + #graderId")
     })
     public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId) {
-        return gradeComponent.gradeSubmission(submissionId, score, feedback, graderId);
+        return gradeSubmission(submissionId, score, feedback, graderId, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "analytics", key = "'overview'"),
+            @CacheEvict(cacheNames = "analytics", key = "'teacher_' + #graderId")
+    })
+    public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
+                                      java.util.Map<Long, BigDecimal> questionScores) {
+        return gradeComponent.gradeSubmission(submissionId, score, feedback, graderId, questionScores);
     }
 
     @Override

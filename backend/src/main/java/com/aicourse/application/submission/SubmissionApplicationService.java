@@ -243,8 +243,13 @@ public class SubmissionApplicationService {
     /** 教师评分（管理权限断言）。 */
     public Submission grade(Long submissionId, GradeDTO grade, Authentication auth) {
         accessControl.assertManageable(submissionId, auth);
+        if (grade.getQuestionScores() == null || grade.getQuestionScores().isEmpty()) {
+            return submissionService.gradeSubmission(
+                    submissionId, grade.getScore(), grade.getFeedback(), principalId(auth));
+        }
         return submissionService.gradeSubmission(
-                submissionId, grade.getScore(), grade.getFeedback(), principalId(auth));
+                submissionId, grade.getScore(), grade.getFeedback(), principalId(auth),
+                grade.getQuestionScores());
     }
 
     /** 退回作业（管理权限断言）。退回后通知学生按意见重交。 */

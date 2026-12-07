@@ -210,7 +210,12 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
   const gradeModal = reactive({
     visible: false,
     row: null as Submission | null,
-    form: { score: null as number | string | null, feedback: '' },
+    form: {
+      score: null as number | string | null,
+      feedback: '',
+      /** 主观题逐题得分：questionId → 输入值；客观题仍用自动判分 */
+      questionScores: {} as Record<string, number | string>,
+    },
     aiLoading: false,
     aiResult: null as AiSuggestionResult | null,
     /** AI 润色中（教师手写评语 → 语言优化） */
@@ -226,6 +231,11 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
   /** 逐题判分明细（题目化作业才有；纯文本提交为空数组） */
   const gradeRows: ComputedRef<AssignmentGradeRow[]> = computed(() =>
     gradeModal.row ? (parseSubmissionData(gradeModal.row.submissionData).grade?.rows ?? []) : [],
+  )
+
+  /** 是否存在主观题：有主观题时总分改为按题合计，避免总分与逐题分不一致 */
+  const hasPerQuestionGrading: ComputedRef<boolean> = computed(() =>
+    gradeRows.value.some((row) => row.subjective),
   )
 
   /** 题面查表：questionId → 题干/选项，供逐题明细展示 */
@@ -244,10 +254,64 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     return Boolean((row.content && String(row.content).trim()) || files.length > 0)
   })
 
+  /**
+   * 按题给分时，总分 = 客观题自动分 + 主观题教师输入分。
+   * 输入为空的主观题按 0 计入，提交前会单独校验必填。
+   */
+  function recalcScoreFromQuestions(): void {
+    if (!hasPerQuestionGrading.value) return
+    let total = 0
+    for (const row of gradeRows.value) {
+      const raw = row.subjective
+        ? gradeModal.form.questionScores[String(row.questionId)]
+        : row.score
+      if (raw === '' || raw == null) continue
+      const value = Number(raw)
+      if (Number.isFinite(value)) total += value
+    }
+    gradeModal.form.score = Math.round(total * 100) / 100
+  }
+
+  /** 校验并组装逐题得分；没有主观题时返回 null，沿用原有总分路径。 */
+  function buildQuestionScores():
+    | { ok: true; scores: Record<string, number>; total: number }
+    | { ok: false; message: string }
+    | null {
+    if (!hasPerQuestionGrading.value) return null
+    const scores: Record<string, number> = {}
+    let total = 0
+    for (const [index, row] of gradeRows.value.entries()) {
+      const raw = row.subjective
+        ? gradeModal.form.questionScores[String(row.questionId)]
+        : row.score
+      if (raw === '' || raw == null) {
+        if (row.subjective) {
+          return { ok: false, message: `请填写第 ${index + 1} 题得分` }
+        }
+        continue
+      }
+      const value = Number(raw)
+      const full = Number(row.fullScore ?? 0)
+      if (!Number.isFinite(value) || value < 0 || (full > 0 && value > full)) {
+        return { ok: false, message: `第 ${index + 1} 题得分需在 0 至 ${full} 之间` }
+      }
+      if (row.subjective) scores[String(row.questionId)] = value
+      total += value
+    }
+    return { ok: true, scores, total: Math.round(total * 100) / 100 }
+  }
+
   function openGrade(row: Submission): void {
     gradeModal.row = row
     gradeModal.form.score = row.score != null ? Number(row.score) : null
     gradeModal.form.feedback = row.feedback || ''
+    gradeModal.form.questionScores = {}
+    for (const gradeRow of gradeRows.value) {
+      if (gradeRow.subjective) {
+        gradeModal.form.questionScores[String(gradeRow.questionId)] =
+          gradeRow.score != null ? Number(gradeRow.score) : ''
+      }
+    }
     // 提交时后端已自动生成 AI 批改建议：开窗即展示，教师不必先点「AI 预批」
     gradeModal.aiResult = parseAiSuggestion(row)
     gradeModal.questions = []
@@ -347,14 +411,25 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
    * @returns 是否提交成功
    */
   async function submitGrade(): Promise<boolean> {
-    if (gradeModal.form.score == null || gradeModal.form.score === '') {
-      overlayHost().message.warning('请填写分数')
+    const questionScoreResult = buildQuestionScores()
+    if (questionScoreResult && !questionScoreResult.ok) {
+      overlayHost().message.warning(questionScoreResult.message)
       return false
     }
-    const score = Number(gradeModal.form.score)
-    if (!gradeModal.row || !Number.isFinite(score)) {
-      overlayHost().message.warning('请输入有效分数')
-      return false
+    let score: number
+    if (questionScoreResult) {
+      score = questionScoreResult.total
+      gradeModal.form.score = score
+    } else {
+      if (gradeModal.form.score == null || gradeModal.form.score === '') {
+        overlayHost().message.warning('请填写分数')
+        return false
+      }
+      score = Number(gradeModal.form.score)
+      if (!gradeModal.row || !Number.isFinite(score)) {
+        overlayHost().message.warning('请输入有效分数')
+        return false
+      }
     }
     const maxScore = gradeModal.maxScore
     if (score < 0 || score > maxScore) {
@@ -362,15 +437,17 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
       return false
     }
     try {
-      await submissionApi.gradeSubmission(gradeModal.row.id, {
+      await submissionApi.gradeSubmission(gradeModal.row!.id, {
         score,
         feedback: gradeModal.form.feedback,
+        ...(questionScoreResult ? { questionScores: questionScoreResult.scores } : {}),
       })
       overlayHost().message.success('批改已提交')
       gradeModal.visible = false
       gradeModal.row = null
       gradeModal.form.score = null
       gradeModal.form.feedback = ''
+      gradeModal.form.questionScores = {}
       gradeModal.aiResult = null
       await onGraded?.()
       return true
@@ -425,6 +502,7 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal.row = null
     gradeModal.form.score = null
     gradeModal.form.feedback = ''
+    gradeModal.form.questionScores = {}
     gradeModal.aiResult = null
     gradeModal.aiLoading = false
     gradeModal.polishLoading = false
@@ -441,6 +519,8 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal,
     gradeRowHasContent,
     gradeRows,
+    hasPerQuestionGrading,
+    recalcScoreFromQuestions,
     gradeQuestionOf,
     returnModal,
     openGrade,
