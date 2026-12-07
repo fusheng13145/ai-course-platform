@@ -63,7 +63,9 @@
 
         <div v-else class="signin-action">
           <label v-if="needsCode" class="field">
-            <span>{{ detail.type === 'QR' ? '扫描教师二维码后输入签到码' : '请输入教师下发的签到码' }}</span>
+            <span>{{
+              detail.type === 'QR' ? '扫描教师二维码后输入签到码' : '请输入教师下发的签到码'
+            }}</span>
             <input v-model.trim="code" class="input" maxlength="32" placeholder="签到码" />
           </label>
 
@@ -73,7 +75,10 @@
           </label>
 
           <p v-if="detail.type === 'LOCATION'" class="hint">
-            定位签到需要浏览器授权位置；平台只记录本次签到所需的经纬度。
+            定位签到需要浏览器授权位置；平台只记录本次签到所需的经纬度<span
+              v-if="detail.locationRadiusMeters"
+              >，并校验是否在 {{ detail.locationRadiusMeters }} 米范围内</span
+            >。
           </p>
 
           <p v-if="actionError" class="form-error">{{ actionError }}</p>
@@ -83,7 +88,9 @@
         </div>
       </div>
 
-      <button class="btn btn-ghost btn-sm refresh-btn" type="button" @click="load">刷新签到状态</button>
+      <button class="btn btn-ghost btn-sm refresh-btn" type="button" @click="load">
+        刷新签到状态
+      </button>
     </template>
   </section>
 </template>
@@ -103,6 +110,7 @@ interface SignInDetail {
   type?: string
   status?: string
   durationMinutes?: number | null
+  locationRadiusMeters?: number | null
   startedAt?: string | null
   closedAt?: string | null
   signed?: boolean
@@ -142,9 +150,13 @@ const statusChip = computed(() => {
 const typeText = computed(() => {
   const raw = String(detail.value?.type || 'NORMAL').toUpperCase()
   return (
-    { NORMAL: '普通签到', QR: '二维码签到', CODE: '签到码签到', GESTURE: '手势签到', LOCATION: '定位签到' }[
-      raw
-    ] || '课堂签到'
+    {
+      NORMAL: '普通签到',
+      QR: '二维码签到',
+      CODE: '签到码签到',
+      GESTURE: '手势签到',
+      LOCATION: '定位签到',
+    }[raw] || '课堂签到'
   )
 })
 
@@ -165,11 +177,15 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    detail.value = unwrap(await interactionApi.getStudentSignInDetail(signInId.value)) as SignInDetail
+    detail.value = unwrap(
+      await interactionApi.getStudentSignInDetail(signInId.value),
+    ) as SignInDetail
   } catch (raw) {
     detail.value = null
     const message = (raw as Error)?.message
-    error.value = message?.includes('未选') ? '你尚未加入该课程，无法查看这次签到。' : '签到信息加载失败，请稍后重试。'
+    error.value = message?.includes('未选')
+      ? '你尚未加入该课程，无法查看这次签到。'
+      : '签到信息加载失败，请稍后重试。'
   } finally {
     loading.value = false
   }
@@ -182,10 +198,11 @@ function currentPosition(): Promise<{ latitude: number; longitude: number }> {
       return
     }
     navigator.geolocation.getCurrentPosition(
-      (position) => resolve({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-      }),
+      (position) =>
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        }),
       () => reject(new Error('定位失败：请允许浏览器获取位置后重试')),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     )

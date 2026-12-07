@@ -60,7 +60,10 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
         assertCourseOwner(signIn.getCourseId(), userId, auth);
         if (signIn.getType() == null || signIn.getType().isBlank()) {
             signIn.setType(SignIn.TYPE_NORMAL);
+        } else {
+            signIn.setType(signIn.getType().trim().toUpperCase());
         }
+        normalizeLocationSetup(signIn);
         signIn.setCreatorId(userId);
         signIn.setStatus(SignIn.STATUS_PENDING);
         signIn.setSignCode(UUID.randomUUID().toString().substring(0, 8).toUpperCase());
@@ -298,7 +301,7 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
      * 修复 P1-2：按签到类型校验学生提交的凭证
      * - CODE / QR：提交的签到码必须与教师下发的 signCode 一致（忽略大小写）
      * - GESTURE：提交的手势必须与教师设置的 gesture 一致
-     * - LOCATION：必须携带经纬度（地理围栏需教师配置目标坐标，此处先保证"开启定位"）
+     * - LOCATION：必须携带合法经纬度，并落在教师设定的中心点半径内
      * - NORMAL：无额外凭证
      */
     private void validateSignInCredential(SignIn signIn, SignInRecord record) {
@@ -322,11 +325,69 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
                 throw new BusinessException("手势错误，签到失败");
             }
         } else if (SignIn.TYPE_LOCATION.equals(type)) {
-            if (record.getLatitude() == null || record.getLongitude() == null) {
+            Double latitude = record.getLatitude();
+            Double longitude = record.getLongitude();
+            if (latitude == null || longitude == null) {
                 throw new BusinessException("请开启定位并授权位置后签到");
+            }
+            if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+                throw new BusinessException("定位坐标无效，请重新定位后签到");
+            }
+            Double centerLatitude = signIn.getLocationLatitude();
+            Double centerLongitude = signIn.getLocationLongitude();
+            Integer radius = signIn.getLocationRadiusMeters();
+            if (centerLatitude == null || centerLongitude == null || radius == null) {
+                // 历史 LOCATION 签到没有围栏：fail-closed，避免"任意位置都能签"
+                throw new BusinessException("该签到未设置有效位置范围，请联系教师重新发起");
+            }
+            double distance = distanceMeters(centerLatitude, centerLongitude, latitude, longitude);
+            if (distance > radius) {
+                throw new BusinessException(
+                        String.format("当前位置距签到点约 %d 米，超出 %d 米范围，签到失败",
+                                Math.round(distance), radius));
             }
         }
         // NORMAL 无需校验凭证
+    }
+
+    /**
+     * 定位签到必须带有效中心点与半径：没有围栏的 LOCATION 签到等于普通签到，直接拒绝创建。
+     * 非定位类型清空位置字段，避免前端误传留下脏数据。
+     */
+    private void normalizeLocationSetup(SignIn signIn) {
+        if (!SignIn.TYPE_LOCATION.equals(signIn.getType())) {
+            signIn.setLocationLatitude(null);
+            signIn.setLocationLongitude(null);
+            signIn.setLocationRadiusMeters(null);
+            return;
+        }
+        Double latitude = signIn.getLocationLatitude();
+        Double longitude = signIn.getLocationLongitude();
+        if (latitude == null || longitude == null) {
+            throw new BusinessException("定位签到需要先设置签到中心点");
+        }
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            throw new BusinessException("签到中心点坐标无效");
+        }
+        Integer radius = signIn.getLocationRadiusMeters();
+        if (radius == null) {
+            radius = 100;
+        }
+        if (radius < 10 || radius > 5000) {
+            throw new BusinessException("定位半径需在 10 到 5000 米之间");
+        }
+        signIn.setLocationRadiusMeters(radius);
+    }
+
+    /** Haversine 球面距离（米）；用于签到地理围栏，不引入额外 GIS 依赖。 */
+    private static double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+        final double earthRadius = 6371000.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     private SignIn requireOngoingCheck(Long id, Long userId, Authentication auth, boolean needOngoing) {

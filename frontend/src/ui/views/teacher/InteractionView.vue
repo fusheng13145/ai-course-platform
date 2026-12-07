@@ -232,6 +232,54 @@
             <option value="LOCATION">定位签到</option>
           </select>
         </label>
+        <template v-if="signForm.type === 'LOCATION'">
+          <label class="field">
+            <span>中心点纬度</span>
+            <input
+              v-model.number="signForm.locationLatitude"
+              class="input"
+              type="number"
+              step="0.000001"
+              min="-90"
+              max="90"
+              placeholder="如 32.2044"
+            />
+          </label>
+          <label class="field">
+            <span>中心点经度</span>
+            <input
+              v-model.number="signForm.locationLongitude"
+              class="input"
+              type="number"
+              step="0.000001"
+              min="-180"
+              max="180"
+              placeholder="如 119.4250"
+            />
+          </label>
+          <label class="field">
+            <span>允许半径（米）</span>
+            <input
+              v-model.number="signForm.locationRadiusMeters"
+              class="input"
+              type="number"
+              step="10"
+              min="10"
+              max="5000"
+            />
+          </label>
+          <div class="field">
+            <span>现场取点</span>
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              :disabled="locating"
+              @click="useCurrentLocation"
+            >
+              {{ locating ? '定位中…' : '使用当前位置' }}
+            </button>
+          </div>
+        </template>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
       <template #footer>
@@ -452,10 +500,21 @@ const formError = ref('')
 
 const signDialog = ref(false)
 const signSubmitting = ref(false)
-const signForm = ref<{ title: string; duration: number; type: string }>({
+const locating = ref(false)
+const signForm = ref<{
+  title: string
+  duration: number
+  type: string
+  locationLatitude: number | null
+  locationLongitude: number | null
+  locationRadiusMeters: number
+}>({
   title: '',
-  duration: 300,
+  duration: 10,
   type: 'NORMAL',
+  locationLatitude: null,
+  locationLongitude: null,
+  locationRadiusMeters: 100,
 })
 
 const voteDialog = ref(false)
@@ -640,8 +699,36 @@ async function loadRushList() {
 
 function openSignIn() {
   formError.value = ''
-  signForm.value = { title: '', duration: 10, type: 'NORMAL' }
+  signForm.value = {
+    title: '',
+    duration: 10,
+    type: 'NORMAL',
+    locationLatitude: null,
+    locationLongitude: null,
+    locationRadiusMeters: 100,
+  }
   signDialog.value = true
+}
+
+function useCurrentLocation() {
+  if (!navigator.geolocation) {
+    formError.value = '当前浏览器不支持定位，请手动填写中心点坐标'
+    return
+  }
+  locating.value = true
+  formError.value = ''
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      signForm.value.locationLatitude = Number(position.coords.latitude.toFixed(6))
+      signForm.value.locationLongitude = Number(position.coords.longitude.toFixed(6))
+      locating.value = false
+    },
+    () => {
+      formError.value = '定位失败：请允许浏览器获取位置，或手动填写中心点坐标'
+      locating.value = false
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+  )
 }
 
 async function submitSignIn() {
@@ -653,16 +740,37 @@ async function submitSignIn() {
     formError.value = '请先选择课程'
     return
   }
+  if (signForm.value.type === 'LOCATION') {
+    const latitude = signForm.value.locationLatitude
+    const longitude = signForm.value.locationLongitude
+    const radius = signForm.value.locationRadiusMeters
+    if (latitude == null || longitude == null) {
+      formError.value = '定位签到需要设置中心点，可点「使用当前位置」'
+      return
+    }
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      formError.value = '中心点坐标超出有效范围'
+      return
+    }
+    if (radius == null || radius < 10 || radius > 5000) {
+      formError.value = '定位半径需在 10 到 5000 米之间'
+      return
+    }
+  }
   signSubmitting.value = true
   try {
-    const body = unwrap(
-      await interactionApi.createSignIn({
-        courseId: courseId.value,
-        title: signForm.value.title.trim(),
-        durationMinutes: signForm.value.duration,
-        type: signForm.value.type,
-      }),
-    )
+    const payload: Record<string, unknown> = {
+      courseId: courseId.value,
+      title: signForm.value.title.trim(),
+      durationMinutes: signForm.value.duration,
+      type: signForm.value.type,
+    }
+    if (signForm.value.type === 'LOCATION') {
+      payload.locationLatitude = signForm.value.locationLatitude
+      payload.locationLongitude = signForm.value.locationLongitude
+      payload.locationRadiusMeters = signForm.value.locationRadiusMeters
+    }
+    const body = unwrap(await interactionApi.createSignIn(payload))
     const id = (body as { id?: number | string })?.id
     if (id) await interactionApi.publishSignIn(id)
     toast('签到已发起并发布', 'ok')

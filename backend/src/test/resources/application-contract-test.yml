@@ -156,6 +156,8 @@ spring:
         - classpath:db/migration/V57__task_visibility_window.sql
         # V58（2026-12-07）：作业及格分与自动打回（纯加列）
         - classpath:db/migration/V58__task_pass_score.sql
+        # V59（2026-12-07）：定位签到地理围栏中心点与半径（纯加列）
+        - classpath:db/migration/V59__sign_in_location_fence.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

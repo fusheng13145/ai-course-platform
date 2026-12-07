@@ -4,7 +4,7 @@ import { type ApiEnvelope, type ApiData } from '@/utils/response'
 // 课堂互动：签到 / 投票（InteractionController，前缀 /interaction，需教师/管理员权限）
 
 /* ===== 签到 ===== */
-// 发起签到 body: { courseId, title, duration?, type? } → SignIn
+// 发起签到 body: { courseId, title, duration?, type?, locationLatitude?, locationLongitude?, locationRadiusMeters? } → SignIn
 export const createSignIn = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
   request.post('/interaction/sign-in', data) as Promise<ApiEnvelope<ApiData>>
 /**

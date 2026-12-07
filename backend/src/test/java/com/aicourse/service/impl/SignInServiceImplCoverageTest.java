@@ -165,15 +165,23 @@ class SignInServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("定位：经纬度齐全成功，缺失拒绝")
+    @DisplayName("定位：围栏内成功，围栏外与无围栏均拒绝")
     void locationCredentialBranches() {
         SignIn location = sign(1L, SignIn.STATUS_ONGOING, SignIn.TYPE_LOCATION);
+        location.setLocationLatitude(31.2);
+        location.setLocationLongitude(121.5);
+        location.setLocationRadiusMeters(100);
         when(signInMapper.selectById(1L)).thenReturn(location);
         when(signInRecordMapper.selectOne(any())).thenReturn(null);
         when(signInRecordMapper.insert(any(SignInRecord.class))).thenReturn(1);
-        assertDoesNotThrow(() -> service.sign(1L, record(null, null, 31.2, 121.5), 2L, "ip", "ua"));
+        assertDoesNotThrow(() -> service.sign(1L, record(null, null, 31.2005, 121.5005), 2L, "ip", "ua"));
 
+        assertThrows(BusinessException.class, () -> service.sign(1L, record(null, null, 31.21, 121.5), 2L, "ip", "ua"));
         assertThrows(BusinessException.class, () -> service.sign(1L, record(null, null, null, null), 2L, "ip", "ua"));
+
+        SignIn noFence = sign(1L, SignIn.STATUS_ONGOING, SignIn.TYPE_LOCATION);
+        when(signInMapper.selectById(1L)).thenReturn(noFence);
+        assertThrows(BusinessException.class, () -> service.sign(1L, record(null, null, 31.2, 121.5), 2L, "ip", "ua"));
     }
 
     @Test

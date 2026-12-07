@@ -2,6 +2,10 @@ package com.aicourse.dto;
 
 import com.aicourse.entity.SignIn;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
@@ -25,7 +29,7 @@ public class SignInSaveDTO {
     @NotBlank(message = "签到标题不能为空")
     private String title;
 
-    @Schema(description = "签到类型：NORMAL/GESTURE/RADAR", example = "NORMAL")
+    @Schema(description = "签到类型：NORMAL/GESTURE/LOCATION/QR/CODE", example = "NORMAL")
     private String type;
 
     @Schema(description = "有效时长（分钟）", example = "10")
@@ -33,6 +37,21 @@ public class SignInSaveDTO {
 
     @Schema(description = "手势签到的轨迹（仅 GESTURE 类型使用）")
     private String gesture;
+
+    @Schema(description = "定位签到中心点纬度（仅 LOCATION 类型使用）", example = "32.2044")
+    @DecimalMin(value = "-90", message = "纬度必须在 -90 到 90 之间")
+    @DecimalMax(value = "90", message = "纬度必须在 -90 到 90 之间")
+    private Double locationLatitude;
+
+    @Schema(description = "定位签到中心点经度（仅 LOCATION 类型使用）", example = "119.4250")
+    @DecimalMin(value = "-180", message = "经度必须在 -180 到 180 之间")
+    @DecimalMax(value = "180", message = "经度必须在 -180 到 180 之间")
+    private Double locationLongitude;
+
+    @Schema(description = "定位签到允许半径（米，仅 LOCATION 类型使用）", example = "100")
+    @Min(value = 10, message = "定位半径不能小于 10 米")
+    @Max(value = 5000, message = "定位半径不能大于 5000 米")
+    private Integer locationRadiusMeters;
 
     public SignIn toEntity() {
         SignIn signIn = new SignIn();
@@ -42,6 +61,9 @@ public class SignInSaveDTO {
         signIn.setType(type);
         signIn.setDurationMinutes(durationMinutes);
         signIn.setGesture(gesture);
+        signIn.setLocationLatitude(locationLatitude);
+        signIn.setLocationLongitude(locationLongitude);
+        signIn.setLocationRadiusMeters(locationRadiusMeters);
         return signIn;
     }
 }

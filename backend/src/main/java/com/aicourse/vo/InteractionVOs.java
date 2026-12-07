@@ -91,6 +91,8 @@ public final class InteractionVOs {
         private LocalDateTime createdAt;
         private Boolean signed;
         private LocalDateTime signTime;
+        /** 定位签到允许半径（米）；不暴露中心点，避免把教师位置回传给全体学生。 */
+        private Integer locationRadiusMeters;
 
         public static StudentSignInVO from(SignIn signIn, SignInRecord record) {
             if (signIn == null) {
@@ -104,6 +106,7 @@ public final class InteractionVOs {
             vo.setType(signIn.getType());
             vo.setStatus(signIn.getStatus());
             vo.setDurationMinutes(signIn.getDurationMinutes());
+            vo.setLocationRadiusMeters(signIn.getLocationRadiusMeters());
             vo.setStartedAt(signIn.getStartedAt());
             vo.setClosedAt(signIn.getClosedAt());
             vo.setCreatedAt(signIn.getCreatedAt());

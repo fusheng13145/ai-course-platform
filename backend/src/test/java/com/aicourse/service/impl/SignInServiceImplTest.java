@@ -90,6 +90,43 @@ class SignInServiceImplTest {
     }
 
     @Test
+    @DisplayName("创建定位签到-缺中心点拒绝，默认半径 100 米")
+    void createSignIn_locationFence() {
+        when(courseMapper.selectById(1L)).thenReturn(course(1L));
+        when(signInMapper.insert(any(SignIn.class))).thenReturn(1);
+        SignIn missing = new SignIn();
+        missing.setCourseId(1L);
+        missing.setType(SignIn.TYPE_LOCATION);
+        assertThrows(BusinessException.class, () -> service.createSignIn(missing, 1L, auth(false)));
+
+        SignIn ok = new SignIn();
+        ok.setCourseId(1L);
+        ok.setType(" location ");
+        ok.setLocationLatitude(32.2044);
+        ok.setLocationLongitude(119.4250);
+        SignIn r = service.createSignIn(ok, 1L, auth(false));
+        assertEquals(SignIn.TYPE_LOCATION, r.getType());
+        assertEquals(100, r.getLocationRadiusMeters());
+    }
+
+    @Test
+    @DisplayName("创建普通签到-清空误传的位置字段")
+    void createSignIn_normalClearsLocation() {
+        when(courseMapper.selectById(1L)).thenReturn(course(1L));
+        when(signInMapper.insert(any(SignIn.class))).thenReturn(1);
+        SignIn in = new SignIn();
+        in.setCourseId(1L);
+        in.setType(SignIn.TYPE_NORMAL);
+        in.setLocationLatitude(32.2);
+        in.setLocationLongitude(119.4);
+        in.setLocationRadiusMeters(100);
+        SignIn r = service.createSignIn(in, 1L, auth(false));
+        assertNull(r.getLocationLatitude());
+        assertNull(r.getLocationLongitude());
+        assertNull(r.getLocationRadiusMeters());
+    }
+
+    @Test
     @DisplayName("创建签到-类型空白默认 NORMAL")
     void createSignIn_blankType() {
         when(courseMapper.selectById(1L)).thenReturn(course(1L));

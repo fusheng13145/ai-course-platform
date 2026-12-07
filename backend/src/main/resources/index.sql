@@ -30,7 +30,8 @@
 --      新增 resource_access_logs / grade_item_changes / classroom_rush_activities /
 --      teaching_class_invite_logs 四表；表数 72 → 76
 --  12. 2026-12-07 回补 V57：tasks 加 score_visible_at / answer_visible_at（分数/答案公布时间）；
---      回补 V58：tasks 加 pass_score（低于及格分自动退回）
+--      回补 V58：tasks 加 pass_score（低于及格分自动退回）；
+--      回补 V59：sign_ins 加定位围栏中心点与半径（LOCATION 签到真实校验）
 -- ====================================================================
 
 SET NAMES utf8mb4;
@@ -1350,6 +1351,9 @@ CREATE TABLE sign_ins (
     duration_minutes INT NULL COMMENT '签到窗口时长(分钟)',
     gesture VARCHAR(50) NULL COMMENT '手势签到手势码(GESTURE类型使用)',
     sign_code VARCHAR(64) NULL COMMENT '二维码/签到码(QR/CODE类型使用)',
+    location_latitude DOUBLE NULL COMMENT '定位签到中心点纬度（V59）',
+    location_longitude DOUBLE NULL COMMENT '定位签到中心点经度（V59）',
+    location_radius_meters INT NULL COMMENT '定位签到允许半径（米，10-5000；V59）',
     creator_id BIGINT NULL COMMENT '发起教师ID，关联users表',
     started_at DATETIME NULL COMMENT '开始时间',
     closed_at DATETIME NULL COMMENT '结束时间',

@@ -51,6 +51,15 @@ public class SignIn {
     /** 二维码/签到码（QR/CODE 类型使用） */
     private String signCode;
 
+    /** 定位签到中心点纬度（LOCATION 类型使用） */
+    private Double locationLatitude;
+
+    /** 定位签到中心点经度（LOCATION 类型使用） */
+    private Double locationLongitude;
+
+    /** 定位签到允许半径（米，LOCATION 类型使用） */
+    private Integer locationRadiusMeters;
+
     /** 发起教师ID */
     private Long creatorId;
 
