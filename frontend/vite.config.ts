@@ -67,6 +67,11 @@ export default defineConfig(({ mode }) => ({
   build: {
     // 大 chunk 警告阈值保持 1MB（图表/表格类库天然较大）
     chunkSizeWarningLimit: 1024,
+    // 体积回收（2026-12-07）：关闭 Vite 的 JS modulepreload 依赖注入。
+    // 只移除懒加载 chunk 的 <link rel=modulepreload> 依赖提示与辅助分支，不改业务代码；
+    // CSS 依赖仍由动态导入包装加载。代价是懒加载路由首次进入少一次并行预取，
+    // 换回约 7.38KB 余量（othersTotal 1419.93 → 1412.55）。
+    modulePreload: false,
     rollupOptions: {
       output: {
         manualChunks(id) {
