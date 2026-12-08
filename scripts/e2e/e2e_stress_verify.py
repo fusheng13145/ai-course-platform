@@ -36,6 +36,9 @@ import urllib.parse
 import uuid
 from datetime import datetime, timedelta
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _artifacts import write_result  # noqa: E402
+
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -827,9 +830,8 @@ def main() -> int:
         "summary": {"total_requests": total_req, "peak_rps": round(peak_rps, 1),
                     "peak_ok_rate": round(peak_ok, 2), "biz_reject_total": total_biz},
     }
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           "e2e_stress_result.json"), "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
+    path = write_result("e2e_stress_result.json", out)
+    print(f"明细已写入 {path}")
 
     print()
     if DEFECTS:

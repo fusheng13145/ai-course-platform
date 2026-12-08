@@ -315,6 +315,7 @@ python scripts/audit-stats.py
 - 凭据一旦贴进对话即已外泄，唯一止血是到控制台轮换（轮换 `JWT_SECRET` 会使所有会话失效，必须在演示彩排前做）。
 - `.bat` 必须**纯 ASCII + CRLF**（DR-37）；不要在 Git Bash 里 heredoc/echo 写 `.bat`——shell 会把 `>nul` 改写成 `>/dev/null`。
 - 产物不入库：`target/`、`dist/`、`node_modules/`、`test-results/`、`e2e/visual/tools/evidence/`、`logs/`、`*.log`、`e2e_*_result.json`、`.auth`。
+- 产物落点：测试/构建日志写 `logs/test-runs/<日期>/`，e2e 结果写 `logs/test-runs/e2e/`（`scripts/e2e/_artifacts.py` 统一给路径）；仓库根与源码目录出现 `*.log` / `e2e_*result.json` 由 `scripts/tests/test_workspace_hygiene.py` 直接判红，不要靠事后手工清理。
 
 ### 10.6 沟通与交付格式
 

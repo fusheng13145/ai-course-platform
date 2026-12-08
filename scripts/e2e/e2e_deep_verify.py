@@ -28,6 +28,9 @@ import http.cookiejar
 import uuid
 from datetime import datetime, timedelta
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _artifacts import write_result  # noqa: E402
+
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -702,13 +705,12 @@ def main():
         print("\n## 未通过用例")
         for i, (cid_, t, e, a, _, n) in enumerate(fails, 1):
             print(f"{i}. [{cid_}] {t}\n   期望: {e}\n   实际: {a}" + (f"\n   说明: {n}" if n else ""))
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "e2e_deep_result.json"),
-              "w", encoding="utf-8") as f:
-        json.dump({"total": total, "passed": passed,
-                   "results": [{"case": r[0], "title": r[1], "expect": r[2], "actual": r[3],
-                                "verdict": r[4], "note": r[5]} for r in RESULTS]},
-                  f, ensure_ascii=False, indent=2)
-    print("\n明细已写入 e2e_deep_result.json")
+    path = write_result("e2e_deep_result.json",
+                        {"total": total, "passed": passed,
+                         "results": [{"case": r[0], "title": r[1], "expect": r[2],
+                                      "actual": r[3], "verdict": r[4], "note": r[5]}
+                                     for r in RESULTS]})
+    print(f"\n明细已写入 {path}")
     return 0
 
 

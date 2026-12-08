@@ -25,6 +25,9 @@ import urllib.error
 import urllib.request
 import http.cookiejar
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _artifacts import write_result  # noqa: E402
+
 
 def _mysql_pw():
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env")
@@ -205,11 +208,12 @@ def main():
     for cid, t, e, a, v, n in RESULTS:
         if v == "FAIL":
             print(f"未通过: [{cid}] {t}\n   期望: {e}\n   实际: {a}")
-    with open("e2e_security_result.json", "w", encoding="utf-8") as f:
-        json.dump({"total": total, "passed": passed,
-                   "results": [{"case": r[0], "title": r[1], "expect": r[2], "actual": r[3],
-                                "verdict": r[4], "note": r[5]} for r in RESULTS]},
-                  f, ensure_ascii=False, indent=2)
+    path = write_result("e2e_security_result.json",
+                        {"total": total, "passed": passed,
+                         "results": [{"case": r[0], "title": r[1], "expect": r[2],
+                                      "actual": r[3], "verdict": r[4], "note": r[5]}
+                                     for r in RESULTS]})
+    print(f"明细已写入 {path}")
     return 0
 
 
