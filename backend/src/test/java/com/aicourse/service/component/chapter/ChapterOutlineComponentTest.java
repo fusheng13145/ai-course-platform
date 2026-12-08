@@ -190,6 +190,47 @@ class ChapterOutlineComponentTest {
         assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(1, 1), result.get(1L));
     }
 
+    @Test
+    @DisplayName("班级任务点完成率：空入参/全 null 学生/正常批量/副本章节回退")
+    void taskPointCompletionForStudents_coversBatchAndFallback() {
+        assertTrue(component.taskPointCompletionForStudents(null, List.of(STUDENT)).isEmpty());
+        assertTrue(component.taskPointCompletionForStudents(COURSE, null).isEmpty());
+        assertTrue(component.taskPointCompletionForStudents(COURSE, List.of()).isEmpty());
+        assertTrue(component.taskPointCompletionForStudents(COURSE, Arrays.asList(null, null)).isEmpty());
+
+        // 正常批量：两个学生，一个完成、一个未完成；进度行含空学生/空任务点需被忽略
+        ChapterItemProgress other = progress(1L);
+        other.setStudentId(2L);
+        ChapterItemProgress nullStudent = progress(2L);
+        nullStudent.setStudentId(null);
+        ChapterItemProgress nullItem = progress(null);
+        when(progressMapper.selectList(any(Wrapper.class))).thenReturn(List.of(
+                progress(1L), progress(2L), progress(4L), progress(5L),
+                progress(6L), progress(11L), progress(12L), other, nullStudent, nullItem));
+        Map<Long, Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress>> normal =
+                component.taskPointCompletionForStudents(COURSE, Arrays.asList(STUDENT, 2L, STUDENT, null));
+        assertEquals(2, normal.size());
+        assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(4, 4),
+                normal.get(STUDENT).get(1L));
+        // 第 3 章唯一任务点挂的作业是 DRAFT，对学生不可见，不进入班级完成率
+        assertFalse(normal.get(STUDENT).containsKey(3L));
+        assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(2, 2),
+                normal.get(STUDENT).get(4L));
+        assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(1, 4),
+                normal.get(2L).get(1L));
+
+        // 已发布章节没有可见任务点 -> 回退到全部章节的已发布任务点
+        ChapterItem fallbackItem = item(201L, 2L, ChapterItem.TYPE_PAGE, true);
+        Map<Long, List<ChapterItem>> fallbackMap = new HashMap<>();
+        fallbackMap.put(2L, List.of(fallbackItem));
+        when(reconcileComponent.itemsByChapter(COURSE)).thenReturn(fallbackMap);
+        when(progressMapper.selectList(any(Wrapper.class))).thenReturn(List.of(progress(201L)));
+        Map<Long, Map<Long, ChapterOutlineComponent.ChapterTaskPointProgress>> fallback =
+                component.taskPointCompletionForStudents(COURSE, List.of(STUDENT));
+        assertEquals(new ChapterOutlineComponent.ChapterTaskPointProgress(1, 1),
+                fallback.get(STUDENT).get(2L));
+    }
+
     private ChapterItemProgress progress(Long itemId) {
         ChapterItemProgress progress = new ChapterItemProgress();
         progress.setItemId(itemId);

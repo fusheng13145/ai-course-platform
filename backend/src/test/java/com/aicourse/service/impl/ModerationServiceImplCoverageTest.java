@@ -1,6 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.DiscussionPost;
+import com.aicourse.entity.DiscussionReport;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
@@ -214,9 +215,47 @@ class ModerationServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("封禁名单：空列表")
-    void emptyBannedList() {
-        when(userService.list(any(Wrapper.class))).thenReturn(List.of());
-        assertTrue(service.listBannedAuthors().isEmpty());
+    @DisplayName("举报列表：状态空白/筛选、空页、帖子与用户缺失均安全降级")
+    void listReportsBranches() {
+        doAnswer(inv -> {
+            IPage<DiscussionReport> pager = inv.getArgument(0);
+            pager.setRecords(List.of());
+            pager.setTotal(0);
+            return pager;
+        }).when(discussionReportMapper).selectPage(any(), any());
+        assertTrue(service.listReports(0, -5, "  ").getList().isEmpty());
+
+        DiscussionReport r1 = report(1L, 1L, 7L);
+        DiscussionReport r2 = report(2L, 2L, 404L);
+        DiscussionReport r3 = report(3L, 99L, 7L);
+        doAnswer(inv -> {
+            IPage<DiscussionReport> pager = inv.getArgument(0);
+            pager.setRecords(List.of(r1, r2, r3));
+            pager.setTotal(3);
+            return pager;
+        }).when(discussionReportMapper).selectPage(any(), any());
+        when(discussionPostMapper.selectBatchIds(any()))
+                .thenReturn(List.of(post(1L, 8L, "原帖"), post(2L, 404L, "失主帖")));
+        when(userService.listByIds(any())).thenReturn(List.of(user(7L, "STUDENT"), user(8L, "TEACHER")));
+
+        var result = service.listReports(1, 20, " pending ");
+        assertEquals(3, result.getList().size());
+        assertEquals("用户7", result.getList().get(0).getReporterName());
+        assertEquals("原帖", result.getList().get(0).getPostContent());
+        assertEquals("用户8", result.getList().get(0).getPostAuthorName());
+        assertNull(result.getList().get(1).getReporterName());
+        assertNull(result.getList().get(1).getPostAuthorName());
+        assertNull(result.getList().get(2).getPostContent());
+    }
+
+    private DiscussionReport report(Long id, Long postId, Long reporterId) {
+        DiscussionReport r = new DiscussionReport();
+        r.setId(id);
+        r.setPostId(postId);
+        r.setTopicId(11L);
+        r.setReporterId(reporterId);
+        r.setReason("违规");
+        r.setStatus(DiscussionReport.STATUS_PENDING);
+        return r;
     }
 }

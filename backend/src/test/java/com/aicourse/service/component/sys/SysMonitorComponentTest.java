@@ -229,7 +229,37 @@ class SysMonitorComponentTest {
         assertEquals("2026-10-13", r.get("collectedSince"));
     }
 
-    // ===================== aiMonitor =====================
+    @Test
+    @DisplayName("getAIUsageStats(college)：null 走校级；本院无课程时题库/知识点按 0；有课程按课程集合统计")
+    void getAIUsageStats_collegeScope() {
+        when(userMapper.selectCount(null)).thenReturn(2L);
+        when(courseMapper.selectCount(null)).thenReturn(2L);
+        when(questionMapper.selectCount(null)).thenReturn(3L);
+        when(knowledgePointMapper.selectCount(null)).thenReturn(4L);
+        Map<String, Object> school = component.getAIUsageStats(null);
+        assertEquals(7L, school.get("knowledgeBaseSize"));
+
+        when(courseMapper.selectList(any())).thenReturn(Collections.emptyList());
+        Map<String, Object> empty = component.getAIUsageStats(7L);
+        assertEquals("college", empty.get("scope"));
+        assertEquals(0L, empty.get("supportedCourses"));
+        assertEquals(0L, empty.get("knowledgeBaseSize"));
+
+        com.aicourse.entity.Course c1 = new com.aicourse.entity.Course();
+        c1.setId(1L);
+        com.aicourse.entity.Course c2 = new com.aicourse.entity.Course();
+        c2.setId(2L);
+        when(courseMapper.selectList(any())).thenReturn(List.of(c1, c2));
+        when(userMapper.selectCount(any())).thenReturn(8L);
+        when(questionMapper.selectCount(any())).thenReturn(30L);
+        when(knowledgePointMapper.selectCount(any())).thenReturn(12L);
+        Map<String, Object> college = component.getAIUsageStats(7L);
+        assertEquals(2L, college.get("supportedCourses"));
+        assertEquals(8L, college.get("totalUsers"));
+        assertEquals(42L, college.get("knowledgeBaseSize"));
+        assertEquals(7L, college.get("collegeId"));
+        assertNotNull(college.get("scopeNote"));
+    }
     @Test
     @DisplayName("aiMonitor 正常解析告警（含级别归一化）")
     void aiMonitor_ok() {

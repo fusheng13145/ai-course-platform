@@ -18,6 +18,7 @@ import com.aicourse.vo.KnowledgeExtractionPreviewVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,7 @@ import java.util.Set;
  * 的归一与去重逻辑，避免在应用层另造一套写入口径。</p>
  */
 @Service
+@Slf4j
 public class KnowledgeExtractionApplicationService {
 
     private static final ObjectMapper OM = new ObjectMapper();
@@ -197,6 +199,7 @@ public class KnowledgeExtractionApplicationService {
                         normalizeRelationType(candidate.getRelationType()), null, null);
                 createdRelations++;
             } catch (BusinessException ex) {
+                log.debug("AI 建图关系跳过：{} → {}，{}", source, target, ex.getMessage());
                 skippedRelations.add(source + " → " + target + "：" + ex.getMessage());
             }
         }

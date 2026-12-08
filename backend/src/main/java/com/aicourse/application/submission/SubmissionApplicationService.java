@@ -300,6 +300,7 @@ public class SubmissionApplicationService {
                 returnSubmission(id, reason, auth);
                 success++;
             } catch (BusinessException e) {
+                log.warn("批量退回提交 {} 失败：{}", id, e.getMessage());
                 failures.add(new BatchReturnFailure(id, e.getMessage()));
             }
         }

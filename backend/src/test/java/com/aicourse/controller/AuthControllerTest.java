@@ -12,6 +12,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -142,6 +144,50 @@ class AuthControllerTest extends ControllerTestBase {
                                 + "\"password\":\"Password123\",\"confirmPassword\":\"Password123\","
                                 + "\"role\":\"STUDENT\",\"agreement\":true,\"code\":\"123456\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("更新个人资料-空字段不覆盖、全字段按白名单写入、用户不存在返回 404 信封")
+    void updateCurrentUser_branches() throws Exception {
+        com.aicourse.entity.User existing = new com.aicourse.entity.User();
+        existing.setId(1L);
+        existing.setUsername("u1");
+        existing.setFullName("原名");
+        existing.setRole("STUDENT");
+        existing.setIsActive(true);
+        when(userService.getById(1L)).thenReturn(existing);
+        when(userService.getUserProfile(1L)).thenReturn(existing);
+
+        mockMvc.perform(put("/auth/me").with(withUser(1L))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+        org.mockito.ArgumentCaptor<com.aicourse.entity.User> emptyPatch =
+                org.mockito.ArgumentCaptor.forClass(com.aicourse.entity.User.class);
+        verify(userService).updateProfile(eq(1L), emptyPatch.capture());
+        assertNull(emptyPatch.getValue().getFullName());
+
+        mockMvc.perform(put("/auth/me").with(withUser(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"新名\",\"phone\":\"13800000000\","
+                                + "\"email\":\"new@example.com\",\"gender\":\"MALE\","
+                                + "\"avatar\":\"/uploads/a.png\",\"bio\":\"简介\"}"))
+                .andExpect(status().isOk());
+        org.mockito.ArgumentCaptor<com.aicourse.entity.User> patch =
+                org.mockito.ArgumentCaptor.forClass(com.aicourse.entity.User.class);
+        verify(userService, org.mockito.Mockito.times(2)).updateProfile(eq(1L), patch.capture());
+        com.aicourse.entity.User value = patch.getAllValues().get(1);
+        assertEquals("新名", value.getFullName());
+        assertEquals("13800000000", value.getPhone());
+        assertEquals("new@example.com", value.getEmail());
+        assertEquals("MALE", value.getGender());
+        assertEquals("/uploads/a.png", value.getAvatarUrl());
+        assertEquals("简介", value.getBio());
+
+        when(userService.getById(2L)).thenReturn(null);
+        mockMvc.perform(put("/auth/me").with(withUser(2L))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(404));
     }
 
     @Test

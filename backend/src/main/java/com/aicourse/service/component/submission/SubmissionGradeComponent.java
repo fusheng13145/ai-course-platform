@@ -259,6 +259,7 @@ public class SubmissionGradeComponent {
             try {
                 return new BigDecimal(text.trim());
             } catch (NumberFormatException ignored) {
+                log.warn("分数值无法解析为数字，按缺失处理：{}", text);
                 return null;
             }
         }

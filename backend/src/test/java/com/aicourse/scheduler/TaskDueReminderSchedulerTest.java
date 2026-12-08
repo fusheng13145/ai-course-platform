@@ -45,6 +45,13 @@ class TaskDueReminderSchedulerTest {
 
     @BeforeEach
     void setUp() {
+        org.apache.ibatis.builder.MapperBuilderAssistant assistant =
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
+        for (Class<?> type : List.of(com.aicourse.entity.Task.class,
+                CourseEnrollment.class, Submission.class)) {
+            com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, type);
+        }
         scheduler = new TaskDueReminderScheduler(
                 mock(TaskService.class),
                 mock(CourseEnrollmentService.class),
@@ -105,6 +112,59 @@ class TaskDueReminderSchedulerTest {
         enrollment.setStudentId(studentId);
         enrollment.setIsActive(true);
         return enrollment;
+    }
+
+    @Test
+    @DisplayName("remindOneTask：无课程/无在册学生/全部已交/Redis 去重失败/正常发送 五条分支")
+    void remindOneTask_coversAllEarlyReturnsAndSend() {
+        TaskService taskService = mock(TaskService.class);
+        CourseEnrollmentService enrollmentService = mock(CourseEnrollmentService.class);
+        SubmissionService submissionService = mock(SubmissionService.class);
+        NotificationService notificationService = mock(NotificationService.class);
+        TaskDueReminderScheduler local = new TaskDueReminderScheduler(taskService, enrollmentService,
+                submissionService, notificationService, redisTemplate);
+        ReflectionTestUtils.setField(local, "enabled", true);
+
+        com.aicourse.entity.Task noCourse = task(9L, null);
+        ReflectionTestUtils.invokeMethod(local, "remindOneTask", noCourse, "20261201");
+        verify(enrollmentService, org.mockito.Mockito.never())
+                .list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+
+        com.aicourse.entity.Task task = task(9L, 3L);
+        doReturn(List.of()).when(enrollmentService).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        ReflectionTestUtils.invokeMethod(local, "remindOneTask", task, "20261201");
+        verify(submissionService, org.mockito.Mockito.never())
+                .list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+
+        doReturn(List.of(enrollment(1L), enrollment(2L))).when(enrollmentService).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        doReturn(List.of(submission(1L), submission(2L))).when(submissionService).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        ReflectionTestUtils.invokeMethod(local, "remindOneTask", task, "20261201");
+        verify(notificationService, org.mockito.Mockito.never())
+                .batchSendNotifications(any(), anyString(), anyString(), anyString(),
+                        anyString(), anyString(), anyString(), any());
+
+        doReturn(List.of(submission(1L))).when(submissionService).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        doReturn(valueOperations).when(redisTemplate).opsForValue();
+        doReturn(false).when(valueOperations).setIfAbsent(anyString(), anyString(), any(Duration.class));
+        ReflectionTestUtils.invokeMethod(local, "remindOneTask", task, "20261201");
+        verify(notificationService, org.mockito.Mockito.never())
+                .batchSendNotifications(any(), anyString(), anyString(), anyString(),
+                        anyString(), anyString(), anyString(), any());
+
+        doReturn(true).when(valueOperations).setIfAbsent(anyString(), anyString(), any(Duration.class));
+        ReflectionTestUtils.invokeMethod(local, "remindOneTask", task, "20261201");
+        verify(notificationService).batchSendNotifications(org.mockito.ArgumentMatchers.anyList(),
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), any());
+    }
+
+    private static com.aicourse.entity.Task task(Long id, Long courseId) {
+        com.aicourse.entity.Task task = new com.aicourse.entity.Task();
+        task.setId(id);
+        task.setCourseId(courseId);
+        task.setTitle("作业" + id);
+        task.setDueDate(java.time.LocalDateTime.now().plusHours(2));
+        task.setIsPublished(true);
+        return task;
     }
 
     private static Submission submission(Long studentId) {

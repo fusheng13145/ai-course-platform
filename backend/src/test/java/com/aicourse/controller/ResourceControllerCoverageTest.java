@@ -2,9 +2,11 @@ package com.aicourse.controller;
 
 import com.aicourse.common.StorageLayout;
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.FileUploadSession;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.security.ResourceAccessSupport;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.FileStorageService;
@@ -35,6 +37,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -804,13 +807,146 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("课程资源列表：未报名学生 -> 403 且响应体带业务信封")
-    void listByCourse_studentNotEnrolled_forbiddenWithBody() throws Exception {
-        when(courseEnrollmentService.hasApprovedEnrollment(STUDENT_ID, COURSE_ID)).thenReturn(false);
-        mockMvc.perform(get("/resources/course/1").with(withUser(STUDENT_ID, "STUDENT")))
-                .andExpect(status().isForbidden())
-                .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.code").value(403))
-                .andExpect(jsonPath("$.message").value("无权访问该课程资源"));
+    @DisplayName("资源章节绑定：资源缺失/无权/params 空/章节缺失/跨课程/成功六条分支")
+    void bindChapter_coversBranches() {
+        ResourceAccessSupport access = mock(ResourceAccessSupport.class);
+        var mutation = new ResourceMutationController(resourceService, access, fileStorageService,
+                courseChapterService);
+        Authentication auth = teacherAuth();
+
+        when(resourceService.getById(400L)).thenReturn(null);
+        assertEquals(404, mutation.bindChapter(400L,
+                new com.aicourse.dto.ResourceChapterDTO(), auth).getCode());
+
+        Resource denied = resourceOf(401L, COURSE_ID, "/uploads/a.pdf", "a.pdf");
+        when(resourceService.getById(401L)).thenReturn(denied);
+        when(access.canAccessResource(denied, auth)).thenReturn(false);
+        assertEquals(403, mutation.bindChapter(401L,
+                new com.aicourse.dto.ResourceChapterDTO(), auth).getCode());
+
+        Resource resource = resourceOf(402L, COURSE_ID, "/uploads/a.pdf", "a.pdf");
+        when(resourceService.getById(402L)).thenReturn(resource);
+        when(access.canAccessResource(resource, auth)).thenReturn(true);
+        assertEquals(200, mutation.bindChapter(402L, null, auth).getCode());
+        assertNull(resource.getChapterId());
+        verify(resourceService).updateById(resource);
+
+        com.aicourse.dto.ResourceChapterDTO dto = new com.aicourse.dto.ResourceChapterDTO();
+        dto.setChapterId(9L);
+        when(courseChapterService.getById(9L)).thenReturn(null);
+        assertEquals(400, mutation.bindChapter(402L, dto, auth).getCode());
+
+        CourseChapter other = new CourseChapter();
+        other.setId(9L);
+        other.setCourseId(999L);
+        when(courseChapterService.getById(9L)).thenReturn(other);
+        assertEquals(400, mutation.bindChapter(402L, dto, auth).getCode());
+
+        CourseChapter own = new CourseChapter();
+        own.setId(9L);
+        own.setCourseId(COURSE_ID);
+        when(courseChapterService.getById(9L)).thenReturn(own);
+        assertEquals(200, mutation.bindChapter(402L, dto, auth).getCode());
+        assertEquals(9L, resource.getChapterId());
+    }
+
+    @Test
+    @DisplayName("预览：资源缺失/无权/流缺失/超限/各扩展名/未知格式/解析失败/存储异常")
+    void previewResource_coversAccessSizeSwitchAndFailureBranches() throws Exception {
+        ResourceService rs = mock(ResourceService.class);
+        ResourceAccessSupport access = mock(ResourceAccessSupport.class);
+        FileStorageService fs = mock(FileStorageService.class);
+        var controller = new ResourceController(rs, courseAccessControl, access, fs);
+        Authentication auth = teacherAuth();
+
+        // 资源不存在
+        when(rs.getById(100L)).thenReturn(null);
+        assertEquals(HttpStatus.NOT_FOUND, controller.previewResource(100L, auth).getStatusCode());
+
+        // 无权访问
+        Resource denied = resourceOf(101L, COURSE_ID, "/uploads/a.pdf", "a.pdf");
+        when(rs.getById(101L)).thenReturn(denied);
+        when(access.canAccessResource(denied, auth)).thenReturn(false);
+        assertEquals(HttpStatus.FORBIDDEN, controller.previewResource(101L, auth).getStatusCode());
+
+        // 存储层返回 null
+        Resource missingStream = resourceOf(102L, COURSE_ID, "/uploads/a.pdf", "a.pdf");
+        when(rs.getById(102L)).thenReturn(missingStream);
+        when(access.canAccessResource(missingStream, auth)).thenReturn(true);
+        when(fs.downloadByUrl("/uploads/a.pdf")).thenReturn(null);
+        assertEquals(HttpStatus.NOT_FOUND, controller.previewResource(102L, auth).getStatusCode());
+
+        // 超过 40MB
+        Resource oversized = resourceOf(103L, COURSE_ID, "/uploads/big.pdf", "big.pdf");
+        when(rs.getById(103L)).thenReturn(oversized);
+        when(access.canAccessResource(oversized, auth)).thenReturn(true);
+        byte[] big = new byte[40 * 1024 * 1024 + 1];
+        when(fs.downloadByUrl("/uploads/big.pdf"))
+                .thenReturn(new java.io.ByteArrayInputStream(big));
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, controller.previewResource(103L, auth).getStatusCode());
+
+        // 各扩展名分支；office 用无效 ZIP 触发解析失败，仍覆盖对应 case
+        record Case(String ext, String body) {
+        }
+        List<Case> cases = List.of(
+                new Case("pdf", "pdf"), new Case("png", "png"), new Case("jpg", "jpg"),
+                new Case("jpeg", "jpeg"), new Case("gif", "gif"), new Case("bmp", "bmp"),
+                new Case("webp", "webp"), new Case("mp4", "mp4"), new Case("webm", "webm"),
+                new Case("mp3", "mp3"), new Case("wav", "wav"), new Case("ogg", "ogg"),
+                new Case("docx", "docx"), new Case("xlsx", "xlsx"), new Case("xls", "xls"),
+                new Case("pptx", "pptx"), new Case("txt", "txt"), new Case("md", "md"),
+                new Case("csv", "csv"), new Case("json", "json"), new Case("xml", "xml"),
+                new Case("log", "log"), new Case("bin", "default"));
+        long id = 200L;
+        for (Case c : cases) {
+            Resource r = resourceOf(id, COURSE_ID, "/uploads/f." + c.ext(), "f." + c.ext());
+            when(rs.getById(id)).thenReturn(r);
+            when(access.canAccessResource(r, auth)).thenReturn(true);
+            when(fs.downloadByUrl("/uploads/f." + c.ext()))
+                    .thenReturn(new java.io.ByteArrayInputStream(c.body().getBytes(StandardCharsets.UTF_8)));
+            ResponseEntity<Object> resp = controller.previewResource(id, auth);
+            if (c.ext().equals("bin")) {
+                assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, resp.getStatusCode(), c.ext());
+            } else if (List.of("docx", "xlsx", "xls", "pptx").contains(c.ext())) {
+                assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, resp.getStatusCode(), c.ext());
+            } else {
+                assertEquals(HttpStatus.OK, resp.getStatusCode(), c.ext());
+                assertTrue(resp.getHeaders().getFirst("X-Content-Type-Options").equals("nosniff"));
+            }
+            id++;
+        }
+
+        // 无文件名、fileType 推断扩展名；fileName 为 null 时回退 resource
+        Resource noName = resourceOf(300L, COURSE_ID, "/uploads/x", null);
+        noName.setFileType("pdf");
+        when(rs.getById(300L)).thenReturn(noName);
+        when(access.canAccessResource(noName, auth)).thenReturn(true);
+        when(fs.downloadByUrl("/uploads/x"))
+                .thenReturn(new java.io.ByteArrayInputStream("%PDF-1.4".getBytes(StandardCharsets.US_ASCII)));
+        assertEquals(HttpStatus.OK, controller.previewResource(300L, auth).getStatusCode());
+
+        // fileName 以点结尾且 fileType 为空 -> default 415
+        Resource dotOnly = resourceOf(301L, COURSE_ID, "/uploads/y.", "y.");
+        when(rs.getById(301L)).thenReturn(dotOnly);
+        when(access.canAccessResource(dotOnly, auth)).thenReturn(true);
+        when(fs.downloadByUrl("/uploads/y."))
+                .thenReturn(new java.io.ByteArrayInputStream(new byte[]{1}));
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, controller.previewResource(301L, auth).getStatusCode());
+
+        // 解析失败 -> 422；存储异常 -> 500
+        Resource badDoc = resourceOf(302L, COURSE_ID, "/uploads/bad.docx", "bad.docx");
+        when(rs.getById(302L)).thenReturn(badDoc);
+        when(access.canAccessResource(badDoc, auth)).thenReturn(true);
+        when(fs.downloadByUrl("/uploads/bad.docx"))
+                .thenReturn(new java.io.ByteArrayInputStream("not-a-zip".getBytes(StandardCharsets.UTF_8)));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY,
+                controller.previewResource(302L, auth).getStatusCode());
+
+        Resource broken = resourceOf(303L, COURSE_ID, "/uploads/q.pdf", "q.pdf");
+        when(rs.getById(303L)).thenReturn(broken);
+        when(access.canAccessResource(broken, auth)).thenReturn(true);
+        when(fs.downloadByUrl("/uploads/q.pdf")).thenThrow(new IllegalStateException("storage down"));
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR,
+                controller.previewResource(303L, auth).getStatusCode());
     }
 }

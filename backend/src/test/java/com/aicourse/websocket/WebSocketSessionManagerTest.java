@@ -10,7 +10,9 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Queue;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -152,11 +155,155 @@ class WebSocketSessionManagerTest {
     }
 
     @Test
-    void sendSafe_ioExceptionIsSwallowed() throws IOException {
-        doThrow(new IOException("closed")).when(session).sendMessage(any());
+    void heartbeat_capacity_touch_and_closeFailure() throws Exception {
+        // 序列化失败：心跳直接返回，不触碰任何连接
+        managerWithFailingMapper.register(1L, session);
+        managerWithFailingMapper.heartbeat();
+        verify(session, never()).sendMessage(any());
+
         manager.register(1L, session);
-        // 不应抛出
+        manager.heartbeat();
+        verify(session).sendMessage(any(TextMessage.class));
+
+        manager.touch(null);
+        manager.touch(session);
+
+        // 全局上限 1：第二个连接被 1013 关闭；close 抛异常也只吞掉
+        doThrow(new IOException("close fail")).when(session2).close(any());
+        WebSocketSessionManager capped = new WebSocketSessionManager(
+                new ObjectMapper(), 1, 1, 30, 90, 3);
+        capped.register(1L, session);
+        capped.register(2L, session2);
+        verify(session2).close(any(org.springframework.web.socket.CloseStatus.class));
+        assertEquals(1, capped.onlineUserCount());
+    }
+
+    @Test
+    void cleanupStaleSessions_closesAndUnregistersIdleSession() throws Exception {
+        manager.register(1L, session);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> metas = (Map<String, Object>) org.springframework.test.util.ReflectionTestUtils
+                .getField(manager, "sessionMeta");
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                metas.get("s1"), "lastActivity", Instant.now().minusSeconds(120));
+
+        manager.cleanupStaleSessions();
+
+        verify(session).close(any(org.springframework.web.socket.CloseStatus.class));
+        assertFalse(manager.isOnline(1L));
+        assertEquals(0, manager.onlineSessionCount());
+    }
+
+    @Test
+    void retryPendingPushes_coversFutureOfflineDropOnlineSuccessAndOnlineFailure() throws Exception {
+        @SuppressWarnings("unchecked")
+        Queue<Object> queue = (Queue<Object>) org.springframework.test.util.ReflectionTestUtils
+                .getField(manager, "pendingPushes");
+
+        queue.clear();
+        queue.offer(pending(1L, "future", 0, Instant.now().plusSeconds(30)));
+        manager.retryPendingPushes();
+        assertEquals(1, queue.size());
+
+        queue.clear();
+        queue.offer(pending(99L, "offline", 0, Instant.now().minusSeconds(1)));
+        manager.retryPendingPushes();
+        assertEquals(1, queue.size());
+
+        queue.clear();
+        queue.offer(pending(98L, "offline-drop", 3, Instant.now().minusSeconds(1)));
+        manager.retryPendingPushes();
+        assertEquals(1, manager.droppedPushCount());
+
+        queue.clear();
+        manager.register(1L, session);
+        queue.offer(pending(1L, "ok", 0, Instant.now().minusSeconds(1)));
+        manager.retryPendingPushes();
+        assertEquals(1, manager.pushedCount());
+        assertEquals(0, queue.size());
+
+        queue.clear();
+        manager.register(2L, session2);
+        doThrow(new IOException("send fail")).when(session2).sendMessage(any());
+        queue.offer(pending(2L, "still-fail", 2, Instant.now().minusSeconds(1)));
+        manager.retryPendingPushes();
+        assertEquals(2, manager.droppedPushCount());
+    }
+
+    @Test
+    void sendToUser_failureQueuesRetryAndBroadcastClosedSessionSkips() throws IOException {
+        @SuppressWarnings("unchecked")
+        Queue<Object> queue = (Queue<Object>) org.springframework.test.util.ReflectionTestUtils
+                .getField(manager, "pendingPushes");
+        queue.clear();
+        doThrow(new IOException("send fail")).when(session).sendMessage(any());
+        manager.register(1L, session);
         manager.sendToUser(1L, "x");
-        verify(session).sendMessage(any());
+        assertEquals(1, queue.size());
+
+        when(session2.isOpen()).thenReturn(false);
+        manager.register(2L, session2);
+        manager.broadcast("y");
+        verify(session2, never()).sendMessage(any());
+    }
+
+    @Test
+    void perUserCapacity_and_illegalState_and_missingTouch() throws IOException {
+        WebSocketSessionManager perUser = new WebSocketSessionManager(
+                new ObjectMapper(), 10, 1, 30, 90, 3);
+        perUser.register(1L, session);
+        perUser.register(1L, session2);
+        verify(session2).close(any(org.springframework.web.socket.CloseStatus.class));
+        assertTrue(perUser.isOnline(1L));
+
+        // 未登记 session 的 touch 走 meta==null 分支
+        manager.touch(session2);
+
+        @SuppressWarnings("unchecked")
+        Queue<Object> queue = (Queue<Object>) org.springframework.test.util.ReflectionTestUtils
+                .getField(manager, "pendingPushes");
+        queue.clear();
+        doThrow(new IllegalStateException("closed")).when(session).sendMessage(any());
+        manager.register(1L, session);
+        manager.sendToUser(1L, "x");
+        assertEquals(1, queue.size());
+    }
+
+    @Test
+    void retryPendingPushes_nullPollBreaksAndFailureRequeues() throws Exception {
+        @SuppressWarnings("unchecked")
+        Queue<Object> real = (Queue<Object>) org.springframework.test.util.ReflectionTestUtils
+                .getField(manager, "pendingPushes");
+        @SuppressWarnings("unchecked")
+        Queue<Object> emptyPoll = new java.util.concurrent.ConcurrentLinkedQueue<>() {
+            @Override
+            public int size() {
+                return 1;
+            }
+
+            @Override
+            public Object poll() {
+                return null;
+            }
+        };
+        org.springframework.test.util.ReflectionTestUtils.setField(manager, "pendingPushes", emptyPoll);
+        manager.retryPendingPushes();
+
+        // 恢复真实队列后再验证失败重试的 requeue 分支
+        org.springframework.test.util.ReflectionTestUtils.setField(manager, "pendingPushes", real);
+        real.clear();
+        doThrow(new IOException("send fail")).when(session).sendMessage(any());
+        manager.register(1L, session);
+        real.offer(pending(1L, "retry", 0, Instant.now().minusSeconds(1)));
+        manager.retryPendingPushes();
+        assertEquals(1, real.size());
+    }
+
+    private Object pending(Long userId, String text, int attempts, Instant nextAttemptAt) throws Exception {
+        Class<?> type = Class.forName("com.aicourse.websocket.WebSocketSessionManager$PendingPush");
+        java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(
+                Long.class, String.class, int.class, Instant.class);
+        ctor.setAccessible(true);
+        return ctor.newInstance(userId, text, attempts, nextAttemptAt);
     }
 }

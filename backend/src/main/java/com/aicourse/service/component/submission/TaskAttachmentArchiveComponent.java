@@ -148,6 +148,7 @@ public class TaskAttachmentArchiveComponent implements TaskAttachmentArchiveServ
             String name = path.substring(path.lastIndexOf('/') + 1);
             return URLDecoder.decode(name, StandardCharsets.UTF_8);
         } catch (RuntimeException e) {
+            log.debug("附件 URL 无法按 URI 解析，回退字符串截取：{}", url);
             return url.substring(url.lastIndexOf('/') + 1);
         }
     }

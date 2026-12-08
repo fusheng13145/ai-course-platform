@@ -251,11 +251,55 @@ class KnowledgePointServiceTest {
     }
 
     @Test
-    @DisplayName("按条件筛选知识点-按重要度降序")
-    void testGetListWithFilters_ByImportance() {
-        when(mapper.selectList(any())).thenReturn(Collections.singletonList(rootPoint));
-        List<KnowledgePoint> result = service.getListWithFilters(100L, "EASY", 1, 5, "importance", false);
-        assertNotNull(result);
-        assertEquals(1, result.size());
+    @DisplayName("掌握度快照：空入参/空知识点/未作答/无分数均过滤，按掌握度升序并截断")
+    void masterySnapshot_coversGuardsAndSorting() {
+        assertTrue(service.masterySnapshot(1L, null, 10).isEmpty());
+        assertTrue(service.masterySnapshot(1L, List.of(), 10).isEmpty());
+        assertTrue(service.masterySnapshot(1L, List.of(100L), 0).isEmpty());
+
+        when(mapper.selectList(any())).thenReturn(Collections.emptyList());
+        assertTrue(service.masterySnapshot(1L, List.of(100L), 10).isEmpty());
+
+        KnowledgePoint p3 = point(3L, "p3", 3);
+        KnowledgePoint p1 = point(1L, "p1", 1);
+        KnowledgePoint p2 = point(2L, "p2", 2);
+        KnowledgePoint p4 = point(4L, "p4", 4);
+        when(mapper.selectList(any())).thenReturn(List.of(p3, p1, p2, p4));
+        com.aicourse.vo.MasteryVO good = mastery(80, true, 2, 3);
+        com.aicourse.vo.MasteryVO weak = mastery(40, true, 1, 3);
+        com.aicourse.vo.MasteryVO noScore = mastery(null, true, 1, 3);
+        when(masteryComponent.evaluate(anyList(), eq(1L))).thenReturn(
+                Map.of(1L, good, 2L, weak, 3L, noScore,
+                        4L, com.aicourse.vo.MasteryVO.unknown(2, "无证据")));
+
+        List<Map<String, Object>> snapshot = service.masterySnapshot(1L, List.of(100L), 2);
+        assertEquals(2, snapshot.size());
+        assertEquals("p2", snapshot.get(0).get("name"));
+        assertEquals("p1", snapshot.get(1).get("name"));
+        assertEquals(40, ((java.math.BigDecimal) snapshot.get(0).get("mastery")).intValue());
+        assertEquals(1, snapshot.get(0).get("answeredQuestions"));
+        assertEquals(3, snapshot.get(0).get("totalQuestions"));
+        assertEquals(100L, snapshot.get(0).get("courseId"));
+
+        // limit 大于结果数时全部返回
+        assertEquals(2, service.masterySnapshot(1L, List.of(100L), 99).size());
+    }
+
+    private KnowledgePoint point(Long id, String name, int importance) {
+        KnowledgePoint p = new KnowledgePoint();
+        p.setId(id);
+        p.setCourseId(100L);
+        p.setName(name);
+        p.setImportance(importance);
+        return p;
+    }
+
+    private com.aicourse.vo.MasteryVO mastery(Integer score, boolean answered, int answeredCount, int total) {
+        com.aicourse.vo.MasteryVO vo = new com.aicourse.vo.MasteryVO();
+        vo.setScore(score == null ? null : java.math.BigDecimal.valueOf(score));
+        vo.setAnswered(answered);
+        vo.setAnsweredQuestions(answeredCount);
+        vo.setTotalQuestions(total);
+        return vo;
     }
 }

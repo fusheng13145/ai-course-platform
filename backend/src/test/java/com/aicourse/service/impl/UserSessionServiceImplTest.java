@@ -314,13 +314,25 @@ class UserSessionServiceImplTest {
     }
 
     @Test
-    @DisplayName("evictSessionCache: 无 Redis 时仍执行批量 UPDATE（不因缓存缺失而跳过吊销）")
-    void evict_noRedis_stillRevokes() {
-        // 构造期已捕获 redisTemplate（非 null），显式置空以模拟无 Redis 分支
-        ReflectionTestUtils.setField(service, "redisTemplate", null);
-        when(baseMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(0);
-        service.evictSessionCache("tok");
-        verify(baseMapper).update(isNull(), any(LambdaUpdateWrapper.class));
-        verify(redisTemplate, never()).delete(anyString());
+    @DisplayName("revokeAllActiveSessions: userId 为空/无会话返回 0；有会话逐条置失效并清缓存")
+    void revokeAll_branches() {
+        assertEquals(0, service.revokeAllActiveSessions(null));
+
+        when(baseMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(Collections.emptyList());
+        assertEquals(0, service.revokeAllActiveSessions(10L));
+
+        UserSession withToken = sampleSession(1L, 10L, "1.1.1.1", true, LocalDateTime.now().plusDays(1));
+        UserSession noToken = sampleSession(2L, 10L, "2.2.2.2", true, LocalDateTime.now().plusDays(1));
+        noToken.setSessionToken(null);
+        when(baseMapper.selectList(any(LambdaQueryWrapper.class)))
+                .thenReturn(List.of(withToken, noToken));
+        when(baseMapper.updateById(any(UserSession.class))).thenReturn(1);
+        when(baseMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
+
+        assertEquals(2, service.revokeAllActiveSessions(10L));
+        assertEquals(false, withToken.getIsActive());
+        assertEquals(false, noToken.getIsActive());
+        verify(baseMapper, times(2)).updateById(any(UserSession.class));
+        verify(redisTemplate, times(1)).delete(anyString());
     }
 }

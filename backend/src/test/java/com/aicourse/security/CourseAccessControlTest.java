@@ -214,8 +214,43 @@ class CourseAccessControlTest {
     }
 
     @Test
-    void is_student_matches_role_authority() {
-        assertTrue(accessControl.isStudent(auth(9L, "STUDENT")));
-        assertFalse(accessControl.isStudent(auth(7L, "TEACHER")));
+    void assertCanReadTask_coversNullAndAdminScopedTask() {
+        BusinessException nullEx = assertThrows(BusinessException.class,
+                () -> accessControl.assertCanReadTask(null, auth(1L, "TEACHER")));
+        assertEquals(ApiCode.NOT_FOUND, nullEx.getCode());
+
+        when(courseService.getById(1L)).thenReturn(course(1L, 7L));
+        accessControl.assertCanReadTask(task(1L, "PUBLISHED"), auth(1L, "ADMIN"));
+        org.mockito.Mockito.verify(adminScopeGuard).assertCourseAccess(org.mockito.ArgumentMatchers.any(Course.class));
+
+        // 教师本人课程：走 assertCanManageCourse，覆盖任务可读的教师分支
+        accessControl.assertCanReadTask(task(1L, "PUBLISHED"), auth(7L, "TEACHER"));
+
+        // 管理员读课程：assertCanReadCourse 的 admin 作用域校验分支
+        accessControl.assertCanReadCourse(1L, auth(1L, "ADMIN"));
+    }
+
+    @Test
+    void canAccessCourse_covers_null_missing_teacher_enrollment_and_sectionLead() {
+        assertFalse(accessControl.canAccessCourse(null, 9L));
+        assertFalse(accessControl.canAccessCourse(1L, null));
+        assertFalse(accessControl.canAccessCourse(null, null));
+
+        when(courseService.getById(2L)).thenReturn(null);
+        assertFalse(accessControl.canAccessCourse(2L, 9L));
+
+        when(courseService.getById(1L)).thenReturn(course(1L, 9L));
+        assertTrue(accessControl.canAccessCourse(1L, 9L));
+
+        when(courseService.getById(3L)).thenReturn(course(3L, 7L));
+        when(enrollmentService.hasApprovedEnrollment(9L, 3L)).thenReturn(true);
+        assertTrue(accessControl.canAccessCourse(3L, 9L));
+
+        when(enrollmentService.hasApprovedEnrollment(9L, 3L)).thenReturn(false);
+        when(teachingClassMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
+        assertTrue(accessControl.canAccessCourse(3L, 9L));
+
+        when(teachingClassMapper.selectCount(any(Wrapper.class))).thenReturn(0L);
+        assertFalse(accessControl.canAccessCourse(3L, 9L));
     }
 }

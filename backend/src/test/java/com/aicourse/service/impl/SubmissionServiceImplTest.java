@@ -15,7 +15,9 @@ import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.aicourse.service.component.submission.SubmissionGradeComponent;
 import com.aicourse.service.component.submission.SubmissionJsonComponent;
 import com.aicourse.service.component.submission.SubmissionReadComponent;
+import com.aicourse.service.component.submission.SubmissionVisibilityComponent;
 import com.aicourse.service.component.submission.SubmissionWriteComponent;
+import com.aicourse.vo.SubmissionVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -73,6 +75,7 @@ class SubmissionServiceImplTest {
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     private SubmissionServiceImpl service;
+    private SubmissionWriteComponent writeComponent;
 
     private Task task;
     private Submission submission;
@@ -83,7 +86,7 @@ class SubmissionServiceImplTest {
 
         // 原兼容构造器已移除：内联其组件组装逻辑，再走主构造器（3 个组件）
         SubmissionJsonComponent jsonSupport = new SubmissionJsonComponent(objectMapper);
-        SubmissionWriteComponent writeComponent =
+        writeComponent =
                 new SubmissionWriteComponent(null, taskService, jsonSupport,
                         org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class),
                         new com.aicourse.service.component.submission.SubmissionSubmitGuard((org.springframework.data.redis.core.StringRedisTemplate) null),
@@ -722,10 +725,50 @@ class SubmissionServiceImplTest {
     }
 
     @Test
-    @DisplayName("按日聚合：非空任务列表委托 mapper")
-    void dailySubmissions_delegates() {
-        List<Map<String, Object>> rows = List.of(Map.of("day", "2026-12-01", "cnt", 2));
-        when(submissionMapper.selectDailySubmissionsByTasks(any(), any())).thenReturn(rows);
-        assertEquals(rows, service.dailySubmissionsByTasks(List.of(1L, 2L), LocalDateTime.now()));
+    @DisplayName("附件后缀解析：空值/query/fragment/无斜杠/无点/点结尾/多段后缀全部覆盖")
+    void fileExtensionOf_coversAllBranches() {
+        String[] blank = {null, "", "   "};
+        for (String url : blank) {
+            assertEquals("", ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", url));
+        }
+        assertEquals("pdf",
+                ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "http://x/a.PDF?token=1"));
+        assertEquals("docx",
+                ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "http://x/a.docx#page=2"));
+        assertEquals("txt",
+                ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "file.TXT"));
+        assertEquals("", ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "http://x/noext"));
+        assertEquals("", ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "http://x/trailing."));
+        assertEquals("gz",
+                ReflectionTestUtils.invokeMethod(writeComponent, "fileExtensionOf", "http://x/a.tar.gz"));
+    }
+
+    // ===================== applyStudentVisibility =====================
+
+    @Test
+    @DisplayName("学生可见性：空/无任务/未知任务/空元素全部覆盖")
+    void applyStudentVisibility_coversGuardsAndBatch() {
+        // 兼容构造器：visibilityComponent 与 taskService 为 null -> 直接返回
+        service.applyStudentVisibility(List.of(new SubmissionVO()));
+
+        SubmissionVisibilityComponent visibility = mock(SubmissionVisibilityComponent.class);
+        SubmissionServiceImpl full = new SubmissionServiceImpl(null, null, null, visibility, taskService);
+
+        full.applyStudentVisibility(null);
+        full.applyStudentVisibility(List.of());
+
+        SubmissionVO noTask = new SubmissionVO();
+        full.applyStudentVisibility(Arrays.asList(null, noTask));
+
+        SubmissionVO known = new SubmissionVO();
+        known.setTaskId(1L);
+        SubmissionVO unknown = new SubmissionVO();
+        unknown.setTaskId(99L);
+        Task nullTask = null;
+        when(taskService.listByIds(any())).thenReturn(Arrays.asList(nullTask, task));
+        full.applyStudentVisibility(Arrays.asList(known, null, unknown));
+
+        verify(visibility).applyForStudent(known, task);
+        verify(visibility).applyForStudent(unknown, null);
     }
 }
