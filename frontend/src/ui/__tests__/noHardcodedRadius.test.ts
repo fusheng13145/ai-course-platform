@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
  *
  * 背景：旧端 token-single-source.test.ts 随旧前端下线；新载体样式单层化后
  * `.vue` 字面量已收敛到 10→2（本批），本测试把"只许向紧"的棘轮钉住——
- * 新增字面量必须先落豁免账（docs/前端待办项.md 视觉 V1 批）再改清单。
+ * 新增字面量必须先落豁免账（docs/开发规范.md §2.2）再改清单。
  *
  * 口径与 scripts/count-hardcoded-style.cjs 一致：段内不含 `var(` 即视为字面量；
  * 注释不计；`inherit` 等关键字与细条（≤3px 装饰性顶角）属书面豁免而非漏网。

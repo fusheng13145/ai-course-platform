@@ -7,7 +7,7 @@
  *   node scripts/count-hardcoded-style.cjs --write     # 同时把报告写入 scripts/style-hardcode-report.md
  *   node scripts/count-hardcoded-style.cjs --min-files=40                 # 限定范围时下调 .vue 扫描面下界
  *   node scripts/count-hardcoded-style.cjs --root=src/ui --min-files=40   # 对某个子树重跑同一口径
- * 口径与判据本体见 docs/前端待办项.md 的 P5-04 行；这里只负责可重生成，不判定通过与否。
+ * 口径与判据本体见 docs/开发规范.md §2.2；这里只负责可重生成，不判定通过与否。
  */
 const fs = require('fs')
 const path = require('path')
@@ -286,7 +286,7 @@ function buildReport(base, srcRoot, minVue) {
     '',
     `> 由 \`node frontend/scripts/count-hardcoded-style.cjs --write\` 生成于 ${stamp} UTC。`,
     `> 本次扫描根：\`${rel(srcRoot, ROOT) || '.'}\`；\`.vue\` 扫描面下界：${minVue}。`,
-    '> 判据本体见 `docs/前端待办项.md` P5-04；基线（2026-10-19 实测，`.vue` 内行数）：',
+    '> 判据本体见 `docs/开发规范.md` §2.2；基线（2026-10-19 实测，`.vue` 内行数）：',
     '> `border-radius:` 313／6 位十六进制色 175／`rgba(` 110／`box-shadow:` 73／含渐变的文件 22。',
     '> 该基线当年没有留命令，口径按最宽的解释落地：**命中行数**＝该行至少一次命中（含 `var()` 写法），',
     '> **出现次数**＝逐次累计，**其中字面量**＝按 `;` 切段后段内不含 `var(` 的命中次数。',

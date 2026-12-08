@@ -96,7 +96,7 @@ export function navGroups(role: Role): NavGroup[] {
   }))
   // 侧栏只保留全局入口：课程内的作业、考试、成绩、互动、知识点等一律由课程空间页签承接。
   // 管理员的内容治理入口已直接写入 nav.json 的「内容与 AI」组，避免运行期再插入一组重复项。
-  // 本轮判为不提供的页面：导航不留入口，避免点进去只有示例读数（判据见前端待办项 §11.8.3）。
+  // 本轮判为不提供的页面：导航不留入口，避免点进去只有示例读数（判据见 docs/功能设计与迭代路线.md §4）。
   for (const group of groups) {
     group.items = group.items.filter((item) => pageDisposition(role, item.id) !== 'hidden')
   }

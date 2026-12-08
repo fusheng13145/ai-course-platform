@@ -64,7 +64,7 @@ const { role } = useUi()
 const page = computed(() => String(route.meta.pageKey || 'home'))
 const def = computed(() => pageDef(role.value as Role, page.value))
 
-// 判为不提供／后端缺口的页面：正文只给明确空态，绝不回落示例读数（判据见前端待办项 §11.8.3）。
+// 判为不提供／后端缺口的页面：正文只给明确空态，绝不回落示例读数（判据见 docs/功能设计与迭代路线.md §4）。
 const notProvidedCopy = computed(() => {
   const disposition = pageDisposition(role.value as Role, page.value)
   if (disposition === 'provided') return null

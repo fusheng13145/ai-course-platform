@@ -92,7 +92,7 @@ test('课程图谱：点数/边数与接口一致，点节点能看到它的直�
   await expect(kg).toContainText('取消选中')
 
   // ④ 学生端不提供路径规划：入口必须按真实能力隐藏，而不是点进去收一条「规划失败」
-  //    （POST /knowledge/path/plan 目前仅 TEACHER/ADMIN，学生恒 403，见后端待办项 B-13㉖）
+  //    （POST /knowledge/path/plan 目前仅 TEACHER/ADMIN，学生恒 403，见 docs/功能设计与迭代路线.md 学习路径权限）
   await expect(kg).not.toContainText('学习路径规划')
 
   // ④ 页面不得出现示例读数，也不得有未捕获异常

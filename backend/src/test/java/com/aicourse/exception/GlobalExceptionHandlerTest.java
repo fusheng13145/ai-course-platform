@@ -46,7 +46,7 @@ import jakarta.validation.metadata.ConstraintDescriptor;
 /**
  * 全局异常处理器的逐分支单测（2026-11-06 覆盖率批补件）。
  *
- * <p>判据本体见 docs/后端待办项.md I-04：GlobalExceptionHandler 是「异常 → 标准信封」的
+ * <p>判据本体见 docs/测试文档.md §6：GlobalExceptionHandler 是「异常 → 标准信封」的
  * 唯一收口，此前行覆盖 47%，任何一个新异常类型接错状态码都不会被现有测试发现。
  * 本测试按处理器逐个断言 HTTP 状态码与业务码/文案，覆盖兜底里的因果链识别
  * （hasCause）与 Sentinel 限流/熔断两条分支。</p>

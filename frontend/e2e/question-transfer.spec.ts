@@ -15,7 +15,7 @@ import * as XLSX from 'xlsx'
 import { SITE_BASE, loginAs } from './test-helpers'
 
 /**
- * 题库批量导入/导出真栈取证（`docs/前端待办项.md` §12.1 的 B 条）。
+ * 题库批量导入/导出真栈取证（`docs/当前状态与待办.md` P1-9）。
  *
  * 前置：本机后端 8080 与前端 5173 在线。会话复用视觉套件 globalSetup 落盘的
  * `e2e/visual/.auth/teacher.json`（把它记在 5175 源下的 localStorage 改挂到本次 BASE 源；

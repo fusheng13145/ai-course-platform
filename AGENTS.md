@@ -29,7 +29,7 @@
 | 层级 | 来源 | 状态 |
 | --- | --- | --- |
 | **① 最高** | **云端 12 份立项资料**（飞书协作项目云盘） | **只读，不得改写**；含立项书、申报表、原始 PRD、答辩 PPT/稿、3 篇中文论文 + 1 篇英文、DeepSeek RAG 技术文档 |
-| **②** | `docs/PRD产品规划.md` | 云端 PRD 只规定**最低限度**；仓库版在其上演进 |
+| **②** | [`docs/项目手册.md`](./docs/项目手册.md) §1/§4 | 仓库版需求与边界；云端 PRD 只规定最低限度 |
 | **③** | **代码实测** | 与 ①② **无矛盾**时以代码为准；**有冲突**时以 ①② + 项目主裁定为准 |
 
 **冲突处理铁律**：任何来源与云端资料冲突，**立即暂停、列出双方出处与差异、上报项目主**，不得默认采用任一方。
@@ -144,7 +144,7 @@ python scripts/audit-stats.py
 | 结构 | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（含 Java / Controller / HTTP 映射 / 表 / 迁移 / 前端文件数） |
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
-| 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2 与 [`docs/前端待办项.md`](./docs/前端待办项.md)（Vitest、覆盖率、体积门、视觉基线不在此复制） |
+| 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（Vitest、覆盖率、体积门、视觉基线不在此复制） |
 | Python / 启动器 | kg 61 passed（Neo4j 在线；离线为 60+1 skip）；deepgraph_rag **100 passed**；fine-tune **54 passed / 1 skipped**；engine_hub **10 passed**；`scripts/tests` **181 passed / 3 skipped**（2026-12-05 本轮实测） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
@@ -247,16 +247,17 @@ python scripts/audit-stats.py
 
 | 想知道 | 去哪 |
 | --- | --- |
-| 文档总索引 / 权威顺序 / 归档 | [`docs/README.md`](./docs/README.md) |
-| 项目是什么、角色权限、术语、审计台账 | `docs/项目手册.md` |
-| 需求、验收标准、14 维度 140 项 | `docs/PRD产品规划.md` |
-| 进程拓扑、数据模型、接口契约 | `docs/系统架构设计.md` |
-| 后端 / 前端怎么写 | `docs/开发规范.md` |
-| 怎么起、密钥、上线预案 | `docs/部署文档.md` |
-| 测试怎么跑、门禁判什么、读数 | `docs/测试文档.md` |
-| 还剩什么没做 | **`docs/当前状态与待办.md`（唯一总表）**；`docs/后端待办项.md` / `docs/前端待办项.md` 为证据库 |
-| **战略决策、功能边界、三条红线** | `docs/alignment/01-决策对齐总表.md`（最高层需求） |
-| 引擎侧真实链路与 D1–D10 断点 | `docs/系统架构设计.md` §8（D1 已修，D3–D10 由 B3–B6 关闭） |
+| 文档总索引 / 职责边界 / 更新规则 | [`docs/README.md`](./docs/README.md) |
+| 项目是什么、角色权限、术语、需求、验收 | [`docs/项目手册.md`](./docs/项目手册.md) |
+| 需求、验收标准、结题指标 | [`docs/项目手册.md`](./docs/项目手册.md) §4、§9 |
+| 进程拓扑、数据模型、接口契约、引擎链路 | [`docs/系统架构设计.md`](./docs/系统架构设计.md) |
+| 后端 / 前端怎么写 | [`docs/开发规范.md`](./docs/开发规范.md) |
+| 怎么起、密钥、上线预案 | [`docs/部署文档.md`](./docs/部署文档.md) |
+| 测试怎么跑、门禁判什么、读数 | [`docs/测试文档.md`](./docs/测试文档.md) |
+| 还剩什么没做 | **[`docs/当前状态与待办.md`](./docs/当前状态与待办.md)（唯一总表）** |
+| **功能分级、迭代路线、学习通对照** | [`docs/功能设计与迭代路线.md`](./docs/功能设计与迭代路线.md) |
+| **战略决策、边界、红线、历史批次** | [`docs/历史与决策台账.md`](./docs/历史与决策台账.md) §2–§4；红线见 `项目手册.md` §1 |
+| **结题材料、三指标、软著、答辩** | [`docs/结题材料与答辩.md`](./docs/结题材料与答辩.md) |
 | 代理操作细则（证据纪律、机械守卫、验证命令） | 本文件 §10–§12 |
 
 ---
@@ -264,7 +265,7 @@ python scripts/audit-stats.py
 ## 9. 新会话接手 5 步
 
 1. `git status --porcelain` + `git log --oneline -8`：确认工作树与最近批次。
-2. 读本文件 §1、§3、§5；读 [`docs/当前状态与待办.md`](./docs/当前状态与待办.md)（唯一总表）与 `docs/alignment/01-决策对齐总表.md`。
+2. 读本文件 §1、§3、§5；读 [`docs/当前状态与待办.md`](./docs/当前状态与待办.md)（唯一总表）与 [`docs/功能设计与迭代路线.md`](./docs/功能设计与迭代路线.md)（功能分级）。
 3. 跑最小读数：`python -m pytest scripts/tests -q`、`cd frontend && npm run lint && npm run typecheck`；需要后端时 `start.bat status`。
 4. 确认本批是否触碰 §4.2；触碰就先问。
 5. 开工；收口按 §10.1 第 5 步交付（改了什么 / 实跑了什么与没跑什么 / 行为变化 / 下一步）。
@@ -392,16 +393,16 @@ python scripts/sync-kg-to-python.py <courseId>
 | --- | --- | --- |
 | “CI 已绿／受 CI 门禁保护” | 2026-12-03 起 `.github/workflows` 已删除，无远端 CI；只有本地命令读数 | AGENTS §11 |
 | “集成层本机验证过” | 本机自 2026-10-08 只跑 `-DskipITs`；16 例 IT 需本地 Docker 取数（原 CI 已移除） | `docs/测试文档.md` §2.1 |
-| “依赖无漏洞” | Trivy 漏洞库侧原只在 CI 有读数；CI 已于 2026-12-03 移除，当前无该读数 | `docs/后端待办项.md` I-05 |
-| “无障碍已达标／WCAG 合规” | 只有近似控制台读数，非 axe、非门禁 | `docs/测试文档.md` §4.5 |
-| “全站无视觉回归” | 基线只覆盖 5 个锚点页（10 张，明暗各一） | `docs/前端待办项.md` §1 |
-| “生产可承载 N QPS” | 压力是笔记本单实例 | `docs/测试文档.md` §6 |
+| “依赖无漏洞” | Trivy 漏洞库侧原只在 CI 有读数；CI 已于 2026-12-03 移除，当前无该读数 | `docs/测试文档.md` §6 |
+| “无障碍已达标／WCAG 合规” | 只有近似控制台读数，非 axe、非门禁 | `docs/测试文档.md` §2 |
+| “全站无视觉回归” | 基线只覆盖 5 个锚点页（10 张，明暗各一） | `docs/测试文档.md` §2 |
+| “生产可承载 N QPS” | 压力是笔记本单实例 | `docs/测试文档.md` §7 |
 | “已具备上线能力” | A 路径从未在目标环境实跑，只有预案与断链清单 | `docs/部署文档.md` §6 |
-| “微调能力可售” | 小样本必然过拟合，推理文本会退化为语料外乱码 | `docs/后端待办项.md` §7 AG-2 |
-| “跨设备完成率” | 引导三态只落本地 `localStorage` | `docs/前端待办项.md` §4 |
-| “知识图谱已构建” / “IREM 已实现” | `irem.py` 明写不得如此表述（B6 后仍成立） | `docs/PRD产品规划.md` §8 R-C1 |
-| “三指标已达标” | 目前**零实测** | `docs/PRD产品规划.md` §8 R-K1/K2/K3 |
-| “Compose clamav 编排已验证” / “CI E2E 覆盖病毒扫描” | Compose 未实跑（2026-11-20 明确不用 Docker）；历史 CI 曾以 `FILE_SCAN_ENABLED=false` 运行，且 CI 已于 2026-12-03 移除 | `docs/测试文档.md` §3.3、`docs/安全与质量审查报告-2026-11-20.md` §R2.2c |
+| “微调能力可售” | 小样本必然过拟合，推理文本会退化为语料外乱码 | `docs/系统架构设计.md` §12 |
+| “跨设备完成率” | 引导三态只落本地 `localStorage` | `docs/功能设计与迭代路线.md` §4 |
+| “知识图谱已构建” / “IREM 已实现” | `irem.py` 明写不得如此表述（B6 后仍成立） | `docs/项目手册.md` §9 |
+| “三指标已达标” | 目前**零实测** | `docs/项目手册.md` §9、`docs/结题材料与答辩.md` §2 |
+| “Compose clamav 编排已验证” / “CI E2E 覆盖病毒扫描” | Compose 未实跑（2026-11-20 明确不用 Docker）；历史 CI 曾以 `FILE_SCAN_ENABLED=false` 运行，且 CI 已于 2026-12-03 移除 | `docs/测试文档.md` §6、`docs/历史与决策台账.md` §4 |
 | “已具备恶意文件防护” | 只判已知特征，不剥离 Office 宏/嵌入对象（无 CDR） | 同上 |
 
 ---
@@ -415,4 +416,4 @@ python scripts/sync-kg-to-python.py <courseId>
 - 空态一行 `<b>`，错误态一行 + 重试；不写「XX 会出现在这里」。
 - 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题；`space.css` 是唯一氛围层（浅色渐变地 + 玻璃面板 + 青绿单色 `#106f63`，整页 1380 居中、左右 22px，面板 22／卡片 16／控件 12／浮层 26／芯片 999），基础层 app/workbench 仍无渐变／辉光；动效边界——入场仅页级轻浮现，卡片悬浮 2–3px + 阴影，`prefers-reduced-motion` 统一降级。
 - 退役类名（模板出现即红）：`page-kicker`／`page-sub`／`card-kicker`／`card-sub`／`card-hint`／`ai-caveat`／`eyebrow`／`lede`／`av-*`（story／feat／motto）。
-- 守卫：`frontend/src/ui/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）。规则全文见 `docs/开发规范.md` §8.2。
+- 守卫：`frontend/src/ui/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）。规则全文见 `docs/开发规范.md` §2.2。
