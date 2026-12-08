@@ -81,6 +81,24 @@ public final class StorageLayout {
     }
 
     /**
+     * 应用内数据库备份根：显式配置优先，否则 {@code AICOURSE_DATA_DIR/backups}。
+     *
+     * <p>与冷备根 {@code data/backups}（脚本/演练用的外部冷备）刻意分开：应用内备份是
+     * 「系统管理-备份/恢复」的运行期产物，跟着运行期数据根走，迁移数据根时一起搬。</p>
+     */
+    public static Path backupRoot(String configuredDir) {
+        if (!isBlank(configuredDir)) {
+            return Paths.get(configuredDir).toAbsolutePath().normalize();
+        }
+        return dataRoot().resolve("backups").toAbsolutePath().normalize();
+    }
+
+    /** 应用内数据库备份根（默认口径）。 */
+    public static Path backupRoot() {
+        return backupRoot(null);
+    }
+
+    /**
      * 把落库 URL 或裸 key 解析成稳定的对象 key：去掉 {@code /uploads/} 或 {@code uploads/} 前缀。
      *
      * <p>{@code uploads/} 这种无前导斜杠的形态来自历史数据，仍需接受；它同样映射到

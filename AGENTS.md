@@ -149,7 +149,7 @@ python scripts/audit-stats.py
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
-| 存储 | 运行期数据根为项目 `data/aicourse-platform`（`minio-data` / `storage`）；冷备统一在 `data/backups`（`storage.migrated-20261118-203354`、`drill`、`uploads-migration`）；MinIO bucket `aicourse-uploads` 共 **174 对象**；资源行 32；本机原生 MinIO 已起（非 Docker）；分片仍写 `chunks` |
+| 存储 | 运行期数据根为项目 `data/aicourse-platform`（`minio-data` / `storage`）；冷备统一在 `data/backups`（`storage.migrated-20261118-203354`、`drill`、`uploads-migration`）；应用内备份（系统管理-备份/恢复）落 `AICOURSE_DATA_DIR/backups`（`APP_BACKUP_DIR` 可覆盖），与冷备根分开；MinIO bucket `aicourse-uploads` 共 **174 对象**；资源行 32；本机原生 MinIO 已起（非 Docker）；分片仍写 `chunks` |
 | 文档 | `docs` 22 个 Markdown + `assets/` + `operations/`；`接管材料` 11 项（00–10 共 11 个 Markdown） |
 
 ### 5.2 历史批次（B0–B12）

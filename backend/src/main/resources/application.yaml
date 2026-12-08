@@ -269,6 +269,10 @@ app:
   # 铁律：true 与 prod profile 同时出现将 fail-fast 拒绝启动，杜绝「忘记关开关」把弱口令带上生产。
   demo-accounts:
     enabled: ${DEMO_ACCOUNTS_ENABLED:true}
+  # 应用内数据库备份目录（系统管理-备份/恢复的 .sql 落点）。
+  # 留空走 StorageLayout.dataRoot()/backups（即 AICOURSE_DATA_DIR/backups，仓库外）；
+  # 与脚本/演练用的冷备根 data/backups 刻意分开。生产建议禁用应用内备份，改用外部编排工具。
+  backup-dir: ${APP_BACKUP_DIR:}
 
 # 跨域允许域名白名单
 cors:

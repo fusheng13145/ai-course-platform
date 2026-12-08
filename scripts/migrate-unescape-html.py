@@ -6,7 +6,7 @@
 存量数据需要反转义。
 
 安全默认：**不带 --apply 只做只读盘点（dry-run）**，打印各表命中行数与样例；
-带 --apply 才会先 mysqldump 备份到 backups/，再 UPDATE，最后复核剩余实体行数。
+带 --apply 才会先 mysqldump 备份到 data/backups/（冷备根），再 UPDATE，最后复核剩余实体行数。
 注意：无法区分「用户本来就想显示 &lt;」与「被转义污染」，所以必须人工确认 dry-run 报告。
 
 用法：
@@ -97,8 +97,9 @@ def unescape_expr(col: str) -> str:
 def backup(env: dict[str, str]) -> Path:
     if not shutil.which("mysqldump"):
         sys.exit("找不到 mysqldump，无法安全备份，已中止")
-    outdir = ROOT / "backups"
-    outdir.mkdir(exist_ok=True)
+    # 备份写冷备根（docs/部署文档.md §4），不再落仓库根 backups/，避免与运行期数据根分叉。
+    outdir = ROOT / "data" / "backups"
+    outdir.mkdir(parents=True, exist_ok=True)
     path = outdir / f"before-html-unescape-{datetime.datetime.now():%Y%m%d-%H%M%S}.sql"
     pwd = env.get("MYSQL_ROOT_PASSWORD", "")
     cmd = [

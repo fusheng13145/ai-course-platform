@@ -1,9 +1,11 @@
 package com.aicourse.service.component.sys;
 
 import com.aicourse.exception.BusinessException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.env.Environment;
@@ -19,20 +21,32 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * SysBackupComponent 单元测试（纯 Mockito + 真实备份目录临时文件）。
  * <p>覆盖备份创建（凭据缺失抛异常/元数据兜底/mysqldump 回退）、备份列表、恢复校验（路径防穿越）。</p>
+ * <p>备份目录一律指向 {@link TempDir}，不再在仓库工作树里创建 {@code backups/}
+ * （历史做法在 mvn 工作目录 backend/ 下留空目录，与运行期数据根口径分叉）。</p>
  */
 @ExtendWith(MockitoExtension.class)
 class SysBackupComponentTest {
+
+    @TempDir
+    Path tempDir;
 
     @Mock
     private DataSource dataSource;
     @Mock
     private Environment environment;
+
+    @BeforeEach
+    void useTempBackupDir() {
+        // lenient：仅依赖真实文件系统的用例会读这个键，纯校验用例不读也不会判红。
+        lenient().when(environment.getProperty("app.backup-dir")).thenReturn(tempDir.toString());
+    }
 
     private SysBackupComponent newComponent() {
         return new SysBackupComponent(dataSource, environment);
@@ -96,8 +110,7 @@ class SysBackupComponentTest {
     @Test
     @DisplayName("getBackups 返回文件信息")
     void getBackups() throws IOException {
-        Files.createDirectories(Path.of("backups"));
-        Path f = Path.of("backups", "sysbackup_tmp.sql");
+        Path f = tempDir.resolve("sysbackup_tmp.sql");
         Files.writeString(f, "select 1;");
         try {
             List<Map<String, Object>> r = newComponent().getBackups();
@@ -128,8 +141,7 @@ class SysBackupComponentTest {
     @Test
     @DisplayName("restoreBackup 文件不存在抛异常；非隔离目标库拒绝（P0-2B：真实执行由恢复演练取证）")
     void restoreBackup_exists() throws IOException {
-        Files.createDirectories(Path.of("backups"));
-        Path f = Path.of("backups", "valid.sql");
+        Path f = tempDir.resolve("valid.sql");
         Files.writeString(f, "x");
         try {
             stubDatasourceForRestore();
@@ -148,8 +160,7 @@ class SysBackupComponentTest {
     @Test
     @DisplayName("restoreBackup 缺省 targetDb 直接拒绝，不再隐式回落到当前应用库")
     void restoreBackup_missingTargetDbRejected() throws IOException {
-        Files.createDirectories(Path.of("backups"));
-        Path f = Path.of("backups", "valid2.sql");
+        Path f = tempDir.resolve("valid2.sql");
         Files.writeString(f, "x");
         try {
             // targetDb 校验先于凭据解析，故此处不打桩 datasource（保持 Mockito 严格桩检查通过）
@@ -168,8 +179,7 @@ class SysBackupComponentTest {
     @Test
     @DisplayName("restoreBackup 目标库为当前应用库时必须显式 confirmCurrentDb=true")
     void restoreBackup_currentDbRequiresConfirm() throws IOException {
-        Files.createDirectories(Path.of("backups"));
-        Path f = Path.of("backups", "valid3.sql");
+        Path f = tempDir.resolve("valid3.sql");
         Files.writeString(f, "x");
         try {
             stubDatasourceForRestore();
@@ -186,8 +196,7 @@ class SysBackupComponentTest {
     @Test
     @DisplayName("restoreBackup 拒绝带 SQL 特殊字符的 targetDb（反引号闭合注入）")
     void restoreBackup_rejectsInjectedTargetDb() throws IOException {
-        Files.createDirectories(Path.of("backups"));
-        Path f = Path.of("backups", "valid4.sql");
+        Path f = tempDir.resolve("valid4.sql");
         Files.writeString(f, "x");
         try {
             // targetDb 白名单校验先于凭据解析，故不打桩 datasource（严格桩检查可通过）

@@ -57,19 +57,22 @@ def test_e2e_source_dir_has_no_result_json():
     assert offending_artifacts([p.name for p in e2e_dir.iterdir() if p.is_file()]) == []
 
 
-RUNTIME_DIRS = {"sentinel-rules"}
+RUNTIME_DIRS = {"sentinel-rules", "backups"}
 
 
 def offending_runtime_dirs(names):
-    """运行期目录只允许留在进程工作目录（backend/），不得出现在仓库根。"""
+    """运行期目录只允许留在进程工作目录或 data 根，不得出现在仓库根。"""
     return [name for name in names if name in RUNTIME_DIRS]
 
 
 def test_runtime_dir_detector_catches_root_copy():
     """阴性对照：检测器要抓得住"根目录又生成了一份"。"""
-    assert offending_runtime_dirs(["sentinel-rules", "backend", "docs"]) == ["sentinel-rules"]
+    assert offending_runtime_dirs(["sentinel-rules", "backups", "backend", "docs"]) == [
+        "sentinel-rules", "backups",
+    ]
 
 
-def test_repo_root_has_no_sentinel_rules_dir():
-    """根目录 sentinel-rules/ 是误入库副本（bb8531d6 整批拉的），无一进程读它，已删除并禁止再生。"""
+def test_repo_root_has_no_runtime_dirs():
+    """根目录 sentinel-rules/ 与 backups/ 都是历史误落点：前者误入库（bb8531d6），
+    后者是一次性迁移 dump（已迁冷备根 data/backups）。运行期数据只在 backend/ 或 data/ 下。"""
     assert offending_runtime_dirs([p.name for p in ROOT.iterdir() if p.is_dir()]) == []

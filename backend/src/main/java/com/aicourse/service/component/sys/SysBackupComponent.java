@@ -1,5 +1,6 @@
 package com.aicourse.service.component.sys;
 
+import com.aicourse.common.StorageLayout;
 import com.aicourse.exception.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +15,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.time.LocalDateTime;
@@ -34,7 +34,7 @@ public class SysBackupComponent {
 
     private static final Logger log = LoggerFactory.getLogger(SysBackupComponent.class);
 
-    private static final String BACKUP_DIR = "backups";
+    /** 持久化文件名后缀（备份目录见 {@link #backupDir()}）。 */
     private static final String SQL_SUFFIX = ".sql";
     private static final String TIMESTAMP_PATTERN = "yyyyMMdd_HHmmss";
     private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern(TIMESTAMP_PATTERN);
@@ -45,6 +45,18 @@ public class SysBackupComponent {
     public SysBackupComponent(DataSource dataSource, Environment environment) {
         this.dataSource = dataSource;
         this.environment = environment;
+    }
+
+    /**
+     * 备份文件落点：{@code app.backup-dir} 显式配置优先，否则 {@code StorageLayout.dataRoot()/backups}
+     * （即 {@code AICOURSE_DATA_DIR/backups}，仓库外）。
+     *
+     * <p>改用绝对路径是为了消灭「相对进程工作目录」的双份备份目录：历史实现写常量 {@code "backups"}，
+     * 从仓库根起进程落 {@code <repo>/backups}、从 {@code backend/} 起落 {@code backend/backups}，
+     * 两处都进不了 `.gitignore` 之外的统一入口。运行期数据根只有 {@code StorageLayout} 一个口径。</p>
+     */
+    private Path backupDir() {
+        return StorageLayout.backupRoot(environment.getProperty("app.backup-dir"));
     }
 
     /** 连接要素（从 spring.datasource + DataSource 元数据解析），供备份/恢复共用。 */
@@ -126,13 +138,10 @@ public class SysBackupComponent {
      * 凭据缺失拒绝执行），失败回退为仅文件名方式。
      */
     public String createBackup() {
-        File dir = new File(BACKUP_DIR);
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
+        Path dir = backupDir();
         String timestamp = LocalDateTime.now().format(TIMESTAMP_FORMATTER);
         String backupFileName = "backup_" + timestamp + SQL_SUFFIX;
-        File backupFile = new File(BACKUP_DIR, backupFileName);
+        Path backupFile = dir.resolve(backupFileName);
 
         // 尝试使用 mysqldump 执行真实备份
         try {
@@ -140,6 +149,14 @@ public class SysBackupComponent {
             String host = conn.host();
             String port = conn.port();
             String database = conn.database();
+
+            // 备份目录在真正执行前创建：凭据缺失等失败路径不再留下空目录
+            // （历史实现写常量 "backups"，失败单测会在工作目录留下空壳）。
+            try {
+                Files.createDirectories(dir);
+            } catch (IOException e) {
+                throw new BusinessException("备份目录创建失败，已取消执行: " + e.getMessage());
+            }
 
             // 【安全加固】使用 --defaults-extra-file 临时配置文件传递密码，
             // 避免 -p密码/MYSQL_PWD 被 ps aux、/proc/PID/environ 等系统接口暴露数据库凭据。
@@ -157,7 +174,7 @@ public class SysBackupComponent {
                         database
                 );
                 pb.redirectErrorStream(true);
-                pb.directory(dir);
+                pb.directory(dir.toFile());
                 Process process = pb.start();
 
                 // 安全修复 #28：必须给 mysqldump 设置超时，否则进程卡死会永久挂起请求线程；
@@ -188,7 +205,7 @@ public class SysBackupComponent {
                 }
 
                 if (exitCode == 0) {
-                    Files.writeString(backupFile.toPath(), output.toString(), StandardCharsets.UTF_8,
+                    Files.writeString(backupFile, output.toString(), StandardCharsets.UTF_8,
                             StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
                     log.info("数据库备份成功: {}", backupFileName);
                     return backupFileName;
@@ -218,7 +235,7 @@ public class SysBackupComponent {
 
     /** 备份文件列表 */
     public List<Map<String, Object>> getBackups() {
-        return SysFileUtil.getFileInfoList(BACKUP_DIR, SQL_SUFFIX);
+        return SysFileUtil.getFileInfoList(backupDir().toString(), SQL_SUFFIX);
     }
 
     /** 隔离恢复目标库的合法前缀（与 scripts/restore-mysql.sh 同口径）。 */
@@ -266,7 +283,7 @@ public class SysBackupComponent {
         if (new File(fileName).isAbsolute()) {
             throw new BusinessException("非法文件名：禁止绝对路径");
         }
-        Path backupDir = Paths.get(BACKUP_DIR).toAbsolutePath().normalize();
+        Path backupDir = backupDir();
         Path filePath = backupDir.resolve(fileName).normalize();
         if (!filePath.startsWith(backupDir)) {
             throw new BusinessException("非法文件路径：文件不在备份目录内");
