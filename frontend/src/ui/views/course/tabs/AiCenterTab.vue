@@ -68,7 +68,12 @@
                       <time>{{ shortTime(item.updatedAt) }}</time>
                     </span>
                   </button>
-                  <details class="side-menu" @click.stop>
+                  <details
+                    class="side-menu"
+                    data-session-menu
+                    @toggle="placeSessionMenu"
+                    @click.stop
+                  >
                     <summary class="icon-btn" aria-label="会话操作"><Icon name="more" /></summary>
                     <div class="side-menu-pop">
                       <button type="button" @click="startRename(item)">重命名</button>
@@ -982,6 +987,33 @@ function startRename(item: ChatSession) {
   })
 }
 
+/** 侧栏可滚动：贴近底部的操作菜单要向上展开，否则会被滚动容器裁掉。 */
+function placeSessionMenu(event: Event) {
+  const details = event.currentTarget as HTMLDetailsElement
+  if (!details.open) return
+  const summary = details.querySelector('summary')
+  const scroll = details.closest('.side-scroll')
+  if (!summary || !scroll) return
+  const summaryRect = summary.getBoundingClientRect()
+  const scrollRect = scroll.getBoundingClientRect()
+  details.classList.toggle('is-menu-up', summaryRect.bottom + 88 > scrollRect.bottom)
+  scroll
+    .querySelectorAll<HTMLDetailsElement>('details[data-session-menu][open]')
+    .forEach((item) => {
+      if (item !== details) item.open = false
+    })
+}
+
+function closeSessionMenus(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('details[data-session-menu]')) return
+  document
+    .querySelectorAll<HTMLDetailsElement>('details[data-session-menu][open]')
+    .forEach((item) => {
+      item.open = false
+    })
+}
+
 function cancelRename() {
   editingSessionId.value = ''
   editingTitle.value = ''
@@ -1511,6 +1543,7 @@ let narrowMedia: MediaQueryList | null = null
 let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
+  document.addEventListener('click', closeSessionMenus)
   loadSessions()
   syncNarrow()
   narrowMedia = narrowQuery()
@@ -1535,6 +1568,7 @@ onMounted(() => {
 watch(() => route.query, applyRouteTutorContext, { immediate: true, flush: 'post' })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', closeSessionMenus)
   abortStream()
   narrowMedia?.removeEventListener('change', syncNarrow)
   document.removeEventListener('keydown', onDocumentKeydown)
@@ -1710,6 +1744,10 @@ watch(
   border-radius: var(--r-sm);
   background: var(--surface);
   box-shadow: var(--sh-card);
+}
+.side-menu.is-menu-up .side-menu-pop {
+  top: auto;
+  bottom: calc(100% + 2px);
 }
 .side-menu-pop button {
   padding: 6px 8px;

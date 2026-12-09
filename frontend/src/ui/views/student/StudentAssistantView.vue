@@ -84,7 +84,12 @@
                 <strong>{{ session.title }}</strong>
                 <small> {{ session.courseLabel }} · {{ session.time }} </small>
               </button>
-              <details class="sa-session-menu" @click.stop>
+              <details
+                class="sa-session-menu"
+                data-session-menu
+                @toggle="placeSessionMenu"
+                @click.stop
+              >
                 <summary class="icon-btn" aria-label="会话操作"><Icon name="more" /></summary>
                 <div class="sa-session-pop">
                   <button type="button" @click="startRename(session)">重命名</button>
@@ -683,6 +688,21 @@ function startRename(session: Session) {
   })
 }
 
+/** 侧栏可滚动：贴近底部的操作菜单要向上展开，否则会被滚动容器裁掉。 */
+function placeSessionMenu(event: Event) {
+  const details = event.currentTarget as HTMLDetailsElement
+  if (!details.open) return
+  const summary = details.querySelector('summary')
+  const list = details.closest('.sa-side-list')
+  if (!summary || !list) return
+  const summaryRect = summary.getBoundingClientRect()
+  const listRect = list.getBoundingClientRect()
+  details.classList.toggle('is-menu-up', summaryRect.bottom + 88 > listRect.bottom)
+  list.querySelectorAll<HTMLDetailsElement>('details[data-session-menu][open]').forEach((item) => {
+    if (item !== details) item.open = false
+  })
+}
+
 function cancelRename() {
   editingSessionId.value = ''
   editingTitle.value = ''
@@ -904,7 +924,18 @@ watch(
   { deep: true },
 )
 
+function closeSessionMenus(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('details[data-session-menu]')) return
+  document
+    .querySelectorAll<HTMLDetailsElement>('details[data-session-menu][open]')
+    .forEach((item) => {
+      item.open = false
+    })
+}
+
 onMounted(async () => {
+  document.addEventListener('click', closeSessionMenus)
   await loadCourses()
   await loadSessions()
   void loadOverview()
@@ -912,6 +943,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', closeSessionMenus)
   abortStream()
 })
 </script>
@@ -1097,6 +1129,10 @@ onBeforeUnmount(() => {
   border-radius: var(--r-sm);
   background: var(--surface);
   box-shadow: var(--sh-card);
+}
+.sa-session-menu.is-menu-up .sa-session-pop {
+  top: auto;
+  bottom: calc(100% + 2px);
 }
 .sa-session-pop button {
   padding: 6px 8px;
