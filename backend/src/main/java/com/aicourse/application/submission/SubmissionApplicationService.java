@@ -243,6 +243,15 @@ public class SubmissionApplicationService {
     /** 教师评分（管理权限断言）。 */
     public Submission grade(Long submissionId, GradeDTO grade, Authentication auth) {
         accessControl.assertManageable(submissionId, auth);
+        if (grade.getRubricScores() != null && !grade.getRubricScores().isEmpty()) {
+            if (grade.getQuestionScores() != null && !grade.getQuestionScores().isEmpty()) {
+                throw new com.aicourse.exception.BusinessException(
+                        com.aicourse.common.ApiCode.BAD_REQUEST, "量规给分与按题给分不能同时使用");
+            }
+            return submissionService.gradeSubmissionWithRubric(
+                    submissionId, grade.getScore(), grade.getFeedback(), principalId(auth),
+                    grade.getRubricScores());
+        }
         if (grade.getQuestionScores() == null || grade.getQuestionScores().isEmpty()) {
             return submissionService.gradeSubmission(
                     submissionId, grade.getScore(), grade.getFeedback(), principalId(auth));

@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   getPendingGradingSummary: vi.fn(),
   getTaskQuestions: vi.fn(),
+  getTaskRubric: vi.fn(),
   getAllTaskSubmissions: vi.fn(),
   gradeSubmission: vi.fn(),
   aiGrade: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock('@/api/task', () => ({
   default: {
     getPendingGradingSummary: mocks.getPendingGradingSummary,
     getTaskQuestions: mocks.getTaskQuestions,
+    getTaskRubric: mocks.getTaskRubric,
   },
 }))
 
@@ -132,6 +134,7 @@ describe('待批阅工作台', () => {
       return Promise.resolve(submissions[taskId] || [])
     })
     mocks.getTaskQuestions.mockReset().mockResolvedValue(envelope([]))
+    mocks.getTaskRubric.mockReset().mockResolvedValue(envelope([]))
     mocks.polishFeedback.mockReset().mockResolvedValue(envelope({ result: '润色后的评语' }))
   })
 

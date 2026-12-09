@@ -3,15 +3,18 @@ package com.aicourse.service.component.submission;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.JsonUtils;
 import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.dto.RubricScoreDTO;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
+import com.aicourse.entity.TaskRubricCriterion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.TaskService;
+import com.aicourse.service.TaskRubricService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -25,6 +28,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -50,6 +55,7 @@ public class SubmissionGradeComponent {
     private final SubmissionWriteComponent writeComponent;
     private final CourseEvidenceComponent evidence;
     private final GradeAutoRecalcComponent gradeAutoRecalc;
+    private final TaskRubricService rubricService;
 
     /** 兼容旧测试的七参构造：无成绩汇总依赖时批改口径与历史完全一致。 */
     public SubmissionGradeComponent(SubmissionMapper submissionMapper,
@@ -60,7 +66,19 @@ public class SubmissionGradeComponent {
                                     SubmissionWriteComponent writeComponent,
                                     CourseEvidenceComponent evidence) {
         this(submissionMapper, taskService, notificationService, aiService,
-                jsonSupport, writeComponent, evidence, null);
+                jsonSupport, writeComponent, evidence, null, null);
+    }
+
+    public SubmissionGradeComponent(SubmissionMapper submissionMapper,
+                                    @Lazy TaskService taskService,
+                                    NotificationService notificationService,
+                                    AIService aiService,
+                                    SubmissionJsonComponent jsonSupport,
+                                    SubmissionWriteComponent writeComponent,
+                                    CourseEvidenceComponent evidence,
+                                    GradeAutoRecalcComponent gradeAutoRecalc) {
+        this(submissionMapper, taskService, notificationService, aiService,
+                jsonSupport, writeComponent, evidence, gradeAutoRecalc, null);
     }
 
     @Autowired
@@ -71,7 +89,8 @@ public class SubmissionGradeComponent {
                                     SubmissionJsonComponent jsonSupport,
                                     SubmissionWriteComponent writeComponent,
                                     CourseEvidenceComponent evidence,
-                                    GradeAutoRecalcComponent gradeAutoRecalc) {
+                                    GradeAutoRecalcComponent gradeAutoRecalc,
+                                    TaskRubricService rubricService) {
         this.submissionMapper = submissionMapper;
         this.taskService = taskService;
         this.notificationService = notificationService;
@@ -80,6 +99,7 @@ public class SubmissionGradeComponent {
         this.writeComponent = writeComponent;
         this.evidence = evidence;
         this.gradeAutoRecalc = gradeAutoRecalc;
+        this.rubricService = rubricService;
     }
 
     /**
@@ -96,6 +116,19 @@ public class SubmissionGradeComponent {
      */
     public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
                                       Map<Long, BigDecimal> questionScores) {
+        return gradeSubmission(submissionId, score, feedback, graderId, questionScores, null);
+    }
+
+    /**
+     * 教师评分（量规给分版）：rubricScores 非空时以各分项合计作为总分，并写回 rubricGrade 明细。
+     */
+    public Submission gradeSubmissionWithRubric(Long submissionId, BigDecimal score, String feedback,
+                                                Long graderId, List<RubricScoreDTO> rubricScores) {
+        return gradeSubmission(submissionId, score, feedback, graderId, null, rubricScores);
+    }
+
+    private Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
+                                       Map<Long, BigDecimal> questionScores, List<RubricScoreDTO> rubricScores) {
         Submission submission = submissionMapper.selectById(submissionId);
         if (submission == null) {
             throw new BusinessException("提交记录不存在");
@@ -113,7 +146,11 @@ public class SubmissionGradeComponent {
         BigDecimal maxScore = task != null && task.getMaxScore() != null
                 ? task.getMaxScore() : submission.getMaxScore();
         boolean perQuestion = questionScores != null && !questionScores.isEmpty();
-        if (!perQuestion && maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+        boolean perRubric = rubricScores != null && !rubricScores.isEmpty();
+        if (perQuestion && perRubric) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "量规给分与按题给分不能同时使用");
+        }
+        if (!perQuestion && !perRubric && maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
                 && score.compareTo(maxScore) > 0) {
             throw new BusinessException(ApiCode.BAD_REQUEST,
                     "分数不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
@@ -132,6 +169,16 @@ public class SubmissionGradeComponent {
                     && baseScore.compareTo(maxScore) > 0) {
                 throw new BusinessException(ApiCode.BAD_REQUEST,
                         "逐题合计不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
+            }
+        }
+        if (perRubric) {
+            RubricScoreResult rubricResult = applyRubricScores(existingData, rubricScores, task);
+            existingData = rubricResult.submissionData();
+            baseScore = rubricResult.totalScore();
+            if (maxScore != null && maxScore.compareTo(BigDecimal.ZERO) > 0
+                    && baseScore.compareTo(maxScore) > 0) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "量规合计不能超过满分 " + maxScore.stripTrailingZeros().toPlainString());
             }
         }
 
@@ -195,6 +242,73 @@ public class SubmissionGradeComponent {
         recalcGradeItems(submission, task);
 
         return submission;
+    }
+
+    /**
+     * 量规给分：每个分项都必须给分且落在 0~分项满分内；总分=各分项合计。
+     * 明细写回 {@code submission_data.rubricGrade.rows}，学生与教师均可逐项回看。
+     */
+    private RubricScoreResult applyRubricScores(String existingData, List<RubricScoreDTO> rubricScores, Task task) {
+        if (rubricService == null || task == null || task.getId() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "量规服务不可用");
+        }
+        List<TaskRubricCriterion> criteria = rubricService.listByTask(task.getId());
+        if (criteria == null || criteria.isEmpty()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "该任务未配置评分量规");
+        }
+        Map<Long, BigDecimal> scoreByCriterion = new LinkedHashMap<>();
+        Map<Long, String> commentByCriterion = new LinkedHashMap<>();
+        for (RubricScoreDTO item : rubricScores) {
+            if (item == null || item.getCriterionId() == null || item.getScore() == null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "量规分项得分不能为空");
+            }
+            if (scoreByCriterion.put(item.getCriterionId(), item.getScore()) != null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "量规分项 #" + item.getCriterionId() + " 重复给分");
+            }
+            if (item.getComment() != null && !item.getComment().isBlank()) {
+                commentByCriterion.put(item.getCriterionId(), item.getComment().trim());
+            }
+        }
+        if (scoreByCriterion.size() != criteria.size()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "量规分项与任务配置不一致");
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (TaskRubricCriterion criterion : criteria) {
+            BigDecimal value = scoreByCriterion.get(criterion.getId());
+            if (value == null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "请填写分项「" + criterion.getName() + "」的得分");
+            }
+            if (value.compareTo(BigDecimal.ZERO) < 0
+                    || (criterion.getMaxScore() != null && value.compareTo(criterion.getMaxScore()) > 0)) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "分项「" + criterion.getName() + "」得分需在 0~"
+                                + criterion.getMaxScore().stripTrailingZeros().toPlainString() + " 之间");
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("criterionId", criterion.getId());
+            row.put("name", criterion.getName());
+            row.put("maxScore", criterion.getMaxScore());
+            row.put("score", value);
+            String comment = commentByCriterion.get(criterion.getId());
+            if (comment != null) {
+                row.put("comment", comment);
+            }
+            rows.add(row);
+            total = total.add(value);
+        }
+        Map<String, Object> rubricGrade = new LinkedHashMap<>();
+        rubricGrade.put("rows", rows);
+        rubricGrade.put("totalScore", total);
+        Map<String, Object> data = jsonSupport.parseData(existingData);
+        data.put("rubricGrade", rubricGrade);
+        data.put("teacherScored", "true");
+        return new RubricScoreResult(jsonSupport.serializeData(data), total);
+    }
+
+    private record RubricScoreResult(String submissionData, BigDecimal totalScore) {
     }
 
     /**

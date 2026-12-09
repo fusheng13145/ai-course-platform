@@ -4,6 +4,7 @@ import { overlayHost } from '@/bootstrap/overlayHost'
 import logger from '@/utils/logger'
 import submissionApi from '@/api/submission'
 import taskApi from '@/api/task'
+import type { TaskRubricCriterion } from '@/api/task'
 import { unwrap } from '@/utils/response'
 import {
   parseSubmissionData,
@@ -215,7 +216,11 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
       feedback: '',
       /** 主观题逐题得分：questionId → 输入值；客观题仍用自动判分 */
       questionScores: {} as Record<string, number | string>,
+      /** 量规分项得分：criterionId → 输入值 */
+      rubricScores: {} as Record<string, number | string>,
     },
+    /** 当前任务配置的评分量规；为空时沿用普通总分 / 逐题给分 */
+    rubricCriteria: [] as TaskRubricCriterion[],
     aiLoading: false,
     aiResult: null as AiSuggestionResult | null,
     /** AI 润色中（教师手写评语 → 语言优化） */
@@ -236,6 +241,18 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
   /** 是否存在主观题：有主观题时总分改为按题合计，避免总分与逐题分不一致 */
   const hasPerQuestionGrading: ComputedRef<boolean> = computed(() =>
     gradeRows.value.some((row) => row.subjective),
+  )
+
+  /** 任务配置了量规时，总分由分项合计决定，优先于逐题给分 */
+  const hasRubricGrading: ComputedRef<boolean> = computed(
+    () => gradeModal.rubricCriteria.length > 0,
+  )
+
+  const rubricTotal: ComputedRef<number> = computed(() =>
+    gradeModal.rubricCriteria.reduce((sum, criterion) => {
+      const value = Number(gradeModal.form.rubricScores[String(criterion.id)] ?? 0)
+      return sum + (Number.isFinite(value) ? value : 0)
+    }, 0),
   )
 
   /** 题面查表：questionId → 题干/选项，供逐题明细展示 */
@@ -301,11 +318,44 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     return { ok: true, scores, total: Math.round(total * 100) / 100 }
   }
 
+  /** 校验并组装量规分项得分；任务未配置量规时返回 null。 */
+  function buildRubricScores():
+    | {
+        ok: true
+        scores: Array<{ criterionId: number; score: number; comment?: string }>
+        total: number
+      }
+    | { ok: false; message: string }
+    | null {
+    if (!hasRubricGrading.value) return null
+    const scores: Array<{ criterionId: number; score: number }> = []
+    let total = 0
+    for (const [index, criterion] of gradeModal.rubricCriteria.entries()) {
+      const raw = gradeModal.form.rubricScores[String(criterion.id)]
+      if (raw === '' || raw == null) {
+        return { ok: false, message: `请填写第 ${index + 1} 项「${criterion.name}」得分` }
+      }
+      const value = Number(raw)
+      const full = Number(criterion.maxScore ?? 0)
+      if (!Number.isFinite(value) || value < 0 || value > full) {
+        return {
+          ok: false,
+          message: `「${criterion.name}」得分需在 0 至 ${full} 之间`,
+        }
+      }
+      scores.push({ criterionId: criterion.id, score: value })
+      total += value
+    }
+    return { ok: true, scores, total: Math.round(total * 100) / 100 }
+  }
+
   function openGrade(row: Submission): void {
     gradeModal.row = row
     gradeModal.form.score = row.score != null ? Number(row.score) : null
     gradeModal.form.feedback = row.feedback || ''
     gradeModal.form.questionScores = {}
+    gradeModal.form.rubricScores = {}
+    gradeModal.rubricCriteria = []
     for (const gradeRow of gradeRows.value) {
       if (gradeRow.subjective) {
         gradeModal.form.questionScores[String(gradeRow.questionId)] =
@@ -317,6 +367,25 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal.questions = []
     gradeModal.visible = true
     void loadGradeQuestions(row.taskId)
+    void loadTaskRubric(row.taskId)
+  }
+
+  /** 拉取任务量规；读取失败降级为普通总分批改，不阻断批改流程。 */
+  async function loadTaskRubric(taskId: number | undefined): Promise<void> {
+    if (!taskId) return
+    try {
+      const rows = unwrap<TaskRubricCriterion[]>(await taskApi.getTaskRubric(taskId))
+      if (!gradeModal.row || Number(gradeModal.row.taskId) !== Number(taskId)) return
+      gradeModal.rubricCriteria = Array.isArray(rows) ? rows : []
+      const score = gradeModal.form.score
+      if (gradeModal.rubricCriteria.length > 0 && score != null) {
+        // 已批改过的提交：按原总分回填各分项无历史依据，仅提示教师重新逐项给分
+        gradeModal.form.rubricScores = {}
+      }
+    } catch (error) {
+      logger.warn('加载任务量规失败，批改面板退回普通总分', error)
+      gradeModal.rubricCriteria = []
+    }
   }
 
   /** 拉取本题目的题面（不含答案），失败静默降级为「只显示学生作答」。 */
@@ -411,13 +480,21 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
    * @returns 是否提交成功
    */
   async function submitGrade(): Promise<boolean> {
-    const questionScoreResult = buildQuestionScores()
+    const rubricResult = buildRubricScores()
+    if (rubricResult && !rubricResult.ok) {
+      overlayHost().message.warning(rubricResult.message)
+      return false
+    }
+    const questionScoreResult = rubricResult ? null : buildQuestionScores()
     if (questionScoreResult && !questionScoreResult.ok) {
       overlayHost().message.warning(questionScoreResult.message)
       return false
     }
     let score: number
-    if (questionScoreResult) {
+    if (rubricResult) {
+      score = rubricResult.total
+      gradeModal.form.score = score
+    } else if (questionScoreResult) {
       score = questionScoreResult.total
       gradeModal.form.score = score
     } else {
@@ -440,6 +517,7 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
       await submissionApi.gradeSubmission(gradeModal.row!.id, {
         score,
         feedback: gradeModal.form.feedback,
+        ...(rubricResult ? { rubricScores: rubricResult.scores } : {}),
         ...(questionScoreResult ? { questionScores: questionScoreResult.scores } : {}),
       })
       overlayHost().message.success('批改已提交')
@@ -448,6 +526,8 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
       gradeModal.form.score = null
       gradeModal.form.feedback = ''
       gradeModal.form.questionScores = {}
+      gradeModal.form.rubricScores = {}
+      gradeModal.rubricCriteria = []
       gradeModal.aiResult = null
       await onGraded?.()
       return true
@@ -503,6 +583,8 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeModal.form.score = null
     gradeModal.form.feedback = ''
     gradeModal.form.questionScores = {}
+    gradeModal.form.rubricScores = {}
+    gradeModal.rubricCriteria = []
     gradeModal.aiResult = null
     gradeModal.aiLoading = false
     gradeModal.polishLoading = false
@@ -520,6 +602,8 @@ export function useSubmissionGrading(options: UseSubmissionGradingOptions) {
     gradeRowHasContent,
     gradeRows,
     hasPerQuestionGrading,
+    hasRubricGrading,
+    rubricTotal,
     recalcScoreFromQuestions,
     gradeQuestionOf,
     returnModal,

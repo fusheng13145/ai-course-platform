@@ -1,0 +1,70 @@
+package com.aicourse.controller;
+
+import com.aicourse.common.ApiResponse;
+import com.aicourse.dto.TaskRubricSaveDTO;
+import com.aicourse.entity.Task;
+import com.aicourse.entity.TaskRubricCriterion;
+import com.aicourse.exception.BusinessException;
+import com.aicourse.common.ApiCode;
+import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.TaskRubricService;
+import com.aicourse.service.TaskService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** 任务评分量规接口（L0-05）：教师配置，学生可读。 */
+@RestController
+@RequestMapping("/tasks/{taskId}/rubric")
+@Tag(name = "任务评分量规")
+public class TaskRubricController {
+
+    private final TaskService taskService;
+    private final TaskRubricService rubricService;
+    private final CourseAccessControl accessControl;
+
+    public TaskRubricController(TaskService taskService, TaskRubricService rubricService,
+                                CourseAccessControl accessControl) {
+        this.taskService = taskService;
+        this.rubricService = rubricService;
+        this.accessControl = accessControl;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN','STUDENT')")
+    @Operation(summary = "读取任务评分量规")
+    public ApiResponse<List<TaskRubricCriterion>> list(@PathVariable Long taskId, Authentication auth) {
+        Task task = requireTask(taskId);
+        accessControl.assertCanReadTask(task, auth);
+        return ApiResponse.success(rubricService.listByTask(taskId));
+    }
+
+    @PutMapping
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "保存任务评分量规（整表替换，分项合计须等于满分）")
+    public ApiResponse<List<TaskRubricCriterion>> save(@PathVariable Long taskId,
+                                                       @Valid @RequestBody TaskRubricSaveDTO dto,
+                                                       Authentication auth) {
+        Task task = requireTask(taskId);
+        accessControl.assertCanManageCourse(task.getCourseId(), auth);
+        return ApiResponse.success(rubricService.replace(taskId, task, dto));
+    }
+
+    private Task requireTask(Long taskId) {
+        Task task = taskService.getById(taskId);
+        if (task == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "任务不存在");
+        }
+        return task;
+    }
+}

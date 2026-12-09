@@ -96,4 +96,7 @@ DROP TABLE IF EXISTS knowledge_point_resources;
 -- V63__question_knowledge_points.sql（先子后父；questions / knowledge_points 由 V1 清理）
 DROP TABLE IF EXISTS question_knowledge_points;
 
+-- V65__task_rubric_criteria.sql（tasks 由 V1 清理）
+DROP TABLE IF EXISTS task_rubric_criteria;
+
 SET FOREIGN_KEY_CHECKS = 1;

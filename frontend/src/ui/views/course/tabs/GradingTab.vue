@@ -292,14 +292,31 @@
             <p v-else class="cell-sub">尚未生成建议</p>
           </section>
 
+          <section v-if="hasRubricGrading" class="grade-section">
+            <p class="cell-sub">评分量规</p>
+            <RubricScoreEditor
+              :criteria="gradeModal.rubricCriteria"
+              :scores="gradeModal.form.rubricScores"
+              @update:scores="gradeModal.form.rubricScores = $event"
+            />
+          </section>
+
           <label class="field">
-            <span>{{ hasPerQuestionGrading ? '总分（按题合计）' : `评分（0–${maxScore}）` }}</span>
+            <span>
+              {{
+                hasRubricGrading
+                  ? '总分（量规合计）'
+                  : hasPerQuestionGrading
+                    ? '总分（按题合计）'
+                    : `评分（0–${maxScore}）`
+              }}
+            </span>
             <input
               v-model="gradeModal.form.score"
               class="input"
               inputmode="numeric"
               aria-label="评分"
-              :readonly="hasPerQuestionGrading"
+              :readonly="hasPerQuestionGrading || hasRubricGrading"
             />
           </label>
 
@@ -324,9 +341,11 @@
 
           <p class="hint">
             {{
-              hasPerQuestionGrading
-                ? '主观题逐题给分，总分自动合计；客观题沿用系统判分。'
-                : 'AI 只回填建议分，提交后才写入成绩。'
+              hasRubricGrading
+                ? '按量规逐项给分，总分自动合计；分项得分不能超过各自满分。'
+                : hasPerQuestionGrading
+                  ? '主观题逐题给分，总分自动合计；客观题沿用系统判分。'
+                  : 'AI 只回填建议分，提交后才写入成绩。'
             }}
           </p>
         </div>
@@ -482,6 +501,7 @@ import {
   type AssignmentGradeRow,
 } from '@/utils/assignmentQuestions'
 import Icon from '../../../components/Icon.vue'
+import RubricScoreEditor from '../../../components/RubricScoreEditor.vue'
 import type { Metric, Role } from '../../../nav'
 import { useUi } from '../../../composables/ui'
 
@@ -660,6 +680,8 @@ const {
   gradeRowHasContent,
   gradeRows,
   hasPerQuestionGrading,
+  hasRubricGrading,
+  rubricTotal,
   recalcScoreFromQuestions,
   gradeQuestionOf,
   returnModal,
@@ -679,6 +701,10 @@ const {
 })
 
 statusFilter.value = 'PENDING'
+
+watch(rubricTotal, (value) => {
+  if (hasRubricGrading.value) gradeModal.form.score = value
+})
 
 const suggestion = computed(() => {
   if (gradeModal.aiResult) return gradeModal.aiResult

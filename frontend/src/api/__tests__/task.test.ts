@@ -62,6 +62,14 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
   ['copyTask', 'post', '/tasks/11/copy', [11, { count: 2 }], [{ count: 2 }]],
   ['getPendingGrading', 'get', '/tasks/pending-grading', [7], [{ params: { teacherId: 7 } }]],
   ['getCompletionStats', 'get', '/tasks/11/completion-stats', [11], []],
+  ['getTaskRubric', 'get', '/tasks/11/rubric', [11], []],
+  [
+    'saveTaskRubric',
+    'put',
+    '/tasks/11/rubric',
+    [11, [{ name: '论点', maxScore: 40, sortOrder: 0 }]],
+    [{ criteria: [{ name: '论点', maxScore: 40, sortOrder: 0 }] }],
+  ],
 ]
 
 describe('task API 契约（方法 / URL / 参数）', () => {

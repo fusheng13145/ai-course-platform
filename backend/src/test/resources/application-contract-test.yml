@@ -168,6 +168,8 @@ spring:
         - classpath:db/migration/V63__question_knowledge_points.sql
         # V64（2026-12-09）：章节顺序解锁（纯加列）
         - classpath:db/migration/V64__sequential_chapter_unlock.sql
+        # V65（2026-12-09）：任务评分量规（新表）
+        - classpath:db/migration/V65__task_rubric_criteria.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

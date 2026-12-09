@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,4 +34,12 @@ public class GradeDTO {
      */
     @Schema(description = "按题给分（题目ID → 得分），仅主观题；提供后总分按逐题合计")
     private Map<Long, BigDecimal> questionScores;
+
+    /**
+     * 按评分量规给分：提供后服务端以各分项合计作为总分，并把分项明细写回
+     * {@code submission_data.rubricGrade} 供学生回看；不能与 questionScores 同时使用。
+     */
+    @Schema(description = "量规分项得分；提供后总分按分项合计")
+    @jakarta.validation.Valid
+    private List<RubricScoreDTO> rubricScores;
 }

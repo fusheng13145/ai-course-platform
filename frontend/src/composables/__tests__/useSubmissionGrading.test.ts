@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   returnSubmission: vi.fn(),
   aiGrade: vi.fn(),
   getTaskQuestions: vi.fn(),
+  getTaskRubric: vi.fn(),
   message: Object.assign(vi.fn(), {
     info: vi.fn(),
     success: vi.fn(),
@@ -26,7 +27,9 @@ vi.mock('@/api/submission', () => ({
     aiGrade: mocks.aiGrade,
   },
 }))
-vi.mock('@/api/task', () => ({ default: { getTaskQuestions: mocks.getTaskQuestions } }))
+vi.mock('@/api/task', () => ({
+  default: { getTaskQuestions: mocks.getTaskQuestions, getTaskRubric: mocks.getTaskRubric },
+}))
 // 浮层宿主接缝：断言经同一组 message spy 观察，语义不变。
 import { setOverlayHost } from '@/bootstrap/overlayHost'
 setOverlayHost({ message: mocks.message })
@@ -39,6 +42,7 @@ function makeSubmission(overrides: Partial<Submission>): Submission {
 
 beforeEach(() => {
   mocks.getTaskQuestions.mockResolvedValue({ data: [] })
+  mocks.getTaskRubric.mockResolvedValue({ data: [] })
 })
 
 function setup(submissions: Submission[]) {
@@ -179,6 +183,52 @@ describe('useSubmissionGrading - 批改流校验', () => {
 
     await expect(grading.submitGrade()).resolves.toBe(false)
     expect(message.warning).toHaveBeenCalledWith('请填写第 1 题得分')
+    expect(mocks.gradeSubmission).not.toHaveBeenCalled()
+  })
+
+  it('量规批改：开窗加载分项，逐项给分合计后提交 rubricScores', async () => {
+    mocks.getTaskRubric.mockResolvedValue({
+      data: [
+        { id: 1, taskId: 31, name: '论点', maxScore: 40, sortOrder: 0 },
+        { id: 2, taskId: 31, name: '论证', maxScore: 60, sortOrder: 1 },
+      ],
+    })
+    const row = makeSubmission({ id: 45, maxScore: 100 })
+    mocks.gradeSubmission.mockResolvedValue({ code: 200, data: {} })
+    const { grading } = setup([row])
+    grading.openGrade(row)
+
+    await vi.waitFor(() => expect(grading.hasRubricGrading.value).toBe(true))
+    grading.gradeModal.form.rubricScores['1'] = 35
+    grading.gradeModal.form.rubricScores['2'] = 50
+    expect(grading.rubricTotal.value).toBe(85)
+
+    await expect(grading.submitGrade()).resolves.toBe(true)
+    expect(mocks.gradeSubmission).toHaveBeenCalledWith(45, {
+      score: 85,
+      feedback: '',
+      rubricScores: [
+        { criterionId: 1, score: 35 },
+        { criterionId: 2, score: 50 },
+      ],
+    })
+  })
+
+  it('量规分项未填或超过分项满分时不提交', async () => {
+    mocks.getTaskRubric.mockResolvedValue({
+      data: [{ id: 1, taskId: 31, name: '论点', maxScore: 40, sortOrder: 0 }],
+    })
+    const row = makeSubmission({ id: 46, maxScore: 40 })
+    const { grading } = setup([row])
+    grading.openGrade(row)
+    await vi.waitFor(() => expect(grading.hasRubricGrading.value).toBe(true))
+
+    await expect(grading.submitGrade()).resolves.toBe(false)
+    expect(message.warning).toHaveBeenCalledWith('请填写第 1 项「论点」得分')
+
+    grading.gradeModal.form.rubricScores['1'] = 45
+    await expect(grading.submitGrade()).resolves.toBe(false)
+    expect(message.warning).toHaveBeenCalledWith('「论点」得分需在 0 至 40 之间')
     expect(mocks.gradeSubmission).not.toHaveBeenCalled()
   })
 })

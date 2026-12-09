@@ -159,7 +159,9 @@ class DemoSeedMigrationIsolationTest {
             // V63（2026-12-07）：question_knowledge_points —— 结构迁移 + 精确名称回填
             "V63__question_knowledge_points.sql",
             // V64（2026-12-09）：courses/course_chapters 顺序解锁列 —— 结构迁移
-            "V64__sequential_chapter_unlock.sql");
+            "V64__sequential_chapter_unlock.sql",
+            // V65（2026-12-09）：task_rubric_criteria —— 结构迁移
+            "V65__task_rubric_criteria.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

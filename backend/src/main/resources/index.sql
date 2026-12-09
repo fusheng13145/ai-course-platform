@@ -2078,6 +2078,21 @@ ON DUPLICATE KEY UPDATE
         GREATEST(chapter_item_progress.dwell_seconds, VALUES(dwell_seconds)),
     chapter_item_progress.updated_at = VALUES(updated_at);
 
+-- 任务评分量规分项（V65）
+DROP TABLE IF EXISTS task_rubric_criteria;
+CREATE TABLE IF NOT EXISTS task_rubric_criteria (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    task_id BIGINT NOT NULL COMMENT '所属任务',
+    name VARCHAR(120) NOT NULL COMMENT '分项名称',
+    description VARCHAR(1000) NULL COMMENT '分项说明',
+    max_score DECIMAL(10,2) NOT NULL COMMENT '分项满分',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_rubric_task (task_id, sort_order)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
+  COMMENT = '任务评分量规分项';
+
 -- 回填 C：作业提交记录 submissions（非草稿）→ 作业型任务点
 INSERT INTO chapter_item_progress
     (student_id, course_id, chapter_id, item_id, watched_seconds, last_position, total_duration,

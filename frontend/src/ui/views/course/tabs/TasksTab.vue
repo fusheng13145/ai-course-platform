@@ -236,6 +236,7 @@
                     {{ row.isPublished ? '取消发布' : '发布' }}
                   </button>
                   <button class="text-btn" @click="openEdit(row)">编辑</button>
+                  <button class="text-btn" @click="openRubric(row)">量规</button>
                   <button class="text-btn" @click="openExtend(row)">延长</button>
                   <button class="text-btn danger" @click="askRemove(row)">删除</button>
                 </div>
@@ -373,6 +374,31 @@
       <template #footer>
         <button class="btn btn-ghost" @click="extendOpen = false">取消</button>
         <button class="btn btn-primary" :disabled="saving" @click="saveExtend">确定延长</button>
+      </template>
+    </Modal>
+
+    <!-- 评分量规 -->
+    <Modal v-model:open="rubricOpen" title="评分量规" width="560px">
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>分项（每行：名称 | 满分 | 说明）</span>
+          <textarea
+            v-model="rubricText"
+            class="textarea"
+            rows="6"
+            placeholder="论点 | 40 | 观点明确、覆盖关键要点&#10;论证 | 60 | 逻辑完整、证据充分"
+          ></textarea>
+        </label>
+        <p class="field span-2 tasks-hint">
+          分项满分合计必须等于任务满分 {{ rubricTask?.maxScore ?? 100 }}；留空保存会清除量规。
+        </p>
+      </div>
+      <p v-if="rubricError" class="form-error">{{ rubricError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="rubricOpen = false">取消</button>
+        <button class="btn btn-primary" :disabled="rubricBusy" @click="saveRubric">
+          {{ rubricBusy ? '保存中…' : '保存量规' }}
+        </button>
       </template>
     </Modal>
 
@@ -975,6 +1001,13 @@ const extendId = ref<number | null>(null)
 const extendError = ref('')
 const extendForm = reactive({ newDueDate: '', reason: '' })
 
+const rubricOpen = ref(false)
+const rubricId = ref<number | null>(null)
+const rubricTask = ref<TaskRow | null>(null)
+const rubricText = ref('')
+const rubricBusy = ref(false)
+const rubricError = ref('')
+
 const confirm = reactive({ open: false, row: null as TaskRow | null, busy: false })
 
 /* ---- 未交名单 + 一键催交 ---- */
@@ -1193,6 +1226,77 @@ function openExtend(row: TaskRow) {
   extendForm.newDueDate = ''
   extendForm.reason = ''
   extendOpen.value = true
+}
+
+async function openRubric(row: TaskRow) {
+  rubricError.value = ''
+  rubricId.value = row.id
+  rubricTask.value = row
+  rubricText.value = ''
+  rubricOpen.value = true
+  try {
+    const rows = unwrap<Array<Record<string, unknown>>>(await taskApi.getTaskRubric(row.id))
+    rubricText.value = (Array.isArray(rows) ? rows : [])
+      .map((item) =>
+        [String(item.name ?? ''), Number(item.maxScore ?? 0), String(item.description ?? '')]
+          .join(' | ')
+          .trim(),
+      )
+      .join('\n')
+  } catch {
+    rubricError.value = '量规读取失败，可重新填写后保存'
+  }
+}
+
+function parseRubricRows(): Array<{ name: string; maxScore: number; description: string }> | null {
+  const lines = rubricText.value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const rows: Array<{ name: string; maxScore: number; description: string }> = []
+  for (const [index, line] of lines.entries()) {
+    const parts = line.split('|').map((part) => part.trim())
+    const name = parts[0] || ''
+    const maxScore = Number(parts[1])
+    if (!name) {
+      rubricError.value = `第 ${index + 1} 行缺少分项名称`
+      return null
+    }
+    if (!Number.isFinite(maxScore) || maxScore <= 0) {
+      rubricError.value = `第 ${index + 1} 行满分必须是大于 0 的数字`
+      return null
+    }
+    rows.push({ name, maxScore, description: parts.slice(2).join(' | ') })
+  }
+  return rows
+}
+
+async function saveRubric() {
+  const rows = parseRubricRows()
+  if (rows == null) return
+  const taskMax = Number(rubricTask.value?.maxScore ?? 100)
+  const total = rows.reduce((sum, row) => sum + row.maxScore, 0)
+  if (rows.length > 0 && Math.abs(total - taskMax) > 0.001) {
+    rubricError.value = `分项合计 ${total} 必须等于任务满分 ${taskMax}`
+    return
+  }
+  rubricBusy.value = true
+  rubricError.value = ''
+  try {
+    await taskApi.saveTaskRubric(
+      rubricId.value as number,
+      rows.map((row, index) => ({
+        ...row,
+        sortOrder: index,
+      })),
+    )
+    toast(rows.length ? '评分量规已保存' : '评分量规已清除', 'ok')
+    rubricOpen.value = false
+  } catch (error) {
+    rubricError.value = error instanceof Error ? error.message : '保存失败，请重试'
+  } finally {
+    rubricBusy.value = false
+  }
 }
 
 async function saveExtend() {

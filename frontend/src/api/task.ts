@@ -106,6 +106,32 @@ export const getPendingGradingSummary = (): Promise<ApiEnvelope<ApiData>> =>
 export const getCompletionStats = (id: number): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/tasks/${id}/completion-stats`) as Promise<ApiEnvelope<ApiData>>
 
+/** 评分量规分项（后端 task_rubric_criteria） */
+export interface TaskRubricCriterion {
+  id: number
+  taskId: number
+  name: string
+  description?: string | null
+  maxScore: number
+  sortOrder: number
+}
+
+export interface TaskRubricCriterionInput {
+  name: string
+  description?: string | null
+  maxScore: number
+  sortOrder: number
+}
+
+export const getTaskRubric = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/tasks/${id}/rubric`) as Promise<ApiEnvelope<ApiData>>
+
+export const saveTaskRubric = (
+  id: number | string,
+  criteria: TaskRubricCriterionInput[],
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/tasks/${id}/rubric`, { criteria }) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -124,4 +150,6 @@ export default {
   getPendingGrading,
   getPendingGradingSummary,
   getCompletionStats,
+  getTaskRubric,
+  saveTaskRubric,
 }

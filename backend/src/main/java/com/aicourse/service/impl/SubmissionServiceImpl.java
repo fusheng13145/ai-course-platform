@@ -1,6 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.PlagiarismCheck;
+import com.aicourse.dto.RubricScoreDTO;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.mapper.SubmissionMapper;
@@ -121,6 +122,18 @@ public class SubmissionServiceImpl extends ServiceImpl<SubmissionMapper, Submiss
     public Submission gradeSubmission(Long submissionId, BigDecimal score, String feedback, Long graderId,
                                       java.util.Map<Long, BigDecimal> questionScores) {
         return gradeComponent.gradeSubmission(submissionId, score, feedback, graderId, questionScores);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "analytics", key = "'overview'"),
+            @CacheEvict(cacheNames = "analytics", key = "'teacher_' + #graderId")
+    })
+    public Submission gradeSubmissionWithRubric(Long submissionId, BigDecimal score, String feedback,
+                                                Long graderId,
+                                                java.util.List<RubricScoreDTO> rubricScores) {
+        return gradeComponent.gradeSubmissionWithRubric(submissionId, score, feedback, graderId, rubricScores);
     }
 
     @Override

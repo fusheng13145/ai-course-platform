@@ -97,13 +97,16 @@
                 <div class="pending-q-stem">
                   <span class="chip chip-mute">{{ kindLabel(kindOfRow(row)) }}</span>
                   <b>{{ index + 1 }}.</b>
-                  <span>{{ gradeQuestionOf(row.questionId)?.content || `题目 #${row.questionId}` }}</span>
+                  <span>{{
+                    gradeQuestionOf(row.questionId)?.content || `题目 #${row.questionId}`
+                  }}</span>
                   <em class="pending-q-score">
                     {{ scoreText(row.score) }} / {{ scoreText(row.fullScore) }}
                   </em>
                 </div>
                 <p class="pending-q-answer">
-                  <span class="pending-ai-label">作答</span>{{ displayAnswer(row.studentAnswer) || '未作答' }}
+                  <span class="pending-ai-label">作答</span
+                  >{{ displayAnswer(row.studentAnswer) || '未作答' }}
                 </p>
                 <p v-if="row.subjective" class="pending-q-flag">简答题 · 待你评分</p>
                 <p v-else-if="row.graded" class="pending-q-flag">
@@ -125,6 +128,13 @@
 
           <aside class="pending-grade">
             <h3>评分</h3>
+            <div v-if="hasRubricGrading" class="pending-rubric">
+              <RubricScoreEditor
+                :criteria="gradeModal.rubricCriteria"
+                :scores="gradeModal.form.rubricScores"
+                @update:scores="gradeModal.form.rubricScores = $event"
+              />
+            </div>
             <div class="pending-score-row">
               <input
                 v-model="gradeModal.form.score"
@@ -133,10 +143,11 @@
                 min="0"
                 :max="gradeModal.maxScore"
                 aria-label="得分"
+                :readonly="hasRubricGrading"
               />
               <span>/ {{ gradeModal.maxScore }}</span>
             </div>
-            <div class="pending-quick">
+            <div v-if="!hasRubricGrading" class="pending-quick">
               <button type="button" @click="quickScore(1)">满分</button>
               <button type="button" @click="quickScore(0.6)">及格</button>
               <button
@@ -231,10 +242,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import PageHead from '../../components/PageHead.vue'
 import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
+import RubricScoreEditor from '../../components/RubricScoreEditor.vue'
 import { useUi } from '../../composables/ui'
 import taskApi from '@/api/task'
 import submissionApi from '@/api/submission'
@@ -286,6 +298,8 @@ const {
   gradeModal,
   gradeRows,
   gradeQuestionOf,
+  hasRubricGrading,
+  rubricTotal,
   openGrade,
   runAiPreview,
   applyAiSuggestion,
@@ -301,6 +315,10 @@ const {
   onGraded: async () => {
     await load(false)
   },
+})
+
+watch(rubricTotal, (value) => {
+  if (hasRubricGrading.value) gradeModal.form.score = value
 })
 
 const total = computed(() => submissions.value.length)
@@ -764,6 +782,12 @@ onMounted(() => load())
   gap: 10px;
   padding: 14px 16px 16px;
   overflow-y: auto;
+}
+.pending-rubric {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
 }
 .pending-score-row {
   display: flex;
