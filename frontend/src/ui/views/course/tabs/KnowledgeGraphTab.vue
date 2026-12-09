@@ -214,12 +214,15 @@
             </select>
           </label>
 
-          <label v-if="activeView === 'relations'" class="kg-control-field">
-            <span class="kg-control-label">核心知识点</span>
+          <label
+            v-if="activeView === 'relations' || (activeView === 'panorama' && displayLevel === 'core')"
+            class="kg-control-field"
+          >
+            <span class="kg-control-label">知识点</span>
             <select
               v-model="relationsCoreLimit"
               class="kg-select"
-              aria-label="核心知识点数量"
+              aria-label="知识点数量"
               @change="onRelationsCoreLimitChange"
             >
               <option
@@ -1320,8 +1323,6 @@ const graphView = computed(() =>
         : [],
   }),
 )
-const visibleNodes = computed(() => graphView.value.nodes)
-const visibleLinks = computed(() => graphView.value.links)
 /**
  * 全景图谱不因点击节点收缩成“一跳邻域”，否则用户刚打开详情，
  * 正在探索的关系网络就会突然消失。搜索、章节聚焦、层级和关系筛选仍然生效。
@@ -1345,8 +1346,49 @@ const relationsGraphBaseView = computed(() =>
 )
 /**
  * 默认将数百个知识点压缩成前 100 个核心点，章节骨架继续显示。
- * 搜索和章节聚焦属于明确的临时探索范围，此时不应用 Top N，防止目标点被裁掉。
+ * 选择器直接作用于全量知识点，而不是先被“重要性阈值”筛剩的少量核心点；
+ * 否则 100、200、全部会得到同一批节点，看起来就像选择器失效。
+ * 搜索、章节聚焦、选中节点和路径结果属于明确的临时探索范围，此时不应用
+ * Top N，防止目标点被裁掉。
  */
+const panoramaCoreSelection = computed(() => {
+  if (activeView.value !== 'panorama' || displayLevel.value !== 'core') return null
+  if (
+    searchQuery.value.trim() ||
+    focusedChapterId.value ||
+    selectedId.value !== null ||
+    pathResult.value?.found
+  ) {
+    return null
+  }
+  const base = buildVisibleGraph<KgNode, KgLink>({
+    nodes: nodes.value,
+    links: links.value,
+    displayLevel: 'all',
+    relationFilter: relationFilter.value,
+    selectedId: null,
+    query: '',
+  })
+  return limitCoreKnowledgeGraph({
+    nodes: base.nodes,
+    links: base.links,
+    limit: relationsCoreLimit.value,
+  })
+})
+const panoramaGraphView = computed(() => {
+  if (!panoramaCoreSelection.value) return graphView.value
+  return {
+    ...graphView.value,
+    nodes: panoramaCoreSelection.value.nodes,
+    links: panoramaCoreSelection.value.links,
+  }
+})
+const visibleNodes = computed(() =>
+  activeView.value === 'panorama' ? panoramaGraphView.value.nodes : graphView.value.nodes,
+)
+const visibleLinks = computed(() =>
+  activeView.value === 'panorama' ? panoramaGraphView.value.links : graphView.value.links,
+)
 const relationsCoreSelection = computed(() =>
   limitCoreKnowledgeGraph({
     nodes: relationsGraphBaseView.value.nodes,
@@ -1436,6 +1478,20 @@ const scopeText = computed(() => {
     return searchResults.value.length
       ? `搜索“${searchQuery.value.trim()}”：显示命中点、直接邻居与章节位置`
       : `没有找到“${searchQuery.value.trim()}”`
+  }
+  if (
+    activeView.value === 'panorama' &&
+    displayLevel.value === 'core' &&
+    !focusedChapterId.value &&
+    selectedId.value === null &&
+    panoramaCoreSelection.value
+  ) {
+    const selection = panoramaCoreSelection.value
+    const scope =
+      relationsCoreLimit.value === 'all'
+        ? `${selection.totalCoreCount} 个知识点`
+        : `知识点前 ${selection.selectedCoreCount} 个（共 ${selection.totalCoreCount} 个）`
+    return `核心视图 · ${scope} + ${selection.chapterCount} 个章节 · ${panoramaGraphView.value.links.length} 条关系`
   }
   if (activeView.value === 'relations') {
     const current = nodes.value.find((node) => String(node.id) === String(selectedId.value))

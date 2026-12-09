@@ -886,19 +886,47 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     return mount(KnowledgeGraphTab, { props: { courseId, mode: 'student' } })
   }
 
-  it('默认核心层减少首屏节点，切到全部后恢复接口全量', async () => {
-    const wrapper = mountChapterGraph()
+  it('默认核心视图展示知识点前 N 个，并随数量选择器收缩', async () => {
+    const manyNodes = [
+      ...chapterNodes,
+      ...Array.from({ length: 40 }, (_, index) => ({
+        id: `p${index + 1}`,
+        name: `知识点 ${index + 1}`,
+        category: 'CONCEPT',
+        importance: 10 - index / 10,
+      })),
+    ]
+    const manyLinks = [
+      ...chapterLinks,
+      ...Array.from({ length: 40 }, (_, index) => ({
+        source: `p${index + 1}`,
+        target: index % 2 ? 'c2' : 'c1',
+        relationType: '属于',
+      })),
+    ]
+    knowledgeApi.getRelationGraphData.mockResolvedValue({
+      data: { nodes: manyNodes, links: manyLinks },
+    })
+    const wrapper = mount(KnowledgeGraphTab, { props: { courseId, mode: 'student' } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('5/7 节点')
-    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+    const limit = wrapper.find('select[aria-label="知识点数量"]')
+    expect(limit.exists()).toBe(true)
+    expect((limit.element as HTMLSelectElement).value).toBe('100')
+    expect(wrapper.findAll('.kg-node')).toHaveLength(47)
 
-    const all = wrapper.findAll('button').find((node) => node.text() === '全部')
-    await all!.trigger('click')
-    expect(wrapper.findAll('.kg-node')).toHaveLength(7)
+    await limit.setValue('30')
+    await flushPromises()
+    expect(wrapper.findAll('.kg-node')).toHaveLength(33)
+    expect(wrapper.text()).toContain('33/47 节点')
+    expect(wrapper.find('.kg-scope-row').text()).toContain('知识点前 30 个（共 44 个） + 3 个章节')
+
+    await limit.setValue('all')
+    await flushPromises()
+    expect(wrapper.findAll('.kg-node')).toHaveLength(47)
   })
 
-  it('全景图谱是独立的全量关系视图，切回后保留原全景入口和核心层范围', async () => {
+  it('全景图谱是独立的全量关系视图，切回后保留当前知识点数量范围', async () => {
     const wrapper = mountChapterGraph()
     await flushPromises()
 
@@ -907,7 +935,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(panorama.classes()).toContain('is-active')
     expect(relations.classes()).not.toContain('is-active')
     expect(wrapper.find('.kg-panorama-stage').exists()).toBe(true)
-    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+    expect(wrapper.findAll('.kg-node')).toHaveLength(7)
 
     await relations.trigger('click')
     await flushPromises()
@@ -936,7 +964,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     await flushPromises()
     expect(panorama.classes()).toContain('is-active')
     expect(wrapper.find('.kg-panorama-stage').exists()).toBe(true)
-    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+    expect(wrapper.findAll('.kg-node')).toHaveLength(7)
   })
 
   it('全景章节目录默认收起子章节，圆形按钮只切换目录展开状态', async () => {
@@ -1023,6 +1051,6 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
 
     const reset = wrapper.findAll('button').find((node) => node.text() === '重置筛选')
     await reset!.trigger('click')
-    expect(wrapper.findAll('.kg-node')).toHaveLength(5)
+    expect(wrapper.findAll('.kg-node')).toHaveLength(7)
   })
 })
