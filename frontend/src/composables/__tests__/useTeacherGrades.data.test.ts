@@ -21,7 +21,9 @@ vi.mock('@/api/analytics', () => ({
   default: { getStudentCourseProgress: mocks.getStudentCourseProgress },
 }))
 vi.mock('@/api/grade', () => ({ default: { getCourseReport: mocks.getCourseReport } }))
-vi.mock('@/api/task', () => ({ default: { getPendingGradingSummary: mocks.getPendingGradingSummary } }))
+vi.mock('@/api/task', () => ({
+  default: { getPendingGradingSummary: mocks.getPendingGradingSummary },
+}))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('element-plus', () => ({ ElMessage: mocks.message }))
 vi.mock('@/utils/chartTheme', () => ({

@@ -108,7 +108,10 @@ describe('教师试卷库归档入口', () => {
     const wrapper = mount(TeacherExamsView, { global: { stubs } })
     await flushPromises()
 
-    await wrapper.findAll('button').find((button) => button.text() === '新建试卷')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '新建试卷')!
+      .trigger('click')
     const modal = wrapper.find('.modal-stub')
     expect(modal.exists()).toBe(true)
 

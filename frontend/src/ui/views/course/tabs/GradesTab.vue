@@ -306,7 +306,9 @@ const feedbackNotice = ref('')
 /** 成绩方案口径的总评构成（与选课记录口径的总评分开展示） */
 const finalGrade = ref<FinalGradePayload | null>(null)
 const finalGradeComponents = computed<FinalGradeComponent[]>(() =>
-  Array.isArray(finalGrade.value?.components) ? (finalGrade.value?.components as FinalGradeComponent[]) : [],
+  Array.isArray(finalGrade.value?.components)
+    ? (finalGrade.value?.components as FinalGradeComponent[])
+    : [],
 )
 const finalGradeWarnings = computed<string[]>(() =>
   Array.isArray(finalGrade.value?.warnings) ? (finalGrade.value?.warnings as string[]) : [],

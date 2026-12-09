@@ -119,7 +119,9 @@ const studentRow = {
 beforeEach(() => {
   vi.clearAllMocks()
   currentStudent.value = studentRow
-  gradeApi.getGradePolicy.mockResolvedValue(envelope({ id: 580031, name: '默认方案', components: [] }))
+  gradeApi.getGradePolicy.mockResolvedValue(
+    envelope({ id: 580031, name: '默认方案', components: [] }),
+  )
   gradeApi.saveGradeItem.mockResolvedValue(envelope({}))
   gradeApi.syncCourseGrades.mockResolvedValue(envelope({ students: 5, syncedDimensions: 10 }))
   gradeApi.getMyFinalGrade.mockResolvedValue(envelope({}))
@@ -197,7 +199,14 @@ describe('学生端 · 总评构成', () => {
         components: [
           { key: 'usual', name: '日常', weight: 30, score: 90, contribution: 32.73, graded: true },
           { key: 'exam', name: '考试', weight: 40, score: 75, contribution: 27.27, graded: true },
-          { key: 'assignment', name: '作业', weight: 30, score: null, contribution: 0, graded: false },
+          {
+            key: 'assignment',
+            name: '作业',
+            weight: 30,
+            score: null,
+            contribution: 0,
+            graded: false,
+          },
         ],
         warnings: ['维度 作业 未评分，总评已按已评分维度权重合计 70% 归一化'],
       }),

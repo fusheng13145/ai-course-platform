@@ -84,7 +84,6 @@ describe('resolvePostAuthRedirect - 跳转目标兜底', () => {
   })
 })
 
-
 /**
  * redirect 自指向跳转链回归护栏（2026-12-05）。
  *

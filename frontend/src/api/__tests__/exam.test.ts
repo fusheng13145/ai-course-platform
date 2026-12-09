@@ -350,11 +350,13 @@ describe('会话题目与选项乱序契约', () => {
   })
 
   it('optionOrder 缺失时选项原样返回（兼容未开启乱序的历史会话）', () => {
-    const noOrder = normalizeSessionQuestions([{
-      ...shuffledPayload.data[0],
-      optionOrder: null,
-      question: { ...shuffledPayload.data[0].question, options: '["栈","队列","二叉树","图"]' },
-    }])
+    const noOrder = normalizeSessionQuestions([
+      {
+        ...shuffledPayload.data[0],
+        optionOrder: null,
+        question: { ...shuffledPayload.data[0].question, options: '["栈","队列","二叉树","图"]' },
+      },
+    ])
     expect(JSON.parse(noOrder[0].options)).toEqual(['栈', '队列', '二叉树', '图'])
   })
 

@@ -67,9 +67,10 @@ export function useStudentExamSheet() {
   async function loadQuestions(paperId: string | number, sessionId?: string | number | null) {
     questionsLoading.value = true
     try {
-      const res = sessionId !== undefined && sessionId !== null
-        ? await examApi.getSessionQuestions(sessionId)
-        : await examApi.getExamQuestions(paperId)
+      const res =
+        sessionId !== undefined && sessionId !== null
+          ? await examApi.getSessionQuestions(sessionId)
+          : await examApi.getExamQuestions(paperId)
       const data = res.data || res || []
       if (!Array.isArray(data) || data.length === 0) {
         throw new Error('该试卷暂无可用题目，请联系老师确认后重试')

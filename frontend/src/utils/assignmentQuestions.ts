@@ -98,9 +98,7 @@ export function kindLabel(kind: QuestionKind): string {
 }
 
 /** 题目 → 作答形态：有没有选项决定「不认识题型」时落单选还是填空。 */
-export function questionKind(
-  question: Pick<AssignmentQuestion, 'type' | 'options'>,
-): QuestionKind {
+export function questionKind(question: Pick<AssignmentQuestion, 'type' | 'options'>): QuestionKind {
   return kindOf(question.type, parseOptions(question.options).length > 0)
 }
 
@@ -149,9 +147,7 @@ export function parseKnowledgePoints(raw?: string | null): string[] {
     try {
       const parsed: unknown = JSON.parse(text)
       if (Array.isArray(parsed)) {
-        return parsed
-          .map((item) => String(item).trim())
-          .filter(Boolean)
+        return parsed.map((item) => String(item).trim()).filter(Boolean)
       }
     } catch {
       /* 落到分隔符兜底 */

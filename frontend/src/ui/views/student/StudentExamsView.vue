@@ -88,11 +88,7 @@
             <span class="exams-score" :class="{ 'is-muted': !row.scoreText }">
               {{ row.scoreText || '—' }}
             </span>
-            <button
-              v-if="row.reviewVisible"
-              class="btn btn-sm btn-ghost"
-              @click="openReview(row)"
-            >
+            <button v-if="row.reviewVisible" class="btn btn-sm btn-ghost" @click="openReview(row)">
               查看试卷
             </button>
             <button
@@ -115,7 +111,9 @@
         <b>{{ reviewError }}</b>
         <button class="btn btn-sm btn-ghost" @click="loadReview">重试</button>
       </div>
-      <div v-else-if="!reviewItems.length" class="empty-state compact"><b>本场考试没有题目记录</b></div>
+      <div v-else-if="!reviewItems.length" class="empty-state compact">
+        <b>本场考试没有题目记录</b>
+      </div>
       <ol v-else class="review-list">
         <li v-for="(item, index) in reviewItems" :key="item.questionId" class="review-item">
           <header class="review-item-head">
@@ -275,8 +273,11 @@ function buildRow(exam: ExamRow, session: SessionRow | null, attempts: number): 
   const score = session?.totalScore == null ? null : Number(session.totalScore)
   // 教师关闭「显示分数」时后端不再下发 totalScore：区分「未出分」与「已出分但不公布」
   const scoreHidden = session?.scoreVisible === false
-  const scoreText =
-    scoreHidden ? '待公布' : session && score != null && Number.isFinite(score) ? `${score} 分` : ''
+  const scoreText = scoreHidden
+    ? '待公布'
+    : session && score != null && Number.isFinite(score)
+      ? `${score} 分`
+      : ''
   const sessionId = session?.id == null ? null : Number(session.id)
   const reviewVisible = session?.reviewVisible === true
 
@@ -488,7 +489,12 @@ function textOf(value: unknown): string {
 /** 标准答案 / 学生答案可能是字符串、数字或数组；数组按「、」连接。 */
 function answerText(value: unknown): string {
   if (value == null) return '未作答'
-  const raw = Array.isArray(value) ? value.map((item) => textOf(item)).filter(Boolean).join('、') : textOf(value)
+  const raw = Array.isArray(value)
+    ? value
+        .map((item) => textOf(item))
+        .filter(Boolean)
+        .join('、')
+    : textOf(value)
   return raw || '未作答'
 }
 
@@ -542,7 +548,8 @@ function openReview(row: ExamView) {
   void loadReview()
 }
 
-async function load() {  loading.value = true
+async function load() {
+  loading.value = true
   error.value = ''
   try {
     const [papers, sessionRes] = await Promise.all([

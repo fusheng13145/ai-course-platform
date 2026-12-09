@@ -1,10 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type {
-  RouteLocationGeneric,
-  RouteRecordRaw,
-  Router,
-  RouterHistory,
-} from 'vue-router'
+import type { RouteLocationGeneric, RouteRecordRaw, Router, RouterHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { installRouterGuard } from '@/router/guard'
 import { cancelAllPendingRequests } from '@/api/request'

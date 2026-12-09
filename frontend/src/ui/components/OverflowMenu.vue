@@ -22,12 +22,7 @@
         <Icon class="overflow-menu-caret" name="chevron" />
       </template>
     </button>
-    <div
-      v-if="open"
-      class="overflow-menu-scrim"
-      aria-hidden="true"
-      @click="close"
-    ></div>
+    <div v-if="open" class="overflow-menu-scrim" aria-hidden="true" @click="close"></div>
     <div
       v-if="open"
       class="overflow-menu-panel"

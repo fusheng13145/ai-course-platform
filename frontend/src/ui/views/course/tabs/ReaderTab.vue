@@ -76,7 +76,11 @@
           >
             读教材
           </button>
-          <button class="btn btn-sm btn-ghost" type="button" @click="showPointResources = !showPointResources">
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            @click="showPointResources = !showPointResources"
+          >
             看资料（{{ pointResources.length }}）
           </button>
           <button
@@ -92,18 +96,12 @@
           >
             做练习（{{ pointContext.practiceQuestionCount || 0 }}）
           </button>
-          <button class="btn btn-sm btn-ghost" type="button" @click="openAi">
-            问 AI 讲解
-          </button>
+          <button class="btn btn-sm btn-ghost" type="button" @click="openAi">问 AI 讲解</button>
         </div>
 
         <ul v-if="showPointResources" class="point-resource-list">
           <li v-for="resource in pointResources" :key="resource.id">
-            <a
-              :href="resourcePreviewUrl(resource.id)"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a :href="resourcePreviewUrl(resource.id)" target="_blank" rel="noopener noreferrer">
               {{ resource.fileName || `资料 #${resource.id}` }}
             </a>
           </li>
@@ -465,7 +463,10 @@ onMounted(() => {
 })
 watch(() => props.courseId, load)
 watch(() => props.pointId, loadPointContext)
-watch(() => route.hash, () => void revealResourcesFromHash())
+watch(
+  () => route.hash,
+  () => void revealResourcesFromHash(),
+)
 </script>
 
 <style scoped>

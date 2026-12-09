@@ -154,7 +154,12 @@
       <p v-if="draftError" class="form-error">{{ draftError }}</p>
       <div class="tq-actions">
         <button class="btn btn-sm btn-ghost" type="button" @click="draftOpen = false">取消</button>
-        <button class="btn btn-sm btn-primary" type="button" :disabled="draftSaving" @click="createDraft">
+        <button
+          class="btn btn-sm btn-primary"
+          type="button"
+          :disabled="draftSaving"
+          @click="createDraft"
+        >
           {{ draftSaving ? '保存中…' : '保存并加入作业' }}
         </button>
       </div>
@@ -293,7 +298,9 @@ const draftOptions = computed(() => {
 
 async function loadKnowledgePoints() {
   try {
-    const body = unwrap<Record<string, unknown>[]>(await knowledgeApi.getKnowledgePoints(props.courseId))
+    const body = unwrap<Record<string, unknown>[]>(
+      await knowledgeApi.getKnowledgePoints(props.courseId),
+    )
     const rows = Array.isArray(body) ? body : []
     knowledgePoints.value = rows
       .map((row) => ({
@@ -449,9 +456,7 @@ async function syncFromIds(ids: number[]) {
     )
     void rows
   }
-  selected.value = ids
-    .map((id) => cache.get(id))
-    .filter((row): row is QuestionRow => Boolean(row))
+  selected.value = ids.map((id) => cache.get(id)).filter((row): row is QuestionRow => Boolean(row))
 }
 
 watch(

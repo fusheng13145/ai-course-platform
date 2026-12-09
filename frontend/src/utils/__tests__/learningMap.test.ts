@@ -13,9 +13,21 @@ import {
 
 const map: LearningMap = {
   chapters: [
-    { id: 10, title: '第1章', parentId: null, knowledgeChapterIds: [100], knowledgePointIds: [101] },
+    {
+      id: 10,
+      title: '第1章',
+      parentId: null,
+      knowledgeChapterIds: [100],
+      knowledgePointIds: [101],
+    },
     { id: 11, title: '第1节', parentId: 10, knowledgeChapterIds: [100], knowledgePointIds: [201] },
-    { id: 12, title: '第2章', parentId: null, knowledgeChapterIds: [102], knowledgePointIds: [202] },
+    {
+      id: 12,
+      title: '第2章',
+      parentId: null,
+      knowledgeChapterIds: [102],
+      knowledgePointIds: [202],
+    },
   ],
   resources: [
     { id: 1, chapterId: 10, fileName: '课件.pdf', fileType: 'application/pdf' },
@@ -33,8 +45,12 @@ const map: LearningMap = {
 describe('learningMap · 章节与知识点归属', () => {
   it('章节节点带子章节：父章节的资料与作业包含子章节', () => {
     expect(descendantChapterIds(map.chapters ?? [], 10)).toEqual(['10', '11'])
-    expect(resourcesInChapters(map, descendantChapterIds(map.chapters ?? [], 10)).map((r) => r.id)).toEqual([1, 2])
-    expect(tasksInChapters(map, descendantChapterIds(map.chapters ?? [], 10)).map((t) => t.id)).toEqual([21])
+    expect(
+      resourcesInChapters(map, descendantChapterIds(map.chapters ?? [], 10)).map((r) => r.id),
+    ).toEqual([1, 2])
+    expect(
+      tasksInChapters(map, descendantChapterIds(map.chapters ?? [], 10)).map((t) => t.id),
+    ).toEqual([21])
   })
 
   it('知识点节点命中直接挂载与章节节点映射', () => {

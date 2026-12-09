@@ -95,14 +95,16 @@ describe('沉浸式答题页', () => {
 
   it('W-07：走会话接口取题，按 optionOrder 渲染乱序选项并提交展示位字母', async () => {
     // mock 直接给归一化后的形态（真实链路中由 normalizeSessionQuestions 完成重排）
-    mockQuestions([{
-      id: 7101,
-      type: 'SINGLE_CHOICE',
-      content: '乱序题',
-      options: JSON.stringify(['错误2', '错误1', '错误3', '正确项']),
-      score: 5,
-      displayOrder: [2, 0, 3, 1],
-    }])
+    mockQuestions([
+      {
+        id: 7101,
+        type: 'SINGLE_CHOICE',
+        content: '乱序题',
+        options: JSON.stringify(['错误2', '错误1', '错误3', '正确项']),
+        score: 5,
+        displayOrder: [2, 0, 3, 1],
+      },
+    ])
 
     const wrapper = mountRoom()
     await flushPromises()

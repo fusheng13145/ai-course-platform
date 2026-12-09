@@ -94,13 +94,7 @@ import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
 import knowledgeApi from '@/api/knowledge'
 import { pickList, unwrap } from '@/utils/response'
-import {
-  chaptersOf,
-  examsOf,
-  resourcesOf,
-  tasksOf,
-  type LearningMap,
-} from '@/utils/learningMap'
+import { chaptersOf, examsOf, resourcesOf, tasksOf, type LearningMap } from '@/utils/learningMap'
 import Icon from '../../../components/Icon.vue'
 import type { Role } from '../../../nav'
 import { approvalLabel } from '../../../utils'
@@ -332,7 +326,9 @@ watch(() => [props.courseId, props.role] as const, load, { immediate: true })
   box-shadow: var(--sh-card);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
 .course-entry:hover {

@@ -13,7 +13,11 @@
     <template v-else>
       <div class="quiz-meta">
         <span>题量: {{ quiz.questions.length }} · 满分: {{ score(quiz.fullScore) }}</span>
-        <span v-if="timerActive" class="quiz-timer" :class="{ 'is-urgent': remainingSeconds <= 60 }">
+        <span
+          v-if="timerActive"
+          class="quiz-timer"
+          :class="{ 'is-urgent': remainingSeconds <= 60 }"
+        >
           剩余 {{ remainingText }}
         </span>
         <label v-if="quiz.attempts.length && mode !== 'take'" class="quiz-attempt-pick">
@@ -460,7 +464,10 @@ async function submit(auto = false) {
     (question) => question.available && !String(draft.value[String(question.id)] || '').trim(),
   ).length
   // 自动交卷不要求至少答一题：到点了交白卷也是有效作答记录
-  if (!auto && unanswered === quiz.value.questions.filter((question) => question.available).length) {
+  if (
+    !auto &&
+    unanswered === quiz.value.questions.filter((question) => question.available).length
+  ) {
     formError.value = '请至少作答一题'
     return
   }

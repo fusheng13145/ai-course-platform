@@ -50,11 +50,7 @@ export function useTypewriter(source: () => string, speed = 42) {
     timer = window.setTimeout(step, speed)
   }
 
-  watch(
-    source,
-    (value) => run(String(value || '')),
-    { immediate: true },
-  )
+  watch(source, (value) => run(String(value || '')), { immediate: true })
   onBeforeUnmount(clear)
 
   return { typed, done }

@@ -409,7 +409,8 @@ const metrics = computed<Metric[]>(() => {
           : `${(data.successRate * 100).toFixed(1)}%`,
       note: '全部调用中 success=1 的占比',
       icon: 'check',
-      tone: failed || data.successRate == null ? undefined : data.successRate >= 0.9 ? 'ok' : 'warn',
+      tone:
+        failed || data.successRate == null ? undefined : data.successRate >= 0.9 ? 'ok' : 'warn',
     },
     {
       label: '累计 Token',

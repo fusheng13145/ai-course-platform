@@ -385,9 +385,7 @@ async function load() {
     rows.value = pickList<DocumentRow>(payload)
   } catch (error) {
     const detail = errorText(error, '')
-    listError.value = detail
-      ? `知识库文档加载失败：${detail}`
-      : '知识库文档加载失败，请稍后重试'
+    listError.value = detail ? `知识库文档加载失败：${detail}` : '知识库文档加载失败，请稍后重试'
     toast(listError.value, 'danger')
   } finally {
     loading.value = false

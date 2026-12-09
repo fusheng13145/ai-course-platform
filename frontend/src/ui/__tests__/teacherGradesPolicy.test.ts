@@ -130,7 +130,10 @@ describe('教师成绩方案', () => {
     await flushPromises()
 
     // 存量方案没有 source：编辑区应回落到「手工录入」，避免被悄悄改成自动来源
-    expect(wrapper.find('[data-testid="policy-source-0"]').element).toHaveProperty('value', 'manual')
+    expect(wrapper.find('[data-testid="policy-source-0"]').element).toHaveProperty(
+      'value',
+      'manual',
+    )
 
     await wrapper.find('[data-testid="policy-source-1"]').setValue('quiz')
     const buttons = footerButtons(wrapper)

@@ -1331,7 +1331,9 @@ body[data-app='ui'] .kpi {
   border-radius: var(--r-tile);
   background: var(--surface);
   box-shadow: var(--sh-card);
-  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  transition:
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .kpi:hover {
@@ -5395,7 +5397,9 @@ body[data-app='ui'] .stat {
   border-radius: var(--r-tile);
   background: var(--surface);
   box-shadow: var(--sh-card);
-  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  transition:
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .hv-stat {
@@ -5405,7 +5409,9 @@ body[data-app='ui'] .hv-stat {
   border-radius: var(--r-tile);
   background: var(--surface);
   box-shadow: var(--sh-card);
-  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+  transition:
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
 }
 
 body[data-app='ui'] .hv-stat {
@@ -6048,4 +6054,3 @@ body[data-app='ui'] .course-tab-actions .icon-btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--ink);
 }
-
