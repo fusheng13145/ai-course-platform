@@ -232,9 +232,16 @@ describe('导航与路由一致性', () => {
     expect(pageDef('student', 'messages').title).toBe('系统消息')
   })
 
-  it('全局知识图谱入口统一回课程中心，课程页签继续保留图谱', () => {
+  it('全局知识图谱入口统一回课程空间，课程页签继续保留图谱', () => {
     const route = router.getRoutes().find((item) => item.path === '/student/graph')
-    expect(route?.redirect, '旧全局图谱页应改为重定向').toBe('/student/courses')
+    expect(typeof route?.redirect, '旧全局图谱页应改为课程空间重定向').toBe('function')
+    const redirect = route?.redirect as (to: { query: Record<string, string | string[]> }) => string
+    expect(redirect({ query: { courseId: '4178' } })).toBe('/student/courses/4178/graph')
+    expect(redirect({ query: { courseId: '4178', chapter: '7003004' } })).toBe(
+      '/student/courses/4178/graph?chapter=7003004',
+    )
+    expect(redirect({ query: {} })).toBe('/student/courses')
+    expect(router.getRoutes().some((item) => item.path === '/student/knowledge-graph')).toBe(true)
     expect(courseTabs('student').map((tab) => tab.id)).toContain('graph')
   })
 

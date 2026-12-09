@@ -717,7 +717,7 @@ export const ANCHORS: readonly AnchorSpec[] = [
      * 随机种子由 pinRandom 钉、步数由 settlePage 的预算钉，
      * 入库前由 requirePaintedGraph 验画布真有墨。
      */
-    path: '/student/knowledge-graph?courseId=4001',
+    path: '/student/courses/4001/graph',
     pinRandom: true,
     requirePaintedGraph: true,
     /** 同 student-courses-modal：未读角标合法漂移，遮罩（见那一格的注释） */

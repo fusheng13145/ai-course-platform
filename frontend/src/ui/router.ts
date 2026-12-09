@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw, Router, RouterHistory } from 'vue-router'
+import type {
+  RouteLocationGeneric,
+  RouteRecordRaw,
+  Router,
+  RouterHistory,
+} from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { installRouterGuard } from '@/router/guard'
 import { cancelAllPendingRequests } from '@/api/request'
@@ -56,6 +61,19 @@ const page = (
   component: GlobalPage,
   meta: { role, pageKey, title },
 })
+
+/**
+ * 旧全局图谱地址统一回课程空间：带 courseId 时落到该课程图谱页，
+ * 没有课程上下文才回课程中心。chapter 查询参数一并带到课程图谱。
+ */
+function legacyGraphTarget(to: RouteLocationGeneric): string {
+  const rawCourseId = Array.isArray(to.query.courseId) ? to.query.courseId[0] : to.query.courseId
+  const courseId = Number(rawCourseId)
+  if (!Number.isFinite(courseId) || courseId <= 0) return '/student/courses'
+  const rawChapter = Array.isArray(to.query.chapter) ? to.query.chapter[0] : to.query.chapter
+  const chapter = rawChapter ? `?chapter=${encodeURIComponent(String(rawChapter))}` : ''
+  return `/student/courses/${courseId}/graph${chapter}`
+}
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -153,9 +171,14 @@ export const routes: RouteRecordRaw[] = [
       },
       page('student/tasks', 'STUDENT', 'tasks', '学习任务'),
       {
-        // 知识图谱只在课程空间内提供；旧全局入口统一回课程中心。
+        // 知识图谱只在课程空间内提供；旧全局入口统一回课程空间。
         path: 'student/graph',
-        redirect: '/student/courses',
+        redirect: legacyGraphTarget,
+      },
+      {
+        // 更早的视觉/书签地址，同样保留兼容重定向。
+        path: 'student/knowledge-graph',
+        redirect: legacyGraphTarget,
       },
       page('student/academic', 'STUDENT', 'academic', '学业档案'),
       {
