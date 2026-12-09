@@ -1,29 +1,15 @@
 """
 知识库检索引擎（混合召回：BM25 + 向量，RRF 融合）
 ====================================================
-本模块由平台内部 `rag_service/rag_engine.py` 迁入 8501 合并服务（Q-03「双引擎收敛」），
-承载知识库 9 个端点的检索实现；除数据目录默认值外检索语义保持不变，能力只升级不降级。
-`test_merged_contract.py` 以源码标记守卫混合召回、HyDE、重排与索引生命周期。
+由 `rag_service/rag_engine.py` 迁入合并服务；分块与分词已拆到 `chunking.py`，
+本模块只保留存储、检索、重排、HyDE、生成与索引生命周期。
 
-依赖策略：
+依赖（jieba / rank_bm25 / sentence-transformers / faiss / numpy）全部懒加载；
+缺失时 `engine_available()` 为 False，服务按契约降级，CI 无需下载模型。
+数据目录由 `RAG_DATA_DIR` 指定（默认 `data/`，已 gitignore）。
 
-- 重依赖（jieba / rank_bm25 / sentence-transformers / faiss / numpy）**全部懒加载**，
-  缺失时 `engine_available()` 返回 False，服务按契约返回降级/占位响应——
-  CI（只装 fastapi/pytest）无需下载模型即可保持全绿。
-- 存储为文件持久化（JSON + numpy + faiss），目录由 `RAG_DATA_DIR` 指定，
-  默认 `data/`（已 gitignore）。测试可用该变量隔离。
-
-环境变量：
-  RAG_DATA_DIR        数据目录（默认 ./data）
-  RAG_EMBED_MODEL     向量模型（默认 BAAI/bge-small-zh-v1.5，走 HF_ENDPOINT 镜像）
-  RAG_CHUNK_SIZE      分块字符数（默认 300）
-  RAG_CHUNK_OVERLAP   块重叠字符（默认 50）
-  DEEPSEEK_API_KEY    生成模型密钥（缺省时 /ask 返回抽取式回答，不调外部 API）
-  DEEPSEEK_MODEL      生成模型名（默认 deepseek-chat）
-  AI_PROVIDER         生成后端：deepseek（默认，等同旧行为）/ ollama（本地 Ollama）
-  OLLAMA_BASE_URL     Ollama 地址（默认 http://localhost:11434）
-  OLLAMA_MODEL        Ollama 模型名（默认 qwen2.5:7b-instruct）
-  OLLAMA_THINK        留空=模型模板决定；true/false=显式开关；思考内容不进正式答案
+环境变量：RAG_DATA_DIR / RAG_EMBED_MODEL / RAG_CHUNK_SIZE / RAG_CHUNK_OVERLAP /
+DEEPSEEK_API_KEY / DEEPSEEK_MODEL / AI_PROVIDER / OLLAMA_BASE_URL / OLLAMA_MODEL。
 """
 from __future__ import annotations
 
@@ -36,6 +22,8 @@ import time
 from collections import OrderedDict
 from pathlib import Path
 from typing import Optional
+
+from chunking import chunk_text, tokenize
 
 logger = logging.getLogger(__name__)
 
@@ -465,43 +453,6 @@ def _invalidate_course_index(course_id: int) -> None:
                 f.unlink(missing_ok=True)
             except OSError:
                 pass
-
-
-# ---------------------------------------------------------------- 分块与分词
-
-_SENT_SPLIT = re.compile(r"(?<=[。！？；!?;\n])")
-
-
-def chunk_text(text: str, chunk_size: int, overlap: int) -> list[str]:
-    """按句子边界聚合的定长滑窗分块，兼容中英文标点。"""
-    chunk_size = max(50, chunk_size)
-    overlap = max(0, min(overlap, chunk_size - 10))
-    sentences = [s for s in _SENT_SPLIT.split(text) if s and s.strip()]
-    if not sentences:
-        return [text.strip()] if text.strip() else []
-
-    chunks: list[str] = []
-    buf = ""
-    for sent in sentences:
-        if len(buf) + len(sent) <= chunk_size:
-            buf += sent
-        else:
-            if buf:
-                chunks.append(buf.strip())
-            # 单句超长时硬切
-            while len(sent) > chunk_size:
-                chunks.append(sent[:chunk_size].strip())
-                sent = sent[chunk_size - overlap:]
-            buf = buf[overlap:] + sent if buf and overlap else sent
-    if buf.strip():
-        chunks.append(buf.strip())
-    return [c for c in chunks if c]
-
-
-def tokenize(text: str) -> list[str]:
-    if _jieba is None:  # pragma: no cover - 依赖缺失时不参与 BM25
-        return text.lower().split()
-    return [t.strip().lower() for t in _jieba.cut_for_search(text) if t.strip()]
 
 
 # ---------------------------------------------------------------- 向量模型

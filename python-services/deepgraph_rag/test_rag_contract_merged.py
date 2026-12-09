@@ -44,6 +44,25 @@ def isolated_store(tmp_path, monkeypatch):
     rag_engine.reset_llm_state()
 
 
+def test_chunk_text_overlap_only_keeps_tail():
+    """换块只保留上一块末尾 overlap 字，chunk 总量不能放大成大几倍。"""
+    text = "这是用于验证分块重叠的短句。" * 120  # 14 字/句，共 1680 字
+    chunks = rag_engine.chunk_text(text, chunk_size=100, overlap=20)
+    assert chunks
+    assert all(len(c) <= 100 for c in chunks)
+    assert sum(len(c) for c in chunks) / len(text) < 2.0, "重叠把语料放大了数倍"
+    assert chunks[1].startswith(chunks[0][-20:]), "下一块没有保留上一块的尾部重叠"
+
+
+def test_chunk_text_hard_split_long_sentence():
+    """没有句末标点的长串也要按窗口切开，不能丢内容。"""
+    text = "A" * 260
+    chunks = rag_engine.chunk_text(text, chunk_size=100, overlap=20)
+    assert all(len(c) <= 100 for c in chunks)
+    rebuilt = chunks[0] + "".join(chunk[20:] for chunk in chunks[1:])
+    assert rebuilt == text
+
+
 def test_health():
     with TestClient(app) as c:
         resp = c.get("/api/v1/rag/health")
