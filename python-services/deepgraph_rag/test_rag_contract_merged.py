@@ -38,8 +38,10 @@ def isolated_store(tmp_path, monkeypatch):
     """每个用例使用独立临时数据目录，避免测试间/与本地真实数据互相污染。"""
     monkeypatch.setenv("RAG_DATA_DIR", str(tmp_path))
     rag_engine.reset_store()
+    rag_engine.reset_llm_state()
     yield
     rag_engine.reset_store()
+    rag_engine.reset_llm_state()
 
 
 def test_health():
@@ -65,6 +67,42 @@ def test_health():
         assert isinstance(engine["rerank"]["failed"], bool)
         # functional 蕴含 available（模型缓存检查以依赖可 import 为前提）
         assert not engine["functional"] or engine["available"]
+
+
+def test_health_reports_rejected_llm_credential(monkeypatch):
+    """密钥存在但实际 401：health 不得再把生成层报成 available，HyDE 也要判不可就绪。"""
+    monkeypatch.setenv("AI_PROVIDER", "deepseek")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-real")
+
+    class _Resp:
+        status_code = 401
+
+    class _AuthError(Exception):
+        response = _Resp()
+
+    rag_engine._record_llm_failure(_AuthError())
+    with TestClient(app) as c:
+        llm = c.get("/api/v1/rag/health").json()["llm"]
+        assert llm["configured"] is True
+        assert llm["auth_rejected"] is True
+        assert llm["available"] is False
+        assert "401" in llm["detail"]
+        assert c.get("/api/v1/rag/health").json()["engine"]["hyde"]["llm_ready"] is False
+
+    # 真实成功（例如密钥轮换后重启并调用成功）必须恢复可用，不能永久卡死
+    rag_engine._record_llm_success()
+    assert rag_engine.llm_health()["available"] is True
+
+    # 网关把鉴权失败包装成 550：只看状态码会漏判，响应体含 Authentication 也必须判凭据拒绝
+    class _GatewayResp:
+        status_code = 550
+        text = '{"error":{"message":"Authentication Fails"}}'
+
+    class _GatewayError(Exception):
+        response = _GatewayResp()
+
+    rag_engine._record_llm_failure(_GatewayError())
+    assert rag_engine.llm_health()["auth_rejected"] is True
 
 
 def test_document_add_and_list():
@@ -367,6 +405,42 @@ def test_real_engine_build_index_and_hybrid_retrieve():
         # B4 检索增强链字段必须经 HTTP 透出：`rag_engine.search()` 会写 retrieval/rerank_score，
         # 但响应模型不声明时 Pydantic 会静默裁掉（2026-11-15 B5 实测发现并修复）
         assert top.get("retrieval") in ("HYDE", "QUERY"), top
+
+
+@requires_engine
+def test_add_document_invalidates_existing_index():
+    """新增资料后旧索引必须失效；否则检索继续命中旧 chunk 且完全没有可见异常。"""
+    with TestClient(app) as c:
+        c.post("/api/v1/rag/documents", json={
+            "course_id": 91, "document_name": "旧资料", "content": "TCP 三次握手建立连接。"})
+        assert c.post("/api/v1/rag/index/build/91").json()["success"] is True
+        assert rag_engine.index_status(91) is not None
+
+        c.post("/api/v1/rag/documents", json={
+            "course_id": 91, "document_name": "新增资料", "content": "UDP 是无连接的数据报服务。"})
+        assert rag_engine.index_status(91) is None
+        got = c.post("/api/v1/rag/retrieve",
+                     json={"query": "UDP 是什么", "course_id": 91, "top_k": 2})
+        assert got.json()["code"] == 503
+        assert "尚未构建索引" in got.json()["error"]
+
+
+@requires_engine
+def test_update_document_invalidates_existing_index():
+    """修改正文后旧 chunk 已与原文不一致，索引必须失效并要求重建。"""
+    with TestClient(app) as c:
+        added = c.post("/api/v1/rag/documents", json={
+            "course_id": 92, "document_name": "待改资料", "content": "TCP 是可靠传输协议。"}).json()
+        assert c.post("/api/v1/rag/index/build/92").json()["success"] is True
+        assert rag_engine.index_status(92) is not None
+
+        c.put(f"/api/v1/rag/documents/{added['id']}",
+              json={"content": "TCP 提供面向连接、可靠有序的字节流服务。"})
+        assert rag_engine.index_status(92) is None
+        got = c.post("/api/v1/rag/retrieve",
+                     json={"query": "TCP 是什么服务", "course_id": 92, "top_k": 2})
+        assert got.json()["code"] == 503
+        assert "尚未构建索引" in got.json()["error"]
 
 
 @requires_engine

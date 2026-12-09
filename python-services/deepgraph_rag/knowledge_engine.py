@@ -398,6 +398,9 @@ def add_document(course_id: int, document_name: str, content: str) -> dict:
             "content": content,
         }
         _DOCS[doc_id] = doc
+        # 新增资料后旧索引不再覆盖最新语料；必须失效并要求重新 build，
+        # 否则检索会继续命中旧 chunk，且从响应上完全看不出资料已变。
+        _invalidate_course_index(course_id)
         _save_store()
         return dict(doc)
 
@@ -416,6 +419,8 @@ def update_document(document_id: int, content: str) -> Optional[dict]:
         if not doc:
             return None
         doc["content"] = content
+        # 改内容同样会让旧 chunk 与原文不一致；失效后按既有契约提示重新建索引。
+        _invalidate_course_index(doc["course_id"])
         _save_store()
         return dict(doc)
 
@@ -897,6 +902,71 @@ _HYDE_FAIL_LOCK = threading.Lock()
 _HYDE_FAIL_THRESHOLD = max(1, int(os.getenv("RAG_HYDE_FAIL_THRESHOLD", "3")))
 _HYDE_FAIL_COOLDOWN = max(1.0, float(os.getenv("RAG_HYDE_FAIL_COOLDOWN", "60")))
 
+# 云端 LLM 的"真实可用性"状态：只看密钥是否非空会把 401 报成健康。
+# 这里记录实际调用结果，供 /health 与 HyDE 就绪判断使用；密钥轮换后需重启引擎。
+_LLM_STATE_LOCK = threading.Lock()
+_LLM_AUTH_REJECTED = False
+_LLM_LAST_ERROR = ""
+_LLM_LAST_ERROR_AT = 0.0
+_LLM_LAST_OK_AT = 0.0
+
+
+def _record_llm_failure(exc: Exception) -> None:
+    """记录云端调用失败；401/403 或响应体明示鉴权失败时视为凭据被拒。
+
+    部分 OpenAI 兼容网关把鉴权失败包装成非 401（本机实测见过 550），只看状态码会漏判。
+    """
+    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    body = ""
+    try:
+        body = (response.text or "").strip()[:200]
+    except Exception:
+        body = ""
+    lowered = body.lower()
+    auth_hint = any(word in lowered for word in (
+        "authentication", "unauthorized", "invalid api key", "api key is invalid",
+        "permission denied", "凭据", "鉴权",
+    ))
+    with _LLM_STATE_LOCK:
+        if status in (401, 403) or auth_hint:
+            _LLM_AUTH_REJECTED = True
+        _LLM_LAST_ERROR = (f"HTTP {status}: {body}" if status else f"{type(exc).__name__}: {exc}")[:300]
+        _LLM_LAST_ERROR_AT = time.time()
+
+
+def _record_llm_success() -> None:
+    """云端生成真实成功：清除凭据失败与最近错误。Ollama 兜底成功不得调用本函数。"""
+    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT, _LLM_LAST_OK_AT
+    with _LLM_STATE_LOCK:
+        _LLM_AUTH_REJECTED = False
+        _LLM_LAST_ERROR = ""
+        _LLM_LAST_ERROR_AT = 0.0
+        _LLM_LAST_OK_AT = time.time()
+
+
+def llm_auth_rejected() -> bool:
+    with _LLM_STATE_LOCK:
+        return _LLM_AUTH_REJECTED
+
+
+def llm_usable() -> bool:
+    """最近一次真实调用未失败且未被判凭据拒绝；仅用于健康读数与 HyDE 就绪判断。"""
+    with _LLM_STATE_LOCK:
+        return not _LLM_AUTH_REJECTED and not _LLM_LAST_ERROR
+
+
+def reset_llm_state() -> None:
+    """测试与密钥轮换后的显式复位入口。"""
+    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT, _LLM_LAST_OK_AT
+    with _LLM_STATE_LOCK:
+        _LLM_AUTH_REJECTED = False
+        _LLM_LAST_ERROR = ""
+        _LLM_LAST_ERROR_AT = 0.0
+        _LLM_LAST_OK_AT = 0.0
+
+
 # 检索结果短 TTL 缓存：同课程、同 query、同 top_k 且索引文件签名未变时直接复用。
 # 索引重建/删除会改变签名，旧条目自然不再命中；TTL 兜底防止长期占用内存。
 _SEARCH_CACHE: "OrderedDict[tuple, tuple[float, list[dict]]]" = OrderedDict()
@@ -906,11 +976,12 @@ _SEARCH_CACHE_TTL = max(0.0, float(os.getenv("RAG_SEARCH_CACHE_TTL", "60")))
 
 
 def hyde_llm_ready() -> bool:
-    """HyDE 能否真调 LLM。DeepSeek 看密钥；Ollama 需显式放行（见 `hyde_allow_ollama`）。"""
+    """HyDE 能否真调 LLM。DeepSeek 看密钥且未被实际调用判 401/403；
+    Ollama 需显式放行（见 `hyde_allow_ollama`）。"""
     if not hyde_enabled():
         return False
     if llm_provider() == "deepseek":
-        return bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
+        return bool(os.getenv("DEEPSEEK_API_KEY", "").strip()) and llm_usable()
     return hyde_allow_ollama()
 
 
@@ -975,6 +1046,8 @@ def _hyde_generate(query: str) -> Optional[str]:
             content = ((resp.json().get("message") or {}).get("content") or "").strip()
         value = content[:600] or None
         if value:
+            if llm_provider() == "deepseek":
+                _record_llm_success()
             with _HYDE_FAIL_LOCK:
                 _HYDE_FAIL_COUNT = 0
                 _HYDE_FAIL_UNTIL = 0.0
@@ -987,6 +1060,8 @@ def _hyde_generate(query: str) -> Optional[str]:
         return value
     except Exception as e:
         # 不记 dep_error：HyDE 是增强项，单次失败不代表引擎故障
+        if llm_provider() == "deepseek":
+            _record_llm_failure(e)
         with _HYDE_FAIL_LOCK:
             _HYDE_FAIL_COUNT += 1
             if _HYDE_FAIL_COUNT >= _HYDE_FAIL_THRESHOLD:
@@ -1035,11 +1110,13 @@ def generate_answer(question: str, contexts: list[dict]) -> tuple[str, str]:
             try:
                 answer = _call_deepseek(api_key, question, joined)
                 if answer:
+                    _record_llm_success()
                     return answer, "LLM"
                 # 200 但空内容同样是不成功的生成，留痕后走抽取式
                 logger.warning("LLM 返回空内容，降级为抽取式回答（model=%s）",
                                os.getenv("DEEPSEEK_MODEL", "deepseek-chat"))
             except Exception as exc:
+                _record_llm_failure(exc)
                 # 必须留痕：401（密钥失效）/超时/配额用尽/DNS 失败的处置完全不同，
                 # 若一律 `pass`，「真实 LLM 从未成功」这类故障在日志里无从定位。
                 # 降级本身不阻断契约响应（抽取式兜底照常返回）。
@@ -1280,7 +1357,10 @@ def llm_health() -> dict:
 
     Ollama 不可达时只把 `available` 置 false 并给出原因，调用方（rag_service / Java 探针）
     仍看到服务 200、status=ok——生成层降级是既有语义，不等于检索服务下线。
-    DeepSeek 侧不发起网络请求：未配密钥是预期部署形态，`available` 表示"能否真生成"。
+
+    DeepSeek 侧不主动发起网络请求：`configured` 只表示密钥非空；`available` 还要求
+    运行期没有记录到调用失败——只看密钥存在会把失效 Key 报成健康（2026-12-09 实测）。
+    `auth_rejected` 单独标识 401/403（含网关鉴权包装）这一确定性病因。
     """
     provider = llm_provider()
     if provider == "ollama":
@@ -1303,9 +1383,27 @@ def llm_health() -> dict:
         except Exception as exc:
             return {"provider": "ollama", "model": model, "available": False,
                     "detail": f"{type(exc).__name__}: {exc}"}
+
+    configured = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
+    with _LLM_STATE_LOCK:
+        auth_rejected = _LLM_AUTH_REJECTED
+        last_error = _LLM_LAST_ERROR
+    available = configured and not auth_rejected and not last_error
+    if not configured:
+        detail = "DEEPSEEK_API_KEY 未配置"
+    elif auth_rejected:
+        status_part = last_error.split(":", 1)[0]
+        detail = f"凭据被拒（{status_part or '401/403'}）"
+    elif last_error:
+        detail = f"最近调用失败：{last_error}"
+    else:
+        detail = "ok"
     return {
         "provider": "deepseek",
         "model": os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
-        "available": bool(os.getenv("DEEPSEEK_API_KEY", "").strip()),
-        "detail": "ok" if os.getenv("DEEPSEEK_API_KEY", "").strip() else "DEEPSEEK_API_KEY 未配置",
+        "available": available,
+        "detail": detail,
+        "configured": configured,
+        "auth_rejected": auth_rejected,
+        "degraded": bool(last_error),
     }
