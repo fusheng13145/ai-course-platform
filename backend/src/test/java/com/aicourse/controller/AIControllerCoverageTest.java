@@ -32,10 +32,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -478,7 +480,8 @@ class AIControllerCoverageTest extends ControllerTestBase {
         List<String> frames = controller.streamChat("新问题", null, "history-1", null, null, auth)
                 .collectList().block();
 
-        assertEquals(3, frames.size());
+        assertEquals(4, frames.size());
+        assertEquals("{\"done\":true}", frames.get(3));
         verify(aiService).streamChat(eq("新问题"), isNull(), argThat(history ->
                 history.size() == 2
                         && "user".equals(history.get(0).get("role"))
@@ -505,8 +508,67 @@ class AIControllerCoverageTest extends ControllerTestBase {
         List<String> frames = controller.streamChat("hi", null, "save-1", null, null, auth)
                 .collectList().block();
 
-        assertEquals(3, frames.size());
+        assertEquals(4, frames.size());
         assertTrue(frames.get(1).contains("A"));
+        assertEquals("{\"done\":true}", frames.get(3));
+    }
+
+    @Test
+    @DisplayName("会话详情：无认证主体时按未登录处理，会话不存在仍返回 404")
+    void getSessionDetail_withoutAuth_usesNullUserId() {
+        when(aiChatSessionService.getBySessionId("missing")).thenReturn(null);
+        AIController controller = new AIController(aiService, aiChatSessionService,
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+        Callable<com.aicourse.common.ApiResponse<Map<String, Object>>> callable =
+                controller.getSessionDetail("missing", null);
+        assertThrows(com.aicourse.exception.BusinessException.class, callable::call);
+    }
+
+    @Test
+    @DisplayName("用户中途停止：已生成的部分回答也要落库，刷新后不丢")
+    void streamChat_cancel_savesPartialAnswer() {
+        AiChatSession session = new AiChatSession();
+        session.setSessionId("cancel-1");
+        session.setUserId(1L);
+        when(aiChatSessionService.getBySessionId("cancel-1")).thenReturn(session);
+        when(aiChatSessionService.getMessages("cancel-1")).thenReturn(List.of());
+        when(aiService.streamChat(eq("hi"), isNull(), anyList()))
+                .thenReturn(new QaStreamVO(
+                        reactor.core.publisher.Flux.just("A", "B", "C"), List.of()));
+
+        AIController controller = new AIController(aiService, aiChatSessionService,
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+        Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
+
+        // 跳过 sessionId 帧取第一个 token 后取消订阅，模拟浏览器断开
+        controller.streamChat("hi", null, "cancel-1", null, null, auth)
+                .skip(1).take(1).blockLast();
+
+        verify(aiChatSessionService).appendMessage("cancel-1", "assistant", "A");
+    }
+
+    @Test
+    @DisplayName("流式失败：以结构化 error 帧收尾，不把异常原文泄露给浏览器")
+    void streamChat_upstreamFailure_emitsErrorFrame() {
+        AiChatSession session = new AiChatSession();
+        session.setSessionId("err-1");
+        session.setUserId(1L);
+        when(aiChatSessionService.getBySessionId("err-1")).thenReturn(session);
+        when(aiChatSessionService.getMessages("err-1")).thenReturn(List.of());
+        when(aiService.streamChat(eq("hi"), isNull(), anyList()))
+                .thenReturn(new QaStreamVO(
+                        reactor.core.publisher.Flux.error(new RuntimeException("secret upstream detail")),
+                        List.of()));
+
+        AIController controller = new AIController(aiService, aiChatSessionService,
+                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+        Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
+
+        List<String> frames = controller.streamChat("hi", null, "err-1", null, null, auth)
+                .collectList().block();
+
+        assertEquals(2, frames.size());
+        assertEquals("{\"error\":\"回答生成中断，请稍后重试\"}", frames.get(1));
     }
 
     // ==================== /ai/recommendations/questions ====================

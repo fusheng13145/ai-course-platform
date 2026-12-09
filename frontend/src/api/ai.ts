@@ -150,9 +150,16 @@ export function qaStream(
         }
         throw new Error(`SSE 请求失败: HTTP ${response.status}${detail ? ` - ${detail}` : ''}`)
       }
-      const reader = response.body.getReader()
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('SSE 响应没有可读取的数据流')
       const decoder = new TextDecoder()
       let buffer = ''
+      let doneCalled = false
+      const finish = () => {
+        if (doneCalled) return
+        doneCalled = true
+        onDone?.()
+      }
 
       while (true) {
         const { done, value } = await reader.read()
@@ -170,11 +177,19 @@ export function qaStream(
           if (trimmed.startsWith('data:')) {
             const data = trimmed.slice(5).trim()
             if (data === '[DONE]') {
-              onDone?.()
+              finish()
               return
             }
             try {
               const parsed = JSON.parse(data)
+              if (parsed?.error) {
+                onError?.(new Error(String(parsed.error)))
+                return
+              }
+              if (parsed?.done === true) {
+                finish()
+                return
+              }
               if (typeof parsed?.sessionId === 'string' && parsed.sessionId) {
                 // 首帧：服务端会话ID，供前端建立/续接历史记录
                 onSession?.(parsed.sessionId)
@@ -194,7 +209,7 @@ export function qaStream(
           }
         }
       }
-      onDone?.()
+      finish()
     })
     .catch((err: ApiData) => {
       console.error('[ai.js] if:', err)

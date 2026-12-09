@@ -147,10 +147,11 @@
                     <img :src="aiAvatar" alt="" />
                   </div>
                   <div class="turn-body">
-                    <p v-if="msg.content" class="turn-text">
-                      {{ displayContent(msg)
-                      }}<span v-if="msg.streaming" class="stream-caret"></span>
-                    </p>
+                    <div v-if="msg.content" class="turn-text">
+                      <AiMarkdown v-if="msg.role === 'ai'" :text="msg.content" />
+                      <template v-else>{{ msg.content }}</template>
+                      <span v-if="msg.streaming" class="stream-caret"></span>
+                    </div>
                     <div v-if="msg.streaming && !msg.content" class="thinking-inline">
                       <span class="dot"></span>
                       <span class="dot"></span>
@@ -172,6 +173,16 @@
                         </li>
                       </ul>
                     </details>
+                    <div
+                      v-if="
+                        msg.role === 'ai' && !msg.streaming && msg.content && isLastMessage(index)
+                      "
+                      class="turn-actions"
+                    >
+                      <span v-if="msg.stopped" class="turn-stopped">已停止生成</span>
+                      <button class="mini-btn" @click="copyAnswer(msg)">复制</button>
+                      <button class="mini-btn" @click="regenerate(index)">重新生成</button>
+                    </div>
                   </div>
                   <div v-if="msg.role === 'user'" class="turn-avatar user-avatar">
                     <img
@@ -348,12 +359,21 @@
                   @compositionend="composing = false"
                 ></textarea>
                 <button
+                  v-if="!qaSending"
                   class="composer-send"
                   :disabled="!canSend"
                   aria-label="发送"
                   @click="send()"
                 >
                   <Icon name="arrow" />
+                </button>
+                <button
+                  v-else
+                  class="composer-send composer-stop"
+                  aria-label="停止生成"
+                  @click="stopAnswer"
+                >
+                  <span class="composer-stop-square" aria-hidden="true"></span>
                 </button>
               </div>
             </div>
@@ -418,6 +438,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../../../components/Icon.vue'
+import AiMarkdown from '../../../components/AiMarkdown.vue'
 import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../composables/ui'
 import aiApi from '@/api/ai'
@@ -449,6 +470,8 @@ interface Message {
   streaming?: boolean
   /** 请求失败时占位：只渲染错误条与重试，不伪造一条成功回答 */
   failed?: boolean
+  /** 用户主动停止：保留已生成内容，不按失败处理 */
+  stopped?: boolean
   retryText?: string
   /** 失败原因：优先后端 message（如配额超限），否则回退通用文案 */
   failure?: string
@@ -662,6 +685,7 @@ const sessionLoading = ref(false)
 let sessionLoadSeq = 0
 /** 当前 SSE 流：切换会话/新建对话时中止，避免 token 继续写进旧消息 */
 let streamController: AbortController | null = null
+const activeReply = ref<Message | null>(null)
 
 const weakPoints = ref<Record<string, unknown>[]>([])
 const weakSummary = ref('')
@@ -851,7 +875,51 @@ async function loadRemoteSessions() {
 function abortStream() {
   streamController?.abort()
   streamController = null
+  activeReply.value = null
   qaSending.value = false
+}
+
+/** 用户主动停止：保留已生成内容并标记“已停止”，不按失败处理。 */
+function stopAnswer() {
+  const reply = activeReply.value
+  streamController?.abort()
+  streamController = null
+  activeReply.value = null
+  qaSending.value = false
+  if (!reply) return
+  reply.streaming = false
+  if (reply.content.trim()) {
+    reply.stopped = true
+    ensureSession()
+  } else {
+    const index = messages.value.indexOf(reply)
+    if (index >= 0) messages.value.splice(index, 1)
+  }
+  void scrollToEnd()
+}
+
+async function copyAnswer(message: Message) {
+  try {
+    await navigator.clipboard.writeText(message.content)
+    toast('已复制回答', 'ok')
+  } catch {
+    toast('复制失败，请手动选择文本', 'info')
+  }
+}
+
+function regenerate(index: number) {
+  if (qaSending.value) return
+  const question = [...messages.value.slice(0, index)]
+    .reverse()
+    .find((message) => message.role === 'user')?.content
+  if (!question) return
+  messages.value.splice(index, 1)
+  void requestAnswer(question)
+}
+
+/** 只有末尾回答可重新生成；中间回答被替换会与后续对话顺序错位。 */
+function isLastMessage(index: number): boolean {
+  return index === messages.value.length - 1
 }
 
 async function openSession(item: ChatSession) {
@@ -1085,6 +1153,7 @@ async function requestAnswer(text: string) {
   })
   // 取数组里的响应式代理再改字段；直接改 push 前的原始对象不会触发视图更新
   const reply = messages.value[messages.value.length - 1]
+  activeReply.value = reply
   await scrollToEnd(true)
 
   // qaStream 立即返回 AbortController，结果通过回调推进；不能 await 它，否则会误判成流已结束
@@ -1106,13 +1175,16 @@ async function requestAnswer(text: string) {
         tutorPayload.value = context
       },
       onToken: (token) => {
+        if (activeReply.value !== reply) return
         reply.content += token
         void scrollToEnd()
       },
       onSources: (sources) => {
+        if (activeReply.value !== reply) return
         reply.sources = sources as Source[]
       },
       onDone: () => {
+        if (activeReply.value !== reply) return
         reply.streaming = false
         if (!reply.content.trim()) {
           reply.failed = true
@@ -1121,15 +1193,18 @@ async function requestAnswer(text: string) {
           ensureSession()
         }
         qaSending.value = false
+        activeReply.value = null
         streamController = null
         void scrollToEnd()
       },
       onError: (error) => {
+        if (activeReply.value !== reply) return
         logger.error('智能答疑失败', error)
         reply.streaming = false
         reply.failed = true
         reply.failure = failureText(error)
         qaSending.value = false
+        activeReply.value = null
         streamController = null
         void scrollToEnd()
       },
@@ -1142,14 +1217,6 @@ function retry(index: number) {
   if (!target?.retryText || qaSending.value) return
   messages.value.splice(index, 1)
   void requestAnswer(target.retryText)
-}
-
-/** 模型习惯输出 **加粗**；本项目没有 Markdown 渲染位点（P-12 只保留三处 v-html），去掉标记比露出星号干净。 */
-function cleanAiText(content: string): string {
-  return content.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*\*/g, '')
-}
-function displayContent(message: Message): string {
-  return message.role === 'ai' ? cleanAiText(message.content) : message.content
 }
 
 /** 失败原因：SSE 错误体/业务 message 优先，比“检查网络”更能指向真实问题 */
@@ -1982,6 +2049,19 @@ watch(
   background: var(--accent-soft);
   color: var(--ink);
 }
+.turn-ai .turn-text {
+  white-space: normal;
+}
+.turn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.turn-stopped {
+  color: var(--ink-3);
+  font-size: 12px;
+}
 /* 流式回答的光标：只在 token 还在到达时出现，和气泡同色系 */
 .stream-caret {
   display: inline-block;
@@ -2244,6 +2324,15 @@ watch(
   background: var(--surface-3);
   color: var(--ink-4);
   cursor: not-allowed;
+}
+.composer-stop {
+  background: var(--surface-3);
+}
+.composer-stop-square {
+  width: 11px;
+  height: 11px;
+  border-radius: var(--r-xs);
+  background: var(--ink);
 }
 .composer-note {
   max-width: 800px;

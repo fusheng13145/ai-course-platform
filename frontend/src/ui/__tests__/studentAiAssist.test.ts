@@ -454,7 +454,9 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     await wrapper.find('.composer-send').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('正在思考…')
-    expect(wrapper.find('.composer-send').attributes('disabled')).toBeDefined()
+    // 生成中发送键切换为停止键：不再允许重复提交，但允许用户主动中断
+    expect(wrapper.find('.composer-send[aria-label="发送"]').exists()).toBe(false)
+    expect(wrapper.find('.composer-send[aria-label="停止生成"]').exists()).toBe(true)
 
     await finishStream({ sessionId: '905', tokens: ['慢回答。'] })
     expect(wrapper.text()).toContain('慢回答。')

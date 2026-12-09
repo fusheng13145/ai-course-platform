@@ -177,6 +177,55 @@ describe('ai.qaStream - SSE 流式解析', () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it('done 帧终止流：不再投递后续 token，onDone 只回调一次', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          makeSSEResponse([
+            'data: {"token":"A"}\n\n',
+            'data: {"done":true}\n\n',
+            'data: {"token":"B"}\n\n',
+          ]),
+        ),
+    )
+    const onToken = vi.fn()
+    const onDone = vi.fn()
+
+    aiApi.qaStream({ question: 'q' }, { onToken, onDone })
+    await flush()
+
+    expect(onToken).toHaveBeenCalledTimes(1)
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('error 帧：回调 onError 并停止解析，不当作普通 token', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          makeSSEResponse([
+            'data: {"token":"半句"}\n\n',
+            'data: {"error":"回答生成中断，请稍后重试"}\n\n',
+            'data: {"token":"不该出现"}\n\n',
+          ]),
+        ),
+    )
+    const onToken = vi.fn()
+    const onDone = vi.fn()
+    const onError = vi.fn()
+
+    aiApi.qaStream({ question: 'q' }, { onToken, onDone, onError })
+    await flush()
+
+    expect(onToken).toHaveBeenCalledTimes(1)
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(String(onError.mock.calls[0][0].message)).toContain('回答生成中断')
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
   it('跨 chunk 断行拼接：半行数据在下一块补全后才解析', async () => {
     vi.stubGlobal(
       'fetch',

@@ -350,7 +350,12 @@ public class AIController {
         StringBuilder answer = new StringBuilder();
         Flux<String> tokenFrames = stream.getTokens()
                 .doOnNext(answer::append)
-                .doOnComplete(() -> {
+                // 正常完成、上游报错、用户中途停止都要把已生成部分落库；
+                // 否则刷新后只剩提问、没有回答，和用户刚才看到的内容不一致。
+                .doFinally(signal -> {
+                    if (answer.toString().isBlank()) {
+                        return;
+                    }
                     try {
                         aiChatSessionService.appendMessage(sid, "assistant", answer.toString());
                     } catch (Exception e) {
@@ -360,12 +365,17 @@ public class AIController {
                 })
                 .map(this::tokenFrame);
 
-        // 首帧告知前端会话ID（新会话据此在侧栏落记录），上下文帧紧随其后，再是增量与出处
+        // 首帧告知前端会话ID（新会话据此在侧栏落记录），上下文帧紧随其后，再是增量与出处；
+        // 末帧显式 done，前端据此区分“正常结束”和“连接被中断”。
         Flux<String> contextFlux = context == null
                 ? Flux.empty()
                 : Flux.just(contextFrame(context));
-        return Flux.concat(Flux.just(sessionFrame(sid)), contextFlux, tokenFrames,
-                Flux.just(sourcesFrame(sources)));
+        Flux<String> body = Flux.concat(Flux.just(sessionFrame(sid)), contextFlux, tokenFrames,
+                Flux.just(sourcesFrame(sources)), Flux.just(doneFrame()));
+        return body.onErrorResume(error -> {
+            log.warn("AI 流式回答中断 sessionId={}: {}", sid, error.getClass().getSimpleName());
+            return Flux.just(errorFrame());
+        });
     }
 
     /**
@@ -409,6 +419,16 @@ public class AIController {
             log.debug("SSE 出处帧序列化失败，降级为空出处: {}", e.getMessage());
             return "{\"sources\":[]}";
         }
+    }
+
+    /** 完成帧：{"done":true}；正常流末尾显式下发，前端不靠 TCP 关闭判断完成。 */
+    private String doneFrame() {
+        return "{\"done\":true}";
+    }
+
+    /** 错误帧：{"error":"..."}；不把上游异常细节与凭据泄露给浏览器。 */
+    private String errorFrame() {
+        return "{\"error\":\"回答生成中断，请稍后重试\"}";
     }
 
     /** 上下文帧：{"context":{...}}；前端据此显示本轮问答围绕的章节/知识点与学习内容。 */

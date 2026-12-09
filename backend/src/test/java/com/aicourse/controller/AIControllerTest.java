@@ -207,7 +207,8 @@ class AIControllerTest extends ControllerTestBase {
                 .collectList().block();
 
         assertNotNull(frames);
-        assertEquals(4, frames.size());
+        assertEquals(5, frames.size());
+        assertEquals("{\"done\":true}", frames.get(4));
         assertTrue(frames.get(0).contains("\"sessionId\":\"s1\""));
         assertTrue(frames.get(1).contains("\"knowledgePointName\":\"TCP 拥塞控制\""));
         // 原问题落库，拼接前缀不进入历史

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <section class="sa">
     <header class="sa-top">
       <div class="sa-top-left">
@@ -93,10 +93,11 @@
                 ><Icon name="sparkle"
               /></span>
               <div class="sa-bubble">
-                <p v-if="message.content" class="sa-text">
-                  {{ message.role === 'ai' ? cleanText(message.content) : message.content
-                  }}<span v-if="message.streaming" class="sa-caret"></span>
-                </p>
+                <div v-if="message.content" class="sa-text">
+                  <AiMarkdown v-if="message.role === 'ai'" :text="message.content" />
+                  <template v-else>{{ message.content }}</template>
+                  <span v-if="message.streaming" class="sa-caret"></span>
+                </div>
                 <div v-if="message.streaming && !message.content" class="sa-thinking">
                   <span class="sa-dot"></span><span class="sa-dot"></span
                   ><span class="sa-dot"></span>
@@ -123,6 +124,19 @@
                     </span>
                   </button>
                 </div>
+                <div
+                  v-if="
+                    message.role === 'ai' &&
+                    !message.streaming &&
+                    message.content &&
+                    isLastMessage(index)
+                  "
+                  class="sa-actions"
+                >
+                  <span v-if="message.stopped" class="sa-stopped">已停止生成</span>
+                  <button class="sa-action" @click="copyMessage(message)">复制</button>
+                  <button class="sa-action" @click="regenerate(index)">重新生成</button>
+                </div>
               </div>
               <span v-if="message.role === 'user'" class="sa-avatar user" aria-hidden="true">{{
                 userInitial
@@ -130,6 +144,15 @@
             </article>
           </div>
         </div>
+
+        <button
+          v-if="!atBottom && !sessionLoading"
+          class="sa-jump"
+          aria-label="回到底部"
+          @click="scrollToEnd(true)"
+        >
+          <Icon name="arrow" />
+        </button>
 
         <div class="sa-composer-wrap">
           <div class="sa-composer">
@@ -145,8 +168,17 @@
               @input="autosize"
               @keydown="onKeydown"
             ></textarea>
-            <button class="sa-send" :disabled="!canSend" aria-label="发送" @click="send()">
+            <button
+              v-if="!sending"
+              class="sa-send"
+              :disabled="!canSend"
+              aria-label="发送"
+              @click="send()"
+            >
               <Icon name="arrow" />
+            </button>
+            <button v-else class="sa-send sa-stop" aria-label="停止生成" @click="stopStream">
+              <span class="sa-stop-square" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -233,6 +265,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../../components/Icon.vue'
+import AiMarkdown from '../../components/AiMarkdown.vue'
 import { useUi } from '../../composables/ui'
 import { getCourses, type CourseCard } from '../../data/api'
 import aiApi, { type QaSourcePayload } from '@/api/ai'
@@ -251,6 +284,7 @@ interface Message {
   sources?: QaSourcePayload[]
   streaming?: boolean
   failed?: boolean
+  stopped?: boolean
   retryText?: string
   failure?: string
 }
@@ -285,6 +319,7 @@ const sessionLoading = ref(false)
 const sending = ref(false)
 const historyOpen = ref(false)
 const atBottom = ref(true)
+const activeReply = ref<Message | null>(null)
 const overview = ref<{
   totalPoints: number | null
   totalRelations: number | null
@@ -376,9 +411,6 @@ function toTime(stamp: number): string {
 }
 function courseName(id: number | null): string {
   return courses.value.find((course) => course.id === id)?.name || '通用问答'
-}
-function cleanText(text: string): string {
-  return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*\*/g, '')
 }
 function formatScore(value: number): string {
   const score = Number(value)
@@ -487,7 +519,51 @@ function onKeydown(event: KeyboardEvent) {
 function abortStream() {
   streamController?.abort()
   streamController = null
+  activeReply.value = null
   sending.value = false
+}
+
+/** 用户主动停止：保留已生成内容并标记“已停止”，不按失败处理。 */
+function stopStream() {
+  const reply = activeReply.value
+  streamController?.abort()
+  streamController = null
+  activeReply.value = null
+  sending.value = false
+  if (!reply) return
+  reply.streaming = false
+  if (reply.content.trim()) {
+    reply.stopped = true
+    ensureSession()
+  } else {
+    const index = messages.value.indexOf(reply)
+    if (index >= 0) messages.value.splice(index, 1)
+  }
+  void scrollToEnd()
+}
+
+async function copyMessage(message: Message) {
+  try {
+    await navigator.clipboard.writeText(message.content)
+    toast('已复制回答', 'ok')
+  } catch {
+    toast('复制失败，请手动选择文本', 'info')
+  }
+}
+
+function regenerate(index: number) {
+  if (sending.value) return
+  const question = [...messages.value.slice(0, index)]
+    .reverse()
+    .find((message) => message.role === 'user')?.content
+  if (!question) return
+  messages.value.splice(index, 1)
+  void requestAnswer(question)
+}
+
+/** 只有末尾回答可重新生成；中间回答被替换会与后续对话顺序错位。 */
+function isLastMessage(index: number): boolean {
+  return index === messages.value.length - 1
 }
 
 function newChat() {
@@ -627,6 +703,7 @@ async function requestAnswer(text: string) {
     retryText: text,
   })
   const reply = messages.value[messages.value.length - 1]
+  activeReply.value = reply
   await scrollToEnd(true)
   const params: {
     question: string
@@ -642,13 +719,16 @@ async function requestAnswer(text: string) {
       ensureSession()
     },
     onToken: (token) => {
+      if (activeReply.value !== reply) return
       reply.content += token
       void scrollToEnd()
     },
     onSources: (sources) => {
+      if (activeReply.value !== reply) return
       reply.sources = sources
     },
     onDone: () => {
+      if (activeReply.value !== reply) return
       reply.streaming = false
       if (!reply.content.trim()) {
         reply.failed = true
@@ -657,15 +737,18 @@ async function requestAnswer(text: string) {
         ensureSession()
       }
       sending.value = false
+      activeReply.value = null
       streamController = null
       void scrollToEnd()
     },
     onError: (error) => {
+      if (activeReply.value !== reply) return
       logger.error('AI 助教回答失败', error)
       reply.streaming = false
       reply.failed = true
       reply.failure = failureText(error)
       sending.value = false
+      activeReply.value = null
       streamController = null
       void scrollToEnd()
     },
@@ -896,6 +979,7 @@ onBeforeUnmount(() => {
   line-height: 1.7;
 }
 .sa-main {
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -995,6 +1079,33 @@ onBeforeUnmount(() => {
   background: linear-gradient(160deg, #178578, #0c5c52);
   color: #fff;
   box-shadow: 0 8px 20px rgba(16, 111, 99, 0.22);
+}
+.sa-turn-ai .sa-text {
+  white-space: normal;
+}
+.sa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.sa-action {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.sa-action:hover {
+  background: var(--glass-ctl);
+  color: var(--ink);
+}
+.sa-stopped {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 .sa-caret {
   display: inline-block;
@@ -1188,6 +1299,37 @@ onBeforeUnmount(() => {
   width: 14px;
   height: 14px;
   transform: rotate(-45deg);
+}
+.sa-stop {
+  background: var(--surface-3);
+  box-shadow: none;
+}
+.sa-stop-square {
+  width: 11px;
+  height: 11px;
+  border-radius: var(--r-xs);
+  background: var(--ink);
+}
+.sa-jump {
+  position: absolute;
+  right: 24px;
+  bottom: 92px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+  background: var(--glass-panel);
+  color: var(--ink-2);
+  cursor: pointer;
+  box-shadow: var(--shadow-1);
+}
+.sa-jump .icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
 }
 .sa-note {
   max-width: 760px;
