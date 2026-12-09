@@ -7,6 +7,8 @@ import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.CourseGroupMember;
+import com.aicourse.entity.DiscussionPost;
+import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
@@ -22,6 +24,8 @@ import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseGroupMemberMapper;
+import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
@@ -73,7 +77,9 @@ import java.util.Set;
  *   <li>测验维度：同一任务点多次作答取<b>最高一次</b>；跨任务点取各次最高百分比的<b>算术平均</b>；</li>
  *   <li>任务点维度：已完成任务点数 / 已发布任务点数，即<b>任务点完成率</b>；</li>
  *   <li>签到维度：已结束签到中「已签到 / 迟到」占比，<b>请假不计入分母</b>（不因请假扣分）；</li>
- *   <li>分组任务维度：学生所在小组的<b>已评分</b>提交百分比算术平均，未评分不按 0 分压低总评。</li>
+ *   <li>分组任务维度：学生所在小组的<b>已评分</b>提交百分比算术平均，未评分不按 0 分压低总评；</li>
+ *   <li>讨论参与维度：学生参与过（发过回复或发起话题）的课程话题数 / 课程话题总数；</li>
+ *   <li>讨论质量维度：教师对学生讨论回复的<b>已评分</b>平均值，未评分不按 0 分压低总评。</li>
  * </ul>
  * <p>归一化分（{@code score}，0~100）参与加权；原始分（{@code raw_score}）仅供追溯，不参与加权。
  * 比例型维度（任务点 / 签到）没有天然原始分，{@code raw_score} 记实际计数（完成任务点数 / 出勤次数）。</p>
@@ -110,7 +116,11 @@ public class GradeSyncComponent {
         /** 签到：来自已结束签到的出勤记录（sign_in_records），请假不计分母。 */
         SIGN_IN("签到"),
         /** 分组任务：来自学生所在小组的已评分提交（group_task_submissions），按已评分任务平均。 */
-        GROUP_TASK("分组任务");
+        GROUP_TASK("分组任务"),
+        /** 讨论参与：学生参与过的课程讨论话题数 / 课程话题总数。 */
+        DISCUSSION_PARTICIPATION("讨论参与"),
+        /** 讨论质量：教师对学生讨论回复的已评分平均值（0~100）。 */
+        DISCUSSION_QUALITY("讨论质量");
 
         private final String label;
 
@@ -140,7 +150,11 @@ public class GradeSyncComponent {
             Map.entry("attendance", AutoSource.SIGN_IN),
             Map.entry("group_task", AutoSource.GROUP_TASK),
             Map.entry("grouptask", AutoSource.GROUP_TASK),
-            Map.entry("pbl", AutoSource.GROUP_TASK));
+            Map.entry("pbl", AutoSource.GROUP_TASK),
+            Map.entry("discussion_participation", AutoSource.DISCUSSION_PARTICIPATION),
+            Map.entry("discussion_participate", AutoSource.DISCUSSION_PARTICIPATION),
+            Map.entry("discussion_score", AutoSource.DISCUSSION_QUALITY),
+            Map.entry("discussion_quality", AutoSource.DISCUSSION_QUALITY));
 
     /**
      * {@code components[].key} 到来源类型的回退别名。
@@ -163,7 +177,11 @@ public class GradeSyncComponent {
             Map.entry("attendance", AutoSource.SIGN_IN),
             Map.entry("group_task", AutoSource.GROUP_TASK),
             Map.entry("grouptask", AutoSource.GROUP_TASK),
-            Map.entry("pbl", AutoSource.GROUP_TASK));
+            Map.entry("pbl", AutoSource.GROUP_TASK),
+            Map.entry("discussion", AutoSource.DISCUSSION_QUALITY),
+            Map.entry("discussion_participation", AutoSource.DISCUSSION_PARTICIPATION),
+            Map.entry("discussion_score", AutoSource.DISCUSSION_QUALITY),
+            Map.entry("讨论", AutoSource.DISCUSSION_QUALITY));
 
     private final GradeService gradeService;
     private final GradeItemMapper gradeItemMapper;
@@ -180,6 +198,8 @@ public class GradeSyncComponent {
     private final GroupTaskMapper groupTaskMapper;
     private final GroupTaskSubmissionMapper groupTaskSubmissionMapper;
     private final CourseGroupMemberMapper courseGroupMemberMapper;
+    private final DiscussionTopicMapper discussionTopicMapper;
+    private final DiscussionPostMapper discussionPostMapper;
     private final ObjectMapper objectMapper;
 
     public GradeSyncComponent(GradeService gradeService, GradeItemMapper gradeItemMapper,
@@ -193,6 +213,8 @@ public class GradeSyncComponent {
                               GroupTaskMapper groupTaskMapper,
                               GroupTaskSubmissionMapper groupTaskSubmissionMapper,
                               CourseGroupMemberMapper courseGroupMemberMapper,
+                              DiscussionTopicMapper discussionTopicMapper,
+                              DiscussionPostMapper discussionPostMapper,
                               ObjectMapper objectMapper) {
         this.gradeService = gradeService;
         this.gradeItemMapper = gradeItemMapper;
@@ -209,6 +231,8 @@ public class GradeSyncComponent {
         this.groupTaskMapper = groupTaskMapper;
         this.groupTaskSubmissionMapper = groupTaskSubmissionMapper;
         this.courseGroupMemberMapper = courseGroupMemberMapper;
+        this.discussionTopicMapper = discussionTopicMapper;
+        this.discussionPostMapper = discussionPostMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -334,6 +358,8 @@ public class GradeSyncComponent {
             case TASK_POINT -> aggregateTaskPoint(studentId, courseId);
             case SIGN_IN -> aggregateSignIn(studentId, courseId);
             case GROUP_TASK -> aggregateGroupTask(studentId, courseId);
+            case DISCUSSION_PARTICIPATION -> aggregateDiscussionParticipation(studentId, courseId);
+            case DISCUSSION_QUALITY -> aggregateDiscussionQuality(studentId, courseId);
         };
         cache.put(source, aggregate);
         return aggregate;
@@ -711,6 +737,100 @@ public class GradeSyncComponent {
                 rawSum.divide(divisor, 2, RoundingMode.HALF_UP),
                 latestSourceId,
                 AutoSource.GROUP_TASK.getLabel() + "维度按 " + counted + " 个已评分任务平均");
+    }
+
+    /**
+     * 讨论参与聚合：学生参与过（发过回复或发起话题）的课程话题数 / 课程话题总数。
+     */
+    Aggregate aggregateDiscussionParticipation(Long studentId, Long courseId) {
+        List<DiscussionTopic> topics = listDiscussionTopics(courseId);
+        if (topics == null || topics.isEmpty()) {
+            return null;
+        }
+        Set<Long> topicIds = new HashSet<>();
+        Set<Long> participated = new HashSet<>();
+        for (DiscussionTopic topic : topics) {
+            if (topic == null || topic.getId() == null) {
+                continue;
+            }
+            topicIds.add(topic.getId());
+            if (studentId.equals(topic.getCreatorId())) {
+                participated.add(topic.getId());
+            }
+        }
+        if (topicIds.isEmpty()) {
+            return null;
+        }
+        List<DiscussionPost> posts = discussionPostMapper.selectList(new LambdaQueryWrapper<DiscussionPost>()
+                .in(DiscussionPost::getTopicId, topicIds)
+                .eq(DiscussionPost::getAuthorId, studentId));
+        if (posts != null) {
+            for (DiscussionPost post : posts) {
+                if (post != null && post.getTopicId() != null) {
+                    participated.add(post.getTopicId());
+                }
+            }
+        }
+        BigDecimal rate = BigDecimal.valueOf(participated.size())
+                .divide(BigDecimal.valueOf(topicIds.size()), 4, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .setScale(2, RoundingMode.HALF_UP);
+        return new Aggregate(rate, BigDecimal.valueOf(participated.size()), null,
+                AutoSource.DISCUSSION_PARTICIPATION.getLabel() + "维度参与 " + participated.size()
+                        + "/" + topicIds.size() + " 个话题");
+    }
+
+    /**
+     * 讨论质量聚合：教师对学生在课程内讨论回复的已评分平均值（0~100）。
+     * 没有已评分回复时返回 {@code null}，避免把「尚未评分」写成 0 分压低总评。
+     */
+    Aggregate aggregateDiscussionQuality(Long studentId, Long courseId) {
+        List<DiscussionTopic> topics = listDiscussionTopics(courseId);
+        if (topics == null || topics.isEmpty()) {
+            return null;
+        }
+        Set<Long> topicIds = new HashSet<>();
+        for (DiscussionTopic topic : topics) {
+            if (topic != null && topic.getId() != null) {
+                topicIds.add(topic.getId());
+            }
+        }
+        if (topicIds.isEmpty()) {
+            return null;
+        }
+        List<DiscussionPost> posts = discussionPostMapper.selectList(new LambdaQueryWrapper<DiscussionPost>()
+                .in(DiscussionPost::getTopicId, topicIds)
+                .eq(DiscussionPost::getAuthorId, studentId)
+                .isNotNull(DiscussionPost::getScore));
+        if (posts == null || posts.isEmpty()) {
+            return null;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        int counted = 0;
+        Long latestSourceId = null;
+        LocalDateTime latestAt = null;
+        for (DiscussionPost post : posts) {
+            if (post == null || post.getScore() == null) {
+                continue;
+            }
+            sum = sum.add(post.getScore());
+            counted++;
+            if (latestAt == null || (post.getScoredAt() != null && post.getScoredAt().isAfter(latestAt))) {
+                latestAt = post.getScoredAt();
+                latestSourceId = post.getId();
+            }
+        }
+        if (counted == 0) {
+            return null;
+        }
+        return new Aggregate(sum.divide(BigDecimal.valueOf(counted), 2, RoundingMode.HALF_UP),
+                BigDecimal.valueOf(counted), latestSourceId,
+                AutoSource.DISCUSSION_QUALITY.getLabel() + "维度按 " + counted + " 条已评分回复平均");
+    }
+
+    private List<DiscussionTopic> listDiscussionTopics(Long courseId) {
+        return discussionTopicMapper.selectList(new LambdaQueryWrapper<DiscussionTopic>()
+                .eq(DiscussionTopic::getCourseId, courseId));
     }
 
     /**

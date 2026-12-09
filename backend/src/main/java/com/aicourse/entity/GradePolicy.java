@@ -19,7 +19,8 @@ import lombok.Data;
  * [{"key":"SIGN_IN","name":"出勤","weight":10,"source":"sign_in"},
  *  {"key":"HOMEWORK","name":"作业","weight":30,"source":"submission"},
  *  {"key":"EXAM","name":"考试","weight":60,"source":"exam"}]
- * source 可用值：{@code sign_in} / {@code submission} / {@code quiz} / {@code task_point} / {@code exam} / {@code group_task}；
+ * source 可用值：{@code sign_in} / {@code submission} / {@code quiz} / {@code task_point} / {@code exam} / {@code group_task} /
+ * {@code discussion_participation} / {@code discussion_score}；
  * 缺省或 {@code manual} 表示该维度由教师手工录入（详见 {@code GradeSyncComponent.AutoSource}）。
  */
 @Data

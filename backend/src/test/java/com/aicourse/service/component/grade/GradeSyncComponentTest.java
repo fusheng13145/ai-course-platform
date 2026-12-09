@@ -7,6 +7,8 @@ import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.CourseGroupMember;
+import com.aicourse.entity.DiscussionPost;
+import com.aicourse.entity.DiscussionTopic;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.entity.GradeItem;
@@ -22,6 +24,8 @@ import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseGroupMemberMapper;
+import com.aicourse.mapper.DiscussionPostMapper;
+import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.mapper.GradeItemMapper;
@@ -95,6 +99,8 @@ class GradeSyncComponentTest {
     @Mock private GroupTaskMapper groupTaskMapper;
     @Mock private GroupTaskSubmissionMapper groupTaskSubmissionMapper;
     @Mock private CourseGroupMemberMapper courseGroupMemberMapper;
+    @Mock private DiscussionTopicMapper discussionTopicMapper;
+    @Mock private DiscussionPostMapper discussionPostMapper;
 
     private GradeSyncComponent component;
 
@@ -105,14 +111,16 @@ class GradeSyncComponentTest {
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
         for (Class<?> entity : List.of(ChapterItem.class, ChapterItemProgress.class,
                 ChapterQuizAttempt.class, SignIn.class, SignInRecord.class,
-                GroupTask.class, GroupTaskSubmission.class, CourseGroupMember.class)) {
+                GroupTask.class, GroupTaskSubmission.class, CourseGroupMember.class,
+                DiscussionTopic.class, DiscussionPost.class)) {
             TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), entity);
         }
         component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
                 examPaperMapper, examSessionMapper, courseEnrollmentMapper,
                 chapterQuizAttemptMapper, chapterItemMapper, chapterItemProgressMapper,
                 signInMapper, signInRecordMapper, groupTaskMapper, groupTaskSubmissionMapper,
-                courseGroupMemberMapper, new ObjectMapper());
+                courseGroupMemberMapper, discussionTopicMapper, discussionPostMapper,
+                new ObjectMapper());
     }
 
     // ==================== 维度匹配 ====================
@@ -138,6 +146,10 @@ class GradeSyncComponentTest {
                 .isEqualTo(GradeSyncComponent.AutoSource.TASK_POINT);
         assertThat(component.resolveSource(Map.of("key", "attendance")))
                 .isEqualTo(GradeSyncComponent.AutoSource.SIGN_IN);
+        assertThat(component.resolveSource(Map.of("key", "DISCUSSION", "source", "discussion_participation")))
+                .isEqualTo(GradeSyncComponent.AutoSource.DISCUSSION_PARTICIPATION);
+        assertThat(component.resolveSource(Map.of("key", "DISCUSSION", "source", "discussion_score")))
+                .isEqualTo(GradeSyncComponent.AutoSource.DISCUSSION_QUALITY);
         // 综合维度与未知 source 没有自动来源
         assertThat(component.resolveSource(Map.of("key", "usual"))).isNull();
         assertThat(component.resolveSource(Map.of("key", "peer", "source", "peer_review"))).isNull();
@@ -350,6 +362,74 @@ class GradeSyncComponentTest {
         assertThat(component.aggregateGroupTask(STUDENT_ID, COURSE_ID)).isNull();
     }
 
+    // ==================== 讨论聚合 ====================
+
+    @Test
+    @DisplayName("讨论参与维度：发起或回复过的话题数 / 课程话题总数")
+    void aggregatesDiscussionParticipation() {
+        when(discussionTopicMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                discussionTopic(1L, STUDENT_ID), discussionTopic(2L, 99L), discussionTopic(3L, 99L)));
+        when(discussionPostMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                discussionPost(11L, 2L, STUDENT_ID, null), discussionPost(12L, 3L, STUDENT_ID, null)));
+
+        GradeSyncComponent.Aggregate aggregate =
+                component.aggregateDiscussionParticipation(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("100.00"));
+        assertThat(aggregate.rawScore()).isEqualByComparingTo(new BigDecimal("3"));
+        assertThat(aggregate.remark()).contains("3/3 个话题");
+    }
+
+    @Test
+    @DisplayName("讨论质量维度：只取已评分回复的平均，无评分时不合成 0 分")
+    void aggregatesDiscussionQuality() {
+        when(discussionTopicMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(discussionTopic(1L, 99L)));
+        when(discussionPostMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                discussionPost(11L, 1L, STUDENT_ID, new BigDecimal("80")),
+                discussionPost(12L, 1L, STUDENT_ID, new BigDecimal("90"))));
+
+        GradeSyncComponent.Aggregate aggregate =
+                component.aggregateDiscussionQuality(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo(new BigDecimal("85.00"));
+        assertThat(aggregate.rawScore()).isEqualByComparingTo(new BigDecimal("2"));
+        assertThat(aggregate.remark()).contains("2 条已评分回复");
+    }
+
+    @Test
+    @DisplayName("讨论维度：无话题或无评分回复时返回空，不写 0 分")
+    void discussionDimensionsSkipMissingData() {
+        when(discussionTopicMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateDiscussionParticipation(STUDENT_ID, COURSE_ID)).isNull();
+        assertThat(component.aggregateDiscussionQuality(STUDENT_ID, COURSE_ID)).isNull();
+
+        when(discussionTopicMapper.selectList(any(Wrapper.class))).thenReturn(
+                Collections.singletonList(discussionTopic(1L, 99L)));
+        when(discussionPostMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+        assertThat(component.aggregateDiscussionParticipation(STUDENT_ID, COURSE_ID)).isNotNull();
+        assertThat(component.aggregateDiscussionQuality(STUDENT_ID, COURSE_ID)).isNull();
+    }
+
+    private DiscussionTopic discussionTopic(Long id, Long creatorId) {
+        DiscussionTopic topic = new DiscussionTopic();
+        topic.setId(id);
+        topic.setCreatorId(creatorId);
+        return topic;
+    }
+
+    private DiscussionPost discussionPost(Long id, Long topicId, Long authorId, BigDecimal score) {
+        DiscussionPost post = new DiscussionPost();
+        post.setId(id);
+        post.setTopicId(topicId);
+        post.setAuthorId(authorId);
+        post.setScore(score);
+        post.setScoredAt(score == null ? null : LocalDateTime.of(2026, 12, 1, 9, 0));
+        return post;
+    }
+
     // ==================== 同步写入 ====================
 
     @Test
@@ -378,6 +458,27 @@ class GradeSyncComponentTest {
                 anyString());
         verify(gradeService, never()).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("usual"),
                 any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("同步：讨论参与与讨论质量维度进入总评明细")
+    void syncWritesDiscussionDimensions() {
+        GradePolicy policy = policy("[{\"key\":\"DISCUSSION_PARTICIPATION\",\"name\":\"讨论参与\",\"weight\":10,\"source\":\"discussion_participation\"},"
+                + "{\"key\":\"DISCUSSION\",\"name\":\"讨论质量\",\"weight\":20,\"source\":\"discussion_score\"}]");
+        when(gradeService.getPolicy(COURSE_ID)).thenReturn(policy);
+        when(discussionTopicMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                discussionTopic(1L, STUDENT_ID), discussionTopic(2L, 99L)));
+        when(discussionPostMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(
+                discussionPost(11L, 2L, STUDENT_ID, null),
+                discussionPost(12L, 2L, STUDENT_ID, new BigDecimal("88"))));
+
+        GradeSyncResultVO result = component.syncStudentCourse(STUDENT_ID, COURSE_ID);
+
+        assertThat(result.getSyncedDimensions()).isEqualTo(2);
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("DISCUSSION_PARTICIPATION"),
+                eq(new BigDecimal("100.00")), eq(new BigDecimal("2")), isNull(), isNull(), anyString());
+        verify(gradeService).upsertItem(eq(POLICY_ID), eq(STUDENT_ID), eq("DISCUSSION"),
+                eq(new BigDecimal("88.00")), eq(new BigDecimal("1")), anyLong(), isNull(), anyString());
     }
 
     @Test
