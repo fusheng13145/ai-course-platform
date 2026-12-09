@@ -25,20 +25,60 @@
             <p class="side-label">历史对话</p>
             <template v-for="group in sessionGroups" :key="group.key">
               <p class="side-group">{{ group.label }}</p>
-              <button
-                v-for="item in group.items"
-                :key="item.id"
-                class="side-item"
-                :class="{ 'is-active': item.id === activeId }"
-                :aria-current="item.id === activeId ? 'true' : undefined"
-                @click="openSession(item)"
-              >
-                <span class="side-item-title">{{ item.title }}</span>
-                <span class="side-item-meta">
-                  <span class="side-item-last">{{ item.lastText || '（无消息）' }}</span>
-                  <time>{{ shortTime(item.updatedAt) }}</time>
-                </span>
-              </button>
+              <div v-for="item in group.items" :key="item.id" class="side-session">
+                <form
+                  v-if="editingSessionId === item.id"
+                  class="side-rename"
+                  @submit.prevent="saveRename(item)"
+                >
+                  <input
+                    v-model="editingTitle"
+                    class="input"
+                    maxlength="60"
+                    aria-label="会话标题"
+                    @keydown.esc="cancelRename"
+                  />
+                  <button
+                    class="icon-btn"
+                    type="submit"
+                    aria-label="保存标题"
+                    :disabled="sessionBusyId === item.id"
+                  >
+                    <Icon name="check" />
+                  </button>
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    aria-label="取消改名"
+                    @click="cancelRename"
+                  >
+                    <Icon name="x" />
+                  </button>
+                </form>
+                <template v-else>
+                  <button
+                    class="side-item"
+                    :class="{ 'is-active': item.id === activeId }"
+                    :aria-current="item.id === activeId ? 'true' : undefined"
+                    @click="openSession(item)"
+                  >
+                    <span class="side-item-title">{{ item.title }}</span>
+                    <span class="side-item-meta">
+                      <span class="side-item-last">{{ item.lastText || '（无消息）' }}</span>
+                      <time>{{ shortTime(item.updatedAt) }}</time>
+                    </span>
+                  </button>
+                  <details class="side-menu" @click.stop>
+                    <summary class="icon-btn" aria-label="会话操作"><Icon name="more" /></summary>
+                    <div class="side-menu-pop">
+                      <button type="button" @click="startRename(item)">重命名</button>
+                      <button type="button" class="is-danger" @click="removeSession(item)">
+                        删除
+                      </button>
+                    </div>
+                  </details>
+                </template>
+              </div>
             </template>
             <p v-if="!sessionGroups.length" class="side-empty">暂无历史对话</p>
           </div>
@@ -451,6 +491,7 @@ import resourceApi from '@/api/resource'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pickList, unwrap } from '@/utils/response'
+import { confirmDanger } from '@/utils/dangerConfirm'
 import logger from '@/utils/logger'
 import {
   aiTutorChapterGraphId,
@@ -727,6 +768,9 @@ const pathRaw = ref('')
 const sessionStore = new Map<number, ChatSession[]>()
 const sessions = ref<ChatSession[]>([])
 const activeId = ref('')
+const editingSessionId = ref('')
+const editingTitle = ref('')
+const sessionBusyId = ref('')
 const blockedNotice = ref(false)
 
 const sessionGroups = computed(() => {
@@ -926,6 +970,70 @@ function regenerate(index: number) {
 /** 只有末尾回答可重新生成；中间回答被替换会与后续对话顺序错位。 */
 function isLastMessage(index: number): boolean {
   return index === messages.value.length - 1
+}
+
+function startRename(item: ChatSession) {
+  editingSessionId.value = item.id
+  editingTitle.value = item.title
+  void nextTick(() => {
+    const input = document.querySelector<HTMLInputElement>('.side-rename .input')
+    input?.focus()
+    input?.select()
+  })
+}
+
+function cancelRename() {
+  editingSessionId.value = ''
+  editingTitle.value = ''
+}
+
+async function saveRename(item: ChatSession) {
+  const title = editingTitle.value.trim()
+  if (!title) {
+    toast('会话标题不能为空', 'warn')
+    return
+  }
+  if (title === item.title) {
+    cancelRename()
+    return
+  }
+  if (sessionBusyId.value) return
+  sessionBusyId.value = item.id
+  try {
+    await aiApi.renameSession(item.id, title)
+    item.title = title
+    cancelRename()
+    toast('已重命名', 'ok')
+  } catch (error) {
+    logger.error('重命名会话失败', error)
+    toast('重命名失败', 'danger')
+  } finally {
+    sessionBusyId.value = ''
+  }
+}
+
+async function removeSession(item: ChatSession) {
+  if (sessionBusyId.value) return
+  const ok = await confirmDanger({
+    verb: '删除',
+    target: '对话',
+    subject: item.title,
+    impact: '该对话会从历史列表移除，消息记录将一并隐藏',
+  })
+  if (!ok) return
+  sessionBusyId.value = item.id
+  try {
+    await aiApi.deleteSession(item.id)
+    const index = sessions.value.findIndex((row) => row.id === item.id)
+    if (index >= 0) sessions.value.splice(index, 1)
+    if (activeId.value === item.id) newChat()
+    toast('已删除对话', 'ok')
+  } catch (error) {
+    logger.error('删除会话失败', error)
+    toast('删除失败', 'danger')
+  } finally {
+    sessionBusyId.value = ''
+  }
 }
 
 async function openSession(item: ChatSession) {
@@ -1572,12 +1680,72 @@ watch(
   font-size: 10px;
   color: var(--ink-4);
 }
+.side-session {
+  position: relative;
+}
+.side-menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.side-menu summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.side-menu summary::-webkit-details-marker {
+  display: none;
+}
+.side-menu-pop {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 20;
+  min-width: 96px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+.side-menu-pop button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  text-align: left;
+  cursor: pointer;
+}
+.side-menu-pop button:hover {
+  background: var(--surface-2);
+}
+.side-menu-pop .is-danger {
+  color: var(--danger);
+}
+.side-rename {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.side-rename .input {
+  min-width: 0;
+  flex: 1;
+}
 .side-item {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 8px 10px;
+  padding: 8px 32px 8px 10px;
   border: 0;
   border-radius: var(--r-md);
   background: transparent;

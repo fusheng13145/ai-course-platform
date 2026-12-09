@@ -49,16 +49,52 @@
           <span>{{ sessions.length }}</span>
         </div>
         <div class="sa-side-list">
-          <button
+          <div
             v-for="session in sessions"
             :key="session.id"
             class="sa-session"
             :class="{ 'is-active': session.id === activeId }"
-            @click="openSession(session)"
           >
-            <strong>{{ session.title }}</strong>
-            <small> {{ session.courseLabel }} · {{ session.time }} </small>
-          </button>
+            <form
+              v-if="editingSessionId === session.id"
+              class="sa-session-edit"
+              @submit.prevent="saveRename(session)"
+            >
+              <input
+                v-model="editingTitle"
+                class="input"
+                maxlength="60"
+                aria-label="会话标题"
+                @keydown.esc="cancelRename"
+              />
+              <button
+                class="icon-btn"
+                type="submit"
+                aria-label="保存标题"
+                :disabled="sessionBusyId === session.id"
+              >
+                <Icon name="check" />
+              </button>
+              <button class="icon-btn" type="button" aria-label="取消改名" @click="cancelRename">
+                <Icon name="x" />
+              </button>
+            </form>
+            <template v-else>
+              <button class="sa-session-main" @click="openSession(session)">
+                <strong>{{ session.title }}</strong>
+                <small> {{ session.courseLabel }} · {{ session.time }} </small>
+              </button>
+              <details class="sa-session-menu" @click.stop>
+                <summary class="icon-btn" aria-label="会话操作"><Icon name="more" /></summary>
+                <div class="sa-session-pop">
+                  <button type="button" @click="startRename(session)">重命名</button>
+                  <button type="button" class="is-danger" @click="removeSession(session)">
+                    删除
+                  </button>
+                </div>
+              </details>
+            </template>
+          </div>
           <div v-if="!sessions.length" class="sa-side-empty">还没有历史对话</div>
         </div>
       </aside>
@@ -277,6 +313,7 @@ import knowledgeApi from '@/api/knowledge'
 import resourceApi from '@/api/resource'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import { pickList, unwrap } from '@/utils/response'
+import { confirmDanger } from '@/utils/dangerConfirm'
 import { useAuthStore } from '@/stores/auth'
 import logger from '@/utils/logger'
 
@@ -312,6 +349,9 @@ const auth = useAuthStore()
 
 const courses = ref<CourseCard[]>([])
 const sessions = ref<Session[]>([])
+const editingSessionId = ref('')
+const editingTitle = ref('')
+const sessionBusyId = ref('')
 const messages = ref<Message[]>([])
 const input = ref('')
 const inputRef = ref<HTMLTextAreaElement | null>(null)
@@ -633,6 +673,69 @@ function ensureSession() {
   }
 }
 
+function startRename(session: Session) {
+  editingSessionId.value = session.id
+  editingTitle.value = session.title
+  void nextTick(() => {
+    const input = document.querySelector<HTMLInputElement>('.sa-session-edit .input')
+    input?.focus()
+    input?.select()
+  })
+}
+
+function cancelRename() {
+  editingSessionId.value = ''
+  editingTitle.value = ''
+}
+
+async function saveRename(session: Session) {
+  const title = editingTitle.value.trim()
+  if (!title) {
+    toast('会话标题不能为空', 'warn')
+    return
+  }
+  if (title === session.title) {
+    cancelRename()
+    return
+  }
+  if (sessionBusyId.value) return
+  sessionBusyId.value = session.id
+  try {
+    await aiApi.renameSession(session.id, title)
+    session.title = title
+    cancelRename()
+    toast('已重命名', 'ok')
+  } catch (error) {
+    logger.error('重命名会话失败', error)
+    toast('重命名失败', 'danger')
+  } finally {
+    sessionBusyId.value = ''
+  }
+}
+
+async function removeSession(session: Session) {
+  if (sessionBusyId.value) return
+  const ok = await confirmDanger({
+    verb: '删除',
+    target: '对话',
+    subject: session.title,
+    impact: '该对话会从历史列表移除，消息记录将一并隐藏',
+  })
+  if (!ok) return
+  sessionBusyId.value = session.id
+  try {
+    await aiApi.deleteSession(session.id)
+    sessions.value = sessions.value.filter((item) => item.id !== session.id)
+    if (activeId.value === session.id) newChat()
+    toast('已删除对话', 'ok')
+  } catch (error) {
+    logger.error('删除会话失败', error)
+    toast('删除失败', 'danger')
+  } finally {
+    sessionBusyId.value = ''
+  }
+}
+
 async function openSession(session: Session) {
   if (session.id === activeId.value) {
     historyOpen.value = false
@@ -942,12 +1045,18 @@ onBeforeUnmount(() => {
   scrollbar-width: thin;
 }
 .sa-session {
+  position: relative;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl);
+}
+.sa-session-main {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: var(--space-2);
-  border: 1px solid transparent;
+  padding: var(--space-2) 30px var(--space-2) var(--space-2);
+  border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
   text-align: left;
@@ -960,6 +1069,60 @@ onBeforeUnmount(() => {
   border-color: var(--white-line, var(--line));
   background: var(--glass-ctl-hover, var(--surface));
   box-shadow: var(--sh-card);
+}
+.sa-session-menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.sa-session-menu summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.sa-session-menu summary::-webkit-details-marker {
+  display: none;
+}
+.sa-session-pop {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 20;
+  min-width: 96px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+.sa-session-pop button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  text-align: left;
+  cursor: pointer;
+}
+.sa-session-pop button:hover {
+  background: var(--surface-2);
+}
+.sa-session-pop .is-danger {
+  color: var(--danger);
+}
+.sa-session-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-2);
+}
+.sa-session-edit .input {
+  min-width: 0;
+  flex: 1;
 }
 .sa-session strong {
   display: -webkit-box;

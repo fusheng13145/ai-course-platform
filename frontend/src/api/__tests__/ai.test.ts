@@ -11,15 +11,17 @@ import * as aiApi from '@/api/ai'
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
+  remove: vi.fn(),
 }))
 
 vi.mock('@/api/request', () => ({
   default: {
     get: mocks.get,
     post: mocks.post,
-    put: vi.fn(),
+    put: mocks.put,
     patch: vi.fn(),
-    delete: vi.fn(),
+    delete: mocks.remove,
   },
 }))
 
@@ -94,6 +96,16 @@ describe('ai REST 契约（方法 / URL / 参数）', () => {
 
     await aiApi.learningAdvice()
     expect(mocks.get).toHaveBeenCalledWith('/ai/advice/learning', { params: {}, ...LONG })
+  })
+
+  it('会话重命名走 PUT，会话 ID 做 URL 编码', async () => {
+    await aiApi.renameSession('s 1/2', '新标题')
+    expect(mocks.put).toHaveBeenCalledWith('/ai/qa/sessions/s%201%2F2', { title: '新标题' })
+  })
+
+  it('会话删除走 DELETE，会话 ID 做 URL 编码', async () => {
+    await aiApi.deleteSession('s 1/2')
+    expect(mocks.remove).toHaveBeenCalledWith('/ai/qa/sessions/s%201%2F2')
   })
 })
 

@@ -25,9 +25,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -272,6 +274,63 @@ public class AIController {
             detail.put("updatedAt", session.getUpdatedAt() != null ? session.getUpdatedAt().toString() : null);
             detail.put("messages", messages);
             return ApiResponse.success(detail);
+        };
+    }
+
+    /**
+     * 重命名会话：只允许改自己的会话标题，不触碰消息正文。
+     * PUT /api/ai/qa/sessions/{sessionId}
+     */
+    @PutMapping("/qa/sessions/{sessionId}")
+    public Callable<ApiResponse<Map<String, Object>>> renameSession(@PathVariable String sessionId,
+                                                                    @RequestBody Map<String, String> body,
+                                                                    Authentication auth) {
+        final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
+        return () -> {
+            AiChatSession session = aiChatSessionService.getBySessionId(sessionId);
+            if (session == null) {
+                throw new BusinessException(ApiCode.NOT_FOUND, "会话不存在或已删除");
+            }
+            assertSessionOwned(session, userId);
+
+            String title = body != null ? body.get("title") : null;
+            title = title != null ? title.trim() : null;
+            if (title == null || title.isEmpty()) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "会话标题不能为空");
+            }
+            if (title.length() > 60) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "会话标题不能超过 60 个字符");
+            }
+            session.setTitle(title);
+            aiChatSessionService.updateById(session);
+
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("sessionId", sessionId);
+            resp.put("title", title);
+            return ApiResponse.success(resp);
+        };
+    }
+
+    /**
+     * 删除会话：逻辑删除，历史列表中不再出现；消息正文不物理删除。
+     * DELETE /api/ai/qa/sessions/{sessionId}
+     */
+    @DeleteMapping("/qa/sessions/{sessionId}")
+    public Callable<ApiResponse<Map<String, Object>>> deleteSession(@PathVariable String sessionId,
+                                                                    Authentication auth) {
+        final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
+        return () -> {
+            AiChatSession session = aiChatSessionService.getBySessionId(sessionId);
+            if (session == null) {
+                throw new BusinessException(ApiCode.NOT_FOUND, "会话不存在或已删除");
+            }
+            assertSessionOwned(session, userId);
+            aiChatSessionService.deleteSession(sessionId);
+
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("sessionId", sessionId);
+            resp.put("deleted", true);
+            return ApiResponse.success(resp);
         };
     }
 

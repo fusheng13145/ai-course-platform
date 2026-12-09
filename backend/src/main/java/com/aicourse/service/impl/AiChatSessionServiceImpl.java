@@ -114,8 +114,9 @@ public class AiChatSessionServiceImpl extends ServiceImpl<AiChatSessionMapper, A
 
         AiChatSession session = this.getBySessionId(sessionId);
         if (session != null) {
-            session.setDeleted(1);
-            this.updateById(session);
+            // deleted 是全局 logic-delete-field：updateById 会把它从 SET 中剔除（置 1 实际不生效）。
+            // 必须走 removeById，交给 MyBatis-Plus 生成 UPDATE ... SET deleted=1。
+            this.removeById(session.getId());
         }
     }
 }

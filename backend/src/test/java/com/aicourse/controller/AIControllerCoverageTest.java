@@ -51,8 +51,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -383,6 +385,113 @@ class AIControllerCoverageTest extends ControllerTestBase {
         mockMvc.perform(asyncDispatch(mvc))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sessionId").value("global-1"));
+    }
+
+    @Test
+    @DisplayName("PUT /ai/qa/sessions/{id} - 自己的会话可改名，标题去首尾空白")
+    void renameSession_updatesOwnTitle() throws Exception {
+        AiChatSession session = new AiChatSession();
+        session.setSessionId("rename-1");
+        session.setUserId(1L);
+        session.setTitle("旧标题");
+        when(aiChatSessionService.getBySessionId("rename-1")).thenReturn(session);
+
+        MvcResult mvc = mockMvc.perform(put("/ai/qa/sessions/rename-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"  新标题  \"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(mvc))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("新标题"));
+
+        assertEquals("新标题", session.getTitle());
+        verify(aiChatSessionService).updateById(session);
+    }
+
+    @Test
+    @DisplayName("PUT /ai/qa/sessions/{id} - 空标题与超长标题拒绝")
+    void renameSession_rejectsBlankAndOversizeTitle() throws Exception {
+        AiChatSession session = new AiChatSession();
+        session.setSessionId("rename-2");
+        session.setUserId(1L);
+        when(aiChatSessionService.getBySessionId("rename-2")).thenReturn(session);
+
+        MvcResult blank = mockMvc.perform(put("/ai/qa/sessions/rename-2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"   \"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(blank))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("会话标题不能为空"));
+
+        MvcResult oversize = mockMvc.perform(put("/ai/qa/sessions/rename-2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + "x".repeat(61) + "\"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(oversize))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("会话标题不能超过 60 个字符"));
+
+        when(aiChatSessionService.getBySessionId("rename-missing")).thenReturn(null);
+        MvcResult missing = mockMvc.perform(put("/ai/qa/sessions/rename-missing")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"新标题\"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(missing)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("PUT /ai/qa/sessions/{id} - 不能改别人的会话")
+    void renameSession_rejectsOtherOwner() throws Exception {
+        AiChatSession session = new AiChatSession();
+        session.setSessionId("rename-3");
+        session.setUserId(9L);
+        when(aiChatSessionService.getBySessionId("rename-3")).thenReturn(session);
+
+        MvcResult mvc = mockMvc.perform(put("/ai/qa/sessions/rename-3")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"偷改\"}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(mvc))
+                .andExpect(status().isForbidden());
+
+        verify(aiChatSessionService, never()).updateById(any(AiChatSession.class));
+    }
+
+    @Test
+    @DisplayName("DELETE /ai/qa/sessions/{id} - 自己的会话逻辑删除，别人的会话 403")
+    void deleteSession_checksOwnership() throws Exception {
+        AiChatSession mine = new AiChatSession();
+        mine.setSessionId("delete-1");
+        mine.setUserId(1L);
+        when(aiChatSessionService.getBySessionId("delete-1")).thenReturn(mine);
+
+        MvcResult ok = mockMvc.perform(delete("/ai/qa/sessions/delete-1").with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(ok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleted").value(true));
+        verify(aiChatSessionService).deleteSession("delete-1");
+
+        AiChatSession other = new AiChatSession();
+        other.setSessionId("delete-2");
+        other.setUserId(9L);
+        when(aiChatSessionService.getBySessionId("delete-2")).thenReturn(other);
+
+        MvcResult forbidden = mockMvc.perform(delete("/ai/qa/sessions/delete-2").with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(forbidden)).andExpect(status().isForbidden());
+        verify(aiChatSessionService, never()).deleteSession("delete-2");
+
+        when(aiChatSessionService.getBySessionId("delete-3")).thenReturn(null);
+        MvcResult missing = mockMvc.perform(delete("/ai/qa/sessions/delete-3").with(withUser(1L, "STUDENT")))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(missing)).andExpect(status().isNotFound());
     }
 
     @Test

@@ -25,6 +25,16 @@ export const getSessions = (): Promise<ApiEnvelope<ApiData>> =>
 /** 获取单个会话详情（含持久化的消息正文） */
 export const getSessionDetail = (sessionId: string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/ai/qa/sessions/${encodeURIComponent(sessionId)}`) as Promise<ApiEnvelope<ApiData>>
+/** 重命名自己的会话 */
+export const renameSession = (sessionId: string, title: string): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/ai/qa/sessions/${encodeURIComponent(sessionId)}`, {
+    title,
+  }) as Promise<ApiEnvelope<ApiData>>
+/** 删除自己的会话（逻辑删除，历史列表不再出现） */
+export const deleteSession = (sessionId: string): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/ai/qa/sessions/${encodeURIComponent(sessionId)}`) as Promise<
+    ApiEnvelope<ApiData>
+  >
 /** AI 作文批改 */
 export const essayCorrect = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
   request.post('/ai/essay/correct', data, { timeout: AI_TIMEOUT }) as Promise<ApiEnvelope<ApiData>>
@@ -232,6 +242,8 @@ export default {
   qaContinue,
   getSessions,
   getSessionDetail,
+  renameSession,
+  deleteSession,
   qaStream,
   essayCorrect,
   essayPolish,

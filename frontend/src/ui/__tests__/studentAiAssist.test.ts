@@ -9,6 +9,8 @@ const aiApi = vi.hoisted(() => ({
   qaStream: vi.fn(),
   getSessions: vi.fn(),
   getSessionDetail: vi.fn(),
+  renameSession: vi.fn(),
+  deleteSession: vi.fn(),
   essayCorrect: vi.fn(),
   essayPolish: vi.fn(),
   generateLearningPath: vi.fn(),
@@ -30,6 +32,7 @@ const knowledgeApi = vi.hoisted(() => ({
   ingestKnowledgeGraph: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
+const dangerConfirm = vi.hoisted(() => ({ confirmDanger: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
 vi.mock('vue-router', () => ({
   useRouter: () => router,
@@ -48,6 +51,7 @@ vi.mock('@/api/ai', () => ({ default: aiApi }))
 vi.mock('@/api/course', () => ({ default: courseApi }))
 vi.mock('@/api/resource', () => ({ default: resourceApi }))
 vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
+vi.mock('@/utils/dangerConfirm', () => dangerConfirm)
 vi.mock('@/api/rag', () => ragApi)
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
 vi.mock('@/stores/auth', () => ({
@@ -104,6 +108,7 @@ const tabLabels = (wrapper: ReturnType<typeof mount>) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  dangerConfirm.confirmDanger.mockResolvedValue(true)
   streamCalls.length = 0
   aiApi.qaStream.mockImplementation((params, handlers) => {
     streamCalls.push({ params, handlers })
@@ -113,6 +118,8 @@ beforeEach(() => {
   aiApi.weakPointsAnalysis.mockResolvedValue({ data: [] })
   aiApi.learningAdvice.mockResolvedValue({ data: {} })
   aiApi.getSessions.mockResolvedValue({ data: [] })
+  aiApi.renameSession.mockResolvedValue({ data: {} })
+  aiApi.deleteSession.mockResolvedValue({ data: {} })
   ragApi.ragListDocuments.mockResolvedValue({ data: { data: [] } })
   // 组件会读课程名做顶栏副标题：拦掉，免得住测试里真发一次 /courses/:id
   courseApi.getCourseById.mockResolvedValue({ data: { id: COURSE_ID, name: '计算机网络' } })
@@ -336,6 +343,46 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     expect(aiApi.getSessionDetail).toHaveBeenCalledWith('777')
     expect(wrapper.text()).toContain('上次你问的是协议分层。')
     expect(wrapper.findAll('.turn-user')).toHaveLength(1)
+  })
+
+  it('会话可原地重命名：提交后调 PUT 并立即更新侧栏标题', async () => {
+    aiApi.getSessions.mockResolvedValue({
+      data: {
+        data: [{ sessionId: '701', title: '旧标题', courseId, updatedAt: '2026-12-09T10:00:00' }],
+      },
+    })
+    aiApi.getSessionDetail.mockResolvedValue({ data: { data: { sessionId: '701', messages: [] } } })
+    const wrapper = mount(AiCenterTab, { props: { courseId, mode: 'student' } })
+    await flushPromises()
+
+    await wrapper.findAll('.side-menu-pop button')[0].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.side-rename').exists()).toBe(true)
+
+    await wrapper.find('.side-rename .input').setValue('  新标题  ')
+    await wrapper.find('.side-rename').trigger('submit')
+    await flushPromises()
+
+    expect(aiApi.renameSession).toHaveBeenCalledWith('701', '新标题')
+    expect(wrapper.find('.side-item-title').text()).toBe('新标题')
+  })
+
+  it('删除会话先确认再调 DELETE；删掉当前会话后回到新对话', async () => {
+    aiApi.getSessions.mockResolvedValue({
+      data: {
+        data: [{ sessionId: '702', title: '待删对话', courseId, updatedAt: '2026-12-09T10:00:00' }],
+      },
+    })
+    aiApi.getSessionDetail.mockResolvedValue({ data: { data: { sessionId: '702', messages: [] } } })
+    const wrapper = mount(AiCenterTab, { props: { courseId, mode: 'student' } })
+    await flushPromises()
+
+    await wrapper.findAll('.side-menu-pop button')[1].trigger('click')
+    await flushPromises()
+
+    expect(aiApi.deleteSession).toHaveBeenCalledWith('702')
+    expect(wrapper.findAll('.side-item')).toHaveLength(0)
+    expect(wrapper.text()).toContain('你好，我是你的 AI 学习助手')
   })
 
   it('打开旧会话不改侧栏顺序，只有发送新消息才把它提到最前', async () => {

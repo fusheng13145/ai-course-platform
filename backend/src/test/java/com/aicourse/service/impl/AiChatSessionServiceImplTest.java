@@ -92,12 +92,22 @@ class AiChatSessionServiceImplTest {
     }
 
     @Test
-    @DisplayName("删除会话 - 逻辑删除")
+    @DisplayName("删除会话 - 必须走 removeById，让全局 logic-delete 真正生成 SET deleted=1")
     void testDeleteSession() {
         AiChatSession s = new AiChatSession(); s.setId(1L); s.setSessionId("s1"); s.setDeleted(0);
         // deleteSession 中调用 getBySessionId，内部走 selectOne(qw, false)
         when(aiChatSessionMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(s);
         aiChatSessionService.deleteSession("s1");
-        assertEquals(1, s.getDeleted().intValue());
+        // updateById 会因 deleted 是全局 logic-delete-field 而被剔除出 SET；只断言实体字段是假绿。
+        verify(aiChatSessionMapper).deleteById(1L);
+        verify(aiChatSessionMapper, never()).updateById(any(AiChatSession.class));
+    }
+
+    @Test
+    @DisplayName("删除会话 - 已不存在时不发删除语句")
+    void testDeleteSession_missing() {
+        when(aiChatSessionMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(null);
+        aiChatSessionService.deleteSession("missing");
+        verify(aiChatSessionMapper, never()).deleteById(anyLong());
     }
 }

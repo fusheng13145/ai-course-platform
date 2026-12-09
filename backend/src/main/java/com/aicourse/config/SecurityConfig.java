@@ -337,6 +337,11 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.POST, "/questions/practice/check")
                             .authenticated();
 
+                    // 会话改名/删除：只作用于当前登录用户自己的会话，归属由
+                    // AIController.assertSessionOwned 兜底；若落到下方 /ai/** 写保护会被误拦成 403。
+                    auth.requestMatchers(HttpMethod.PUT, "/ai/qa/sessions/*").authenticated();
+                    auth.requestMatchers(HttpMethod.DELETE, "/ai/qa/sessions/*").authenticated();
+
                     // 课程/试卷/题目等资源：POST、PUT、DELETE、PATCH 仅教师、管理员可操作
                     auth.requestMatchers(HttpMethod.POST, commonResourcePaths.toArray(new String[0]))
                             .hasAnyRole(RoleConstants.TEACHER, RoleConstants.ADMIN);
