@@ -2508,8 +2508,10 @@ watch(
 .composer-input::placeholder {
   color: var(--ink-4);
 }
-/* 焦点由外层容器的圆角描边承担，避免直角 outline 破坏胶囊形状 */
-.composer-input:focus-visible {
+/* 焦点由外层容器的圆角描边承担，避免直角 outline 破坏胶囊形状。
+ * 全局 :focus-visible 选择器带了 body[data-app][data-style]，特异性高于单类选择器；
+ * 这里必须同样从 body 起写，才能压住它，否则输入区里会再套一个方框。 */
+body[data-app='ui'][data-style] .composer-input:focus-visible {
   outline: none;
 }
 .composer-send {

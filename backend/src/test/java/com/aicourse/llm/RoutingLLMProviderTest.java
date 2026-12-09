@@ -256,6 +256,17 @@ class RoutingLLMProviderTest {
     }
 
     @Test
+    void stream_fallsBackOnCredentialRejected() {
+        RoutingLLMProvider p = makeProvider(null);
+        stubStream(deepSeek, Flux.error(new LLMUnavailableException(
+                LLMUnavailableException.Kind.CREDENTIAL_REJECTED, "401 Unauthorized")));
+
+        List<String> collected = p.stream(List.of(), null).collectList().block();
+        assertEquals(1, collected.size());
+        assertTrue(collected.get(0).contains("ol-stream"));
+    }
+
+    @Test
     void switchTo_nullOrBlank_noInteraction() {
         RoutingLLMProvider p = makeProvider(null);
         p.switchTo(null);

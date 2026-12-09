@@ -149,6 +149,12 @@ public class RoutingLLMProvider implements LLMProvider {
     @Override
     public Flux<String> stream(List<Map<String, String>> messages, Double temperature) {
         LLMProvider primary = resolve();
+        // 主供应商根本没配 Key 时，OpenAI 兼容实现会返回空流；先回落本机 Ollama，
+        // 否则空流会被前端当成“正常结束但零 token”，最终只显示通用失败。
+        if (!primary.isConfigured() && ollama.isConfigured()) {
+            log.warn("主供应商 {} 未配置，流式请求回落本机 Ollama", primary.name());
+            return ollama.stream(messages, temperature);
+        }
         return primary.stream(messages, temperature)
                 .onErrorResume(e -> shouldFallbackToOllama(primary, e)
                         ? ollama.stream(messages, temperature)

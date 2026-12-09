@@ -7,6 +7,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
@@ -114,11 +115,30 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
                 .accept(MediaType.TEXT_EVENT_STREAM)
                 .retrieve()
                 .bodyToFlux(String.class)
+                // 流式请求的 401 也必须在订阅期转成可诊断类别，否则 RoutingLLMProvider
+                // 只看到裸 WebClientResponseException，云端凭据失效时不会回落本机 Ollama。
+                .onErrorMap(this::mapStreamError)
                 .filter(line -> line != null && line.startsWith("data: "))
                 .map(line -> line.substring(6).trim())
                 .filter(data -> !"[DONE]".equals(data))
                 .map(this::extractStreamDelta)
                 .filter(Objects::nonNull);
+    }
+
+    /**
+     * 把流式 WebClient 的 HTTP 拒绝映射为可诊断的 {@link LLMUnavailableException}。
+     * <p>同步链路早已做这件事；流式链路过去漏了，导致 401 只能以裸
+     * {@code WebClientResponseException} 冒到上层：前端看不到原因，路由层也无法判断
+     * 是否该回落本机 Ollama。</p>
+     */
+    private Throwable mapStreamError(Throwable error) {
+        if (error instanceof WebClientResponseException e) {
+            int status = e.getStatusCode().value();
+            LLMUnavailableException.Kind kind = LLMUnavailableException.kindOfStatus(status);
+            log.error("[{}] 流式上游拒绝请求（HTTP {}）：{}", name, status, e.getMessage());
+            return new LLMUnavailableException(kind, describe(kind, status), e);
+        }
+        return error;
     }
 
     /**

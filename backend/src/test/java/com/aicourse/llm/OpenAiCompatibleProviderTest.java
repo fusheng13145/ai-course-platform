@@ -6,13 +6,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -272,6 +275,19 @@ class OpenAiCompatibleProviderTest {
     @Test
     void stream_unconfiguredReturnsEmpty() {
         assertEquals(0L, unconfiguredProvider.stream(List.of(Map.of("role", "user", "content", "hi")), null).count().block());
+    }
+
+    @Test
+    void stream_maps401ToCredentialRejected() {
+        WebClientResponseException upstream = WebClientResponseException.create(
+                401, "Unauthorized", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        ReflectionTestUtils.setField(provider, "streamWebClient",
+                mockStreamWebClient(Flux.error(upstream)));
+
+        LLMUnavailableException ex = assertThrows(LLMUnavailableException.class,
+                () -> provider.stream(List.of(Map.of("role", "user", "content", "hi")), null)
+                        .collectList().block());
+        assertEquals(LLMUnavailableException.Kind.CREDENTIAL_REJECTED, ex.kind());
     }
 
     @Test
