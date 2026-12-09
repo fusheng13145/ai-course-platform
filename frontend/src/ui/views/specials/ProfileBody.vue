@@ -89,11 +89,6 @@
               <small>跨课程待办与已完成作业</small>
               <Icon name="arrow" />
             </button>
-            <button type="button" class="profile-data-card" @click="go('/student/graph')">
-              <b>知识图谱</b>
-              <small>章节知识点与掌握度</small>
-              <Icon name="arrow" />
-            </button>
           </div>
         </section>
 

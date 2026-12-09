@@ -9,7 +9,6 @@ const Shell = () => import('./Shell.vue')
 const HomeView = () => import('./views/HomeView.vue')
 const StudentHomeView = () => import('./views/student/StudentHomeView.vue')
 const StudentSignInView = () => import('./views/student/StudentSignInView.vue')
-const StudentKnowledgeView = () => import('./views/student/StudentKnowledgeView.vue')
 const StudentAssistantView = () => import('./views/student/StudentAssistantView.vue')
 const StudentExamsView = () => import('./views/student/StudentExamsView.vue')
 const LoginView = () => import('./views/auth/LoginView.vue')
@@ -154,9 +153,9 @@ export const routes: RouteRecordRaw[] = [
       },
       page('student/tasks', 'STUDENT', 'tasks', '学习任务'),
       {
+        // 知识图谱只在课程空间内提供；旧全局入口统一回课程中心。
         path: 'student/graph',
-        component: StudentKnowledgeView,
-        meta: { role: 'STUDENT', pageKey: 'graph', title: '知识图谱' },
+        redirect: '/student/courses',
       },
       page('student/academic', 'STUDENT', 'academic', '学业档案'),
       {

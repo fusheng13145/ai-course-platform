@@ -526,7 +526,7 @@ function go(path: string) {
 
 function goGraph() {
   const id = focusCourse.value?.id
-  router.push(id ? `/student/graph?courseId=${id}` : '/student/graph')
+  router.push(id ? `/student/courses/${id}/graph` : '/student/courses')
 }
 
 function openCourse(id?: number) {

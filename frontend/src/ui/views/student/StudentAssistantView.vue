@@ -909,11 +909,11 @@ async function openSource(source: QaSourcePayload) {
       logger.error('打开引用资料失败', error)
     }
   }
-  router.push(`/student/graph?courseId=${scopeId.value}`)
+  router.push(`/student/courses/${scopeId.value}/graph`)
 }
 
 function goGraph() {
-  router.push(scopeId.value ? `/student/graph?courseId=${scopeId.value}` : '/student/graph')
+  router.push(scopeId.value ? `/student/courses/${scopeId.value}/graph` : '/student/courses')
 }
 
 watch(

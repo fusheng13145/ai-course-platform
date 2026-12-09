@@ -333,7 +333,7 @@ describe('沉浸式作业页', () => {
     wrapper.unmount()
   })
 
-  it('题目化作业：已判分时展示对错、正确答案、解析与知识图谱入口', async () => {
+  it('题目化作业：已判分时展示对错、正确答案、解析与课程图谱入口', async () => {
     taskApi.getTaskQuestions.mockResolvedValue({
       data: [
         {
@@ -390,7 +390,7 @@ describe('沉浸式作业页', () => {
     expect(text).toContain('正确答案')
     expect(text).toContain('TCP 是传输层协议')
     expect(text).toContain('传输层')
-    expect(wrapper.find('a.q-graph-link').attributes('href')).toBe('/student/graph?courseId=4007')
+    expect(wrapper.find('a.q-graph-link').attributes('href')).toBe('/student/courses/4007/graph')
     wrapper.unmount()
   })
 

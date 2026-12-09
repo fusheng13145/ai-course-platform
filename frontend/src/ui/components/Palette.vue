@@ -228,10 +228,10 @@ function serverRoute(type: string, id?: number | string | null): string | null {
       const courseId = Number(route.params.id)
       return courseId ? `/teacher/courses/${courseId}/knowledge` : '/teacher/courses'
     }
-    // 学生端有独立知识图谱页；带当前课程时直接落到对应课程图谱
+    // 知识图谱只在课程空间内可见；没有课程上下文时回到课程中心。
     if (current === 'student') {
       const courseId = Number(route.params.id) || Number(route.query.courseId)
-      return courseId ? `/student/graph?courseId=${courseId}` : '/student/graph'
+      return courseId ? `/student/courses/${courseId}/graph` : '/student/courses'
     }
     return null
   }

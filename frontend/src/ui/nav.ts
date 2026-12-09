@@ -9,7 +9,6 @@ const PATHS: Record<Role, Record<string, string>> = {
     home: '/student/home',
     courses: '/student/courses',
     tasks: '/student/tasks',
-    graph: '/student/graph',
     assistant: '/student/assistant',
     academic: '/student/academic',
     exams: '/student/exams',
@@ -223,10 +222,6 @@ const STUDENT_PAGES: Record<string, PageDef> = {
   tasks: {
     title: '学习任务',
     special: 'tasks',
-  },
-  graph: {
-    title: '知识图谱',
-    special: 'graph',
   },
   academic: {
     title: '学业档案',

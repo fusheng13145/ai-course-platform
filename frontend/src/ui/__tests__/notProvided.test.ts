@@ -48,11 +48,12 @@ describe('不提供清单的判定', () => {
     }
   })
 
-  it('学生侧栏保留学习任务、我的考试与 AI 助教一级入口', () => {
+  it('学生侧栏保留学习任务、我的考试与 AI 助教一级入口，图谱只进课程空间', () => {
     expect(navIds('student')).toContain('assistant')
     expect(navIds('student')).toContain('tasks')
-    expect(navIds('student')).toContain('graph')
+    expect(navIds('student'), '知识图谱不得再占全局侧栏').not.toContain('graph')
     expect(navIds('student')).toContain('exams')
+    expect(courseTabs('student').map((tab) => tab.id)).toContain('graph')
   })
 
   it('管理端侧栏摘掉本轮不迁入的治理页，保留已转真的页面', () => {

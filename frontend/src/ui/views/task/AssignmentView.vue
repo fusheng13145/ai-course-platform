@@ -427,7 +427,7 @@ const paperFullScore = computed(() =>
 )
 
 const graphUrl = computed(() =>
-  detail.value?.courseId ? `/student/graph?courseId=${detail.value.courseId}` : '/student/graph',
+  detail.value?.courseId ? `/student/courses/${detail.value.courseId}/graph` : '/student/courses',
 )
 
 function rowOf(question: AssignmentQuestion): AssignmentGradeRow | undefined {

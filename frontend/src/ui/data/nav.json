@@ -30,11 +30,6 @@
         "label": "智能",
         "items": [
           {
-            "id": "graph",
-            "label": "知识图谱",
-            "icon": "graph"
-          },
-          {
             "id": "assistant",
             "label": "AI 助教",
             "icon": "sparkle"

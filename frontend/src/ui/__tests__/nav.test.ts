@@ -216,7 +216,7 @@ describe('导航与路由一致性', () => {
     ).toBe(true)
   })
 
-  it('学生侧栏保留学习任务、知识图谱、AI 助教与考试入口', () => {
+  it('学生侧栏保留学习任务、AI 助教与考试入口，知识图谱只进课程空间', () => {
     const ids = navGroups('student')
       .map((group) => group.items.map((item) => item.id))
       .flat()
@@ -224,11 +224,18 @@ describe('导航与路由一致性', () => {
       expect.arrayContaining(['home', 'courses', 'academic', 'messages', 'profile']),
     )
     expect(ids).toContain('tasks')
-    expect(ids).toContain('graph')
+    expect(ids, '知识图谱不得再占全局侧栏').not.toContain('graph')
     expect(ids).toContain('assistant')
     expect(ids).toContain('exams')
+    expect(courseTabs('student').map((tab) => tab.id)).toContain('graph')
     expect(courseTabs('student').map((tab) => tab.id)).toContain('exams')
     expect(pageDef('student', 'messages').title).toBe('系统消息')
+  })
+
+  it('全局知识图谱入口统一回课程中心，课程页签继续保留图谱', () => {
+    const route = router.getRoutes().find((item) => item.path === '/student/graph')
+    expect(route?.redirect, '旧全局图谱页应改为重定向').toBe('/student/courses')
+    expect(courseTabs('student').map((tab) => tab.id)).toContain('graph')
   })
 
   it('每个全局页面定义都有标题', () => {
