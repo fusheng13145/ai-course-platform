@@ -5,6 +5,10 @@
     width="min(1100px, 94vw)"
     @update:open="emit('update:open', $event)"
   >
+    <blockquote v-if="snippet?.trim()" class="preview-cite">
+      <span>引用片段</span>
+      <p>{{ snippet }}</p>
+    </blockquote>
     <div class="preview-shell">
       <div v-if="loading" class="preview-state">
         <span class="preview-spinner" aria-hidden="true"></span>
@@ -70,6 +74,8 @@ import { useResourcePreview, type PreviewResource } from '../../composables/useR
 const props = defineProps<{
   open: boolean
   resource: PreviewResource | null
+  /** 从 AI 引用打开时置顶命中的原文片段，省去在整份资料里翻找。 */
+  snippet?: string
 }>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 const ui = useUi()
@@ -115,6 +121,29 @@ watch(
 .preview-shell {
   min-height: 420px;
   display: grid;
+}
+
+.preview-cite {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--glass-ctl);
+}
+
+.preview-cite span {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.preview-cite p {
+  max-height: 108px;
+  margin: 4px 0 0;
+  overflow: auto;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
 }
 
 .preview-state {

@@ -14,6 +14,10 @@ const aiApi = vi.hoisted(() => ({
   generateLearningPath: vi.fn(),
 }))
 const courseApi = vi.hoisted(() => ({ getCourseById: vi.fn() }))
+const resourceApi = vi.hoisted(() => ({
+  getResourceList: vi.fn(),
+  previewResource: vi.fn(),
+}))
 const knowledgeApi = vi.hoisted(() => ({
   getRelationGraphData: vi.fn(),
   getKnowledgeOverview: vi.fn(),
@@ -42,6 +46,7 @@ const ragApi = vi.hoisted(() => ({
 
 vi.mock('@/api/ai', () => ({ default: aiApi }))
 vi.mock('@/api/course', () => ({ default: courseApi }))
+vi.mock('@/api/resource', () => ({ default: resourceApi }))
 vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
 vi.mock('@/api/rag', () => ragApi)
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
@@ -242,6 +247,37 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     expect(wrapper.find('.turn-ai .turn-text').text()).not.toContain('**')
     // 资料出处按 sources 展开，不存在的出处不渲染
     expect(wrapper.text()).toContain('引用 1')
+  })
+
+  it('点引用：打开资料预览并把命中片段置顶，省去在整份资料里翻找', async () => {
+    resourceApi.getResourceList.mockResolvedValue({ data: [{ id: 9, fileName: '第1章.pdf' }] })
+    resourceApi.previewResource.mockResolvedValue(
+      new Blob([JSON.stringify({ message: '该格式不支持预览' })], { type: 'application/json' }),
+    )
+
+    const wrapper = mount(AiCenterTab, { props: { courseId, mode: 'student' } })
+    await flushPromises()
+    await wrapper.find('textarea').setValue('TCP 三次握手是什么')
+    await wrapper.find('.composer-send').trigger('click')
+    await flushPromises()
+    await finishStream({
+      sessionId: '907',
+      tokens: ['三次握手用于同步序号。'],
+      sources: [
+        {
+          documentName: '[资源]第1章.pdf',
+          snippet: 'TCP 建立连接需要交换三个报文段。',
+        },
+      ],
+    })
+    await flushPromises()
+
+    await wrapper.find('.src-item').trigger('click')
+    await flushPromises()
+
+    expect(resourceApi.getResourceList).toHaveBeenCalledWith(courseId)
+    expect(document.body.textContent).toContain('引用片段')
+    expect(document.body.textContent).toContain('TCP 建立连接需要交换三个报文段。')
   })
 
   it('用户头像取登录信息，AI 头像固定用大肥鱼助教', async () => {

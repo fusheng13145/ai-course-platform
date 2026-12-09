@@ -257,7 +257,11 @@
         </section>
       </aside>
     </div>
-    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewResource" />
+    <ResourcePreviewDialog
+      v-model:open="previewOpen"
+      :resource="previewResource"
+      :snippet="previewSnippet"
+    />
   </section>
 </template>
 
@@ -376,6 +380,7 @@ const latestSources = computed(() => {
 
 const previewOpen = ref(false)
 const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
+const previewSnippet = ref('')
 let resourceCourseId = 0
 let resourceCache: Array<{ id: number | string; fileName?: string }> = []
 
@@ -772,6 +777,7 @@ async function openSource(source: QaSourcePayload) {
     try {
       const resource = await resolveResource(documentName)
       if (resource) {
+        previewSnippet.value = String(source.snippet || '')
         previewResource.value = resource
         previewOpen.value = true
         return

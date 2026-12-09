@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,6 +55,9 @@ import java.util.concurrent.Callable;
 public class AIController {
 
     private static final Logger log = LoggerFactory.getLogger(AIController.class);
+
+    /** 流式回答超过该间隔没有新 token 时补一个心跳，避免代理/浏览器把长思考判成断连。 */
+    private static final Duration SSE_HEARTBEAT_INTERVAL = Duration.ofSeconds(15);
 
     private final AIService aiService;
     private final AiChatSessionService aiChatSessionService;
@@ -370,8 +374,13 @@ public class AIController {
         Flux<String> contextFlux = context == null
                 ? Flux.empty()
                 : Flux.just(contextFrame(context));
-        Flux<String> body = Flux.concat(Flux.just(sessionFrame(sid)), contextFlux, tokenFrames,
+        Flux<String> tail = Flux.concat(tokenFrames,
                 Flux.just(sourcesFrame(sources)), Flux.just(doneFrame()));
+        Flux<String> heartbeat = heartbeatTicks(SSE_HEARTBEAT_INTERVAL);
+        // merge 后按 done 帧收口：token 结束就取消心跳，不让空转的 interval 拖住连接
+        Flux<String> streamed = Flux.merge(tail, heartbeat)
+                .takeUntil(frame -> doneFrame().equals(frame));
+        Flux<String> body = Flux.concat(Flux.just(sessionFrame(sid)), contextFlux, streamed);
         return body.onErrorResume(error -> {
             log.warn("AI 流式回答中断 sessionId={}: {}", sid, error.getClass().getSimpleName());
             return Flux.just(errorFrame());
@@ -419,6 +428,11 @@ public class AIController {
             log.debug("SSE 出处帧序列化失败，降级为空出处: {}", e.getMessage());
             return "{\"sources\":[]}";
         }
+    }
+
+    /** 心跳节拍独立出来，便于用短间隔锁定控制帧契约，不必真等 15 秒。 */
+    static Flux<String> heartbeatTicks(Duration interval) {
+        return Flux.interval(interval).map(tick -> "{\"heartbeat\":true}");
     }
 
     /** 完成帧：{"done":true}；正常流末尾显式下发，前端不靠 TCP 关闭判断完成。 */

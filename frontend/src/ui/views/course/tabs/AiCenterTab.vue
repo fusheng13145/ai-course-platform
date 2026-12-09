@@ -430,7 +430,11 @@
         </div>
       </div>
     </div>
-    <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewResource" />
+    <ResourcePreviewDialog
+      v-model:open="previewOpen"
+      :resource="previewResource"
+      :snippet="previewSnippet"
+    />
   </section>
 </template>
 
@@ -538,9 +542,10 @@ const props = defineProps<{ courseId: number; mode?: 'teacher' | 'student' }>()
 
 const previewOpen = ref(false)
 const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
+const previewSnippet = ref('')
 let resourceCache: Array<{ id: number | string; fileName?: string }> | null = null
 
-async function openSource(source: { documentName?: string }) {
+async function openSource(source: { documentName?: string; snippet?: string }) {
   const documentName = String(source.documentName || '')
   if (!documentName.startsWith('[资源]')) return
   try {
@@ -555,6 +560,7 @@ async function openSource(source: { documentName?: string }) {
       toast('未找到对应课程资料', 'info')
       return
     }
+    previewSnippet.value = String(source.snippet || '')
     previewResource.value = resource
     previewOpen.value = true
   } catch (error) {

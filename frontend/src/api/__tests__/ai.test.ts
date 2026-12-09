@@ -226,6 +226,30 @@ describe('ai.qaStream - SSE 流式解析', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
+  it('heartbeat 帧只保活：不追加 token，也不影响后续 done', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          makeSSEResponse([
+            'data: {"token":"A"}\n\n',
+            'data: {"heartbeat":true}\n\n',
+            'data: {"token":"B"}\n\n',
+            'data: {"done":true}\n\n',
+          ]),
+        ),
+    )
+    const onToken = vi.fn()
+    const onDone = vi.fn()
+
+    aiApi.qaStream({ question: 'q' }, { onToken, onDone })
+    await flush()
+
+    expect(onToken.mock.calls.map((call) => call[0])).toEqual(['A', 'B'])
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
   it('跨 chunk 断行拼接：半行数据在下一块补全后才解析', async () => {
     vi.stubGlobal(
       'fetch',

@@ -29,6 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -522,6 +523,15 @@ class AIControllerCoverageTest extends ControllerTestBase {
         Callable<com.aicourse.common.ApiResponse<Map<String, Object>>> callable =
                 controller.getSessionDetail("missing", null);
         assertThrows(com.aicourse.exception.BusinessException.class, callable::call);
+    }
+
+    @Test
+    @DisplayName("SSE 心跳：按间隔下发控制帧，不携带任何回答内容")
+    void heartbeatTicks_emitControlFrames() {
+        List<String> frames = AIController.heartbeatTicks(Duration.ofMillis(20))
+                .take(2).collectList().block(Duration.ofSeconds(2));
+
+        assertEquals(List.of("{\"heartbeat\":true}", "{\"heartbeat\":true}"), frames);
     }
 
     @Test

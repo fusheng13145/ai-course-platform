@@ -182,6 +182,8 @@ export function qaStream(
             }
             try {
               const parsed = JSON.parse(data)
+              // 心跳只用于保活，不是回答内容
+              if (parsed?.heartbeat === true) continue
               if (parsed?.error) {
                 onError?.(new Error(String(parsed.error)))
                 return
