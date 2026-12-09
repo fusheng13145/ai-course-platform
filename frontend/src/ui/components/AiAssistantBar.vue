@@ -1,58 +1,56 @@
 <template>
-  <div class="assistant-bar">
-    <div class="assistant-switch">
-      <button
-        class="assistant-pill"
-        type="button"
-        :aria-expanded="menuOpen ? 'true' : 'false'"
-        @click="menuOpen = !menuOpen"
-      >
-        <span class="assistant-pill-avatar"><img :src="aiAvatar" alt="" /></span>
-        <span class="assistant-pill-text">
-          <b>{{ assistantLabel }}</b>
-          <small>{{ isDefaultAssistant ? '管理员默认助手' : '个人助手' }}</small>
-        </span>
-        <Icon name="chevron" />
-      </button>
+  <div class="assistant-switch">
+    <button
+      class="assistant-pill"
+      type="button"
+      aria-label="切换或配置 AI 助手"
+      :aria-expanded="menuOpen ? 'true' : 'false'"
+      @click="menuOpen = !menuOpen"
+    >
+      <span class="assistant-pill-avatar"><img :src="aiAvatar" alt="" /></span>
+      <span class="assistant-pill-text">{{ assistantLabel }}</span>
+      <Icon name="chevron" />
+    </button>
 
-      <div v-if="menuOpen" class="assistant-pop" role="listbox">
-        <p class="assistant-pop-title">选择助手</p>
-        <div v-for="item in assistants" :key="item.id" class="assistant-option-row">
-          <button
-            class="assistant-option"
-            :class="{ 'is-active': item.id === assistant.id }"
-            type="button"
-            role="option"
-            :aria-selected="item.id === assistant.id"
-            @click="selectAssistant(item)"
-          >
-            <img :src="item.avatarUrl || brandMark" alt="" />
-            <span>
-              <b>{{ item.name }}</b>
-              <small>{{ item.isDefault ? '默认 · 全课程统一' : '仅自己可见' }}</small>
-            </span>
-            <Icon v-if="item.id === assistant.id" name="check" />
-          </button>
-          <button
-            v-if="item.editable"
-            class="assistant-option-edit"
-            type="button"
-            aria-label="编辑助手"
-            @click.stop="editAssistant(item)"
-          >
-            <Icon name="settings" />
-          </button>
-        </div>
-        <button class="assistant-add" type="button" @click="startCreateAssistant">
+    <div v-if="menuOpen" class="assistant-pop" role="listbox">
+      <p class="assistant-pop-title">切换助手</p>
+      <div v-for="item in assistants" :key="item.id" class="assistant-option-row">
+        <button
+          class="assistant-option"
+          :class="{ 'is-active': item.id === assistant.id }"
+          type="button"
+          role="option"
+          :aria-selected="item.id === assistant.id"
+          @click="selectAssistant(item)"
+        >
+          <img :src="item.avatarUrl || brandMark" alt="" />
+          <span>
+            <b>{{ item.name }}</b>
+            <small>{{ item.isDefault ? '默认 · 全课程统一' : '仅自己可见' }}</small>
+          </span>
+          <Icon v-if="item.id === assistant.id" name="check" />
+        </button>
+        <button
+          v-if="item.editable"
+          class="assistant-option-edit"
+          type="button"
+          aria-label="编辑助手"
+          @click.stop="editAssistant(item)"
+        >
+          <Icon name="settings" />
+        </button>
+      </div>
+      <div class="assistant-menu-actions">
+        <button class="assistant-menu-action" type="button" @click="startCreateAssistant">
           <Icon name="plus" />
           <span>新建个人助手</span>
         </button>
+        <button class="assistant-menu-action" type="button" @click="editCurrentAssistant">
+          <Icon name="settings" />
+          <span>{{ assistant.editable ? '配置当前助手' : '默认助手由管理员维护' }}</span>
+        </button>
       </div>
     </div>
-    <button class="assistant-config" type="button" @click="editCurrentAssistant">
-      <Icon name="settings" />
-      <span>{{ assistant.editable ? '配置' : '管理员维护' }}</span>
-    </button>
   </div>
 
   <div v-if="dialogOpen" class="assistant-modal" @click.self="closeDialog">
@@ -303,57 +301,44 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 助手身份条：与输入框同宽，先于输入框出现；下拉向上展开，避免被底部裁切 */
-.assistant-bar {
-  max-width: 800px;
-  margin: 0 auto 9px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  z-index: 4;
-}
+/* 顶栏助手：只占一个胶囊，不再给输入区加一层身份条 */
 .assistant-switch {
   position: relative;
-  min-width: 0;
+  flex: none;
+  z-index: 5;
 }
 .assistant-pill {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  height: 28px;
   min-width: 0;
-  padding: 5px 11px 5px 6px;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 80%, var(--accent) 20%);
-  border-radius: var(--r-pill);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 96%, white),
-    var(--surface-2)
-  );
-  color: var(--ink);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 72%, transparent),
-    0 4px 12px color-mix(in srgb, var(--ink) 6%, transparent);
+  padding: 0 9px 0 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
   cursor: pointer;
   transition:
     border-color 0.16s var(--ease),
-    box-shadow 0.16s var(--ease);
+    background 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 .assistant-pill:hover {
-  border-color: var(--accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 72%, transparent),
-    0 6px 16px color-mix(in srgb, var(--ink) 9%, transparent);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
 }
 .assistant-pill-avatar {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   flex: none;
   display: grid;
   place-items: center;
   overflow: hidden;
   border-radius: var(--r-pill);
-  background: var(--surface);
 }
 .assistant-pill-avatar img {
   width: 100%;
@@ -361,66 +346,32 @@ onBeforeUnmount(() => {
   object-fit: contain;
 }
 .assistant-pill-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  text-align: left;
-}
-.assistant-pill-text b {
-  max-width: 150px;
+  max-width: 118px;
   overflow: hidden;
-  font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.assistant-pill-text small {
-  color: var(--ink-4);
-  font-size: 10px;
-  line-height: 1.1;
-}
 .assistant-pill > .icon {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   flex: none;
   color: var(--ink-3);
   transform: rotate(90deg);
 }
-.assistant-config {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.assistant-config:hover {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-}
-.assistant-config .icon {
-  width: 13px;
-  height: 13px;
-}
 .assistant-pop {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: 320px;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 31;
+  width: 300px;
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-pop);
   background: var(--surface);
-  box-shadow:
-    0 18px 40px -18px color-mix(in srgb, var(--ink) 34%, transparent),
-    0 4px 12px color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: none;
 }
 .assistant-pop-title {
   margin: 2px 6px 6px;
@@ -501,28 +452,37 @@ onBeforeUnmount(() => {
   width: 13px;
   height: 13px;
 }
-.assistant-add {
+.assistant-menu-actions {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.assistant-menu-action {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
-  padding: 8px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-xl);
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--r-lg);
   background: transparent;
   color: var(--ink-2);
   font: inherit;
   font-size: 11.5px;
+  text-align: left;
   cursor: pointer;
 }
-.assistant-add:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.assistant-menu-action:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
-.assistant-add .icon {
+.assistant-menu-action .icon {
   width: 13px;
   height: 13px;
+  flex: none;
+  color: var(--ink-3);
 }
 
 .assistant-modal {
@@ -542,9 +502,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-dialog);
   background: var(--surface);
-  box-shadow:
-    0 32px 80px -32px color-mix(in srgb, var(--ink) 52%, transparent),
-    0 8px 24px color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: none;
 }
 .assistant-dialog-head {
   display: flex;
@@ -568,11 +526,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 900px) {
-  .assistant-bar {
-    margin-bottom: 7px;
+  .assistant-pill-text {
+    display: none;
   }
   .assistant-pop {
-    width: min(320px, calc(100vw - 44px));
+    width: min(300px, calc(100vw - 44px));
   }
   .assistant-dialog {
     padding: 16px;

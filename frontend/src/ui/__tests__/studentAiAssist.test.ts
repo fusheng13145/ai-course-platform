@@ -64,6 +64,7 @@ vi.mock('@/stores/auth', () => ({
 
 import AiCenterTab from '../views/course/tabs/AiCenterTab.vue'
 import KnowledgeGraphTab from '../views/course/tabs/KnowledgeGraphTab.vue'
+import ChapterTreeSelect from '../components/ChapterTreeSelect.vue'
 
 const COURSE_ID = 4007
 let courseId = COURSE_ID
@@ -919,7 +920,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(wrapper.find('.kg-scope-row').text()).toContain('全景图谱 ·')
     expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系 · 拖拽平移，滚轮滚动页面')
 
-    await wrapper.find('select[aria-label="聚焦章节"]').setValue('c1')
+    wrapper.findComponent(ChapterTreeSelect).vm.$emit('update:modelValue', 'c1')
     await flushPromises()
     expect(relations.classes()).toContain('is-active')
     expect(panorama.classes()).not.toContain('is-active')
@@ -927,7 +928,7 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(wrapper.find('.kg-scope-row').text()).toContain('全景图谱 ·')
     expect(wrapper.find('.kg-scope-row').text()).toContain('4 条关系')
 
-    await wrapper.find('select[aria-label="聚焦章节"]').setValue('')
+    wrapper.findComponent(ChapterTreeSelect).vm.$emit('update:modelValue', '')
     await flushPromises()
     expect(wrapper.find('.kg-scope-row').text()).toContain('8 条关系')
 
@@ -957,7 +958,9 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     await flushPromises()
 
     const index = wrapper.find('.kg-chapter-index')
-    const focusSelect = wrapper.find('select[aria-label="聚焦章节"]')
+    expect(wrapper.get('button[aria-label="聚焦章节"] .chapter-trigger-text').text()).toBe(
+      '全部章节',
+    )
     expect(index.text()).toContain('第4章 网络层')
     expect(index.text()).toContain('第5章 传输层')
     expect(index.text()).not.toContain('4.1 网络层概念')
@@ -973,7 +976,9 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(index.text()).not.toContain('4.1.1 两种服务')
     expect(index.get('.kg-chapter-index-toggle').attributes('aria-expanded')).toBe('true')
     expect(index.get('.kg-chapter-index-toggle').text()).toBe('↑')
-    expect(focusSelect.element).toHaveProperty('value', '')
+    expect(wrapper.get('button[aria-label="聚焦章节"] .chapter-trigger-text').text()).toBe(
+      '全部章节',
+    )
 
     const childToggle = index.get(
       '.kg-chapter-index-toggle[aria-label="展开4.1 网络层概念的小章节"]',
@@ -985,20 +990,24 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     expect(
       index.get('.kg-chapter-index-toggle[aria-label="收起4.1 网络层概念的小章节"]').text(),
     ).toBe('↑')
-    expect(focusSelect.element).toHaveProperty('value', '')
+    expect(wrapper.get('button[aria-label="聚焦章节"] .chapter-trigger-text').text()).toBe(
+      '全部章节',
+    )
 
     const child = index
       .findAll('.kg-chapter-index-main')
       .find((node) => node.text().includes('4.1 网络层概念'))
     await child!.trigger('click')
-    expect(focusSelect.element).toHaveProperty('value', 'c41')
+    expect(wrapper.get('button[aria-label="聚焦章节"] .chapter-trigger-text').text()).toBe(
+      '4.1 网络层概念',
+    )
   })
 
   it('章节聚焦、搜索与重置共用同一套可见节点骨架', async () => {
     const wrapper = mountChapterGraph()
     await flushPromises()
 
-    await wrapper.find('select[aria-label="聚焦章节"]').setValue('c1')
+    wrapper.findComponent(ChapterTreeSelect).vm.$emit('update:modelValue', 'c1')
     await flushPromises()
     expect(wrapper.findAll('.kg-node')).toHaveLength(4)
     expect(wrapper.text()).toContain('已聚焦「第1章 概述」')

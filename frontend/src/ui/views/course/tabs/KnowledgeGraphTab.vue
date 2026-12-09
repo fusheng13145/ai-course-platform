@@ -232,24 +232,16 @@
             </select>
           </label>
 
-          <label class="kg-control-field">
+          <div class="kg-control-field">
             <span class="kg-control-label">章节</span>
-            <select
-              :value="focusedChapterId"
-              class="kg-select"
+            <ChapterTreeSelect
+              :options="chapterOptions"
+              :model-value="focusedChapterId"
+              placeholder="全部章节"
               aria-label="聚焦章节"
-              @change="onFocusChapterChange"
-            >
-              <option value="">全部章节</option>
-              <option
-                v-for="option in chapterOptions"
-                :key="`focus-${option.id}`"
-                :value="option.id"
-              >
-                {{ option.label }}
-              </option>
-            </select>
-          </label>
+              @update:model-value="onFocusChapterChange"
+            />
+          </div>
 
           <div class="kg-search" role="search">
             <label class="kg-search-field">
@@ -388,15 +380,13 @@
             ← 返回上一层
           </button>
           <label>选择章节：</label>
-          <select
-            :value="selectedChapterId"
-            class="kg-chapter-select"
-            @change="onChapterGraphSelect"
-          >
-            <option v-for="option in chapterOptions" :key="option.id" :value="option.id">
-              {{ option.label }}（{{ option.members }} 实体）
-            </option>
-          </select>
+          <ChapterTreeSelect
+            :options="chapterOptions"
+            :model-value="selectedChapterId"
+            placeholder="选择章节"
+            aria-label="选择章节图谱"
+            @update:model-value="onChapterGraphSelect"
+          />
         </div>
         <div
           v-show="activeView !== 'panorama'"
@@ -975,6 +965,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import Icon from '../../../components/Icon.vue'
+import ChapterTreeSelect from '../../../components/ChapterTreeSelect.vue'
 import KnowledgeExtractionModal from './KnowledgeExtractionModal.vue'
 import { useUi } from '../../../composables/ui'
 import {
@@ -3207,8 +3198,8 @@ function onChapterIndexClick(id: number | string) {
   focusChapter(id)
 }
 
-function onChapterGraphSelect(event: Event) {
-  navigateChapterGraph((event.target as HTMLSelectElement).value)
+function onChapterGraphSelect(value: string) {
+  if (value) navigateChapterGraph(value)
 }
 
 function openChapterGraph() {
@@ -3250,8 +3241,7 @@ function goBackChapterGraph() {
   activeView.value = chapterGraphEntryView.value
 }
 
-function onFocusChapterChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+function onFocusChapterChange(value: string) {
   if (value) focusChapter(value)
   else returnToPanoramaOverview()
 }

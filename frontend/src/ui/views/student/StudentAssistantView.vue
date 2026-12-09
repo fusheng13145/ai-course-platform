@@ -1482,31 +1482,14 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line-strong));
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-composer);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 96%, white) 0%,
-    color-mix(in srgb, var(--surface-2) 82%, var(--surface) 18%) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent),
-    0 18px 38px -20px color-mix(in srgb, var(--ink) 40%, transparent),
-    0 6px 16px -10px color-mix(in srgb, var(--ink) 16%, transparent);
-  backdrop-filter: blur(18px) saturate(1.04);
-  transition:
-    border-color var(--dur-fast) ease,
-    box-shadow var(--dur-fast) ease;
+  background: var(--surface);
+  box-shadow: none;
+  transition: border-color var(--dur-fast) ease;
 }
 .sa-composer:focus-within {
   border-color: var(--accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
-    0 18px 36px -18px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 /* 压住全局 body[data-app='ui'] textarea 的边框/底色，避免输入区再套一层灰框 */
 body[data-app='ui'][data-style] .sa-composer textarea {
@@ -1543,10 +1526,13 @@ body[data-app='ui'][data-style] .sa-composer textarea:focus-visible {
   place-items: center;
   border: 0;
   border-radius: var(--r-sm);
-  background: linear-gradient(160deg, #178578, #0c5c52);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(16, 111, 99, 0.26);
+  transition: background var(--dur-fast) ease;
+}
+.sa-send:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
 }
 .sa-send:disabled {
   background: var(--surface-3);

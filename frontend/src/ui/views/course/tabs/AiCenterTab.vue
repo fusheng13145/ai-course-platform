@@ -109,6 +109,13 @@
               <b>{{ activeTitle }}</b>
               <small v-if="courseName">{{ courseName }}</small>
             </div>
+            <!-- 助手身份放顶栏，输入区保持原布局；下拉里完成切换与个人助手配置 -->
+            <AiAssistantBar
+              v-if="active === 'qa'"
+              v-model:assistant="currentAssistant"
+              :course-id="courseId"
+              :mode="isStudent ? 'student' : 'teacher'"
+            />
             <!-- 侧栏展开时已有「新对话」，顶栏只在侧栏收起或窄屏时补位，避免出现两个入口 -->
             <button v-if="active === 'qa' && !sideOpen" class="top-new" @click="newChat">
               <Icon name="plus" />
@@ -377,12 +384,6 @@
             </div>
 
             <div v-if="active === 'qa'" class="composer">
-              <AiAssistantBar
-                v-model:assistant="currentAssistant"
-                :course-id="courseId"
-                :mode="isStudent ? 'student' : 'teacher'"
-              />
-
               <!-- 学生端的学习工具改成提问模板：点一下把模板问题填进输入框，仍由同一个会话回答 -->
               <div v-if="isStudent" class="quick-prompts">
                 <button
@@ -2529,7 +2530,7 @@ watch(
   );
 }
 
-/* 单一输入框：容器承担边框、渐变与层次阴影，textarea 只负责排版文本 */
+/* 单一输入框：容器只承担边框与底色，不加阴影，保持原对话页的平面层次 */
 .composer-box {
   max-width: 800px;
   margin: 0 auto;
@@ -2537,32 +2538,14 @@ watch(
   align-items: flex-end;
   gap: 8px;
   padding: 9px 9px 9px 18px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line-strong));
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-composer);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 96%, white) 0%,
-    color-mix(in srgb, var(--surface-2) 82%, var(--surface) 18%) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent),
-    0 18px 38px -20px color-mix(in srgb, var(--ink) 40%, transparent),
-    0 6px 16px -10px color-mix(in srgb, var(--ink) 16%, transparent);
-  transition:
-    border-color 0.16s var(--ease),
-    box-shadow 0.16s var(--ease),
-    transform 0.16s var(--ease);
+  background: var(--surface);
+  box-shadow: none;
+  transition: border-color 0.16s var(--ease);
 }
 .composer-box:focus-within {
   border-color: var(--accent);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
-    0 18px 36px -18px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 /* 压住全局 body[data-app='ui'] textarea 的边框/底色/内边距，否则会再套一层灰框 */
@@ -2601,19 +2584,16 @@ body[data-app='ui'][data-style] .composer-input:focus-visible {
   place-items: center;
   border: 0;
   border-radius: var(--r-circle);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
-    0 5px 12px -4px color-mix(in srgb, var(--accent) 52%, transparent);
+  box-shadow: none;
   cursor: pointer;
   transition:
     opacity 0.16s var(--ease),
-    background 0.16s var(--ease),
-    transform 0.16s var(--ease);
+    background 0.16s var(--ease);
 }
 .composer-send:hover:not(:disabled) {
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
 }
 .composer-send:disabled {
   background: var(--surface-3);
