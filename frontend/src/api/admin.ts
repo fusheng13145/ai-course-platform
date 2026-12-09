@@ -307,6 +307,14 @@ export const switchAiProvider = (provider: string): Promise<ApiEnvelope<ApiData>
  */
 export const testAiProvider = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/admin/ai/test') as Promise<ApiEnvelope<ApiData>>
+/** 读取管理员维护的全局默认助手；所有课程与通用问答共用这份配置。 */
+export const getAdminDefaultAssistant = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/admin/ai/assistant') as Promise<ApiEnvelope<ApiData>>
+/** 更新默认助手（服务端强制头像为平台 Logo，不允许按课程漂移）。 */
+export const updateAdminDefaultAssistant = (
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put('/admin/ai/assistant', data) as Promise<ApiEnvelope<ApiData>>
 
 /**
  * 默认导出对象：模块/组件配置与导出内容
@@ -372,4 +380,6 @@ export default {
   getAdminAiCurrent,
   switchAiProvider,
   testAiProvider,
+  getAdminDefaultAssistant,
+  updateAdminDefaultAssistant,
 }

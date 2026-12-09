@@ -4,6 +4,7 @@ import com.aicourse.exception.LLMUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -65,7 +66,10 @@ public class OllamaProvider implements LLMProvider {
     private final RestClient restClient;
     private final WebClient streamWebClient;
     private final int maxRetries;
+    /** 可选单次最大输出 token；null 表示交给模型模板默认值。 */
+    private final Integer maxTokens;
 
+    @Autowired
     public OllamaProvider(
             @Value("${ai.ollama.base-url:http://localhost:11434}") String baseUrl,
             @Value("${ai.ollama.model:qwen2.5:7b-instruct}") String model,
@@ -73,10 +77,17 @@ public class OllamaProvider implements LLMProvider {
             @Value("${ai.connect-timeout:5}") int connectTimeout,
             @Value("${ai.read-timeout:60}") int readTimeout,
             @Value("${ai.max-retries:2}") int maxRetries) {
+        this(baseUrl, model, think, connectTimeout, readTimeout, maxRetries, null);
+    }
+
+    public OllamaProvider(String baseUrl, String model, String think,
+                          int connectTimeout, int readTimeout, int maxRetries,
+                          Integer maxTokens) {
         this.baseUrl = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
         this.model = model == null ? "" : model.trim();
         this.think = think == null || think.isBlank() ? null : Boolean.valueOf(think.trim());
         this.maxRetries = Math.max(0, maxRetries);
+        this.maxTokens = maxTokens;
 
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(connectTimeout));
@@ -203,8 +214,15 @@ public class OllamaProvider implements LLMProvider {
         if (think != null) {
             body.put("think", think);
         }
-        if (temperature != null) {
-            body.put("options", Map.of("temperature", temperature));
+        if (temperature != null || maxTokens != null) {
+            Map<String, Object> options = new LinkedHashMap<>();
+            if (temperature != null) {
+                options.put("temperature", temperature);
+            }
+            if (maxTokens != null) {
+                options.put("num_predict", maxTokens);
+            }
+            body.put("options", options);
         }
         if (jsonMode) {
             body.put("format", "json");

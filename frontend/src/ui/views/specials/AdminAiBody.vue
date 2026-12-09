@@ -12,6 +12,16 @@
       </button>
       <button
         class="btn btn-sm"
+        :class="{ 'is-active': activeTab === 'assistant' }"
+        role="tab"
+        :aria-selected="activeTab === 'assistant'"
+        data-testid="admin-assistant-tab"
+        @click="activeTab = 'assistant'"
+      >
+        默认助教
+      </button>
+      <button
+        class="btn btn-sm"
         :class="{ 'is-active': activeTab === 'rag' }"
         role="tab"
         :aria-selected="activeTab === 'rag'"
@@ -124,6 +134,42 @@
       </section>
     </template>
 
+    <template v-else-if="activeTab === 'assistant'">
+      <div v-if="assistantError" class="callout" role="alert">
+        <span>默认助教</span>
+        <p>{{ assistantError }}</p>
+        <button class="btn btn-sm" :disabled="assistantLoading" @click="loadAssistant()">
+          {{ assistantLoading ? '重试中…' : '重试' }}
+        </button>
+      </div>
+      <section class="card assistant-admin-card">
+        <header class="card-head">
+          <div>
+            <h2>默认助教</h2>
+            <p class="assistant-admin-note">
+              所有课程助手与通用助手共用这一份配置；头像固定为平台 Logo，避免课程间身份漂移。
+            </p>
+          </div>
+          <div class="filter-row">
+            <button
+              class="btn btn-sm btn-ghost"
+              :disabled="assistantLoading"
+              @click="loadAssistant()"
+            >
+              {{ assistantLoading ? '刷新中…' : '刷新' }}
+            </button>
+          </div>
+        </header>
+        <AiAssistantForm
+          v-model="assistantDraft"
+          is-default
+          :saving="assistantSaving"
+          @submit="saveDefaultAssistant"
+          @cancel="loadAssistant()"
+        />
+      </section>
+    </template>
+
     <RagKnowledgePanel v-else />
   </section>
 </template>
@@ -131,7 +177,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import RagKnowledgePanel from './RagKnowledgePanel.vue'
-import { getAdminAiCurrent, switchAiProvider, testAiProvider } from '@/api/admin'
+import AiAssistantForm from '../../components/AiAssistantForm.vue'
+import {
+  getAdminAiCurrent,
+  getAdminDefaultAssistant,
+  switchAiProvider,
+  testAiProvider,
+  updateAdminDefaultAssistant,
+} from '@/api/admin'
+import type { AiAssistantPayload } from '@/api/ai'
 import { unwrap } from '@/utils/response'
 import { useUi } from '../../composables/ui'
 
@@ -159,7 +213,31 @@ const PROVIDER_OPTIONS = [
 ] as const
 
 const { toast } = useUi()
-const activeTab = ref<'provider' | 'rag'>('provider')
+const activeTab = ref<'provider' | 'assistant' | 'rag'>('provider')
+
+const emptyAssistant = (): AiAssistantPayload => ({
+  name: 'AI 助教',
+  avatarUrl: null,
+  persona: '耐心、严谨的课程学习助手',
+  systemPrompt:
+    '你是课程 AI 助教。回答必须准确、简洁，优先依据课程资料与知识图谱；资料不足时明确说明，不编造事实。',
+  apiProvider: 'inherit',
+  apiBaseUrl: null,
+  apiModel: null,
+  apiKey: null,
+  temperature: 0.7,
+  maxTokens: 2048,
+  historyLimit: 20,
+  isDefault: true,
+  scope: 'DEFAULT',
+  editable: true,
+  apiKeyConfigured: false,
+})
+
+const assistantDraft = ref<AiAssistantPayload>(emptyAssistant())
+const assistantLoading = ref(false)
+const assistantSaving = ref(false)
+const assistantError = ref('')
 
 const current = ref<AdminAiCurrent>({})
 const loading = ref(false)
@@ -216,8 +294,46 @@ async function runTest() {
   }
 }
 
+async function loadAssistant() {
+  assistantLoading.value = true
+  assistantError.value = ''
+  try {
+    const data = unwrap<AiAssistantPayload>(await getAdminDefaultAssistant())
+    assistantDraft.value = data
+      ? {
+          ...emptyAssistant(),
+          ...data,
+          apiKey: null,
+          clearApiKey: false,
+          temperature: Number(data.temperature ?? 0.7),
+          maxTokens: Number(data.maxTokens ?? 2048),
+          historyLimit: Number(data.historyLimit ?? 20),
+        }
+      : emptyAssistant()
+  } catch (error) {
+    assistantError.value = errMsg(error, '默认助教读取失败，请稍后重试')
+  } finally {
+    assistantLoading.value = false
+  }
+}
+
+async function saveDefaultAssistant() {
+  if (assistantSaving.value) return
+  assistantSaving.value = true
+  try {
+    await updateAdminDefaultAssistant({ ...assistantDraft.value })
+    await loadAssistant()
+    toast('默认助教配置已保存', 'ok')
+  } catch (error) {
+    toast(errMsg(error, '默认助教保存失败，请检查配置'), 'danger')
+  } finally {
+    assistantSaving.value = false
+  }
+}
+
 onMounted(() => {
   void load()
+  void loadAssistant()
 })
 </script>
 
@@ -225,6 +341,16 @@ onMounted(() => {
 .admin-ai-body {
   display: grid;
   gap: 14px;
+}
+.assistant-admin-card {
+  display: grid;
+  gap: 12px;
+}
+.assistant-admin-note {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.6;
 }
 .caveat-card {
   display: grid;

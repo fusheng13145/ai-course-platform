@@ -70,13 +70,49 @@ export const learningAdvice = (
     params,
     timeout: AI_TIMEOUT,
   }) as Promise<ApiEnvelope<ApiData>>
-/** 生成学习路径 */
+/** 获取学习路径 */
 export const generateLearningPath = (
   data: Record<string, unknown>,
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/ai/learning-path/generate', data, {
     timeout: AI_TIMEOUT,
   }) as Promise<ApiEnvelope<ApiData>>
+
+/** AI 助手配置（默认助手 + 本人个人助手；默认助手由管理员维护）。 */
+export interface AiAssistantPayload {
+  id?: number
+  name: string
+  avatarUrl?: string | null
+  persona?: string | null
+  systemPrompt?: string | null
+  apiProvider: 'inherit' | 'deepseek' | 'openai' | 'qwen' | 'ollama'
+  apiBaseUrl?: string | null
+  apiModel?: string | null
+  apiKey?: string | null
+  clearApiKey?: boolean
+  temperature: number
+  maxTokens: number
+  historyLimit: number
+  apiKeyConfigured?: boolean
+  isDefault?: boolean
+  scope?: 'DEFAULT' | 'PERSONAL'
+  editable?: boolean
+}
+
+export const listAssistants = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/ai/assistants') as Promise<ApiEnvelope<ApiData>>
+
+export const createAssistant = (data: AiAssistantPayload): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/ai/assistants', data) as Promise<ApiEnvelope<ApiData>>
+
+export const updateAssistant = (
+  id: number,
+  data: AiAssistantPayload,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.put(`/ai/assistants/${id}`, data) as Promise<ApiEnvelope<ApiData>>
+
+export const deleteAssistant = (id: number): Promise<ApiEnvelope<ApiData>> =>
+  request.delete(`/ai/assistants/${id}`) as Promise<ApiEnvelope<ApiData>>
 
 /**
  * 检索出处条目（与后端 QaSourceVO 对齐；后端下发前已做 HTML 转义）。
@@ -111,6 +147,7 @@ export function qaStream(
     question: string
     courseId?: number | string
     sessionId?: string | number
+    assistantId?: number | string
     chapterId?: number | string
     knowledgePointId?: number | string
     context?: string
@@ -252,4 +289,8 @@ export default {
   weakPointsAnalysis,
   learningAdvice,
   generateLearningPath,
+  listAssistants,
+  createAssistant,
+  updateAssistant,
+  deleteAssistant,
 }

@@ -82,6 +82,13 @@ public class AIServiceImpl implements AIService {
         return dialogueComponent.streamChat(question, courseId, history);
     }
 
+    @Override
+    public QaStreamVO streamChat(String question, Long courseId,
+                                 java.util.List<java.util.Map<String, String>> history,
+                                 com.aicourse.domain.AiAssistantRuntime assistant) {
+        return dialogueComponent.streamChat(question, courseId, history, assistant);
+    }
+
     // ===================== RAG 问答 =====================
 
     @Override

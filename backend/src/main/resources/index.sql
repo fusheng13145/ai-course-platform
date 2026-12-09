@@ -2093,8 +2093,47 @@ CREATE TABLE IF NOT EXISTS task_rubric_criteria (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
   COMMENT = '任务评分量规分项';
 
--- 回填 C：作业提交记录 submissions（非草稿）→ 作业型任务点
-INSERT INTO chapter_item_progress
+-- AI 助手配置（V66）：唯一默认助手 + 用户个人助手
+DROP TABLE IF EXISTS ai_assistants;
+CREATE TABLE IF NOT EXISTS ai_assistants (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    name VARCHAR(60) NOT NULL COMMENT '助手名称',
+    scope VARCHAR(16) NOT NULL DEFAULT 'PERSONAL' COMMENT 'DEFAULT-管理员默认；PERSONAL-用户自建',
+    is_default TINYINT(1) NULL DEFAULT NULL COMMENT '1-唯一默认助手；NULL-非默认',
+    owner_user_id BIGINT NULL COMMENT '个人助手创建者；默认助手为空',
+    avatar_url VARCHAR(255) NULL COMMENT '头像地址；为空时统一使用平台 Logo',
+    persona VARCHAR(1000) NULL COMMENT '人设',
+    system_prompt VARCHAR(4000) NULL COMMENT '系统提示词',
+    api_provider VARCHAR(32) NOT NULL DEFAULT 'inherit' COMMENT 'inherit/deepseek/openai/qwen/ollama',
+    api_base_url VARCHAR(255) NULL COMMENT 'API Base URL；空表示继承服务端配置',
+    api_model VARCHAR(80) NULL COMMENT '模型名；空表示继承服务端配置',
+    api_key_cipher VARCHAR(512) NULL COMMENT 'API Key 密文（AES-GCM）；接口不回传明文',
+    temperature DECIMAL(3,2) NOT NULL DEFAULT 0.70 COMMENT '采样温度 0.00-2.00',
+    max_tokens INT NOT NULL DEFAULT 2048 COMMENT '单次最大输出 token',
+    history_limit INT NOT NULL DEFAULT 20 COMMENT '随请求携带的历史消息条数 0-40',
+    enabled TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1-启用；0-停用',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_ai_assistant_default (is_default),
+    KEY idx_ai_assistant_owner (owner_user_id, enabled, updated_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
+  COMMENT = 'AI 助手配置（默认助手全局一致，个人助手仅创建者可见）';
+
+INSERT INTO ai_assistants
+    (name, scope, is_default, owner_user_id, avatar_url, persona, system_prompt,
+     api_provider, api_base_url, api_model, api_key_cipher,
+     temperature, max_tokens, history_limit, enabled)
+SELECT 'AI 助教', 'DEFAULT', 1, NULL, NULL,
+       '耐心、严谨的课程学习助手，先讲清概念再给例子。',
+       '你是课程 AI 助教。回答必须准确、简洁，优先依据课程资料与知识图谱；资料不足时明确说明，不编造事实。',
+       'inherit', NULL, NULL, NULL, 0.70, 2048, 20, 1
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM ai_assistants WHERE scope = 'DEFAULT' AND is_default = 1
+);
+
+-- 回填 C：作业提交记录 submissions（非草稿）→ 作业型任务点INSERT INTO chapter_item_progress
     (student_id, course_id, chapter_id, item_id, watched_seconds, last_position, total_duration,
      dwell_seconds, completed, completed_at, created_at, updated_at)
 SELECT s.student_id,

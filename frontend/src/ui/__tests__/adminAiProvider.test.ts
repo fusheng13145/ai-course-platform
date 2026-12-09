@@ -16,6 +16,8 @@ const adminApi = vi.hoisted(() => ({
   getAdminAiCurrent: vi.fn(),
   switchAiProvider: vi.fn(),
   testAiProvider: vi.fn(),
+  getAdminDefaultAssistant: vi.fn(),
+  updateAdminDefaultAssistant: vi.fn(),
 }))
 vi.mock('@/api/admin', () => ({ ...adminApi, default: adminApi }))
 
@@ -46,6 +48,23 @@ async function settle() {
 beforeEach(() => {
   vi.clearAllMocks()
   adminApi.getAdminAiCurrent.mockResolvedValue(envelope(current()))
+  adminApi.getAdminDefaultAssistant.mockResolvedValue(
+    envelope({
+      id: 1,
+      name: 'AI 助教',
+      scope: 'DEFAULT',
+      isDefault: true,
+      avatarUrl: null,
+      persona: '耐心、严谨',
+      systemPrompt: '依据课程资料回答',
+      apiProvider: 'inherit',
+      temperature: 0.7,
+      maxTokens: 2048,
+      historyLimit: 20,
+      enabled: true,
+      editable: true,
+    }),
+  )
 })
 
 describe('管理端 AI 供应商：热切换闭环', () => {
@@ -109,5 +128,15 @@ describe('管理端 AI 供应商：热切换闭环', () => {
     expect(adminApi.testAiProvider).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('探测失败')
     expect(wrapper.text()).toContain('未配置 API Key 或服务端点')
+  })
+
+  it('默认助教页签展示管理员维护的全局配置', async () => {
+    const wrapper = mount(AdminAiBody)
+    await settle()
+    await wrapper.find('[data-testid="admin-assistant-tab"]').trigger('click')
+    await settle()
+    expect(adminApi.getAdminDefaultAssistant).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.assistant-form').exists()).toBe(true)
+    expect(wrapper.text()).toContain('所有课程助手与通用助手共用这一份配置')
   })
 })

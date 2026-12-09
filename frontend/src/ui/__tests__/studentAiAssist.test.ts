@@ -14,6 +14,10 @@ const aiApi = vi.hoisted(() => ({
   essayCorrect: vi.fn(),
   essayPolish: vi.fn(),
   generateLearningPath: vi.fn(),
+  listAssistants: vi.fn(),
+  createAssistant: vi.fn(),
+  updateAssistant: vi.fn(),
+  deleteAssistant: vi.fn(),
 }))
 const courseApi = vi.hoisted(() => ({ getCourseById: vi.fn() }))
 const resourceApi = vi.hoisted(() => ({
@@ -120,6 +124,22 @@ beforeEach(() => {
   aiApi.getSessions.mockResolvedValue({ data: [] })
   aiApi.renameSession.mockResolvedValue({ data: {} })
   aiApi.deleteSession.mockResolvedValue({ data: {} })
+  aiApi.listAssistants.mockResolvedValue({
+    data: [
+      {
+        id: 1,
+        name: 'AI 助教',
+        scope: 'DEFAULT',
+        isDefault: 1,
+        avatarUrl: null,
+        temperature: 0.7,
+        maxTokens: 2048,
+        historyLimit: 20,
+        enabled: 1,
+        editable: false,
+      },
+    ],
+  })
   ragApi.ragListDocuments.mockResolvedValue({ data: { data: [] } })
   // 组件会读课程名做顶栏副标题：拦掉，免得住测试里真发一次 /courses/:id
   courseApi.getCourseById.mockResolvedValue({ data: { id: COURSE_ID, name: '计算机网络' } })
@@ -239,7 +259,7 @@ describe('学生侧 AI 助教：复用教师端真接口，只裁教师专属动
     await flushPromises()
 
     expect(aiApi.qaStream).toHaveBeenCalledWith(
-      { courseId, question: '这个概念可以举例说明吗？', sessionId: undefined },
+      { courseId, question: '这个概念可以举例说明吗？', sessionId: undefined, assistantId: 1 },
       expect.any(Object),
     )
     await finishStream({
@@ -731,7 +751,7 @@ describe('教师端 AI 助教：与学生端同一工作区骨架', () => {
     await flushPromises()
 
     expect(aiApi.qaStream).toHaveBeenCalledWith(
-      { courseId, question: '本章难点是什么？', sessionId: undefined },
+      { courseId, question: '本章难点是什么？', sessionId: undefined, assistantId: 1 },
       expect.any(Object),
     )
     await finishStream({ sessionId: '911', tokens: ['教师回答。'] })

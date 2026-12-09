@@ -74,6 +74,8 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.AiChatSessionService aiChatSessionService;
     @MockitoBean
+    private com.aicourse.service.AiAssistantService aiAssistantService;
+    @MockitoBean
     private com.aicourse.service.KnowledgePointService knowledgePointService;
     @MockitoBean
     private com.aicourse.service.LearningRecommendationService learningRecommendationService;

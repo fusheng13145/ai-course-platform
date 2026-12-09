@@ -292,18 +292,30 @@ public class AiCoreComponent {
      */
     public Flux<String> stream(List<Map<String, String>> messages, double temperature,
                                AiCallContext.Snapshot callInfo) {
+        return stream(messages, temperature, callInfo, null, null);
+    }
+
+    /**
+     * 助手专用供应商覆盖：本次流式调用走指定 provider（如个人助手的 API 配置），
+     * 但 token 统计、输出清洗与失败落库口径保持不变。
+     */
+    public Flux<String> stream(List<Map<String, String>> messages, double temperature,
+                               AiCallContext.Snapshot callInfo,
+                               LLMProvider providerOverride, String providerLabel) {
+        LLMProvider effective = providerOverride != null ? providerOverride : llmProvider;
         long startedNanos = System.nanoTime();
         long inputTokens = estimateInputTokens(messages);
         // 单订阅内 onNext 串行，StringBuilder 累计安全；仅用于估算 completion token，不落盘原文
         StringBuilder outputAccumulator = new StringBuilder();
         AtomicReference<String> errorMsgRef = new AtomicReference<>();
-        return llmProvider.stream(messages, temperature)
+        return effective.stream(messages, temperature)
                 .map(promptGuard::sanitizeOutput)
                 .doOnNext(outputAccumulator::append)
                 .doOnError(e -> errorMsgRef.set(
                         e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()))
                 .doFinally(signal -> logStreamCall(callInfo, inputTokens,
-                        outputAccumulator.toString(), startedNanos, signal, errorMsgRef.get()));
+                        outputAccumulator.toString(), startedNanos, signal, errorMsgRef.get(),
+                        providerLabel));
     }
 
     /**
@@ -312,7 +324,8 @@ public class AiCoreComponent {
      * 只留 debug 日志——落库失败不影响主流程。</p>
      */
     private void logStreamCall(AiCallContext.Snapshot callInfo, long inputTokens, String outputText,
-                               long startedNanos, SignalType signal, String upstreamError) {
+                               long startedNanos, SignalType signal, String upstreamError,
+                               String providerLabel) {
         if (callInfo == null || aiCallLogService == null) {
             return;
         }
@@ -322,10 +335,12 @@ public class AiCoreComponent {
                         ? upstreamError
                         : "流式调用未正常完成（" + signal + "）");
         long durationMs = (System.nanoTime() - startedNanos) / 1_000_000L;
+        String effectiveProvider = providerLabel != null && !providerLabel.isBlank()
+                ? providerLabel : providerName();
         CompletableFuture.runAsync(() -> {
             try {
                 aiCallLogService.record(callInfo.userId(), callInfo.courseId(), callInfo.scene(),
-                        providerName(), inputTokens, success ? outputText : null,
+                        effectiveProvider, inputTokens, success ? outputText : null,
                         durationMs, success, errorMsg);
             } catch (Exception e) {
                 log.debug("流式 AI 调用落库失败（不影响主流程）: scene={}, err={}",

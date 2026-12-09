@@ -169,7 +169,7 @@
 
               <div v-if="!messages.length && !qaSending && !sessionLoading" class="welcome">
                 <div class="welcome-mark"><img :src="aiAvatar" alt="" /></div>
-                <h2>{{ isStudent ? '你好，我是你的 AI 学习助手' : '你好，我是你的 AI 助教' }}</h2>
+                <h2>{{ welcomeTitle }}</h2>
                 <div class="suggest">
                   <button
                     v-for="suggestion in activeSuggestions"
@@ -377,6 +377,12 @@
             </div>
 
             <div v-if="active === 'qa'" class="composer">
+              <AiAssistantBar
+                v-model:assistant="currentAssistant"
+                :course-id="courseId"
+                :mode="isStudent ? 'student' : 'teacher'"
+              />
+
               <!-- 学生端的学习工具改成提问模板：点一下把模板问题填进输入框，仍由同一个会话回答 -->
               <div v-if="isStudent" class="quick-prompts">
                 <button
@@ -488,9 +494,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../../../components/Icon.vue'
 import AiMarkdown from '../../../components/AiMarkdown.vue'
+import AiAssistantBar from '../../../components/AiAssistantBar.vue'
 import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../composables/ui'
-import aiApi from '@/api/ai'
+import aiApi, { type AiAssistantPayload } from '@/api/ai'
 import courseApi from '@/api/course'
 import resourceApi from '@/api/resource'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
@@ -504,7 +511,7 @@ import {
   aiTutorTitle,
   type AiTutorContextPayload,
 } from '@/utils/aiTutor'
-import aiAvatar from '@/assets/ai-assistant.png'
+import brandMark from '@/assets/brand-mark.png'
 
 interface Source {
   documentName?: string
@@ -727,6 +734,42 @@ watch(userAvatar, () => {
 })
 
 const active = ref<TabKey>('qa')
+
+/* -------------------------------- 助手配置 -------------------------------- */
+
+const FALLBACK_ASSISTANT: AiAssistantPayload = {
+  id: 0,
+  name: 'AI 助教',
+  avatarUrl: null,
+  persona: '耐心、严谨的课程学习助手',
+  systemPrompt: '你是课程 AI 助教。回答必须准确、简洁，优先依据课程资料与知识图谱。',
+  apiProvider: 'inherit',
+  apiBaseUrl: null,
+  apiModel: null,
+  apiKey: null,
+  temperature: 0.7,
+  maxTokens: 2048,
+  historyLimit: 20,
+  isDefault: true,
+  scope: 'DEFAULT',
+  editable: false,
+}
+
+const currentAssistant = ref<AiAssistantPayload>({ ...FALLBACK_ASSISTANT })
+const assistantName = computed(() => {
+  const name = currentAssistant.value.name || ''
+  const usingDefault = Boolean(
+    currentAssistant.value.isDefault || currentAssistant.value.scope === 'DEFAULT',
+  )
+  // 学生端沿用「AI 学习助手」称呼；一旦选中自建助手，就显示该助手自己的名字。
+  if (props.mode === 'student' && usingDefault && (!name || name === 'AI 助教')) {
+    return 'AI 学习助手'
+  }
+  return name || 'AI 助教'
+})
+const aiAvatar = computed(() => currentAssistant.value.avatarUrl || brandMark)
+const selectedAssistantId = computed(() => currentAssistant.value.id || null)
+const welcomeTitle = computed(() => `你好，我是你的 ${assistantName.value}`)
 
 const messages = ref<Message[]>([])
 const qaInput = ref('')
@@ -1302,60 +1345,69 @@ async function requestAnswer(text: string) {
   activeReply.value = reply
   await scrollToEnd(true)
 
+  // 只把真实生效的上下文传给后端，避免 undefined 字段污染请求与契约断言
+  const streamParams: {
+    question: string
+    courseId?: number
+    sessionId?: string
+    assistantId?: number
+    chapterId?: number
+    knowledgePointId?: number
+  } = {
+    question: text,
+    courseId: props.courseId,
+    sessionId: sessionId.value || undefined,
+    assistantId: selectedAssistantId.value || undefined,
+  }
+  if (tutorTarget.value?.chapterId) streamParams.chapterId = tutorTarget.value.chapterId
+  if (tutorTarget.value?.knowledgePointId) {
+    streamParams.knowledgePointId = tutorTarget.value.knowledgePointId
+  }
+
   // qaStream 立即返回 AbortController，结果通过回调推进；不能 await 它，否则会误判成流已结束
-  streamController = aiApi.qaStream(
-    {
-      question: text,
-      courseId: props.courseId,
-      sessionId: sessionId.value || undefined,
-      // 上下文只增强本轮检索与提示词；课程归属仍以 courseId 为准，由后端二次校验
-      chapterId: tutorTarget.value?.chapterId,
-      knowledgePointId: tutorTarget.value?.knowledgePointId,
+  streamController = aiApi.qaStream(streamParams, {
+    onSession: (id) => {
+      sessionId.value = String(id)
+      ensureSession()
     },
-    {
-      onSession: (id) => {
-        sessionId.value = String(id)
-        ensureSession()
-      },
-      onContext: (context) => {
-        tutorPayload.value = context
-      },
-      onToken: (token) => {
-        if (activeReply.value !== reply) return
-        reply.content += token
-        void scrollToEnd()
-      },
-      onSources: (sources) => {
-        if (activeReply.value !== reply) return
-        reply.sources = sources as Source[]
-      },
-      onDone: () => {
-        if (activeReply.value !== reply) return
-        reply.streaming = false
-        if (!reply.content.trim()) {
-          reply.failed = true
-          reply.failure = '回答失败，请稍后重试。'
-        } else {
-          ensureSession()
-        }
-        qaSending.value = false
-        activeReply.value = null
-        streamController = null
-        void scrollToEnd()
-      },
-      onError: (error) => {
-        if (activeReply.value !== reply) return
-        logger.error('智能答疑失败', error)
-        reply.streaming = false
+    onContext: (context) => {
+      tutorPayload.value = context
+    },
+    onToken: (token) => {
+      if (activeReply.value !== reply) return
+      reply.content += token
+      void scrollToEnd()
+    },
+    onSources: (sources) => {
+      if (activeReply.value !== reply) return
+      reply.sources = sources as Source[]
+    },
+    onDone: () => {
+      if (activeReply.value !== reply) return
+      reply.streaming = false
+      if (!reply.content.trim()) {
         reply.failed = true
-        reply.failure = failureText(error)
-        qaSending.value = false
-        activeReply.value = null
-        streamController = null
-        void scrollToEnd()
-      },
+        reply.failure = '回答失败，请稍后重试。'
+      } else {
+        ensureSession()
+      }
+      qaSending.value = false
+      activeReply.value = null
+      streamController = null
+      void scrollToEnd()
     },
-  )
+    onError: (error) => {
+      if (activeReply.value !== reply) return
+      logger.error('智能答疑失败', error)
+      reply.streaming = false
+      reply.failed = true
+      reply.failure = failureText(error)
+      qaSending.value = false
+      activeReply.value = null
+      streamController = null
+      void scrollToEnd()
+    },
+  })
 }
 
 function retry(index: number) {
@@ -2469,34 +2521,61 @@ watch(
 }
 .composer {
   flex: none;
-  padding: 10px 20px 12px;
-  background: linear-gradient(to bottom, transparent, var(--bg) 28%);
+  padding: 12px 20px 14px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--surface) 18%, var(--bg) 32%)
+  );
 }
+
+/* 单一输入框：容器承担边框、渐变与层次阴影，textarea 只负责排版文本 */
 .composer-box {
   max-width: 800px;
   margin: 0 auto;
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 8px 8px 8px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--ink) 5%, transparent);
-  transition: border-color 0.16s var(--ease);
+  padding: 9px 9px 9px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line-strong));
+  border-radius: var(--r-composer);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 96%, white) 0%,
+    color-mix(in srgb, var(--surface-2) 82%, var(--surface) 18%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent),
+    0 18px 38px -20px color-mix(in srgb, var(--ink) 40%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--ink) 16%, transparent);
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
+    transform 0.16s var(--ease);
 }
 .composer-box:focus-within {
   border-color: var(--accent);
-  /* 焦点环跟随胶囊圆角；全局 :focus-visible 的直角 outline 会把输入框框成方角 */
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 18px 36px -18px color-mix(in srgb, var(--accent) 34%, transparent);
 }
-.composer-input {
+
+/* 压住全局 body[data-app='ui'] textarea 的边框/底色/内边距，否则会再套一层灰框 */
+body[data-app='ui'][data-style] .composer-input {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   max-height: 152px;
   padding: 8px 0;
   border: 0;
+  border-radius: var(--r-none);
   background: transparent;
+  box-shadow: none;
   color: var(--ink);
   font: inherit;
   font-size: 14px;
@@ -2505,42 +2584,51 @@ watch(
   outline: none;
   overflow-y: hidden;
 }
+body[data-app='ui'][data-style] .composer-input:focus,
+body[data-app='ui'][data-style] .composer-input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
 .composer-input::placeholder {
   color: var(--ink-4);
 }
-/* 焦点由外层容器的圆角描边承担，避免直角 outline 破坏胶囊形状。
- * 全局 :focus-visible 选择器带了 body[data-app][data-style]，特异性高于单类选择器；
- * 这里必须同样从 body 起写，才能压住它，否则输入区里会再套一个方框。 */
-body[data-app='ui'][data-style] .composer-input:focus-visible {
-  outline: none;
-}
 .composer-send {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: var(--r-circle);
-  background: var(--accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
   color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
+    0 5px 12px -4px color-mix(in srgb, var(--accent) 52%, transparent);
   cursor: pointer;
   transition:
     opacity 0.16s var(--ease),
-    background 0.16s var(--ease);
+    background 0.16s var(--ease),
+    transform 0.16s var(--ease);
+}
+.composer-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.composer-send:disabled {
+  background: var(--surface-3);
+  color: var(--ink-4);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.composer-stop {
+  background: var(--surface-3);
+  box-shadow: none;
 }
 .composer-send .icon {
   width: 15px;
   height: 15px;
   transform: rotate(-45deg);
-}
-.composer-send:disabled {
-  background: var(--surface-3);
-  color: var(--ink-4);
-  cursor: not-allowed;
-}
-.composer-stop {
-  background: var(--surface-3);
 }
 .composer-stop-square {
   width: 11px;

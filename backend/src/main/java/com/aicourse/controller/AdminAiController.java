@@ -7,11 +7,15 @@ import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.aicourse.common.ApiResponse;
+import com.aicourse.dto.AiAssistantRequest;
 import com.aicourse.llm.RoutingLLMProvider;
+import com.aicourse.service.AiAssistantService;
 import com.aicourse.vo.AdminAiCurrentVO;
 import com.aicourse.vo.AdminAiTestVO;
+import com.aicourse.vo.AiAssistantVO;
 import com.aicourse.vo.ProviderSwitchVO;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -31,9 +35,12 @@ public class AdminAiController {
     private static final Logger log = LoggerFactory.getLogger(AdminAiController.class);
 
     private final RoutingLLMProvider routingLLMProvider;
+    private final AiAssistantService aiAssistantService;
 
-    public AdminAiController(RoutingLLMProvider routingLLMProvider) {
+    public AdminAiController(RoutingLLMProvider routingLLMProvider,
+                             AiAssistantService aiAssistantService) {
         this.routingLLMProvider = routingLLMProvider;
+        this.aiAssistantService = aiAssistantService;
     }
 
     /**
@@ -79,6 +86,26 @@ public class AdminAiController {
                         : "未配置 API Key 或服务端点");
         return ApiResponse.success(new AdminAiTestVO(
                 ok, currentKey(), routingLLMProvider.isConfigured(), message));
+    }
+
+    /**
+     * 读取全站唯一默认助手（所有课程与通用问答共用）。
+     * GET /api/admin/ai/assistant
+     */
+    @GetMapping("/assistant")
+    public ApiResponse<AiAssistantVO> defaultAssistant(Authentication auth) {
+        return ApiResponse.success(aiAssistantService.getDefaultVO(auth));
+    }
+
+    /**
+     * 更新默认助手。头像由服务端强制固定为平台 Logo（avatarUrl=null），
+     * 不允许各课程/各用户各自漂移。
+     * PUT /api/admin/ai/assistant
+     */
+    @PutMapping("/assistant")
+    public ApiResponse<AiAssistantVO> updateDefaultAssistant(
+            @Valid @RequestBody AiAssistantRequest request, Authentication auth) {
+        return ApiResponse.success(aiAssistantService.updateDefault(request, auth));
     }
 
     private String currentKey() {

@@ -21,6 +21,9 @@ class AdminAiControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.llm.RoutingLLMProvider routingLLMProvider;
 
+    @MockitoBean
+    private com.aicourse.service.AiAssistantService aiAssistantService;
+
     @Test
     @DisplayName("GET /admin/ai/current - ADMIN 查询当前供应商返回 code=200 且字段透传")
     void current_authorized_passes_security() throws Exception {

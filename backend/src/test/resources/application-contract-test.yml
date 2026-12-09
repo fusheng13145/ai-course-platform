@@ -170,6 +170,8 @@ spring:
         - classpath:db/migration/V64__sequential_chapter_unlock.sql
         # V65（2026-12-09）：任务评分量规（新表）
         - classpath:db/migration/V65__task_rubric_criteria.sql
+        # V66（2026-12-09）：AI 助手配置（新表 + 全局默认助手种子）
+        - classpath:db/migration/V66__ai_assistants.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

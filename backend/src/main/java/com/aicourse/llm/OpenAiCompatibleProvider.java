@@ -36,6 +36,7 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
     private final RestClient restClient;
     private final WebClient streamWebClient;
     private final int maxRetries;
+    private final Integer maxTokens;
 
     protected OpenAiCompatibleProvider(String name,
                                         String apiKey,
@@ -44,10 +45,22 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
                                         int connectTimeoutSec,
                                         int readTimeoutSec,
                                         int maxRetries) {
+        this(name, apiKey, baseUrl, model, connectTimeoutSec, readTimeoutSec, maxRetries, null);
+    }
+
+    protected OpenAiCompatibleProvider(String name,
+                                        String apiKey,
+                                        String baseUrl,
+                                        String model,
+                                        int connectTimeoutSec,
+                                        int readTimeoutSec,
+                                        int maxRetries,
+                                        Integer maxTokens) {
         this.name = name;
         this.apiKey = apiKey;
         this.model = model == null || model.isBlank() ? defaultModel() : model;
         this.maxRetries = Math.max(0, maxRetries);
+        this.maxTokens = maxTokens;
 
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(connectTimeoutSec));
@@ -102,12 +115,14 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
             return Flux.empty();
         }
 
-        var body = Map.of(
-                "model", model,
-                "messages", messages,
-                "temperature", (Object) (temperature != null ? temperature : 0.7),
-                "stream", true
-        );
+        var body = new java.util.LinkedHashMap<String, Object>();
+        body.put("model", model);
+        body.put("messages", messages);
+        body.put("temperature", temperature != null ? temperature : 0.7);
+        body.put("stream", true);
+        if (maxTokens != null) {
+            body.put("max_tokens", maxTokens);
+        }
 
         return streamWebClient.post()
                 .uri("/chat/completions")
@@ -203,12 +218,14 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
         Exception last = null;
         while (attempt <= maxRetries) {
             try {
-                var body = Map.of(
-                        "model", model,
-                        "messages", messages,
-                        "temperature", temperature != null ? temperature : 0.7,
-                        "response_format", Map.of("type", jsonMode ? "json_object" : "text")
-                );
+                var body = new java.util.LinkedHashMap<String, Object>();
+                body.put("model", model);
+                body.put("messages", messages);
+                body.put("temperature", temperature != null ? temperature : 0.7);
+                body.put("response_format", Map.of("type", jsonMode ? "json_object" : "text"));
+                if (maxTokens != null) {
+                    body.put("max_tokens", maxTokens);
+                }
                 @SuppressWarnings("unchecked")
                 Map<String, Object> resp = restClient.post()
                         .uri("/chat/completions")

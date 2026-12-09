@@ -99,4 +99,7 @@ DROP TABLE IF EXISTS question_knowledge_points;
 -- V65__task_rubric_criteria.sql（tasks 由 V1 清理）
 DROP TABLE IF EXISTS task_rubric_criteria;
 
+-- V66__ai_assistants.sql
+DROP TABLE IF EXISTS ai_assistants;
+
 SET FOREIGN_KEY_CHECKS = 1;

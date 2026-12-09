@@ -342,6 +342,13 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.PUT, "/ai/qa/sessions/*").authenticated();
                     auth.requestMatchers(HttpMethod.DELETE, "/ai/qa/sessions/*").authenticated();
 
+                    // 个人助手增删改：只作用于当前登录用户自己的助手，归属由
+                    // AiAssistantServiceImpl 兜底；若落到下方 /ai/** 的教师/管理员写保护，
+                    // 学生会无法创建个人助手（403）。
+                    auth.requestMatchers(HttpMethod.POST, "/ai/assistants").authenticated();
+                    auth.requestMatchers(HttpMethod.PUT, "/ai/assistants/*").authenticated();
+                    auth.requestMatchers(HttpMethod.DELETE, "/ai/assistants/*").authenticated();
+
                     // 课程/试卷/题目等资源：POST、PUT、DELETE、PATCH 仅教师、管理员可操作
                     auth.requestMatchers(HttpMethod.POST, commonResourcePaths.toArray(new String[0]))
                             .hasAnyRole(RoleConstants.TEACHER, RoleConstants.ADMIN);

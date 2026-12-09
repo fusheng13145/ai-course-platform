@@ -168,4 +168,12 @@ public interface AIService {
      * @return 流式回答聚合
      */
     QaStreamVO streamChat(String question, Long courseId, java.util.List<java.util.Map<String, String>> history);
+
+    /**
+     * 带助手配置的流式问答：系统提示词、温度、历史窗口、单次输出上限与可选供应商覆盖
+     * 均由所选助手决定；assistant 为空时沿用全局供应商与原行为。
+     */
+    QaStreamVO streamChat(String question, Long courseId,
+                          java.util.List<java.util.Map<String, String>> history,
+                          com.aicourse.domain.AiAssistantRuntime assistant);
 }

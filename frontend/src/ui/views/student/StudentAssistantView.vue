@@ -10,9 +10,11 @@
         >
           <Icon name="menu" />
         </button>
-        <span class="sa-orb" aria-hidden="true"><Icon name="sparkle" /></span>
+        <span class="sa-orb" aria-hidden="true">
+          <img :src="brandMark" alt="" />
+        </span>
         <div class="sa-title">
-          <strong>AI 助教</strong>
+          <strong>{{ assistantName }}</strong>
           <small>{{ scopeLabel }}</small>
         </div>
       </div>
@@ -120,7 +122,9 @@
 
           <div v-else class="sa-turns">
             <article v-if="!messages.length" class="sa-turn sa-turn-ai">
-              <span class="sa-avatar ai" aria-hidden="true"><Icon name="sparkle" /></span>
+              <span class="sa-avatar ai" aria-hidden="true">
+                <img :src="brandMark" alt="" />
+              </span>
               <div class="sa-bubble">
                 <p class="sa-text">{{ greetingText }}</p>
               </div>
@@ -130,9 +134,9 @@
               :key="index"
               :class="['sa-turn', `sa-turn-${message.role}`]"
             >
-              <span v-if="message.role === 'ai'" class="sa-avatar ai" aria-hidden="true"
-                ><Icon name="sparkle"
-              /></span>
+              <span v-if="message.role === 'ai'" class="sa-avatar ai" aria-hidden="true">
+                <img :src="brandMark" alt="" />
+              </span>
               <div class="sa-bubble">
                 <div v-if="message.content" class="sa-text">
                   <AiMarkdown v-if="message.role === 'ai'" :text="message.content" />
@@ -317,6 +321,7 @@ import aiApi, { type QaSourcePayload } from '@/api/ai'
 import knowledgeApi from '@/api/knowledge'
 import resourceApi from '@/api/resource'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
+import brandMark from '@/assets/brand-mark.png'
 import { pickList, unwrap } from '@/utils/response'
 import { confirmDanger } from '@/utils/dangerConfirm'
 import { useAuthStore } from '@/stores/auth'
@@ -363,6 +368,7 @@ const inputRef = ref<HTMLTextAreaElement | null>(null)
 const streamRef = ref<HTMLElement | null>(null)
 const scopeId = ref(0)
 const activeId = ref('')
+const assistantName = ref('AI 助教')
 const sessionId = ref('')
 const sessionLoading = ref(false)
 const sending = ref(false)
@@ -398,8 +404,8 @@ const roundCount = computed(
 )
 const greetingText = computed(() =>
   scopeId.value
-    ? `我是《${scopeLabel.value}》的 AI 助教。回答会标注来自哪一章节；如果知识库中没有依据，我会直接说明，不编造内容。`
-    : '我是云枢 AI 助教。先在右上角选择课程，回答会标注章节来源；找不到依据时会直接说明，不编造内容。',
+    ? `我是《${scopeLabel.value}》的${assistantName.value}。回答会标注来自哪一章节；如果知识库中没有依据，我会直接说明，不编造内容。`
+    : `我是${assistantName.value}。先在右上角选择课程，回答会标注章节来源；找不到依据时会直接说明，不编造内容。`,
 )
 
 const suggestions = computed(() =>
@@ -934,10 +940,23 @@ function closeSessionMenus(event: MouseEvent) {
     })
 }
 
+async function loadAssistantName() {
+  try {
+    const list = unwrap<Array<{ name?: string; isDefault?: boolean | number; scope?: string }>>(
+      await aiApi.listAssistants(),
+    )
+    const fallback = list?.find((item) => item.isDefault || item.scope === 'DEFAULT')
+    if (fallback?.name) assistantName.value = fallback.name
+  } catch {
+    // 读取失败时保留「AI 助教」与平台 Logo，不影响问答主链路
+  }
+}
+
 onMounted(async () => {
   document.addEventListener('click', closeSessionMenus)
   await loadCourses()
   await loadSessions()
+  void loadAssistantName()
   void loadOverview()
   void nextTick(autosize)
 })
@@ -1002,9 +1021,14 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: var(--r-sm);
-  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
+  background: var(--surface);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(16, 111, 99, 0.24);
+  box-shadow: 0 6px 16px rgba(16, 111, 99, 0.16);
+}
+.sa-orb img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 .sa-orb .icon {
   width: 17px;
@@ -1242,8 +1266,13 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .sa-avatar.ai {
-  background: linear-gradient(150deg, #2a9a8b, #0e6a5f);
-  color: #fff;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+.sa-avatar.ai img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .sa-avatar.user {
   background: linear-gradient(150deg, #f0d9bd, #dcb78c);
@@ -1453,10 +1482,19 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  border: 1px solid var(--white-line, var(--line-strong));
-  border-radius: var(--r-xl);
-  background: var(--glass-2, var(--surface));
-  box-shadow: var(--sh-card);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line-strong));
+  border-radius: var(--r-composer);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 96%, white) 0%,
+    color-mix(in srgb, var(--surface-2) 82%, var(--surface) 18%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent),
+    0 18px 38px -20px color-mix(in srgb, var(--ink) 40%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--ink) 16%, transparent);
   backdrop-filter: blur(18px) saturate(1.04);
   transition:
     border-color var(--dur-fast) ease,
@@ -1464,21 +1502,35 @@ onBeforeUnmount(() => {
 }
 .sa-composer:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 18px 36px -18px color-mix(in srgb, var(--accent) 34%, transparent);
 }
-.sa-composer textarea {
+/* 压住全局 body[data-app='ui'] textarea 的边框/底色，避免输入区再套一层灰框 */
+body[data-app='ui'][data-style] .sa-composer textarea {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   max-height: 152px;
   padding: var(--space-2) 0;
   border: 0;
+  border-radius: var(--r-none);
   background: transparent;
+  box-shadow: none;
   color: var(--ink);
   font: inherit;
   font-size: 14px;
   line-height: 22px;
   resize: none;
   outline: none;
+}
+body[data-app='ui'][data-style] .sa-composer textarea:focus,
+body[data-app='ui'][data-style] .sa-composer textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 .sa-composer textarea::placeholder {
   color: var(--ink-4);

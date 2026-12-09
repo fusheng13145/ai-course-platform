@@ -2,6 +2,7 @@ package com.aicourse.service.component.ai;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.AiCallContext;
+import com.aicourse.domain.AiAssistantRuntime;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
@@ -203,7 +204,25 @@ public class AiDialogueComponent {
      * <p>历史只作为模型上下文，不重复写入数据库；本轮问题由调用方决定是否落库。</p>
      */
     public QaStreamVO streamChat(String question, Long courseId, List<Map<String, String>> history) {
-        if (!core.isProviderEnabled()) {
+        return streamChat(question, courseId, history, null);
+    }
+
+    /**
+     * 流式问答（带助手配置）。
+     *
+     * <p>助手只影响本轮的系统提示词、温度、历史窗口和可选供应商，不改变课程 ACL、
+     * 检索接地与出处回传口径。系统提示词由服务端拼接：助手人设/提示词在前，
+     * 课程检索接地在后，始终保留“资料不足要说明”的约束。</p>
+     */
+    public QaStreamVO streamChat(String question, Long courseId, List<Map<String, String>> history,
+                                 AiAssistantRuntime assistant) {
+        var providerOverride = assistant != null ? assistant.provider() : null;
+        if (providerOverride != null) {
+            if (!providerOverride.isConfigured()) {
+                throw new LLMUnavailableException(LLMUnavailableException.Kind.NOT_CONFIGURED,
+                        "所选助手的 API 配置不可用，请检查 Base URL / Key / 模型");
+            }
+        } else if (!core.isProviderEnabled()) {
             // 未配 Key 时过去把提示文案当成"流式回答"的第一帧发出去，界面看到的就是正常回答在打字；
             // 现在同步抛出 → 端点以 503 结束，SSE 根本不开播（口径与同步出口一致）
             throw new LLMUnavailableException(LLMUnavailableException.Kind.NOT_CONFIGURED,
@@ -231,10 +250,12 @@ public class AiDialogueComponent {
             }
         }
 
+        String assistantPrompt = assistant != null ? assistant.systemPrompt() : null;
+        String systemPrompt = joinPrompts(assistantPrompt, grounding);
         int historySize = history == null ? 0 : history.size();
-        List<Map<String, String>> messages = new ArrayList<>((grounding != null ? 1 : 0) + historySize + 1);
-        if (grounding != null) {
-            messages.add(Map.of("role", "system", "content", grounding));
+        List<Map<String, String>> messages = new ArrayList<>((systemPrompt != null ? 1 : 0) + historySize + 1);
+        if (systemPrompt != null) {
+            messages.add(Map.of("role", "system", "content", systemPrompt));
         }
         // 历史只接受 user/assistant 两种角色；system 由本方法统一注入，调用方不得夹带
         if (history != null) {
@@ -255,7 +276,14 @@ public class AiDialogueComponent {
         // 归属快照必须在本方法（Tomcat 线程、控制器作用域内）捕获：流式订阅发生在 Reactor 线程，
         // ThreadLocal 作用域跨线程即失效，快照是流终止回调落库（QA_STREAM 场景）的唯一归属来源
         AiCallContext.Snapshot callInfo = AiCallContext.capture();
-        Flux<String> tokens = core.stream(messages, 0.7, callInfo)
+        double temperature = assistant != null && assistant.temperature() != null
+                ? assistant.temperature() : 0.7;
+        String providerLabel = assistant != null && providerOverride != null
+                ? "assistant+" + assistant.id() : null;
+        Flux<String> rawTokens = providerOverride == null
+                ? core.stream(messages, temperature, callInfo)
+                : core.stream(messages, temperature, callInfo, providerOverride, providerLabel);
+        Flux<String> tokens = rawTokens
                 .onErrorMap(e -> {
                     log.error("流式问答调用失败: {}", e.getMessage(), e);
                     core.recordAiFailure("chat");
@@ -267,6 +295,18 @@ public class AiDialogueComponent {
                     return new BusinessException(ApiCode.SERVICE_UNAVAILABLE, e.getMessage(), e);
                 });
         return new QaStreamVO(tokens, sources);
+    }
+
+    private static String joinPrompts(String assistantPrompt, String grounding) {
+        boolean hasAssistant = assistantPrompt != null && !assistantPrompt.isBlank();
+        boolean hasGrounding = grounding != null && !grounding.isBlank();
+        if (hasAssistant && hasGrounding) {
+            return assistantPrompt.trim() + "\n\n" + grounding;
+        }
+        if (hasAssistant) {
+            return assistantPrompt.trim();
+        }
+        return hasGrounding ? grounding : null;
     }
 
     /**

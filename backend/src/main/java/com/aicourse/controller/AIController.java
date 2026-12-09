@@ -12,6 +12,7 @@ import com.aicourse.entity.AiChatSession;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AIAccessSupport;
 import com.aicourse.service.AIService;
+import com.aicourse.service.AiAssistantService;
 import com.aicourse.service.AiChatSessionService;
 import com.aicourse.common.AiCallContext;
 import com.aicourse.vo.QaAnswerVO;
@@ -22,6 +23,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -65,15 +67,27 @@ public class AIController {
     private final AiChatSessionService aiChatSessionService;
     private final AIAccessSupport aiAccessSupport;
     private final AiTutorContextService tutorContextService;
+    private final AiAssistantService aiAssistantService;
 
+    @Autowired
     public AIController(AIService aiService,
                         AiChatSessionService aiChatSessionService,
                         AIAccessSupport aiAccessSupport,
-                        AiTutorContextService tutorContextService) {
+                        AiTutorContextService tutorContextService,
+                        AiAssistantService aiAssistantService) {
         this.aiService = aiService;
         this.aiChatSessionService = aiChatSessionService;
         this.aiAccessSupport = aiAccessSupport;
         this.tutorContextService = tutorContextService;
+        this.aiAssistantService = aiAssistantService;
+    }
+
+    /** 兼容既有单测构造：未注入助手服务时不改变原流式调用路径。 */
+    public AIController(AIService aiService,
+                        AiChatSessionService aiChatSessionService,
+                        AIAccessSupport aiAccessSupport,
+                        AiTutorContextService tutorContextService) {
+        this(aiService, aiChatSessionService, aiAccessSupport, tutorContextService, null);
     }
 
     // ==================== 智能问答（3个接口） ====================
@@ -338,14 +352,31 @@ public class AIController {
      * 流式智能问答 - SSE 逐 token 推送（含课程资料溯源）。
      * GET /api/ai/qa/stream
      */
+    /**
+     * 兼容既有单测的 6 参调用：不指定助手时等价于使用默认助手。
+     * 正式 HTTP 入口仍是下面带 {@code assistantId} 的 7 参方法。
+     */
+    public Flux<String> streamChat(String question,
+                                   Long courseId,
+                                   String sessionId,
+                                   Long chapterId,
+                                   Long knowledgePointId,
+                                   Authentication auth) {
+        return streamChat(question, courseId, sessionId, chapterId, knowledgePointId, null, auth);
+    }
+
     @GetMapping(value = "/qa/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> streamChat(@RequestParam @NotBlank(message = "提问内容不能为空") String question,
                                    @RequestParam(required = false) Long courseId,
                                    @RequestParam(required = false) String sessionId,
                                    @RequestParam(required = false) Long chapterId,
                                    @RequestParam(required = false) Long knowledgePointId,
+                                   @RequestParam(required = false) Long assistantId,
                                    Authentication auth) {
         final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
+        // 助手配置在请求线程内解析：默认助手或本人个人助手，越权/停用直接 403/400。
+        final var assistant = aiAssistantService == null
+                ? null : aiAssistantService.resolveForUse(assistantId, auth);
         // 章节/知识点上下文用于增强本轮检索与提示词；课程归属以解析结果为准
         final AiTutorContextService.ResolvedContext context =
                 tutorContextService.resolve(courseId, chapterId, knowledgePointId, auth);
@@ -385,10 +416,12 @@ public class AIController {
         final String enrichedQuestion = context == null
                 ? question : context.promptText() + "\n\n用户问题：" + question;
 
-        // 历史只取最近 20 条，防止长会话把提示词撑爆；本轮问题在读取后单独追加，避免重复
+        // 历史只取助手配置的窗口（默认 20 条），防止长会话把提示词撑爆；本轮问题在读取后单独追加
         List<Map<String, String>> history = new ArrayList<>();
         List<AiChatMessage> stored = aiChatSessionService.getMessages(sid);
-        int start = Math.max(0, stored.size() - 20);
+        int historyLimit = assistant == null || assistant.historyLimit() == null
+                ? 20 : assistant.historyLimit();
+        int start = Math.max(0, stored.size() - Math.max(0, historyLimit));
         for (int i = start; i < stored.size(); i++) {
             AiChatMessage message = stored.get(i);
             if (message == null || message.getContent() == null || message.getContent().isBlank()) {
@@ -406,7 +439,9 @@ public class AIController {
 
         // 作用域仅覆盖 Tomcat 线程内的服务编排：AiDialogueComponent 在其中捕获归属快照供流式落库
         QaStreamVO stream = AiCallContext.run(userId, effectiveCourseId, "QA_STREAM",
-                () -> aiService.streamChat(enrichedQuestion, effectiveCourseId, history));
+                () -> assistant == null
+                        ? aiService.streamChat(enrichedQuestion, effectiveCourseId, history)
+                        : aiService.streamChat(enrichedQuestion, effectiveCourseId, history, assistant));
 
         // 出处与 /qa/ask 同口径：原文下发，不做 HTML 转义
         List<QaSourceVO> sources = stream.getSources() != null ? stream.getSources() : List.of();
