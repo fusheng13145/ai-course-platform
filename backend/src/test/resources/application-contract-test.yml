@@ -166,6 +166,8 @@ spring:
         - classpath:db/migration/V62__knowledge_point_resources.sql
         # V63（2026-12-07）：题目知识点显式绑定（新表 + 精确名称回填）
         - classpath:db/migration/V63__question_knowledge_points.sql
+        # V64（2026-12-09）：章节顺序解锁（纯加列）
+        - classpath:db/migration/V64__sequential_chapter_unlock.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

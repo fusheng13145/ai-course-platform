@@ -325,8 +325,95 @@ public class ChapterOutlineComponent {
         result.put("taskPointTotal", total);
         result.put("taskPointDone", done);
         result.put("completionPercent", total == 0 ? 0 : Math.round(done * 100.0 / total));
-        result.put("chapters", buildTree(tree));
+        Course course = courseService.getById(courseId);
+        boolean sequentialUnlock = course != null && Boolean.TRUE.equals(course.getSequentialUnlock());
+        List<Map<String, Object>> treeNodes = buildTree(tree);
+        applySequentialLocks(treeNodes, sequentialUnlock, chapters);
+        result.put("sequentialUnlock", sequentialUnlock);
+        result.put("chapters", treeNodes);
         return result;
+    }
+
+    /**
+     * 学生章节入口拦截（L0-03）：课程开启顺序解锁时，未解锁章节直接 403。
+     * 教师/管理端不调用本方法；学生接口的章节内取题、提交、进度上报同样经此校验。
+     */
+    @Transactional(readOnly = true)
+    public void assertChapterUnlocked(Long userId, Long courseId, Long chapterId) {
+        if (courseId == null || chapterId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "课程或章节参数缺失");
+        }
+        Course course = courseService.getById(courseId);
+        if (course == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "课程不存在");
+        }
+        CourseChapter chapter = chapterService.getById(chapterId);
+        if (chapter == null || !Objects.equals(chapter.getCourseId(), courseId)) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "章节不存在");
+        }
+        if (!Boolean.TRUE.equals(course.getSequentialUnlock())) {
+            return;
+        }
+        Map<String, Object> outline = studentOutline(userId, courseId);
+        Map<String, Object> node = findChapterNode(asChapterList(outline.get("chapters")), chapterId);
+        if (node != null && Boolean.TRUE.equals(node.get("locked"))) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "请先完成上一章节的任务点");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> asChapterList(Object value) {
+        return value instanceof List<?> list ? (List<Map<String, Object>>) list : Collections.emptyList();
+    }
+
+    private static Map<String, Object> findChapterNode(List<Map<String, Object>> nodes, Long chapterId) {
+        if (nodes == null) {
+            return null;
+        }
+        for (Map<String, Object> node : nodes) {
+            Object id = node.get("id");
+            if (id instanceof Number number && number.longValue() == chapterId) {
+                return node;
+            }
+            Map<String, Object> nested = findChapterNode(asChapterList(node.get("children")), chapterId);
+            if (nested != null) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 同级章节顺序解锁：首个章节（或免锁章节）始终可进；其余需前一章节任务点全部完成。
+     * 父章节锁定时，其子章节一并锁定；没有任务点的章节视为已完成，不阻塞后续章节。
+     */
+    private void applySequentialLocks(List<Map<String, Object>> siblings, boolean sequentialUnlock,
+                                      List<CourseChapter> chapters) {
+        if (siblings == null || siblings.isEmpty()) {
+            return;
+        }
+        Map<Long, CourseChapter> byId = chapters.stream()
+                .filter(chapter -> chapter.getId() != null)
+                .collect(Collectors.toMap(CourseChapter::getId, Function.identity(), (a, b) -> a));
+        applySequentialLocks(siblings, sequentialUnlock, byId, true);
+    }
+
+    private void applySequentialLocks(List<Map<String, Object>> siblings, boolean sequentialUnlock,
+                                      Map<Long, CourseChapter> chapterById, boolean parentUnlocked) {
+        boolean previousDone = true;
+        for (Map<String, Object> node : siblings) {
+            Object rawId = node.get("id");
+            Long id = rawId instanceof Number number ? number.longValue() : null;
+            CourseChapter chapter = id == null ? null : chapterById.get(id);
+            boolean exempt = chapter != null && Boolean.TRUE.equals(chapter.getUnlockExempt());
+            boolean unlocked = parentUnlocked && (!sequentialUnlock || exempt || previousDone);
+            node.put("locked", !unlocked);
+            node.put("lockReason", unlocked ? null : "完成上一章节后解锁");
+            boolean selfDone = Boolean.TRUE.equals(node.get("allDone"))
+                    || ((Number) node.getOrDefault("taskPointTotal", 0)).intValue() == 0;
+            applySequentialLocks(asChapterList(node.get("children")), sequentialUnlock, chapterById, unlocked);
+            previousDone = previousDone && selfDone;
+        }
     }
 
     /**
@@ -535,6 +622,7 @@ public class ChapterOutlineComponent {
         node.put("orderIndex", chapter.getOrderIndex() != null ? chapter.getOrderIndex() : Integer.valueOf(0));
         node.put("duration", chapter.getDuration());
         node.put("isPublished", Boolean.TRUE.equals(chapter.getIsPublished()));
+        node.put("unlockExempt", Boolean.TRUE.equals(chapter.getUnlockExempt()));
         node.put("parentId", chapter.getParentId());
         node.put("hasLegacyContent", chapter.getContent() != null && !chapter.getContent().isBlank());
         return node;

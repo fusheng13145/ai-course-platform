@@ -82,6 +82,9 @@ public class CourseSaveDTO {
     @Schema(description = "学生题库刷题开关；缺省补 false")
     private Boolean questionPracticeEnabled;
 
+    @Schema(description = "章节顺序解锁开关；缺省补 false")
+    private Boolean sequentialUnlock;
+
     @Schema(description = "课程状态；缺省补 ACTIVE", allowableValues = {"ACTIVE", "INACTIVE"})
     private String status;
 
@@ -121,6 +124,7 @@ public class CourseSaveDTO {
         course.setEnrollmentType(enrollmentType);
         course.setMaxStudents(maxStudents);
         course.setQuestionPracticeEnabled(questionPracticeEnabled);
+        course.setSequentialUnlock(sequentialUnlock);
         course.setStatus(status);
         course.setIsActive(isActive);
         course.setStartDate(startDate);

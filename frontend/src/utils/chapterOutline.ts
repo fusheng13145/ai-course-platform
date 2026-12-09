@@ -56,6 +56,11 @@ export interface OutlineChapter {
   title: string
   orderIndex: number
   isPublished: boolean
+  /** 顺序解锁下本章是否免锁（教师配置） */
+  unlockExempt: boolean
+  /** 顺序解锁未开启时恒为 false */
+  locked: boolean
+  lockReason: string | null
   items: OutlineItem[]
   children: OutlineChapter[]
   taskPointTotal: number
@@ -65,6 +70,7 @@ export interface OutlineChapter {
 
 export interface ChapterOutline {
   courseId: number
+  sequentialUnlock: boolean
   taskPointTotal: number
   taskPointDone: number
   completionPercent: number
@@ -180,6 +186,9 @@ function normalizeChapter(raw: unknown): OutlineChapter {
     title: text(row.title) || '未命名章节',
     orderIndex: num(row.orderIndex),
     isPublished: row.isPublished == null ? true : flag(row.isPublished),
+    unlockExempt: flag(row.unlockExempt),
+    locked: flag(row.locked),
+    lockReason: row.lockReason == null ? null : text(row.lockReason),
     items: list(row.items).map(normalizeItem),
     children: list(row.children).map(normalizeChapter),
     taskPointTotal: num(row.taskPointTotal),
@@ -196,6 +205,7 @@ export function normalizeOutline(payload: unknown): ChapterOutline {
   const done = num(body.taskPointDone)
   return {
     courseId: num(body.courseId),
+    sequentialUnlock: flag(body.sequentialUnlock),
     taskPointTotal: total,
     taskPointDone: done,
     completionPercent:

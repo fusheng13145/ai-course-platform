@@ -63,6 +63,12 @@ public class CourseChapter {
     private Boolean isPublished;
 
     /**
+     * 顺序解锁下本章是否免锁（L0-03，V64）。默认 false。
+     */
+    @TableField("unlock_exempt")
+    private Boolean unlockExempt;
+
+    /**
      * 创建时间（自动填充）
      */
     @TableField(fill = FieldFill.INSERT)

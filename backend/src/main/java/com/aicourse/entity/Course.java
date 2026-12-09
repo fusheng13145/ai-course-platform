@@ -171,6 +171,13 @@ public class Course {
     private Boolean questionPracticeEnabled;
 
     /**
+     * 章节顺序解锁开关（L0-03，V64）。
+     * 默认关闭；开启后同一父章节下的后续章节需前一章节任务点全部完成才可进入。
+     */
+    @TableField("sequential_unlock")
+    private Boolean sequentialUnlock;
+
+    /**
      * 课程库定义ID（V28）：courses 是开课任务，定义层只保存跨学期稳定的课程身份。
      */
     private Long definitionId;

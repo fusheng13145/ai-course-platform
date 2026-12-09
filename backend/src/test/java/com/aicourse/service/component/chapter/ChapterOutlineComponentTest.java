@@ -454,6 +454,62 @@ class ChapterOutlineComponentTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    @DisplayName("顺序解锁-开启后后续章节锁定并可拦截，关闭时全部可进")
+    void sequentialUnlock() {
+        stubStudentRecords();
+        assertEquals(ApiCode.BAD_REQUEST, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, null, 1L)).getCode());
+        assertEquals(ApiCode.BAD_REQUEST, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, null)).getCode());
+        assertEquals(ApiCode.NOT_FOUND, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 1L)).getCode());
+        Course course = new Course();
+        course.setSequentialUnlock(true);
+        when(courseService.getById(COURSE)).thenReturn(course);
+        assertEquals(ApiCode.NOT_FOUND, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 99L)).getCode());
+        CourseChapter foreign = chapter(6L, null, 6, true, null);
+        foreign.setCourseId(99L);
+        when(chapterService.getById(6L)).thenReturn(foreign);
+        assertEquals(ApiCode.NOT_FOUND, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 6L)).getCode());
+
+        Map<String, Object> outline = component.studentOutline(STUDENT, COURSE);
+        List<Map<String, Object>> roots = (List<Map<String, Object>>) outline.get("chapters");
+        assertEquals(true, outline.get("sequentialUnlock"));
+        assertEquals(false, roots.get(0).get("locked"), "第一章默认解锁");
+        assertEquals(true, roots.get(1).get("locked"), "第一章未完成任务点，第二章锁定");
+        assertEquals("完成上一章节后解锁", roots.get(1).get("lockReason"));
+
+        component.assertChapterUnlocked(STUDENT, COURSE, 1L);
+        assertEquals(ApiCode.FORBIDDEN, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 4L)).getCode());
+
+        // 免锁章节：即使前一章未完成也可直接进入
+        chapters.get(3).setUnlockExempt(true);
+        List<Map<String, Object>> exemptRoots = (List<Map<String, Object>>)
+                component.studentOutline(STUDENT, COURSE).get("chapters");
+        assertEquals(false, exemptRoots.get(1).get("locked"), "免锁章节不要求先完成上一章");
+        chapters.get(3).setUnlockExempt(false);
+
+        // 父章节锁定时，其子章节一并锁定（免锁也只在本级生效）
+        CourseChapter nested = chapter(5L, 4L, 1, true, null);
+        nested.setUnlockExempt(true);
+        chapters.add(nested);
+        when(chapterService.getById(5L)).thenReturn(nested);
+        List<Map<String, Object>> lockedTree = (List<Map<String, Object>>)
+                component.studentOutline(STUDENT, COURSE).get("chapters");
+        assertEquals(true, children(lockedTree.get(1)).get(0).get("locked"), "父章节锁定则子章节锁定");
+
+        course.setSequentialUnlock(false);
+        Map<String, Object> open = component.studentOutline(STUDENT, COURSE);
+        List<Map<String, Object>> openRoots = (List<Map<String, Object>>) open.get("chapters");
+        assertEquals(false, openRoots.get(1).get("locked"), "关闭顺序解锁后全部可进");
+        component.assertChapterUnlocked(STUDENT, COURSE, 4L);
+    }
+
+    @Test
     @DisplayName("学生大纲-未登录访客可看开放课程的大纲，但没有完成态")
     void studentOutlineWithoutUser() {
         Map<String, Object> result = component.studentOutline(null, COURSE);

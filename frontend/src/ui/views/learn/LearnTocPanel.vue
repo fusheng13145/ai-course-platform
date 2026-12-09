@@ -45,12 +45,14 @@
         <button
           type="button"
           class="toc-row"
-          :class="{ 'is-current': chapter.id === currentChapterId }"
-          @click="emit('goChapter', chapter.id)"
+          :class="{ 'is-current': chapter.id === currentChapterId, 'is-locked': chapter.locked }"
+          :disabled="chapter.locked"
+          @click="!chapter.locked && emit('goChapter', chapter.id)"
         >
           <span class="toc-number">{{ chapter.number }}</span>
           <span class="toc-title">{{ chapter.title }}</span>
-          <em v-if="chapter.taskPointTotal"
+          <em v-if="chapter.locked">待解锁</em>
+          <em v-else-if="chapter.taskPointTotal"
             >{{ chapter.taskPointDone }}/{{ chapter.taskPointTotal }}</em
           >
         </button>
@@ -140,6 +142,10 @@ function onKeyword(event: Event) {
 }
 .toc-row.is-current {
   font-weight: 600;
+}
+.toc-row.is-locked {
+  color: var(--ink-3);
+  cursor: not-allowed;
 }
 .toc-dot {
   display: grid;

@@ -45,6 +45,9 @@ function chapter(
     title,
     orderIndex: 0,
     isPublished: true,
+    unlockExempt: false,
+    locked: false,
+    lockReason: null,
     items,
     children,
     taskPointTotal: taskPoints.length,
@@ -281,6 +284,7 @@ describe('normalizeOutline · 课程大纲', () => {
   it('非对象载荷给空大纲而不是抛错', () => {
     expect(normalizeOutline(null)).toEqual({
       courseId: 0,
+      sequentialUnlock: false,
       taskPointTotal: 0,
       taskPointDone: 0,
       completionPercent: 0,

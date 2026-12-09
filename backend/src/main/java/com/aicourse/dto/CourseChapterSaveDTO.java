@@ -36,6 +36,9 @@ public class CourseChapterSaveDTO {
     @Schema(description = "是否发布")
     private Boolean isPublished;
 
+    @Schema(description = "顺序解锁下本章是否免锁；缺省 false")
+    private Boolean unlockExempt;
+
     @Schema(description = "所属课程ID；仅在创建时生效，更新忽略（以既有章节归属为准）", example = "1")
     private Long courseId;
 
@@ -52,6 +55,7 @@ public class CourseChapterSaveDTO {
         chapter.setOrderIndex(orderIndex);
         chapter.setDuration(duration);
         chapter.setIsPublished(isPublished);
+        chapter.setUnlockExempt(unlockExempt);
         chapter.setCourseId(courseId);
     }
 }

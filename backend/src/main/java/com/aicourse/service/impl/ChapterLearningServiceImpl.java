@@ -6,7 +6,9 @@ import com.aicourse.dto.ChapterItemReorderDTO;
 import com.aicourse.dto.ChapterItemSaveDTO;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
 import com.aicourse.entity.ChapterItem;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.service.ChapterLearningService;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.component.chapter.ChapterAnnotationComponent;
 import com.aicourse.service.component.chapter.ChapterItemManageComponent;
 import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
@@ -34,6 +36,7 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
     private final ChapterItemProgressComponent progressComponent;
     private final ChapterQuizComponent quizComponent;
     private final ChapterAnnotationComponent annotationComponent;
+    private final CourseChapterService chapterService;
 
     public ChapterLearningServiceImpl(ChapterItemReconcileComponent reconcileComponent,
                                       ChapterOutlineComponent outlineComponent,
@@ -41,7 +44,8 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
                                       ChapterItemManageComponent manageComponent,
                                       ChapterItemProgressComponent progressComponent,
                                       ChapterQuizComponent quizComponent,
-                                      ChapterAnnotationComponent annotationComponent) {
+                                      ChapterAnnotationComponent annotationComponent,
+                                      CourseChapterService chapterService) {
         this.reconcileComponent = reconcileComponent;
         this.outlineComponent = outlineComponent;
         this.view = view;
@@ -49,6 +53,7 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
         this.progressComponent = progressComponent;
         this.quizComponent = quizComponent;
         this.annotationComponent = annotationComponent;
+        this.chapterService = chapterService;
     }
 
     @Override
@@ -73,6 +78,11 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
 
     @Override
     public Map<String, Object> chapterItems(Long chapterId, boolean studentView, Long userId) {
+        if (studentView) {
+            CourseChapter chapter = chapterService.getById(chapterId);
+            outlineComponent.assertChapterUnlocked(userId,
+                    chapter == null ? null : chapter.getCourseId(), chapterId);
+        }
         return outlineComponent.chapterItems(chapterId, studentView, userId);
     }
 
@@ -98,38 +108,56 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
 
     @Override
     public Map<String, Object> reportProgress(Long userId, Long courseId, Long itemId, ChapterItemProgressDTO dto) {
+        assertItemUnlocked(userId, courseId, itemId);
         return progressComponent.report(userId, courseId, itemId, dto);
     }
 
     @Override
     public Map<String, Object> getQuiz(Long userId, Long courseId, Long itemId) {
+        assertItemUnlocked(userId, courseId, itemId);
         return quizComponent.getForStudent(userId, courseId, itemId);
     }
 
     @Override
     public Map<String, Object> submitQuiz(Long userId, Long courseId, Long itemId, ChapterQuizSubmitDTO dto) {
+        assertItemUnlocked(userId, courseId, itemId);
         return quizComponent.submit(userId, courseId, itemId, dto);
     }
 
     @Override
     public Map<String, Object> getQuizAttempt(Long userId, Long courseId, Long itemId, Long attemptId) {
+        assertItemUnlocked(userId, courseId, itemId);
         return quizComponent.getAttempt(userId, courseId, itemId, attemptId);
     }
 
     @Override
     public List<Map<String, Object>> listAnnotations(Long userId, Long courseId, Long chapterId) {
+        outlineComponent.assertChapterUnlocked(userId, courseId, chapterId);
         return annotationComponent.list(userId, courseId, chapterId);
     }
 
     @Override
     public Map<String, Object> addAnnotation(Long userId, Long courseId, Long itemId,
                                              ChapterAnnotationSaveDTO dto) {
+        assertItemUnlocked(userId, courseId, itemId);
         return annotationComponent.add(userId, courseId, itemId, dto);
     }
 
     @Override
     public void deleteAnnotation(Long userId, Long annotationId) {
         annotationComponent.delete(userId, annotationId);
+    }
+
+    /**
+     * 学生任务点入口的顺序解锁校验（L0-03）：由任务点反查所属章节，再交大纲协作者判定锁态。
+     * 章节不存在时 requireItem 会抛 404；这里不吞异常，避免绕过锁态。
+     */
+    private void assertItemUnlocked(Long userId, Long courseId, Long itemId) {
+        if (itemId == null) {
+            return;
+        }
+        ChapterItem item = manageComponent.requireItem(itemId);
+        outlineComponent.assertChapterUnlocked(userId, courseId, item.getChapterId());
     }
 
     /** 写接口的回显：带正文与引用信息，供编辑器直接回填。 */

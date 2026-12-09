@@ -155,6 +155,13 @@
               <span>允许本课程学生进入题库刷题</span>
             </label>
           </div>
+          <div class="field span-2 practice-setting">
+            <span>章节顺序解锁</span>
+            <label class="practice-toggle">
+              <input v-model="form.sequentialUnlock" type="checkbox" />
+              <span>按章节顺序学习，完成上一章节任务点后才可进入下一章节</span>
+            </label>
+          </div>
         </div>
         <p v-if="formError" class="form-error">{{ formError }}</p>
       </template>
@@ -269,6 +276,7 @@ const form = reactive({
   maxStudents: 100,
   plannedSections: 1,
   questionPracticeEnabled: false,
+  sequentialUnlock: false,
 })
 
 const rosterOpen = ref(false)
@@ -349,6 +357,10 @@ async function openEdit() {
       body?.questionPracticeEnabled === true ||
       body?.questionPracticeEnabled === 1 ||
       body?.questionPracticeEnabled === '1'
+    form.sequentialUnlock =
+      body?.sequentialUnlock === true ||
+      body?.sequentialUnlock === 1 ||
+      body?.sequentialUnlock === '1'
   }
   editLoading.value = false
 }

@@ -233,6 +233,10 @@
           <span>时长（分钟）</span>
           <input v-model.number="form.duration" class="input" type="number" min="0" />
         </label>
+        <label class="field span-2 practice-toggle">
+          <input v-model="form.unlockExempt" type="checkbox" />
+          <span>顺序解锁下本章免锁（作为入口章节，不要求先完成上一章）</span>
+        </label>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
       <template #footer>
@@ -316,6 +320,7 @@ interface ChapterNode {
   orderIndex?: number
   duration?: number
   isPublished?: boolean
+  unlockExempt?: boolean
   taskCount?: number
   completionRate?: number | string
   children?: ChapterNode[]
@@ -358,7 +363,7 @@ const dialogMode = ref<'create' | 'edit'>('create')
 const editingId = ref<number | string | null>(null)
 const saving = ref(false)
 const formError = ref('')
-const form = reactive({ title: '', orderIndex: 0, duration: 0 })
+const form = reactive({ title: '', orderIndex: 0, duration: 0, unlockExempt: false })
 
 const importOpen = ref(false)
 const importing = ref(false)
@@ -592,6 +597,7 @@ function resetForm() {
   form.title = ''
   form.orderIndex = 0
   form.duration = 0
+  form.unlockExempt = false
   editingId.value = null
 }
 
@@ -609,6 +615,7 @@ function openEdit(node: ChapterNode) {
   form.title = node.title || ''
   form.orderIndex = node.orderIndex ?? 0
   form.duration = node.duration ?? 0
+  form.unlockExempt = node.unlockExempt === true
   dialogOpen.value = true
 }
 
@@ -625,6 +632,7 @@ async function save() {
       title: form.title.trim(),
       orderIndex: form.orderIndex,
       duration: form.duration,
+      unlockExempt: form.unlockExempt,
     }
     if (dialogMode.value === 'create') {
       await chapterApi.createChapter({ courseId: props.courseId, ...payload })
@@ -731,6 +739,11 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.practice-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
 }
 .chapter-tree {
   display: flex;

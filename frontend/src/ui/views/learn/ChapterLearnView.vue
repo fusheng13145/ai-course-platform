@@ -191,7 +191,7 @@
           <button
             class="btn btn-ghost"
             type="button"
-            :disabled="!payload.prevChapterId"
+            :disabled="!payload.prevChapterId || isChapterLocked(payload.prevChapterId)"
             @click="goChapter(payload.prevChapterId)"
           >
             上一节
@@ -199,7 +199,7 @@
           <button
             class="btn"
             type="button"
-            :disabled="!payload.nextChapterId"
+            :disabled="!payload.nextChapterId || isChapterLocked(payload.nextChapterId)"
             @click="goChapter(payload.nextChapterId)"
           >
             下一节
@@ -1049,8 +1049,15 @@ function backToCourse() {
   void router.push(`/${roleKey.value}/courses/${courseId.value}/chapters`)
 }
 
+function isChapterLocked(id: number | null): boolean {
+  if (!id) return false
+  const walk = (rows: OutlineChapter[]): boolean =>
+    rows.some((chapter) => (chapter.id === id ? chapter.locked : walk(chapter.children)))
+  return walk(outlineChapters.value as OutlineChapter[])
+}
+
 function goChapter(id: number | null) {
-  if (id) void router.push(chapterLearnPath(courseId.value, id))
+  if (id && !isChapterLocked(id)) void router.push(chapterLearnPath(courseId.value, id))
 }
 
 async function jumpToId(id: number | null) {

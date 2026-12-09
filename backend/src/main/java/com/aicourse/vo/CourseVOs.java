@@ -52,6 +52,7 @@ public final class CourseVOs {
         private LocalDateTime updatedAt;
         private Long semesterId;
         private Boolean questionPracticeEnabled;
+        private Boolean sequentialUnlock;
         private Long definitionId;
         private Integer plannedSections;
         private LocalDateTime completedAt;
@@ -95,6 +96,7 @@ public final class CourseVOs {
             vo.setUpdatedAt(course.getUpdatedAt());
             vo.setSemesterId(course.getSemesterId());
             vo.setQuestionPracticeEnabled(course.getQuestionPracticeEnabled());
+            vo.setSequentialUnlock(course.getSequentialUnlock());
             vo.setDefinitionId(course.getDefinitionId());
             vo.setPlannedSections(course.getPlannedSections());
             vo.setCompletedAt(course.getCompletedAt());
