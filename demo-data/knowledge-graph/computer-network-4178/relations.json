@@ -19968,5 +19968,985 @@
     "relationType": "PREREQUISITE",
     "isQuarantined": false,
     "rawRelationType": null
+  },
+  {
+    "id": 7300001,
+    "sourceId": 7300000,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.1 计算机网络在信息时代中的作用」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300002,
+    "sourceId": 7300001,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.2 互联网概述」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300003,
+    "sourceId": 7300002,
+    "strength": 1.0,
+    "targetId": 7300001,
+    "description": "教材小节「1.2.1 网络的网络」属于「1.2 互联网概述」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300004,
+    "sourceId": 7300003,
+    "strength": 1.0,
+    "targetId": 7300001,
+    "description": "教材小节「1.2.2 互联网基础结构发展的三个阶段」属于「1.2 互联网概述」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300005,
+    "sourceId": 7300004,
+    "strength": 1.0,
+    "targetId": 7300001,
+    "description": "教材小节「1.2.3 互联网的标准化工作」属于「1.2 互联网概述」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300006,
+    "sourceId": 7300005,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.3 互联网的组成」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300007,
+    "sourceId": 7300006,
+    "strength": 1.0,
+    "targetId": 7300005,
+    "description": "教材小节「1.3.1 互联网的边缘部分」属于「1.3 互联网的组成」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300008,
+    "sourceId": 7300007,
+    "strength": 1.0,
+    "targetId": 7300005,
+    "description": "教材小节「1.3.2 互联网的核心部分」属于「1.3 互联网的组成」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300009,
+    "sourceId": 7300008,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.4 计算机网络在我国的发展」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300010,
+    "sourceId": 7300009,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.5 计算机网络的类别」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300011,
+    "sourceId": 7300010,
+    "strength": 1.0,
+    "targetId": 7300009,
+    "description": "教材小节「1.5.1 计算机网络的定义」属于「1.5 计算机网络的类别」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300012,
+    "sourceId": 7300011,
+    "strength": 1.0,
+    "targetId": 7300009,
+    "description": "教材小节「1.5.2 几种不同类别的计算机网络」属于「1.5 计算机网络的类别」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300013,
+    "sourceId": 7300012,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.6 计算机网络的性能」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300014,
+    "sourceId": 7300013,
+    "strength": 1.0,
+    "targetId": 7300012,
+    "description": "教材小节「1.6.1 计算机网络的性能指标」属于「1.6 计算机网络的性能」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300015,
+    "sourceId": 7300014,
+    "strength": 1.0,
+    "targetId": 7300012,
+    "description": "教材小节「1.6.2 计算机网络的非性能特征」属于「1.6 计算机网络的性能」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300016,
+    "sourceId": 7300015,
+    "strength": 1.0,
+    "targetId": 7100000,
+    "description": "教材小节「1.7 计算机网络体系结构」属于「第1章 网络概述与体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300017,
+    "sourceId": 7300016,
+    "strength": 1.0,
+    "targetId": 7300015,
+    "description": "教材小节「1.7.1 计算机网络体系结构的形成」属于「1.7 计算机网络体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300018,
+    "sourceId": 7300017,
+    "strength": 1.0,
+    "targetId": 7300015,
+    "description": "教材小节「1.7.2 协议与划分层次」属于「1.7 计算机网络体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300019,
+    "sourceId": 7300018,
+    "strength": 1.0,
+    "targetId": 7300015,
+    "description": "教材小节「1.7.3 具有五层协议的体系结构」属于「1.7 计算机网络体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300020,
+    "sourceId": 7300019,
+    "strength": 1.0,
+    "targetId": 7300015,
+    "description": "教材小节「1.7.4 实体、协议、服务和服务访问点」属于「1.7 计算机网络体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300021,
+    "sourceId": 7300020,
+    "strength": 1.0,
+    "targetId": 7300015,
+    "description": "教材小节「1.7.5 TCP/IP的体系结构」属于「1.7 计算机网络体系结构」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300022,
+    "sourceId": 7300021,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.1 物理层的基本概念」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300023,
+    "sourceId": 7300022,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.2 数据通信的基础知识」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300024,
+    "sourceId": 7300023,
+    "strength": 1.0,
+    "targetId": 7300022,
+    "description": "教材小节「2.2.1 数据通信系统的模型」属于「2.2 数据通信的基础知识」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300025,
+    "sourceId": 7300024,
+    "strength": 1.0,
+    "targetId": 7300022,
+    "description": "教材小节「2.2.2 有关信道的几个基本概念」属于「2.2 数据通信的基础知识」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300026,
+    "sourceId": 7300025,
+    "strength": 1.0,
+    "targetId": 7300022,
+    "description": "教材小节「2.2.3 信道的极限容量」属于「2.2 数据通信的基础知识」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300027,
+    "sourceId": 7300026,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.3 物理层下面的传输媒体」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300028,
+    "sourceId": 7300027,
+    "strength": 1.0,
+    "targetId": 7300026,
+    "description": "教材小节「2.3.1 导引型传输媒体」属于「2.3 物理层下面的传输媒体」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300029,
+    "sourceId": 7300028,
+    "strength": 1.0,
+    "targetId": 7300026,
+    "description": "教材小节「2.3.2 非导引型传输媒体」属于「2.3 物理层下面的传输媒体」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300030,
+    "sourceId": 7300029,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.4 信道复用技术」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300031,
+    "sourceId": 7300030,
+    "strength": 1.0,
+    "targetId": 7300029,
+    "description": "教材小节「2.4.1 频分复用、时分复用和统计时分复用」属于「2.4 信道复用技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300032,
+    "sourceId": 7300031,
+    "strength": 1.0,
+    "targetId": 7300029,
+    "description": "教材小节「2.4.2 波分复用」属于「2.4 信道复用技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300033,
+    "sourceId": 7300032,
+    "strength": 1.0,
+    "targetId": 7300029,
+    "description": "教材小节「2.4.3 码分复用」属于「2.4 信道复用技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300034,
+    "sourceId": 7300033,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.5 数字传输系统」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300035,
+    "sourceId": 7300034,
+    "strength": 1.0,
+    "targetId": 7100001,
+    "description": "教材小节「2.6 宽带接入技术」属于「第2章 物理层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300036,
+    "sourceId": 7300035,
+    "strength": 1.0,
+    "targetId": 7300034,
+    "description": "教材小节「2.6.1 ADSL技术」属于「2.6 宽带接入技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300037,
+    "sourceId": 7300036,
+    "strength": 1.0,
+    "targetId": 7300034,
+    "description": "教材小节「2.6.2 光纤同轴混合网(HFC网)」属于「2.6 宽带接入技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300038,
+    "sourceId": 7300037,
+    "strength": 1.0,
+    "targetId": 7300034,
+    "description": "教材小节「2.6.3 FTTx技术」属于「2.6 宽带接入技术」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300039,
+    "sourceId": 7300038,
+    "strength": 1.0,
+    "targetId": 7100002,
+    "description": "教材小节「3.1 数据链路层的几个共同问题」属于「第3章 数据链路层与以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300040,
+    "sourceId": 7300039,
+    "strength": 1.0,
+    "targetId": 7300038,
+    "description": "教材小节「3.1.1 数据链路和帧」属于「3.1 数据链路层的几个共同问题」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300041,
+    "sourceId": 7300040,
+    "strength": 1.0,
+    "targetId": 7300038,
+    "description": "教材小节「3.1.2 三个基本问题」属于「3.1 数据链路层的几个共同问题」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300042,
+    "sourceId": 7300041,
+    "strength": 1.0,
+    "targetId": 7100002,
+    "description": "教材小节「3.2 点对点协议PPP」属于「第3章 数据链路层与以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300043,
+    "sourceId": 7300042,
+    "strength": 1.0,
+    "targetId": 7300041,
+    "description": "教材小节「3.2.1 PPP协议的特点」属于「3.2 点对点协议PPP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300044,
+    "sourceId": 7300043,
+    "strength": 1.0,
+    "targetId": 7300041,
+    "description": "教材小节「3.2.2 PPP协议的帧格式」属于「3.2 点对点协议PPP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300045,
+    "sourceId": 7300044,
+    "strength": 1.0,
+    "targetId": 7300041,
+    "description": "教材小节「3.2.3 PPP协议的工作状态」属于「3.2 点对点协议PPP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300046,
+    "sourceId": 7300045,
+    "strength": 1.0,
+    "targetId": 7100002,
+    "description": "教材小节「3.3 使用广播信道的数据链路层」属于「第3章 数据链路层与以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300047,
+    "sourceId": 7300046,
+    "strength": 1.0,
+    "targetId": 7300045,
+    "description": "教材小节「3.3.1 局域网的数据链路层」属于「3.3 使用广播信道的数据链路层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300048,
+    "sourceId": 7300047,
+    "strength": 1.0,
+    "targetId": 7300045,
+    "description": "教材小节「3.3.2 CSMA/CD协议」属于「3.3 使用广播信道的数据链路层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300049,
+    "sourceId": 7300048,
+    "strength": 1.0,
+    "targetId": 7300045,
+    "description": "教材小节「3.3.3 使用集线器的星形拓扑」属于「3.3 使用广播信道的数据链路层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300050,
+    "sourceId": 7300049,
+    "strength": 1.0,
+    "targetId": 7300045,
+    "description": "教材小节「3.3.4 以太网的信道利用率」属于「3.3 使用广播信道的数据链路层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300051,
+    "sourceId": 7300050,
+    "strength": 1.0,
+    "targetId": 7300045,
+    "description": "教材小节「3.3.5 以太网的MAC层」属于「3.3 使用广播信道的数据链路层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300052,
+    "sourceId": 7300051,
+    "strength": 1.0,
+    "targetId": 7100002,
+    "description": "教材小节「3.4 扩展的以太网」属于「第3章 数据链路层与以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300053,
+    "sourceId": 7300052,
+    "strength": 1.0,
+    "targetId": 7300051,
+    "description": "教材小节「3.4.1 在物理层扩展以太网」属于「3.4 扩展的以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300054,
+    "sourceId": 7300053,
+    "strength": 1.0,
+    "targetId": 7300051,
+    "description": "教材小节「3.4.2 在数据链路层扩展以太网」属于「3.4 扩展的以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300055,
+    "sourceId": 7300054,
+    "strength": 1.0,
+    "targetId": 7300051,
+    "description": "教材小节「3.4.3 虚拟局域网」属于「3.4 扩展的以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300056,
+    "sourceId": 7300055,
+    "strength": 1.0,
+    "targetId": 7100002,
+    "description": "教材小节「3.5 高速以太网」属于「第3章 数据链路层与以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300057,
+    "sourceId": 7300056,
+    "strength": 1.0,
+    "targetId": 7300055,
+    "description": "教材小节「3.5.1 100BASE-T以太网」属于「3.5 高速以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300058,
+    "sourceId": 7300057,
+    "strength": 1.0,
+    "targetId": 7300055,
+    "description": "教材小节「3.5.2 吉比特以太网」属于「3.5 高速以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300059,
+    "sourceId": 7300058,
+    "strength": 1.0,
+    "targetId": 7300055,
+    "description": "教材小节「3.5.3 10吉比特以太网(10GbE)和更快的以太网」属于「3.5 高速以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300060,
+    "sourceId": 7300059,
+    "strength": 1.0,
+    "targetId": 7300055,
+    "description": "教材小节「3.5.4 使用以太网进行宽带接入」属于「3.5 高速以太网」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300061,
+    "sourceId": 7300060,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.1 域名系统DNS」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300062,
+    "sourceId": 7300061,
+    "strength": 1.0,
+    "targetId": 7300060,
+    "description": "教材小节「6.1.1 域名系统概述」属于「6.1 域名系统DNS」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300063,
+    "sourceId": 7300062,
+    "strength": 1.0,
+    "targetId": 7300060,
+    "description": "教材小节「6.1.2 互联网的域名结构」属于「6.1 域名系统DNS」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300064,
+    "sourceId": 7300063,
+    "strength": 1.0,
+    "targetId": 7300060,
+    "description": "教材小节「6.1.3 域名服务器」属于「6.1 域名系统DNS」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300065,
+    "sourceId": 7300064,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.2 文件传送协议」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300066,
+    "sourceId": 7300065,
+    "strength": 1.0,
+    "targetId": 7300064,
+    "description": "教材小节「6.2.1 FTP概述」属于「6.2 文件传送协议」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300067,
+    "sourceId": 7300066,
+    "strength": 1.0,
+    "targetId": 7300064,
+    "description": "教材小节「6.2.2 FTP的基本工作原理」属于「6.2 文件传送协议」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300068,
+    "sourceId": 7300067,
+    "strength": 1.0,
+    "targetId": 7300064,
+    "description": "教材小节「6.2.3 简单文件传送协议TFTP」属于「6.2 文件传送协议」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300069,
+    "sourceId": 7300068,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.3 远程终端协议TELNET」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300070,
+    "sourceId": 7300069,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.4 万维网WWW」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300071,
+    "sourceId": 7300070,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.1 万维网概述」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300072,
+    "sourceId": 7300071,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.2 统一资源定位符URL」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300073,
+    "sourceId": 7300072,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.3 超文本传送协议HTTP」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300074,
+    "sourceId": 7300073,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.4 万维网的文档」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300075,
+    "sourceId": 7300074,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.5 万维网的信息检索系统」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300076,
+    "sourceId": 7300075,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.6 博客和微博」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300077,
+    "sourceId": 7300076,
+    "strength": 1.0,
+    "targetId": 7300069,
+    "description": "教材小节「6.4.7 社交网站」属于「6.4 万维网WWW」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300078,
+    "sourceId": 7300077,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.5 电子邮件」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300079,
+    "sourceId": 7300078,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.1 电子邮件概述」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300080,
+    "sourceId": 7300079,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.2 简单邮件传送协议SMTP」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300081,
+    "sourceId": 7300080,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.3 电子邮件的信息格式」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300082,
+    "sourceId": 7300081,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.4 邮件读取协议POP3和IMAP」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300083,
+    "sourceId": 7300082,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.5 基于万维网的电子邮件」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300084,
+    "sourceId": 7300083,
+    "strength": 1.0,
+    "targetId": 7300077,
+    "description": "教材小节「6.5.6 通用互联网邮件扩充MIME」属于「6.5 电子邮件」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300085,
+    "sourceId": 7300084,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.6 动态主机配置协议DHCP」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300086,
+    "sourceId": 7300085,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.7 简单网络管理协议SNMP」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300087,
+    "sourceId": 7300086,
+    "strength": 1.0,
+    "targetId": 7300085,
+    "description": "教材小节「6.7.1 网络管理的基本概念」属于「6.7 简单网络管理协议SNMP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300088,
+    "sourceId": 7300087,
+    "strength": 1.0,
+    "targetId": 7300085,
+    "description": "教材小节「6.7.2 管理信息结构SMI」属于「6.7 简单网络管理协议SNMP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300089,
+    "sourceId": 7300088,
+    "strength": 1.0,
+    "targetId": 7300085,
+    "description": "教材小节「6.7.3 管理信息库MIB」属于「6.7 简单网络管理协议SNMP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300090,
+    "sourceId": 7300089,
+    "strength": 1.0,
+    "targetId": 7300085,
+    "description": "教材小节「6.7.4 SNMP的协议数据单元和报文」属于「6.7 简单网络管理协议SNMP」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300091,
+    "sourceId": 7300090,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.8 应用进程跨越网络的通信」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300092,
+    "sourceId": 7300091,
+    "strength": 1.0,
+    "targetId": 7300090,
+    "description": "教材小节「6.8.1 系统调用和应用编程接口」属于「6.8 应用进程跨越网络的通信」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300093,
+    "sourceId": 7300092,
+    "strength": 1.0,
+    "targetId": 7300090,
+    "description": "教材小节「6.8.2 几种常用的系统调用」属于「6.8 应用进程跨越网络的通信」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300094,
+    "sourceId": 7300093,
+    "strength": 1.0,
+    "targetId": 7100006,
+    "description": "教材小节「6.9 P2P应用」属于「第6章 应用层」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300095,
+    "sourceId": 7300094,
+    "strength": 1.0,
+    "targetId": 7300093,
+    "description": "教材小节「6.9.1 具有集中目录服务器的P2P工作方式」属于「6.9 P2P应用」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300096,
+    "sourceId": 7300095,
+    "strength": 1.0,
+    "targetId": 7300093,
+    "description": "教材小节「6.9.2 具有全分布式结构的P2P文件共享程序」属于「6.9 P2P应用」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300097,
+    "sourceId": 7300096,
+    "strength": 1.0,
+    "targetId": 7300093,
+    "description": "教材小节「6.9.3 P2P文件分发的分析」属于「6.9 P2P应用」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 7300098,
+    "sourceId": 7300097,
+    "strength": 1.0,
+    "targetId": 7300093,
+    "description": "教材小节「6.9.4 在P2P对等方中搜索对象」属于「6.9 P2P应用」",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": null
   }
 ]

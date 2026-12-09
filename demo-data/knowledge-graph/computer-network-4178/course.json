@@ -4,11 +4,11 @@
   "name": "计算机网络",
   "year": 2026,
   "status": "ACTIVE",
-  "credits": 3.5,
+  "credits": 4.0,
   "category": "计算机",
-  "semester": "2026-2027-1",
+  "semester": "2026秋",
   "difficulty": "中等",
-  "description": "计算机网络课程知识图谱与教学演示。基于谢希仁《计算机网络》（第八版），覆盖章节、知识点、语义关系与 AI 助教检索。",
+  "description": "以 TCP/IP 体系结构为主线的计算机网络核心课程：从物理层到应用层逐层剖析协议原理，覆盖以太网与交换、IP 编址与路由、TCP 可靠传输、主流应用协议与网络安全基础；配套 Wireshark 抓包实验，结合知识图谱支持 AI 答疑与学习路径规划。",
   "approvalStatus": "APPROVED",
   "questionPracticeEnabled": 1
 }

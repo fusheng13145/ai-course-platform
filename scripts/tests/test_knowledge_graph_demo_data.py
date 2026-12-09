@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -50,12 +51,12 @@ def test_package_has_the_expected_computer_network_snapshot():
     chapter_points = _json("chapter-points.json")
 
     assert len(chapters) == 10
-    assert len(points) == 466
-    assert len(relations) == 1997
+    assert len(points) == 564
+    assert len(relations) == 2095
     assert len(chapter_points) == 385
     assert Counter(row["pointType"] for row in points) == {
-        "CHAPTER": 10,
-        "CONCEPT": 414,
+        "CHAPTER": 227,
+        "CONCEPT": 295,
         "MODULE": 12,
         "PRINCIPLE": 17,
         "SKILL": 13,
@@ -63,10 +64,38 @@ def test_package_has_the_expected_computer_network_snapshot():
     assert Counter(row["relationType"] for row in relations) == {
         "BELONGS_TO": 1292,
         "CONTAINS": 181,
-        "CONTAINS_CHAPTER": 120,
+        "CONTAINS_CHAPTER": 218,
         "PREREQUISITE": 105,
         "RELATED": 299,
     }
+
+
+def test_section_tree_covers_all_nine_chapters():
+    points = _json("knowledge-points.json")
+    relations = _json("relations.json")
+    by_id = {row["id"]: row for row in points}
+
+    sections = [
+        row for row in points
+        if row["pointType"] == "CHAPTER" and re.match(r"^\d+\.\d+", row["name"])
+    ]
+    parents = {
+        row["sourceId"]: row["targetId"]
+        for row in relations
+        if row["relationType"] == "CONTAINS_CHAPTER"
+    }
+    assert len(sections) == 217
+    assert all(row["id"] in parents for row in sections)
+    assert all(by_id[parents[row["id"]]]["pointType"] == "CHAPTER" for row in sections)
+
+    chapter_roots = [
+        row for row in points
+        if row["pointType"] == "CHAPTER" and row["name"].startswith("第")
+    ]
+    assert len(chapter_roots) == 9
+    for root in chapter_roots:
+        children = [row for row in sections if parents[row["id"]] == root["id"]]
+        assert children, root["name"]
 
 
 def test_all_relationships_and_links_resolve_inside_the_package():

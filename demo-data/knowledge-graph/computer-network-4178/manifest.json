@@ -8,7 +8,7 @@
     "courseName": "计算机网络",
     "courseCode": "CN202"
   },
-  "generatedAt": "2026-12-05T14:23:22Z",
+  "generatedAt": "2026-12-09T12:32:49Z",
   "generator": "scripts/knowledge-graph-demo-data.py",
   "privacy": {
     "containsTeacherOrStudentIdentity": false,
@@ -21,12 +21,12 @@
   "counts": {
     "course": 1,
     "chapters": 10,
-    "knowledgePoints": 466,
-    "relations": 1997,
+    "knowledgePoints": 564,
+    "relations": 2095,
     "chapterPoints": 385,
     "pointTypes": {
-      "CHAPTER": 10,
-      "CONCEPT": 414,
+      "CHAPTER": 227,
+      "CONCEPT": 295,
       "MODULE": 12,
       "PRINCIPLE": 17,
       "SKILL": 13
@@ -34,7 +34,7 @@
     "relationTypes": {
       "BELONGS_TO": 1292,
       "CONTAINS": 181,
-      "CONTAINS_CHAPTER": 120,
+      "CONTAINS_CHAPTER": 218,
       "PREREQUISITE": 105,
       "RELATED": 299
     },
@@ -43,19 +43,19 @@
   "files": {
     "course.json": {
       "records": 1,
-      "sha256": "3068813aba6eac111f78e3220a69a0678876b0185716251a1843272ee3d3669a"
+      "sha256": "de8ea8ed125547607efd713e9512c83213edc90cc594223cef58ecef83bb8f6c"
     },
     "chapters.json": {
       "records": 10,
       "sha256": "d9e0b05b3e81725287160348985baf8378d361c8e17742739d3e3fa8ba11832d"
     },
     "knowledge-points.json": {
-      "records": 466,
-      "sha256": "36c6ff0597e62eea03d29c799b8b7d548bfe8c0f752b74e63a405cff7ef8871b"
+      "records": 564,
+      "sha256": "6e8e2a8381fc936e7e06b139be83f238300d9613486d70573563f17806667bba"
     },
     "relations.json": {
-      "records": 1997,
-      "sha256": "a9ef633a05eea2b640b4b619088483e80ca7df2dbbda6b2e3d9ed4e9bd30e088"
+      "records": 2095,
+      "sha256": "8e4129f78821792ded122a4b352182d6b625c04d64820d69156dabc49a8ff4a9"
     },
     "chapter-points.json": {
       "records": 385,
@@ -63,7 +63,7 @@
     },
     "README.md": {
       "records": 1,
-      "sha256": "2ed97c5ba6840cf33ac8de03052b4f5d36d888a5305dea5f17bbdc7758982f06"
+      "sha256": "8f4f2807e8b060043994622ad9085afb5aa826743e7b95a50567b5d3bba9686f"
     }
   },
   "knownIssues": [

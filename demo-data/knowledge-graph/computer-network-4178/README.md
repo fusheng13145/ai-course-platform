@@ -9,13 +9,13 @@
 | --- | ---: |
 | 课程 | 1 |
 | 平台章节 | 10 |
-| 知识点节点 | 466 |
-| 语义关系 | 1997 |
+| 知识点节点 | 564 |
+| 语义关系 | 2095 |
 | 平台章节挂接 | 385 |
 
-知识点类型：`{"CHAPTER": 10, "CONCEPT": 414, "MODULE": 12, "PRINCIPLE": 17, "SKILL": 13}`
+知识点类型：`{"CHAPTER": 227, "CONCEPT": 295, "MODULE": 12, "PRINCIPLE": 17, "SKILL": 13}`
 
-关系类型：`{"BELONGS_TO": 1292, "CONTAINS": 181, "CONTAINS_CHAPTER": 120, "PREREQUISITE": 105, "RELATED": 299}`
+关系类型：`{"BELONGS_TO": 1292, "CONTAINS": 181, "CONTAINS_CHAPTER": 218, "PREREQUISITE": 105, "RELATED": 299}`
 
 重复显示名：路由算法与协议 (MODULE/CHAPTER)。如果显示名相同但 `pointType` 或层级不同，导入器会保留，
 不按名称错误合并。
