@@ -30,14 +30,14 @@ const ROLE_PAGES: Array<{ role: Role; pages: PageTarget[] }> = [
     role: 'STUDENT',
     pages: [
       { path: '/student/home', ready: '.kpi-grid' },
-      { path: '/student/courses/4001/overview', ready: '.course-head' },
+      { path: '/student/courses/4178/overview', ready: '.course-head' },
     ],
   },
   {
     role: 'TEACHER',
     pages: [
       { path: '/teacher/inbox', ready: '.inbox-body' },
-      { path: '/teacher/courses/1/exams', ready: '.module .kpi-grid' },
+      { path: '/teacher/courses/4178/exams', ready: '.module .kpi-grid' },
     ],
   },
   {

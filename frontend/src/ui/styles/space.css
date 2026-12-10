@@ -23,7 +23,9 @@ body[data-app='ui']:not([data-theme='dark']) {
 
   --ink: #161a21;
   --ink-2: #3d444f;
-  --ink-3: #6b7380;
+  /* 2026-12-10 无障碍：原 #6b7380 在 #e9edf3 / #f6f8fa / #dee2e9 上只有 4.07~4.49，
+     低于 4.5 的 AA 线（a11y 门禁 4 条红灯即由此而来），整体压深一档。 */
+  --ink-3: #5b6472;
   --ink-4: #98a0ac;
 
   --line: rgba(22, 26, 33, 0.08);
@@ -36,7 +38,8 @@ body[data-app='ui']:not([data-theme='dark']) {
   --accent-soft: rgba(16, 111, 99, 0.1);
   --on-solid: #ffffff;
 
-  --accent-2: #a9762f;
+  /* 2026-12-10 无障碍：原 #a9762f 在 accent-2-soft 上只有 3.45，压深到 5.0 以上 */
+  --accent-2: #8a5d24;
   --accent-2-strong: #855a20;
   --accent-2-soft: rgba(185, 138, 94, 0.14);
 
@@ -5588,7 +5591,8 @@ body[data-app='ui'] .btn-primary {
   border-color: transparent;
   /* 学术稳重：主按钮用实色，不用渐变与外发光 */
   background: var(--accent);
-  color: #fff;
+  /* 暗色主题的 accent 是亮青绿（#4fb3a4），白字只有 2.5：文字色跟着 accent-ink 走 */
+  color: var(--accent-ink);
   box-shadow: none;
 }
 
