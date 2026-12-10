@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""给本地开发库的课程补齐真实可下载资源（非 Flyway 迁移）。
+"""给本地开发库的 4178《计算机网络》补齐真实可下载资源（非 Flyway 迁移）。
 
 与 `seed-demo-data.py` 的分工：
 - 本脚本只负责“真实文件”这一层：生成 DOCX、调用教师上传接口写入 MinIO；
@@ -41,7 +41,7 @@ from pymysql.cursors import DictCursor
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-COURSE_IDS = [1, 2, 3, 4, 5, 6, 4178]
+COURSE_IDS = [4178]
 MAX_FILE_SIZE = 1024 * 1024
 
 

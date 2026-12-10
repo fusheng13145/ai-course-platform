@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""在本地开发库补齐可演示的课程业务数据（非 Flyway 迁移）。
+"""历史通用演示数据补数脚本（已退役，不再默认批量播种）。
 
-设计口径：
-- 只面向 127.0.0.1 的开发库，显式拒绝 prod / 远程库；
-- `--apply` 才写入，默认只打印计划；
-- 所有写入尽量幂等：有唯一键的走 ON DUPLICATE KEY，没有唯一键的先按业务键查重；
-- 课程范围：1–6 + 4178；4179 是压测残留，排除且不删除；
-- 不伪造资源文件 URL：本脚本不新增 resources，只保留既有真实资源。
-
-用法：
-    python scripts/seed-demo-data.py
-    python scripts/seed-demo-data.py --apply
-    python scripts/seed-demo-data.py --apply --course 4178
+当前演示库只允许《计算机网络》4178，请用 scripts/seed-network-demo.py。
 """
 
 from __future__ import annotations
@@ -814,6 +804,12 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="实际写入；不加只打印计划")
     parser.add_argument("--course", type=int, action="append", help="只处理指定 course id，可重复")
     args = parser.parse_args()
+    if not args.course:
+        raise SystemExit(
+            "已退役：默认批量播种会重建课程 1–6。"
+            "当前 4178 演示库请使用 scripts/seed-network-demo.py；"
+            "如确需旧模板，请显式传 --course <id> 并自行承担重复数据风险。"
+        )
 
     env = load_env()
     conn = connect(env)
