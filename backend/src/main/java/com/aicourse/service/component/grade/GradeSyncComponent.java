@@ -54,7 +54,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -102,86 +101,6 @@ public class GradeSyncComponent {
 
     /** 作业任务类型（tasks.task_type）。 */
     private static final String TASK_TYPE_ASSIGNMENT = "assignment";
-
-    /** 成绩方案维度的来源类型。均为「有明确数据面、可稳定复算」的来源。 */
-    public enum AutoSource {
-        /** 考试：来自已判分的考试会话（exam_sessions）。 */
-        EXAM("考试"),
-        /** 作业：来自已批改的作业提交（submissions）。 */
-        SUBMISSION("作业"),
-        /** 章节测验：来自章节测验作答（chapter_quiz_attempts），同任务点取最高。 */
-        QUIZ("章节测验"),
-        /** 任务点：来自任务点完成进度（chapter_item_progress），按完成率计。 */
-        TASK_POINT("任务点"),
-        /** 签到：来自已结束签到的出勤记录（sign_in_records），请假不计分母。 */
-        SIGN_IN("签到"),
-        /** 分组任务：来自学生所在小组的已评分提交（group_task_submissions），按已评分任务平均。 */
-        GROUP_TASK("分组任务"),
-        /** 讨论参与：学生参与过的课程讨论话题数 / 课程话题总数。 */
-        DISCUSSION_PARTICIPATION("讨论参与"),
-        /** 讨论质量：教师对学生讨论回复的已评分平均值（0~100）。 */
-        DISCUSSION_QUALITY("讨论质量");
-
-        private final String label;
-
-        AutoSource(String label) {
-            this.label = label;
-        }
-
-        public String getLabel() {
-            return label;
-        }
-    }
-
-    /**
-     * {@code components[].source} 到来源类型的映射。
-     * 未列出的 source（如 {@code peer_review}）视为「无自动来源」，该维度交由教师手工录入。
-     */
-    private static final Map<String, AutoSource> SOURCE_ALIASES = Map.ofEntries(
-            Map.entry("exam", AutoSource.EXAM),
-            Map.entry("submission", AutoSource.SUBMISSION),
-            Map.entry("homework", AutoSource.SUBMISSION),
-            Map.entry("quiz", AutoSource.QUIZ),
-            Map.entry("chapter_quiz", AutoSource.QUIZ),
-            Map.entry("task_point", AutoSource.TASK_POINT),
-            Map.entry("taskpoint", AutoSource.TASK_POINT),
-            Map.entry("sign_in", AutoSource.SIGN_IN),
-            Map.entry("signin", AutoSource.SIGN_IN),
-            Map.entry("attendance", AutoSource.SIGN_IN),
-            Map.entry("group_task", AutoSource.GROUP_TASK),
-            Map.entry("grouptask", AutoSource.GROUP_TASK),
-            Map.entry("pbl", AutoSource.GROUP_TASK),
-            Map.entry("discussion_participation", AutoSource.DISCUSSION_PARTICIPATION),
-            Map.entry("discussion_participate", AutoSource.DISCUSSION_PARTICIPATION),
-            Map.entry("discussion_score", AutoSource.DISCUSSION_QUALITY),
-            Map.entry("discussion_quality", AutoSource.DISCUSSION_QUALITY));
-
-    /**
-     * {@code components[].key} 到来源类型的回退别名。
-     * 存量方案的 key 形态不统一（{@code exam}/{@code final}、{@code assignment}/{@code homework}、
-     * {@code SIGN_IN}/{@code attendance}），这里只收语义明确的别名，避免把「日常」这类综合维度误判成单一来源。
-     */
-    private static final Map<String, AutoSource> KEY_ALIASES = Map.ofEntries(
-            Map.entry("exam", AutoSource.EXAM),
-            Map.entry("final", AutoSource.EXAM),
-            Map.entry("exam_score", AutoSource.EXAM),
-            Map.entry("assignment", AutoSource.SUBMISSION),
-            Map.entry("homework", AutoSource.SUBMISSION),
-            Map.entry("assignment_score", AutoSource.SUBMISSION),
-            Map.entry("quiz", AutoSource.QUIZ),
-            Map.entry("chapter_quiz", AutoSource.QUIZ),
-            Map.entry("task_point", AutoSource.TASK_POINT),
-            Map.entry("taskpoint", AutoSource.TASK_POINT),
-            Map.entry("sign_in", AutoSource.SIGN_IN),
-            Map.entry("signin", AutoSource.SIGN_IN),
-            Map.entry("attendance", AutoSource.SIGN_IN),
-            Map.entry("group_task", AutoSource.GROUP_TASK),
-            Map.entry("grouptask", AutoSource.GROUP_TASK),
-            Map.entry("pbl", AutoSource.GROUP_TASK),
-            Map.entry("discussion", AutoSource.DISCUSSION_QUALITY),
-            Map.entry("discussion_participation", AutoSource.DISCUSSION_PARTICIPATION),
-            Map.entry("discussion_score", AutoSource.DISCUSSION_QUALITY),
-            Map.entry("讨论", AutoSource.DISCUSSION_QUALITY));
 
     private final GradeService gradeService;
     private final GradeItemMapper gradeItemMapper;
@@ -265,11 +184,12 @@ public class GradeSyncComponent {
         Map<AutoSource, Aggregate> cache = new EnumMap<>(AutoSource.class);
 
         for (Map<String, Object> component : components) {
-            String key = text(component.get("key"));
-            if (key == null) {
+            Object rawKey = component.get("key");
+            String key = rawKey == null ? null : String.valueOf(rawKey).trim();
+            if (key == null || key.isEmpty()) {
                 continue;
             }
-            AutoSource source = resolveSource(component);
+            AutoSource source = AutoSource.resolve(component);
             if (source == null) {
                 manual.add(key);
                 continue;
@@ -316,31 +236,6 @@ public class GradeSyncComponent {
         summary.put("syncedDimensions", synced);
         summary.put("clearedDimensions", cleared);
         return summary;
-    }
-
-    // ==================== 维度匹配 ====================
-
-    /**
-     * 判定方案维度对应的自动来源：{@code source} 优先，缺失时按 {@code key} 别名回退。
-     *
-     * @return 来源类型；无自动来源时返回 null（该维度交教师手工录入）
-     */
-    AutoSource resolveSource(Map<String, Object> component) {
-        if (component == null) {
-            return null;
-        }
-        String source = text(component.get("source"));
-        if (source != null) {
-            AutoSource hit = SOURCE_ALIASES.get(source.toLowerCase(Locale.ROOT));
-            if (hit != null) {
-                return hit;
-            }
-        }
-        String key = text(component.get("key"));
-        if (key == null) {
-            return null;
-        }
-        return KEY_ALIASES.get(key.toLowerCase(Locale.ROOT));
     }
 
     // ==================== 聚合 ====================
@@ -404,7 +299,7 @@ public class GradeSyncComponent {
                 continue;
             }
             Submission current = latestByTask.get(submission.getTaskId());
-            if (current == null || isLaterSubmission(submission, current)) {
+            if (current == null || GradeRecency.isLaterSubmission(submission, current)) {
                 latestByTask.put(submission.getTaskId(), submission);
             }
         }
@@ -475,7 +370,7 @@ public class GradeSyncComponent {
                 continue;
             }
             ExamSession current = latestByPaper.get(session.getExamPaperId());
-            if (current == null || isLaterSession(session, current)) {
+            if (current == null || GradeRecency.isLaterSession(session, current)) {
                 latestByPaper.put(session.getExamPaperId(), session);
             }
         }
@@ -898,64 +793,6 @@ public class GradeSyncComponent {
             log.error("成绩方案构成项解析失败，跳过自动汇总: {}", e.getMessage());
             return List.of();
         }
-    }
-
-    private static String text(Object raw) {
-        if (raw == null) {
-            return null;
-        }
-        String s = String.valueOf(raw).trim();
-        return s.isEmpty() ? null : s;
-    }
-
-    /**
-     * 提交新旧判定：已批改时间较晚者更新，缺失时按ID兜底。
-     *
-     * <p>包级可见而非 private：这是「同一任务多次提交只取最新一次」的核心语义，
-     * 各时间组合（缺失、相同、早于、晚于）都值得直接钉住，靠聚合链路间接覆盖会漏分支。</p>
-     */
-    static boolean isLaterSubmission(Submission candidate, Submission current) {
-        if (candidate.getGradedAt() == null) {
-            return current.getGradedAt() == null
-                    && candidate.getId() != null && current.getId() != null
-                    && candidate.getId() > current.getId();
-        }
-        if (current.getGradedAt() == null) {
-            return true;
-        }
-        if (candidate.getGradedAt().isAfter(current.getGradedAt())) {
-            return true;
-        }
-        if (candidate.getGradedAt().isEqual(current.getGradedAt())) {
-            return candidate.getId() != null && current.getId() != null
-                    && candidate.getId() > current.getId();
-        }
-        return false;
-    }
-
-    /**
-     * 会话新旧判定：交卷时间较晚者更新，缺失时按ID兜底。
-     *
-     * <p>包级可见而非 private：与 {@link #isLaterSubmission} 同理，「同一试卷多次作答只取最新一场」
-     * 的各时间组合需要直接单测。</p>
-     */
-    static boolean isLaterSession(ExamSession candidate, ExamSession current) {
-        if (candidate.getSubmitTime() == null) {
-            return current.getSubmitTime() == null
-                    && candidate.getId() != null && current.getId() != null
-                    && candidate.getId() > current.getId();
-        }
-        if (current.getSubmitTime() == null) {
-            return true;
-        }
-        if (candidate.getSubmitTime().isAfter(current.getSubmitTime())) {
-            return true;
-        }
-        if (candidate.getSubmitTime().isEqual(current.getSubmitTime())) {
-            return candidate.getId() != null && current.getId() != null
-                    && candidate.getId() > current.getId();
-        }
-        return false;
     }
 
     /** 聚合结果。 */

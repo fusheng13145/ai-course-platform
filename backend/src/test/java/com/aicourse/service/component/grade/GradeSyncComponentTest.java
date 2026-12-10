@@ -128,32 +128,32 @@ class GradeSyncComponentTest {
     @Test
     @DisplayName("维度匹配：source 优先于 key；无 source 时按 key 别名回退")
     void resolvesSourceBySourceThenKey() {
-        assertThat(component.resolveSource(Map.of("key", "anything", "source", "exam")))
-                .isEqualTo(GradeSyncComponent.AutoSource.EXAM);
-        assertThat(component.resolveSource(Map.of("key", "anything", "source", "submission")))
-                .isEqualTo(GradeSyncComponent.AutoSource.SUBMISSION);
+        assertThat(AutoSource.resolve(Map.of("key", "anything", "source", "exam")))
+                .isEqualTo(AutoSource.EXAM);
+        assertThat(AutoSource.resolve(Map.of("key", "anything", "source", "submission")))
+                .isEqualTo(AutoSource.SUBMISSION);
         // 存量方案只有 key：靠别名回退才能自动汇总
-        assertThat(component.resolveSource(Map.of("key", "exam")))
-                .isEqualTo(GradeSyncComponent.AutoSource.EXAM);
-        assertThat(component.resolveSource(Map.of("key", "assignment")))
-                .isEqualTo(GradeSyncComponent.AutoSource.SUBMISSION);
+        assertThat(AutoSource.resolve(Map.of("key", "exam")))
+                .isEqualTo(AutoSource.EXAM);
+        assertThat(AutoSource.resolve(Map.of("key", "assignment")))
+                .isEqualTo(AutoSource.SUBMISSION);
         // 前端默认模板的 SIGN_IN / sign_in 必须能解析，否则「出勤 10%」永远只能手工录
-        assertThat(component.resolveSource(Map.of("key", "SIGN_IN", "source", "sign_in")))
-                .isEqualTo(GradeSyncComponent.AutoSource.SIGN_IN);
-        assertThat(component.resolveSource(Map.of("key", "QUIZ", "source", "quiz")))
-                .isEqualTo(GradeSyncComponent.AutoSource.QUIZ);
-        assertThat(component.resolveSource(Map.of("key", "TASK_POINT", "source", "task_point")))
-                .isEqualTo(GradeSyncComponent.AutoSource.TASK_POINT);
-        assertThat(component.resolveSource(Map.of("key", "attendance")))
-                .isEqualTo(GradeSyncComponent.AutoSource.SIGN_IN);
-        assertThat(component.resolveSource(Map.of("key", "DISCUSSION", "source", "discussion_participation")))
-                .isEqualTo(GradeSyncComponent.AutoSource.DISCUSSION_PARTICIPATION);
-        assertThat(component.resolveSource(Map.of("key", "DISCUSSION", "source", "discussion_score")))
-                .isEqualTo(GradeSyncComponent.AutoSource.DISCUSSION_QUALITY);
+        assertThat(AutoSource.resolve(Map.of("key", "SIGN_IN", "source", "sign_in")))
+                .isEqualTo(AutoSource.SIGN_IN);
+        assertThat(AutoSource.resolve(Map.of("key", "QUIZ", "source", "quiz")))
+                .isEqualTo(AutoSource.QUIZ);
+        assertThat(AutoSource.resolve(Map.of("key", "TASK_POINT", "source", "task_point")))
+                .isEqualTo(AutoSource.TASK_POINT);
+        assertThat(AutoSource.resolve(Map.of("key", "attendance")))
+                .isEqualTo(AutoSource.SIGN_IN);
+        assertThat(AutoSource.resolve(Map.of("key", "DISCUSSION", "source", "discussion_participation")))
+                .isEqualTo(AutoSource.DISCUSSION_PARTICIPATION);
+        assertThat(AutoSource.resolve(Map.of("key", "DISCUSSION", "source", "discussion_score")))
+                .isEqualTo(AutoSource.DISCUSSION_QUALITY);
         // 综合维度与未知 source 没有自动来源
-        assertThat(component.resolveSource(Map.of("key", "usual"))).isNull();
-        assertThat(component.resolveSource(Map.of("key", "peer", "source", "peer_review"))).isNull();
-        assertThat(component.resolveSource(null)).isNull();
+        assertThat(AutoSource.resolve(Map.of("key", "usual"))).isNull();
+        assertThat(AutoSource.resolve(Map.of("key", "peer", "source", "peer_review"))).isNull();
+        assertThat(AutoSource.resolve(null)).isNull();
     }
 
     // ==================== 考试聚合 ====================

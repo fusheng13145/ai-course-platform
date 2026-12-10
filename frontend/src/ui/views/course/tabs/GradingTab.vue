@@ -93,7 +93,7 @@
         </template>
         <template v-else>
           <span class="queue-hint">↑ ↓ 切换 · Enter 打开</span>
-          <button v-if="selectedTaskId" class="text-btn" @click="openUnsubmitted">
+          <button v-if="selectedTaskId" class="text-btn" @click="unsubmittedOpen = true">
             未提交名单
           </button>
           <button v-if="selectedTaskId && pendingCount" class="text-btn" @click="enterBatchReturn">
@@ -396,43 +396,7 @@
       </template>
     </Modal>
 
-    <Modal
-      :open="unsubmittedModal.visible"
-      title="未提交名单"
-      width="min(560px, 92vw)"
-      @update:open="onUnsubmittedToggle"
-    >
-      <div v-if="unsubmittedModal.loading" class="empty-state compact">
-        <b>正在加载未提交名单…</b>
-      </div>
-      <div v-else-if="unsubmittedModal.error" class="empty-state compact">
-        <b>{{ unsubmittedModal.error }}</b>
-        <button class="text-btn" @click="openUnsubmitted">重试</button>
-      </div>
-      <div v-else-if="!unsubmittedModal.rows.length" class="empty-state compact">
-        <span class="e-ico"><Icon name="check" /></span>
-        <b>该作业没有未提交学生</b>
-      </div>
-      <ul v-else class="unsubmitted-list">
-        <li v-for="row in unsubmittedModal.rows" :key="row.studentId">
-          <b>{{ row.fullName || row.username || `学生 #${row.studentId}` }}</b>
-          <small>{{ row.studentNo || row.username || '' }}</small>
-        </li>
-      </ul>
-      <template #footer>
-        <span v-if="unsubmittedModal.rows.length" class="unsubmitted-count">
-          共 {{ unsubmittedModal.rows.length }} 人未提交
-        </span>
-        <button class="btn btn-ghost" @click="closeUnsubmitted">关闭</button>
-        <button
-          class="btn btn-primary"
-          :disabled="unsubmittedModal.reminding || !unsubmittedModal.rows.length"
-          @click="remindAllUnsubmitted"
-        >
-          {{ unsubmittedModal.reminding ? '发送中…' : '一键催交' }}
-        </button>
-      </template>
-    </Modal>
+    <UnsubmittedModal v-model:open="unsubmittedOpen" :task-id="selectedTaskId" />
 
     <Modal
       :open="batchReturnModal.visible"
@@ -490,7 +454,9 @@ import {
 } from '@/composables/useSubmissionGrading'
 import Stat from '../../../components/Stat.vue'
 import Modal from '../../../components/Modal.vue'
-import { getPlagiarismResult, checkPlagiarism, downloadTaskAttachments } from '@/api/submission'
+import UnsubmittedModal from './UnsubmittedModal.vue'
+import { downloadTaskAttachments } from '@/api/submission'
+import { usePlagiarismCheck } from '@/composables/usePlagiarismCheck'
 import { unwrap } from '@/utils/response'
 import {
   displayAnswer,
@@ -511,13 +477,6 @@ interface TaskRow {
   [key: string]: unknown
 }
 
-interface UnsubmittedStudent {
-  studentId: number
-  username?: string
-  fullName?: string
-  studentNo?: string
-}
-
 const props = defineProps<{ courseId: number; role: Role }>()
 const route = useRoute()
 const ui = useUi()
@@ -528,19 +487,7 @@ const submissions = ref<Submission[]>([])
 const selectedId = ref<number | null>(null)
 const loading = ref(false)
 const archiveLoading = ref(false)
-const unsubmittedModal = reactive<{
-  visible: boolean
-  loading: boolean
-  reminding: boolean
-  error: string
-  rows: UnsubmittedStudent[]
-}>({
-  visible: false,
-  loading: false,
-  reminding: false,
-  error: '',
-  rows: [],
-})
+const unsubmittedOpen = ref(false)
 const batchReturnMode = ref(false)
 const batchReturnIds = ref<number[]>([])
 const batchReturnModal = reactive<{
@@ -561,97 +508,11 @@ const selected = computed(
 
 const contentLength = computed(() => String(selected.value?.content || '').trim().length)
 
-/**
- * 查重（2026-11-07 P3 批次：查重结果进批阅页）：读数此前是写死的
- * 「未发现异常」假读数；现按选中提交懒加载真实结果（GET /submissions/{id}/plagiarism），
- * 教师可手动触发检测（POST check-plagiarism，同学任务内逐对比对）。后端无记录/执行中/
- * 已完成三态均如实展示，不编造「未发现异常」。
- */
-const plagiarism = reactive<{
-  loading: boolean
-  checking: boolean
-  detailOpen: boolean
-  percent: number | null
-  result: Record<string, unknown> | null
-  matches: Array<Record<string, unknown>>
-}>({
-  loading: false,
-  checking: false,
-  detailOpen: false,
-  percent: null,
-  result: null,
-  matches: [],
+// 查重的状态与请求都在 composable 里（域逻辑不进 .vue），模板仍按 plagiarism.* 读。
+const { plagiarism, runPlagiarismCheck, formatPercent } = usePlagiarismCheck({
+  selectedId,
+  toast: ui.toast,
 })
-
-async function loadPlagiarism(submissionId: number) {
-  plagiarism.loading = true
-  plagiarism.result = null
-  plagiarism.matches = []
-  plagiarism.percent = null
-  plagiarism.detailOpen = false
-  try {
-    const payload = unwrap<Record<string, unknown>>(await getPlagiarismResult(submissionId))
-    if (payload && typeof payload === 'object' && 'checkId' in payload) {
-      // 任务执行中：如实显示状态，不伪装成已完成
-      plagiarism.percent = null
-      plagiarism.result = {
-        status: payload.status,
-        resultSummary: '查重任务正在执行中，稍后刷新查看',
-      }
-      return
-    }
-    if (payload && typeof payload === 'object' && Object.keys(payload).length > 0) {
-      plagiarism.result = payload
-      const score = payload.similarityScore ?? payload.similarity_score
-      plagiarism.percent = score == null ? null : Math.round(Number(score) * 100)
-      plagiarism.matches = Array.isArray(payload.matches)
-        ? (payload.matches as Array<Record<string, unknown>>)
-        : []
-    }
-  } catch {
-    // 无记录/失败都落在「未检测」态，由教师手动触发；不弹错误打断批阅流
-    plagiarism.result = null
-  } finally {
-    plagiarism.loading = false
-  }
-}
-
-async function runPlagiarismCheck() {
-  if (!selected.value || plagiarism.checking) return
-  plagiarism.checking = true
-  try {
-    const payload = unwrap<Record<string, unknown>>(await checkPlagiarism(selected.value.id))
-    plagiarism.result = payload && typeof payload === 'object' ? payload : null
-    const score = plagiarism.result?.similarityScore ?? plagiarism.result?.similarity_score
-    plagiarism.percent = score == null ? null : Math.round(Number(score) * 100)
-    plagiarism.matches = Array.isArray(plagiarism.result?.matches)
-      ? (plagiarism.result?.matches as Array<Record<string, unknown>>)
-      : []
-    plagiarism.detailOpen = true
-    ui.toast('查重检测完成', 'ok')
-  } catch (error) {
-    ui.toast(
-      (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        '查重检测失败，请稍后重试',
-      'danger',
-    )
-  } finally {
-    plagiarism.checking = false
-  }
-}
-
-function formatPercent(value: unknown): string {
-  const num = Number(value)
-  if (Number.isNaN(num)) return '—'
-  return `${Math.round(num <= 1 ? num * 100 : num)}%`
-}
-
-watch(
-  () => selectedId.value,
-  (id) => {
-    if (id != null) void loadPlagiarism(id)
-  },
-)
 
 // 2026-11-14 P2-5：`/:role/courses/:id/:tab?` 组件复用下切换课程时 props.courseId 变化，
 // 而 courseIdRef 仅初始化一次——批阅页残留上一门课的任务与提交。现同步 ref 并重拉任务
@@ -664,7 +525,7 @@ watch(
       selectedId.value = null
       selectedTaskId.value = null
       returnModal.row = null
-      closeUnsubmitted()
+      unsubmittedOpen.value = false
       exitBatchReturn()
       closeBatchReturn()
       void loadTasks()
@@ -919,7 +780,7 @@ function onTaskChange(value: string) {
   selectedTaskId.value = id
   selectedId.value = null
   returnModal.row = null
-  closeUnsubmitted()
+  unsubmittedOpen.value = false
   exitBatchReturn()
   closeBatchReturn()
   loadSubmissions()
@@ -952,60 +813,6 @@ async function downloadAllAttachments() {
   }
 }
 
-/** 打开未提交名单：每次打开都重新取，避免任务切换后看到旧名单。 */
-async function openUnsubmitted() {
-  if (!selectedTaskId.value) return
-  unsubmittedModal.visible = true
-  unsubmittedModal.loading = true
-  unsubmittedModal.error = ''
-  unsubmittedModal.rows = []
-  try {
-    const rows = unwrap<UnsubmittedStudent[]>(
-      await submissionApi.getUnsubmitted(selectedTaskId.value),
-    )
-    unsubmittedModal.rows = Array.isArray(rows) ? rows : []
-  } catch (error) {
-    unsubmittedModal.error =
-      (error as { message?: string })?.message || '未提交名单加载失败，请稍后重试'
-  } finally {
-    unsubmittedModal.loading = false
-  }
-}
-
-function closeUnsubmitted() {
-  unsubmittedModal.visible = false
-  unsubmittedModal.error = ''
-  unsubmittedModal.rows = []
-}
-
-function onUnsubmittedToggle(value: boolean) {
-  if (!value) closeUnsubmitted()
-}
-
-/** 一键催交：给当前任务所有未提交学生发系统通知；后端已有计数与文案。 */
-async function remindAllUnsubmitted() {
-  if (!selectedTaskId.value || unsubmittedModal.reminding) return
-  const count = unsubmittedModal.rows.length
-  if (!count) {
-    ui.toast('该作业没有未提交学生', 'ok')
-    return
-  }
-  if (!window.confirm(`向 ${count} 名未提交学生发送催交通知？`)) return
-  unsubmittedModal.reminding = true
-  try {
-    const result = unwrap<{ count?: number }>(
-      await submissionApi.remindUnsubmitted(selectedTaskId.value),
-    )
-    const sent = result?.count ?? count
-    ui.toast(sent > 0 ? `已向 ${sent} 名学生发送催交通知` : '没有未提交的学生', 'ok')
-    closeUnsubmitted()
-  } catch (error) {
-    ui.toast((error as { message?: string })?.message || '催交失败，请稍后重试', 'danger')
-  } finally {
-    unsubmittedModal.reminding = false
-  }
-}
-
 function isBatchSelected(id: number): boolean {
   return batchReturnIds.value.includes(id)
 }
@@ -1023,7 +830,7 @@ function onRowClick(row: Submission) {
 function enterBatchReturn() {
   batchReturnMode.value = true
   batchReturnIds.value = []
-  closeUnsubmitted()
+  unsubmittedOpen.value = false
 }
 
 function exitBatchReturn() {

@@ -92,8 +92,8 @@ class GradeSyncBoundaryTest {
     @Test
     @DisplayName("维度缺少 key 时不参与匹配（不误判为无来源维度）")
     void componentWithoutKeyIsIgnored() {
-        assertThat(component.resolveSource(java.util.Map.of("name", "无标识"))).isNull();
-        assertThat(component.resolveSource(java.util.Map.of("key", "   "))).isNull();
+        assertThat(AutoSource.resolve(java.util.Map.of("name", "无标识"))).isNull();
+        assertThat(AutoSource.resolve(java.util.Map.of("key", "   "))).isNull();
     }
 
     @Test
@@ -336,50 +336,50 @@ class GradeSyncBoundaryTest {
         // 两者都缺批改时间 → 按提交ID取大
         Submission bothUntimedA = submission(1L, 1L, "50", null);
         Submission bothUntimedB = submission(2L, 1L, "50", null);
-        assertThat(GradeSyncComponent.isLaterSubmission(bothUntimedB, bothUntimedA)).isTrue();
-        assertThat(GradeSyncComponent.isLaterSubmission(bothUntimedA, bothUntimedB)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(bothUntimedB, bothUntimedA)).isTrue();
+        assertThat(GradeRecency.isLaterSubmission(bothUntimedA, bothUntimedB)).isFalse();
 
         // 候选缺时间、当前有��间 → 不覆盖
         Submission untimed = submission(3L, 1L, "50", null);
         Submission timed = submission(4L, 1L, "50", base);
-        assertThat(GradeSyncComponent.isLaterSubmission(untimed, timed)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(untimed, timed)).isFalse();
 
         // 候选有时间、当前缺时间 → 覆盖
-        assertThat(GradeSyncComponent.isLaterSubmission(timed, untimed)).isTrue();
+        assertThat(GradeRecency.isLaterSubmission(timed, untimed)).isTrue();
 
         // 时间相同 → 按提交ID取大
         Submission sameLower = submission(5L, 1L, "50", base);
         Submission sameHigher = submission(6L, 1L, "50", base);
-        assertThat(GradeSyncComponent.isLaterSubmission(sameHigher, sameLower)).isTrue();
-        assertThat(GradeSyncComponent.isLaterSubmission(sameLower, sameHigher)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(sameHigher, sameLower)).isTrue();
+        assertThat(GradeRecency.isLaterSubmission(sameLower, sameHigher)).isFalse();
 
         // 时间更早 → 不覆盖
         Submission earlier = submission(7L, 1L, "50", base.minusDays(1));
-        assertThat(GradeSyncComponent.isLaterSubmission(earlier, timed)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(earlier, timed)).isFalse();
         // 时间更晚 → 覆盖
         Submission later = submission(8L, 1L, "50", base.plusDays(1));
-        assertThat(GradeSyncComponent.isLaterSubmission(later, timed)).isTrue();
+        assertThat(GradeRecency.isLaterSubmission(later, timed)).isTrue();
 
         // 会话侧同构
         ExamSession sessionUntimedA = session(1L, 1L, "50.00", "50", null);
         ExamSession sessionUntimedB = session(2L, 1L, "50.00", "50", null);
-        assertThat(GradeSyncComponent.isLaterSession(sessionUntimedB, sessionUntimedA)).isTrue();
-        assertThat(GradeSyncComponent.isLaterSession(sessionUntimedA, sessionUntimedB)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionUntimedB, sessionUntimedA)).isTrue();
+        assertThat(GradeRecency.isLaterSession(sessionUntimedA, sessionUntimedB)).isFalse();
 
         ExamSession sessionUntimed = session(3L, 1L, "50.00", "50", null);
         ExamSession sessionTimed = session(4L, 1L, "50.00", "50", base);
-        assertThat(GradeSyncComponent.isLaterSession(sessionUntimed, sessionTimed)).isFalse();
-        assertThat(GradeSyncComponent.isLaterSession(sessionTimed, sessionUntimed)).isTrue();
+        assertThat(GradeRecency.isLaterSession(sessionUntimed, sessionTimed)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionTimed, sessionUntimed)).isTrue();
 
         ExamSession sessionSameLower = session(5L, 1L, "50.00", "50", base);
         ExamSession sessionSameHigher = session(6L, 1L, "50.00", "50", base);
-        assertThat(GradeSyncComponent.isLaterSession(sessionSameHigher, sessionSameLower)).isTrue();
-        assertThat(GradeSyncComponent.isLaterSession(sessionSameLower, sessionSameHigher)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionSameHigher, sessionSameLower)).isTrue();
+        assertThat(GradeRecency.isLaterSession(sessionSameLower, sessionSameHigher)).isFalse();
 
         ExamSession sessionEarlier = session(7L, 1L, "50.00", "50", base.minusDays(1));
-        assertThat(GradeSyncComponent.isLaterSession(sessionEarlier, sessionTimed)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionEarlier, sessionTimed)).isFalse();
         ExamSession sessionLater = session(8L, 1L, "50.00", "50", base.plusDays(1));
-        assertThat(GradeSyncComponent.isLaterSession(sessionLater, sessionTimed)).isTrue();
+        assertThat(GradeRecency.isLaterSession(sessionLater, sessionTimed)).isTrue();
     }
 
     @Test
@@ -482,19 +482,19 @@ class GradeSyncBoundaryTest {
         LocalDateTime base = LocalDateTime.of(2026, 12, 1, 9, 0);
         Submission noId = submission(null, 1L, "50", base);
         Submission withId = submission(9L, 1L, "50", base);
-        assertThat(GradeSyncComponent.isLaterSubmission(noId, withId)).isFalse();
-        assertThat(GradeSyncComponent.isLaterSubmission(withId, noId)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(noId, withId)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(withId, noId)).isFalse();
 
         Submission untimedNoId = submission(null, 1L, "50", null);
-        assertThat(GradeSyncComponent.isLaterSubmission(untimedNoId, untimedNoId)).isFalse();
+        assertThat(GradeRecency.isLaterSubmission(untimedNoId, untimedNoId)).isFalse();
 
         ExamSession sessionNoId = session(null, 1L, "50.00", "50", base);
         ExamSession sessionWithId = session(9L, 1L, "50.00", "50", base);
-        assertThat(GradeSyncComponent.isLaterSession(sessionNoId, sessionWithId)).isFalse();
-        assertThat(GradeSyncComponent.isLaterSession(sessionWithId, sessionNoId)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionNoId, sessionWithId)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionWithId, sessionNoId)).isFalse();
 
         ExamSession sessionUntimedNoId = session(null, 1L, "50.00", "50", null);
-        assertThat(GradeSyncComponent.isLaterSession(sessionUntimedNoId, sessionUntimedNoId)).isFalse();
+        assertThat(GradeRecency.isLaterSession(sessionUntimedNoId, sessionUntimedNoId)).isFalse();
     }
 
     // ==================== 夹具 ====================
