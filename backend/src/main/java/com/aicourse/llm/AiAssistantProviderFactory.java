@@ -23,7 +23,14 @@ public class AiAssistantProviderFactory {
     private static final Set<String> DEEPSEEK_HOSTS = Set.of("api.deepseek.com");
     private static final Set<String> OPENAI_HOSTS = Set.of("api.openai.com");
     private static final Set<String> QWEN_HOSTS = Set.of("dashscope.aliyuncs.com");
-    private static final Set<String> OLLAMA_HOSTS = Set.of("localhost", "127.0.0.1", "::1");
+    /**
+     * 本机回环地址白名单。
+     *
+     * <p>{@code URI#getHost()} 对 IPv6 字面量返回带方括号的 {@code [::1]}（Java 语义），
+     * 只登记 {@code ::1} 会让 {@code http://[::1]:11434} 被误判为非法——而错误文案里恰恰承诺了它可用。
+     * 两种写法都登记，避免同一地址出现「说可以、实际拒绝」的分叉。</p>
+     */
+    private static final Set<String> OLLAMA_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "[::1]");
 
     private final AiAssistantSecretCodec secretCodec;
 
