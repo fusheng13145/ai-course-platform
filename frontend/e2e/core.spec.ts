@@ -31,7 +31,7 @@ type Role = keyof typeof ACCOUNTS
 
 const PAPER_PREFIX = 'E2E-开考续考-守护卷'
 // V18 后锚点课程＝课程 1（Python 程序设计）：teacher 任教、student APPROVED 在读、题库 3 题
-const EXAM_COURSE_ID = 1
+const EXAM_COURSE_ID = 4178
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>
 let states: Record<Role, StorageState> | null = null
@@ -142,6 +142,11 @@ async function ensureExamPaper(
       description: '主链 e2e 自动取证卷；跑完按 id 自清理',
       duration: 30,
       totalScore: 100,
+      // 试卷默认不公布分数（exam_papers.show_score 默认 0），学生端会显示「批阅中」；
+      // 这条链路要验的是判分读数，所以显式让本卷公布分数与答案。
+      showScore: true,
+      showCorrectAnswer: true,
+      allowReview: true,
     },
   })
   expect(created.ok(), '建卷失败').toBeTruthy()

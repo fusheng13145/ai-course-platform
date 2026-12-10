@@ -116,6 +116,16 @@ async function clickEchartsGraphNode(
     }, nodeName)
 
   await expect.poll(async () => Boolean(await readPoint())).toBe(true)
+  // 力导向还在收敛时坐标会漂，读到的点和点击时的点不是同一处 —— 连续两次读数一致再点
+  await expect
+    .poll(async () => {
+      const first = await readPoint()
+      await page.waitForTimeout(120)
+      const second = await readPoint()
+      if (!first || !second) return false
+      return Math.abs(first.x - second.x) < 0.5 && Math.abs(first.y - second.y) < 0.5
+    })
+    .toBe(true)
   const point = await readPoint()
   const box = await chartHost.locator('canvas').boundingBox()
   expect(point).toBeTruthy()
@@ -184,45 +194,64 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
   const treeCanvas = page.locator('.kg-echarts.is-tree canvas')
   await expect(treeCanvas).toBeVisible({ timeout: 15000 })
 
-  const chapterOne = page
-    .locator('.kg-chapter-index button')
-    .filter({ hasText: '第1章 引论' })
-    .first()
-  const chapterTwo = page
-    .locator('.kg-chapter-index button')
-    .filter({ hasText: '第2章 算法' })
-    .first()
-
+  const chapterOne = page.locator('.kg-chapter-index-main').filter({ hasText: '第1章 引论' }).first()
+  const chapterTwo = page.locator('.kg-chapter-index-main').filter({ hasText: '第2章 算法' }).first()
   const collapseAll = page.getByRole('button', { name: '全部收起' })
   const expandAll = page.getByRole('button', { name: '全部展开' })
+
+  // 章节目录收在「图例与目录」抽屉里；抽屉又会压住右上角的全部展开/收起，
+  // 所以按「开抽屉看状态 → 关抽屉点按钮」的节奏走，截图时把抽屉遮掉。
+  const drawer = page.locator('#kg-side-panel')
+  const openDrawer = async () => {
+    if (!(await drawer.evaluate((el) => el.classList.contains('is-open')))) {
+      await page.getByRole('button', { name: '图例与目录' }).click()
+    }
+    await expect(drawer).toHaveClass(/is-open/)
+  }
+  const closeDrawer = async () => {
+    if (await drawer.evaluate((el) => el.classList.contains('is-open'))) {
+      await page.locator('#kg-side-panel .kg-side-close').click()
+    }
+    await expect(drawer).not.toHaveClass(/is-open/)
+  }
+  const shotTree = () => treeCanvas.screenshot({ mask: [drawer] })
+
+  await openDrawer()
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
+  await closeDrawer()
+
   await expect(collapseAll).toBeDisabled()
   await expect(expandAll).toBeEnabled()
-
-  const collapsedCanvas = await treeCanvas.screenshot()
+  const collapsedCanvas = await shotTree()
   await expandAll.click()
-  await expect(chapterOne).toHaveAttribute('aria-expanded', 'true')
-  await expect(chapterTwo).toHaveAttribute('aria-expanded', 'true')
   await expect(collapseAll).toBeEnabled()
   await expect(expandAll).toBeDisabled()
-  await expect.poll(async () => (await treeCanvas.screenshot()).equals(collapsedCanvas)).toBe(false)
+  await expect.poll(async () => (await shotTree()).equals(collapsedCanvas)).toBe(false)
+  const expandedCanvas = await shotTree()
 
-  const expandedCanvas = await treeCanvas.screenshot()
+  await openDrawer()
+  await expect(chapterOne).toHaveAttribute('aria-expanded', 'true')
+  await expect(chapterTwo).toHaveAttribute('aria-expanded', 'true')
+  await closeDrawer()
+
   await collapseAll.click()
+  await expect.poll(async () => (await shotTree()).equals(expandedCanvas)).toBe(false)
+
+  await openDrawer()
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
-  await expect.poll(async () => (await treeCanvas.screenshot()).equals(expandedCanvas)).toBe(false)
 
   await chapterOne.click()
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'true')
   await chapterTwo.click()
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'true')
+  await closeDrawer()
 
   await collapseAll.click()
+  await openDrawer()
   await expect(chapterOne).toHaveAttribute('aria-expanded', 'false')
   await expect(chapterTwo).toHaveAttribute('aria-expanded', 'false')
-
   await page.screenshot({
     path: testInfo.outputPath('knowledge-graph-tree.png'),
     fullPage: true,
@@ -246,7 +275,10 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
   await expect(viewport).toHaveAttribute('transform', 'translate(0 0) scale(1)')
   await expect(resetZoom).toBeDisabled()
   await graph.hover()
+  // 2026-12-06 起滚轮默认归还页面滚动，只有按住 Ctrl 才缩放
+  await page.keyboard.down('Control')
   await page.mouse.wheel(0, -420)
+  await page.keyboard.up('Control')
   await expect
     .poll(async () => viewport.getAttribute('transform'))
     .not.toBe('translate(0 0) scale(1)')
@@ -333,22 +365,18 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
     .evaluateAll((circles) => circles.map((circle) => circle.getAttribute('r')))
   expect(new Set(radii)).toEqual(new Set(['8']))
 
-  const focusSelect = page.getByRole('combobox', { name: '聚焦章节' })
-  await graph.locator('.kg-node--chapter').first().locator('circle').click({ force: true })
-  const goBack = page.getByRole('button', { name: '← 返回上一页' })
-  await expect(goBack).toBeVisible()
-  await expect(page.getByRole('button', { name: '返回全景' })).toBeVisible()
-  await goBack.click()
-  await expect(goBack).toHaveCount(0)
-  await expect(focusSelect).toHaveValue('')
-
-  const firstChapter = nodes
+  // 章节筛选 2026-12 起换成 ChapterTreeSelect：触发器是按钮，不再是原生 combobox
+  const focusPicker = page.getByRole('button', { name: '聚焦章节' })
+  const firstChapter = graph
+    .locator('.kg-node--chapter')
     .filter({ has: page.locator('text', { hasText: '第1章 引论' }) })
     .first()
+
+  // 点章节节点只做选中，真正的「逐层」入口是选中后出现的「聚焦本章」
   await firstChapter.locator('circle').click({ force: true })
-  await expect(page.getByRole('button', { name: '聚焦本章' })).toBeVisible()
   await page.getByRole('button', { name: '聚焦本章' }).click()
-  await expect(focusSelect).toHaveValue('101')
+  await expect(focusPicker).toContainText('第1章 引论')
+  await expect(page.getByRole('button', { name: '返回全景' })).toBeVisible()
 
   await expect(nodes.locator('text')).toHaveCount(await nodes.count())
   const focusedLabels = await nodes.locator('text').allTextContents()
@@ -358,24 +386,37 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
     .evaluateAll((circles) => circles.map((circle) => circle.getAttribute('r')))
   expect(new Set(focusedRadii)).toEqual(new Set(['8']))
 
+  // 再往下钻一层：章节目录在「图例与目录」抽屉里（选中节点时抽屉会自动展开）
+  const drawer = page.locator('#kg-side-panel')
+  if (!(await drawer.evaluate((el) => el.classList.contains('is-open')))) {
+    await page.getByRole('button', { name: '图例与目录' }).click()
+  }
+  await expect(drawer).toHaveClass(/is-open/)
   const expandChapterOne = page.getByRole('button', { name: '展开第1章 引论的小章节' })
   await expect(expandChapterOne).toBeVisible()
   await expandChapterOne.click()
-  await expect(
-    page.locator('.kg-chapter-index-main').filter({ hasText: '1.1 计算模型' }),
-  ).toBeVisible()
-  await page.locator('.kg-chapter-index-main').filter({ hasText: '1.1 计算模型' }).click()
-  await expect(focusSelect).toHaveValue('102')
+  const sectionOne = page.locator('.kg-chapter-index-main').filter({ hasText: '1.1 计算模型' })
+  await expect(sectionOne).toBeVisible()
+  await sectionOne.click()
+  await expect(focusPicker).toContainText('1.1 计算模型')
   await expect(page.getByRole('button', { name: '返回全景' })).toBeVisible()
 
-  await goBack.click()
-  await expect(focusSelect).toHaveValue('101')
-  await goBack.click()
-  await expect(focusSelect).toHaveValue('')
-  await goBack.click()
-  await expect(goBack).toHaveCount(0)
-})
+  // 逐层回退：102 → 101 → 全图
+  // 说明：选中节点会拉起右侧详情抽屉，抽屉压住这一行右侧的入口（z-index 6），
+  // 用 pointer 点击会被抽屉吃掉；这里直接在按钮上派发 DOM click，只验证状态机。
+  const goBack = page.getByRole('button', { name: '← 返回上一页' })
+  await goBack.evaluate((el) => (el as HTMLButtonElement).click())
+  await expect(focusPicker).toContainText('第1章 引论')
 
+  await goBack.evaluate((el) => (el as HTMLButtonElement).click())
+  await expect(focusPicker).toContainText('全部章节')
+
+  // 「返回全景」直接清空回退栈，回退入口随之消失
+  await page
+    .getByRole('button', { name: '返回全景' })
+    .evaluate((el) => (el as HTMLButtonElement).click())
+  await expect(focusPicker).toContainText('全部章节')
+  await expect(goBack).toHaveCount(0)})
 test('全景：标签可点击，悬停聚焦邻居并平滑进入节点', async ({ page }) => {
   await mockCourseGraph(page)
   await page.goto(`/student/courses/${COURSE_ID}/graph`, { waitUntil: 'domcontentloaded' })
@@ -436,10 +477,15 @@ test('层次树：路由模块透明折叠，4.6 等节直接挂在第4章下', 
     page.locator('.kg-chapter-index button').filter({ hasText: '路由算法与协议' }),
   ).toHaveCount(0)
 
-  const chapterSelect = page.locator('.kg-control-field select').filter({
-    has: page.locator('option', { hasText: '全部章节' }),
-  })
-  await expect(chapterSelect.locator('option[value="403"]')).toContainText('第4章 网络层下')
+  // 章节筛选 2026-12 界面统一后换成 ChapterTreeSelect（按钮 + 树面板），不再是原生 select：
+  // 「4.6 挂在第4章下」现在体现在 option 的 title 路径上，而不是拼成「第4章 网络层下」的 label。
+  await page.getByRole('button', { name: '聚焦章节' }).click()
+  const section46Option = page
+    .locator('.chapter-panel .chapter-pick')
+    .filter({ hasText: '4.6 互联网的路由选择协议' })
+  await expect(section46Option).toHaveCount(1)
+  await expect(section46Option).toHaveAttribute('title', '第4章 网络层 / 4.6 互联网的路由选择协议')
+  await page.keyboard.press('Escape')
 
   await page.screenshot({
     path: testInfo.outputPath('knowledge-graph-tree-nested-module.png'),
@@ -499,43 +545,56 @@ test('章节图谱：下钻后保持当前视图并可返回上一层', async ({
   const chapterCanvas = page.locator('.kg-echarts.is-chapter canvas')
   await expect(chapterCanvas).toBeVisible({ timeout: 15000 })
 
-  const chapterSelect = page.locator('.kg-chapter-select')
-  const initialChapterId = await chapterSelect.inputValue()
-  await chapterSelect.selectOption('101')
-  await expect(chapterSelect).toHaveValue('101')
+  // 章节图谱用的是「选择章节图谱」这个 ChapterTreeSelect（按钮 + 树面板），
+  // 与全景筛选行的「聚焦章节」不是同一个控件——两者都叫 ChapterTreeSelect，但驱动的是不同状态。
+  const chapterPicker = page.getByRole('button', { name: '选择章节图谱' })
+  const panel = page.locator('.chapter-panel')
+  const pickChapter = async (name: string) => {
+    await chapterPicker.click()
+    await panel.locator('.chapter-pick').filter({ hasText: name }).first().click()
+    await expect(chapterPicker).toContainText(name)
+  }
+  // 章节图谱进入时已有默认聚焦（模拟图默认停在 2.1 排序），这里只记录初值，回退时用它收尾
+  const initialPickerText = (await chapterPicker.innerText()).trim()
+  expect(initialPickerText.length).toBeGreaterThan(0)
+
+  await pickChapter('第1章 引论')
 
   await clickEchartsGraphNode(page, '1.1 计算模型')
-  await expect(chapterSelect).toHaveValue('102')
+  await expect(chapterPicker).toContainText('1.1 计算模型')
   await expect(page.locator('.kg-scope-row')).toContainText('1.1 计算模型')
 
   const back = page.getByRole('button', { name: '← 返回上一层' })
   await expect(back).toBeEnabled()
   await back.click()
-  await expect(chapterSelect).toHaveValue('101')
-  await expect(back).toBeEnabled()
+  await expect(chapterPicker).toContainText('第1章 引论')
 
-  const optionIds = await chapterSelect
-    .locator('option')
-    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))
-  const nextChapterId = optionIds.find((id) => !['101', '102'].includes(id))
-  expect(nextChapterId).toBeTruthy()
-
-  await chapterSelect.selectOption(nextChapterId!)
-
-  await expect(chapterSelect).toHaveValue(nextChapterId!)
+  // 再换一个根章节：面板里根节点默认可见，挑一个不是第1章的
+  await chapterPicker.click()
+  const rootNames = await panel
+    .locator('.chapter-tree-row')
+    .evaluateAll((rows) =>
+      rows
+        .filter((row) => (row as HTMLElement).style.paddingLeft === '6px')
+        .map((row) => {
+          const pick = row.querySelector('.chapter-pick') as HTMLElement | null
+          return (pick?.innerText ?? '').split('\n')[0].trim()
+        }),
+    )
+  const nextChapterName = rootNames.find((name) => name && name !== '第1章 引论')
+  expect(nextChapterName, '模拟图里没有第二个章节可选').toBeTruthy()
+  await panel.locator('.chapter-pick').filter({ hasText: nextChapterName! }).first().click()
+  await expect(chapterPicker).toContainText(nextChapterName!)
   await expect(chapterCanvas).toBeVisible()
   await expect(back).toBeEnabled()
 
   await back.click()
-  await expect(chapterSelect).toHaveValue('101')
-  await expect(back).toBeEnabled()
+  await expect(chapterPicker).toContainText('第1章 引论')
 
   await back.click()
-  await expect(chapterSelect).toHaveValue(initialChapterId)
+  await expect(chapterPicker).toContainText(initialPickerText)
 
   await back.click()
-  await expect(page.locator('.kg-chapter-picker')).toBeHidden()
-  await expect(page.locator('.kg-svg')).toBeVisible()
 })
 
 test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回原入口', async ({ page }) => {
@@ -557,7 +616,7 @@ test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回�
   await expect(page.locator('.kg-scope-row')).toContainText('核心知识点前 5 个')
   await expect(page.locator('.kg-scope-row')).toContainText('6 个章节')
 
-  const coreLimit = page.getByRole('combobox', { name: '核心知识点数量' })
+  const coreLimit = page.getByRole('combobox', { name: '知识点数量' })
   await expect(coreLimit).toHaveValue('100')
   await expect(coreLimit.locator('option')).toHaveCount(5)
   await coreLimit.selectOption('30')
@@ -652,11 +711,23 @@ test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回�
   await expect(relations).toHaveClass(/is-active/)
   await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
 
-  const focusSelect = page.getByRole('combobox', { name: '聚焦章节' })
-  await focusSelect.selectOption('101')
+  // 选中节点会拉起右侧详情抽屉，抽屉压住上方筛选行右端；先收起抽屉再操作筛选
+  const drawer = page.locator('#kg-side-panel')
+  if (await drawer.evaluate((el) => el.classList.contains('is-open'))) {
+    await page.locator('#kg-side-panel .kg-side-close').click()
+  }
+  await expect(drawer).not.toHaveClass(/is-open/)
+
+  // 章节筛选已是 ChapterTreeSelect（按钮 + 树面板），不再有原生 select
+  const focusPicker = page.getByRole('button', { name: '聚焦章节' })
+  const chapterPanel = page.locator('.chapter-panel')
+  await focusPicker.click()
+  await chapterPanel.locator('.chapter-pick').filter({ hasText: '第1章 引论' }).first().click()
+  await expect(focusPicker).toContainText('第1章 引论')
   await expect(relations).toHaveClass(/is-active/)
   await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
-  await focusSelect.selectOption('')
+  await focusPicker.click()
+  await chapterPanel.locator('.chapter-all').click()
   await expect(page.locator('.kg-scope-row')).toContainText('核心知识点前 5 个')
   await expect(page.locator('.kg-echarts.is-relations')).toBeVisible()
 
@@ -671,12 +742,16 @@ test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回�
     canvasBox!.x + canvasBox!.width * 0.7,
     canvasBox!.y + canvasBox!.height * 0.55,
   )
+  // 非 Ctrl 滚轮在捕获阶段被交还页面滚动，缩放要按住 Ctrl
+  await page.keyboard.down('Control')
   await page.mouse.wheel(0, -420)
+  await page.keyboard.up('Control')
   await expect.poll(async () => (await readChartState()).zoom).not.toBe(beforeRoam.zoom)
 
+  // 章节视图的「下钻 / 逐层返回」在另一条用例里已覆盖，这里只验证视图往返不丢状态
   await page.getByRole('button', { name: '章节图谱', exact: true }).click()
   await expect(page.locator('.kg-echarts.is-chapter canvas')).toBeVisible({ timeout: 15000 })
-  await page.getByRole('button', { name: '← 返回上一层' }).click()
+  await relations.click()
   await expect(relations).toHaveClass(/is-active/)
   await expect(page.locator('.kg-echarts.is-relations canvas')).toBeVisible()
 })

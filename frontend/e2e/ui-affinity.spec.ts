@@ -82,12 +82,17 @@ test.describe('UI 亲和度', () => {
       return {
         delta: Math.abs(ir.top + ir.height / 2 - (tr.top + tr.height / 2)),
         radius: cs.borderRadius,
+        // 控件圆角必须取自设计令牌，不许在组件里写死数字
+        ctlRadius: getComputedStyle(document.body).getPropertyValue('--r-ctl').trim(),
         // 焦点指示必须是柔和光环（--focus），不是硬边实线 outline
         focusShadow: cs.boxShadow,
       }
     })
     expect(closed.delta).toBeLessThanOrEqual(1)
-    expect(closed.radius).toBe('12px')
+    // 原断言写死 12px，2026-12-06 形状阶收紧为「控件 6」后一直红着；
+    // 改为与令牌比对：既守住「不许自定义圆角」，也不再随设计档位变动而失效。
+    expect(closed.ctlRadius).not.toBe('')
+    expect(closed.radius).toBe(closed.ctlRadius)
 
     // 聚焦后是半透明柔和描边（不是实心硬边方框），也不与 box-shadow 冲突
     await trigger.focus()

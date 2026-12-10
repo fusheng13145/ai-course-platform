@@ -15,7 +15,7 @@ import { loginAs } from './test-helpers'
  * 绝不碰种子资源。课程用 1（教师 ts01 任教、学生 st001 已选），与题库那条 spec 同源。
  */
 
-const COURSE_ID = 1
+const COURSE_ID = 4178
 const STAMP = `E2E-RES-${Date.now()}`
 
 test.describe('课程资源（真栈）', () => {
@@ -60,21 +60,22 @@ test.describe('课程资源（真栈）', () => {
     const resourceId = created!.id
 
     try {
-      // ② 学生端：课程空间的章节页能看到这条资源
+      // ② 学生端：课程空间的「课程资料」标签页能看到这条资源
+      //    （章节页的 reader-resources 区块已随阅读器改版并入当前知识点上下文，不再单独承载课程资料）
       const studentCtx = await browser.newContext()
       const studentPage = await studentCtx.newPage()
       await loginAs(studentPage, 'STUDENT')
-      await studentPage.goto(`/student/courses/${COURSE_ID}/chapters`, {
+      await studentPage.goto(`/student/courses/${COURSE_ID}/resources`, {
         waitUntil: 'domcontentloaded',
       })
-      const resourceSection = studentPage.locator('.reader-resources')
+      const resourceSection = studentPage.locator('.course-resources')
       await expect(resourceSection).toBeVisible({ timeout: 20000 })
       await expect(resourceSection).toContainText(fileName, { timeout: 20000 })
 
       // ③ 下载：真拿到文件，文件名与内容都对得上
       const downloadPromise = studentPage.waitForEvent('download', { timeout: 30000 })
       await resourceSection
-        .locator('li', { hasText: fileName })
+        .locator('tr', { hasText: fileName })
         .getByRole('button', { name: '下载' })
         .click()
       const download = await downloadPromise
