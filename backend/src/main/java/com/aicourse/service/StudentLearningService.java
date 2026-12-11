@@ -1,5 +1,7 @@
 package com.aicourse.service;
 
+import com.aicourse.vo.StudentTodosVO;
+
 import java.util.Map;
 
 /**
@@ -43,4 +45,12 @@ public interface StudentLearningService {
      * @return 上述三组数据的聚合 Map
      */
     Map<String, Object> getVisualizationData(Long userId);
+
+    /**
+     * 学生待办统一聚合（L1-08）：未交作业 / 未完成任务点 / 待考 / 待签到。
+     * <p>实时派生不落表，计数与列表同源；学生完成任一项后再次调用即不再返回该项。</p>
+     * @param userId 当前学生ID
+     * @return 统一待办结构 {@link StudentTodosVO}
+     */
+    StudentTodosVO getTodos(Long userId);
 }

@@ -2,7 +2,9 @@ package com.aicourse.service.impl;
 
 import com.aicourse.service.StudentLearningService;
 import com.aicourse.service.component.student.StudentDashboardComponent;
+import com.aicourse.service.component.student.StudentTodoComponent;
 import com.aicourse.service.component.student.StudentVisualizationComponent;
+import com.aicourse.vo.StudentTodosVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,12 +23,15 @@ public class StudentLearningServiceImpl implements StudentLearningService {
 
     private final StudentDashboardComponent dashboardComponent;
     private final StudentVisualizationComponent visualizationComponent;
+    private final StudentTodoComponent todoComponent;
 
     @Autowired
     public StudentLearningServiceImpl(StudentDashboardComponent dashboardComponent,
-                                      StudentVisualizationComponent visualizationComponent) {
+                                      StudentVisualizationComponent visualizationComponent,
+                                      StudentTodoComponent todoComponent) {
         this.dashboardComponent = dashboardComponent;
         this.visualizationComponent = visualizationComponent;
+        this.todoComponent = todoComponent;
     }
 
     @Override
@@ -42,5 +47,10 @@ public class StudentLearningServiceImpl implements StudentLearningService {
     @Override
     public Map<String, Object> getVisualizationData(Long userId) {
         return visualizationComponent.getVisualizationData(userId);
+    }
+
+    @Override
+    public StudentTodosVO getTodos(Long userId) {
+        return todoComponent.collect(userId);
     }
 }

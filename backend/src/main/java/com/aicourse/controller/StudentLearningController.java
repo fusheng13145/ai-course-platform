@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.service.StudentLearningService;
+import com.aicourse.vo.StudentTodosVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -59,6 +60,13 @@ public class StudentLearningController {
     public ApiResponse<Map<String, Object>> dashboard(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(studentLearningService.getStudentDashboard(userId));
+    }
+
+    /** 学生待办统一聚合（L1-08：未交作业 / 未完成任务点 / 待考 / 待签到，实时派生） */
+    @GetMapping("/todos")
+    public ApiResponse<StudentTodosVO> todos(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(studentLearningService.getTodos(userId));
     }
 
     /** 学生成绩总览（按课程聚合作业/考试/总评） */

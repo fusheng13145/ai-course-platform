@@ -77,6 +77,7 @@ class StudentLearningServiceImplTest {
     @Mock private AnalyticsService analyticsService;
     @Mock private LearningRecordService learningRecordService;
     @Mock private WrongQuestionService wrongQuestionService;
+    @Mock private com.aicourse.service.component.student.StudentTodoComponent todoComponent;
 
     private StudentLearningServiceImpl service;
 
@@ -110,7 +111,8 @@ class StudentLearningServiceImplTest {
                 new StudentDashboardComponent(enrollmentService, courseService, taskService, submissionService,
                         examPaperService, examSessionService, signInService, notificationService,
                         learningRecordService, analyticsService),
-                new StudentVisualizationComponent(learningRecordService, wrongQuestionService, courseService));
+                new StudentVisualizationComponent(learningRecordService, wrongQuestionService, courseService),
+                todoComponent);
 
         // ===== 默认桩（LENIENT：未触发的桩容忍）=====
         when(enrollmentService.getOne(any(Wrapper.class))).thenReturn(enr);
