@@ -792,16 +792,43 @@
                 <summary>点级资料（{{ pointResources.length }}）</summary>
                 <p v-if="pointResourcesLoading" class="kg-learn-empty">读取中…</p>
                 <template v-else>
-                  <button
-                    v-for="resource in learningMap?.resources ?? []"
+                  <div v-if="pointResourceCandidates.length" class="kg-point-resource-batch">
+                    <button class="text-btn" type="button" @click="toggleAllPointResources">
+                      {{ allPointResourcesPicked ? '全不选' : '全选' }}
+                    </button>
+                    <button
+                      class="text-btn"
+                      type="button"
+                      :disabled="!pickedUnboundResourceIds.length"
+                      @click="bindPickedResources"
+                    >
+                      绑定所选（{{ pickedUnboundResourceIds.length }}）
+                    </button>
+                    <button
+                      class="text-btn"
+                      type="button"
+                      :disabled="!pickedBoundResourceIds.length"
+                      @click="unbindPickedResources"
+                    >
+                      解绑所选（{{ pickedBoundResourceIds.length }}）
+                    </button>
+                  </div>
+                  <p v-if="!pointResourceCandidates.length" class="kg-learn-empty">
+                    本课程还没有可挂接的资料
+                  </p>
+                  <label
+                    v-for="resource in pointResourceCandidates"
                     :key="`point-res-${resource.id}`"
-                    class="text-btn"
-                    type="button"
-                    @click="togglePointResource(resource)"
+                    class="kg-point-resource-row"
                   >
-                    {{ isPointResourceBound(resource) ? '移除' : '绑定' }} ·
-                    {{ resource.fileName || '未命名资料' }}
-                  </button>
+                    <input
+                      v-model="pickedResourceIds"
+                      type="checkbox"
+                      :value="String(resource.id)"
+                    />
+                    <span>{{ resource.fileName || '未命名资料' }}</span>
+                    <em v-if="isPointResourceBound(resource)">已挂接</em>
+                  </label>
                 </template>
               </details>
               <ul v-if="shownResources.length">
@@ -3051,6 +3078,8 @@ watch(selectedId, async (id) => {
   mastery.value = null
   masteryError.value = ''
   pointResources.value = []
+  // 换节点时清空勾选：否则会把上一个点的选中集带到新点，一次批量写错地方
+  pickedResourceIds.value = []
   if (id === null) return
   void loadPointResources(id)
   const key = String(id)
@@ -3527,18 +3556,71 @@ function isPointResourceBound(resource: LearningResource): boolean {
   return pointResources.value.some((item) => String(item.id) === String(resource.id))
 }
 
-async function togglePointResource(resource: LearningResource) {
+/** 可挂接的候选资料 = 本课程资料库全集；勾选后一次性绑定/解绑。 */
+const pointResourceCandidates = computed<LearningResource[]>(
+  () => learningMap.value?.resources ?? [],
+)
+const pickedResourceIds = ref<string[]>([])
+const pickedBoundResourceIds = computed(() =>
+  pointResourceCandidates.value
+    .filter((resource) => pickedResourceIds.value.includes(String(resource.id)))
+    .filter((resource) => isPointResourceBound(resource))
+    .map((resource) => String(resource.id)),
+)
+const pickedUnboundResourceIds = computed(() =>
+  pointResourceCandidates.value
+    .filter((resource) => pickedResourceIds.value.includes(String(resource.id)))
+    .filter((resource) => !isPointResourceBound(resource))
+    .map((resource) => String(resource.id)),
+)
+const allPointResourcesPicked = computed(
+  () =>
+    pointResourceCandidates.value.length > 0 &&
+    pointResourceCandidates.value.every((resource) =>
+      pickedResourceIds.value.includes(String(resource.id)),
+    ),
+)
+
+function toggleAllPointResources() {
+  pickedResourceIds.value = allPointResourcesPicked.value
+    ? []
+    : pointResourceCandidates.value.map((resource) => String(resource.id))
+}
+
+async function bindPickedResources() {
   if (selectedId.value === null || pointResourcesLoading.value) return
+  const ids = pickedUnboundResourceIds.value
+  if (!ids.length) return
   try {
-    if (isPointResourceBound(resource)) {
-      await knowledgeApi.unbindPointResource(selectedId.value, resource.id)
-    } else {
-      await knowledgeApi.bindPointResources(selectedId.value, [resource.id])
-    }
+    const result = unwrap(await knowledgeApi.bindPointResources(selectedId.value, ids)) as {
+      bound?: number
+      skipped?: number
+    } | null
     await loadPointResources(selectedId.value)
+    pickedResourceIds.value = []
+    toast(`已挂接 ${result?.bound ?? ids.length} 项资料`, 'ok')
   } catch (error) {
-    logger.error('知识点资料保存失败', error)
-    toast(error instanceof Error ? error.message : '点级资料保存失败', 'danger')
+    logger.error('知识点资料批量挂接失败', error)
+    toast(error instanceof Error ? error.message : '点级资料挂接失败', 'danger')
+  }
+}
+
+async function unbindPickedResources() {
+  if (selectedId.value === null || pointResourcesLoading.value) return
+  const ids = pickedBoundResourceIds.value
+  if (!ids.length) return
+  try {
+    const removed = unwrap(await knowledgeApi.unbindPointResources(selectedId.value, ids)) as number
+    await loadPointResources(selectedId.value)
+    pickedResourceIds.value = []
+    const missed = ids.length - (typeof removed === 'number' ? removed : 0)
+    toast(
+      missed > 0 ? `已解绑 ${removed} 项，${missed} 项本就没有挂接` : `已解绑 ${removed} 项资料`,
+      'ok',
+    )
+  } catch (error) {
+    logger.error('知识点资料批量解绑失败', error)
+    toast(error instanceof Error ? error.message : '点级资料解绑失败', 'danger')
   }
 }
 
@@ -4602,6 +4684,46 @@ watch(
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
+}
+.kg-point-resource-batch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 2px 0 6px;
+}
+.kg-point-resource-batch .text-btn {
+  display: inline-block;
+  max-width: none;
+}
+.kg-point-resource-batch .text-btn:disabled {
+  color: var(--ink-4);
+  cursor: default;
+}
+.kg-point-resource-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.kg-point-resource-row input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.kg-point-resource-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.kg-point-resource-row em {
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  font-style: normal;
 }
 .legend {
   display: flex;

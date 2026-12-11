@@ -233,6 +233,20 @@ export const unbindPointResource = (
   >
 
 /**
+ * 教师批量解绑知识点资源；返回实际删除的条数（没挂过的资源不计入）。
+ *
+ * @param {number|string} pointId 知识点 ID
+ * @param {Array<number|string>} resourceIds 资源 ID 列表
+ */
+export const unbindPointResources = (
+  pointId: number | string,
+  resourceIds: Array<number | string>,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/knowledge/points/${pointId}/resources/unbind`, { resourceIds }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+/**
  * 资源侧查询该资源挂接的知识点。
  *
  * @param {number|string} resourceId 资源 ID
@@ -282,6 +296,7 @@ export default {
   getPointResources,
   bindPointResources,
   unbindPointResource,
+  unbindPointResources,
   getResourcePoints,
   replaceResourcePoints,
   ingestKnowledgeGraph,

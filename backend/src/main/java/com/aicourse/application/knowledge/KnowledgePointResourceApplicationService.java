@@ -232,6 +232,43 @@ public class KnowledgePointResourceApplicationService {
                 .eq(KnowledgePointResource::getResourceId, resourceId));
     }
 
+    /**
+     * 批量解绑：返回**实际删除**的挂接条数。
+     *
+     * <p>与 {@link #unbind} 的区别不只在批量：这里先查后删，返回的是真实命中数，
+     * 不是"提交了几个 ID"。调用方（前端多选）据此提示"已解绑 n 条 / 其中 m 条本就没挂"，
+     * 避免把幂等当成功而掩盖误操作。上限与绑定侧对齐（200），避免一次请求扫全表。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public int unbindBatch(Long pointId, List<Long> rawResourceIds, Authentication auth) {
+        KnowledgePoint point = requirePoint(pointId);
+        courseAccessControl.assertCanManageCourse(point.getCourseId(), auth);
+        List<Long> resourceIds = new ArrayList<>(new LinkedHashSet<>(
+                rawResourceIds == null ? List.of() : rawResourceIds));
+        resourceIds.removeIf(Objects::isNull);
+        if (resourceIds.isEmpty()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "至少选择一个资源");
+        }
+        if (resourceIds.size() > 200) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "一次最多解绑 200 个资源");
+        }
+        List<KnowledgePointResource> mappings = mappingService.list(
+                new LambdaQueryWrapper<KnowledgePointResource>()
+                        .eq(KnowledgePointResource::getKnowledgePointId, point.getId())
+                        .in(KnowledgePointResource::getResourceId, resourceIds));
+        if (mappings == null || mappings.isEmpty()) {
+            return 0;
+        }
+        List<Long> mappingIds = mappings.stream()
+                .map(KnowledgePointResource::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (!mappingIds.isEmpty()) {
+            mappingService.removeByIds(mappingIds);
+        }
+        return mappings.size();
+    }
+
     private KnowledgePoint requirePoint(Long pointId) {
         if (pointId == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "知识点ID不能为空");

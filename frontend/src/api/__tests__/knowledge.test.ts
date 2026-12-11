@@ -83,6 +83,13 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
   ],
   ['unbindPointResource', 'delete', '/knowledge/points/4/resources/11', [4, 11], []],
   [
+    'unbindPointResources',
+    'post',
+    '/knowledge/points/4/resources/unbind',
+    [4, [11, 12]],
+    [{ resourceIds: [11, 12] }],
+  ],
+  [
     'planLearningPath',
     'post',
     '/knowledge/path/plan',

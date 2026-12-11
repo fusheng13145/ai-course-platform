@@ -92,4 +92,29 @@ class KnowledgePointResourceControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value(true));
     }
+
+    @Test
+    @DisplayName("教师可批量解绑，返回实际删除条数")
+    void unbindBatch_allowsTeacher() throws Exception {
+        when(applicationService.unbindBatch(eq(1L), any(), any())).thenReturn(2);
+
+        mockMvc.perform(post("/knowledge/points/1/resources/unbind")
+                        .with(withUser(2L, "TEACHER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resourceIds\":[11,12,13]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(2));
+
+        verify(applicationService).unbindBatch(eq(1L), any(), any());
+    }
+
+    @Test
+    @DisplayName("学生不能批量解绑")
+    void unbindBatch_rejectsStudent() throws Exception {
+        mockMvc.perform(post("/knowledge/points/1/resources/unbind")
+                        .with(withUser(4L, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resourceIds\":[11]}"))
+                .andExpect(status().isForbidden());
+    }
 }

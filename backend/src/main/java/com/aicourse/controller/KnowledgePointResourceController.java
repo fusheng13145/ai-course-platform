@@ -58,4 +58,19 @@ public class KnowledgePointResourceController {
                                        Authentication auth) {
         return ApiResponse.success(applicationService.unbind(pointId, resourceId, auth));
     }
+
+    /**
+     * 教师批量解绑；返回实际删除的条数。
+     *
+     * <p>用 POST 而不是带 body 的 DELETE：DELETE 携带请求体在网关/代理层支持不一致，
+     * 这里只做一次"删除指定集合"，语义上仍是幂等写操作，不必冒险走 DELETE-body。</p>
+     */
+    @PostMapping("/unbind")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "批量解绑知识点资源")
+    public ApiResponse<Integer> unbindBatch(@PathVariable Long pointId,
+                                            @Valid @RequestBody KnowledgePointResourceBindDTO dto,
+                                            Authentication auth) {
+        return ApiResponse.success(applicationService.unbindBatch(pointId, dto.getResourceIds(), auth));
+    }
 }

@@ -116,6 +116,41 @@ class KnowledgePointResourceApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("批量解绑返回真实命中数：没挂过的 ID 不计入")
+    void unbindBatch_returnsActualRemovedCount() {
+        KnowledgePointResource first = mapping(501L, 1L, 11L);
+        KnowledgePointResource second = mapping(502L, 1L, 12L);
+        when(mappingService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(List.of(first, second));
+
+        int removed = service.unbindBatch(1L, List.of(11L, 12L, 99L), auth);
+
+        assertEquals(2, removed);
+        verify(mappingService).removeByIds(List.of(501L, 502L));
+    }
+
+    @Test
+    @DisplayName("批量解绑：一个都没挂时不发删除语句")
+    void unbindBatch_noopWhenNothingBound() {
+        when(mappingService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(List.of());
+
+        assertEquals(0, service.unbindBatch(1L, List.of(11L), auth));
+        verify(mappingService, never()).removeByIds(any());
+    }
+
+    @Test
+    @DisplayName("批量解绑：空列表 400，且要求先过课程管理权限")
+    void unbindBatch_rejectsEmpty() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.unbindBatch(1L, List.of(), auth));
+
+        assertTrue(error.getMessage().contains("至少选择一个资源"));
+        verify(courseAccessControl).assertCanManageCourse(anyLong(), any());
+        verify(mappingService, never()).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+    }
+
+    @Test
     @DisplayName("资源侧反查按绑定顺序返回同课程知识点")
     void pointsOfResource_keepsOrder() {
         when(resourceService.getById(11L)).thenReturn(resource(11L, 100L, false, null));
@@ -146,6 +181,14 @@ class KnowledgePointResourceApplicationServiceTest {
 
         assertTrue(error.getMessage().contains("不属于当前资源所在课程"));
         verify(mappingService, never()).remove(any());
+    }
+
+    private KnowledgePointResource mapping(Long id, Long pointId, Long resourceId) {
+        KnowledgePointResource mapping = new KnowledgePointResource();
+        mapping.setId(id);
+        mapping.setKnowledgePointId(pointId);
+        mapping.setResourceId(resourceId);
+        return mapping;
     }
 
     private KnowledgePoint point(Long id, Long courseId, String name) {

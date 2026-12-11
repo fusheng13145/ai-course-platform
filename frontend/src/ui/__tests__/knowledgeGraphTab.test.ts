@@ -15,6 +15,7 @@ const knowledgeApi = vi.hoisted(() => ({
   getPointResources: vi.fn(),
   bindPointResources: vi.fn(),
   unbindPointResource: vi.fn(),
+  unbindPointResources: vi.fn(),
 }))
 const toast = vi.hoisted(() => vi.fn())
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
@@ -349,5 +350,50 @@ describe('知识图谱 · 现有页面显示控制骨架', () => {
     const reset = wrapper.findAll('button').find((node) => node.text() === '重置筛选')
     await reset!.trigger('click')
     expect(wrapper.findAll('.kg-node')).toHaveLength(7)
+  })
+
+  it('点级资料多选批量：解绑只发已挂接的，绑定只发未挂接的', async () => {
+    knowledgeApi.getLearningMap.mockResolvedValue({
+      data: {
+        resources: [
+          { id: 11, fileName: 'tcp.pdf' },
+          { id: 12, fileName: 'ip.pdf' },
+          { id: 13, fileName: 'dns.pdf' },
+        ],
+      },
+    })
+    knowledgeApi.getPointResources.mockResolvedValue({
+      data: [{ id: 11, fileName: 'tcp.pdf' }],
+    })
+    knowledgeApi.unbindPointResources.mockResolvedValue({ data: 1 })
+    knowledgeApi.bindPointResources.mockResolvedValue({ data: { bound: 2, skipped: 0 } })
+
+    const wrapper = mount(KnowledgeGraphTab, { props: { courseId, mode: 'teacher' } })
+    await flushPromises()
+    await wrapper.findAll('.kg-node')[0].trigger('click')
+    await flushPromises()
+
+    const rows = wrapper.findAll('.kg-point-resource-row')
+    expect(rows).toHaveLength(3)
+    expect(rows[0].text()).toContain('已挂接')
+    expect(rows[1].text()).not.toContain('已挂接')
+
+    await findButton(wrapper, '全选')!.trigger('click')
+    await flushPromises()
+    expect(findButton(wrapper, '解绑所选（1）')).toBeTruthy()
+    expect(findButton(wrapper, '绑定所选（2）')).toBeTruthy()
+
+    await findButton(wrapper, '解绑所选（1）')!.trigger('click')
+    await flushPromises()
+    expect(knowledgeApi.unbindPointResources).toHaveBeenCalledWith(1, ['11'])
+    // 批量写成功后勾选必须清空，否则下一次操作会误带上一轮的选中集
+    expect(findButton(wrapper, '解绑所选')!.attributes('disabled')).toBeDefined()
+
+    await findButton(wrapper, '全选')!.trigger('click')
+    await flushPromises()
+    await findButton(wrapper, '绑定所选（2）')!.trigger('click')
+    await flushPromises()
+    expect(knowledgeApi.bindPointResources).toHaveBeenCalledWith(1, ['12', '13'])
+    expect(toast).toHaveBeenCalledWith('已挂接 2 项资料', 'ok')
   })
 })
