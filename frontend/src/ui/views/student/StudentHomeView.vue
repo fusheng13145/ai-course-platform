@@ -49,7 +49,7 @@
         >
           <header class="sh-card-head">
             <div>
-              <h2 id="sh-task-title">今日待办</h2>
+              <h2 id="sh-task-title">待办</h2>
             </div>
             <button class="text-btn" @click="go('/student/tasks')">
               全部任务 <Icon name="arrow" />
@@ -70,7 +70,7 @@
           </ol>
           <div v-else class="sh-empty">
             <span class="sh-empty-icon"><Icon name="check" /></span>
-            <b>今天没有待办</b>
+            <b>没有待办</b>
           </div>
         </section>
 
@@ -198,6 +198,7 @@ import { useUi } from '../../composables/ui'
 import { getCourseCatalog, getCourses, loadStudentDashboard, type CourseCard } from '../../data/api'
 import aiApi from '@/api/ai'
 import knowledgeApi from '@/api/knowledge'
+import { getStudentTodos } from '@/api/student'
 import { pickList, unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 
@@ -210,7 +211,7 @@ interface QueueItem {
   time: string
   sortAt: number
   label: string
-  kind: 'assignment' | 'exam' | 'signin'
+  kind: 'assignment' | 'exam' | 'signin' | 'chapter'
   to: string
 }
 
@@ -236,6 +237,7 @@ const router = useRouter()
 const { displayName, auth } = useUi()
 
 const dashboard = ref<Dict | null>(null)
+const todos = ref<Dict | null>(null)
 const courses = ref<CourseCard[]>([])
 const sessions = ref<SessionItem[]>([])
 const masteryRate = ref<number | null>(null)
@@ -298,12 +300,18 @@ const courseName = (courseId: unknown): string => {
   const id = num(courseId)
   return courses.value.find((course) => course.id === id)?.name || '课程'
 }
-const pendingCount = computed(
-  () =>
+const todoItems = computed(() =>
+  Array.isArray(todos.value?.items) ? (todos.value?.items as unknown[]).filter(isDict) : [],
+)
+const pendingCount = computed(() => {
+  const total = num(todos.value?.total)
+  if (todos.value && total !== null) return total
+  return (
     todoGroups.value.assignments.length +
     todoGroups.value.exams.length +
-    todoGroups.value.signIns.length,
-)
+    todoGroups.value.signIns.length
+  )
+})
 const learningStats = computed<Dict>(() => {
   const value = dashboard.value?.learningStats
   return isDict(value) ? value : {}
@@ -338,10 +346,10 @@ const stats = computed<StatItem[]>(() => {
       tone: 'blue',
     },
     {
-      label: '今日待办',
-      value: dashboard.value ? String(pendingCount.value) : '—',
-      unit: dashboard.value ? '项' : undefined,
-      note: '作业、考试与签到',
+      label: '待办',
+      value: dashboard.value || todos.value ? String(pendingCount.value) : '—',
+      unit: dashboard.value || todos.value ? '项' : undefined,
+      note: '作业、任务点、考试与签到',
       icon: 'check',
       tone: 'gold',
     },
@@ -364,7 +372,66 @@ const stats = computed<StatItem[]>(() => {
   ]
 })
 
+const CHAPTER_LABELS: Record<string, string> = {
+  VIDEO: '视频',
+  PAGE: '图文',
+  DOCUMENT: '资料',
+  QUIZ: '测验',
+}
+
 const queueRows = computed<QueueItem[]>(() => {
+  // L1-08：/student/todos 已按「签到 > 考试 > 作业 > 任务点」排好序并给出真实计数，
+  // 这里只做展示映射，不再二次排序；接口未就绪时才回退到驾驶舱旧聚合。
+  if (todos.value) {
+    return todoItems.value.slice(0, 5).map((row, index) => {
+      const type = str(row.type)
+      const courseId = num(row.courseId) ?? 0
+      const refId = str(row.refId)
+      const common = {
+        key: `${type}-${refId}`,
+        title: str(row.title, '待办'),
+        meta: str(row.courseName, courseName(row.courseId)),
+        time: '待完成',
+        sortAt: index,
+      }
+      if (type === 'EXAM') {
+        return {
+          ...common,
+          time: formatTime(row.startAt),
+          label: '考试',
+          kind: 'exam' as const,
+          to: `/student/courses/${courseId}/exams`,
+        }
+      }
+      if (type === 'SIGN_IN') {
+        return {
+          ...common,
+          time: row.closedAt ? formatTime(row.closedAt) : '进行中',
+          label: '签到',
+          kind: 'signin' as const,
+          to: `/student/sign-in/${refId}`,
+        }
+      }
+      if (type === 'ASSIGNMENT') {
+        return {
+          ...common,
+          meta: row.overdue ? `已逾期 · ${common.meta}` : common.meta,
+          time: row.dueAt ? formatTime(row.dueAt) : '截止待定',
+          label: row.overdue ? '逾期' : '作业',
+          kind: 'assignment' as const,
+          to: `/student/courses/${courseId}/tasks`,
+        }
+      }
+      return {
+        ...common,
+        meta: `${common.meta} · ${str(row.chapterTitle, '章节任务点')}`,
+        label: CHAPTER_LABELS[str(row.itemType)] || '任务点',
+        kind: 'chapter' as const,
+        to: `/learn/${courseId}/${num(row.chapterId) ?? 0}/${refId}`,
+      }
+    })
+  }
+
   const groups = todoGroups.value
   const rows: QueueItem[] = [
     ...groups.assignments.map((row) => ({
@@ -492,13 +559,20 @@ async function loadAll() {
   loading.value = true
   loadError.value = ''
   try {
-    const [dashboardData, courseData, sessionData, catalog] = await Promise.all([
+    const [dashboardData, todoData, courseData, sessionData, catalog] = await Promise.all([
       loadStudentDashboard(),
+      getStudentTodos()
+        .then((res) => unwrap(res) ?? null)
+        .catch((error) => {
+          logger.warn('加载待办聚合失败，回退驾驶舱旧聚合', error)
+          return null
+        }),
       getCourses('student'),
       aiApi.getSessions(),
       getCourseCatalog(),
     ])
     dashboard.value = dashboardData
+    todos.value = isDict(todoData) ? todoData : null
     // 学生驾驶舱只回课程名与进度；课程编号/学期从课程目录补齐（同源真实数据，不造假）
     const catalogById = new Map(catalog.map((item) => [item.id, item]))
     courses.value = courseData.map((course) => ({

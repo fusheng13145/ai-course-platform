@@ -93,6 +93,7 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
     [{ params: { days: 30 } }],
   ],
   ['getStudentDashboard', 'get', '/student/dashboard', [], []],
+  ['getStudentTodos', 'get', '/student/todos', [], []],
   ['getGrades', 'get', '/student/grades', [], []],
   ['getVisualizationData', 'get', '/student/analytics/visualization', [], []],
 ]

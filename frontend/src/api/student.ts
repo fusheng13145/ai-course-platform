@@ -119,6 +119,9 @@ export const getProgressStatistics = (
 // 首页/学习空间驾驶舱
 export const getStudentDashboard = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/student/dashboard') as Promise<ApiEnvelope<ApiData>>
+// 学生待办统一聚合（L1-08）：未交作业 / 未完成任务点 / 待考 / 待签到，实时派生
+export const getStudentTodos = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/student/todos') as Promise<ApiEnvelope<ApiData>>
 // 学习通式旧任务点接口（learning-center / progress-summary / complete / video-state /
 // video-heartbeat / quiz-submit）已于 2026-12-05 下线：完成态统一到 V46 的 chapter_item_progress，
 // 对外口径统一走 api/chapter.ts 的 getStudentOutline / getChapterItems / reportItemProgress。
@@ -157,6 +160,7 @@ export default {
   getProgressStatistics,
   // 学习核心聚合端点
   getStudentDashboard,
+  getStudentTodos,
   getGrades,
   getVisualizationData,
 }
