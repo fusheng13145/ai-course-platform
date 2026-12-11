@@ -1,10 +1,5 @@
 <template>
-  <Modal
-    :open="open"
-    title="未提交名单"
-    width="min(560px, 92vw)"
-    @update:open="onToggle"
-  >
+  <Modal :open="open" title="未提交名单" width="min(560px, 92vw)" @update:open="onToggle">
     <div v-if="loading" class="empty-state compact">
       <b>正在加载未提交名单…</b>
     </div>
@@ -25,11 +20,7 @@
     <template #footer>
       <span v-if="rows.length" class="unsubmitted-count">共 {{ rows.length }} 人未提交</span>
       <button class="btn btn-ghost" @click="onToggle(false)">关闭</button>
-      <button
-        class="btn btn-primary"
-        :disabled="reminding || !rows.length"
-        @click="remindAll"
-      >
+      <button class="btn btn-primary" :disabled="reminding || !rows.length" @click="remindAll">
         {{ reminding ? '发送中…' : '一键催交' }}
       </button>
     </template>
