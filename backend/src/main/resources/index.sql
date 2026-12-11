@@ -83,6 +83,7 @@ DROP TABLE IF EXISTS learning_records;
 DROP TABLE IF EXISTS notes;
 DROP TABLE IF EXISTS learning_path_nodes;
 DROP TABLE IF EXISTS learning_paths;
+DROP TABLE IF EXISTS intervention_records;
 DROP TABLE IF EXISTS wrong_questions;
 DROP TABLE IF EXISTS question_knowledge_points;
 DROP TABLE IF EXISTS question_versions;
@@ -990,6 +991,29 @@ CREATE TABLE question_versions (
   KEY idx_question_versions_question (question_id) COMMENT '按题反查历史版本',
   CONSTRAINT fk_question_versions_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目版本快照';;
+
+-- intervention_records
+CREATE TABLE intervention_records (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  course_id BIGINT NOT NULL COMMENT '课程ID（courses.id）',
+  student_id BIGINT NOT NULL COMMENT '学生ID（users.id）',
+  risk_level VARCHAR(10) NOT NULL COMMENT '发起时风险等级：HIGH/MID/LOW',
+  risk_score INT NULL COMMENT '发起时风险分（0-100）',
+  action_type VARCHAR(20) NOT NULL COMMENT '干预动作：NOTICE/MEETING/PRACTICE',
+  note VARCHAR(1000) NULL COMMENT '教师说明（学生可见）',
+  status VARCHAR(20) NOT NULL DEFAULT 'OPEN' COMMENT '状态：OPEN/CLOSED',
+  follow_up_at DATETIME NULL COMMENT '计划复核时间（默认发起后 7 天）',
+  practice_question_ids VARCHAR(255) NULL COMMENT '加练题目ID，逗号分隔（仅 PRACTICE）',
+  created_by BIGINT NOT NULL COMMENT '发起教师ID（users.id）',
+  closed_at DATETIME NULL COMMENT '关闭时间',
+  conclusion VARCHAR(1000) NULL COMMENT '关闭结论（必填才能关闭）',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  KEY idx_intervention_course_status (course_id, status) COMMENT '课程维度按状态列表',
+  KEY idx_intervention_student_course (student_id, course_id) COMMENT '学生本人查询',
+  KEY idx_intervention_due (status, follow_up_at) COMMENT '待复核扫描'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学情干预记录（L1-11）';
 
 -- knowledge_point_relations
 CREATE TABLE knowledge_point_relations (

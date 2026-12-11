@@ -176,6 +176,8 @@ spring:
         - classpath:db/migration/V67__question_versions.sql
         # V68（2026-12-11）：公告业务关联（纯加列，L1-09）
         - classpath:db/migration/V68__announcement_related_business.sql
+        # V69（2026-12-11）：学情干预记录（新表，L1-11）
+        - classpath:db/migration/V69__intervention_records.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

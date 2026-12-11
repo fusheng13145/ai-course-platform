@@ -167,7 +167,9 @@ class DemoSeedMigrationIsolationTest {
             // V67（2026-12-11）：question_versions —— 题目版本快照（新表，L1-07）
             "V67__question_versions.sql",
             // V68（2026-12-11）：announcements.related_type/related_id —— 公告关联业务（L1-09）
-            "V68__announcement_related_business.sql");
+            "V68__announcement_related_business.sql",
+            // V69（2026-12-11）：intervention_records —— 学情干预闭环（新表，L1-11）
+            "V69__intervention_records.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

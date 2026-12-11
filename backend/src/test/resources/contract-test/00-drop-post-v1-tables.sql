@@ -105,4 +105,7 @@ DROP TABLE IF EXISTS ai_assistants;
 -- V67__question_versions.sql（questions 由 V1 清理）
 DROP TABLE IF EXISTS question_versions;
 
+-- V69__intervention_records.sql（学情干预闭环，L1-11）
+DROP TABLE IF EXISTS intervention_records;
+
 SET FOREIGN_KEY_CHECKS = 1;
