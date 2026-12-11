@@ -68,6 +68,7 @@
           }}
         </span>
         <span class="cie-actions">
+          <button class="text-btn" type="button" @click="openCompletion(item)">完成明细</button>
           <button class="text-btn" type="button" :disabled="index === 0" @click="move(index, -1)">
             上移
           </button>
@@ -211,6 +212,12 @@
         </button>
       </template>
     </Modal>
+
+    <ChapterCompletionDrawer
+      v-model:open="completion.open"
+      :item-id="completion.id"
+      :item-title="completion.title"
+    />
   </div>
 </template>
 
@@ -218,6 +225,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import Modal from '../../../components/Modal.vue'
 import Icon from '../../../components/Icon.vue'
+import ChapterCompletionDrawer from './ChapterCompletionDrawer.vue'
 import chapterApi, { type ChapterItemSavePayload } from '@/api/chapter'
 import questionApi from '@/api/question'
 import taskApi from '@/api/task'
@@ -291,6 +299,14 @@ const form = reactive({
 
 const confirmOpen = ref(false)
 const target = ref<OutlineItem | null>(null)
+const completion = reactive({ open: false, id: null as number | null, title: '' })
+
+/** 打开某任务点的完成明细抽屉（只读名单；归档后仍可查看与导出）。 */
+function openCompletion(item: OutlineItem): void {
+  completion.id = Number(item.id)
+  completion.title = item.title || `任务点 #${item.id}`
+  completion.open = true
+}
 
 const hasThreshold = computed(
   () => form.itemType === 'VIDEO' || form.itemType === 'PAGE' || form.itemType === 'DOCUMENT',

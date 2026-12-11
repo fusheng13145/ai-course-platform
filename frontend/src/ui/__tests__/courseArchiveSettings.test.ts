@@ -37,7 +37,11 @@ vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import SettingsTab from '../views/course/tabs/SettingsTab.vue'
 
-const envelope = (data: Record<string, unknown>) => ({ code: 200, message: 'ok', data })
+const envelope = (data: unknown) => ({
+  code: 200,
+  message: 'ok',
+  data: data as Record<string, unknown>,
+})
 
 async function mountTab() {
   const wrapper = mount(SettingsTab, {

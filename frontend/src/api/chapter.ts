@@ -110,6 +110,28 @@ export const reorderChapterItems = (
     ApiEnvelope<ApiData>
   >
 
+// ---- 教师任务点完成明细（L1-01，只读；归档后仍可查看与导出） ----
+
+export type CompletionStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED'
+
+/** 任务点完成明细：名单只含在读学生；status 只筛名单行，汇总仍是全班口径 */
+export const getItemCompletionDetail = (
+  itemId: number | string,
+  status?: CompletionStatus | 'ALL',
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/chapter-items/${itemId}/completion-detail`, {
+    params: status && status !== 'ALL' ? { status } : undefined,
+  }) as Promise<ApiEnvelope<ApiData>>
+/** 导出任务点完成明细 CSV（服务端生成，UTF-8 带 BOM；返回 Blob） */
+export const exportItemCompletionDetail = (
+  itemId: number | string,
+  status?: CompletionStatus | 'ALL',
+): Promise<Blob> =>
+  request.get(`/chapter-items/${itemId}/completion-detail/export`, {
+    params: status && status !== 'ALL' ? { status } : undefined,
+    responseType: 'blob',
+  }) as unknown as Promise<Blob>
+
 // ---- 学生章节学习（/student 前缀，写端点要求已审批选课） ----
 
 /** 课程章节大纲：已发布章节 + 可见任务点 + 本人完成态 + 已完成任务点 x/y */
@@ -185,6 +207,8 @@ export default {
   updateChapterItem,
   deleteChapterItem,
   reorderChapterItems,
+  getItemCompletionDetail,
+  exportItemCompletionDetail,
   getStudentOutline,
   reportItemProgress,
   getChapterQuiz,

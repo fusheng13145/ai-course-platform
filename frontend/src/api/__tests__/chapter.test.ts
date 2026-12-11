@@ -209,6 +209,33 @@ describe('chapter 章节任务点契约（V46：任务点编排 / 学生进度 /
   })
 })
 
+describe('chapter 任务点完成明细（L1-01）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.get.mockResolvedValue({ code: 200, data: {} })
+  })
+
+  it('全部状态不带 status 参数；指定状态才带上', async () => {
+    await chapterApi.getItemCompletionDetail(9, 'ALL')
+    expect(mocks.get).toHaveBeenCalledWith('/chapter-items/9/completion-detail', {
+      params: undefined,
+    })
+
+    await chapterApi.getItemCompletionDetail(9, 'COMPLETED')
+    expect(mocks.get).toHaveBeenLastCalledWith('/chapter-items/9/completion-detail', {
+      params: { status: 'COMPLETED' },
+    })
+  })
+
+  it('导出走同一路径 + /export，并要求 blob', async () => {
+    await chapterApi.exportItemCompletionDetail(9, 'NOT_STARTED')
+    expect(mocks.get).toHaveBeenCalledWith('/chapter-items/9/completion-detail/export', {
+      params: { status: 'NOT_STARTED' },
+      responseType: 'blob',
+    })
+  })
+})
+
 describe('chapter 模块导出完整性', () => {
   it('默认导出应包含全部具名接口', () => {
     const named = Object.keys(chapterApi).filter((k) => k !== 'default')
