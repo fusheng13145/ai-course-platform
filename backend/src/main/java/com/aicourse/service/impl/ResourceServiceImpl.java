@@ -3,6 +3,7 @@ package com.aicourse.service.impl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.ResourceAccessLog;
 import com.aicourse.entity.ResourceVersion;
@@ -12,6 +13,7 @@ import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.ResourceVersionService;
 import com.aicourse.vo.ChapterResourceTreeVO;
+import com.aicourse.vo.ResourceAccessStatsVO;
 import com.aicourse.vo.ResourceStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -19,6 +21,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -149,54 +152,147 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
         ResourceStatsVO stats = new ResourceStatsVO(totalCount, totalSize, typeDistribution);
 
         // 访问热度（V52）：日志按课程一次取回后在内存聚合，避免为每个资源各查一次库。
+        // L1-12：同一人、同一资源、同一天、同一动作只计 1 次（口径见 docs/功能设计与迭代路线.md §4.4）。
         List<ResourceAccessLog> accessLogs = resourceAccessLogMapper.selectList(
                 new LambdaQueryWrapper<ResourceAccessLog>()
                         .eq(ResourceAccessLog::getCourseId, courseId)
-                        .select(ResourceAccessLog::getResourceId,
-                                ResourceAccessLog::getAction));
-        long totalViewCount = 0L;
-        long totalDownloadCount = 0L;
-        Map<Long, long[]> perResource = new HashMap<>();
+                        .select(ResourceAccessLog::getId,
+                                ResourceAccessLog::getResourceId,
+                                ResourceAccessLog::getUserId,
+                                ResourceAccessLog::getAction,
+                                ResourceAccessLog::getCreatedAt));
+        Set<String> totalViewKeys = new HashSet<>();
+        Set<String> totalDownloadKeys = new HashSet<>();
+        Map<Long, Set<String>> viewKeysByResource = new HashMap<>();
+        Map<Long, Set<String>> downloadKeysByResource = new HashMap<>();
         for (ResourceAccessLog accessLog : accessLogs) {
             boolean download = ResourceAccessLog.ACTION_DOWNLOAD.equals(accessLog.getAction());
+            String key = accessDayKey(accessLog, download);
             if (download) {
-                totalDownloadCount++;
+                totalDownloadKeys.add(key);
             } else {
-                totalViewCount++;
+                totalViewKeys.add(key);
             }
             if (accessLog.getResourceId() != null) {
-                long[] counts = perResource.computeIfAbsent(accessLog.getResourceId(), key -> new long[2]);
-                if (download) {
-                    counts[1]++;
-                } else {
-                    counts[0]++;
-                }
+                Map<Long, Set<String>> target = download ? downloadKeysByResource : viewKeysByResource;
+                target.computeIfAbsent(accessLog.getResourceId(), ignored -> new HashSet<>()).add(key);
             }
         }
-        stats.setTotalViewCount(totalViewCount);
-        stats.setTotalDownloadCount(totalDownloadCount);
+        stats.setTotalViewCount((long) totalViewKeys.size());
+        stats.setTotalDownloadCount((long) totalDownloadKeys.size());
 
         Map<Long, String> fileNameById = resources.stream()
                 .collect(Collectors.toMap(Resource::getId,
                         r -> r.getFileName() != null ? r.getFileName() : "未命名资源",
                         (left, right) -> left));
-        List<ResourceStatsVO.TopResource> topResources = perResource.entrySet().stream()
-                .filter(entry -> fileNameById.containsKey(entry.getKey()))
-                .sorted((left, right) -> Long.compare(
-                        right.getValue()[0] + right.getValue()[1],
-                        left.getValue()[0] + left.getValue()[1]))
-                .limit(5)
-                .map(entry -> {
+        Set<Long> accessedResourceIds = new HashSet<>(viewKeysByResource.keySet());
+        accessedResourceIds.addAll(downloadKeysByResource.keySet());
+        List<ResourceStatsVO.TopResource> topResources = accessedResourceIds.stream()
+                .filter(fileNameById::containsKey)
+                .map(resourceId -> {
+                    long views = viewKeysByResource.getOrDefault(resourceId, Set.of()).size();
+                    long downloads = downloadKeysByResource.getOrDefault(resourceId, Set.of()).size();
                     ResourceStatsVO.TopResource top = new ResourceStatsVO.TopResource();
-                    top.setResourceId(entry.getKey());
-                    top.setFileName(fileNameById.get(entry.getKey()));
-                    top.setViewCount(entry.getValue()[0]);
-                    top.setDownloadCount(entry.getValue()[1]);
+                    top.setResourceId(resourceId);
+                    top.setFileName(fileNameById.get(resourceId));
+                    top.setViewCount(views);
+                    top.setDownloadCount(downloads);
                     return top;
                 })
+                .sorted((left, right) -> Long.compare(
+                        right.getViewCount() + right.getDownloadCount(),
+                        left.getViewCount() + left.getDownloadCount()))
+                .limit(5)
                 .collect(Collectors.toList());
         stats.setTopResources(topResources);
         return stats;
+    }
+
+    /**
+     * 单资源访问统计（L1-12）：按「人/资源/天/动作」去重，按日补零。
+     */
+    @Override
+    public ResourceAccessStatsVO getAccessStats(Long resourceId, LocalDate from, LocalDate to) {
+        Resource resource = this.getById(resourceId);
+        if (resource == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "资源不存在");
+        }
+        LocalDate end = to != null ? to : LocalDate.now();
+        LocalDate start = from != null ? from : end.minusDays(29);
+        if (start.isAfter(end)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "起始日期不能晚于结束日期");
+        }
+        if (start.plusDays(366).isBefore(end)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "统计区间不能超过 366 天");
+        }
+
+        List<ResourceAccessLog> logs = resourceAccessLogMapper.selectList(
+                new LambdaQueryWrapper<ResourceAccessLog>()
+                        .eq(ResourceAccessLog::getResourceId, resourceId)
+                        .ge(ResourceAccessLog::getCreatedAt, start.atStartOfDay())
+                        .lt(ResourceAccessLog::getCreatedAt, end.plusDays(1).atStartOfDay())
+                        .select(ResourceAccessLog::getId,
+                                ResourceAccessLog::getResourceId,
+                                ResourceAccessLog::getUserId,
+                                ResourceAccessLog::getAction,
+                                ResourceAccessLog::getCreatedAt));
+
+        Map<LocalDate, Set<String>> viewKeysByDay = new HashMap<>();
+        Map<LocalDate, Set<String>> downloadKeysByDay = new HashMap<>();
+        Set<Long> viewers = new HashSet<>();
+        Set<Long> downloaders = new HashSet<>();
+        for (ResourceAccessLog accessLog : logs) {
+            LocalDate date = accessLog.getCreatedAt() == null
+                    ? null : accessLog.getCreatedAt().toLocalDate();
+            if (date == null) {
+                continue;
+            }
+            boolean download = ResourceAccessLog.ACTION_DOWNLOAD.equals(accessLog.getAction());
+            String key = accessLog.getUserId() != null
+                    ? String.valueOf(accessLog.getUserId()) : "anonymous-" + accessLog.getId();
+            if (download) {
+                downloadKeysByDay.computeIfAbsent(date, ignored -> new HashSet<>()).add(key);
+                if (accessLog.getUserId() != null) {
+                    downloaders.add(accessLog.getUserId());
+                }
+            } else {
+                viewKeysByDay.computeIfAbsent(date, ignored -> new HashSet<>()).add(key);
+                if (accessLog.getUserId() != null) {
+                    viewers.add(accessLog.getUserId());
+                }
+            }
+        }
+
+        ResourceAccessStatsVO stats = new ResourceAccessStatsVO();
+        stats.setResourceId(resourceId);
+        stats.setFileName(resource.getFileName());
+        stats.setFrom(start);
+        stats.setTo(end);
+        long viewCount = viewKeysByDay.values().stream().mapToLong(Set::size).sum();
+        long downloadCount = downloadKeysByDay.values().stream().mapToLong(Set::size).sum();
+        stats.setViewCount(viewCount);
+        stats.setDownloadCount(downloadCount);
+        stats.setViewerCount((long) viewers.size());
+        stats.setDownloaderCount((long) downloaders.size());
+
+        List<ResourceAccessStatsVO.DailyAccess> daily = new ArrayList<>();
+        for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
+            daily.add(new ResourceAccessStatsVO.DailyAccess(
+                    date,
+                    (long) viewKeysByDay.getOrDefault(date, Set.of()).size(),
+                    (long) downloadKeysByDay.getOrDefault(date, Set.of()).size()));
+        }
+        stats.setDaily(daily);
+        return stats;
+    }
+
+    /** 课程统计去重键：人 +（资源）+ 天 + 动作；匿名访问用日志 ID 区分。 */
+    private static String accessDayKey(ResourceAccessLog accessLog, boolean download) {
+        LocalDate date = accessLog.getCreatedAt() == null
+                ? null : accessLog.getCreatedAt().toLocalDate();
+        String actor = accessLog.getUserId() != null
+                ? String.valueOf(accessLog.getUserId()) : "anonymous-" + accessLog.getId();
+        return accessLog.getResourceId() + "|" + actor + "|" + date + "|" + (download ? "DOWNLOAD" : "VIEW");
     }
 
     /**

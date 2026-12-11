@@ -2,10 +2,12 @@ package com.aicourse.service;
 
 import com.aicourse.entity.Resource;
 import com.aicourse.vo.ChapterResourceTreeVO;
+import com.aicourse.vo.ResourceAccessStatsVO;
 import com.aicourse.vo.ResourceStatsVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +58,19 @@ public interface ResourceService extends IService<Resource> {
      * @return 统计数据Map
      */
     ResourceStatsVO getResourceStats(Long courseId);
+
+    /**
+     * 获取单个资源的访问统计（按人/资源/天/动作去重）。
+     *
+     * <p>区间包含首尾两天；入参为空时默认最近 30 天。用于资源中心的
+     * 「访问统计」弹窗，不新增日聚合表。</p>
+     *
+     * @param resourceId 资源ID
+     * @param from       起始日（含），可为空
+     * @param to         结束日（含），可为空
+     * @return 去重后的访问统计与按日明细
+     */
+    ResourceAccessStatsVO getAccessStats(Long resourceId, LocalDate from, LocalDate to);
 
     /**
      * 记录一次资料访问（预览 / 下载）。

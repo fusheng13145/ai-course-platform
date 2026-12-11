@@ -12,6 +12,7 @@ import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.util.ResourcePreviewRenderer;
 import com.aicourse.vo.ChapterResourceTreeVO;
+import com.aicourse.vo.ResourceAccessStatsVO;
 import com.aicourse.vo.ResourceStatsVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,9 +30,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
@@ -160,6 +163,30 @@ public class ResourceController {
         }
         ResourceStatsVO stats = resourceService.getResourceStats(courseId);
         return ResponseEntity.ok(ApiResponse.success(stats));
+    }
+
+    /**
+     * 单资源访问统计（L1-12）：按人/资源/天/动作去重，默认最近 30 天。
+     *
+     * @param resourceId 资源ID
+     * @param from       起始日（含，可选，ISO yyyy-MM-dd）
+     * @param to         结束日（含，可选，ISO yyyy-MM-dd）
+     * @param auth       当前登录人
+     * @return 去重后的访问统计
+     */
+    @GetMapping("/{resourceId}/access-stats")
+    public ResponseEntity<ApiResponse<ResourceAccessStatsVO>> getResourceAccessStats(
+            @PathVariable Long resourceId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            Authentication auth) {
+        Resource resource = resourceService.getById(resourceId);
+        if (resource == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.error(ApiCode.NOT_FOUND, "资源不存在"));
+        }
+        courseAccessControl.assertCanManageCourse(resource.getCourseId(), auth);
+        return ResponseEntity.ok(ApiResponse.success(resourceService.getAccessStats(resourceId, from, to)));
     }
 
     /**

@@ -268,7 +268,7 @@ class ResourceServiceTest {
     }
 
     @Test
-    @DisplayName("资源统计-访问热度按课程日志聚合，前 5 按预览+下载排序")
+    @DisplayName("资源统计-访问热度按人/资源/天/动作去重，前 5 按去重后预览+下载排序")
     void getResourceStats_accessHeat() {
         Resource second = new Resource();
         second.setId(2L);
@@ -278,20 +278,76 @@ class ResourceServiceTest {
         when(resourceVersionService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
                 .thenReturn(Collections.emptyList());
 
-        com.aicourse.entity.ResourceAccessLog v1 = accessLog(1L, "VIEW");
-        com.aicourse.entity.ResourceAccessLog v2 = accessLog(1L, "VIEW");
-        com.aicourse.entity.ResourceAccessLog d1 = accessLog(2L, "DOWNLOAD");
-        when(resourceAccessLogMapper.selectList(any())).thenReturn(List.of(v1, v2, d1));
+        LocalDateTime day1 = LocalDateTime.of(2026, 12, 10, 9, 0);
+        com.aicourse.entity.ResourceAccessLog v1 = accessLog(1L, 2L, "VIEW", day1);
+        com.aicourse.entity.ResourceAccessLog v2 = accessLog(1L, 3L, "VIEW", day1.plusHours(1));
+        // 同一人同一天重复预览：不得把总次数抬到 3
+        com.aicourse.entity.ResourceAccessLog v3 = accessLog(1L, 2L, "VIEW", day1.plusHours(2));
+        com.aicourse.entity.ResourceAccessLog d1 = accessLog(2L, 2L, "DOWNLOAD", day1);
+        when(resourceAccessLogMapper.selectList(any())).thenReturn(List.of(v1, v2, v3, d1));
 
         com.aicourse.vo.ResourceStatsVO stats = service.getResourceStats(100L);
 
-        assertEquals(2L, stats.getTotalViewCount());
+        assertEquals(2L, stats.getTotalViewCount(), "同一人同一天重复预览只计 1 次");
         assertEquals(1L, stats.getTotalDownloadCount());
         assertEquals(2, stats.getTopResources().size());
-        assertEquals(1L, stats.getTopResources().get(0).getResourceId(), "预览2次排第一");
+        assertEquals(1L, stats.getTopResources().get(0).getResourceId(), "去重预览2次排第一");
         assertEquals(2L, stats.getTopResources().get(0).getViewCount());
         assertEquals("lab.xlsx", stats.getTopResources().get(1).getFileName());
         assertEquals(1L, stats.getTopResources().get(1).getDownloadCount());
+    }
+
+    @Test
+    @DisplayName("单资源访问统计-同日同人只计1次，跨日再次计次，按日补零")
+    void getAccessStats_deduplicatesPerUserPerDay() {
+        when(mapper.selectById(1L)).thenReturn(resource1);
+        LocalDateTime day1 = LocalDateTime.of(2026, 12, 10, 9, 0);
+        LocalDateTime day2 = LocalDateTime.of(2026, 12, 12, 10, 0);
+        when(resourceAccessLogMapper.selectList(any())).thenReturn(List.of(
+                accessLog(1L, 2L, "VIEW", day1),
+                accessLog(1L, 2L, "VIEW", day1.plusHours(3)),
+                accessLog(1L, 3L, "VIEW", day1.plusHours(4)),
+                accessLog(1L, 2L, "DOWNLOAD", day1),
+                accessLog(1L, 2L, "DOWNLOAD", day1.plusMinutes(5)),
+                accessLog(1L, 2L, "VIEW", day2)));
+
+        com.aicourse.vo.ResourceAccessStatsVO stats = service.getAccessStats(
+                1L, java.time.LocalDate.of(2026, 12, 10), java.time.LocalDate.of(2026, 12, 12));
+
+        assertEquals(1L, stats.getResourceId());
+        assertEquals("lecture1.pdf", stats.getFileName());
+        assertEquals(3L, stats.getViewCount(), "u2 两天 + u3 一天");
+        assertEquals(1L, stats.getDownloadCount());
+        assertEquals(2L, stats.getViewerCount());
+        assertEquals(1L, stats.getDownloaderCount());
+        assertEquals(3, stats.getDaily().size());
+        assertEquals(2L, stats.getDaily().get(0).getViewCount());
+        assertEquals(1L, stats.getDaily().get(0).getDownloadCount());
+        assertEquals(0L, stats.getDaily().get(1).getViewCount(), "无访问日补 0");
+        assertEquals(1L, stats.getDaily().get(2).getViewCount());
+    }
+
+    @Test
+    @DisplayName("单资源访问统计-资源不存在404、区间倒置或超366天400")
+    void getAccessStats_rejectsInvalidScope() {
+        when(mapper.selectById(9L)).thenReturn(null);
+        com.aicourse.exception.BusinessException notFound = assertThrows(
+                com.aicourse.exception.BusinessException.class,
+                () -> service.getAccessStats(9L, null, null));
+        assertEquals(com.aicourse.common.ApiCode.NOT_FOUND, notFound.getCode());
+
+        when(mapper.selectById(1L)).thenReturn(resource1);
+        com.aicourse.exception.BusinessException reversed = assertThrows(
+                com.aicourse.exception.BusinessException.class,
+                () -> service.getAccessStats(1L,
+                        java.time.LocalDate.of(2026, 12, 12), java.time.LocalDate.of(2026, 12, 10)));
+        assertEquals(com.aicourse.common.ApiCode.BAD_REQUEST, reversed.getCode());
+
+        com.aicourse.exception.BusinessException tooWide = assertThrows(
+                com.aicourse.exception.BusinessException.class,
+                () -> service.getAccessStats(1L,
+                        java.time.LocalDate.of(2025, 1, 1), java.time.LocalDate.of(2026, 12, 11)));
+        assertEquals(com.aicourse.common.ApiCode.BAD_REQUEST, tooWide.getCode());
     }
 
     @Test
@@ -318,6 +374,14 @@ class ResourceServiceTest {
         log.setResourceId(resourceId);
         log.setCourseId(100L);
         log.setAction(action);
+        return log;
+    }
+
+    private com.aicourse.entity.ResourceAccessLog accessLog(Long resourceId, Long userId,
+                                                             String action, LocalDateTime createdAt) {
+        com.aicourse.entity.ResourceAccessLog log = accessLog(resourceId, action);
+        log.setUserId(userId);
+        log.setCreatedAt(createdAt);
         return log;
     }
 }

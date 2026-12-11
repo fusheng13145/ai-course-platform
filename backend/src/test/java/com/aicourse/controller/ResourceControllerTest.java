@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -206,6 +207,60 @@ class ResourceControllerTest extends ControllerTestBase {
     void getResourceStats_unauthorized_returns_401() throws Exception {
         mockMvc.perform(get("/resources/stats/course/1"))
                 .andExpect(status().isUnauthorized());
+    }
+
+
+    @Test
+    @DisplayName("GET /resources/1/access-stats - 返回200且区间与去重计数透传")
+    void getResourceAccessStats_authorized_returns_200() throws Exception {
+        when(resourceService.getById(1L)).thenReturn(sampleResource(1L, "课件.pdf"));
+        com.aicourse.vo.ResourceAccessStatsVO vo = new com.aicourse.vo.ResourceAccessStatsVO();
+        vo.setResourceId(1L);
+        vo.setFileName("课件.pdf");
+        vo.setFrom(LocalDate.of(2026, 12, 1));
+        vo.setTo(LocalDate.of(2026, 12, 11));
+        vo.setViewCount(3L);
+        vo.setDownloadCount(1L);
+        vo.setViewerCount(2L);
+        vo.setDownloaderCount(1L);
+        vo.setDaily(List.of(new com.aicourse.vo.ResourceAccessStatsVO.DailyAccess(
+                LocalDate.of(2026, 12, 1), 3L, 1L)));
+        when(resourceService.getAccessStats(eq(1L), eq(LocalDate.of(2026, 12, 1)),
+                eq(LocalDate.of(2026, 12, 11)))).thenReturn(vo);
+
+        mockMvc.perform(get("/resources/1/access-stats?from=2026-12-01&to=2026-12-11")
+                        .with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.viewCount").value(3))
+                .andExpect(jsonPath("$.data.viewerCount").value(2))
+                .andExpect(jsonPath("$.data.daily[0].date").value("2026-12-01"));
+
+        verify(courseAccessControl).assertCanManageCourse(eq(1L), any());
+        verify(resourceService).getAccessStats(eq(1L), eq(LocalDate.of(2026, 12, 1)),
+                eq(LocalDate.of(2026, 12, 11)));
+    }
+
+    @Test
+    @DisplayName("GET /resources/9/access-stats - 资源不存在返回404")
+    void getResourceAccessStats_missing_returns_404() throws Exception {
+        when(resourceService.getById(9L)).thenReturn(null);
+        mockMvc.perform(get("/resources/9/access-stats").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(404));
+        verify(resourceService, never()).getAccessStats(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /resources/1/access-stats - 非课程负责人返回403")
+    void getResourceAccessStats_other_teacher_forbidden_403() throws Exception {
+        when(resourceService.getById(1L)).thenReturn(sampleResource(1L, "课件.pdf"));
+        doThrow(new com.aicourse.exception.BusinessException(
+                com.aicourse.common.ApiCode.FORBIDDEN, "无权操作该课程"))
+                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+        mockMvc.perform(get("/resources/1/access-stats").with(withUser(7L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        verify(resourceService, never()).getAccessStats(any(), any(), any());
     }
 
 

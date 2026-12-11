@@ -27,13 +27,13 @@ public class ResourceStatsVO {
     /** 按文件类型聚合的数量分布 */
     private Map<String, Long> typeDistribution;
 
-    /** 站内预览总次数（V52 起有真实来源；此前恒为 0） */
+    /** 站内预览总次数（V52 起有真实来源；L1-12 起按人/资源/天去重） */
     private Long totalViewCount;
 
-    /** 下载总次数 */
+    /** 下载总次数（L1-12 起按人/资源/天去重） */
     private Long totalDownloadCount;
 
-    /** 热度前 5 的资料（按预览+下载次数降序） */
+    /** 热度前 5 的资料（按去重后的预览+下载次数降序） */
     private List<TopResource> topResources;
 
     public ResourceStatsVO() {
