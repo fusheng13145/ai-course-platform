@@ -145,7 +145,7 @@ class ChapterItemManageComponentTest {
         assertEquals(60, captor.getValue().getRequiredValue());
         assertTrue(captor.getValue().getIsPublished());
         assertFalse(captor.getValue().getFromLegacyContent());
-        verify(courseAccessControl).assertCanManageCourse(COURSE, auth);
+        verify(courseAccessControl).assertCanManageCourseForWrite(COURSE, auth);
     }
 
     @Test

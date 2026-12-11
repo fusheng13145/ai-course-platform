@@ -37,7 +37,7 @@ class CourseKnowledgeBaseControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.mode").value("LOCAL"))
                 .andExpect(jsonPath("$.data.total").value(3));
 
-        verify(courseAccessControl).assertCanManageCourse(eq(1L), any());
+        verify(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         verify(courseKnowledgeBaseService).buildFromCourse(eq(1L));
     }
 

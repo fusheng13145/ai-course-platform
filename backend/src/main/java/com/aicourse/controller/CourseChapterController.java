@@ -266,6 +266,8 @@ public class CourseChapterController {
             if (!canManageCourse(chapter.getCourseId(), auth)) {
                 throw new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权调整该课程章节排序");
             }
+            // 归档课程的教学编排同样冻结（排序也是教学写入）
+            courseAccessControl.assertCourseNotArchivedById(chapter.getCourseId());
             chapter.setOrderIndex(item.getOrderIndex());
             chapterService.updateById(chapter);
         }

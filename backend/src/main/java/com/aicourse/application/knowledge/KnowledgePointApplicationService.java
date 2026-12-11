@@ -109,7 +109,7 @@ public class KnowledgePointApplicationService {
     /** 新增知识点：id/时间戳不接受客户端传入，归属课程由 DTO 指定并校验管理权。 */
     public KnowledgeVOs.PointVO createPoint(KnowledgePointSaveDTO dto, Authentication auth) {
         KnowledgePoint point = dto.toEntity();
-        courseAccessControl.assertCanManageCourse(point.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(point.getCourseId(), auth);
         knowledgePointService.save(point);
         return KnowledgeVOs.PointVO.from(point);
     }
@@ -117,7 +117,7 @@ public class KnowledgePointApplicationService {
     /** 修改知识点：归属课程强制沿用库内既有值。 */
     public KnowledgeVOs.PointVO updatePoint(Long id, KnowledgePointSaveDTO dto, Authentication auth) {
         KnowledgePoint existing = knowledgeAccessSupport.requirePoint(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         KnowledgePoint point = dto.toEntity();
         point.setId(id);
         point.setCourseId(existing.getCourseId());
@@ -128,7 +128,7 @@ public class KnowledgePointApplicationService {
     /** 删除知识点。 */
     public void deletePoint(Long id, Authentication auth) {
         KnowledgePoint existing = knowledgeAccessSupport.requirePoint(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         knowledgePointService.removeById(id);
     }
 

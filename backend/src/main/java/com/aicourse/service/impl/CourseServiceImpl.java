@@ -19,6 +19,7 @@ import com.aicourse.service.UserService;
 import com.aicourse.service.component.org.CourseDefaultTeachingClassSync;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -473,6 +474,35 @@ public class CourseServiceImpl extends ServiceImpl<CourseMapper, Course> impleme
         course.setIsActive(false);
         this.updateById(course);
         defaultTeachingClassSync.close(course);
+        return this.getById(id);
+    }
+
+    /** 撤销结课归档：清空结课时间，恢复启用并同步教学班。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "courses", key = "#id"),
+            @CacheEvict(cacheNames = "courses", key = "'all'")
+    })
+    public Course reopenCourse(Long id, Long operatorId, boolean isAdmin) {
+        Course course = this.getById(id);
+        if (course == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "课程不存在");
+        }
+        if (!isAdmin && (operatorId == null || !operatorId.equals(course.getTeacherId()))) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "无权重开该课程");
+        }
+        if (course.getCompletedAt() == null) {
+            return course;
+        }
+        course.setCompletedAt(null);
+        course.setStatus("ACTIVE");
+        course.setIsActive(true);
+        // updateById 默认忽略 null 字段，completed_at 必须显式置空
+        this.update(course, new LambdaUpdateWrapper<Course>()
+                .eq(Course::getId, id)
+                .set(Course::getCompletedAt, null));
+        defaultTeachingClassSync.sync(course);
         return this.getById(id);
     }
 

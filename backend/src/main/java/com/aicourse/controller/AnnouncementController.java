@@ -337,7 +337,7 @@ public class AnnouncementController {
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告目标必须且只能指定课程/教学班/行政班之一");
         }
         if (request.courseId != null) {
-            courseAccessControl.assertCanManageCourse(request.courseId, auth);
+            courseAccessControl.assertCanManageCourseForWrite(request.courseId, auth);
         } else if (request.teachingClassId != null) {
             if (!AccessSupport.isAdmin(auth)) {
                 teachingClassAccessControl.assertTeachingClassLead(request.teachingClassId, userId);

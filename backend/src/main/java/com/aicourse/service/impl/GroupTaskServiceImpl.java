@@ -98,7 +98,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GroupTaskVOs.TaskVO create(Long courseId, GroupTaskSaveDTO body, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         GroupTask task = new GroupTask();
         task.setCourseId(courseId);
         task.setStatus(TASK_DRAFT);
@@ -111,7 +111,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GroupTaskVOs.TaskVO update(Long courseId, Long taskId, GroupTaskSaveDTO body, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         GroupTask task = requireTask(courseId, taskId);
         if (!TASK_DRAFT.equals(task.getStatus())) {
             throw new BusinessException("只有草稿状态的分组任务可以修改");
@@ -126,7 +126,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long courseId, Long taskId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         GroupTask task = requireTask(courseId, taskId);
         if (!TASK_DRAFT.equals(task.getStatus())) {
             throw new BusinessException("只有草稿状态的分组任务可以删除");
@@ -142,7 +142,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GroupTaskVOs.TaskVO publish(Long courseId, Long taskId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         GroupTask task = requireTask(courseId, taskId);
         if (!TASK_DRAFT.equals(task.getStatus())) {
             throw new BusinessException("只有草稿状态的分组任务可以发布");
@@ -161,7 +161,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GroupTaskVOs.TaskVO close(Long courseId, Long taskId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         GroupTask task = requireTask(courseId, taskId);
         if (TASK_CLOSED.equals(task.getStatus())) {
             return toTaskVO(task, groupCount(courseId), List.of());

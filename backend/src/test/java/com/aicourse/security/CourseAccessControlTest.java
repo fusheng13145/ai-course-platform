@@ -253,4 +253,50 @@ class CourseAccessControlTest {
         when(teachingClassMapper.selectCount(any(Wrapper.class))).thenReturn(0L);
         assertFalse(accessControl.canAccessCourse(3L, 9L));
     }
+
+    // ---------- P1-10：结课归档后只冻结教师侧写入，读面照旧 ----------
+
+    @Test
+    void archived_course_rejects_teacher_write() {
+        Course archived = course(30L, 9L);
+        archived.setCompletedAt(java.time.LocalDateTime.now());
+        when(courseService.getById(30L)).thenReturn(archived);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> accessControl.assertCanManageCourseForWrite(30L, auth(9L, "TEACHER")));
+        assertEquals(ApiCode.FORBIDDEN, ex.getCode());
+        assertTrue(ex.getMessage().contains("结课归档"));
+    }
+
+    @Test
+    void archived_course_still_allows_teacher_read() {
+        Course archived = course(30L, 9L);
+        archived.setCompletedAt(java.time.LocalDateTime.now());
+        when(courseService.getById(30L)).thenReturn(archived);
+
+        // 读面用的是 assertCanManageCourse：归档后教师仍要能看名单、导成绩
+        accessControl.assertCanManageCourse(30L, auth(9L, "TEACHER"));
+    }
+
+    @Test
+    void active_course_allows_teacher_write() {
+        when(courseService.getById(31L)).thenReturn(course(31L, 9L));
+        accessControl.assertCanManageCourseForWrite(31L, auth(9L, "TEACHER"));
+    }
+
+    @Test
+    void archived_course_still_rejects_student_before_archive_check() {
+        // 学生判定先于课程查询：连 courseService 都不该被调，所以这里不 stub
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> accessControl.assertCanManageCourseForWrite(30L, auth(9L, "STUDENT")));
+        assertEquals(ApiCode.FORBIDDEN, ex.getCode());
+        assertTrue(ex.getMessage().contains("学生无权管理课程内容"));
+        org.mockito.Mockito.verifyNoInteractions(courseService);
+    }
+
+    @Test
+    void static_archive_guard_ignores_missing_course() {
+        CourseAccessControl.assertCourseNotArchived(null);
+        accessControl.assertCourseNotArchivedById(null);
+    }
 }

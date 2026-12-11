@@ -68,15 +68,15 @@ class TeacherImportApplicationServiceTest {
         // lenient：第 1 题有权、正常通过；第 2 题无权抛 403（避免 strict stubbing 误判参数不匹配）
         org.mockito.Mockito.lenient().doThrow(new com.aicourse.exception.BusinessException(
                         com.aicourse.common.ApiCode.FORBIDDEN, "无权"))
-                .when(courseAccessControl).assertCanManageCourse(eq(2L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(2L), any());
 
         org.junit.jupiter.api.Assertions.assertThrows(com.aicourse.exception.BusinessException.class,
                 () -> service.importQuestions(questions, auth));
 
         verify(questionService, times(0)).save(any());
         InOrder order = inOrder(courseAccessControl);
-        order.verify(courseAccessControl).assertCanManageCourse(eq(1L), any());
-        order.verify(courseAccessControl).assertCanManageCourse(eq(2L), any());
+        order.verify(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
+        order.verify(courseAccessControl).assertCanManageCourseForWrite(eq(2L), any());
     }
 
     @Test

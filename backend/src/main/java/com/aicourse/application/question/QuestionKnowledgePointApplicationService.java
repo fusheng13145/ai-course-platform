@@ -65,7 +65,7 @@ public class QuestionKnowledgePointApplicationService {
         if (question.getCourseId() == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "题目未归属课程");
         }
-        courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
 
         List<Long> pointIds = new ArrayList<>(new LinkedHashSet<>(
                 rawPointIds == null ? List.of() : rawPointIds));

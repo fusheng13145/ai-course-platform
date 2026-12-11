@@ -766,7 +766,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     @DisplayName("POST /knowledge/points - 跨教师课程创建返回403")
     void createPoint_crossTeacher_forbidden_403() throws Exception {
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/knowledge/points").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"越权知识点\",\"courseId\":1}")
                         .with(withUser(1L, "TEACHER")))
@@ -779,7 +779,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     void updatePoint_crossTeacher_forbidden_403() throws Exception {
         when(knowledgePointService.getById(1L)).thenReturn(samplePoint());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(put("/knowledge/points/1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"越权更新\"}")
                         .with(withUser(1L, "TEACHER")))
@@ -792,7 +792,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     void deletePoint_crossTeacher_forbidden_403() throws Exception {
         when(knowledgePointService.getById(1L)).thenReturn(samplePoint());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(delete("/knowledge/points/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(knowledgePointService, never()).removeById(eq(1L));
@@ -804,7 +804,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
         when(knowledgePointService.getById(1L)).thenReturn(samplePoint());
         when(knowledgePointService.getById(2L)).thenReturn(samplePoint());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/knowledge/relations").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sourceId\":1,\"targetId\":2,\"relationType\":\"RELATED_TO\"}")
                         .with(withUser(1L, "TEACHER")))
@@ -819,7 +819,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
         when(knowledgePointService.getById(1L)).thenReturn(samplePoint());
         when(knowledgePointService.getById(2L)).thenReturn(samplePoint());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(delete("/knowledge/relations/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(relationService, never()).deleteRelation(eq(1L));

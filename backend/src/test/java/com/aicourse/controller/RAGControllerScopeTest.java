@@ -126,7 +126,7 @@ class RAGControllerScopeTest {
     @Test
     @DisplayName("索引构建/清空判课程归属（甲课教师不能清乙课索引）")
     void indexOperationsRequireOwnership() {
-        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourse(eq(4060L), any());
+        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourseForWrite(eq(4060L), any());
 
         assertThatThrownBy(() -> controller().buildIndex(4060L, as("TEACHER")))
                 .isInstanceOf(BusinessException.class);
@@ -145,14 +145,14 @@ class RAGControllerScopeTest {
         // 反查到文档 7 属于课程 4060，而当前教师对该课程无管理权
         when(ragService.listDocuments(null))
                 .thenReturn("{\"documents\":[{\"id\":7,\"document_name\":\"讲义\",\"course_id\":4060}]}");
-        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourse(eq(4060L), any());
+        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourseForWrite(eq(4060L), any());
 
         assertThatThrownBy(() -> controller().updateDocument(7L, "new content", as("TEACHER")))
                 .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> controller().deleteDocument(7L, as("TEACHER")))
                 .isInstanceOf(BusinessException.class);
 
-        verify(courseAccessControl, times(2)).assertCanManageCourse(eq(4060L), any());
+        verify(courseAccessControl, times(2)).assertCanManageCourseForWrite(eq(4060L), any());
         verify(ragService, never()).updateDocument(anyLong(), anyString());
         verify(ragService, never()).deleteDocument(anyLong());
     }
@@ -168,7 +168,7 @@ class RAGControllerScopeTest {
         controller().updateDocument(7L, "new content", as("TEACHER"));
         controller().deleteDocument(7L, as("TEACHER"));
 
-        verify(courseAccessControl, times(2)).assertCanManageCourse(eq(4061L), any());
+        verify(courseAccessControl, times(2)).assertCanManageCourseForWrite(eq(4061L), any());
         verify(ragService).updateDocument(eq(7L), eq("new content"));
         verify(ragService).deleteDocument(eq(7L));
     }
@@ -221,7 +221,7 @@ class RAGControllerScopeTest {
     void collegeAdminCannotMutateOtherCollegeDocument() {
         when(ragService.listDocuments(null))
                 .thenReturn("{\"documents\":[{\"id\":7,\"course_id\":9999}]}");
-        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourse(eq(9999L), any());
+        doThrow(forbidden()).when(courseAccessControl).assertCanManageCourseForWrite(eq(9999L), any());
 
         assertThatThrownBy(() -> controller().updateDocument(7L, "x", asCollegeAdmin()))
                 .isInstanceOf(BusinessException.class);

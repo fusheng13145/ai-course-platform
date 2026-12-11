@@ -225,7 +225,7 @@ public class TaskApplicationService {
     public Map<String, Object> updateTargets(Long id, ActivityTargetDTO targets, Authentication auth) {
         activityVisibilityGuard.assertNotAdmin(auth);
         Task existing = requireTask(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         String visibility = activityTargetService.normalizeAndValidate(
                 id, existing.getCourseId(), targets.getVisibility(), targets.getTeachingClassIds(), false);
         Task patch = new Task();
@@ -250,7 +250,7 @@ public class TaskApplicationService {
             task.setIsPublished(false);
         }
         task.setStatus("DRAFT");
-        courseAccessControl.assertCanManageCourse(task.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);
         String requestedVisibility = ActivityVisibility.normalizeOrNull(task.getVisibility());
         if (ActivityVisibility.CLASSES.equals(requestedVisibility)
                 || (task.getTeachingClassIds() != null && !task.getTeachingClassIds().isEmpty())) {
@@ -304,7 +304,7 @@ public class TaskApplicationService {
      */
     public TaskVO update(Long id, TaskSaveDTO dto, Authentication auth) {
         Task task = dto.toEntity();
-        Task existing = requireManageableTask(id, auth);
+        Task existing = requireWritableTask(id, auth);
         boolean targetsTouched = task.getVisibility() != null || task.getTeachingClassIds() != null;
         String normalizedVisibility = null;
         if (targetsTouched) {
@@ -333,14 +333,14 @@ public class TaskApplicationService {
 
     /** 删除任务。 */
     public void delete(Long id, Authentication auth) {
-        requireManageableTask(id, auth);
+        requireWritableTask(id, auth);
         taskService.removeById(id);
     }
 
     /** 发布任务：管理员治理只读，不代教师发布（WP6）。 */
     public TaskVO publish(Long id, Authentication auth) {
         activityVisibilityGuard.assertNotAdmin(auth);
-        requireManageableTask(id, auth);
+        requireWritableTask(id, auth);
         return TaskVO.from(taskService.publishTask(id));
     }
 
@@ -360,13 +360,13 @@ public class TaskApplicationService {
             throw new BusinessException(ApiCode.BAD_REQUEST,
                     "截止日期格式不正确；" + LenientDateTimeParser.FORMAT_HINT);
         }
-        requireManageableTask(id, auth);
+        requireWritableTask(id, auth);
         return TaskVO.from(taskService.extendDeadline(id, newDueDate, reason));
     }
 
     /** 复制任务（可自定义新标题）。 */
     public TaskVO copy(Long id, String newTitle, Authentication auth) {
-        requireManageableTask(id, auth);
+        requireWritableTask(id, auth);
         return TaskVO.from(taskService.copyTask(id, newTitle));
     }
 
@@ -388,6 +388,18 @@ public class TaskApplicationService {
     private Task requireManageableTask(Long id, Authentication auth) {
         Task task = requireTask(id);
         courseAccessControl.assertCanManageCourse(task.getCourseId(), auth);
+        return task;
+    }
+
+    /**
+     * 取「当前用户可写」的任务：可管理 + 课程未结课归档。
+     *
+     * <p>与 {@link #requireManageableTask} 分开：教师结课后仍要能看完成情况（读），
+     * 但不能再改题面、延期、复制或发布。</p>
+     */
+    private Task requireWritableTask(Long id, Authentication auth) {
+        Task task = requireTask(id);
+        courseAccessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);
         return task;
     }
 

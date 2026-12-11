@@ -112,7 +112,7 @@ class KnowledgePointResourceApplicationServiceTest {
         assertTrue(service.unbind(1L, 11L, auth));
 
         verify(mappingService).remove(any());
-        verify(courseAccessControl).assertCanManageCourse(anyLong(), any());
+        verify(courseAccessControl).assertCanManageCourseForWrite(anyLong(), any());
     }
 
     @Test
@@ -146,7 +146,7 @@ class KnowledgePointResourceApplicationServiceTest {
                 () -> service.unbindBatch(1L, List.of(), auth));
 
         assertTrue(error.getMessage().contains("至少选择一个资源"));
-        verify(courseAccessControl).assertCanManageCourse(anyLong(), any());
+        verify(courseAccessControl).assertCanManageCourseForWrite(anyLong(), any());
         verify(mappingService, never()).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
     }
 

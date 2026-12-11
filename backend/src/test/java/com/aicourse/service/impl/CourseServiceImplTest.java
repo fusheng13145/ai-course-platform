@@ -139,6 +139,46 @@ class CourseServiceImplTest {
     }
 
     @Test
+    @DisplayName("reopenCourse 清空结课时间并恢复启用，教学班重新同步")
+    void reopenCourse_clearsCompletedAtAndReopens() {
+        Course archived = new Course();
+        archived.setId(1L);
+        archived.setTeacherId(7L);
+        archived.setDefinitionId(10L);
+        archived.setStatus("INACTIVE");
+        archived.setIsActive(false);
+        archived.setCompletedAt(java.time.LocalDateTime.now());
+        when(courseMapper.selectById(any(Serializable.class))).thenReturn(archived);
+        when(courseMapper.update(any(Course.class), any(Wrapper.class))).thenReturn(1);
+        when(teachingClassMapper.selectList(any())).thenReturn(List.of());
+
+        Course result = service.reopenCourse(1L, 7L, false);
+
+        assertNull(result.getCompletedAt());
+        assertEquals("ACTIVE", result.getStatus());
+        assertTrue(result.getIsActive());
+        verify(courseMapper).update(any(Course.class), any(Wrapper.class));
+    }
+
+    @Test
+    @DisplayName("reopenCourse 非本人课程直接 403，管理员放行")
+    void reopenCourse_rejectsOtherTeacher() {
+        Course archived = new Course();
+        archived.setId(1L);
+        archived.setTeacherId(7L);
+        archived.setCompletedAt(java.time.LocalDateTime.now());
+        when(courseMapper.selectById(any(Serializable.class))).thenReturn(archived);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.reopenCourse(1L, 8L, false));
+        assertEquals(com.aicourse.common.ApiCode.FORBIDDEN, ex.getCode());
+
+        // 管理员不受教师归属限制
+        when(courseMapper.update(any(Course.class), any(Wrapper.class))).thenReturn(1);
+        assertNotNull(service.reopenCourse(1L, 8L, true));
+    }
+
+    @Test
     @DisplayName("removeById 成功返回 true")
     void removeById_ok() {
         when(courseMapper.deleteById(any(Serializable.class))).thenReturn(1);

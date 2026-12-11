@@ -81,7 +81,7 @@ public class RAGController {
             @RequestParam String documentName,
             @Valid @RequestBody String content,
             Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return ApiResponse.success(toJson(ragService.addDocument(courseId, documentName, content)));
     }
 
@@ -145,7 +145,7 @@ public class RAGController {
     private void assertCanManageDocument(Long documentId, Authentication auth) {
         Long courseId = resolveCourseIdOfDocument(documentId);
         if (courseId != null) {
-            courseAccessControl.assertCanManageCourse(courseId, auth);
+            courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
             return;
         }
         if (isSchoolAdmin(auth)) {
@@ -188,7 +188,7 @@ public class RAGController {
     @PostMapping("/index/build/{courseId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ApiResponse<JsonNode> buildIndex(@PathVariable Long courseId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return ApiResponse.success(toJson(ragService.buildIndex(courseId)));
     }
 
@@ -196,7 +196,7 @@ public class RAGController {
     @DeleteMapping("/index/{courseId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ApiResponse<JsonNode> clearIndex(@PathVariable Long courseId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return ApiResponse.success(toJson(ragService.clearIndex(courseId)));
     }
 

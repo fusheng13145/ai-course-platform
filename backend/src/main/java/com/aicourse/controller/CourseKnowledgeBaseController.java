@@ -48,7 +48,7 @@ public class CourseKnowledgeBaseController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ApiResponse<JsonNode> buildFromCourse(@PathVariable Long courseId, Authentication auth) {
         // 对象级授权：教师只能构建本人课程，院系管理员按学院作用域；原先只有角色门。
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return ApiResponse.success(toJson(courseKnowledgeBaseService.buildFromCourse(courseId)));
     }
 

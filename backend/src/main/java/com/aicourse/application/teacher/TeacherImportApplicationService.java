@@ -71,7 +71,7 @@ public class TeacherImportApplicationService {
     /** JSON 批量导入题目（兼容保留，逐题课程归属校验）。 */
     public TeacherImportResultVO importQuestions(List<Question> questions, Authentication auth) {
         for (Question question : questions) {
-            courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
+            courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
         }
         int count = 0;
         for (Question q : questions) {
@@ -85,6 +85,7 @@ public class TeacherImportApplicationService {
     public ImportOutcome importQuestionsExcel(List<Question> questions, Long courseId, Authentication auth) {
         if (courseId != null) {
             teacherAccessGuard.assertCourseOwner(courseId, auth);
+            courseAccessControl.assertCourseNotArchivedById(courseId);
         }
         if (questions.isEmpty()) {
             throw new BusinessException("文件中没有可导入的题目数据");
@@ -122,6 +123,7 @@ public class TeacherImportApplicationService {
     /** Excel 批量导入章节；父级以标题引用，两遍写入。 */
     public ImportOutcome importChaptersExcel(List<ExcelUtil.ChapterRow> rows, Long courseId, Authentication auth) {
         teacherAccessGuard.assertCourseOwner(courseId, auth);
+        courseAccessControl.assertCourseNotArchivedById(courseId);
         if (rows.isEmpty()) {
             throw new BusinessException("文件中没有可导入的章节数据");
         }
@@ -191,6 +193,7 @@ public class TeacherImportApplicationService {
     public ImportOutcome importKnowledgePointsExcel(List<ExcelUtil.KnowledgeRow> rows, Long courseId,
                                                     Authentication auth) {
         teacherAccessGuard.assertCourseOwner(courseId, auth);
+        courseAccessControl.assertCourseNotArchivedById(courseId);
         if (rows.isEmpty()) {
             throw new BusinessException("文件中没有可导入的知识点数据");
         }

@@ -8,6 +8,7 @@ import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseChapter;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseChapterMapper;
+import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -32,14 +33,19 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
     /**
      * 课程管理权限校验（语义与原 CourseChapterController.canManageCourse 一致）：
      * 管理员放行；否则课程必须存在且 operatorId 为授课教师，否则抛「无权管理该课程」。
+     *
+     * <p>本类只承载章节写操作（增/改/删），因此在这里一并判「课程是否已结课归档」——
+     * 归档课程不允许再调整章节结构，读面走 ChapterItemController 的 outline 不受影响。</p>
      */
     private void assertCanManageCourse(Long courseId, Long operatorId, boolean isAdmin) {
-        if (isAdmin) {
-            return;
-        }
         Course course = courseService.getById(courseId);
-        if (course == null || !operatorId.equals(course.getTeacherId())) {
-            throw new BusinessException(ApiCode.FORBIDDEN, "无权管理该课程");
+        if (!isAdmin) {
+            if (course == null || !operatorId.equals(course.getTeacherId())) {
+                throw new BusinessException(ApiCode.FORBIDDEN, "无权管理该课程");
+            }
+        }
+        if (course != null && course.getCompletedAt() != null) {
+            CourseAccessControl.assertCourseNotArchived(course);
         }
     }
 

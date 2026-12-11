@@ -58,7 +58,7 @@ public class QuestionCommandController {
     public ApiResponse<TeacherQuestionVO> create(@Validated(QuestionSaveDTO.Create.class) @RequestBody QuestionSaveDTO dto,
                                         Authentication auth) {
         Question question = dto.toEntity();
-        courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
         question.setCreatedBy((Long) auth.getPrincipal());
         Question created = questionService.createQuestion(question);
         return ApiResponse.success("创建成功", TeacherQuestionVO.from(created));
@@ -74,7 +74,7 @@ public class QuestionCommandController {
                                     @Valid @RequestBody Map<String, Boolean> body,
                                     Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         boolean approved = body.getOrDefault("approved", true);
         questionService.reviewQuestion(id, approved);
         return ApiResponse.success(approved ? "审核通过" : "已拒绝", null);
@@ -88,7 +88,7 @@ public class QuestionCommandController {
     @Operation(summary = "复制题目")
     public ApiResponse<TeacherQuestionVO> copy(@PathVariable Long id, Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         Question copied = questionService.copyQuestion(id);
         return ApiResponse.success("复制成功", TeacherQuestionVO.from(copied));
     }
@@ -104,7 +104,7 @@ public class QuestionCommandController {
     public ApiResponse<TeacherQuestionVO> createBasic(@Validated(QuestionSaveDTO.Create.class) @RequestBody QuestionSaveDTO dto,
                                              Authentication auth) {
         Question question = dto.toEntity();
-        courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
         question.setCreatedBy((Long) auth.getPrincipal());
         Question created = questionService.createQuestion(question);
         return ApiResponse.success("创建成功", TeacherQuestionVO.from(created));
@@ -121,7 +121,7 @@ public class QuestionCommandController {
                                         @Valid @RequestBody QuestionSaveDTO dto,
                                         Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         Question question = dto.toEntity();
         question.setId(id);
         question.setCourseId(existing.getCourseId());
@@ -138,7 +138,7 @@ public class QuestionCommandController {
     @Operation(summary = "删除题目")
     public ApiResponse<Void> delete(@PathVariable Long id, Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
-        courseAccessControl.assertCanManageCourse(existing.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         questionService.deleteQuestion(id);
         return ApiResponse.success("删除成功", null);
     }
@@ -158,7 +158,7 @@ public class QuestionCommandController {
         if (items != null) {
             for (QuestionSaveDTO item : items) {
                 Question question = item == null ? new Question() : item.toEntity();
-                courseAccessControl.assertCanManageCourse(question.getCourseId(), auth);
+                courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
                 questions.add(question);
             }
         }

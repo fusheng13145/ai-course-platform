@@ -689,7 +689,7 @@ class QuestionControllerTest extends ControllerTestBase {
     @DisplayName("POST /questions - 跨教师课程创建返回403")
     void createBasic_crossTeacher_forbidden_403() throws Exception {
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/questions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"题干\",\"courseId\":1,\"type\":\"SINGLE_CHOICE\"}")
@@ -703,7 +703,7 @@ class QuestionControllerTest extends ControllerTestBase {
     void update_crossTeacher_forbidden_403() throws Exception {
         when(questionService.getById(1L)).thenReturn(sampleQuestion());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(put("/questions/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"越权更新\"}")
@@ -717,7 +717,7 @@ class QuestionControllerTest extends ControllerTestBase {
     void delete_crossTeacher_forbidden_403() throws Exception {
         when(questionService.getById(1L)).thenReturn(sampleQuestion());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(delete("/questions/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(questionService, never()).deleteQuestion(1L);
@@ -728,7 +728,7 @@ class QuestionControllerTest extends ControllerTestBase {
     void review_crossTeacher_forbidden_403() throws Exception {
         when(questionService.getById(1L)).thenReturn(sampleQuestion());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/questions/1/review")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"approved\":true}")
@@ -742,7 +742,7 @@ class QuestionControllerTest extends ControllerTestBase {
     void copy_crossTeacher_forbidden_403() throws Exception {
         when(questionService.getById(1L)).thenReturn(sampleQuestion());
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/questions/1/copy").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(questionService, never()).copyQuestion(1L);

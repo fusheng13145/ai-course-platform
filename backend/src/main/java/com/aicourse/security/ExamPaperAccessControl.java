@@ -53,6 +53,7 @@ public class ExamPaperAccessControl {
         }
         if (isAdmin(auth)) {
             assertAdminCourseAccess(paper.getCourseId());
+            assertCourseNotArchived(paper.getCourseId());
             return;
         }
         String role = roleOf(auth);
@@ -61,6 +62,7 @@ public class ExamPaperAccessControl {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权操作该试卷");
         }
         assertCourseOwnedBy(paper.getCourseId(), auth, "无权操作其他教师课程的试卷");
+        assertCourseNotArchived(paper.getCourseId());
     }
 
     /**
@@ -74,6 +76,7 @@ public class ExamPaperAccessControl {
         }
         if (isAdmin(auth)) {
             assertAdminCourseAccess(courseId);
+            assertCourseNotArchived(courseId);
             return;
         }
         if (RoleConstants.STUDENT.equals(roleOf(auth))) {
@@ -81,6 +84,7 @@ public class ExamPaperAccessControl {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权为该课程组卷");
         }
         assertCourseOwnedBy(courseId, auth, "无权为其他教师的课程组卷");
+        assertCourseNotArchived(courseId);
     }
 
     /**
@@ -147,6 +151,12 @@ public class ExamPaperAccessControl {
                     courseId, principalId(auth), course.getTeacherId());
             throw new BusinessException(ApiCode.FORBIDDEN, message);
         }
+    }
+
+    /** 课程已结课归档 → 禁止任何试卷编排写入（读试卷内容仍走 {@link #assertCanRead}）。 */
+    private void assertCourseNotArchived(Long courseId) {
+        Course course = courseId != null ? courseService.getById(courseId) : null;
+        CourseAccessControl.assertCourseNotArchived(course);
     }
 
     private boolean isAdmin(Authentication auth) {

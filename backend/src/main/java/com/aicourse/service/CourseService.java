@@ -53,6 +53,13 @@ public interface CourseService extends IService<Course> {
     Course completeCourse(Long id, Long operatorId, boolean isAdmin);
 
     /**
+     * 撤销结课归档：清空 completed_at、课程恢复启用，教学班按课程状态重新同步。
+     *
+     * <p>归档是教师侧教学写入的冻结开关（P1-10），必须有反方向动作，否则一次误点就让课程永久只读。</p>
+     */
+    Course reopenCourse(Long id, Long operatorId, boolean isAdmin);
+
+    /**
      * 审批驳回课程：置 REJECTED 并记录原因。
      */
     Course rejectCourse(Long id, String reason);

@@ -545,7 +545,7 @@ class TeacherControllerCoverageTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.total").doesNotExist());
 
         // 2026-11-13 收口：逐题课程归属校验（同 QuestionController.batchImport 口径）
-        verify(courseAccessControl, times(3)).assertCanManageCourse(eq(1L), any());
+        verify(courseAccessControl, times(3)).assertCanManageCourseForWrite(eq(1L), any());
         verify(questionService, times(3)).save(any(Question.class));
     }
 

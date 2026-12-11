@@ -52,7 +52,7 @@ public class KnowledgeRelationController {
                                                               Authentication auth) {
         KnowledgePoint source = knowledgeAccessSupport.requirePoint(dto.getSourceId());
         KnowledgePoint target = knowledgeAccessSupport.requirePoint(dto.getTargetId());
-        courseAccessControl.assertCanManageCourse(source.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(source.getCourseId(), auth);
         if (!Objects.equals(source.getCourseId(), target.getCourseId())) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "关联关系只能建立在同一课程的知识点之间");
         }
@@ -70,7 +70,7 @@ public class KnowledgeRelationController {
             throw new BusinessException(ApiCode.NOT_FOUND, "知识点关系不存在");
         }
         KnowledgePoint source = knowledgeAccessSupport.requirePoint(relation.getSourceId());
-        courseAccessControl.assertCanManageCourse(source.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(source.getCourseId(), auth);
         relationService.deleteRelation(id);
         return ApiResponse.success("删除成功", null);
     }

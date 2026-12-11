@@ -73,7 +73,7 @@ public class DeepGraphRagController {
             @RequestParam String documentName,
             @RequestBody String content,
             Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         if (content == null || content.isBlank()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "文档内容不能为空");
         }
@@ -92,7 +92,7 @@ public class DeepGraphRagController {
             @RequestParam(required = false) String documentName,
             @RequestParam("file") MultipartFile file,
             Authentication auth) throws IOException {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "上传文件不能为空");
         }
@@ -143,7 +143,7 @@ public class DeepGraphRagController {
             @PathVariable String documentName,
             @RequestParam Long courseId,
             Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return envelope(deepGraphRagService.deleteDocument(courseId, documentName));
     }
 
@@ -185,7 +185,7 @@ public class DeepGraphRagController {
             @RequestParam Long courseId,
             @RequestParam String documentName,
             Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return envelope(deepGraphRagService.syncCourseKnowledgeGraph(courseId, documentName));
     }
 

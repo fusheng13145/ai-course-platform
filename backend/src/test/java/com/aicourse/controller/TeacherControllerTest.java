@@ -818,7 +818,7 @@ class TeacherControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.importedCount").value(2));
 
-        verify(courseAccessControl, times(2)).assertCanManageCourse(eq(1L), any());
+        verify(courseAccessControl, times(2)).assertCanManageCourseForWrite(eq(1L), any());
         verify(questionService, times(2)).save(any(Question.class));
     }
 
@@ -826,7 +826,7 @@ class TeacherControllerTest extends ControllerTestBase {
     @DisplayName("POST /teacher/questions/import - 向他人课程导入返回403且一条都不落库")
     void importQuestions_otherTeachersCourse_forbidden_403() throws Exception {
         doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(2L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(2L), any());
         mockMvc.perform(post("/teacher/questions/import").contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"content\":\"题干一\",\"courseId\":2}]")
                         .with(withUser(1L, "TEACHER")))

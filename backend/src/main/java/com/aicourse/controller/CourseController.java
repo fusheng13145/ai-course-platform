@@ -104,6 +104,17 @@ public class CourseController {
     }
 
     /**
+     * 撤销结课归档（课程负责人或管理员；清空结课时间，恢复教学写入）
+     */
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "撤销结课归档", description = "清空结课时间，课程恢复启用并重新同步教学班")
+    public ApiResponse<CourseVOs.CourseVO> reopen(@Parameter(description = "课程ID") @PathVariable Long id,
+                                                  Authentication auth) {
+        return ApiResponse.success("已恢复", courseApplicationService.reopen(id, auth));
+    }
+
+    /**
      * 删除课程（教师/管理员权限，教师仅能删除自己创建的课程）
      */
     @DeleteMapping("/{id}")

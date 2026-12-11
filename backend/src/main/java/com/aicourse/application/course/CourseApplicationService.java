@@ -266,6 +266,18 @@ public class CourseApplicationService {
                 courseService.completeCourse(id, operatorId, AccessSupport.isAdmin(auth)));
     }
 
+    /**
+     * 撤销结课归档（课程负责人或管理员）：清空 completed_at，恢复教师侧教学写入。
+     *
+     * <p>与 {@link #complete} 成对：归档是只读开关（P1-10），必须可逆，否则一次误操作把课程永久锁死。</p>
+     */
+    public CourseVOs.CourseVO reopen(Long id, Authentication auth) {
+        assertCourseOwner(id, auth);
+        Long operatorId = (Long) auth.getPrincipal();
+        return CourseVOs.CourseVO.from(
+                courseService.reopenCourse(id, operatorId, AccessSupport.isAdmin(auth)));
+    }
+
     /** 删除课程（软删除；教师仅限本人创建的课程）。 */
     public void delete(Long id, Authentication auth) {
         assertCourseOwner(id, auth);

@@ -84,7 +84,7 @@ public class CourseGroupServiceImpl implements CourseGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseGroupVOs.GroupVO create(Long courseId, String name, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         String normalized = normalizeName(name);
         long count = groupMapper.selectCount(new LambdaQueryWrapper<CourseGroup>()
                 .eq(CourseGroup::getCourseId, courseId));
@@ -104,7 +104,7 @@ public class CourseGroupServiceImpl implements CourseGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseGroupVOs.GroupVO rename(Long courseId, Long groupId, String name, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         CourseGroup group = requireGroup(courseId, groupId);
         String normalized = normalizeName(name);
         ensureNameFree(courseId, normalized, groupId);
@@ -116,7 +116,7 @@ public class CourseGroupServiceImpl implements CourseGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long courseId, Long groupId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         requireGroup(courseId, groupId);
         memberMapper.delete(new LambdaQueryWrapper<CourseGroupMember>()
                 .eq(CourseGroupMember::getGroupId, groupId));
@@ -127,7 +127,7 @@ public class CourseGroupServiceImpl implements CourseGroupService {
     @Transactional(rollbackFor = Exception.class)
     public CourseGroupVOs.GroupVO setMembers(Long courseId, Long groupId, List<Long> studentIds,
                                              Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         requireGroup(courseId, groupId);
         List<Long> ids = distinctIds(studentIds);
         if (ids.size() > MAX_GROUP_MEMBERS) {
@@ -155,7 +155,7 @@ public class CourseGroupServiceImpl implements CourseGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseGroupVOs.BoardVO autoAssign(Long courseId, int groupCount, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         if (groupCount < 1 || groupCount > MAX_GROUPS) {
             throw new BusinessException("分组数量需在 1 到 " + MAX_GROUPS + " 之间");
         }

@@ -84,7 +84,7 @@ public class ChapterItemManageComponent {
     @Transactional(rollbackFor = Exception.class)
     public ChapterItem create(Long chapterId, ChapterItemSaveDTO dto, Authentication auth) {
         CourseChapter chapter = requireChapter(chapterId);
-        courseAccessControl.assertCanManageCourse(chapter.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(chapter.getCourseId(), auth);
 
         ChapterItem item = new ChapterItem();
         item.setChapterId(chapterId);
@@ -137,7 +137,7 @@ public class ChapterItemManageComponent {
     public ChapterItem update(Long itemId, ChapterItemSaveDTO dto, Authentication auth) {
         ChapterItem item = requireItem(itemId);
         CourseChapter chapter = requireChapter(item.getChapterId());
-        courseAccessControl.assertCanManageCourse(chapter.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(chapter.getCourseId(), auth);
         String requestedType = normalizeType(dto.getItemType());
         if (requestedType == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "任务点类型不合法");
@@ -186,7 +186,7 @@ public class ChapterItemManageComponent {
     public void delete(Long itemId, Authentication auth) {
         ChapterItem item = requireItem(itemId);
         CourseChapter chapter = requireChapter(item.getChapterId());
-        courseAccessControl.assertCanManageCourse(chapter.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(chapter.getCourseId(), auth);
         itemMapper.deleteById(itemId);
         unbindReferences(item);
         if (Boolean.TRUE.equals(item.getFromLegacyContent())) {
@@ -198,7 +198,7 @@ public class ChapterItemManageComponent {
     @Transactional(rollbackFor = Exception.class)
     public void reorder(Long chapterId, ChapterItemReorderDTO dto, Authentication auth) {
         CourseChapter chapter = requireChapter(chapterId);
-        courseAccessControl.assertCanManageCourse(chapter.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(chapter.getCourseId(), auth);
         for (ChapterItemReorderDTO.OrderItem order : dto.getOrderList()) {
             ChapterItem item = itemMapper.selectById(order.getId());
             if (item == null || !chapterId.equals(item.getChapterId())) {

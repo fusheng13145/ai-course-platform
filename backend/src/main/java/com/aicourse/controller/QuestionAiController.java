@@ -66,7 +66,7 @@ public class QuestionAiController {
     @Operation(summary = "AI智能生成题目")
     public ApiResponse<TeacherQuestionVO> generateByAI(@Valid @RequestBody Map<String, String> params, Authentication auth) {
         Long courseId = Long.valueOf(params.get("courseId"));
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         // 出题治理两层校验（2026-11-14 审计 D3）：本端点此前缺治理闸，管理员总闸与逐人名单
         // 在「生成并直接落库」的真实出题路径上失效。与 /ai-generate、/generate-by-ai/batch 同口径。
         questionAccessSupport.assertQuestionGenerationAllowed(auth);
@@ -92,7 +92,7 @@ public class QuestionAiController {
         String difficulty = dto.getDifficulty();
         int count = dto.getCount() != null ? dto.getCount() : 1;
 
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         questionAccessSupport.assertQuestionGenerationAllowed(auth);
         // 跨课程 AI 统计：把调用者与归属课程带进作用域，落库发生在 AiCoreComponent
         Long userId = auth != null ? (Long) auth.getPrincipal() : null;
@@ -114,7 +114,7 @@ public class QuestionAiController {
         String kp = dto.getKnowledgePointNames();
         int count = dto.getCount() != null ? dto.getCount() : 5;
 
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         questionAccessSupport.assertQuestionGenerationAllowed(auth);
 
         // 知识点感知增强：用户未指定知识点时，自动从课程知识图谱中提取

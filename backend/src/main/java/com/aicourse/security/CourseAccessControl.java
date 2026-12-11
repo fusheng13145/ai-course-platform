@@ -56,6 +56,36 @@ public class CourseAccessControl {
         }
     }
 
+    /**
+     * 教学写面：在「能管理课程」之上再判课程是否已结课归档（P1-10）。
+     *
+     * <p>归档后教师侧新增/修改/删除一律 403，<b>读面继续走 {@link #assertCanManageCourse}</b>——
+     * 归档课程仍要能看名单、批阅、导成绩，不能把读一起堵死。</p>
+     *
+     * <p>学生面（补交、答题）不走本方法：冻结的是教师的教学编排，不是学生的既有任务。</p>
+     */
+    public void assertCanManageCourseForWrite(Long courseId, Authentication auth) {
+        assertCanManageCourse(courseId, auth);
+        assertCourseNotArchived(requireCourse(courseId));
+    }
+
+    /** 按课程 ID 判归档（课程不存在时不额外报错——存在性由调用方既有校验负责）。 */
+    public void assertCourseNotArchivedById(Long courseId) {
+        if (courseId == null) {
+            return;
+        }
+        Course course = courseService.getById(courseId);
+        assertCourseNotArchived(course);
+    }
+
+    /** 课程已结课归档 → 抛 403；读面调用方请勿使用。静态方法：无需注入即可在校验点复用。 */
+    public static void assertCourseNotArchived(Course course) {
+        if (course != null && course.getCompletedAt() != null) {
+            throw new BusinessException(ApiCode.FORBIDDEN,
+                    "课程已结课归档，教学写入已冻结；查看、批阅与导出不受影响");
+        }
+    }
+
     public void assertCanReadCourse(Long courseId, Authentication auth) {
         Course course = requireCourse(courseId);
         if (isAdmin(auth)) {

@@ -222,6 +222,29 @@ class CourseChapterControllerTest extends ControllerTestBase {
     }
 
     @Test
+    @DisplayName("PUT /batch-reorder - 已结课归档的课程同样冻结排序写入")
+    void batchReorder_archivedCourse_forbidden_403() throws Exception {
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(1L);
+        chapter.setCourseId(1L);
+        when(chapterService.listByIds(any())).thenReturn(List.of(chapter));
+        Course owned = new Course();
+        owned.setId(1L);
+        owned.setTeacherId(1L);
+        when(courseService.getById(1L)).thenReturn(owned);
+        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN,
+                "课程已结课归档，教学写入已冻结；查看、批阅与导出不受影响"))
+                .when(courseAccessControl).assertCourseNotArchivedById(1L);
+
+        mockMvc.perform(put("/batch-reorder").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderList\":[{\"id\":1,\"orderIndex\":0}]}").with(withUser(1L, "TEACHER")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403));
+
+        verify(chapterService, never()).updateById(any());
+    }
+
+    @Test
     @DisplayName("PUT /batch-reorder - 未认证返回401")
     void batchReorder_unauthorized_returns_401() throws Exception {
         mockMvc.perform(put("/batch-reorder").contentType(MediaType.APPLICATION_JSON)

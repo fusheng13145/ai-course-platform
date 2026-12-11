@@ -117,7 +117,7 @@ public class KnowledgePointResourceApplicationService {
     public List<KnowledgeVOs.PointVO> replaceForResource(Long resourceId, List<Long> rawPointIds,
                                                           Authentication auth) {
         Resource resource = requireResource(resourceId);
-        courseAccessControl.assertCanManageCourse(resource.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(resource.getCourseId(), auth);
         List<Long> pointIds = new ArrayList<>(new LinkedHashSet<>(
                 rawPointIds == null ? List.of() : rawPointIds));
         pointIds.removeIf(Objects::isNull);
@@ -163,7 +163,7 @@ public class KnowledgePointResourceApplicationService {
     @Transactional(rollbackFor = Exception.class)
     public KnowledgePointResourceBindVO bind(Long pointId, List<Long> rawResourceIds, Authentication auth) {
         KnowledgePoint point = requirePoint(pointId);
-        courseAccessControl.assertCanManageCourse(point.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(point.getCourseId(), auth);
         List<Long> resourceIds = new ArrayList<>(new LinkedHashSet<>(
                 rawResourceIds == null ? List.of() : rawResourceIds));
         resourceIds.removeIf(Objects::isNull);
@@ -223,7 +223,7 @@ public class KnowledgePointResourceApplicationService {
     @Transactional(rollbackFor = Exception.class)
     public boolean unbind(Long pointId, Long resourceId, Authentication auth) {
         KnowledgePoint point = requirePoint(pointId);
-        courseAccessControl.assertCanManageCourse(point.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(point.getCourseId(), auth);
         if (resourceId == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "资源ID不能为空");
         }
@@ -242,7 +242,7 @@ public class KnowledgePointResourceApplicationService {
     @Transactional(rollbackFor = Exception.class)
     public int unbindBatch(Long pointId, List<Long> rawResourceIds, Authentication auth) {
         KnowledgePoint point = requirePoint(pointId);
-        courseAccessControl.assertCanManageCourse(point.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(point.getCourseId(), auth);
         List<Long> resourceIds = new ArrayList<>(new LinkedHashSet<>(
                 rawResourceIds == null ? List.of() : rawResourceIds));
         resourceIds.removeIf(Objects::isNull);

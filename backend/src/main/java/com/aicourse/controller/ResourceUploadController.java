@@ -134,6 +134,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
+        com.aicourse.security.CourseAccessControl.assertCourseNotArchived(course);
         requireChapterInCourse(courseId, chapterId);
         if (file.isEmpty()) {
             return ApiResponse.error(ApiCode.BAD_REQUEST, "上传文件不能为空");
@@ -244,6 +245,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
+        com.aicourse.security.CourseAccessControl.assertCourseNotArchived(course);
         requireChapterInCourse(courseId, chapterId);
         FileUploadSession session = fileUploadSessionService.getById(sessionId);
         if (session == null) {

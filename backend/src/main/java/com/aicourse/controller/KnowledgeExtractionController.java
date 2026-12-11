@@ -78,7 +78,7 @@ public class KnowledgeExtractionController {
         final Long courseId = dto.getCourseId();
         final String content = dto.getContent() != null ? dto.getContent() : "";
         final Long userId = auth != null ? (Long) auth.getPrincipal() : null;
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         return () -> {
             if (content.isBlank()) {
                 return ApiResponse.error(ApiCode.BAD_REQUEST, "请提供待抽取的课程内容");
@@ -119,7 +119,7 @@ public class KnowledgeExtractionController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public ApiResponse<Map<String, Object>> applyExtraction(
             @Valid @RequestBody KnowledgeExtractionApplyDTO dto, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(dto.getCourseId(), auth);
+        courseAccessControl.assertCanManageCourseForWrite(dto.getCourseId(), auth);
         Map<String, Object> result = extractionApplicationService.apply(dto);
         return ApiResponse.success("建图候选已入库", result);
     }
@@ -150,7 +150,7 @@ public class KnowledgeExtractionController {
     @PostMapping("/ingest")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     public ApiResponse<Map<String, Object>> ingestGraph(@RequestParam Long courseId, Authentication auth) {
-        courseAccessControl.assertCanManageCourse(courseId, auth);
+        courseAccessControl.assertCanManageCourseForWrite(courseId, auth);
         String raw = knowledgeGraphService.ingest(courseId);
         return ApiResponse.success(parseKgJson(raw));
     }

@@ -124,7 +124,7 @@ class TaskApplicationServiceTest {
 
         assertEquals(1L, service.detail(1L, teacher).getId().longValue());
         verify(activityVisibilityGuard).assertVisibleTask(task, teacher);
-        verify(courseAccessControl, never()).assertCanManageCourse(any(), any());
+        verify(courseAccessControl, never()).assertCanManageCourseForWrite(any(), any());
     }
 
     // ------------------------------------------------ 守卫顺序
@@ -141,7 +141,7 @@ class TaskApplicationServiceTest {
         BusinessException stats = assertThrows(BusinessException.class, () -> service.completionStats(1L, teacher));
         assertEquals(ApiCode.NOT_FOUND, stats.getCode());
 
-        verify(courseAccessControl, never()).assertCanManageCourse(any(), any());
+        verify(courseAccessControl, never()).assertCanManageCourseForWrite(any(), any());
         verify(taskService, never()).removeById(1L);
         verify(taskService, never()).publishTask(1L);
         verify(taskService, never()).getTaskCompletionStats(1L);
@@ -158,7 +158,7 @@ class TaskApplicationServiceTest {
         InOrder order = inOrder(activityVisibilityGuard, taskService, courseAccessControl);
         order.verify(activityVisibilityGuard).assertNotAdmin(teacher);
         order.verify(taskService).getById(1L);
-        order.verify(courseAccessControl).assertCanManageCourse(eq(3L), any());
+        order.verify(courseAccessControl).assertCanManageCourseForWrite(eq(3L), any());
         order.verify(taskService).publishTask(1L);
     }
 
@@ -191,7 +191,7 @@ class TaskApplicationServiceTest {
         assertEquals("DRAFT", vo.getStatus());
         assertFalse(vo.getIsPublished());
         InOrder order = inOrder(courseAccessControl, taskService);
-        order.verify(courseAccessControl).assertCanManageCourse(eq(3L), any());
+        order.verify(courseAccessControl).assertCanManageCourseForWrite(eq(3L), any());
         order.verify(taskService).save(any());
     }
 
@@ -276,7 +276,7 @@ class TaskApplicationServiceTest {
         service.extendDeadline(1L, "2026-11-30 23:59:59", "设备故障", teacher);
 
         verify(taskService).extendDeadline(eq(1L), any(), eq("设备故障"));
-        verify(courseAccessControl).assertCanManageCourse(eq(3L), any());
+        verify(courseAccessControl).assertCanManageCourseForWrite(eq(3L), any());
     }
 
     @Test
@@ -288,7 +288,7 @@ class TaskApplicationServiceTest {
         assertEquals(2L, service.copy(1L, "副本", teacher).getId().longValue());
         InOrder order = inOrder(taskService, courseAccessControl);
         order.verify(taskService).getById(1L);
-        order.verify(courseAccessControl).assertCanManageCourse(eq(3L), any());
+        order.verify(courseAccessControl).assertCanManageCourseForWrite(eq(3L), any());
         order.verify(taskService).copyTask(1L, "副本");
     }
 

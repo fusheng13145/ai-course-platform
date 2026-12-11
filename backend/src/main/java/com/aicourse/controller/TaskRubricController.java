@@ -56,7 +56,7 @@ public class TaskRubricController {
                                                        @Valid @RequestBody TaskRubricSaveDTO dto,
                                                        Authentication auth) {
         Task task = requireTask(taskId);
-        accessControl.assertCanManageCourse(task.getCourseId(), auth);
+        accessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);
         return ApiResponse.success(rubricService.replace(taskId, task, dto));
     }
 

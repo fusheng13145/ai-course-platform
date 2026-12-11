@@ -446,7 +446,7 @@ class TaskControllerTest extends ControllerTestBase {
     @DisplayName("POST /tasks - 跨教师课程创建返回403")
     void create_crossTeacher_forbidden_403() throws Exception {
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/tasks")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"越权任务\",\"courseId\":1}")
@@ -460,7 +460,7 @@ class TaskControllerTest extends ControllerTestBase {
     void update_crossTeacher_forbidden_403() throws Exception {
         when(taskService.getById(1L)).thenReturn(sampleTask(1L, "他人任务"));
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(put("/tasks/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"越权更新\"}")
@@ -474,7 +474,7 @@ class TaskControllerTest extends ControllerTestBase {
     void delete_crossTeacher_forbidden_403() throws Exception {
         when(taskService.getById(1L)).thenReturn(sampleTask(1L, "他人任务"));
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(delete("/tasks/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(taskService, never()).removeById(1L);
@@ -485,7 +485,7 @@ class TaskControllerTest extends ControllerTestBase {
     void publish_crossTeacher_forbidden_403() throws Exception {
         when(taskService.getById(1L)).thenReturn(sampleTask(1L, "他人任务"));
         doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
-                .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
+                .when(courseAccessControl).assertCanManageCourseForWrite(eq(1L), any());
         mockMvc.perform(post("/tasks/1/publish").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
         verify(taskService, never()).publishTask(1L);
