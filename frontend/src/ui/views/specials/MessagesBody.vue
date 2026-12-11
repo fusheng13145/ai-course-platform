@@ -77,6 +77,7 @@
           <time>{{ formatTime(active.time) }}</time>
         </div>
         <p>{{ active.content || '—' }}</p>
+        <button v-if="targetUrl" class="btn btn-sm btn-primary" @click="goTarget">前往处理</button>
       </div>
     </Modal>
 
@@ -91,6 +92,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
 import AnnouncementDetailModal from '../../components/AnnouncementDetailModal.vue'
@@ -99,7 +101,8 @@ import { useUi } from '../../composables/ui'
 import { loadNotifications, type Notification } from '../../data/api'
 import { markAllAsRead, markAsRead } from '@/api/notification'
 
-const { toast } = useUi()
+const { toast, role } = useUi()
+const router = useRouter()
 
 const rows = ref<Notification[]>([])
 const loading = ref(false)
@@ -113,6 +116,25 @@ const announcementOpen = ref(false)
 const preferenceOpen = ref(false)
 
 const unreadCount = computed(() => rows.value.filter((row) => row.unread).length)
+
+/**
+ * 公告/业务通知的跳转目标（L1-09）：后端给的是学生页签路径，
+ * 教师账号在教师课程页签同样有 tasks / exams，把 /student/ 改写为 /teacher/。
+ */
+const targetUrl = computed(() => {
+  const url = String(active.value?.actionUrl || '')
+  if (!url || url === '/notifications') return ''
+  if (role.value === 'teacher' && url.startsWith('/student/')) {
+    return url.replace('/student/', '/teacher/')
+  }
+  return url
+})
+
+function goTarget() {
+  if (!targetUrl.value) return
+  detailOpen.value = false
+  void router.push(targetUrl.value)
+}
 
 function formatTime(value: string): string {
   return value ? value.replace('T', ' ').slice(0, 16) : '—'

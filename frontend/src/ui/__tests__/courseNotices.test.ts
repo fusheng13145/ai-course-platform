@@ -7,6 +7,10 @@ const api = vi.hoisted(() => ({
   publishCourseAnnouncement: vi.fn(),
   markAnnouncementRead: vi.fn(),
   getAnnouncementReadStats: vi.fn(),
+  remindAnnouncementUnread: vi.fn(),
+  setAnnouncementPinned: vi.fn(),
+  updateAnnouncement: vi.fn(),
+  withdrawAnnouncement: vi.fn(),
   markAsRead: vi.fn(),
   loadCourseNotifications: vi.fn(),
 }))
@@ -17,8 +21,18 @@ vi.mock('@/api/announcement', () => ({
   publishCourseAnnouncement: api.publishCourseAnnouncement,
   markAnnouncementRead: api.markAnnouncementRead,
   getAnnouncementReadStats: api.getAnnouncementReadStats,
+  remindAnnouncementUnread: api.remindAnnouncementUnread,
+  setAnnouncementPinned: api.setAnnouncementPinned,
+  updateAnnouncement: api.updateAnnouncement,
+  withdrawAnnouncement: api.withdrawAnnouncement,
 }))
 vi.mock('@/api/notification', () => ({ markAsRead: api.markAsRead }))
+const relatedApi = vi.hoisted(() => ({
+  listTasks: vi.fn(),
+  listExams: vi.fn(),
+}))
+vi.mock('@/api/task', () => ({ default: { listByCourse: relatedApi.listTasks } }))
+vi.mock('@/api/exam', () => ({ default: { listByCourse: relatedApi.listExams } }))
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../composables/ui', () => ({ useUi: () => ({ toast }) }))
 vi.mock('../data/api', async (importOriginal) => {
@@ -70,6 +84,8 @@ beforeEach(() => {
   api.loadCourseNotifications.mockResolvedValue([])
   api.markAsRead.mockResolvedValue({ data: {} })
   api.markAnnouncementRead.mockResolvedValue({ data: {} })
+  relatedApi.listTasks.mockResolvedValue(envelope([{ id: 55, title: '第三章作业' }]))
+  relatedApi.listExams.mockResolvedValue(envelope([{ id: 66, title: '期末模拟测验' }]))
 })
 
 describe('课程通知公告', () => {
@@ -118,6 +134,57 @@ describe('课程通知公告', () => {
     expect(wrapper.text()).toContain('未读 3')
     expect(wrapper.text()).toContain('李四')
     expect(wrapper.text()).toContain('赵老师')
+  })
+
+  it('回执弹窗一键提醒未读：调用接口并提示已提醒人数（L1-09）', async () => {
+    api.getAnnouncementReadStats.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: { announcementId: 7, audienceCount: 4, readCount: 1, unreadCount: 3 },
+    })
+    api.remindAnnouncementUnread.mockResolvedValue({
+      code: 200,
+      message: '提醒已发送',
+      data: { announcementId: 7, unreadCount: 3, notifiedCount: 2, alreadyReminded: false },
+    })
+    const wrapper = await mountBody('teacher')
+    const statsButton = wrapper.findAll('.text-btn').find((button) => button.text() === '回执')
+    await statsButton!.trigger('click')
+    await flushPromises()
+
+    const remind = wrapper.findAll('button').find((button) => button.text() === '一键提醒未读')
+    expect(remind).toBeTruthy()
+    await remind!.trigger('click')
+    await flushPromises()
+
+    expect(api.remindAnnouncementUnread).toHaveBeenCalledWith(7)
+    expect(toast).toHaveBeenCalledWith('已提醒 2 位未读成员', 'ok')
+  })
+
+  it('发布关联考试：下拉选项来自课程试卷，提交 relatedType/relatedId', async () => {
+    api.publishCourseAnnouncement.mockResolvedValue({ code: 200, message: 'ok', data: { id: 9 } })
+    const wrapper = await mountBody('teacher')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '发布通知')!
+      .trigger('click')
+    await flushPromises()
+
+    const inputs = wrapper.findAll('.composer input.input')
+    await inputs[0].setValue('期末安排')
+    await wrapper.find('.composer textarea').setValue('见考试页')
+    const select = wrapper.find('.composer select')
+    expect(select.text()).toContain('期末模拟测验')
+    await select.setValue('EXAM:66')
+    await wrapper
+      .findAll('.composer button')
+      .find((button) => button.text() === '发布')!
+      .trigger('click')
+    await flushPromises()
+
+    const body = api.publishCourseAnnouncement.mock.calls[0][1] as Record<string, unknown>
+    expect(body.relatedType).toBe('EXAM')
+    expect(body.relatedId).toBe(66)
   })
 
   it('管理员课程页读取课程公告，不依赖个人通知', async () => {

@@ -15,6 +15,7 @@ import announcementApi, {
   listMyAnnouncements,
   publishCourseAnnouncement,
   getAnnouncementReadStats,
+  remindAnnouncementUnread,
 } from '@/api/announcement'
 
 beforeEach(() => {
@@ -55,8 +56,33 @@ describe('课程公告 API 契约', () => {
     expect(res.data.unreadCount).toBe(3)
   })
 
+  it('发布可带关联业务：relatedType/relatedId 原样进 body（L1-09）', async () => {
+    requestMock.post.mockResolvedValue({ code: 200, message: 'ok', data: { id: 2 } })
+    await publishCourseAnnouncement(4178, {
+      title: '期末安排',
+      content: '见考试页',
+      relatedType: 'EXAM',
+      relatedId: 7207001,
+    })
+    const body = requestMock.post.mock.calls[0][1] as Record<string, unknown>
+    expect(body.relatedType).toBe('EXAM')
+    expect(body.relatedId).toBe(7207001)
+  })
+
+  it('remindAnnouncementUnread → POST /announcements/{id}/remind-unread', async () => {
+    requestMock.post.mockResolvedValue({
+      code: 200,
+      message: '提醒已发送',
+      data: { announcementId: 7, unreadCount: 3, notifiedCount: 2, alreadyReminded: false },
+    })
+    const res = await remindAnnouncementUnread(7)
+    expect(requestMock.post).toHaveBeenCalledWith('/announcements/7/remind-unread')
+    expect(res.data.notifiedCount).toBe(2)
+  })
+
   it('默认导出与具名导出一致（模块双形态可用）', () => {
     expect(announcementApi.listMyAnnouncements).toBe(listMyAnnouncements)
     expect(announcementApi.publishCourseAnnouncement).toBe(publishCourseAnnouncement)
+    expect(announcementApi.remindAnnouncementUnread).toBe(remindAnnouncementUnread)
   })
 })

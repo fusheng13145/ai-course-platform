@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
+
+const routerPush = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
 
 const api = vi.hoisted(() => ({
   getNotificationList: vi.fn(),
@@ -14,8 +18,9 @@ vi.mock('@/api/notification', () => ({
 }))
 
 const toast = vi.hoisted(() => vi.fn())
+const uiRole = ref('student')
 vi.mock('../composables/ui', () => ({
-  useUi: () => ({ toast }),
+  useUi: () => ({ toast, role: uiRole }),
 }))
 
 import MessagesBody from '../views/specials/MessagesBody.vue'
@@ -113,6 +118,38 @@ describe('消息中心', () => {
     await wrapper.find('.message-item').trigger('click')
     await flushPromises()
     expect(wrapper.find('.message-detail').text()).toContain('讨论回复')
+  })
+
+  it('关联业务通知：详情给出「前往处理」，教师账号把学生页签改写为教师页签（L1-09）', async () => {
+    uiRole.value = 'teacher'
+    api.getNotificationList.mockResolvedValueOnce(
+      listOf([
+        {
+          ...unreadRow,
+          title: '期末模拟测验即将开始',
+          category: 'ANNOUNCEMENT',
+          type: 'ANNOUNCEMENT',
+          actionUrl: '/student/courses/4178/exams',
+        },
+      ]),
+    )
+    const wrapper = await mountBody()
+    await wrapper.find('.message-item').trigger('click')
+    await flushPromises()
+
+    const go = wrapper.find('.message-detail button')
+    expect(go.exists()).toBe(true)
+    expect(go.text()).toBe('前往处理')
+    await go.trigger('click')
+    expect(routerPush).toHaveBeenCalledWith('/teacher/courses/4178/exams')
+    uiRole.value = 'student'
+  })
+
+  it('普通系统消息（无业务跳转）不出现「前往处理」', async () => {
+    const wrapper = await mountBody()
+    await wrapper.find('.message-item').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.message-detail button').exists()).toBe(false)
   })
 
   it('全部已读：调用 markAllAsRead 后本地未读清零', async () => {

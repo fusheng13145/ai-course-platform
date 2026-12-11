@@ -43,6 +43,15 @@
           </label>
         </div>
         <AnnouncementAttachmentPicker v-model="form.attachments" />
+        <label class="field">
+          <span>关联业务（可选，通知可直接跳转）</span>
+          <select v-model="form.related" class="input">
+            <option value="">不关联</option>
+            <option v-for="item in relatedOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+        </label>
         <div class="composer-actions">
           <span v-if="formError" class="form-error" role="alert">{{ formError }}</span>
           <button class="btn btn-primary btn-sm" :disabled="publishing" @click="publish()">
@@ -137,6 +146,15 @@
           placeholder="正文"
         ></textarea>
         <AnnouncementAttachmentPicker v-model="editForm.attachments" />
+        <label class="field">
+          <span>关联业务（可选，通知可直接跳转）</span>
+          <select v-model="editForm.related" class="input">
+            <option value="">不关联</option>
+            <option v-for="item in relatedOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+        </label>
       </div>
       <p v-if="editError" class="form-error">{{ editError }}</p>
       <template #footer>
@@ -157,6 +175,16 @@
         <div class="read-stats-head">
           <b>已读 {{ stats.readCount ?? 0 }} / {{ stats.audienceCount ?? 0 }}</b>
           <span class="chip chip-mute">未读 {{ stats.unreadCount ?? 0 }}</span>
+        </div>
+        <div class="read-stats-actions">
+          <button
+            class="btn btn-sm btn-primary"
+            :disabled="!(stats.unreadCount ?? 0) || reminding"
+            @click="remindUnread"
+          >
+            {{ reminding ? '提醒中…' : '一键提醒未读' }}
+          </button>
+          <span class="read-stats-hint">每位未读成员每天至多收到一次提醒</span>
         </div>
         <h4>未读名单</h4>
         <div v-if="stats.unreadUsers?.length" class="read-stats-names">
@@ -197,10 +225,13 @@ import {
   updateAnnouncement,
   withdrawAnnouncement,
   getAnnouncementReadStats,
+  remindAnnouncementUnread,
   type AnnouncementAttachment,
   type AnnouncementDetail,
   type AnnouncementReadStats,
 } from '@/api/announcement'
+import taskApi from '@/api/task'
+import examApi from '@/api/exam'
 import { markAsRead } from '@/api/notification'
 import { loadCourseNotifications, type Notification } from '../../../data/api'
 import { pickList, unwrap } from '@/utils/response'
@@ -225,6 +256,7 @@ const form = reactive({
   content: '',
   publishAt: '',
   pinned: false,
+  related: '',
   attachments: [] as AnnouncementAttachment[],
 })
 const active = ref<Notification | null>(null)
@@ -233,7 +265,12 @@ const markingId = ref<Notification['id'] | null>(null)
 
 const editOpen = ref(false)
 const editing = ref<Notification | null>(null)
-const editForm = reactive({ title: '', content: '', attachments: [] as AnnouncementAttachment[] })
+const editForm = reactive({
+  title: '',
+  content: '',
+  related: '',
+  attachments: [] as AnnouncementAttachment[],
+})
 const editError = ref('')
 const savingEdit = ref(false)
 const withdrawOpen = ref(false)
@@ -244,6 +281,43 @@ const statsLoading = ref(false)
 const statsError = ref('')
 const stats = ref<AnnouncementReadStats | null>(null)
 const statsTargetId = ref<number | null>(null)
+const reminding = ref(false)
+
+/** 可关联业务（L1-09）：仅本课程的作业与考试，值为 KIND:id，投递时拆成 relatedType/relatedId。 */
+const relatedOptions = ref<{ value: string; label: string }[]>([])
+
+async function loadRelatedOptions() {
+  if (props.role !== 'teacher') return
+  const [tasks, exams] = await Promise.allSettled([
+    taskApi.listByCourse(Number(props.courseId), { page: 1, size: 100 }),
+    examApi.listByCourse(props.courseId, { page: 1, size: 100 }),
+  ])
+  const options: { value: string; label: string }[] = []
+  if (tasks.status === 'fulfilled') {
+    const list = pickList(unwrap<unknown>(tasks.value)) as unknown as Record<string, unknown>[]
+    for (const item of list) {
+      if (item.id == null) continue
+      options.push({ value: `TASK:${item.id}`, label: `作业 · ${String(item.title ?? item.id)}` })
+    }
+  }
+  if (exams.status === 'fulfilled') {
+    const list = pickList(unwrap<unknown>(exams.value)) as unknown as Record<string, unknown>[]
+    for (const item of list) {
+      if (item.id == null) continue
+      options.push({ value: `EXAM:${item.id}`, label: `考试 · ${String(item.title ?? item.id)}` })
+    }
+  }
+  relatedOptions.value = options
+}
+
+function parseRelated(value: string): {
+  relatedType: 'TASK' | 'EXAM' | null
+  relatedId: number | null
+} {
+  const [type, id] = String(value || '').split(':')
+  if ((type !== 'TASK' && type !== 'EXAM') || !id) return { relatedType: null, relatedId: null }
+  return { relatedType: type, relatedId: Number(id) }
+}
 
 interface AnnouncementRecord {
   id?: number | string
@@ -256,6 +330,8 @@ interface AnnouncementRecord {
   pinned?: boolean
   publishAt?: string
   read?: boolean
+  relatedType?: string | null
+  relatedId?: number | string | null
   attachments?: AnnouncementDetail['attachments']
 }
 
@@ -300,6 +376,8 @@ function announcementRows(list: AnnouncementRecord[]): Notification[] {
       announcementPinned: item.pinned === true,
       publishAt: item.publishAt,
       announcementAttachments: item.attachments ?? [],
+      announcementRelatedType: item.relatedType ?? null,
+      announcementRelatedId: item.relatedId ?? null,
     }))
 }
 
@@ -342,6 +420,8 @@ function mergeRows(notifications: Notification[], announcements: Notification[])
       announcementPinned: latest.announcementPinned,
       publishAt: latest.publishAt,
       announcementAttachments: latest.announcementAttachments,
+      announcementRelatedType: latest.announcementRelatedType,
+      announcementRelatedId: latest.announcementRelatedId,
     }
   })
   const extra = announcements.filter(
@@ -411,6 +491,7 @@ async function publish() {
   }
   publishing.value = true
   const scheduled = Boolean(form.publishAt)
+  const related = parseRelated(form.related)
   try {
     await publishCourseAnnouncement(props.courseId, {
       title: form.title.trim(),
@@ -418,11 +499,14 @@ async function publish() {
       publishAt: form.publishAt || undefined,
       pinned: form.pinned,
       attachments: form.attachments.length ? form.attachments : undefined,
+      relatedType: related.relatedType,
+      relatedId: related.relatedId,
     })
     form.title = ''
     form.content = ''
     form.publishAt = ''
     form.pinned = false
+    form.related = ''
     form.attachments = []
     toast(scheduled ? '课程公告已排期，到点自动发布' : '课程通知已发布', 'ok')
     await load()
@@ -467,6 +551,10 @@ function openEdit(row: Notification) {
   editing.value = row
   editForm.title = row.title
   editForm.content = row.content
+  editForm.related =
+    row.announcementRelatedType && row.announcementRelatedId != null
+      ? `${row.announcementRelatedType}:${row.announcementRelatedId}`
+      : ''
   editForm.attachments = [...(row.announcementAttachments ?? [])]
   editError.value = ''
   editOpen.value = true
@@ -480,11 +568,14 @@ async function saveEdit() {
   }
   savingEdit.value = true
   editError.value = ''
+  const related = parseRelated(editForm.related)
   try {
     await updateAnnouncement(editing.value.announcementId, {
       title: editForm.title.trim(),
       content: editForm.content.trim(),
       attachments: editForm.attachments,
+      relatedType: related.relatedType,
+      relatedId: related.relatedId,
     })
     toast('公告已保存', 'ok')
     editOpen.value = false
@@ -527,8 +618,28 @@ async function doWithdraw() {
   }
 }
 
+async function remindUnread() {
+  if (statsTargetId.value == null || reminding.value) return
+  reminding.value = true
+  try {
+    const result = unwrap<{ notifiedCount?: number; alreadyReminded?: boolean }>(
+      await remindAnnouncementUnread(statsTargetId.value),
+    )
+    if (result?.alreadyReminded) {
+      toast('今天已提醒过未读成员，明天可再次提醒', 'ok')
+    } else {
+      toast(`已提醒 ${result?.notifiedCount ?? 0} 位未读成员`, 'ok')
+    }
+  } catch (e) {
+    toast(errMsg(e, '提醒发送失败'), 'danger')
+  } finally {
+    reminding.value = false
+  }
+}
+
 onMounted(() => {
   void load()
+  void loadRelatedOptions()
 })
 </script>
 
@@ -714,6 +825,15 @@ onMounted(() => {
   margin: 0;
   font-size: 13px;
   color: var(--ink-2);
+}
+.read-stats-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.read-stats-hint {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 .read-stats-names {
   display: flex;

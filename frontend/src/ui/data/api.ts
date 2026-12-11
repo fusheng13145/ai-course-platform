@@ -187,6 +187,9 @@ export interface Notification {
   announcementPinned?: boolean
   /** 公告附件快照；仅公告来源行有值。 */
   announcementAttachments?: import('@/api/announcement').AnnouncementAttachment[]
+  /** 公告关联业务（L1-09）：TASK / EXAM，用于编辑回填。 */
+  announcementRelatedType?: string | null
+  announcementRelatedId?: number | string | null
   publishAt?: string
 }
 

@@ -34,6 +34,9 @@ export interface AnnouncementDetail {
   content?: string
   publisherId?: number | string | null
   publisherRole?: string
+  /** 关联业务（L1-09）：TASK / EXAM，仅课程公告可绑定。 */
+  relatedType?: 'TASK' | 'EXAM' | string | null
+  relatedId?: number | string | null
   status?: 'PUBLISHED' | 'SCHEDULED' | 'WITHDRAWN' | string
   pinned?: boolean
   publishAt?: string
@@ -68,6 +71,8 @@ export const publishCourseAnnouncement = (
     publishAt?: string
     pinned?: boolean
     attachments?: AnnouncementAttachment[]
+    relatedType?: 'TASK' | 'EXAM' | null
+    relatedId?: number | string | null
   },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/announcements', { courseId, ...data }) as Promise<ApiEnvelope<ApiData>>
@@ -75,7 +80,13 @@ export const publishCourseAnnouncement = (
 /** 编辑公告标题/正文（发布人或管理员）。 */
 export const updateAnnouncement = (
   id: number | string,
-  data: { title: string; content: string; attachments?: AnnouncementAttachment[] },
+  data: {
+    title: string
+    content: string
+    attachments?: AnnouncementAttachment[]
+    relatedType?: 'TASK' | 'EXAM' | null
+    relatedId?: number | string | null
+  },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.put(`/announcements/${id}`, data) as Promise<ApiEnvelope<ApiData>>
 
@@ -121,6 +132,22 @@ export const getAnnouncementReadStats = (
 ): Promise<ApiEnvelope<AnnouncementReadStats>> =>
   request.get(`/announcements/${id}/read-stats`) as Promise<ApiEnvelope<AnnouncementReadStats>>
 
+/** 一键提醒未读结果（每公告每天至多一批，重复调用幂等）。 */
+export interface AnnouncementRemindResult {
+  announcementId?: number | string
+  unreadCount?: number
+  notifiedCount?: number
+  alreadyReminded?: boolean
+  dedupeKey?: string
+}
+
+export const remindAnnouncementUnread = (
+  id: number | string,
+): Promise<ApiEnvelope<AnnouncementRemindResult>> =>
+  request.post(`/announcements/${id}/remind-unread`) as Promise<
+    ApiEnvelope<AnnouncementRemindResult>
+  >
+
 export default {
   listMyAnnouncements,
   getAnnouncementDetail,
@@ -131,4 +158,5 @@ export default {
   withdrawAnnouncement,
   markAnnouncementRead,
   getAnnouncementReadStats,
+  remindAnnouncementUnread,
 }
