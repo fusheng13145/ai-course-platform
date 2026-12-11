@@ -108,6 +108,15 @@
                   <div class="row-actions">
                     <button class="text-btn" @click="openPreview(row)">预览</button>
                     <button class="text-btn" @click="download(row)">下载</button>
+                    <button class="text-btn" @click="openAccessStats(row)">访问</button>
+                    <button
+                      class="text-btn"
+                      :disabled="!row.chapterId"
+                      :title="row.chapterId ? '设为必读任务点' : '请先在章节编排中把该资料归入章节'"
+                      @click="openRequired(row)"
+                    >
+                      必读
+                    </button>
                     <button class="text-btn" @click="openPointBind(group.courseId, row)">
                       知识点
                     </button>
@@ -159,6 +168,42 @@
         </button>
       </template>
     </Modal>
+    <Modal v-model:open="accessOpen" title="资源访问" width="560px">
+      <p class="modal-text">{{ accessRow?.fileName || '' }}</p>
+      <template v-if="accessStats">
+        <p class="access-summary">
+          去重预览 <b>{{ accessStats.viewCount }}</b> · 去重下载
+          <b>{{ accessStats.downloadCount }}</b
+          ><br />
+          预览 <b>{{ accessStats.viewerCount }}</b> 人 · 下载
+          <b>{{ accessStats.downloaderCount }}</b> 人
+        </p>
+        <p class="academic-note">最近 30 天；同一人同一天重复预览或下载只计 1 次。</p>
+      </template>
+      <p v-if="accessError" class="form-error" role="alert">{{ accessError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" @click="accessOpen = false">关闭</button>
+      </template>
+    </Modal>
+    <Modal v-model:open="requiredOpen" title="设为必读" width="520px">
+      <p class="modal-text">{{ requiredRow?.fileName || '' }}</p>
+      <label class="form-row">
+        <span>停留秒数</span>
+        <input v-model.number="requiredDwell" class="input" type="number" min="10" max="3600" />
+      </label>
+      <p class="academic-note">
+        归入该资料当前章节；学生停留满设定秒数后，任务点记为完成。同一资料已有任务点会保留进度。
+      </p>
+      <p v-if="requiredError" class="form-error" role="alert">{{ requiredError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="requiredSaving" @click="requiredOpen = false">
+          取消
+        </button>
+        <button class="btn btn-primary" :disabled="requiredSaving" @click="saveRequired">
+          {{ requiredSaving ? '保存中…' : '设为必读' }}
+        </button>
+      </template>
+    </Modal>
     <ResourceUploadDialog
       :open="uploadOpen"
       :course-id="uploadCourseId"
@@ -175,8 +220,9 @@ import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import ResourceUploadDialog from '../course/ResourceUploadDialog.vue'
-import resourceApi from '@/api/resource'
+import { getResourceAccessStats, getResourceList, getResourceStats } from '@/api/resource'
 import knowledgeApi from '@/api/knowledge'
+import { createChapterItem } from '@/api/chapter'
 import logger from '@/utils/logger'
 import { pickList, unwrap } from '@/utils/response'
 import { downloadResourceFile } from '../../utils'
@@ -190,6 +236,7 @@ interface ResourceRow {
   ext: string
   description: string
   visibleToAll: boolean
+  chapterId: number | null
   uploadTimeText: string
   uploadedAt: number
 }
@@ -212,6 +259,17 @@ interface CourseResourceStats {
     viewCount: number
     downloadCount: number
   }[]
+}
+
+interface AccessStats {
+  resourceId: number
+  fileName: string
+  from: string
+  to: string
+  viewCount: number
+  downloadCount: number
+  viewerCount: number
+  downloaderCount: number
 }
 
 const TYPE_FILTERS = [
@@ -254,6 +312,17 @@ const pointBindFiltered = computed(() => {
     ? pointBindOptions.value.filter((item) => item.name.toLowerCase().includes(keyword))
     : pointBindOptions.value
 })
+
+const accessOpen = ref(false)
+const accessRow = ref<ResourceRow | null>(null)
+const accessError = ref('')
+const accessStats = ref<AccessStats | null>(null)
+
+const requiredOpen = ref(false)
+const requiredRow = ref<ResourceRow | null>(null)
+const requiredDwell = ref(60)
+const requiredSaving = ref(false)
+const requiredError = ref('')
 
 const todayLabel = computed(() =>
   new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(
@@ -348,8 +417,8 @@ const metrics = computed(() => {
   return [
     { label: '资源总数', value: rows.length, unit: '个', note: '全部在授课程' },
     { label: '覆盖课程', value: covered, unit: '门', note: `共 ${courses.value.length} 门在授` },
-    { label: '站内浏览', value: views, unit: '次', note: '预览留痕累计' },
-    { label: '资料下载', value: downloads, unit: '次', note: '下载留痕累计' },
+    { label: '站内浏览', value: views, unit: '次', note: '按人天去重' },
+    { label: '资料下载', value: downloads, unit: '次', note: '按人天去重' },
     { label: '近 7 天上传', value: recent, unit: '个', note: '含课件与资料' },
   ]
 })
@@ -380,6 +449,51 @@ async function download(row: ResourceRow) {
   } catch (err) {
     logger.error('下载资源失败', err)
     toast('资源下载失败，请稍后重试', 'danger')
+  }
+}
+
+async function openAccessStats(row: ResourceRow) {
+  accessRow.value = row
+  accessStats.value = null
+  accessError.value = ''
+  accessOpen.value = true
+  try {
+    accessStats.value = unwrap(await getResourceAccessStats(row.id)) as AccessStats | null
+  } catch (err) {
+    logger.error('加载资源访问统计失败', err)
+    accessError.value = '访问统计加载失败，请稍后重试'
+  }
+}
+
+function openRequired(row: ResourceRow) {
+  requiredRow.value = row
+  requiredDwell.value = 60
+  requiredError.value = ''
+  requiredOpen.value = true
+}
+
+async function saveRequired() {
+  const row = requiredRow.value
+  if (!row || !row.chapterId || requiredSaving.value) return
+  const dwell = Number(requiredDwell.value)
+  requiredSaving.value = true
+  requiredError.value = ''
+  try {
+    await createChapterItem(row.chapterId, {
+      itemType: 'DOCUMENT',
+      title: row.fileName,
+      resourceId: row.id,
+      isTaskPoint: true,
+      requiredValue: dwell,
+      isPublished: true,
+    })
+    toast('已设为必读任务点', 'ok')
+    requiredOpen.value = false
+  } catch (err) {
+    logger.error('设为必读失败', err)
+    requiredError.value = '设为必读失败，请稍后重试'
+  } finally {
+    requiredSaving.value = false
   }
 }
 
@@ -463,9 +577,7 @@ async function load() {
     await Promise.all(
       courses.value.map(async (course) => {
         try {
-          const body = pickList<Record<string, unknown>>(
-            unwrap(await resourceApi.getResourceList(course.id)),
-          )
+          const body = pickList<Record<string, unknown>>(unwrap(await getResourceList(course.id)))
           map.set(
             course.id,
             body.map((item) => {
@@ -478,6 +590,10 @@ async function load() {
                 ext: extOf(fileName, String(item.fileType ?? '')),
                 description: String(item.description ?? ''),
                 visibleToAll: Boolean(item.visibleToAll),
+                chapterId:
+                  item.chapterId === null || item.chapterId === undefined
+                    ? null
+                    : Number(item.chapterId),
                 uploadTimeText: fmtTime(item.uploadTime ?? item.createdAt),
                 uploadedAt: Number.isFinite(uploadedAt) ? uploadedAt : 0,
               }
@@ -489,9 +605,7 @@ async function load() {
           map.set(course.id, [])
         }
         try {
-          const stats = unwrap(
-            await resourceApi.getResourceStats(course.id),
-          ) as CourseResourceStats | null
+          const stats = unwrap(await getResourceStats(course.id)) as CourseResourceStats | null
           if (stats) statsMap.set(course.id, stats)
         } catch (err) {
           // 统计失败不影响资源列表：热度条只是附加信息
@@ -677,6 +791,37 @@ body[data-app='ui'] .res-group {
   gap: 6px 12px;
   max-height: 260px;
   overflow: auto;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.form-row .input {
+  width: 100%;
+}
+
+.access-summary {
+  margin: 14px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--glass-ctl);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 2;
+}
+
+.access-summary b {
+  margin: 0 2px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
 }
 
 .kp-chip {

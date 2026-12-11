@@ -5,9 +5,12 @@ const mocks = vi.hoisted(() => ({
   getCourses: vi.fn(),
   getResourceList: vi.fn(),
   getResourceStats: vi.fn(),
+  getResourceAccessStats: vi.fn(),
   getKnowledgePoints: vi.fn(),
   getResourcePoints: vi.fn(),
   replaceResourcePoints: vi.fn(),
+  getTeacherOutline: vi.fn(),
+  createChapterItem: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -16,10 +19,14 @@ vi.mock('@/ui/data/api', () => ({
 }))
 
 vi.mock('@/api/resource', () => ({
-  default: {
-    getResourceList: mocks.getResourceList,
-    getResourceStats: mocks.getResourceStats,
-  },
+  getResourceList: mocks.getResourceList,
+  getResourceStats: mocks.getResourceStats,
+  getResourceAccessStats: mocks.getResourceAccessStats,
+}))
+
+vi.mock('@/api/chapter', () => ({
+  getTeacherOutline: mocks.getTeacherOutline,
+  createChapterItem: mocks.createChapterItem,
 }))
 
 vi.mock('@/api/knowledge', () => ({
@@ -56,6 +63,7 @@ const resources: Record<number, Record<string, unknown>[]> = {
       fileType: 'pptx',
       description: '课堂讲义',
       visibleToAll: false,
+      chapterId: 10,
       uploadTime: '2026-11-18T10:00:00',
     },
     {
@@ -116,6 +124,36 @@ beforeEach(() => {
     data: [{ id: 101, name: '变量与数据类型' }],
   })
   mocks.replaceResourcePoints.mockResolvedValue({ code: 200, data: [] })
+  mocks.getResourceAccessStats.mockResolvedValue({
+    code: 200,
+    data: {
+      resourceId: 11,
+      fileName: '第1章 变量与数据类型.pptx',
+      from: '2026-11-12',
+      to: '2026-12-11',
+      viewCount: 4,
+      downloadCount: 2,
+      viewerCount: 3,
+      downloaderCount: 2,
+      daily: [
+        { date: '2026-12-10', viewCount: 3, downloadCount: 1 },
+        { date: '2026-12-11', viewCount: 1, downloadCount: 1 },
+      ],
+    },
+  })
+  mocks.getTeacherOutline.mockResolvedValue({
+    code: 200,
+    data: {
+      chapters: [
+        {
+          id: 10,
+          title: '第1章 变量',
+          children: [{ id: 11, title: '1.1 数据类型' }],
+        },
+      ],
+    },
+  })
+  mocks.createChapterItem.mockResolvedValue({ code: 200, data: { id: 501 } })
 })
 
 const stubs = {
@@ -216,5 +254,66 @@ describe('教师资源中心', () => {
     save.click()
     await flushPromises()
     expect(mocks.replaceResourcePoints).toHaveBeenCalledWith(11, [101])
+  })
+
+  it('资源行「访问」打开去重统计（默认最近 30 天）', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const accessBtn = wrapper
+      .findAll('.res-table tbody tr')
+      .find((row) => row.text().includes('变量与数据类型'))!
+      .findAll('button')
+      .find((node) => node.text() === '访问')!
+    await accessBtn.trigger('click')
+    await flushPromises()
+
+    expect(mocks.getResourceAccessStats).toHaveBeenCalledWith(11)
+
+    const bodyText = document.body.textContent || ''
+    expect(bodyText).toContain('去重预览')
+    expect(bodyText).toContain('最近 30 天；同一人同一天重复预览或下载只计 1 次')
+
+    const close = Array.from(document.body.querySelectorAll('button')).find(
+      (node) => node.textContent === '关闭',
+    ) as HTMLButtonElement
+    close.click()
+    await flushPromises()
+  })
+
+  it('资源行「必读」用资料所属章节创建 DOCUMENT 任务点', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const requiredBtn = wrapper
+      .findAll('.res-table tbody tr')
+      .find((row) => row.text().includes('变量与数据类型'))!
+      .findAll('button')
+      .find((node) => node.text() === '必读')!
+    await requiredBtn.trigger('click')
+    await flushPromises()
+
+    const dwell = Array.from(
+      document.body.querySelectorAll('input[type="number"]'),
+    ) as HTMLInputElement[]
+    dwell[dwell.length - 1].value = '90'
+    dwell[dwell.length - 1].dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    const save = Array.from(document.body.querySelectorAll('button')).find(
+      (node) => node.textContent === '设为必读',
+    ) as HTMLButtonElement
+    save.click()
+    await flushPromises()
+
+    expect(mocks.createChapterItem).toHaveBeenCalledWith(10, {
+      itemType: 'DOCUMENT',
+      title: '第1章 变量与数据类型.pptx',
+      resourceId: 11,
+      isTaskPoint: true,
+      requiredValue: 90,
+      isPublished: true,
+    })
+    expect(mocks.toast).toHaveBeenCalledWith('已设为必读任务点', 'ok')
   })
 })

@@ -135,6 +135,15 @@ export const searchResources = (
 export const getResourceStats = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/resources/stats/course/${courseId}`) as Promise<ApiEnvelope<ApiData>>
 /**
+ * 单资源访问统计（L1-12）：按人/资源/天/动作去重。
+ * 不传 from/to 时后端默认最近 30 天（含今天）。
+ */
+export const getResourceAccessStats = (
+  id: number | string,
+  params: { from?: string; to?: string } = {},
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/resources/${id}/access-stats`, { params }) as Promise<ApiEnvelope<ApiData>>
+/**
  * 导出函数 toggleVisibility：业务逻辑处理
  */
 export const toggleVisibility = (
@@ -172,6 +181,7 @@ export default {
   getResourceTree,
   searchResources,
   getResourceStats,
+  getResourceAccessStats,
   toggleVisibility,
   getChapterResources,
   bindResourceChapter,

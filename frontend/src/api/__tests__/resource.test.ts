@@ -53,6 +53,13 @@ const CONTRACT: Array<
     [{ params: { keyword: '课件' } }],
   ],
   ['getResourceStats', 'get', '/resources/stats/course/3', [3], []],
+  [
+    'getResourceAccessStats',
+    'get',
+    '/resources/7/access-stats',
+    [7, { from: '2026-12-01', to: '2026-12-11' }],
+    [{ params: { from: '2026-12-01', to: '2026-12-11' } }],
+  ],
   ['getChapterResources', 'get', '/resources/chapter/12', [12], []],
 ]
 
