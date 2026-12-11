@@ -738,15 +738,25 @@ test('全景图谱：持续力导向网络可缩放、拖拽、筛选并返回�
   const beforeRoam = await readChartState()
   const canvasBox = await relationCanvas.boundingBox()
   expect(canvasBox).toBeTruthy()
-  await page.mouse.move(
-    canvasBox!.x + canvasBox!.width * 0.7,
-    canvasBox!.y + canvasBox!.height * 0.55,
-  )
-  // 非 Ctrl 滚轮在捕获阶段被交还页面滚动，缩放要按住 Ctrl
-  await page.keyboard.down('Control')
-  await page.mouse.wheel(0, -420)
-  await page.keyboard.up('Control')
-  await expect.poll(async () => (await readChartState()).zoom).not.toBe(beforeRoam.zoom)
+  // 非 Ctrl 滚轮在捕获阶段被交还页面滚动，缩放要按住 Ctrl。
+  // 用力导向布局在 wheel 瞬间仍可能重排，单次滚轮偶发不生效（2026-12-11 全量第 7 轮实测 1 例抖动）；
+  // 这里最多重试 3 次，断言仍是「zoom 必须变化」，不放宽。
+  let zoomed = false
+  for (let attempt = 0; attempt < 3 && !zoomed; attempt++) {
+    await page.mouse.move(
+      canvasBox!.x + canvasBox!.width * 0.7,
+      canvasBox!.y + canvasBox!.height * 0.55,
+    )
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -420)
+    await page.keyboard.up('Control')
+    zoomed = await expect
+      .poll(async () => (await readChartState()).zoom, { timeout: 2500 })
+      .not.toBe(beforeRoam.zoom)
+      .then(() => true)
+      .catch(() => false)
+  }
+  expect(zoomed).toBe(true)
 
   // 章节视图的「下钻 / 逐层返回」在另一条用例里已覆盖，这里只验证视图往返不丢状态
   await page.getByRole('button', { name: '章节图谱', exact: true }).click()
