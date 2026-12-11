@@ -1,5 +1,5 @@
 <template>
-  <section class="records-tab" aria-label="学习记录">
+  <section class="records-tab" aria-label="学习轨迹">
     <div v-if="summary" class="records-summary">
       <span class="stat">
         <span class="stat-label">已完成任务点</span>
@@ -27,10 +27,16 @@
     <div v-else class="card">
       <header class="card-head">
         <div>
-          <h2>学习记录</h2>
+          <h2>学习轨迹</h2>
+        </div>
+        <div class="records-tools">
+          <input v-model="date" class="input date-input" type="date" aria-label="选择日期" />
+          <button class="btn btn-sm" type="button" :disabled="exporting" @click="exportCsv">
+            {{ exporting ? '导出中…' : '导出 CSV' }}
+          </button>
         </div>
       </header>
-      <p v-if="!rows.length" class="records-empty"><b>还没有学习记录</b></p>
+      <p v-if="!rows.length" class="records-empty"><b>这一天还没有学习行为</b></p>
       <ul v-else class="records-list">
         <li v-for="row in rows" :key="row.key" class="records-row">
           <span class="records-time">{{ row.time }}</span>
@@ -46,22 +52,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import chapterApi from '@/api/chapter'
-import { getMyLearningRecords } from '@/api/learningRecord'
-import { unwrap } from '@/utils/response'
 import {
-  ITEM_TYPE_LABEL,
-  normalizeOutline,
-  type ChapterOutline,
-  type OutlineItem,
-} from '@/utils/chapterOutline'
+  exportLearningTimeline,
+  getLearningTimeline,
+  type LearningTimelineEvent,
+} from '@/api/learningTimeline'
+import { unwrap } from '@/utils/response'
+import { normalizeOutline, type ChapterOutline, type OutlineItem } from '@/utils/chapterOutline'
+import { saveBlobFile } from '../../../utils'
+import { useUi } from '../../../composables/ui'
 
-interface RecordRow {
-  courseId?: number | null
-  chapterId?: number | null
-  actionType?: string
-  duration?: number | null
-  createdAt?: string
-}
 interface TimelineRow {
   key: string
   time: string
@@ -71,23 +71,38 @@ interface TimelineRow {
   detail: string
 }
 
-const ACTION_LABEL: Record<string, string> = {
-  COMPLETE: '章节完成',
-  VIEW: '浏览',
-  PRACTICE: '练习',
-  EXAM: '考试',
+const EVENT_LABEL: Record<string, string> = {
+  ITEM_COMPLETE: '任务点完成',
+  VIDEO_WATCH: '视频观看',
+  RESOURCE_VIEW: '资料浏览',
+  RESOURCE_DOWNLOAD: '资料下载',
+  TASK_SUBMIT: '作业提交',
+  QUIZ_SUBMIT: '测验提交',
+  EXAM_START: '考试开始',
+  EXAM_SUBMIT: '考试交卷',
 }
 
 /**
- * 学生「学习记录」页签：两路读数合成一条时间线——
- * 任务点完成（chapter_item_progress，服务端判完成的时间）与旧的学习行为记录（learning-records）。
+ * 学生「学习轨迹」页签（L1-10）：按自然日读取后端归并的八类事件，
+ * 可切换日期并导出 CSV；顶部累计读数仍来自课程大纲快照。
  */
 const props = defineProps<{ courseId: number }>()
 
+const { toast } = useUi()
+
 const outline = ref<ChapterOutline | null>(null)
-const records = ref<RecordRow[]>([])
+const events = ref<LearningTimelineEvent[]>([])
+const date = ref(todayLocal())
 const loading = ref(false)
+const exporting = ref(false)
 const error = ref('')
+
+function todayLocal(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
 
 const allItems = computed(() => {
   const rows: Array<{ chapterId: number; chapterTitle: string; item: OutlineItem }> = []
@@ -116,80 +131,21 @@ const summary = computed(() => {
   }
 })
 
-function fmt(value: unknown): string {
+function fmt(value?: string | null): string {
   if (!value) return ''
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
-function durationText(seconds: number): string {
-  if (seconds < 60) return `${seconds} 秒`
-  return `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
-}
-
-/** 有时间的按时间倒序在前；只有累计量、没有时间戳的行排在其后，保持大纲顺序。 */
-function sortTimeline(timeline: TimelineRow[]): TimelineRow[] {
-  return timeline
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => {
-      if (a.row.time && b.row.time)
-        return a.row.time < b.row.time ? 1 : a.row.time > b.row.time ? -1 : 0
-      if (a.row.time) return -1
-      if (b.row.time) return 1
-      return a.index - b.index
-    })
-    .map((entry) => entry.row)
-}
-
-const rows = computed<TimelineRow[]>(() => {
-  const timeline: TimelineRow[] = []
-  allItems.value.forEach(({ chapterTitle, item }) => {
-    const type = ITEM_TYPE_LABEL[item.itemType] || item.itemType
-    const where = `${chapterTitle} · ${type}`
-    if (item.completed && item.completedAt) {
-      timeline.push({
-        key: `done-${item.id}`,
-        time: fmt(item.completedAt),
-        kind: '任务点完成',
-        tone: 'chip-ok',
-        title: item.title,
-        detail: where,
-      })
-    } else if (item.dwellSeconds > 0 || item.watchedSeconds > 0) {
-      const video = item.itemType === 'VIDEO'
-      timeline.push({
-        key: `progress-${item.id}`,
-        time: '',
-        kind: video ? '视频观看' : '停留',
-        tone: 'chip-mute',
-        title: item.title,
-        detail: `${durationText(video ? item.watchedSeconds : item.dwellSeconds)} · ${where}`,
-      })
-    }
-    if (item.attemptCount > 0) {
-      timeline.push({
-        key: `quiz-${item.id}`,
-        time: '',
-        kind: '测验作答',
-        tone: 'chip-mute',
-        title: item.title,
-        detail: `${item.attemptCount} 次${item.bestScore != null ? ` · 最高 ${item.bestScore} 分` : ''} · ${where}`,
-      })
-    }
-  })
-  records.value
-    .filter((record) => Number(record.courseId) === props.courseId)
-    .forEach((record, index) => {
-      timeline.push({
-        key: `legacy-${index}-${record.createdAt}`,
-        time: fmt(record.createdAt),
-        kind: ACTION_LABEL[String(record.actionType || '').toUpperCase()] || '学习',
-        tone: 'chip-mute',
-        title: record.duration ? `学习时长 ${record.duration} 分钟` : '学习行为',
-        detail: '',
-      })
-    })
-  return sortTimeline(timeline)
-})
+const rows = computed<TimelineRow[]>(() =>
+  events.value.map((event, index) => ({
+    key: `${index}-${event.eventType}-${event.targetType || ''}-${event.targetId ?? ''}-${event.occurredAt || ''}`,
+    time: fmt(event.occurredAt),
+    kind: EVENT_LABEL[event.eventType] || event.eventType,
+    tone: event.eventType === 'EXAM_START' ? 'chip-mute' : 'chip-ok',
+    title: event.title || '学习行为',
+    detail: event.detail || '',
+  })),
+)
 
 async function loadOutline() {
   try {
@@ -199,12 +155,13 @@ async function loadOutline() {
   }
 }
 
-async function loadRecords() {
+async function loadTimeline() {
   try {
-    const body = unwrap(await getMyLearningRecords())
-    records.value = Array.isArray(body) ? (body as RecordRow[]) : []
+    const body = unwrap(await getLearningTimeline({ courseId: props.courseId, date: date.value }))
+    events.value = Array.isArray(body?.events) ? body.events : []
   } catch {
-    records.value = []
+    events.value = []
+    throw new Error('timeline')
   }
 }
 
@@ -214,15 +171,30 @@ async function refresh() {
   error.value = ''
   try {
     await loadOutline()
-    if (!outline.value) error.value = '学习记录加载失败，请稍后重试'
-    await loadRecords()
+    await loadTimeline()
+  } catch {
+    error.value = '学习轨迹加载失败，请稍后重试'
   } finally {
     loading.value = false
   }
 }
 
+async function exportCsv() {
+  if (!props.courseId || exporting.value) return
+  exporting.value = true
+  try {
+    const blob = await exportLearningTimeline({ courseId: props.courseId, date: date.value })
+    saveBlobFile(blob, `学习轨迹-${date.value}.csv`)
+    toast('学习轨迹已导出', 'ok')
+  } catch {
+    toast('导出失败，请稍后重试', 'danger')
+  } finally {
+    exporting.value = false
+  }
+}
+
 onMounted(refresh)
-watch(() => props.courseId, refresh)
+watch([() => props.courseId, date], refresh)
 </script>
 
 <style scoped>
@@ -238,6 +210,14 @@ watch(() => props.courseId, refresh)
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
+}
+.records-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.date-input {
+  width: 150px;
 }
 .stat {
   display: inline-flex;
