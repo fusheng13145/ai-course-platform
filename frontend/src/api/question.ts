@@ -65,9 +65,21 @@ export const randomSelect = (params: Record<string, unknown> = {}): Promise<ApiE
 /** 根据知识点获取题目 */
 export const getByKnowledgePoint = (kpId: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/questions/kp/${kpId}`) as Promise<ApiEnvelope<ApiData>>
-/** 获取题目统计数据 */
+/** 获取题目使用统计数据 */
 export const getQuestionStats = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/questions/${id}/stats`) as Promise<ApiEnvelope<ApiData>>
+/** 题目引用反查：作业 / 章节测验 / 试卷（L1-07） */
+export const getQuestionUsages = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/questions/${id}/usages`) as Promise<ApiEnvelope<ApiData>>
+/** 题目版本列表，新 → 旧（L1-07） */
+export const getQuestionVersions = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/questions/${id}/versions`) as Promise<ApiEnvelope<ApiData>>
+/** 按版本还原题目（L1-07） */
+export const restoreQuestionVersion = (
+  id: number | string,
+  versionNo: number,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/questions/${id}/versions/${versionNo}/restore`) as Promise<ApiEnvelope<ApiData>>
 /** 获取题库总览统计（总题数 + 今日新增） */
 export const getBankStatistics = (): Promise<ApiEnvelope<ApiData>> =>
   request.get('/questions/statistics') as Promise<ApiEnvelope<ApiData>>
@@ -119,6 +131,9 @@ export default {
   randomSelect,
   getByKnowledgePoint,
   getQuestionStats,
+  getQuestionUsages,
+  getQuestionVersions,
+  restoreQuestionVersion,
   getBankStatistics,
   getErrorProne,
   exportQuestionsExcel,

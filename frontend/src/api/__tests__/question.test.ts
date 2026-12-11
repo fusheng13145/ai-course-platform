@@ -48,6 +48,9 @@ const CONTRACT: Array<
   ['randomSelect', 'get', '/questions/random', [{ count: 5 }], [{ params: { count: 5 } }]],
   ['getByKnowledgePoint', 'get', '/questions/kp/11', [11], []],
   ['getQuestionStats', 'get', '/questions/6/stats', [6], []],
+  ['getQuestionUsages', 'get', '/questions/6/usages', [6], []],
+  ['getQuestionVersions', 'get', '/questions/6/versions', [6], []],
+  ['restoreQuestionVersion', 'post', '/questions/6/versions/3/restore', [6, 3], []],
   ['getBankStatistics', 'get', '/questions/statistics', [], []],
   [
     'getErrorProne',

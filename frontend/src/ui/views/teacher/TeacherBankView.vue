@@ -117,6 +117,7 @@
                 <div class="row-actions">
                   <button class="text-btn" @click="openEdit(row)">编辑</button>
                   <button class="text-btn" @click="openPointBind(row)">知识点</button>
+                  <button class="text-btn" @click="openTrace(row)">引用</button>
                   <button class="text-btn" @click="openReview(row)">审核</button>
                   <button class="text-btn" @click="copyRow(row)">复制</button>
                   <button class="text-btn danger" @click="removeRow(row)">删除</button>
@@ -380,6 +381,14 @@
       </template>
     </Modal>
 
+    <!-- 引用与版本（L1-07） -->
+    <QuestionTraceModal
+      v-model:open="traceOpen"
+      :question-id="traceRow?.id ?? null"
+      :question-label="traceRow ? questionText(traceRow) : ''"
+      @restored="loadQuestions"
+    />
+
     <!-- 确认 -->
     <Modal
       v-model:open="confirmState.open"
@@ -413,6 +422,7 @@ import {
   getAllQuestions,
   getByKnowledgePoint,
   getQuestionKnowledgePoints,
+  getQuestionUsages,
   replaceQuestionKnowledgePoints,
   reviewQuestion,
   updateQuestion,
@@ -435,6 +445,7 @@ import Pagination from '../../components/Pagination.vue'
 import Stat from '../../components/Stat.vue'
 import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
+import QuestionTraceModal from './QuestionTraceModal.vue'
 import { useUi } from '../../composables/ui'
 import type { Metric } from '../../nav'
 
@@ -664,6 +675,9 @@ const reviewRow = ref<QuestionRow | null>(null)
 const reviewStatus = ref('APPROVED')
 const reviewComment = ref('')
 const reviewing = ref(false)
+
+const traceOpen = ref(false)
+const traceRow = ref<QuestionRow | null>(null)
 
 const pointBindOpen = ref(false)
 const pointBindRow = ref<QuestionRow | null>(null)
@@ -1046,7 +1060,42 @@ function copyRow(row: QuestionRow) {
   })
 }
 
-function removeRow(row: QuestionRow) {
+function openTrace(row: QuestionRow) {
+  traceRow.value = row
+  traceOpen.value = true
+}
+
+interface UsageSummary {
+  total: number
+  taskCount: number
+  chapterQuizCount: number
+  examPaperCount: number
+  items: Array<{ sourceTitle?: string }>
+}
+
+async function removeRow(row: QuestionRow) {
+  // 删除前先看影响面（L1-07）：被引用时由前端给出分解并阻断，后端同样有 400 闸
+  let usages: UsageSummary | null = null
+  try {
+    usages = unwrap<UsageSummary>(await getQuestionUsages(row.id)) ?? null
+  } catch {
+    // 引用读取失败时不阻塞：后端 assertDeletable 会兜住
+  }
+  if (usages && usages.total > 0) {
+    const names = usages.items
+      .map((item) => item.sourceTitle)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join('、')
+    askConfirm({
+      title: '无法删除',
+      message: `该题被 ${usages.total} 处引用（作业 ${usages.taskCount} / 章节测验 ${usages.chapterQuizCount} / 试卷 ${usages.examPaperCount}）${names ? `：${names}` : ''}。请先在对应作业、测验或试卷中移除后再删除。`,
+      confirmText: '知道了',
+      danger: false,
+      action: async () => {},
+    })
+    return
+  }
   askConfirm({
     title: '删除题目',
     message: `删除「${questionText(row)}」后不可恢复；已引用该题的试卷可能受到影响。`,
