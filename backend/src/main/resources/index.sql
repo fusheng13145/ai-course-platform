@@ -85,6 +85,7 @@ DROP TABLE IF EXISTS learning_path_nodes;
 DROP TABLE IF EXISTS learning_paths;
 DROP TABLE IF EXISTS wrong_questions;
 DROP TABLE IF EXISTS question_knowledge_points;
+DROP TABLE IF EXISTS question_versions;
 DROP TABLE IF EXISTS chapter_knowledge_points;
 DROP TABLE IF EXISTS knowledge_point_resources;
 DROP TABLE IF EXISTS knowledge_point_relations;
@@ -975,6 +976,20 @@ CREATE TABLE question_knowledge_points (
   CONSTRAINT fk_qkp_point FOREIGN KEY (knowledge_point_id) REFERENCES knowledge_points(id) ON DELETE CASCADE,
   CONSTRAINT fk_qkp_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目知识点显式绑定';;
+
+-- question_versions
+CREATE TABLE question_versions (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  question_id BIGINT NOT NULL COMMENT '题目ID（questions.id）',
+  version_no INT NOT NULL COMMENT '版本号，同一题从 1 递增',
+  snapshot LONGTEXT NOT NULL COMMENT '题目快照 JSON',
+  created_by BIGINT NULL COMMENT '写入人（users.id）',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '写入时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_question_version (question_id, version_no) COMMENT '同题同版本号只写一次',
+  KEY idx_question_versions_question (question_id) COMMENT '按题反查历史版本',
+  CONSTRAINT fk_question_versions_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目版本快照';;
 
 -- knowledge_point_relations
 CREATE TABLE knowledge_point_relations (

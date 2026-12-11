@@ -8,6 +8,9 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.vo.QuestionBankStatisticsVO;
 import com.aicourse.vo.QuestionStatsVO;
+import com.aicourse.vo.QuestionUsagesVO;
+import com.aicourse.vo.QuestionVersionVO;
+import com.aicourse.vo.TeacherQuestionVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -65,6 +68,10 @@ class QuestionControllerTest extends ControllerTestBase {
     private CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.service.QuestionPracticeService questionPracticeService;
+
+    /** L1-07：追溯用例层单独打桩，控制器只验证路由与响应封装。 */
+    @MockitoBean
+    private com.aicourse.application.question.QuestionTraceApplicationService questionTraceApplicationService;
 
     /**
      * 治理开关缺省即「允许」（与 {@code AiGenerationPolicy} 口径一致，缺省必须等于现状）：
@@ -789,5 +796,82 @@ class QuestionControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(1));
+    }
+
+    // ===== L1-07：题目引用反查与版本 =====
+
+    @Test
+    @DisplayName("GET /questions/1/usages - 返回作业/章节测验/试卷三类分解")
+    void usages_returnsBreakdown() throws Exception {
+        QuestionUsagesVO usages = new QuestionUsagesVO(3, 1, 1, 1, List.of(
+                new QuestionUsagesVO.Item(QuestionUsagesVO.SOURCE_TASK, 21L, "第一次作业", 4178L, "计算机网络", "进行中"),
+                new QuestionUsagesVO.Item(QuestionUsagesVO.SOURCE_CHAPTER_QUIZ, 7204301L, "第1章测验", 4178L, "计算机网络", "章节测验"),
+                new QuestionUsagesVO.Item(QuestionUsagesVO.SOURCE_EXAM_PAPER, 31L, "期中试卷", 4178L, "计算机网络", "已发布")));
+        when(questionTraceApplicationService.usages(eq(1L), any())).thenReturn(usages);
+
+        mockMvc.perform(get("/questions/1/usages").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.total").value(3))
+                .andExpect(jsonPath("$.data.taskCount").value(1))
+                .andExpect(jsonPath("$.data.chapterQuizCount").value(1))
+                .andExpect(jsonPath("$.data.examPaperCount").value(1))
+                .andExpect(jsonPath("$.data.items[0].sourceType").value("TASK"))
+                .andExpect(jsonPath("$.data.items[0].sourceTitle").value("第一次作业"));
+
+        verify(questionTraceApplicationService).usages(eq(1L), any());
+    }
+
+    @Test
+    @DisplayName("GET /questions/1/usages - 学生返回403")
+    void usages_student_forbidden_403() throws Exception {
+        mockMvc.perform(get("/questions/1/usages").with(withUser(2L, "STUDENT")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(questionTraceApplicationService);
+    }
+
+    @Test
+    @DisplayName("GET /questions/1/versions - latest 标记最新一版")
+    void versions_returnsLatestFlag() throws Exception {
+        QuestionVersionVO latest = new QuestionVersionVO(2, null, 9L, "改后题干", "SINGLE_CHOICE", null, "MEDIUM", true);
+        QuestionVersionVO older = new QuestionVersionVO(1, null, 9L, "原题干", "SINGLE_CHOICE", null, "MEDIUM", false);
+        when(questionTraceApplicationService.versions(eq(1L), any())).thenReturn(List.of(latest, older));
+
+        mockMvc.perform(get("/questions/1/versions").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].versionNo").value(2))
+                .andExpect(jsonPath("$.data[0].latest").value(true))
+                .andExpect(jsonPath("$.data[1].content").value("原题干"))
+                .andExpect(jsonPath("$.data[1].latest").value(false));
+    }
+
+    @Test
+    @DisplayName("POST /questions/1/versions/1/restore - 透传版本号并返回还原后的题目")
+    void restore_passesVersionNo() throws Exception {
+        Question restored = sampleQuestion();
+        restored.setContent("原题干");
+        when(questionTraceApplicationService.restore(eq(1L), eq(1), any()))
+                .thenReturn(TeacherQuestionVO.from(restored));
+
+        mockMvc.perform(post("/questions/1/versions/1/restore").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.content").value("原题干"));
+
+        verify(questionTraceApplicationService).restore(eq(1L), eq(1), any());
+    }
+
+    @Test
+    @DisplayName("DELETE /questions/1 - 被引用时 400 并给出分解，不落删")
+    void delete_referenced_returns_400() throws Exception {
+        when(questionService.getById(1L)).thenReturn(sampleQuestion());
+        doThrow(new BusinessException(ApiCode.BAD_REQUEST, "该题仍被引用（作业 1 / 章节测验 0 / 试卷 0），请先解除引用后再删除"))
+                .when(questionTraceApplicationService).assertDeletable(1L);
+
+        mockMvc.perform(delete("/questions/1").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("该题仍被引用（作业 1 / 章节测验 0 / 试卷 0），请先解除引用后再删除"));
+
+        verify(questionService, never()).deleteQuestion(anyLong());
     }
 }

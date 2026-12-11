@@ -1,11 +1,14 @@
 package com.aicourse.controller;
 
 import com.aicourse.application.question.QuestionBankApplicationService;
+import com.aicourse.application.question.QuestionTraceApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.entity.Question;
 import com.aicourse.vo.QuestionBankStatisticsVO;
 import com.aicourse.vo.QuestionStatsVO;
+import com.aicourse.vo.QuestionUsagesVO;
+import com.aicourse.vo.QuestionVersionVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,9 +34,12 @@ import java.util.List;
 public class QuestionController {
 
     private final QuestionBankApplicationService questionBankApplicationService;
+    private final QuestionTraceApplicationService questionTraceApplicationService;
 
-    public QuestionController(QuestionBankApplicationService questionBankApplicationService) {
+    public QuestionController(QuestionBankApplicationService questionBankApplicationService,
+                              QuestionTraceApplicationService questionTraceApplicationService) {
         this.questionBankApplicationService = questionBankApplicationService;
+        this.questionTraceApplicationService = questionTraceApplicationService;
     }
 
     /**
@@ -137,6 +143,27 @@ public class QuestionController {
     @Operation(summary = "获取题目使用统计")
     public ApiResponse<QuestionStatsVO> getStats(@PathVariable Long id, Authentication auth) {
         return ApiResponse.success(questionBankApplicationService.questionStats(id, auth));
+    }
+
+    /**
+     * 题目引用面（L1-07）：作业 / 章节测验 / 试卷三类真实来源。
+     */
+    @GetMapping("/{id}/usages")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "题目引用反查", description = "从 tasks.question_ids、chapter_items.question_ids、"
+            + "exam_questions 派生；引用不单独建表。")
+    public ApiResponse<QuestionUsagesVO> getUsages(@PathVariable Long id, Authentication auth) {
+        return ApiResponse.success(questionTraceApplicationService.usages(id, auth));
+    }
+
+    /**
+     * 题目版本列表（L1-07）：创建 / 修改 / 复制 / 还原都会追加一版。
+     */
+    @GetMapping("/{id}/versions")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "题目版本列表", description = "新 → 旧；latest 标记当前最新一版。")
+    public ApiResponse<List<QuestionVersionVO>> getVersions(@PathVariable Long id, Authentication auth) {
+        return ApiResponse.success(questionTraceApplicationService.versions(id, auth));
     }
 
     /**

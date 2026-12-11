@@ -172,6 +172,8 @@ spring:
         - classpath:db/migration/V65__task_rubric_criteria.sql
         # V66（2026-12-09）：AI 助手配置（新表 + 全局默认助手种子）
         - classpath:db/migration/V66__ai_assistants.sql
+        # V67（2026-12-11）：题目版本快照（新表，L1-07）
+        - classpath:db/migration/V67__question_versions.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

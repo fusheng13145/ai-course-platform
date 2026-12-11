@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.application.question.QuestionTraceApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.QuestionSaveDTO;
 import com.aicourse.vo.TeacherQuestionVO;
@@ -38,13 +39,16 @@ public class QuestionCommandController {
     private final QuestionService questionService;
     private final CourseAccessControl courseAccessControl;
     private final QuestionAccessSupport questionAccessSupport;
+    private final QuestionTraceApplicationService questionTraceApplicationService;
 
     public QuestionCommandController(QuestionService questionService,
                                      CourseAccessControl courseAccessControl,
-                                     QuestionAccessSupport questionAccessSupport) {
+                                     QuestionAccessSupport questionAccessSupport,
+                                     QuestionTraceApplicationService questionTraceApplicationService) {
         this.questionService = questionService;
         this.courseAccessControl = courseAccessControl;
         this.questionAccessSupport = questionAccessSupport;
+        this.questionTraceApplicationService = questionTraceApplicationService;
     }
 
     /**
@@ -61,6 +65,7 @@ public class QuestionCommandController {
         courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
         question.setCreatedBy((Long) auth.getPrincipal());
         Question created = questionService.createQuestion(question);
+        questionTraceApplicationService.recordAfterWrite(created.getId(), auth);
         return ApiResponse.success("创建成功", TeacherQuestionVO.from(created));
     }
 
@@ -90,6 +95,7 @@ public class QuestionCommandController {
         Question existing = questionAccessSupport.requireQuestion(id);
         courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
         Question copied = questionService.copyQuestion(id);
+        questionTraceApplicationService.recordAfterWrite(copied.getId(), auth);
         return ApiResponse.success("复制成功", TeacherQuestionVO.from(copied));
     }
 
@@ -107,6 +113,7 @@ public class QuestionCommandController {
         courseAccessControl.assertCanManageCourseForWrite(question.getCourseId(), auth);
         question.setCreatedBy((Long) auth.getPrincipal());
         Question created = questionService.createQuestion(question);
+        questionTraceApplicationService.recordAfterWrite(created.getId(), auth);
         return ApiResponse.success("创建成功", TeacherQuestionVO.from(created));
     }
 
@@ -125,22 +132,38 @@ public class QuestionCommandController {
         Question question = dto.toEntity();
         question.setId(id);
         question.setCourseId(existing.getCourseId());
+        questionTraceApplicationService.ensureBaseline(id, auth);
         questionService.updateQuestion(question);
         Question updatedQuestion = questionService.getById(id);
+        questionTraceApplicationService.recordAfterWrite(id, auth);
         return ApiResponse.success("更新成功", TeacherQuestionVO.from(updatedQuestion));
     }
 
     /**
-     * 删除题目（教师/管理员权限）
+     * 删除题目（教师/管理员权限）。被作业 / 章节测验 / 试卷引用时 400 拦截，不级联删组题行。
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
-    @Operation(summary = "删除题目")
+    @Operation(summary = "删除题目",
+            description = "被引用时返回 400 并给出「作业 a / 章节测验 b / 试卷 c」分解；无引用才硬删。")
     public ApiResponse<Void> delete(@PathVariable Long id, Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
         courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
+        questionTraceApplicationService.assertDeletable(id);
         questionService.deleteQuestion(id);
         return ApiResponse.success("删除成功", null);
+    }
+
+    /**
+     * 按版本还原（L1-07）：先把当前状态固化成新版本，再写回指定快照。
+     */
+    @PostMapping("/{id}/versions/{versionNo}/restore")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "按版本还原题目")
+    public ApiResponse<TeacherQuestionVO> restore(@PathVariable Long id,
+                                                  @PathVariable Integer versionNo,
+                                                  Authentication auth) {
+        return ApiResponse.success("已还原", questionTraceApplicationService.restore(id, versionNo, auth));
     }
 
     /**

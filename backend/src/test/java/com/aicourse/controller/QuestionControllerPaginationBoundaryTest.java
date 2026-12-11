@@ -58,6 +58,10 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.QuestionPracticeService questionPracticeService;
 
+    /** L1-07：本类不触达追溯端点，仅为满足控制器构造依赖。 */
+    @MockitoBean
+    private com.aicourse.application.question.QuestionTraceApplicationService questionTraceApplicationService;
+
     @ParameterizedTest(name = "page={0} size={1} -> current={2} size={3}")
     @CsvSource({
             "1,10,1,10",
