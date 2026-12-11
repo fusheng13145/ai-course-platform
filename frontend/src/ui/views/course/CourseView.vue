@@ -153,6 +153,7 @@
           v-else-if="currentTab === 'practice' && role === 'student'"
           :course-id="courseId"
           :point-id="routePointId"
+          :intervention-id="routeInterventionId"
         />
         <SettingsTab
           v-else-if="currentTab === 'settings' || currentTab === 'approval'"
@@ -258,6 +259,13 @@ const fallbackName = ref('')
 const courseId = computed(() => Number(route.params.id) || 0)
 const routePointId = computed<number | null>(() => {
   const raw = Array.isArray(route.query.point) ? route.query.point[0] : route.query.point
+  const id = Number(raw)
+  return Number.isFinite(id) && id > 0 ? id : null
+})
+const routeInterventionId = computed<number | null>(() => {
+  const raw = Array.isArray(route.query.intervention)
+    ? route.query.intervention[0]
+    : route.query.intervention
   const id = Number(raw)
   return Number.isFinite(id) && id > 0 ? id : null
 })

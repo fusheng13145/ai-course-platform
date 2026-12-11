@@ -2,11 +2,19 @@
   <section class="practice-tab">
     <div class="course-tab-bar">
       <div>
-        <h2>{{ pointId ? '知识点专项练习' : '课程刷题' }}</h2>
-        <p v-if="pointId" class="practice-scope">当前仅展示与所选知识点精确关联的题目</p>
+        <h2>{{ assignedId ? '老师安排的加练' : pointId ? '知识点专项练习' : '课程刷题' }}</h2>
+        <p v-if="assignedId" class="practice-scope">
+          共 {{ questions.length }} 道，按老师设定的复核时间完成
+        </p>
+        <p v-else-if="pointId" class="practice-scope">当前仅展示与所选知识点精确关联的题目</p>
       </div>
       <div class="course-tab-actions">
-        <button class="btn btn-sm btn-ghost" :disabled="loading || !enabled" @click="loadQuestions">
+        <button
+          v-if="!assignedId"
+          class="btn btn-sm btn-ghost"
+          :disabled="loading || !enabled"
+          @click="loadQuestions"
+        >
           换一组
         </button>
       </div>
@@ -16,7 +24,7 @@
       <b>正在加载题目…</b>
     </div>
 
-    <div v-else-if="!enabled" class="empty-state compact">
+    <div v-else-if="!enabled && !assignedId" class="empty-state compact">
       <span class="e-ico">题</span>
       <b>教师尚未开放本课程题库刷题</b>
     </div>
@@ -126,7 +134,7 @@
         </article>
       </div>
 
-      <footer class="practice-foot">
+      <footer v-if="!assignedId" class="practice-foot">
         <span>第 {{ page }} / {{ pageCount }} 页 · 共 {{ total }} 题</span>
         <Pagination :page="page" :page-count="pageCount" :loading="loading" @turn="goPage" />
       </footer>
@@ -138,6 +146,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Pagination from '../../../components/Pagination.vue'
 import { getCourseById } from '@/api/course'
+import { getInterventionPractice } from '@/api/intervention'
 import { checkPracticeAnswer, getPracticeQuestions } from '@/api/question'
 import { unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
@@ -172,6 +181,7 @@ interface PracticeMastery {
 const props = defineProps<{
   courseId: number
   pointId?: number | string | null
+  interventionId?: number | string | null
 }>()
 
 const loading = ref(false)
@@ -189,6 +199,11 @@ const errors = reactive<Record<string, string>>({})
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 const knowledgePointId = computed<number | null>(() => {
   const id = Number(props.pointId)
+  return Number.isFinite(id) && id > 0 ? id : null
+})
+
+const assignedId = computed<number | null>(() => {
+  const id = Number(props.interventionId)
   return Number.isFinite(id) && id > 0 ? id : null
 })
 
@@ -283,6 +298,23 @@ async function loadQuestions(): Promise<void> {
   loading.value = true
   loadError.value = ''
   try {
+    if (assignedId.value) {
+      const list = unwrap<Array<Record<string, unknown>>>(
+        await getInterventionPractice(assignedId.value),
+      )
+      questions.value = (Array.isArray(list) ? list : []).map((row) => ({
+        id: Number(row.id),
+        courseId: props.courseId,
+        type: String(row.type || ''),
+        content: String(row.content || ''),
+        options: asList(row.options),
+        score: row.score == null ? null : Number(row.score),
+        difficulty: row.difficulty == null ? null : String(row.difficulty),
+        knowledgePoints: asList(row.knowledgePoints),
+      }))
+      total.value = questions.value.length
+      return
+    }
     const payload = unwrap<{ list?: PracticeQuestion[]; total?: number }>(
       await getPracticeQuestions({
         courseId: props.courseId,
@@ -301,6 +333,22 @@ async function loadQuestions(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+/** 后端把 options / knowledgePoints 存成 JSON 字符串或逗号分隔文本，统一成数组再渲染。 */
+function asList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item))
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    if (Array.isArray(parsed)) return parsed.map((item) => String(item))
+  } catch {
+    // 不是 JSON 就按逗号分隔处理
+  }
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
 function goPage(delta: number): void {
@@ -337,13 +385,13 @@ async function submit(question: PracticeQuestion): Promise<void> {
 
 onMounted(async () => {
   await loadCourseSetting()
-  if (enabled.value) {
+  if (enabled.value || assignedId.value) {
     await loadQuestions()
   }
 })
 
 watch(
-  () => props.pointId,
+  () => [props.pointId, props.interventionId],
   () => {
     page.value = 1
     questions.value = []
@@ -351,7 +399,7 @@ watch(
     for (const key of Object.keys(answers)) delete answers[key]
     for (const key of Object.keys(results)) delete results[key]
     for (const key of Object.keys(errors)) delete errors[key]
-    if (enabled.value) void loadQuestions()
+    if (enabled.value || assignedId.value) void loadQuestions()
   },
 )
 </script>

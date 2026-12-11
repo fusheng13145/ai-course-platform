@@ -73,6 +73,36 @@ export const getAtRiskStudents = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get('/analytics/at-risk/students', { params }) as Promise<ApiEnvelope<ApiData>>
 
+/** 课程学情风险预测（L1-11 干预入口）。 */
+export interface RiskPredictionStudent {
+  studentId: number
+  studentName?: string
+  studentNo?: string
+  riskScore: number
+  riskTier: 'HIGH' | 'MID' | 'LOW' | string
+  reasons?: string[]
+  lastActiveAt?: string | null
+  progress?: number | string | null
+  scoreSnapshot?: number | string | null
+}
+
+export interface CourseRiskPrediction {
+  courseId?: number
+  generatedAt?: string
+  highCount?: number
+  midCount?: number
+  lowCount?: number
+  total?: number
+  students?: RiskPredictionStudent[]
+}
+
+export const getCourseRiskPrediction = (
+  courseId: number | string,
+): Promise<ApiEnvelope<CourseRiskPrediction>> =>
+  request.get(`/analytics/courses/${courseId}/risk-prediction`) as Promise<
+    ApiEnvelope<CourseRiskPrediction>
+  >
+
 // 向后兼容：getTrendData 复用 getUserGrowth
 export const getTrendData = (params: Record<string, unknown> = {}): Promise<ApiEnvelope<ApiData>> =>
   getUserGrowth(params)
@@ -99,6 +129,7 @@ export default {
   getUserGrowth,
   getExamStatistics,
   getAtRiskStudents,
+  getCourseRiskPrediction,
   getTrendData,
   exportReport,
 }

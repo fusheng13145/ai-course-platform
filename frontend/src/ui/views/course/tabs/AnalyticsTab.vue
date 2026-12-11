@@ -109,6 +109,11 @@
         </div>
       </section>
     </div>
+
+    <InterventionPanel
+      v-if="props.courseId || picked"
+      :course-id="Number(props.courseId || picked)"
+    />
   </section>
 </template>
 
@@ -116,6 +121,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Stat from '../../../components/Stat.vue'
 import Icon from '../../../components/Icon.vue'
+import InterventionPanel from './InterventionPanel.vue'
 import { useUi } from '../../../composables/ui'
 import analyticsApi from '@/api/analytics'
 import { getAllMyCourses } from '@/api/course'

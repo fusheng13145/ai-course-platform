@@ -19,6 +19,34 @@
       </span>
     </div>
 
+    <section
+      v-if="openInterventions.length"
+      class="card records-intervention"
+      aria-label="老师关注"
+    >
+      <header class="card-head">
+        <div><h2>老师关注</h2></div>
+      </header>
+      <ul class="intervention-list">
+        <li v-for="row in openInterventions" :key="row.id" class="intervention-row">
+          <span class="chip" :class="row.riskLevel === 'HIGH' ? 'chip-warn' : 'chip-info'">
+            {{ riskLabel(row.riskLevel) }}
+          </span>
+          <span class="chip chip-mute">{{ actionLabel(row.actionType) }}</span>
+          <span class="intervention-note">{{ row.note || '老师关注到你的学习状态' }}</span>
+          <span class="intervention-due">复核 {{ day(row.followUpAt) }}</span>
+          <button
+            v-if="row.actionType === 'PRACTICE'"
+            class="btn btn-sm"
+            type="button"
+            @click="goPractice(row)"
+          >
+            去完成加练
+          </button>
+        </li>
+      </ul>
+    </section>
+
     <div v-if="error" class="callout danger" role="alert">
       <span>{{ error }}</span>
       <button class="btn btn-sm" type="button" :disabled="loading" @click="refresh">重试</button>
@@ -51,7 +79,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import chapterApi from '@/api/chapter'
+import interventionApi, { type InterventionRecord } from '@/api/intervention'
 import {
   exportLearningTimeline,
   getLearningTimeline,
@@ -88,10 +118,12 @@ const EVENT_LABEL: Record<string, string> = {
  */
 const props = defineProps<{ courseId: number }>()
 
+const router = useRouter()
 const { toast } = useUi()
 
 const outline = ref<ChapterOutline | null>(null)
 const events = ref<LearningTimelineEvent[]>([])
+const interventions = ref<InterventionRecord[]>([])
 const date = ref(todayLocal())
 const loading = ref(false)
 const exporting = ref(false)
@@ -147,6 +179,27 @@ const rows = computed<TimelineRow[]>(() =>
   })),
 )
 
+const openInterventions = computed(() => interventions.value.filter((row) => row.status === 'OPEN'))
+
+function riskLabel(value?: string): string {
+  return value === 'HIGH' ? '高风险' : value === 'MID' ? '中风险' : '低风险'
+}
+
+function actionLabel(value?: string): string {
+  return value === 'PRACTICE' ? '加练' : value === 'MEETING' ? '面谈' : '提醒'
+}
+
+function day(value?: string | null): string {
+  return value ? String(value).replace('T', ' ').slice(0, 10) : '—'
+}
+
+function goPractice(row: InterventionRecord) {
+  router.push({
+    path: `/student/courses/${props.courseId}/practice`,
+    query: { intervention: String(row.id) },
+  })
+}
+
 async function loadOutline() {
   try {
     outline.value = normalizeOutline(unwrap(await chapterApi.getStudentOutline(props.courseId)))
@@ -165,6 +218,16 @@ async function loadTimeline() {
   }
 }
 
+async function loadInterventions() {
+  try {
+    const body = unwrap(await interventionApi.getMyInterventions(props.courseId))
+    interventions.value = Array.isArray(body) ? body : []
+  } catch {
+    // 干预是附加信息，失败不回滚学习轨迹
+    interventions.value = []
+  }
+}
+
 async function refresh() {
   if (!props.courseId) return
   loading.value = true
@@ -172,6 +235,7 @@ async function refresh() {
   try {
     await loadOutline()
     await loadTimeline()
+    await loadInterventions()
   } catch {
     error.value = '学习轨迹加载失败，请稍后重试'
   } finally {
@@ -268,5 +332,33 @@ watch([() => props.courseId, date], refresh)
   color: var(--ink-3);
   font-size: 13px;
   text-align: center;
+}
+.records-intervention {
+  display: grid;
+  gap: 8px;
+}
+.intervention-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.intervention-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.intervention-note {
+  flex: 1;
+  min-width: 220px;
+  color: var(--ink-2);
+}
+.intervention-due {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 </style>
