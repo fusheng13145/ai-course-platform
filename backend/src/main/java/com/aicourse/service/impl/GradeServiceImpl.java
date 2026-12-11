@@ -177,6 +177,13 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
         for (Map<String, Object> c : comps) {
             String key = text(c.get("key"));
             String name = text(c.get("name"));
+            String source = text(c.get("source"));
+            com.aicourse.service.component.grade.AutoSource autoSource =
+                    com.aicourse.service.component.grade.AutoSource.resolve(c);
+            if (autoSource != null) {
+                // 统一写规范来源名，学生端可据此稳定识别讨论等自动维度
+                source = autoSource.name().toLowerCase(Locale.ROOT);
+            }
             Double parsed = parseWeight(c.get("weight"));
             if (parsed == null) {
                 // 历史脏数据（权重缺失/写成非数字字符串）不应让整个报表 500，按 0 计并提示修正
@@ -188,7 +195,7 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
 
             GradeItem it = itemMap.get(key);
             BigDecimal raw = it == null ? null : it.getScore();
-            rows.add(new ComponentRow(key, name, weight, raw));
+            rows.add(new ComponentRow(key, name, weight, raw, source));
             if (raw == null) {
                 ungradedLabels.add(label(key, name));
             } else if (weight > 0) {
@@ -229,7 +236,7 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
                             .divide(BigDecimal.valueOf(gradedWeight), 2, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             detail.add(new GradeComponentDetailVO(r.key(), r.name(), r.weight(), r.score(),
-                    contribution, counted));
+                    contribution, counted, r.source()));
         }
         return new FinalGradeVO(policyId, studentId, detail, finalScore, warnings);
     }
@@ -246,7 +253,8 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
     }
 
     /** 单个构成项在总评计算中的中间态（得分可为 null，表示未评分）。 */
-    private record ComponentRow(String key, String name, double weight, BigDecimal score) {
+    private record ComponentRow(String key, String name, double weight, BigDecimal score,
+                                String source) {
     }
 
 

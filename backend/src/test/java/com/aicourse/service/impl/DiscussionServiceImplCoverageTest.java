@@ -52,6 +52,8 @@ class DiscussionServiceImplCoverageTest {
     // V46：发起人姓名批量解析与话题关联章节的归属校验
     @Mock private com.aicourse.service.UserService userService;
     @Mock private com.aicourse.service.CourseChapterService chapterService;
+    @Mock private com.aicourse.service.GradeService gradeService;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @InjectMocks private DiscussionServiceImpl service;
 
     @BeforeEach

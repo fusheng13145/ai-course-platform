@@ -478,4 +478,36 @@ class DiscussionControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.topicCount").value(3))
                 .andExpect(jsonPath("$.data.participantCount").value(4));
     }
+
+    @Test
+    @DisplayName("GET /discussion/course/{id}/my-stats - 学生本人 200，参与/质量/成绩构成透传")
+    void myStats_student_200() throws Exception {
+        com.aicourse.vo.DiscussionStudentStatsVO stats = new com.aicourse.vo.DiscussionStudentStatsVO();
+        stats.setCourseId(1L);
+        stats.setTopicCount(3);
+        stats.setParticipatedTopicCount(2);
+        stats.setParticipationScore(new java.math.BigDecimal("66.67"));
+        stats.setPostCount(3);
+        stats.setScoredPostCount(2);
+        stats.setQualityScore(new java.math.BigDecimal("85.00"));
+        stats.setGradeComponents(List.of(new com.aicourse.vo.GradeComponentDetailVO(
+                "DISCUSSION", "讨论质量", 20, new java.math.BigDecimal("85.00"),
+                new java.math.BigDecimal("17.00"), true, "discussion_quality")));
+        when(discussionService.studentStats(1L, 4L)).thenReturn(stats);
+
+        mockMvc.perform(get("/discussion/course/1/my-stats").with(withUser(4L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.participationScore").value(66.67))
+                .andExpect(jsonPath("$.data.qualityScore").value(85.00))
+                .andExpect(jsonPath("$.data.gradeComponents[0].source").value("discussion_quality"));
+        verify(discussionService).studentStats(1L, 4L);
+    }
+
+    @Test
+    @DisplayName("GET /discussion/course/{id}/my-stats - 教师不可读学生本人视角 403")
+    void myStats_teacher_403() throws Exception {
+        mockMvc.perform(get("/discussion/course/1/my-stats").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        verify(discussionService, never()).studentStats(anyLong(), anyLong());
+    }
 }

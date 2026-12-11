@@ -191,6 +191,21 @@ class GradeServiceImplTest {
     }
 
     @Test
+    @DisplayName("computeFinal 自动来源写规范 source：存量 key 别名也能识别为讨论质量")
+    void compute_canonicalizesAutoSource() {
+        policy("[{\"key\":\"discussion\",\"name\":\"讨论\",\"weight\":100}]");
+        GradeItem post = new GradeItem();
+        post.setComponentKey("discussion");
+        post.setScore(new BigDecimal("88"));
+        when(itemMapper.selectList(any(Wrapper.class))).thenReturn(List.of(post));
+
+        FinalGradeVO r = service.computeFinal(7L, 1L);
+
+        assertEquals("discussion_quality", r.getComponents().get(0).getSource(),
+                "source 缺失时必须按 key 别名回退并写规范来源名");
+    }
+
+    @Test
     @DisplayName("computeFinal 方案不存在抛异常")
     void compute_noPolicy() {
         when(policyMapper.selectById(anyLong())).thenReturn(null);

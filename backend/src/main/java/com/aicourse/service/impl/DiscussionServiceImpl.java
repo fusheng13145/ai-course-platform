@@ -15,7 +15,11 @@ import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.DiscussionService;
+import com.aicourse.service.GradeService;
 import com.aicourse.service.UserService;
+import com.aicourse.vo.DiscussionStudentStatsVO;
+import com.aicourse.vo.FinalGradeVO;
+import com.aicourse.vo.GradeComponentDetailVO;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
 import com.aicourse.service.NotificationService;
@@ -28,6 +32,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,13 +64,17 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     private final CourseAccessControl courseAccessControl;
     private final UserService userService;
     private final CourseChapterService chapterService;
+    private final GradeService gradeService;
+    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public DiscussionServiceImpl(DiscussionTopicMapper topicMapper, DiscussionPostMapper postMapper,
                                  DiscussionPostLikeMapper postLikeMapper, DiscussionReportMapper reportMapper,
                                  NotificationService notificationService,
                                  CourseAccessControl courseAccessControl,
                                  UserService userService,
-                                 CourseChapterService chapterService) {
+                                 CourseChapterService chapterService,
+                                 GradeService gradeService,
+                                 com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.topicMapper = topicMapper;
         this.postMapper = postMapper;
         this.postLikeMapper = postLikeMapper;
@@ -73,6 +83,8 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         this.courseAccessControl = courseAccessControl;
         this.userService = userService;
         this.chapterService = chapterService;
+        this.gradeService = gradeService;
+        this.gradeAutoRecalc = gradeAutoRecalc;
     }
 
 
@@ -665,6 +677,8 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         post.setScore(score);
         post.setScoredBy(scorer);
         post.setScoredAt(now);
+        // 评分变化会影响「讨论质量」自动维度：提交后重算该生成绩项，避免只改分数不进总评
+        gradeAutoRecalc.recalcAfterCommit(post.getAuthorId(), topic.getCourseId());
         return post;
     }
 
@@ -711,6 +725,72 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         stats.setScoredPostCount(scored);
         stats.setAverageScore(scored == 0 ? null
                 : scoreSum.divide(java.math.BigDecimal.valueOf(scored), 1, java.math.RoundingMode.HALF_UP));
+        return stats;
+    }
+
+    @Override
+    public DiscussionStudentStatsVO studentStats(Long courseId, Long studentId) {
+        if (courseId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "课程ID不能为空");
+        }
+        if (studentId == null) {
+            throw new BusinessException(ApiCode.UNAUTHORIZED, "未认证");
+        }
+        List<DiscussionTopic> topics = this.list(new LambdaQueryWrapper<DiscussionTopic>()
+                .eq(DiscussionTopic::getCourseId, courseId));
+        Set<Long> topicIds = topics.stream().map(DiscussionTopic::getId)
+                .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+
+        Set<Long> participated = new HashSet<>();
+        for (DiscussionTopic topic : topics) {
+            if (topic.getId() != null && studentId.equals(topic.getCreatorId())) {
+                participated.add(topic.getId());
+            }
+        }
+        List<DiscussionPost> myPosts = topicIds.isEmpty() ? List.of()
+                : postMapper.selectList(new LambdaQueryWrapper<DiscussionPost>()
+                        .in(DiscussionPost::getTopicId, topicIds)
+                        .eq(DiscussionPost::getAuthorId, studentId));
+        BigDecimal qualitySum = BigDecimal.ZERO;
+        int scored = 0;
+        for (DiscussionPost post : myPosts) {
+            if (post.getTopicId() != null) {
+                participated.add(post.getTopicId());
+            }
+            if (post.getScore() != null) {
+                qualitySum = qualitySum.add(post.getScore());
+                scored++;
+            }
+        }
+
+        DiscussionStudentStatsVO stats = new DiscussionStudentStatsVO();
+        stats.setCourseId(courseId);
+        stats.setTopicCount(topicIds.size());
+        stats.setParticipatedTopicCount(participated.size());
+        stats.setParticipationScore(topicIds.isEmpty() ? null
+                : BigDecimal.valueOf(participated.size())
+                        .divide(BigDecimal.valueOf(topicIds.size()), 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100))
+                        .setScale(2, RoundingMode.HALF_UP));
+        stats.setPostCount(myPosts.size());
+        stats.setScoredPostCount(scored);
+        stats.setQualityScore(scored == 0 ? null
+                : qualitySum.divide(BigDecimal.valueOf(scored), 2, RoundingMode.HALF_UP));
+
+        List<GradeComponentDetailVO> discussionComponents = new ArrayList<>();
+        com.aicourse.entity.GradePolicy policy = gradeService.getPolicy(courseId);
+        if (policy != null && policy.getId() != null) {
+            FinalGradeVO finalGrade = gradeService.computeFinal(policy.getId(), studentId);
+            if (finalGrade.getComponents() != null) {
+                for (GradeComponentDetailVO component : finalGrade.getComponents()) {
+                    if (component.getSource() != null
+                            && component.getSource().toLowerCase(Locale.ROOT).startsWith("discussion_")) {
+                        discussionComponents.add(component);
+                    }
+                }
+            }
+        }
+        stats.setGradeComponents(discussionComponents);
         return stats;
     }
 

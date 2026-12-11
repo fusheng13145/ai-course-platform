@@ -53,6 +53,8 @@ class DiscussionServiceImplTest {
     // V46：发起人姓名批量解析与话题关联章节的归属校验
     @Mock private com.aicourse.service.UserService userService;
     @Mock private com.aicourse.service.CourseChapterService chapterService;
+    @Mock private com.aicourse.service.GradeService gradeService;
+    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @InjectMocks private DiscussionServiceImpl service;
 
     @BeforeEach
@@ -905,6 +907,7 @@ class DiscussionServiceImplTest {
         assertEquals(9L, result.getScoredBy());
         assertNotNull(result.getScoredAt());
         verify(postMapper).update(isNull(), any());
+        verify(gradeAutoRecalc).recalcAfterCommit(p.getAuthorId(), 1L);
     }
 
     @Test
@@ -964,5 +967,73 @@ class DiscussionServiceImplTest {
         assertEquals(1, stats.getUnrepliedTopicCount());
         assertEquals(2, stats.getScoredPostCount());
         assertEquals(new java.math.BigDecimal("85.0"), stats.getAverageScore());
+    }
+
+    @Test
+    @DisplayName("学生讨论得分-参与分/质量分与成绩方案讨论维度")
+    void studentStats_computesScoresAndGradeComponents() {
+        DiscussionTopic own = topic(1L, "OPEN");
+        own.setCreatorId(4L);
+        DiscussionTopic other = topic(2L, "OPEN");
+        other.setCreatorId(99L);
+        DiscussionTopic untouched = topic(3L, "OPEN");
+        untouched.setCreatorId(99L);
+        when(topicMapper.selectList(any())).thenReturn(List.of(own, other, untouched));
+
+        DiscussionPost scored80 = post(11L);
+        scored80.setTopicId(1L);
+        scored80.setAuthorId(4L);
+        scored80.setScore(new java.math.BigDecimal("80"));
+        DiscussionPost scored90 = post(12L);
+        scored90.setTopicId(2L);
+        scored90.setAuthorId(4L);
+        scored90.setScore(new java.math.BigDecimal("90"));
+        DiscussionPost unscored = post(13L);
+        unscored.setTopicId(2L);
+        unscored.setAuthorId(4L);
+        when(postMapper.selectList(any())).thenReturn(List.of(scored80, scored90, unscored));
+
+        com.aicourse.entity.GradePolicy policy = new com.aicourse.entity.GradePolicy();
+        policy.setId(7L);
+        policy.setCourseId(1L);
+        when(gradeService.getPolicy(1L)).thenReturn(policy);
+        com.aicourse.vo.FinalGradeVO finalGrade = new com.aicourse.vo.FinalGradeVO();
+        finalGrade.setComponents(List.of(
+                new com.aicourse.vo.GradeComponentDetailVO("DISCUSSION_PARTICIPATION", "讨论参与",
+                        10, new java.math.BigDecimal("66.67"), new java.math.BigDecimal("6.67"), true,
+                        "discussion_participation"),
+                new com.aicourse.vo.GradeComponentDetailVO("DISCUSSION", "讨论质量",
+                        20, new java.math.BigDecimal("85.00"), new java.math.BigDecimal("17.00"), true,
+                        "discussion_quality"),
+                new com.aicourse.vo.GradeComponentDetailVO("exam", "考试", 70,
+                        new java.math.BigDecimal("90"), new java.math.BigDecimal("63"), true, "exam")));
+        when(gradeService.computeFinal(7L, 4L)).thenReturn(finalGrade);
+
+        com.aicourse.vo.DiscussionStudentStatsVO stats = service.studentStats(1L, 4L);
+
+        assertEquals(3, stats.getTopicCount());
+        assertEquals(2, stats.getParticipatedTopicCount());
+        assertEquals(new java.math.BigDecimal("66.67"), stats.getParticipationScore());
+        assertEquals(3, stats.getPostCount());
+        assertEquals(2, stats.getScoredPostCount());
+        assertEquals(new java.math.BigDecimal("85.00"), stats.getQualityScore());
+        assertEquals(2, stats.getGradeComponents().size(), "只返回讨论来源的构成项");
+        assertEquals("DISCUSSION_PARTICIPATION", stats.getGradeComponents().get(0).getKey());
+        assertEquals("discussion_quality", stats.getGradeComponents().get(1).getSource());
+    }
+
+    @Test
+    @DisplayName("学生讨论得分-无话题/无评分不按 0；未配置成绩方案返回空构成")
+    void studentStats_emptyCourseAndNoPolicy() {
+        when(topicMapper.selectList(any())).thenReturn(List.of());
+        when(gradeService.getPolicy(1L)).thenReturn(null);
+
+        com.aicourse.vo.DiscussionStudentStatsVO stats = service.studentStats(1L, 4L);
+
+        assertEquals(0, stats.getTopicCount());
+        assertNull(stats.getParticipationScore());
+        assertEquals(0, stats.getPostCount());
+        assertNull(stats.getQualityScore(), "无已评分回复时质量分必须为 null");
+        assertTrue(stats.getGradeComponents().isEmpty());
     }
 }

@@ -29,17 +29,26 @@ public class GradeComponentDetailVO {
     private BigDecimal contribution;
     /** 该维度是否已计入总评（false = 未评分或权重被降级为 0，前端据此显示提示） */
     private boolean graded;
+    /** 数据来源：自动来源写规范名（如 discussion_participation / discussion_quality），非自动来源保留方案原值 */
+    private String source;
 
     public GradeComponentDetailVO() {
     }
 
     public GradeComponentDetailVO(String key, String name, double weight,
                                   BigDecimal score, BigDecimal contribution, boolean graded) {
+        this(key, name, weight, score, contribution, graded, null);
+    }
+
+    public GradeComponentDetailVO(String key, String name, double weight,
+                                  BigDecimal score, BigDecimal contribution, boolean graded,
+                                  String source) {
         this.key = key;
         this.name = name;
         this.weight = weight;
         this.score = score;
         this.contribution = contribution;
         this.graded = graded;
+        this.source = source;
     }
 }

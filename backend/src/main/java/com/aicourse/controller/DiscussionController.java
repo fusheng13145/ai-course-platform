@@ -220,6 +220,18 @@ public class DiscussionController {
     }
 
     /**
+     * 学生本人讨论得分（L1-13）：参与分、质量分与成绩方案中的讨论构成项。
+     * 只读当前登录者本人数据，课程范围以选课记录为准。
+     */
+    @GetMapping("/course/{courseId}/my-stats")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<com.aicourse.vo.DiscussionStudentStatsVO> myStats(@PathVariable Long courseId,
+                                                                          Authentication auth) {
+        assertCourseMember(courseId, auth);
+        return ApiResponse.success(discussionService.studentStats(courseId, (Long) auth.getPrincipal()));
+    }
+
+    /**
      * 课程讨论统计（V51）：话题数、回复数、参与人数、未回复话题、评分覆盖与平均分。
      */
     @GetMapping("/course/{courseId}/stats")

@@ -148,4 +148,12 @@ public interface DiscussionService extends IService<DiscussionTopic> {
      * 课程讨论统计（V51，教师/管理员）：话题数、回复数、参与人数、未回复话题数、评分覆盖与平均分。
      */
     com.aicourse.vo.DiscussionVOs.CourseStatsVO courseStats(Long courseId, Authentication auth);
+
+    /**
+     * 学生本人讨论得分（L1-13）：参与分、质量分，以及成绩方案中的讨论构成项。
+     *
+     * <p>口径与 {@code GradeSyncComponent} 一致；未评分质量分返回 null，不以 0 冒充。
+     * 只读本人数据，课程成员关系由控制器校验。</p>
+     */
+    com.aicourse.vo.DiscussionStudentStatsVO studentStats(Long courseId, Long studentId);
 }
