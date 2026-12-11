@@ -51,6 +51,9 @@ export const toggleCourseStatus = (id: number | string): Promise<ApiEnvelope<Api
 /** 结课归档 */
 export const completeCourse = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/courses/${id}/complete`) as Promise<ApiEnvelope<ApiData>>
+/** 撤销结课归档（清空结课时间，恢复教学写入） */
+export const reopenCourse = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/courses/${id}/reopen`) as Promise<ApiEnvelope<ApiData>>
 /** 获取我的课程 */
 export const getMyCourses = (params: Record<string, unknown> = {}): Promise<ApiEnvelope<ApiData>> =>
   request.get('/courses/my', { params }) as Promise<ApiEnvelope<ApiData>>
@@ -97,6 +100,7 @@ export default {
   rejectCourse,
   toggleCourseStatus,
   completeCourse,
+  reopenCourse,
   getMyCourses,
   getAllMyCourses,
   getEnrolledCourses,

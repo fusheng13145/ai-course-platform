@@ -12,6 +12,7 @@
           <button v-if="!record?.completedAt" class="btn btn-ghost" @click="completeOpen = true">
             结课
           </button>
+          <button v-else class="btn btn-ghost" @click="reopenOpen = true">撤销结课</button>
         </div>
       </header>
       <div class="setting-form">
@@ -184,6 +185,18 @@
         </button>
       </template>
     </Modal>
+
+    <Modal v-model:open="reopenOpen" title="撤销结课" width="420px">
+      <p class="modal-text">撤销后课程恢复进行中，教学写入解冻，学生可重新加入。</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="reopening" @click="reopenOpen = false">
+          取消
+        </button>
+        <button class="btn btn-primary" :disabled="reopening" @click="reopenCourseAction">
+          {{ reopening ? '恢复中…' : '确认撤销' }}
+        </button>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -191,7 +204,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../components/Modal.vue'
 import { useUi } from '../../../composables/ui'
-import courseApi, { completeCourse, getCourseById } from '@/api/course'
+import courseApi, { completeCourse, getCourseById, reopenCourse } from '@/api/course'
 import commonApi from '@/api/common'
 import {
   getRosterCandidates,
@@ -265,6 +278,8 @@ const saving = ref(false)
 const publishing = ref(false)
 const completeOpen = ref(false)
 const completing = ref(false)
+const reopenOpen = ref(false)
+const reopening = ref(false)
 const formError = ref('')
 const sections = ref<SectionRow[]>([])
 const teachers = ref<TeacherRow[]>([])
@@ -402,6 +417,23 @@ async function completeCourseAction() {
     toast('结课失败', 'warn')
   } finally {
     completing.value = false
+  }
+}
+
+async function reopenCourseAction() {
+  reopening.value = true
+  try {
+    const body = unwrap(await reopenCourse(props.courseId)) as Record<string, unknown>
+    record.value = body
+    reopenOpen.value = false
+    toast('已撤销结课，课程恢复进行中', 'ok')
+    emit('updated', body)
+    await loadSections()
+  } catch (error) {
+    logger.error('撤销结课失败', error)
+    toast('撤销结课失败', 'warn')
+  } finally {
+    reopening.value = false
   }
 }
 

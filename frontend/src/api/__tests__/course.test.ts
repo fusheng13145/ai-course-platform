@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as courseApi from '@/api/course'
 
-const mocks = vi.hoisted(() => ({ get: vi.fn() }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 
 vi.mock('@/api/request', () => ({
-  default: { get: mocks.get },
+  default: { get: mocks.get, post: mocks.post },
 }))
 
 describe('course API', () => {
@@ -92,5 +92,16 @@ describe('course API', () => {
   it('includes the all-course helper in the default API export', () => {
     expect(courseApi.default.getAllMyCourses).toBe(courseApi.getAllMyCourses)
     expect(courseApi.default.getAllCourses).toBe(courseApi.getAllCourses)
+  })
+
+  it('reopenCourse posts to the archive-withdraw endpoint and is exported by default', async () => {
+    mocks.post.mockResolvedValueOnce({ code: 200, data: { id: 7, completedAt: null } })
+
+    await expect(courseApi.reopenCourse(7)).resolves.toEqual({
+      code: 200,
+      data: { id: 7, completedAt: null },
+    })
+    expect(mocks.post).toHaveBeenCalledWith('/courses/7/reopen')
+    expect(courseApi.default.reopenCourse).toBe(courseApi.reopenCourse)
   })
 })

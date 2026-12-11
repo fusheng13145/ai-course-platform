@@ -68,6 +68,11 @@
       </div>
     </header>
 
+    <div v-if="showArchiveBanner" class="course-archive-banner">
+      <span>课程已结课归档：新增作业、考试、资料等教学写入已冻结，查看、批阅与导出不受影响。</span>
+      <button class="btn btn-sm btn-ghost" @click="goTab('settings')">去设置恢复</button>
+    </div>
+
     <div class="course-workspace">
       <div class="course-body">
         <CourseOverviewTab
@@ -325,6 +330,11 @@ const statusChip = computed(() => {
 })
 const statusVisible = computed(() => Boolean(statusChip.value.text))
 
+/** 结课归档横幅只对教学侧显示：学生看到的是课程结束，不需要「去设置恢复」入口。 */
+const showArchiveBanner = computed(
+  () => Boolean(detail.value?.completedAt) && (role.value === 'teacher' || role.value === 'admin'),
+)
+
 const courseMetaItems = computed(() => {
   const data = detail.value
   if (!data) return []
@@ -451,6 +461,23 @@ watch(
 </script>
 
 <style scoped>
+/* 结课归档只读提示：一条通栏，不加副标题式解释 */
+.course-archive-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.course-archive-banner span {
+  flex: 1;
+  min-width: 0;
+}
 .course-title-line {
   align-items: center;
 }
