@@ -165,7 +165,9 @@ class DemoSeedMigrationIsolationTest {
             // V66（2026-12-09）：ai_assistants —— 助手配置（新表 + 默认助手种子）
             "V66__ai_assistants.sql",
             // V67（2026-12-11）：question_versions —— 题目版本快照（新表，L1-07）
-            "V67__question_versions.sql");
+            "V67__question_versions.sql",
+            // V68（2026-12-11）：announcements.related_type/related_id —— 公告关联业务（L1-09）
+            "V68__announcement_related_business.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

@@ -140,7 +140,7 @@ class AnnouncementControllerTest extends ControllerTestBase {
         published.setCourseId(3L);
         published.setPublisherRole(Announcement.ROLE_TEACHER);
         when(announcementService.publish(eq(3L), eq(null), eq(null), eq("开学通知"),
-                eq("下周开课"), eq(1L), any()))
+                eq("下周开课"), eq(1L), any(), eq(null), eq(false), any(), eq(null), eq(null)))
                 .thenReturn(published);
 
         mockMvc.perform(post("/announcements").contentType(MediaType.APPLICATION_JSON)
@@ -150,7 +150,7 @@ class AnnouncementControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.id").value(100));
         verify(announcementService).publish(eq(3L), eq(null), eq(null), eq("开学通知"),
-                eq("下周开课"), eq(1L), any());
+                eq("下周开课"), eq(1L), any(), eq(null), eq(false), any(), eq(null), eq(null));
     }
 
     @Test
@@ -177,14 +177,15 @@ class AnnouncementControllerTest extends ControllerTestBase {
         row.setPublisherId(2L);
         row.setTitle("新标题");
         when(announcementService.getById(100L)).thenReturn(row);
-        when(announcementService.updateContent(100L, "新标题", "新正文", 1L)).thenReturn(row);
+        when(announcementService.updateContent(100L, "新标题", "新正文", 1L, null, null, null))
+                .thenReturn(row);
 
         mockMvc.perform(put("/announcements/100").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"新标题\",\"content\":\"新正文\"}")
                         .with(withUser(1L, "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("新标题"));
-        verify(announcementService).updateContent(100L, "新标题", "新正文", 1L);
+        verify(announcementService).updateContent(100L, "新标题", "新正文", 1L, null, null, null);
     }
 
     @Test
@@ -213,7 +214,7 @@ class AnnouncementControllerTest extends ControllerTestBase {
         scheduled.setId(101L);
         scheduled.setStatus(Announcement.STATUS_SCHEDULED);
         when(announcementService.publish(eq(3L), eq(null), eq(null), eq("定时"), eq("正文"),
-                eq(1L), any(), eq(LocalDateTime.of(2026, 12, 1, 10, 0)), eq(true)))
+                eq(1L), any(), eq(LocalDateTime.of(2026, 12, 1, 10, 0)), eq(true), any(), eq(null), eq(null)))
                 .thenReturn(scheduled);
 
         mockMvc.perform(post("/announcements").contentType(MediaType.APPLICATION_JSON)
@@ -231,7 +232,7 @@ class AnnouncementControllerTest extends ControllerTestBase {
         published.setId(102L);
         published.setTitle("带附件");
         when(announcementService.publish(eq(3L), eq(null), eq(null), eq("带附件"), eq("正文"),
-                eq(1L), any(), eq(null), eq(false), any()))
+                eq(1L), any(), eq(null), eq(false), any(), eq(null), eq(null)))
                 .thenReturn(published);
         when(announcementService.listAttachments(102L)).thenReturn(List.of());
 
@@ -243,7 +244,34 @@ class AnnouncementControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(102));
         verify(announcementService).publish(eq(3L), eq(null), eq(null), eq("带附件"), eq("正文"),
-                eq(1L), any(), eq(null), eq(false), any());
+                eq(1L), any(), eq(null), eq(false), any(), eq(null), eq(null));
+    }
+
+    @Test
+    @DisplayName("POST /announcements/{id}/remind-unread - 非发布人 403，发布人 200 并返回提醒计数")
+    void remindUnread_acl() throws Exception {
+        Announcement row = new Announcement();
+        row.setId(100L);
+        row.setPublisherId(2L);
+        row.setStatus(Announcement.STATUS_PUBLISHED);
+        when(announcementService.getById(100L)).thenReturn(row);
+
+        mockMvc.perform(post("/announcements/100/remind-unread").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        verify(announcementService, never()).remindUnread(any());
+
+        com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO result =
+                new com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO();
+        result.setAnnouncementId(100L);
+        result.setUnreadCount(3);
+        result.setNotifiedCount(2);
+        result.setAlreadyReminded(false);
+        when(announcementService.remindUnread(100L)).thenReturn(result);
+
+        mockMvc.perform(post("/announcements/100/remind-unread").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.notifiedCount").value(2))
+                .andExpect(jsonPath("$.data.alreadyReminded").value(false));
     }
 
     @Test
@@ -260,3 +288,4 @@ class AnnouncementControllerTest extends ControllerTestBase {
         verify(announcementService).markRead(100L, 2L);
     }
 }
+

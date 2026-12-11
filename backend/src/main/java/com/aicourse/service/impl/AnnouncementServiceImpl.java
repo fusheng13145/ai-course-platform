@@ -6,6 +6,9 @@ import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.ExamPaper;
+import com.aicourse.entity.Notification;
+import com.aicourse.entity.Task;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
@@ -19,7 +22,9 @@ import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.AnnouncementService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
+import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.NotificationService;
+import com.aicourse.service.TaskService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -33,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -60,6 +66,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     private final CourseEnrollmentService enrollmentService;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final TaskService taskService;
+    private final ExamPaperService examPaperService;
     private final TeachingClassMapper teachingClassMapper;
     private final AdminClassMapper adminClassMapper;
     private final AnnouncementAttachmentMapper attachmentMapper;
@@ -69,6 +77,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
                                    CourseEnrollmentService enrollmentService,
                                    UserService userService,
                                    NotificationService notificationService,
+                                   TaskService taskService,
+                                   ExamPaperService examPaperService,
                                    TeachingClassMapper teachingClassMapper,
                                    AdminClassMapper adminClassMapper,
                                    AnnouncementAttachmentMapper attachmentMapper,
@@ -77,6 +87,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         this.enrollmentService = enrollmentService;
         this.userService = userService;
         this.notificationService = notificationService;
+        this.taskService = taskService;
+        this.examPaperService = examPaperService;
         this.teachingClassMapper = teachingClassMapper;
         this.adminClassMapper = adminClassMapper;
         this.attachmentMapper = attachmentMapper;
@@ -108,6 +120,17 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
                                 String title, String content, Long publisherId, String publisherRole,
                                 LocalDateTime publishAt, Boolean pinned,
                                 List<AnnouncementAttachment> attachments) {
+        return publish(courseId, teachingClassId, adminClassId, title, content, publisherId, publisherRole,
+                publishAt, pinned, attachments, null, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                                String title, String content, Long publisherId, String publisherRole,
+                                LocalDateTime publishAt, Boolean pinned,
+                                List<AnnouncementAttachment> attachments,
+                                String relatedType, Long relatedId) {
         int targets = (courseId != null ? 1 : 0) + (teachingClassId != null ? 1 : 0)
                 + (adminClassId != null ? 1 : 0);
         if (targets != 1) {
@@ -125,6 +148,7 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         announcement.setCourseId(courseId);
         announcement.setTeachingClassId(teachingClassId);
         announcement.setAdminClassId(adminClassId);
+        applyRelated(announcement, relatedType, relatedId);
         announcement.setTitle(title.trim());
         announcement.setContent(content);
         announcement.setPublisherId(publisherId);
@@ -164,13 +188,27 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Announcement updateContent(Long id, String title, String content, Long actorId) {
-        return updateContent(id, title, content, actorId, null);
+        return updateContentInternal(id, title, content, actorId, null, null, null, false);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Announcement updateContent(Long id, String title, String content, Long actorId,
                                       List<AnnouncementAttachment> attachments) {
+        return updateContentInternal(id, title, content, actorId, attachments, null, null, false);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Announcement updateContent(Long id, String title, String content, Long actorId,
+                                      List<AnnouncementAttachment> attachments,
+                                      String relatedType, Long relatedId) {
+        return updateContentInternal(id, title, content, actorId, attachments, relatedType, relatedId, true);
+    }
+
+    private Announcement updateContentInternal(Long id, String title, String content, Long actorId,
+                                               List<AnnouncementAttachment> attachments,
+                                               String relatedType, Long relatedId, boolean replaceRelated) {
         if (title == null || title.isBlank() || content == null || content.isBlank()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告标题与正文不能为空");
         }
@@ -181,6 +219,9 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         if (Announcement.STATUS_WITHDRAWN.equals(announcement.getStatus())) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "公告已撤回，不能编辑");
         }
+        if (replaceRelated) {
+            applyRelated(announcement, relatedType, relatedId);
+        }
         announcement.setTitle(title.trim());
         announcement.setContent(content);
         announcement.setUpdatedBy(actorId);
@@ -189,6 +230,113 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             replaceAttachments(announcement.getId(), attachments);
         }
         return announcement;
+    }
+
+    /** 关联业务白名单：仅支持可稳定落到课程页签的作业与考试。 */
+    private static final Set<String> RELATED_TYPES = Set.of("TASK", "EXAM");
+
+    /**
+     * 校验并写入关联业务；relatedType/relatedId 必须同时为空或同时有值，
+     * 且业务必须存在并属于公告所在课程（跨课程关联会跳到别的课，直接拒绝）。
+     */
+    private void applyRelated(Announcement announcement, String relatedType, Long relatedId) {
+        boolean noType = relatedType == null || relatedType.isBlank();
+        if (noType && relatedId == null) {
+            announcement.setRelatedType(null);
+            announcement.setRelatedId(null);
+            return;
+        }
+        if (noType || relatedId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "关联业务类型与业务ID必须同时提供");
+        }
+        String type = relatedType.trim().toUpperCase();
+        if (!RELATED_TYPES.contains(type)) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "关联业务仅支持作业（TASK）或考试（EXAM）");
+        }
+        Long courseId = announcement.getCourseId();
+        if (courseId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "只有课程公告可以关联作业或考试");
+        }
+        if ("TASK".equals(type)) {
+            Task task = taskService.getById(relatedId);
+            if (task == null || !courseId.equals(task.getCourseId())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "关联作业不存在或不属于该课程");
+            }
+        } else {
+            ExamPaper paper = examPaperService.getById(relatedId);
+            if (paper == null || !courseId.equals(paper.getCourseId())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "关联考试不存在或不属于该课程");
+            }
+        }
+        announcement.setRelatedType(type);
+        announcement.setRelatedId(relatedId);
+    }
+
+    /** 通知跳转地址：有可定位的业务就落到课程页签，否则回消息中心。 */
+    private String announcementActionUrl(Announcement announcement) {
+        if (announcement == null || announcement.getCourseId() == null) {
+            return "/notifications";
+        }
+        if ("TASK".equals(announcement.getRelatedType())) {
+            return "/student/courses/" + announcement.getCourseId() + "/tasks";
+        }
+        if ("EXAM".equals(announcement.getRelatedType())) {
+            return "/student/courses/" + announcement.getCourseId() + "/exams";
+        }
+        return "/notifications";
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO remindUnread(Long announcementId) {
+        Announcement announcement = this.getById(announcementId);
+        if (announcement == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "公告不存在");
+        }
+        if (!Announcement.STATUS_PUBLISHED.equals(announcement.getStatus())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "公告尚未发布或已撤回，不能提醒");
+        }
+        Set<Long> audience = resolveAudience(announcement.getCourseId(), announcement.getTeachingClassId(),
+                announcement.getAdminClassId());
+        // 发布人不需要被提醒自己发的公告
+        if (announcement.getPublisherId() != null) {
+            audience.remove(announcement.getPublisherId());
+        }
+        Set<Long> readIds = new LinkedHashSet<>();
+        for (AnnouncementRead read : readMapper.selectList(new LambdaQueryWrapper<AnnouncementRead>()
+                .eq(AnnouncementRead::getAnnouncementId, announcementId))) {
+            if (read.getUserId() != null && audience.contains(read.getUserId())) {
+                readIds.add(read.getUserId());
+            }
+        }
+        List<Long> unread = audience.stream().filter(userId -> !readIds.contains(userId))
+                .sorted().toList();
+
+        String dedupeKey = "ANNOUNCEMENT_REMIND:" + announcementId + ":" + LocalDate.now();
+        long before = notificationService.count(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getDedupeKey, dedupeKey));
+        if (!unread.isEmpty() && before == 0) {
+            notificationService.batchSendNotifications(unread,
+                    "公告提醒：" + announcement.getTitle(),
+                    "你有一条未读公告，请及时查看：" + announcement.getTitle(),
+                    "ANNOUNCEMENT", "ANNOUNCEMENT_REMIND", "MEDIUM",
+                    announcementActionUrl(announcement),
+                    "{\"announcementId\":" + announcementId + ",\"remind\":true}",
+                    dedupeKey);
+        }
+        long after = notificationService.count(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getDedupeKey, dedupeKey));
+
+        com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO result =
+                new com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO();
+        result.setAnnouncementId(announcementId);
+        result.setUnreadCount(unread.size());
+        result.setNotifiedCount((int) Math.max(0, after - before));
+        result.setAlreadyReminded(before > 0);
+        result.setDedupeKey(dedupeKey);
+        log.info("[announcement] id={} 提醒未读：未读={} 实发={} 幂等命中={}",
+                announcementId, unread.size(), Math.max(0, after - before), before > 0);
+        return result;
     }
 
     private void saveAttachments(Long announcementId, List<AnnouncementAttachment> attachments) {
@@ -472,9 +620,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
             if (publisherId != null) {
                 audience.add(publisherId);
             }
+            Announcement current = this.getById(announcementId);
             notificationService.batchSendNotifications(List.copyOf(audience),
                     title, content, "ANNOUNCEMENT", "ANNOUNCEMENT", "MEDIUM",
-                    "/notifications", "{\"announcementId\":" + announcementId + "}",
+                    announcementActionUrl(current), "{\"announcementId\":" + announcementId + "}",
                     "ANNOUNCEMENT:" + announcementId);
             log.info("[announcement] id={} 目标 course={} tc={} adminClass={} 扇出={} 人",
                     announcementId, courseId, teachingClassId, adminClassId, audience.size());

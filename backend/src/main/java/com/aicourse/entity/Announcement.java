@@ -35,6 +35,12 @@ public class Announcement {
     /** 行政班公告目标（与 courseId / teachingClassId 互斥，班主任发布） */
     private Long adminClassId;
 
+    /** 关联业务类型（L1-09）：TASK / EXAM / RESOURCE，可空 */
+    private String relatedType;
+
+    /** 关联业务ID；与 relatedType 同时为空或同时有值 */
+    private Long relatedId;
+
     /** 公告标题 */
     private String title;
 

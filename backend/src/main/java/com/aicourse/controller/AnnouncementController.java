@@ -73,6 +73,14 @@ public class AnnouncementController {
         @SuppressWarnings("UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD")
         public Long adminClassId;
 
+        /** 关联业务类型（可选）：TASK / EXAM，仅课程公告可用。 */
+        @SuppressWarnings("UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD")
+        public String relatedType;
+
+        /** 关联业务ID（与 relatedType 同时提供或同时留空）。 */
+        @SuppressWarnings("UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD")
+        public Long relatedId;
+
         @NotBlank(message = "标题不能为空")
         public String title;
 
@@ -106,6 +114,13 @@ public class AnnouncementController {
 
         /** null=保留原附件；[]=清空；非空=整体替换。 */
         public List<AttachmentInput> attachments;
+
+        /** 关联业务（可选）：传 null 表示解除关联，传值则整体替换。 */
+        @SuppressWarnings("UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD")
+        public String relatedType;
+
+        @SuppressWarnings("UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD")
+        public Long relatedId;
     }
 
     /** 置顶请求。 */
@@ -120,19 +135,10 @@ public class AnnouncementController {
         assertPublishAllowed(request, userId, auth);
         String role = AccessSupport.isAdmin(auth) ? Announcement.ROLE_ADMIN : guessRole(request, userId);
         List<AnnouncementAttachment> attachments = toAttachments(request.attachments);
-        Announcement published;
-        if (!attachments.isEmpty()) {
-            published = announcementService.publish(request.courseId, request.teachingClassId,
-                    request.adminClassId, request.title, request.content, userId, role,
-                    request.publishAt, Boolean.TRUE.equals(request.pinned), attachments);
-        } else {
-            published = (request.publishAt == null && !Boolean.TRUE.equals(request.pinned))
-                    ? announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
-                            request.title, request.content, userId, role)
-                    : announcementService.publish(request.courseId, request.teachingClassId, request.adminClassId,
-                            request.title, request.content, userId, role,
-                            request.publishAt, Boolean.TRUE.equals(request.pinned));
-        }
+        Announcement published = announcementService.publish(request.courseId, request.teachingClassId,
+                request.adminClassId, request.title, request.content, userId, role,
+                request.publishAt, Boolean.TRUE.equals(request.pinned), attachments,
+                request.relatedType, request.relatedId);
         return ApiResponse.success("发布成功", toVO(published, userId, true, true));
     }
 
@@ -145,9 +151,10 @@ public class AnnouncementController {
         assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
         Long userId = (Long) auth.getPrincipal();
         Announcement updated = request.attachments == null
-                ? announcementService.updateContent(id, request.title, request.content, userId)
+                ? announcementService.updateContent(id, request.title, request.content, userId, null,
+                        request.relatedType, request.relatedId)
                 : announcementService.updateContent(id, request.title, request.content, userId,
-                        toAttachments(request.attachments));
+                        toAttachments(request.attachments), request.relatedType, request.relatedId);
         return ApiResponse.success("已保存", toVO(updated, userId, true, true));
     }
 
@@ -255,6 +262,18 @@ public class AnnouncementController {
     public ApiResponse<NoticeVOs.AnnouncementReadStatsVO> readStats(@PathVariable Long id, Authentication auth) {
         assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
         return ApiResponse.success(announcementService.readStats(id));
+    }
+
+    /**
+     * 一键提醒未读（L1-09）：只对未读受众发站内通知，发布人/管理员可操作；
+     * 同一公告同一自然日至多一批，重复点击幂等返回 0 新增。
+     */
+    @PostMapping("/{id}/remind-unread")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<NoticeVOs.AnnouncementRemindResultVO> remindUnread(@PathVariable Long id,
+                                                                         Authentication auth) {
+        assertCanManageAnnouncement(id, (Long) auth.getPrincipal(), auth);
+        return ApiResponse.success("提醒已发送", announcementService.remindUnread(id));
     }
 
     /** 单条公告出参：按需补附件与当前用户已读态。 */

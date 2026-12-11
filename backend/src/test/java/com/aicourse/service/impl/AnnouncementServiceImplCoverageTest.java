@@ -17,6 +17,8 @@ import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.NotificationService;
+import com.aicourse.service.TaskService;
+import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -48,6 +50,8 @@ class AnnouncementServiceImplCoverageTest {
     private CourseEnrollmentService enrollmentService;
     private UserService userService;
     private NotificationService notificationService;
+    private TaskService taskService;
+    private ExamPaperService examPaperService;
     private TeachingClassMapper teachingClassMapper;
     private AdminClassMapper adminClassMapper;
     private AnnouncementAttachmentMapper attachmentMapper;
@@ -75,13 +79,15 @@ class AnnouncementServiceImplCoverageTest {
         enrollmentService = mock(CourseEnrollmentService.class);
         userService = mock(UserService.class);
         notificationService = mock(NotificationService.class);
+        taskService = mock(TaskService.class);
+        examPaperService = mock(ExamPaperService.class);
         teachingClassMapper = mock(TeachingClassMapper.class);
         adminClassMapper = mock(AdminClassMapper.class);
         attachmentMapper = mock(AnnouncementAttachmentMapper.class);
         readMapper = mock(AnnouncementReadMapper.class);
         rows = new HashMap<>();
         service = new AnnouncementServiceImpl(courseService, enrollmentService, userService,
-                notificationService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
+                notificationService, taskService, examPaperService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
             @Override
             public boolean save(Announcement entity) {
                 entity.setId(200L);
@@ -204,3 +210,5 @@ class AnnouncementServiceImplCoverageTest {
         assertTrue(page.getRecords().isEmpty());
     }
 }
+
+

@@ -46,6 +46,16 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
                          LocalDateTime publishAt, Boolean pinned,
                          List<AnnouncementAttachment> attachments);
 
+    /**
+     * 发布公告并绑定一条站内业务（L1-09）：relatedType 仅支持 TASK / EXAM，
+     * 且公告必须是课程目标（业务需能定位到课程页签）；扇出的通知 actionUrl 指向该业务页。
+     */
+    Announcement publish(Long courseId, Long teachingClassId, Long adminClassId,
+                         String title, String content, Long publisherId, String publisherRole,
+                         LocalDateTime publishAt, Boolean pinned,
+                         List<AnnouncementAttachment> attachments,
+                         String relatedType, Long relatedId);
+
     /** 编辑公告标题/正文（已撤回不可编辑），并记录更新人。 */
     Announcement updateContent(Long id, String title, String content, Long actorId);
 
@@ -54,6 +64,13 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
      */
     Announcement updateContent(Long id, String title, String content, Long actorId,
                                List<AnnouncementAttachment> attachments);
+
+    /**
+     * 编辑公告并把关联业务整体替换为指定值（null/空 = 解除关联；不支持部分保留）。
+     */
+    Announcement updateContent(Long id, String title, String content, Long actorId,
+                               List<AnnouncementAttachment> attachments,
+                               String relatedType, Long relatedId);
 
     /** 按公告读取附件，按 sortOrder 升序。 */
     List<AnnouncementAttachment> listAttachments(Long announcementId);
@@ -80,6 +97,14 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
      * @throws com.aicourse.exception.BusinessException 公告不存在 → 404
      */
     com.aicourse.vo.NoticeVOs.AnnouncementReadStatsVO readStats(Long announcementId);
+
+    /**
+     * 一键提醒未读（L1-09）：只对「受众 − 已读」发站内通知，发布人不提醒自己；
+     * 同一公告同一自然日至多一批（dedupeKey = ANNOUNCEMENT_REMIND:{id}:{yyyy-MM-dd}）。
+     *
+     * @throws com.aicourse.exception.BusinessException 公告不存在 → 404；未发布 → 400
+     */
+    com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO remindUnread(Long announcementId);
 
     /** 设置/取消置顶。 */
     Announcement setPinned(Long id, boolean pinned, Long actorId);

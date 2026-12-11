@@ -105,6 +105,20 @@ public final class NoticeVOs {
         }
     }
 
+    /** 一键提醒未读结果（L1-09）。 */
+    @Data
+    public static class AnnouncementRemindResultVO {
+        private Long announcementId;
+        /** 未读人数（受众 − 已读，不含发布人） */
+        private Integer unreadCount;
+        /** 本批实际新增的通知条数（免打扰/幂等跳过不计） */
+        private Integer notifiedCount;
+        /** 今天已提醒过（幂等命中），本次未新增 */
+        private Boolean alreadyReminded;
+        /** 幂等键：同一公告同一自然日固定 */
+        private String dedupeKey;
+    }
+
     /**
      * 公告已读回执统计（发布人/管理员）。
      *
@@ -114,6 +128,7 @@ public final class NoticeVOs {
      */
     @Data
     public static class AnnouncementReadStatsVO {
+
         private Long announcementId;
         private Integer audienceCount;
         private Integer readCount;
@@ -131,6 +146,8 @@ public final class NoticeVOs {
         private Long courseId;
         private Long teachingClassId;
         private Long adminClassId;
+        private String relatedType;
+        private Long relatedId;
         private String title;
         private String content;
         private Long publisherId;
@@ -159,6 +176,8 @@ public final class NoticeVOs {
             vo.setCourseId(announcement.getCourseId());
             vo.setTeachingClassId(announcement.getTeachingClassId());
             vo.setAdminClassId(announcement.getAdminClassId());
+            vo.setRelatedType(announcement.getRelatedType());
+            vo.setRelatedId(announcement.getRelatedId());
             vo.setTitle(announcement.getTitle());
             vo.setContent(announcement.getContent());
             vo.setPublisherId(announcement.getPublisherId());

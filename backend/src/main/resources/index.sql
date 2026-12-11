@@ -1978,6 +1978,8 @@ CREATE TABLE announcements (
   course_id BIGINT NULL COMMENT '课程目标（与教学班/行政班目标互斥）',
   teaching_class_id BIGINT NULL COMMENT '教学班目标（与课程/行政班目标互斥）',
   admin_class_id BIGINT NULL COMMENT '行政班目标（与课程/教学班目标互斥，班主任发布）',
+  related_type VARCHAR(32) NULL COMMENT '关联业务类型：TASK/EXAM/RESOURCE',
+  related_id BIGINT NULL COMMENT '关联业务ID',
   title VARCHAR(200) NOT NULL COMMENT '公告标题',
   content TEXT NOT NULL COMMENT '公告正文',
   publisher_id BIGINT NOT NULL COMMENT '发布人ID',
@@ -1994,6 +1996,7 @@ CREATE TABLE announcements (
   KEY idx_ann_course (course_id) COMMENT '课程维度列表',
   KEY idx_ann_tc (teaching_class_id) COMMENT '教学班维度列表',
   KEY idx_ann_ac (admin_class_id) COMMENT '行政班维度列表',
+  KEY idx_announcements_related (related_type, related_id) COMMENT '公告关联业务反查',
   KEY idx_announcements_status_publish_at (status, publish_at) COMMENT '定时发布与状态过滤',
   KEY idx_announcements_pinned_created (pinned, created_at) COMMENT '置顶排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告表（WP8，扇出到 notifications）';
@@ -2172,3 +2175,4 @@ ON DUPLICATE KEY UPDATE
     chapter_item_progress.completed_at =
         COALESCE(chapter_item_progress.completed_at, VALUES(completed_at)),
     chapter_item_progress.updated_at = VALUES(updated_at);
+

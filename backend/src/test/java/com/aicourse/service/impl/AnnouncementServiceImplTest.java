@@ -7,6 +7,7 @@ import com.aicourse.entity.AnnouncementAttachment;
 import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.entity.Task;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
@@ -17,6 +18,8 @@ import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.NotificationService;
+import com.aicourse.service.TaskService;
+import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -59,6 +62,8 @@ class AnnouncementServiceImplTest {
     private CourseEnrollmentService enrollmentService;
     private UserService userService;
     private NotificationService notificationService;
+    private TaskService taskService;
+    private ExamPaperService examPaperService;
     private TeachingClassMapper teachingClassMapper;
     private AdminClassMapper adminClassMapper;
     private AnnouncementAttachmentMapper attachmentMapper;
@@ -86,6 +91,8 @@ class AnnouncementServiceImplTest {
         enrollmentService = mock(CourseEnrollmentService.class);
         userService = mock(UserService.class);
         notificationService = mock(NotificationService.class);
+        taskService = mock(TaskService.class);
+        examPaperService = mock(ExamPaperService.class);
         teachingClassMapper = mock(TeachingClassMapper.class);
         adminClassMapper = mock(AdminClassMapper.class);
         attachmentMapper = mock(AnnouncementAttachmentMapper.class);
@@ -93,7 +100,7 @@ class AnnouncementServiceImplTest {
         rows = new HashMap<>();
         // 单测无 Spring 上下文：save/getById 改由内存承接（扇出与可见性才是被测面）
         service = new AnnouncementServiceImpl(courseService, enrollmentService, userService,
-                notificationService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
+                notificationService, taskService, examPaperService, teachingClassMapper, adminClassMapper, attachmentMapper, readMapper) {
             @Override
             public boolean save(Announcement entity) {
                 entity.setId(100L);
@@ -421,6 +428,116 @@ class AnnouncementServiceImplTest {
     }
 
     @Test
+    @DisplayName("关联作业：落 relatedType/relatedId，通知跳作业页签；跨课程作业拒绝")
+    void publishWithRelatedTaskPointsNotificationToTaskTab() {
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))
+                .thenReturn(List.of(enrollment(1L)));
+        Task task = new Task();
+        task.setId(55L);
+        task.setCourseId(3L);
+        when(taskService.getById(55L)).thenReturn(task);
+
+        Announcement saved = service.publish(3L, null, null, "作业提醒", "周五前提交", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(), "task", 55L);
+
+        assertThat(saved.getRelatedType()).isEqualTo("TASK");
+        assertThat(saved.getRelatedId()).isEqualTo(55L);
+        verify(notificationService).batchSendNotifications(any(), eq("作业提醒"), anyString(),
+                eq("ANNOUNCEMENT"), anyString(), anyString(), eq("/student/courses/3/tasks"),
+                anyString(), eq("ANNOUNCEMENT:100"));
+
+        Task otherCourse = new Task();
+        otherCourse.setId(56L);
+        otherCourse.setCourseId(9L);
+        when(taskService.getById(56L)).thenReturn(otherCourse);
+        assertThatThrownBy(() -> service.publish(3L, null, null, "t", "c", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(), "TASK", 56L))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(ApiCode.BAD_REQUEST));
+    }
+
+    @Test
+    @DisplayName("关联考试：非课程公告 / 空 ID / 未知类型均拒绝")
+    void publishRejectsInvalidRelatedBusiness() {
+        Task task = new Task();
+        task.setId(55L);
+        task.setCourseId(3L);
+        when(taskService.getById(55L)).thenReturn(task);
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.publish(null, 8L, null, "t", "c", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(), "TASK", 55L))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getMessage()).contains("课程公告"));
+        assertThatThrownBy(() -> service.publish(3L, null, null, "t", "c", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(), "TASK", null))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getMessage()).contains("同时"));
+        assertThatThrownBy(() -> service.publish(3L, null, null, "t", "c", 2L,
+                Announcement.ROLE_TEACHER, null, false, List.of(), "USER", 1L))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getMessage()).contains("仅支持"));
+    }
+
+    @Test
+    @DisplayName("提醒未读：只发未读受众、排除发布人、同日幂等不再发")
+    void remindUnreadOnlyTargetsUnreadOncePerDay() {
+        Announcement announcement = new Announcement();
+        announcement.setId(300L);
+        announcement.setCourseId(3L);
+        announcement.setPublisherId(2L);
+        announcement.setTitle("期中安排");
+        announcement.setStatus(Announcement.STATUS_PUBLISHED);
+        rows.put(300L, announcement);
+
+        when(enrollmentService.list(ArgumentMatchers.<Wrapper<CourseEnrollment>>any()))
+                .thenReturn(List.of(enrollment(1L), enrollment(2L)));
+        Course course = new Course();
+        course.setId(3L);
+        course.setTeacherId(3L);
+        when(courseService.getById(3L)).thenReturn(course);
+        com.aicourse.entity.AnnouncementRead read = new com.aicourse.entity.AnnouncementRead();
+        read.setAnnouncementId(300L);
+        read.setUserId(1L);
+        when(readMapper.selectList(any())).thenReturn(List.of(read));
+        when(notificationService.count(any())).thenReturn(0L, 1L);
+
+        com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO result = service.remindUnread(300L);
+
+        assertThat(result.getUnreadCount()).isEqualTo(1);
+        assertThat(result.getNotifiedCount()).isEqualTo(1);
+        assertThat(result.getAlreadyReminded()).isFalse();
+        assertThat(result.getDedupeKey()).startsWith("ANNOUNCEMENT_REMIND:300:");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Long>> idsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(notificationService).batchSendNotifications(idsCaptor.capture(), eq("公告提醒：期中安排"),
+                anyString(), eq("ANNOUNCEMENT"), eq("ANNOUNCEMENT_REMIND"), anyString(), anyString(),
+                anyString(), eq(result.getDedupeKey()));
+        // 1 已读、2 是发布人 → 只剩 3（课程教师）
+        assertThat(idsCaptor.getValue()).containsExactly(3L);
+
+        when(notificationService.count(any())).thenReturn(1L);
+        com.aicourse.vo.NoticeVOs.AnnouncementRemindResultVO again = service.remindUnread(300L);
+        assertThat(again.getAlreadyReminded()).isTrue();
+        assertThat(again.getNotifiedCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("提醒未读：公告不存在 404、撤回公告 400")
+    void remindUnreadRejectsMissingAndWithdrawn() {
+        assertThatThrownBy(() -> service.remindUnread(404L))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(ApiCode.NOT_FOUND));
+        Announcement withdrawn = new Announcement();
+        withdrawn.setId(301L);
+        withdrawn.setStatus(Announcement.STATUS_WITHDRAWN);
+        rows.put(301L, withdrawn);
+        assertThatThrownBy(() -> service.remindUnread(301L))
+                .isInstanceOfSatisfying(BusinessException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(ApiCode.BAD_REQUEST));
+    }
+
+    @Test
     @DisplayName("公告已读：首读幂等写一条，批量已读按用户过滤")
     void markReadIsIdempotentAndBatchReadable() {
         when(readMapper.selectCount(any())).thenReturn(0L, 1L);
@@ -435,3 +552,6 @@ class AnnouncementServiceImplTest {
         assertThat(service.readIds(8L, List.of(7L, 9L))).containsExactly(7L);
     }
 }
+
+
+
