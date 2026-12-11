@@ -10,12 +10,14 @@ import com.aicourse.entity.CourseChapter;
 import com.aicourse.service.ChapterLearningService;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.component.chapter.ChapterAnnotationComponent;
+import com.aicourse.service.component.chapter.ChapterItemCompletionComponent;
 import com.aicourse.service.component.chapter.ChapterItemManageComponent;
 import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
 import com.aicourse.service.component.chapter.ChapterItemReconcileComponent;
 import com.aicourse.service.component.chapter.ChapterItemViewComponent;
 import com.aicourse.service.component.chapter.ChapterOutlineComponent;
 import com.aicourse.service.component.chapter.ChapterQuizComponent;
+import com.aicourse.vo.ChapterItemCompletionDetailVO;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +38,7 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
     private final ChapterItemProgressComponent progressComponent;
     private final ChapterQuizComponent quizComponent;
     private final ChapterAnnotationComponent annotationComponent;
+    private final ChapterItemCompletionComponent completionComponent;
     private final CourseChapterService chapterService;
 
     public ChapterLearningServiceImpl(ChapterItemReconcileComponent reconcileComponent,
@@ -45,6 +48,7 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
                                       ChapterItemProgressComponent progressComponent,
                                       ChapterQuizComponent quizComponent,
                                       ChapterAnnotationComponent annotationComponent,
+                                      ChapterItemCompletionComponent completionComponent,
                                       CourseChapterService chapterService) {
         this.reconcileComponent = reconcileComponent;
         this.outlineComponent = outlineComponent;
@@ -53,6 +57,7 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
         this.progressComponent = progressComponent;
         this.quizComponent = quizComponent;
         this.annotationComponent = annotationComponent;
+        this.completionComponent = completionComponent;
         this.chapterService = chapterService;
     }
 
@@ -146,6 +151,12 @@ public class ChapterLearningServiceImpl implements ChapterLearningService {
     @Override
     public void deleteAnnotation(Long userId, Long annotationId) {
         annotationComponent.delete(userId, annotationId);
+    }
+
+    @Override
+    public ChapterItemCompletionDetailVO completionDetail(Long itemId, String status,
+                                                         Authentication auth) {
+        return completionComponent.detail(itemId, status, auth);
     }
 
     /**

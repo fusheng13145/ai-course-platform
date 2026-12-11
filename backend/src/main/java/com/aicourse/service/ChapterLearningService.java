@@ -5,6 +5,7 @@ import com.aicourse.dto.ChapterItemProgressDTO;
 import com.aicourse.dto.ChapterItemReorderDTO;
 import com.aicourse.dto.ChapterItemSaveDTO;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
+import com.aicourse.vo.ChapterItemCompletionDetailVO;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
@@ -58,4 +59,7 @@ public interface ChapterLearningService {
     Map<String, Object> addAnnotation(Long userId, Long courseId, Long itemId, ChapterAnnotationSaveDTO dto);
 
     void deleteAnnotation(Long userId, Long annotationId);
+
+    /** 教师侧任务点完成明细；{@code status} 只筛名单行，汇总仍为全班口径。 */
+    ChapterItemCompletionDetailVO completionDetail(Long itemId, String status, Authentication auth);
 }

@@ -10,6 +10,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ChapterLearningService;
 import com.aicourse.service.CourseChapterService;
+import com.aicourse.vo.ChapterItemCompletionDetailVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -134,6 +136,78 @@ public class ChapterItemController {
                                           Authentication auth) {
         learningService.reorderItems(chapterId, dto, auth);
         return ApiResponse.success("排序更新成功", null);
+    }
+
+    /**
+     * 任务点完成明细（教师 / 管理员；归档后仍可查看）。
+     *
+     * <p>名单只含在读（is_active=1 且审批通过）学生；没有进度行的人状态为 NOT_STARTED，
+     * 有效秒 0、时间为空，不用 0 冒充完成。{@code status} 只筛名单行，汇总数字仍是全班口径。</p>
+     *
+     * @param itemId 任务点ID
+     * @param status 空 / ALL / COMPLETED / IN_PROGRESS / NOT_STARTED
+     * @return 名单与汇总
+     */
+    @GetMapping("/chapter-items/{itemId}/completion-detail")
+    public ApiResponse<ChapterItemCompletionDetailVO> completionDetail(
+            @PathVariable Long itemId,
+            @RequestParam(required = false) String status,
+            Authentication auth) {
+        return ApiResponse.success(learningService.completionDetail(itemId, status, auth));
+    }
+
+    /**
+     * 导出任务点完成明细 CSV（UTF-8 带 BOM，Excel 直接打开不乱码）。
+     *
+     * <p>列：学号、姓名、状态、有效秒、最近学习时间、完成时间。筛选条件与明细接口一致。</p>
+     *
+     * @param itemId 任务点ID
+     * @param status 空 / ALL / COMPLETED / IN_PROGRESS / NOT_STARTED
+     * @return CSV 文件
+     */
+    @GetMapping("/chapter-items/{itemId}/completion-detail/export")
+    public org.springframework.http.ResponseEntity<byte[]> exportCompletionDetail(
+            @PathVariable Long itemId,
+            @RequestParam(required = false) String status,
+            Authentication auth) {
+        ChapterItemCompletionDetailVO detail = learningService.completionDetail(itemId, status, auth);
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("学号,姓名,状态,有效秒,最近学习时间,完成时间\n");
+        for (ChapterItemCompletionDetailVO.Row row : detail.rows()) {
+            csv.append(csvCell(row.studentNo())).append(',')
+                    .append(csvCell(row.name())).append(',')
+                    .append(statusLabel(row.status())).append(',')
+                    .append(row.effectiveSeconds()).append(',')
+                    .append(timeText(row.lastActiveAt())).append(',')
+                    .append(timeText(row.completedAt())).append('\n');
+        }
+        String fileName = "任务点-" + itemId + "-完成明细.csv";
+        String encoded = java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename*=UTF-8''" + encoded)
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private String statusLabel(String status) {
+        return switch (status) {
+            case ChapterItemCompletionDetailVO.STATUS_COMPLETED -> "已完成";
+            case ChapterItemCompletionDetailVO.STATUS_IN_PROGRESS -> "进行中";
+            default -> "未开始";
+        };
+    }
+
+    private String timeText(java.time.LocalDateTime time) {
+        return time == null ? "" : time.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+    }
+
+    private String csvCell(String value) {
+        if (value == null) {
+            return "";
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     private CourseChapter requireChapter(Long chapterId) {

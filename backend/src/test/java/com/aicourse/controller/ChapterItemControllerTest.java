@@ -8,6 +8,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ChapterLearningService;
 import com.aicourse.service.CourseChapterService;
+import com.aicourse.vo.ChapterItemCompletionDetailVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -266,6 +268,56 @@ class ChapterItemControllerTest extends ControllerTestBase {
 
         verify(learningService, never()).createItem(any(), any(), any());
         verify(learningService, never()).reorderItems(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /chapter-items/{itemId}/completion-detail - 状态筛选透传，学生 403 不到服务层")
+    void completionDetail_delegatesAndGuards() throws Exception {
+        ChapterItemCompletionDetailVO detail = new ChapterItemCompletionDetailVO(
+                2, 1, 0,
+                List.of(new ChapterItemCompletionDetailVO.Row(1L, "2422107001", "张三",
+                        "COMPLETED", 620, java.time.LocalDateTime.of(2026, 12, 10, 9, 30),
+                        java.time.LocalDateTime.of(2026, 12, 10, 9, 30))));
+        when(learningService.completionDetail(eq(501L), eq("COMPLETED"), any())).thenReturn(detail);
+
+        mockMvc.perform(get("/chapter-items/501/completion-detail").param("status", "COMPLETED")
+                        .with(withUser(7L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.studentCount").value(2))
+                .andExpect(jsonPath("$.data.completedCount").value(1))
+                .andExpect(jsonPath("$.data.rows[0].studentNo").value("2422107001"))
+                .andExpect(jsonPath("$.data.rows[0].effectiveSeconds").value(620));
+
+        doThrow(new BusinessException(ApiCode.FORBIDDEN, "无权操作该课程"))
+                .when(learningService).completionDetail(eq(501L), any(), any());
+        mockMvc.perform(get("/chapter-items/501/completion-detail").with(withUser(8L, "STUDENT")))
+                .andExpect(status().isForbidden());
+        verify(learningService).completionDetail(eq(501L), eq("COMPLETED"), any());
+    }
+
+    @Test
+    @DisplayName("GET /chapter-items/{itemId}/completion-detail/export - UTF-8 BOM、中文表头与空时间单元格")
+    void exportCompletionDetail_writesCsvWithBom() throws Exception {
+        ChapterItemCompletionDetailVO detail = new ChapterItemCompletionDetailVO(
+                2, 1, 0,
+                List.of(new ChapterItemCompletionDetailVO.Row(1L, "2422107001", "张三",
+                                "COMPLETED", 620, java.time.LocalDateTime.of(2026, 12, 10, 9, 30),
+                                java.time.LocalDateTime.of(2026, 12, 10, 9, 30)),
+                        new ChapterItemCompletionDetailVO.Row(2L, "2422107002", "李四",
+                                "NOT_STARTED", 0, null, null)));
+        when(learningService.completionDetail(eq(501L), eq(null), any())).thenReturn(detail);
+
+        byte[] body = mockMvc.perform(get("/chapter-items/501/completion-detail/export")
+                        .with(withUser(7L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("text/csv")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        String csv = new String(body, java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals('\uFEFF', csv.charAt(0));
+        assertTrue(csv.contains("学号,姓名,状态,有效秒,最近学习时间,完成时间"));
+        assertTrue(csv.contains("\"2422107001\",\"张三\",已完成,620,2026-12-10 09:30,2026-12-10 09:30"));
+        assertTrue(csv.contains("\"2422107002\",\"李四\",未开始,0,,\n"));
     }
 
     @Test
