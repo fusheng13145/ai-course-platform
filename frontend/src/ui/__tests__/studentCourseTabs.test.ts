@@ -37,6 +37,11 @@ const discussionApi = vi.hoisted(() => ({
   closeTopic: vi.fn(),
   deletePost: vi.fn(),
 }))
+const discussionNamed = vi.hoisted(() => ({
+  getCourseStats: vi.fn(),
+  getMyStats: vi.fn(),
+  scorePost: vi.fn(),
+}))
 
 vi.mock('@/api/task', () => ({ default: taskApi }))
 vi.mock('@/api/chapter', () => ({ default: chapterApi }))
@@ -45,6 +50,9 @@ vi.mock('@/api/student', () => ({ default: studentApi }))
 vi.mock('@/api/common', () => ({ default: commonApi }))
 vi.mock('@/api/discussion', () => ({
   default: discussionApi,
+  getCourseStats: discussionNamed.getCourseStats,
+  getMyStats: discussionNamed.getMyStats,
+  scorePost: discussionNamed.scorePost,
   normalizeDiscussionTopic: (topic: unknown) => topic,
   normalizeDiscussionPost: (post: unknown) => post,
 }))
@@ -100,6 +108,18 @@ beforeEach(() => {
   discussionApi.replyTopic.mockResolvedValue({ data: {} })
   discussionApi.likePost.mockResolvedValue({ data: { liked: true, likeCount: 1 } })
   discussionApi.createTopic.mockResolvedValue({ data: {} })
+  discussionNamed.getMyStats.mockResolvedValue({
+    data: {
+      courseId: COURSE_ID,
+      topicCount: 0,
+      participatedTopicCount: 0,
+      participationScore: null,
+      postCount: 0,
+      scoredPostCount: 0,
+      qualityScore: null,
+      gradeComponents: [],
+    },
+  })
 })
 
 describe('学生课程 · 作业页签', () => {
@@ -548,6 +568,54 @@ describe('学生课程 · 讨论页签', () => {
     expect(findButton(wrapper, '关闭话题')).toBeUndefined()
     expect(findButton(wrapper, '删除')).toBeUndefined()
     expect(wrapper.text()).toContain('我先说')
+    wrapper.unmount()
+  })
+
+  it('学生看到参与分/质量分与成绩方案计分依据', async () => {
+    discussionNamed.getMyStats.mockResolvedValue({
+      data: {
+        courseId: COURSE_ID,
+        topicCount: 3,
+        participatedTopicCount: 2,
+        participationScore: 66.67,
+        postCount: 3,
+        scoredPostCount: 2,
+        qualityScore: 85,
+        gradeComponents: [
+          {
+            key: 'DISCUSSION',
+            name: '讨论质量',
+            weight: 20,
+            score: 85,
+            contribution: 17,
+            graded: true,
+            source: 'discussion_quality',
+          },
+        ],
+      },
+    })
+
+    const wrapper = mountDiscussion('student')
+    await flushPromises()
+
+    expect(discussionNamed.getMyStats).toHaveBeenCalledWith(COURSE_ID)
+    const text = wrapper.text()
+    expect(text).toContain('参与分 66.67')
+    expect(text).toContain('2/3 话题')
+    expect(text).toContain('质量分 85')
+    expect(text).toContain('2/3 条已评分')
+    expect(text).toContain('讨论质量 20%')
+    wrapper.unmount()
+  })
+
+  it('成绩方案未计入讨论时说明由教师配置，不冒充 0 分', async () => {
+    const wrapper = mountDiscussion('student')
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('质量分')
+    expect(text).toContain('未评分')
+    expect(text).toContain('未计入成绩方案')
     wrapper.unmount()
   })
 

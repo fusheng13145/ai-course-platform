@@ -158,6 +158,32 @@ export const getCourseStats = (
 ): Promise<ApiEnvelope<CourseDiscussionStats>> =>
   request.get(`/discussion/course/${courseId}/stats`) as Promise<ApiEnvelope<CourseDiscussionStats>>
 
+/** 成绩方案里的讨论维度（只含 source=discussion_* 的构成项）。 */
+export interface DiscussionGradeComponent {
+  key?: string
+  name?: string
+  weight?: number
+  score?: number | string | null
+  contribution?: number | string
+  graded?: boolean
+  source?: string
+}
+
+/** 学生本人讨论得分：参与分/质量分与成绩方案构成。 */
+export interface MyDiscussionStats {
+  courseId?: number | string
+  topicCount?: number
+  participatedTopicCount?: number
+  participationScore?: number | string | null
+  postCount?: number
+  scoredPostCount?: number
+  qualityScore?: number | string | null
+  gradeComponents?: DiscussionGradeComponent[] | null
+}
+
+export const getMyStats = (courseId: number | string): Promise<ApiEnvelope<MyDiscussionStats>> =>
+  request.get(`/discussion/course/${courseId}/my-stats`) as Promise<ApiEnvelope<MyDiscussionStats>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -176,6 +202,7 @@ export default {
   reportPost,
   scorePost,
   getCourseStats,
+  getMyStats,
   // normalize 助手同为模块对外接口：默认导出须与具名导出保持一致
   // （passthrough.test.ts 的「默认导出完整性」用例钉住该口径）。
   normalizeDiscussionTopic,

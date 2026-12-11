@@ -12,6 +12,7 @@ import discussionApi, {
   createTopic,
   deleteTopic,
   getCourseStats,
+  getMyStats,
   getTopics,
   markEssence,
   normalizeDiscussionPost,
@@ -208,5 +209,17 @@ describe('discussion API response normalization', () => {
     const res = await getCourseStats(4007)
     expect(requestMocks.get).toHaveBeenCalledWith('/discussion/course/4007/stats')
     expect(res.data.topicCount).toBe(3)
+  })
+
+  it('学生本人讨论得分 → GET /discussion/course/{id}/my-stats', async () => {
+    requestMocks.get.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: { participationScore: 66.67, qualityScore: 85, gradeComponents: [] },
+    })
+    const res = await getMyStats(4007)
+    expect(requestMocks.get).toHaveBeenCalledWith('/discussion/course/4007/my-stats')
+    expect(res.data.participationScore).toBe(66.67)
+    expect(discussionApi.getMyStats).toBe(getMyStats)
   })
 })

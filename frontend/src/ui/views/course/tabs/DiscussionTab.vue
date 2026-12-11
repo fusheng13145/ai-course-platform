@@ -25,6 +25,33 @@
       <p>{{ loadError }}</p>
     </div>
 
+    <div v-if="isStudent && !compact && (myStats || myStatsError)" class="topic-stats">
+      <template v-if="myStats">
+        <span class="chip chip-info">
+          参与分 {{ myStats.participationScore ?? '—' }} ·
+          {{ myStats.participatedTopicCount ?? 0 }}/{{ myStats.topicCount ?? 0 }} 话题
+        </span>
+        <span class="chip chip-info">
+          质量分 {{ myStats.qualityScore ?? '未评分' }} · {{ myStats.scoredPostCount ?? 0 }}/{{
+            myStats.postCount ?? 0
+          }}
+          条已评分
+        </span>
+        <span
+          v-for="component in myStats.gradeComponents"
+          :key="component.key || component.name"
+          class="chip chip-mute"
+        >
+          {{ component.name || component.key }} {{ component.weight ?? 0 }}% ·
+          {{ component.score ?? '未评分' }}
+        </span>
+        <span v-if="!myStats.gradeComponents?.length" class="chip chip-mute">未计入成绩方案</span>
+      </template>
+      <span v-else class="chip chip-warn">
+        讨论得分未能加载 <button class="text-btn" @click="loadMyStats">重试</button>
+      </span>
+    </div>
+
     <section class="card">
       <header class="card-head">
         <div>
@@ -321,8 +348,9 @@
     <!-- 教师评分（V51） -->
     <Modal v-model:open="scoreOpen" title="回复评分" width="420px">
       <p class="modal-hint">
-        评分只作为形成性评价留痕，当前<b>不计入成绩方案</b>（口径待定：按均分还是最高分）。0-100
-        分。
+        评分
+        0-100，作为成绩方案「讨论质量」来源的均分；是否计入总评与权重由任课教师在「成绩方案」中配置，未评分不按
+        0。
       </p>
       <label class="field span-2">
         <span>分数 *</span>
@@ -380,11 +408,13 @@ import type { Role } from '../../../nav'
 import { useAuthStore } from '@/stores/auth'
 import discussionApi, {
   getCourseStats,
+  getMyStats,
   normalizeDiscussionPost,
   normalizeDiscussionTopic,
   scorePost,
   type CourseDiscussionStats,
   type DiscussionLikeResult,
+  type MyDiscussionStats,
 } from '@/api/discussion'
 import chapterApi from '@/api/chapter'
 import { pickList, readTotal, unwrap } from '@/utils/response'
@@ -432,6 +462,8 @@ const props = withDefaults(
 const { toast } = useUi()
 const auth = useAuthStore()
 const currentUserId = computed(() => Number(auth.userId) || null)
+/** 学生本人讨论得分：只在学生课程页签展示（学习页右栏空间不足）。 */
+const isStudent = computed(() => props.role === 'student')
 /** 置顶 / 关闭 / 加精 / 删除他人内容：本课程教师或管理员。 */
 const canGovern = computed(() => props.role === 'teacher' || props.role === 'admin')
 function isAuthor(row: Row): boolean {
@@ -470,6 +502,8 @@ const size = 20
 const topicsTotal = ref(0)
 const pageCount = computed(() => Math.max(1, Math.ceil(topicsTotal.value / size)))
 const stats = ref<CourseDiscussionStats | null>(null)
+const myStats = ref<MyDiscussionStats | null>(null)
+const myStatsError = ref(false)
 const scoreOpen = ref(false)
 const scoring = ref(false)
 const scoreError = ref('')
@@ -641,6 +675,19 @@ async function loadStats() {
   }
 }
 
+/** 学生本人讨论得分：失败只标记本地错误，不影响话题列表。 */
+async function loadMyStats() {
+  if (!props.courseId || !isStudent.value) return
+  myStatsError.value = false
+  try {
+    myStats.value = unwrap<MyDiscussionStats>(await getMyStats(props.courseId)) ?? null
+  } catch (error) {
+    logger.error('加载讨论得分失败', error)
+    myStats.value = null
+    myStatsError.value = true
+  }
+}
+
 function openScore(post: Row) {
   scoreTarget.value = post
   scoreValue.value = post.score != null ? String(post.score) : ''
@@ -727,6 +774,7 @@ async function createTopic() {
       chapterScope.value = createForm.chapterId
     page.value = 1
     await loadTopics()
+    if (isStudent.value) void loadMyStats()
   } catch (error) {
     formError.value = '发布失败，请稍后重试'
     logger.error('发布话题失败', error)
@@ -780,6 +828,7 @@ async function sendReply() {
     replyTarget.value = null
     selectedMentionIds.value = []
     await openDetail({ id: currentTopicId.value } as Row)
+    if (isStudent.value) void loadMyStats()
   } catch (error) {
     detailError.value = '回复失败，请稍后重试'
     logger.error('回复话题失败', error)
@@ -962,6 +1011,7 @@ watch(
   () => {
     page.value = 1
     void loadTopics()
+    if (isStudent.value) void loadMyStats()
   },
   { immediate: true },
 )
