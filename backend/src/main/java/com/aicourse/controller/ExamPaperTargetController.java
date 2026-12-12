@@ -36,6 +36,7 @@ public class ExamPaperTargetController {
      * 查询试卷目标教学班。
      */
     @GetMapping("/{id}/targets")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Operation(summary = "查询试卷目标教学班", description = "返回试卷可见范围与目标教学班ID")
     public ApiResponse<Map<String, Object>> getTargets(@PathVariable Long id, Authentication auth) {
         return ApiResponse.success(examPaperApplicationService.targets(id, auth));

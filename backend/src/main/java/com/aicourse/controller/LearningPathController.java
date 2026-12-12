@@ -12,6 +12,7 @@ import com.aicourse.dto.LearningPathSaveDTO;
 import com.aicourse.entity.LearningPath;
 import com.aicourse.entity.LearningPathNode;
 import com.aicourse.exception.BusinessException;
+import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.RoleUtil;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.LearningPathNodeService;
@@ -40,16 +41,19 @@ public class LearningPathController {
     private final LearningPathNodeService learningPathNodeService;
     private final CourseEnrollmentService enrollmentService;
     private final com.aicourse.application.learning.LearningPathApplicationService learningPathApplicationService;
+    private final CourseAccessControl courseAccessControl;
 
     public LearningPathController(LearningPathService learningPathService,
                                   LearningPathNodeService learningPathNodeService,
                                   CourseEnrollmentService enrollmentService,
                                   com.aicourse.application.learning.LearningPathApplicationService
-                                          learningPathApplicationService) {
+                                          learningPathApplicationService,
+                                  CourseAccessControl courseAccessControl) {
         this.learningPathService = learningPathService;
         this.learningPathNodeService = learningPathNodeService;
         this.enrollmentService = enrollmentService;
         this.learningPathApplicationService = learningPathApplicationService;
+        this.courseAccessControl = courseAccessControl;
     }
 
     /**
@@ -174,6 +178,8 @@ public class LearningPathController {
         if (userId == null) {
             return ApiResponse.error(ApiCode.BAD_REQUEST, "用户ID不能为空");
         }
+        // 路径节点取自课程知识点；未选课/非本课程教师不得借此读取他课知识结构
+        courseAccessControl.assertCanReadCourse(courseId, auth);
         List<LearningPathNode> nodes = learningPathService.generateLearningPath(userId, courseId);
         return ApiResponse.success(LearningPathVOs.NodeVO.from(nodes));
     }
@@ -193,6 +199,8 @@ public class LearningPathController {
     @GetMapping("/active/{courseId}")
     public ApiResponse<LearningPathVOs.PathVO> getActivePath(@PathVariable Long courseId, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
+        // 只返回本人路径，但 courseId 仍须可读：否则可探测他课是否存在活跃路径
+        courseAccessControl.assertCanReadCourse(courseId, auth);
         LearningPath activePath = learningPathService.getActivePath(userId, courseId);
         return ApiResponse.success(LearningPathVOs.PathVO.from(activePath));
     }

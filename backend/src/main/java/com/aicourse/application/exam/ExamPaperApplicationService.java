@@ -324,6 +324,7 @@ public class ExamPaperApplicationService {
         ExamPaper paper = requirePaper(paperId);
         examPaperAccessControl.assertCanRead(paper, auth);
         activityVisibilityGuard.assertVisibleExamPaper(paper, auth);
+        assertPublishedForStudent(paper, auth);
 
         List<ExamQuestion> examQuestions = examQuestionService.list(
                 new LambdaQueryWrapper<ExamQuestion>()
@@ -510,6 +511,7 @@ public class ExamPaperApplicationService {
         ExamPaper paper = requirePaper(paperId);
         examPaperAccessControl.assertCanRead(paper, auth);
         activityVisibilityGuard.assertVisibleExamPaper(paper, auth);
+        assertPublishedForStudent(paper, auth);
 
         List<ExamQuestion> examQuestionList = examQuestionService.list(
                 new LambdaQueryWrapper<ExamQuestion>().eq(ExamQuestion::getExamPaperId, paperId));
@@ -557,6 +559,7 @@ public class ExamPaperApplicationService {
     public Map<String, Object> targets(Long paperId, Authentication auth) {
         ExamPaper paper = requirePaper(paperId);
         activityVisibilityGuard.assertVisibleExamPaper(paper, auth);
+        assertPublishedForStudent(paper, auth);
         return ActivityTargetsPayload.of(
                 ActivityVisibility.normalize(paper.getVisibility()),
                 activityTargetService.examPaperTargetClassIds(paperId));
@@ -587,6 +590,20 @@ public class ExamPaperApplicationService {
             throw new BusinessException(ApiCode.NOT_FOUND, "试卷不存在：" + id);
         }
         return paper;
+    }
+
+    /**
+     * 学生只能看到已发布试卷：未发布草稿的题目、目标教学班、学情统计均不得提前暴露。
+     *
+     * <p>对未发布试卷返回 404 而非 403——403 会确认“这个 id 存在”，可用于枚举草稿。</p>
+     */
+    private void assertPublishedForStudent(ExamPaper paper, Authentication auth) {
+        if (RoleUtil.isTeacherOrAdmin(auth)) {
+            return;
+        }
+        if (!ExamPaperStatus.PUBLISHED.name().equalsIgnoreCase(paper.getStatus())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "试卷不存在");
+        }
     }
 
     /** 回填 {@code courseName}（非持久化展示字段），去重后一次批量查询，避免 N+1。 */

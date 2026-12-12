@@ -10,6 +10,7 @@ import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.AutoComposeDTO;
 import com.aicourse.dto.ExamPaperSaveDTO;
 import com.aicourse.entity.ExamPaper;
+import com.aicourse.entity.ExamPaperStatus;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
@@ -107,6 +108,11 @@ public class ExamPaperController {
     public ApiResponse<ExamPaperVO> getById(@PathVariable Long id, Authentication auth) {
         ExamPaper examPaper = examPaperService.getById(id);
         activityVisibilityGuard.assertVisibleExamPaper(examPaper, auth);
+        // 学生只能看已发布试卷：草稿详情同样返回 404，避免按 id 枚举未发布试卷
+        if (!com.aicourse.security.RoleUtil.isTeacherOrAdmin(auth)
+                && !ExamPaperStatus.PUBLISHED.name().equalsIgnoreCase(examPaper.getStatus())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "试卷不存在");
+        }
         return ApiResponse.success(ExamPaperVO.from(examPaper));
     }
 
@@ -199,6 +205,7 @@ public class ExamPaperController {
 
     /** 试卷知识点学情回流：已阅卷会话按知识点聚合得分率，薄弱点排前。 */
     @GetMapping("/{id}/knowledge-analysis")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Operation(summary = "试卷知识点学情回流",
             description = "只统计已阅卷会话；一题多知识点分别计入；scoreRate<60 标记薄弱点")
     public ApiResponse<ExamKnowledgeAnalysisVO> knowledgeAnalysis(@PathVariable Long id,

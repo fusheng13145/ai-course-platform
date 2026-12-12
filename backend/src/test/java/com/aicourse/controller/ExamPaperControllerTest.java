@@ -172,6 +172,17 @@ class ExamPaperControllerTest extends ControllerTestBase {
     }
 
     @Test
+    @DisplayName("GET /exam-papers/1 - 学生访问未发布草稿返回404（不确认试卷存在）")
+    void getById_student_draft_returns_404() throws Exception {
+        ExamPaper paper = new ExamPaper();
+        paper.setId(1L);
+        paper.setStatus("DRAFT");
+        when(examPaperService.getById(eq(1L))).thenReturn(paper);
+        mockMvc.perform(get("/exam-papers/1").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("GET /exam-papers/1 - 未认证返回401")
     void getById_unauthorized_returns_401() throws Exception {
         mockMvc.perform(get("/exam-papers/1"))

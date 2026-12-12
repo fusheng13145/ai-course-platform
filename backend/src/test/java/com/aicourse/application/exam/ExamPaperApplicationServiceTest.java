@@ -264,6 +264,18 @@ class ExamPaperApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("题目读取：学生访问未发布草稿返回404，且不查题目")
+    void listQuestions_studentDraft_returns404() {
+        ExamPaper paper = paper(1L, 9L);
+        paper.setStatus("DRAFT");
+        when(examPaperService.getById(1L)).thenReturn(paper);
+
+        assertThrows(com.aicourse.exception.BusinessException.class,
+                () -> service.listQuestions(1L, student));
+        verify(examQuestionService, never()).list(any(Wrapper.class));
+    }
+
+    @Test
     @DisplayName("题目读取：教师拿到完整题目；题目缺失的行被跳过")
     void listQuestions_teacherGetsFullQuestionsAndSkipsMissing() {
         when(examPaperService.getById(1L)).thenReturn(paper(1L, 9L));
@@ -594,6 +606,7 @@ class ExamPaperApplicationServiceTest {
         ExamPaper paper = new ExamPaper();
         paper.setId(id);
         paper.setCourseId(courseId);
+        paper.setStatus("PUBLISHED");
         return paper;
     }
 
