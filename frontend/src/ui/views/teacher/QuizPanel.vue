@@ -66,7 +66,13 @@
         </label>
         <label class="field">
           <span>限时（分钟）</span>
-          <input v-model.number="form.timeLimitMinutes" class="input" type="number" min="1" max="30" />
+          <input
+            v-model.number="form.timeLimitMinutes"
+            class="input"
+            type="number"
+            min="1"
+            max="30"
+          />
         </label>
         <div class="field span-2">
           <TaskQuestionPicker v-model="form.questionIds" :course-id="courseId ?? ''" />
@@ -216,8 +222,7 @@ async function load() {
   error.value = ''
   try {
     const list = unwrap(await interactionApi.getQuizList(props.courseId)) as
-      | Record<string, unknown>[]
-      | undefined
+      Record<string, unknown>[] | undefined
     rows.value = Array.isArray(list) ? list : []
     emit('count', rows.value.length)
   } catch (err) {
