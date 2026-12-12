@@ -1,10 +1,14 @@
 package com.aicourse.service.component.ai;
 
+import com.aicourse.common.AiCallContext;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.User;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.RAGService;
+import com.aicourse.service.UserService;
 import com.aicourse.vo.QaSourceVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,12 +41,17 @@ class CourseEvidenceComponentTest {
     private RAGService ragService;
     @Mock
     private KnowledgePointService knowledgePointService;
+    @Mock
+    private UserService userService;
+    @Mock
+    private CourseKnowledgeBaseService courseKnowledgeBaseService;
 
     private CourseEvidenceComponent component;
 
     @BeforeEach
     void setUp() {
-        component = new CourseEvidenceComponent(ragService, knowledgePointService);
+        component = new CourseEvidenceComponent(
+                ragService, knowledgePointService, null, userService, courseKnowledgeBaseService);
     }
 
     private static KnowledgePoint point(Long id, String name, String description, Integer importance) {
@@ -64,6 +73,62 @@ class CourseEvidenceComponentTest {
                 .thenReturn(new RagRetrievalResult(List.of(source), "ENGINE", null, null));
 
         assertEquals(List.of(source), component.retrieve("什么是闭包", 1L, 5));
+    }
+
+    @Test
+    @DisplayName("retrieve：学生只拿到当前可召回文档的片段，非本班/已下线片段被丢弃（SC-03c 阴性对照）")
+    void retrieve_filtersByStudentVisibleDocuments() {
+        User student = new User();
+        student.setId(7L);
+        student.setRole("STUDENT");
+        when(userService.getById(7L)).thenReturn(student);
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(1L, 7L))
+                .thenReturn(java.util.Set.of("[资源] 本班讲义.pdf"));
+        RagSource own = new RagSource(1L, "[资源] 本班讲义.pdf", 0.9, "本班内容");
+        RagSource other = new RagSource(2L, "[资源] 他班讲义.pdf", 0.95, "他班内容");
+        when(ragService.retrieveTyped("q", 1L, 20))
+                .thenReturn(new RagRetrievalResult(List.of(other, own), "ENGINE", null, null));
+
+        List<RagSource> results = AiCallContext.run(7L, 1L, "QA_ASK",
+                () -> component.retrieve("q", 1L, 5));
+
+        assertEquals(List.of(own), results);
+        assertFalse(results.stream().anyMatch(s -> s.documentName().contains("他班")));
+    }
+
+    @Test
+    @DisplayName("retrieve：学生无任何可召回文档时直接返回空，不把索引里的越权片段送进 prompt")
+    void retrieve_emptyAllowlistSkipsEngine() {
+        User student = new User();
+        student.setId(7L);
+        student.setRole("STUDENT");
+        when(userService.getById(7L)).thenReturn(student);
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(1L, 7L))
+                .thenReturn(java.util.Set.of());
+
+        List<RagSource> results = AiCallContext.run(7L, 1L, "QA_ASK",
+                () -> component.retrieve("q", 1L, 5));
+
+        assertTrue(results.isEmpty());
+        verifyNoInteractions(ragService);
+    }
+
+    @Test
+    @DisplayName("retrieveMergedTyped：学生无可见文档时不调用引擎，也不把未过滤结果原样透传")
+    void mergedTyped_emptyAllowlistSkipsEngine() {
+        User student = new User();
+        student.setId(7L);
+        student.setRole("STUDENT");
+        when(userService.getById(7L)).thenReturn(student);
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(1L, 7L))
+                .thenReturn(java.util.Set.of());
+
+        RagRetrievalResult result = AiCallContext.run(7L, 1L, "QA_ASK",
+                () -> component.retrieveMergedTyped("q", 1L, 5));
+
+        assertTrue(result.results().isEmpty());
+        assertFalse(result.engineReady());
+        verifyNoInteractions(ragService);
     }
 
     @Test

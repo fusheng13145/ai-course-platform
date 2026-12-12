@@ -43,11 +43,13 @@ class CourseKnowledgeBaseServiceImplTest {
     private final ResourceService resourceService = mock(ResourceService.class);
     private final com.aicourse.service.CourseCorpusVersionService corpusVersionService =
             mock(com.aicourse.service.CourseCorpusVersionService.class);
+    private final com.aicourse.service.CourseEnrollmentService enrollmentService =
+            mock(com.aicourse.service.CourseEnrollmentService.class);
 
     private CourseKnowledgeBaseServiceImpl service(boolean ragEnabled) {
         return new CourseKnowledgeBaseServiceImpl(
                 ragEnabled, ragService, courseService, courseChapterService, resourceService,
-                corpusVersionService);
+                corpusVersionService, enrollmentService);
     }
 
     // ---------- 1. 引擎未启用 ----------
@@ -577,6 +579,40 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     // ---------- 夹具 ----------
+
+    @Test
+    @DisplayName("学生可召回文档：班级级资源只保留本班与未限定班级的资源")
+    void studentVisibleNames_filterByTeachingClass() {
+        com.aicourse.entity.CourseEnrollment enrollment = new com.aicourse.entity.CourseEnrollment();
+        enrollment.setStudentId(7L);
+        enrollment.setCourseId(1L);
+        enrollment.setTeachingClassId(5L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(enrollmentService.getOne(any(LambdaQueryWrapper.class))).thenReturn(enrollment);
+        Resource common = resource(21L, "公共讲义.pdf", "全体", Resource.MODERATION_NORMAL);
+        Resource own = resource(22L, "本班讲义.pdf", "本班", Resource.MODERATION_NORMAL);
+        own.setTeachingClassId(5L);
+        Resource other = resource(23L, "他班讲义.pdf", "他班", Resource.MODERATION_NORMAL);
+        other.setTeachingClassId(6L);
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(common, own, other));
+
+        var names = service(false).studentVisibleDocumentNames(1L, 7L);
+
+        assertTrue(names.contains("[课程简介] 数据结构"));
+        assertTrue(names.contains("[资源] 公共讲义.pdf"));
+        assertTrue(names.contains("[资源] 本班讲义.pdf"));
+        assertFalse(names.contains("[资源] 他班讲义.pdf"));
+    }
+
+    @Test
+    @DisplayName("学生可召回文档：无有效选课返回空集合，不因课程存在而放行")
+    void studentVisibleNames_noEnrollmentIsEmpty() {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(enrollmentService.getOne(any(LambdaQueryWrapper.class))).thenReturn(null);
+
+        assertTrue(service(false).studentVisibleDocumentNames(1L, 7L).isEmpty());
+    }
 
     private void stubCourseWithChapterAndResource() {
         when(courseChapterService.list(any(LambdaQueryWrapper.class)))

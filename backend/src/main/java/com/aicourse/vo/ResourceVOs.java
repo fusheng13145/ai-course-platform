@@ -28,6 +28,8 @@ public final class ResourceVOs {
         private String url;
         private Long courseId;
         private Long chapterId;
+        /** 教学班可见范围：null = 课程全体学生；非 null = 仅该教学班。 */
+        private Long teachingClassId;
         private Long uploaderId;
         private LocalDateTime uploadTime;
         private String description;
@@ -49,6 +51,7 @@ public final class ResourceVOs {
             vo.setUrl(resource.getUrl());
             vo.setCourseId(resource.getCourseId());
             vo.setChapterId(resource.getChapterId());
+            vo.setTeachingClassId(resource.getTeachingClassId());
             vo.setUploaderId(resource.getUploaderId());
             vo.setUploadTime(resource.getUploadTime());
             vo.setDescription(resource.getDescription());

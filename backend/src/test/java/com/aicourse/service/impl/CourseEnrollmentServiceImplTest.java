@@ -506,4 +506,42 @@ class CourseEnrollmentServiceImplTest {
         assertEquals("计算机网络", rows.get(0).getCourseName());
         assertEquals("计网 1 班", rows.get(0).getTeachingClassName());
     }
+
+    // ===== studentTeachingClassId（SC-03c）=====
+
+    @Test
+    @DisplayName("studentTeachingClassId：空参数直接返回 null，不查库")
+    void studentTeachingClassId_nullArgs() {
+        assertNull(service.studentTeachingClassId(null, 1L));
+        assertNull(service.studentTeachingClassId(1L, null));
+        verifyNoInteractions(enrollmentMapper);
+    }
+
+    @Test
+    @DisplayName("studentTeachingClassId：无有效选课返回 null")
+    void studentTeachingClassId_noEnrollment() {
+        when(enrollmentMapper.selectOne(any(), eq(true))).thenReturn(null);
+        assertNull(service.studentTeachingClassId(1L, 10L));
+    }
+
+    @Test
+    @DisplayName("studentTeachingClassId：返回已审批选课上的教学班")
+    void studentTeachingClassId_returnsClass() {
+        CourseEnrollment enrollment = ce(1L, 1L, 10L, true);
+        enrollment.setApprovalStatus("APPROVED");
+        enrollment.setTeachingClassId(100L);
+        when(enrollmentMapper.selectOne(any(), eq(true))).thenReturn(enrollment);
+
+        assertEquals(100L, service.studentTeachingClassId(1L, 10L));
+    }
+
+    @Test
+    @DisplayName("studentTeachingClassId：选课未绑定教学班时返回 null")
+    void studentTeachingClassId_unboundClass() {
+        CourseEnrollment enrollment = ce(1L, 1L, 10L, true);
+        enrollment.setApprovalStatus("APPROVED");
+        when(enrollmentMapper.selectOne(any(), eq(true))).thenReturn(enrollment);
+
+        assertNull(service.studentTeachingClassId(1L, 10L));
+    }
 }

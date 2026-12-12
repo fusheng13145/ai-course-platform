@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * 课程资源查询控制器
@@ -79,7 +80,8 @@ public class ResourceController {
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Resource>()
                         .eq(Resource::getCourseId, courseId)
         );
-        return ResponseEntity.ok(ApiResponse.success(ResourceVOs.ResourceVO.from(resourceList)));
+        return ResponseEntity.ok(ApiResponse.success(
+                ResourceVOs.ResourceVO.from(filterForStudent(resourceList, courseId, auth))));
     }
 
     /**
@@ -110,6 +112,13 @@ public class ResourceController {
                     .body(ApiResponse.error(ApiCode.FORBIDDEN, "无权访问该课程资源"));
         }
         List<ChapterResourceTreeVO> tree = resourceService.getResourceTree(courseId);
+        if (resourceAccessSupport.isStudent(auth) && !resourceAccessSupport.isTeacher(auth)
+                && !resourceAccessSupport.isAdmin(auth)) {
+            tree = tree.stream()
+                    .map(node -> new ChapterResourceTreeVO(node.getChapterId(),
+                            filterForStudent(node.getResources(), courseId, auth)))
+                    .toList();
+        }
         return ResponseEntity.ok(ApiResponse.success(tree));
     }
 
@@ -146,6 +155,12 @@ public class ResourceController {
                     .body(ApiResponse.error(ApiCode.FORBIDDEN, "无权访问该课程资源"));
         }
         Page<Resource> result = resourceService.searchResources(keyword, courseId, page, size);
+        if (resourceAccessSupport.isStudent(auth) && !resourceAccessSupport.isTeacher(auth)
+                && !resourceAccessSupport.isAdmin(auth)) {
+            List<Resource> visible = filterForStudent(result.getRecords(), courseId, auth);
+            result.setRecords(visible);
+            result.setTotal(visible.size());
+        }
         return ResponseEntity.ok(ApiResponse.success(
                 PageSupport.toPage(result, ResourceVOs.ResourceVO::from)));
     }
@@ -203,7 +218,8 @@ public class ResourceController {
                     .body(ApiResponse.error(ApiCode.FORBIDDEN, "无权访问该课程资源"));
         }
         List<Resource> resources = resourceService.getResourcesByChapter(courseId, chapterId);
-        return ResponseEntity.ok(ApiResponse.success(ResourceVOs.ResourceVO.from(resources)));
+        return ResponseEntity.ok(ApiResponse.success(
+                ResourceVOs.ResourceVO.from(filterForStudent(resources, courseId, auth))));
     }
 
     /**
@@ -301,6 +317,22 @@ public class ResourceController {
 
     private Long currentUserId(Authentication auth) {
         return auth != null && auth.getPrincipal() instanceof Long userId ? userId : null;
+    }
+
+    /**
+     * 学生视角资源过滤：班级级资源只对目标教学班在册学生可见；教师/管理员原样返回。
+     * 与 {@link ResourceAccessSupport#canAccessResource} 保持同一口径（对象级直链仍会再判一次）。
+     */
+    private List<Resource> filterForStudent(List<Resource> resources, Long courseId, Authentication auth) {
+        if (resources == null || resources.isEmpty() || !resourceAccessSupport.isStudent(auth)
+                || resourceAccessSupport.isTeacher(auth) || resourceAccessSupport.isAdmin(auth)) {
+            return resources == null ? List.of() : resources;
+        }
+        Long classId = resourceAccessSupport.studentTeachingClassId(courseId, auth);
+        return resources.stream()
+                .filter(resource -> resource.getTeachingClassId() == null
+                        || Objects.equals(resource.getTeachingClassId(), classId))
+                .toList();
     }
 
     private String extensionOf(String fileName, String fileType) {

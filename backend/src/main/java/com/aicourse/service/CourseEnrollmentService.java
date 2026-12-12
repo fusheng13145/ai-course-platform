@@ -109,6 +109,13 @@ public interface CourseEnrollmentService extends IService<CourseEnrollment> {
     boolean hasApprovedEnrollment(Long studentId, Long courseId);
 
     /**
+     * 取学生在某课程的有效且审批通过选课记录所属教学班。
+     *
+     * @return 教学班 ID；无有效选课或历史数据未绑定教学班时返回 null
+     */
+    Long studentTeachingClassId(Long studentId, Long courseId);
+
+    /**
      * 判断某学生是否为**某教师的在读学生**：该教师名下存在≥1门课程，且该学生在其中
      * 至少一门课程上持有**有效且审批通过**的选课记录（同 {@link #hasApprovedEnrollment} 口径：
      * {@code is_active=1 AND approval_status='APPROVED'}）。

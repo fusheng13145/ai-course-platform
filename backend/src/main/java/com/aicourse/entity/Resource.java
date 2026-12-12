@@ -34,6 +34,12 @@ public class Resource {
     private Long chapterId;
 
     /**
+     * 教学班可见范围：null = 课程全体学生；非 null = 仅该教学班在册学生。
+     */
+    @TableField("teaching_class_id")
+    private Long teachingClassId;
+
+    /**
      * 文件名称
      */
     private String fileName;

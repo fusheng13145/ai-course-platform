@@ -188,6 +188,10 @@ spring:
         - classpath:db/migration/V74__course_corpus_version.sql
         # V75（2026-12-12）：resources.lifecycle_status（语料生命周期独立状态）
         - classpath:db/migration/V75__resource_lifecycle_status.sql
+        # V76（2026-12-12）：resources.teaching_class_id（班级级资源可见范围，SC-03c）
+        - classpath:db/migration/V76__resource_teaching_class_scope.sql
+        # V77（2026-12-12）：班级级资源外键改 RESTRICT，避免删班放大可见范围
+        - classpath:db/migration/V77__resource_teaching_class_restrict.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

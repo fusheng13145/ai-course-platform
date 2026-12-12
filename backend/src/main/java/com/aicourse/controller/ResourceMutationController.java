@@ -4,14 +4,17 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.ResourceChapterDTO;
 import com.aicourse.dto.ResourceLifecycleDTO;
+import com.aicourse.dto.ResourceTeachingClassDTO;
 import com.aicourse.dto.ResourceVisibilityDTO;
 import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.Resource;
+import com.aicourse.entity.TeachingClass;
 import com.aicourse.security.ResourceAccessSupport;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.ResourceService;
+import com.aicourse.service.TeachingClassService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -43,17 +46,20 @@ public class ResourceMutationController {
     private final FileStorageService fileStorageService;
     private final CourseChapterService courseChapterService;
     private final ResourceLifecycleService resourceLifecycleService;
+    private final TeachingClassService teachingClassService;
 
     public ResourceMutationController(ResourceService resourceService,
                                       ResourceAccessSupport resourceAccessSupport,
                                       FileStorageService fileStorageService,
                                       CourseChapterService courseChapterService,
-                                      ResourceLifecycleService resourceLifecycleService) {
+                                      ResourceLifecycleService resourceLifecycleService,
+                                      TeachingClassService teachingClassService) {
         this.resourceService = resourceService;
         this.resourceAccessSupport = resourceAccessSupport;
         this.fileStorageService = fileStorageService;
         this.courseChapterService = courseChapterService;
         this.resourceLifecycleService = resourceLifecycleService;
+        this.teachingClassService = teachingClassService;
     }
 
     /**
@@ -126,6 +132,46 @@ public class ResourceMutationController {
         resource.setChapterId(chapterId);
         resourceService.updateById(resource);
         return ApiResponse.success("章节归属已更新");
+    }
+
+    /**
+     * 设置资源班级可见范围。
+     *
+     * <p>{@code teachingClassId=null} 表示课程全体学生可见；非空时必须属于资源所在课程
+     * 且为 ACTIVE 教学班。改完后重建课程知识库，确保 RAG 候选集与数据库同步。</p>
+     */
+    @PatchMapping("/{id}/teaching-class")
+    @PreAuthorize("hasRole('TEACHER')")
+    public ApiResponse<Void> bindTeachingClass(@PathVariable Long id,
+                                               @RequestBody ResourceTeachingClassDTO params,
+                                               Authentication auth) {
+        Resource resource = resourceService.getById(id);
+        if (resource == null) {
+            return ApiResponse.error(ApiCode.NOT_FOUND, "资源不存在");
+        }
+        if (!resourceAccessSupport.canAccessResource(resource, auth)) {
+            return ApiResponse.error(ApiCode.FORBIDDEN, "无权操作该课程资源");
+        }
+        Long teachingClassId = params == null ? null : params.getTeachingClassId();
+        if (teachingClassId != null) {
+            TeachingClass teachingClass = teachingClassService.getById(teachingClassId);
+            if (teachingClass == null || !resource.getCourseId().equals(teachingClass.getCourseId())) {
+                return ApiResponse.error(ApiCode.BAD_REQUEST, "教学班不属于该课程");
+            }
+            if (!"ACTIVE".equals(teachingClass.getStatus())) {
+                return ApiResponse.error(ApiCode.BAD_REQUEST, "只能绑定启用中的教学班");
+            }
+        }
+        resource.setTeachingClassId(teachingClassId);
+        resourceService.updateById(resource);
+        // 班级范围变化会改变学生候选集；失败不阻断资源设置，但必须留日志供教师重建。
+        try {
+            resourceLifecycleService.reconcile(resource.getCourseId());
+        } catch (RuntimeException e) {
+            log.warn("资源班级范围变更后语料同步失败: id={}, courseId={}, reason={}",
+                    id, resource.getCourseId(), e.getMessage());
+        }
+        return ApiResponse.success("班级可见范围已更新");
     }
 
     /**

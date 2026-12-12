@@ -610,6 +610,7 @@ CREATE TABLE resources (
   url VARCHAR(500) NOT NULL COMMENT '资源访问URL',
   course_id BIGINT NULL COMMENT '课程ID，关联courses表',
   chapter_id BIGINT NULL COMMENT '章节ID，关联course_chapters表',
+  teaching_class_id BIGINT NULL COMMENT '教学班ID：NULL-课程全体学生可见；非NULL-仅该教学班在册学生可见（V76）',
   uploader_id BIGINT NULL COMMENT '上传者ID，关联users表',
   upload_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
   description TEXT NULL COMMENT '资源描述',
@@ -622,10 +623,12 @@ CREATE TABLE resources (
   PRIMARY KEY (id),
   KEY idx_resources_course_id (course_id) COMMENT '课程ID索引，用于查询课程所有资源',
   KEY idx_resources_chapter_id (chapter_id) COMMENT '章节ID索引，用于查询章节所有资源',
+  KEY idx_resources_teaching_class (teaching_class_id) COMMENT '教学班可见范围检索（V76 同步）',
   KEY idx_resources_moderation (moderation_status) COMMENT '内容审核名单检索（V11 同步）',
   KEY idx_resources_lifecycle (lifecycle_status) COMMENT '语料生命周期检索（V75 同步）',
   CONSTRAINT fk_resources_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_resources_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL,
+  CONSTRAINT fk_resources_teaching_class FOREIGN KEY (teaching_class_id) REFERENCES teaching_classes(id) ON DELETE RESTRICT,
   CONSTRAINT fk_resources_uploader FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学资源表';;
 

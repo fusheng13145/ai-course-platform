@@ -1,5 +1,7 @@
 package com.aicourse.service;
 
+import java.util.Set;
+
 /**
  * 课程知识库编排服务接口。
  * <p>
@@ -27,6 +29,18 @@ public interface CourseKnowledgeBaseService {
      * @return 构建结果 JSON 字符串；课程不存在时抛 {@code BusinessException(404)}
      */
     String buildFromCourse(Long courseId);
+
+    /**
+     * 学生在某课程当前可召回的托管文档名集合（课程简介 / 有效章节 / 审核正常且已发布资源）。
+     *
+     * <p>用于检索期二次校验：即使索引里仍残留已下线/未发布文档，学生也拿不到其片段。
+     * 班级级资源按学生实际教学班过滤；无有效选课返回空集合。</p>
+     *
+     * @param courseId  课程ID
+     * @param studentId 学生用户ID
+     * @return 允许召回的文档名；课程不存在或无选课时为空集合
+     */
+    Set<String> studentVisibleDocumentNames(Long courseId, Long studentId);
 
     /**
      * 检查课程“应入库候选集”与“引擎实际文档”的差异（只读，不写引擎、不重建索引）。

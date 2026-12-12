@@ -45,6 +45,19 @@ public class ResourceAccessSupport {
         return AccessSupport.hasRole(auth, RoleConstants.TEACHER);
     }
 
+    public boolean isStudent(Authentication auth) {
+        return AccessSupport.hasRole(auth, RoleConstants.STUDENT);
+    }
+
+    /** 学生在本课程的有效教学班；教师/管理员/未选课返回 null。 */
+    public Long studentTeachingClassId(Long courseId, Authentication auth) {
+        Long userId = AccessSupport.principalId(auth);
+        if (courseId == null || userId == null || !isStudent(auth)) {
+            return null;
+        }
+        return courseEnrollmentService.studentTeachingClassId(userId, courseId);
+    }
+
     /**
      * 单个资源访问权限校验（修复 P1-6）：下载 / 详情 / 删除 / 可见性切换复用。
      */
@@ -69,7 +82,14 @@ public class ResourceAccessSupport {
         if (resource.getCourseId() == null) {
             return false;
         }
-        return courseEnrollmentService.hasApprovedEnrollment(userId, resource.getCourseId());
+        if (!courseEnrollmentService.hasApprovedEnrollment(userId, resource.getCourseId())) {
+            return false;
+        }
+        // SC-03c：班级级资源只对目标教学班在册学生开放；null 表示课程全体学生。
+        Long scopedClassId = resource.getTeachingClassId();
+        return scopedClassId == null
+                || scopedClassId.equals(courseEnrollmentService.studentTeachingClassId(
+                        userId, resource.getCourseId()));
     }
 
     /**

@@ -1,14 +1,19 @@
 package com.aicourse.service.component.ai;
 
+import com.aicourse.common.AiCallContext;
+import com.aicourse.common.RoleConstants;
 import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.entity.User;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphSource;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.DeepGraphRagService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.RAGService;
+import com.aicourse.service.UserService;
 import com.aicourse.vo.QaSourceVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -53,19 +59,30 @@ public class CourseEvidenceComponent {
     private final RAGService ragService;
     private final KnowledgePointService knowledgePointService;
     private final DeepGraphRagService deepGraphRagService;
+    private final UserService userService;
+    private final CourseKnowledgeBaseService courseKnowledgeBaseService;
 
-    /** Spring 注入口（含第二检索源）。 */
+    /** Spring 注入口（含第二检索源与检索期可见性校验）。 */
     @Autowired
     public CourseEvidenceComponent(RAGService ragService, KnowledgePointService knowledgePointService,
-                                   DeepGraphRagService deepGraphRagService) {
+                                   DeepGraphRagService deepGraphRagService, UserService userService,
+                                   CourseKnowledgeBaseService courseKnowledgeBaseService) {
         this.ragService = ragService;
         this.knowledgePointService = knowledgePointService;
         this.deepGraphRagService = deepGraphRagService;
+        this.userService = userService;
+        this.courseKnowledgeBaseService = courseKnowledgeBaseService;
     }
 
-    /** 兼容旧签名（既有单测直构）：无第二检索源，行为与未集成 DeepGraph 前一致。 */
+    /** 兼容旧签名（既有单测直构）：无第二检索源与可见性校验，行为与未集成前一致。 */
     public CourseEvidenceComponent(RAGService ragService, KnowledgePointService knowledgePointService) {
-        this(ragService, knowledgePointService, null);
+        this(ragService, knowledgePointService, null, null, null);
+    }
+
+    /** 兼容旧签名（含第二检索源、无用户/知识库可见性依赖）。 */
+    public CourseEvidenceComponent(RAGService ragService, KnowledgePointService knowledgePointService,
+                                   DeepGraphRagService deepGraphRagService) {
+        this(ragService, knowledgePointService, deepGraphRagService, null, null);
     }
 
     /**
@@ -76,13 +93,18 @@ public class CourseEvidenceComponent {
         if (courseId == null || query == null || query.isBlank()) {
             return List.of();
         }
+        Set<String> allowedNames = visibleDocumentNames(courseId);
+        if (allowedNames != null && allowedNames.isEmpty()) {
+            // 学生在本课程没有可召回文档（未选课/无已发布资料）：直接返回空，避免把越权片段送进 prompt。
+            return List.of();
+        }
+        int fetchTopK = allowedNames == null ? topK : Math.min(50, Math.max(topK, topK * 4));
         try {
-            RagRetrievalResult result = ragService.retrieveTyped(query, courseId, topK);
+            RagRetrievalResult result = ragService.retrieveTyped(query, courseId, fetchTopK);
             if (result == null || !result.engineReady()) {
                 return List.of();
             }
-            List<RagSource> results = result.results();
-            return results == null ? List.of() : results;
+            return filterSources(result.results(), allowedNames, topK);
         } catch (Exception e) {
             log.warn("RAG 检索失败，降级为知识点接地问答: {}", e.getMessage());
             return List.of();
@@ -96,7 +118,9 @@ public class CourseEvidenceComponent {
      */
     public List<RagSource> retrieveWithDocuments(String query, Long courseId, int topK) {
         List<RagSource> primary = retrieve(query, courseId, topK);
-        List<RagSource> deepgraph = deepgraphSources(query, courseId, topK, primary);
+        Set<String> allowedNames = visibleDocumentNames(courseId);
+        List<RagSource> deepgraph = filterSources(
+                deepgraphSources(query, courseId, topK, primary), allowedNames, MAX_DEEPGRAPH_SOURCES);
         if (deepgraph.isEmpty()) {
             return primary;
         }
@@ -112,17 +136,25 @@ public class CourseEvidenceComponent {
      * UNAVAILABLE/PLACEHOLDER 降级语义不被掩盖）；任一路有证据则返回 {@code mode=ENGINE} 的合并结果。
      */
     public RagRetrievalResult retrieveMergedTyped(String query, Long courseId, int topK) {
+        Set<String> allowedNames = visibleDocumentNames(courseId);
+        if (allowedNames != null && allowedNames.isEmpty()) {
+            // 学生无可见语料：不得调用引擎后再把未过滤的 primary 原样透传。
+            return new RagRetrievalResult(List.of(), ContractPaths.MODE_UNAVAILABLE,
+                    "学生无可见课程语料", ContractPaths.CODE_UNAVAILABLE);
+        }
         RagRetrievalResult primary;
+        int fetchTopK = allowedNames == null ? topK : Math.min(50, Math.max(topK, topK * 4));
         try {
             primary = courseId == null || query == null || query.isBlank()
-                    ? null : ragService.retrieveTyped(query, courseId, topK);
+                    ? null : ragService.retrieveTyped(query, courseId, fetchTopK);
         } catch (Exception e) {
             log.warn("RAG 检索失败（流式主引擎），继续尝试 DeepGraph 检索: {}", e.getMessage());
             primary = null;
         }
         List<RagSource> primaryResults = primary != null && primary.engineReady() && primary.results() != null
-                ? primary.results() : List.of();
-        List<RagSource> deepgraph = deepgraphSources(query, courseId, topK, primaryResults);
+                ? filterSources(primary.results(), allowedNames, topK) : List.of();
+        List<RagSource> deepgraph = filterSources(
+                deepgraphSources(query, courseId, topK, primaryResults), allowedNames, MAX_DEEPGRAPH_SOURCES);
         if (primaryResults.isEmpty() && deepgraph.isEmpty()) {
             // 主引擎应答原样透传（可能为 null/UNAVAILABLE/ENGINE 空命中），不得伪造 ENGINE
             return primary != null ? primary : new RagRetrievalResult(null,
@@ -133,6 +165,67 @@ public class CourseEvidenceComponent {
         merged.addAll(primaryResults);
         merged.addAll(deepgraph);
         return new RagRetrievalResult(merged, ContractPaths.MODE_ENGINE, null, null);
+    }
+
+    /**
+     * 学生当前可召回的文档名；教师/管理员/无请求上下文返回 null（表示不做收窄）。
+     *
+     * <p>失败时返回空集合而不是 null：检索期校验属于安全边界，宁可无资料降级，
+     * 也不能因为一次用户/知识库查询异常把全部索引片段放出去。</p>
+     */
+    private Set<String> visibleDocumentNames(Long courseId) {
+        if (courseId == null || userService == null || courseKnowledgeBaseService == null) {
+            return null;
+        }
+        AiCallContext context = AiCallContext.get();
+        Long userId = context == null ? null : context.getUserId();
+        if (userId == null) {
+            return null;
+        }
+        try {
+            User user = userService.getById(userId);
+            if (user == null || !RoleConstants.STUDENT.equalsIgnoreCase(user.getRole())) {
+                return null;
+            }
+            Set<String> names = courseKnowledgeBaseService.studentVisibleDocumentNames(courseId, userId);
+            return names == null ? Set.of() : names;
+        } catch (Exception e) {
+            log.warn("检索期课程可见性校验失败，按无可召回文档降级: courseId={}, userId={}, reason={}",
+                    courseId, userId, e.getMessage());
+            return Set.of();
+        }
+    }
+
+    /**
+     * 按当前学生可见文档名过滤召回片段；allowedNames=null 表示教师/管理员视角不过滤。
+     *
+     * <p>同时匹配完整文档名与去掉 {@code [资源]/[章节]/[课程简介]} 前缀后的裸名，
+     * 以覆盖 DeepGraph 第二检索源使用原始文件名的形态。学生视角下未命中白名单的片段一律丢弃，
+     * 包括教师手工添加但未纳入课程候选集的文档——这是有意的 fail-closed。</p>
+     */
+    private List<RagSource> filterSources(List<RagSource> sources, Set<String> allowedNames, int limit) {
+        if (sources == null || sources.isEmpty() || limit <= 0) {
+            return List.of();
+        }
+        if (allowedNames == null) {
+            return sources.stream().limit(limit).toList();
+        }
+        Set<String> accepted = new HashSet<>(allowedNames);
+        for (String name : allowedNames) {
+            if (name == null) {
+                continue;
+            }
+            for (String prefix : List.of("[资源] ", "[章节] ", "[课程简介] ")) {
+                if (name.startsWith(prefix) && name.length() > prefix.length()) {
+                    accepted.add(name.substring(prefix.length()));
+                }
+            }
+        }
+        return sources.stream()
+                .filter(source -> source != null && source.documentName() != null
+                        && accepted.contains(source.documentName()))
+                .limit(limit)
+                .toList();
     }
 
     /** 调 8501 deepgraph_rag 检索并转成 {@link RagSource}（含去重与上限），异常/未启用一律空列表。 */

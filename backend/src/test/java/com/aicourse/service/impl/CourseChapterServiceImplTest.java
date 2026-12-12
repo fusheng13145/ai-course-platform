@@ -204,7 +204,7 @@ class CourseChapterServiceImplTest {
         existing.setId(1L);
         existing.setCourseId(10L);
         existing.setTitle("第一章");
-        when(courseChapterMapper.selectById(1L)).thenReturn(existing, null);
+        when(courseChapterMapper.selectById(1L)).thenReturn(existing).thenReturn(null);
         when(courseService.getById(10L)).thenReturn(course);
 
         CourseChapter patch = new CourseChapter();

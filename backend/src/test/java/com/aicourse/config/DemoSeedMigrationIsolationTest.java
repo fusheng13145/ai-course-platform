@@ -180,7 +180,11 @@ class DemoSeedMigrationIsolationTest {
             "V73__ai_trace_id.sql",
             "V74__course_corpus_version.sql",
             // V75（2026-12-12）：resources.lifecycle_status —— 语料生命周期独立状态（加列）
-            "V75__resource_lifecycle_status.sql");
+            "V75__resource_lifecycle_status.sql",
+            // V76（2026-12-12）：resources.teaching_class_id —— 班级级可见范围（加列）
+            "V76__resource_teaching_class_scope.sql",
+            // V77（2026-12-12）：班级级资源外键改 RESTRICT（约束变更）
+            "V77__resource_teaching_class_restrict.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

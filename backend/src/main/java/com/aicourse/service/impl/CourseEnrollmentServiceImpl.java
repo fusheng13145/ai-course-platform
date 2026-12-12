@@ -298,6 +298,21 @@ public class CourseEnrollmentServiceImpl extends ServiceImpl<CourseEnrollmentMap
                 .eq(CourseEnrollment::getApprovalStatus, "APPROVED")) > 0;
     }
 
+    @Override
+    public Long studentTeachingClassId(Long studentId, Long courseId) {
+        if (studentId == null || courseId == null) {
+            return null;
+        }
+        CourseEnrollment enrollment = this.getOne(new LambdaQueryWrapper<CourseEnrollment>()
+                .eq(CourseEnrollment::getStudentId, studentId)
+                .eq(CourseEnrollment::getCourseId, courseId)
+                .eq(CourseEnrollment::getIsActive, true)
+                .eq(CourseEnrollment::getApprovalStatus, "APPROVED")
+                .orderByDesc(CourseEnrollment::getId)
+                .last("LIMIT 1"));
+        return enrollment == null ? null : enrollment.getTeachingClassId();
+    }
+
     /**
      * 教师—学生归属判定（修复 B2 残留）：
      * 先取出该教师名下的全部课程；若该学生在其中任一课程上持有有效且审批通过的选课记录，即判定为「该教师的学生」。

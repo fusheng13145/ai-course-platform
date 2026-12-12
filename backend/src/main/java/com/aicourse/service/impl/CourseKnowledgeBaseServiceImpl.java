@@ -3,11 +3,13 @@ package com.aicourse.service.impl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Course;
 import com.aicourse.entity.CourseChapter;
+import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseCorpusVersionService;
+import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.RAGService;
@@ -72,6 +74,7 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
     private final CourseChapterService courseChapterService;
     private final ResourceService resourceService;
     private final CourseCorpusVersionService corpusVersionService;
+    private final CourseEnrollmentService enrollmentService;
 
     public CourseKnowledgeBaseServiceImpl(
             @Value("${rag.enabled:true}") boolean ragEnabled,
@@ -79,13 +82,15 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
             CourseService courseService,
             CourseChapterService courseChapterService,
             ResourceService resourceService,
-            CourseCorpusVersionService corpusVersionService) {
+            CourseCorpusVersionService corpusVersionService,
+            CourseEnrollmentService enrollmentService) {
         this.ragEnabled = ragEnabled;
         this.ragService = ragService;
         this.courseService = courseService;
         this.courseChapterService = courseChapterService;
         this.resourceService = resourceService;
         this.corpusVersionService = corpusVersionService;
+        this.enrollmentService = enrollmentService;
     }
 
     @Override
@@ -222,6 +227,30 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         return write(result);
     }
 
+    @Override
+    public Set<String> studentVisibleDocumentNames(Long courseId, Long studentId) {
+        Course course = courseId == null ? null : courseService.getById(courseId);
+        if (course == null || studentId == null) {
+            return Set.of();
+        }
+        CourseEnrollment enrollment = enrollmentService.getOne(
+                new LambdaQueryWrapper<CourseEnrollment>()
+                        .eq(CourseEnrollment::getStudentId, studentId)
+                        .eq(CourseEnrollment::getCourseId, courseId)
+                        .eq(CourseEnrollment::getIsActive, true)
+                        .eq(CourseEnrollment::getApprovalStatus, "APPROVED")
+                        .orderByDesc(CourseEnrollment::getId)
+                        .last("LIMIT 1"));
+        if (enrollment == null) {
+            return Set.of();
+        }
+        Set<String> names = new HashSet<>();
+        for (KbDoc doc : collectDocuments(course, enrollment.getTeachingClassId(), true)) {
+            names.add(doc.name());
+        }
+        return names;
+    }
+
     /**
      * 只读检查“应入库候选集”与“引擎实际文档”的差异。
      *
@@ -354,6 +383,14 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
      * {@code ResourceAccessSupport#canAccessResource}），过滤它反而会误删正常课程资料。</p>
      */
     private List<KbDoc> collectDocuments(Course course) {
+        return collectDocuments(course, null, false);
+    }
+
+    /**
+     * @param teachingClassId 学生所属教学班；仅 {@code restrictToClass=true} 时生效
+     * @param restrictToClass true 表示按学生视角过滤班级级资源（由检索期校验使用）
+     */
+    private List<KbDoc> collectDocuments(Course course, Long teachingClassId, boolean restrictToClass) {
         List<KbDoc> docs = new ArrayList<>();
 
         if (notBlank(course.getDescription())) {
@@ -387,13 +424,22 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
             docs.add(new KbDoc("[章节] " + chapter.getTitle(), SRC_CHAPTER, truncate(content)));
         }
 
-        List<Resource> resources = resourceService.list(
-                new LambdaQueryWrapper<Resource>()
-                        .eq(Resource::getCourseId, course.getId())
-                        .eq(Resource::getModerationStatus, Resource.MODERATION_NORMAL)
-                        // 语料生命周期（V75）：归档/下线不进入候选集；与审核状态独立。
-                        .eq(Resource::getLifecycleStatus, Resource.LIFECYCLE_PUBLISHED)
-                        .orderByAsc(Resource::getId));
+        LambdaQueryWrapper<Resource> resourceQuery = new LambdaQueryWrapper<Resource>()
+                .eq(Resource::getCourseId, course.getId())
+                .eq(Resource::getModerationStatus, Resource.MODERATION_NORMAL)
+                // 语料生命周期（V75）：归档/下线不进入候选集；与审核状态独立。
+                .eq(Resource::getLifecycleStatus, Resource.LIFECYCLE_PUBLISHED)
+                .orderByAsc(Resource::getId);
+        if (restrictToClass) {
+            // 班级级资源：学生只看到本班资源 + 未限定班级的课程资源；非本班资源不进入候选集。
+            if (teachingClassId == null) {
+                resourceQuery.isNull(Resource::getTeachingClassId);
+            } else {
+                resourceQuery.and(w -> w.isNull(Resource::getTeachingClassId)
+                        .or().eq(Resource::getTeachingClassId, teachingClassId));
+            }
+        }
+        List<Resource> resources = resourceService.list(resourceQuery);
         for (Resource resource : resources) {
             // SQL 已按 moderation_status=NORMAL + lifecycle_status=PUBLISHED 过滤；
             // 这里再做一次内存判定，防止上层替换数据源/测试桩绕过条件。
@@ -401,6 +447,10 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                 continue;
             }
             if (!Resource.LIFECYCLE_PUBLISHED.equals(resource.getLifecycleStatus())) {
+                continue;
+            }
+            if (restrictToClass && resource.getTeachingClassId() != null
+                    && !resource.getTeachingClassId().equals(teachingClassId)) {
                 continue;
             }
             if (!notBlank(resource.getFileName())) {
