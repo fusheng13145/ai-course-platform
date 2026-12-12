@@ -223,6 +223,91 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
     }
 
     /**
+     * 只读检查“应入库候选集”与“引擎实际文档”的差异。
+     *
+     * <p>语义：{@code candidates} 是当前学生可读、应进入共享索引的文档；
+     * {@code stale} 仍在引擎里但已不在候选集（未发布章节/隐藏资源/改名/删除），
+     * 这些文档在下一次构建前仍可能被学生召回。检查本身不修改任何状态。</p>
+     */
+    @Override
+    public String inspectLifecycle(Long courseId) {
+        Course course = courseId == null ? null : courseService.getById(courseId);
+        if (course == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "课程不存在或已被删除");
+        }
+        List<KbDoc> candidates = collectDocuments(course);
+        Set<String> candidateNames = new HashSet<>();
+        List<Map<String, Object>> documents = new ArrayList<>();
+        for (KbDoc doc : candidates) {
+            candidateNames.add(doc.name());
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("name", doc.name());
+            item.put("source", doc.source());
+            documents.add(item);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("courseId", course.getId());
+        result.put("courseName", course.getName());
+        result.put("totalCandidates", candidates.size());
+        result.put("documents", documents);
+
+        if (!ragEnabled) {
+            result.put("mode", ContractPaths.MODE_LOCAL);
+            result.put("indexedManaged", 0);
+            result.put("missing", List.of());
+            result.put("stale", List.of());
+            result.put("unmanaged", List.of());
+            result.put("corpusVersion", null);
+            result.put("note", "RAG 引擎未接入（rag.enabled=false），无法检查实际索引；候选集已枚举");
+            return write(result);
+        }
+
+        Map<String, ExistingDoc> existing = loadExistingDocuments(courseId);
+        if (existing == null) {
+            result.put("indexedManaged", 0);
+            result.put("missing", List.of());
+            result.put("stale", List.of());
+            result.put("unmanaged", List.of());
+            return unavailable(result, "RAG 引擎不可用：未能读取已有文档列表，无法判断下线内容是否仍会被召回");
+        }
+
+        List<String> missing = new ArrayList<>();
+        for (String name : candidateNames) {
+            if (!existing.containsKey(name)) {
+                missing.add(name);
+            }
+        }
+        List<Map<String, Object>> stale = new ArrayList<>();
+        List<String> unmanaged = new ArrayList<>();
+        for (Map.Entry<String, ExistingDoc> entry : existing.entrySet()) {
+            String name = entry.getKey();
+            if (candidateNames.contains(name)) {
+                continue;
+            }
+            if (isManagedDocumentName(name)) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", entry.getValue().id());
+                item.put("name", name);
+                stale.add(item);
+            } else {
+                unmanaged.add(name);
+            }
+        }
+
+        result.put("mode", ContractPaths.MODE_ENGINE);
+        result.put("indexedManaged", existing.size() - unmanaged.size());
+        result.put("missing", missing);
+        result.put("stale", stale);
+        result.put("unmanaged", unmanaged);
+        result.put("corpusVersion", corpusVersionService.currentVersion(courseId));
+        result.put("note", stale.isEmpty()
+                ? "候选集与共享索引一致，未发现已下线内容残留"
+                : "有 " + stale.size() + " 篇已下线/未发布内容仍在共享索引；请重建知识库后再对外答疑");
+        return write(result);
+    }
+
+    /**
      * 记录本次构建的语料版本（候选文档内容指纹）。
      *
      * <p>只有真正写入/重建成功的分支才调用；LOCAL/UNAVAILABLE 不记版本，避免把“没建成”说成“已建成”。
@@ -296,6 +381,11 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                         .eq(Resource::getModerationStatus, Resource.MODERATION_NORMAL)
                         .orderByAsc(Resource::getId));
         for (Resource resource : resources) {
+            // SQL 已按 moderation_status=NORMAL 过滤；这里再做一次内存判定，
+            // 防止上层替换数据源/测试桩绕过条件把 HIDDEN 文档灌进共享索引。
+            if (!Resource.MODERATION_NORMAL.equals(resource.getModerationStatus())) {
+                continue;
+            }
             if (!notBlank(resource.getFileName())) {
                 continue;
             }

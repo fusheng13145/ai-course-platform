@@ -53,6 +53,17 @@ public class CourseKnowledgeBaseController {
     }
 
     /**
+     * 课程语料生命周期检查（只读）：候选集 vs 共享索引。
+     * 重点回答“已下线/未发布内容是否仍在被召回”，不触发重建。
+     */
+    @GetMapping("/{courseId}/lifecycle")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ApiResponse<JsonNode> inspectLifecycle(@PathVariable Long courseId, Authentication auth) {
+        courseAccessControl.assertCanManageCourse(courseId, auth);
+        return ApiResponse.success(toJson(courseKnowledgeBaseService.inspectLifecycle(courseId)));
+    }
+
+    /**
      * 将服务层返回的 JSON 文本安全反序列化为 JsonNode；
      * 解析失败时回退为文本节点，保证接口永不因格式问题抛 500。
      * <p>实现已收敛到 {@link com.aicourse.util.JsonNodeSupport}，此处仅保留调用点语义。</p>

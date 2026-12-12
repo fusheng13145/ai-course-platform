@@ -26,6 +26,28 @@ class CourseKnowledgeBaseControllerTest extends ControllerTestBase {
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
     @Test
+    @DisplayName("GET /rag/course/1/lifecycle - 教师读取生命周期检查，stale 字段透传")
+    void lifecycle_teacher_returns_stale() throws Exception {
+        when(courseKnowledgeBaseService.inspectLifecycle(1L))
+                .thenReturn("{\"courseId\":1,\"mode\":\"ENGINE\",\"stale\":[{\"name\":\"[资源] 旧版.pdf\"}]}");
+
+        mockMvc.perform(get("/rag/course/1/lifecycle").with(withUser(1L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.stale[0].name").value("[资源] 旧版.pdf"));
+
+        verify(courseAccessControl).assertCanManageCourse(eq(1L), any());
+        verify(courseKnowledgeBaseService).inspectLifecycle(eq(1L));
+    }
+
+    @Test
+    @DisplayName("GET /rag/course/1/lifecycle - 学生返回 403")
+    void lifecycle_student_forbidden() throws Exception {
+        mockMvc.perform(get("/rag/course/1/lifecycle").with(withUser(2L, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("POST /rag/course/1/build - 教师构建返回 code=200 且字段透传，并执行课程管理权校验")
     void build_teacher_returns_success() throws Exception {
         when(courseKnowledgeBaseService.buildFromCourse(1L))

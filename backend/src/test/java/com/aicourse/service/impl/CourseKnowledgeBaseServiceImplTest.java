@@ -392,6 +392,54 @@ class CourseKnowledgeBaseServiceImplTest {
         verifyNoInteractions(ragService);
     }
 
+    // ---------- 语料生命周期检查（SC-05a） ----------
+
+    @Test
+    @DisplayName("生命周期检查：已下线资源仍在索引时列入 stale，教师手写文档列入 unmanaged")
+    void inspectLifecycle_flagsStaleHiddenResource() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                chapter(11L, "第一章 线性表", "顺序表", 1, true),
+                chapter(12L, "第二章 栈（未发布）", "备课草稿", 2, false)));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                resource(21L, "讲义.pdf", "正常讲义", Resource.MODERATION_NORMAL),
+                resource(22L, "旧版讲义.pdf", "已隐藏", Resource.MODERATION_HIDDEN)));
+        when(ragService.listDocuments(1L)).thenReturn("{\"documents\":["
+                + "{\"id\":91,\"documentName\":\"[资源] 旧版讲义.pdf\"},"
+                + "{\"id\":92,\"documentName\":\"[章节] 第二章 栈（未发布）\"},"
+                + "{\"id\":93,\"documentName\":\"教师手写补充\"}]}");
+
+        JsonNode node = read(service(true).inspectLifecycle(1L));
+
+        assertEquals("ENGINE", node.get("mode").asText());
+        assertEquals(3, node.get("totalCandidates").asInt(), "隐藏资源与未发布章节都不得进入候选集");
+        assertEquals(2, node.get("stale").size());
+        List<String> staleNames = new java.util.ArrayList<>();
+        node.get("stale").forEach(s -> staleNames.add(s.get("name").asText()));
+        assertTrue(staleNames.contains("[资源] 旧版讲义.pdf"));
+        assertTrue(staleNames.contains("[章节] 第二章 栈（未发布）"));
+        assertEquals(1, node.get("unmanaged").size());
+        assertTrue(node.get("note").asText().contains("重建知识库"));
+        verify(ragService, never()).addDocument(anyLong(), anyString(), anyString());
+        verify(ragService, never()).deleteDocument(any());
+        verify(ragService, never()).buildIndex(anyLong());
+    }
+
+    @Test
+    @DisplayName("生命周期检查：引擎不可用返回 UNAVAILABLE/503，不猜测索引状态")
+    void inspectLifecycle_engineUnavailable() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(ragService.listDocuments(1L)).thenReturn(null);
+
+        JsonNode node = read(service(true).inspectLifecycle(1L));
+
+        assertEquals("UNAVAILABLE", node.get("mode").asText());
+        assertEquals(503, node.get("code").asInt());
+        assertTrue(node.get("note").asText().contains("无法判断"));
+    }
+
     // ---------- 夹具 ----------
 
     private void stubCourseWithChapterAndResource() {

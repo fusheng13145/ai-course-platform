@@ -27,4 +27,16 @@ public interface CourseKnowledgeBaseService {
      * @return 构建结果 JSON 字符串；课程不存在时抛 {@code BusinessException(404)}
      */
     String buildFromCourse(Long courseId);
+
+    /**
+     * 检查课程“应入库候选集”与“引擎实际文档”的差异（只读，不写引擎、不重建索引）。
+     *
+     * <p>用于回答“下线/隐藏/未发布的内容是否仍会被召回”：{@code stale} 中的文档
+     * 仍留在共享索引里，下一次构建才会被清理；教师应先重建再对外答疑。</p>
+     *
+     * @param courseId 课程ID
+     * @return 生命周期检查 JSON；课程不存在抛 {@code BusinessException(404)}；
+     *         引擎不可用返回 {@code mode=UNAVAILABLE} / {@code code=503}
+     */
+    String inspectLifecycle(Long courseId);
 }
