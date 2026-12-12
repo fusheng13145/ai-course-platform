@@ -135,6 +135,8 @@
           <p v-if="attemptHint" class="detail-body detail-hint">{{ attemptHint }}</p>
         </div>
 
+        <PeerReviewStudentPanel v-if="studentDetail?.taskId" :task-id="studentDetail.taskId" />
+
         <div v-if="canSubmitDetail" ref="submitBoxRef" class="submit-box">
           <label class="field span-2">
             <span>作答内容</span>
@@ -238,6 +240,9 @@
                   <button class="text-btn" @click="openEdit(row)">编辑</button>
                   <button class="text-btn" @click="openRubric(row)">量规</button>
                   <button class="text-btn" @click="openExtend(row)">延长</button>
+                  <button v-if="row.isPublished" class="text-btn" @click="openPeerReview(row)">
+                    互评
+                  </button>
                   <button class="text-btn danger" @click="askRemove(row)">删除</button>
                 </div>
               </td>
@@ -440,6 +445,13 @@
       </template>
     </Modal>
 
+    <PeerReviewTeacherModal
+      v-if="peerTask"
+      v-model:open="peerOpen"
+      :task-id="peerTask.id"
+      :task-title="peerTask.title || '作业'"
+    />
+
     <Modal v-model:open="confirm.open" title="删除任务" width="460px">
       <p class="modal-text">{{ confirmText }}</p>
       <p class="modal-hint">将一并移除该任务的附件、提交记录与学生成绩，且无法恢复。</p>
@@ -456,6 +468,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../components/Modal.vue'
 import TaskQuestionPicker from './TaskQuestionPicker.vue'
+import PeerReviewTeacherModal from './PeerReviewTeacherModal.vue'
+import PeerReviewStudentPanel from './PeerReviewStudentPanel.vue'
 import Icon from '../../../components/Icon.vue'
 import FilePicker from '../../../components/FilePicker.vue'
 import type { PickedFile } from '../../../components/FilePicker.vue'
@@ -1007,6 +1021,15 @@ const rubricTask = ref<TaskRow | null>(null)
 const rubricText = ref('')
 const rubricBusy = ref(false)
 const rubricError = ref('')
+
+/* ---- 自评 / 互评（L0-05） ---- */
+const peerOpen = ref(false)
+const peerTask = ref<TaskRow | null>(null)
+
+function openPeerReview(row: TaskRow) {
+  peerTask.value = row
+  peerOpen.value = true
+}
 
 const confirm = reactive({ open: false, row: null as TaskRow | null, busy: false })
 

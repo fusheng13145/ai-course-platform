@@ -112,4 +112,9 @@ DROP TABLE IF EXISTS intervention_records;
 DROP TABLE IF EXISTS classroom_quiz_answers;
 DROP TABLE IF EXISTS classroom_quiz_activities;
 
+-- V72__peer_review.sql（作业自评/互评，L0-05；先子后父）
+DROP TABLE IF EXISTS peer_review_flags;
+DROP TABLE IF EXISTS peer_review_assignments;
+DROP TABLE IF EXISTS peer_review_configs;
+
 SET FOREIGN_KEY_CHECKS = 1;

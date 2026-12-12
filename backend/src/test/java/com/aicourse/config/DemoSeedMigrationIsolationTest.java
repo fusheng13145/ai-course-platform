@@ -173,7 +173,9 @@ class DemoSeedMigrationIsolationTest {
             // V70（2026-12-12）：classroom_quiz_activities/answers —— 随堂练习（新表，L1-05）
             "V70__classroom_quiz.sql",
             // V71（2026-12-12）：courses.prerequisite_mode —— 图谱先修约束（加列，L0-03）
-            "V71__course_prerequisite_mode.sql");
+            "V71__course_prerequisite_mode.sql",
+            // V72（2026-12-12）：peer_review_configs/assignments/flags —— 作业自评/互评（新表，L0-05）
+            "V72__peer_review.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
