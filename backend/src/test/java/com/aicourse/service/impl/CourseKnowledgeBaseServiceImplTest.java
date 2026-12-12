@@ -76,6 +76,40 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     @Test
+    @DisplayName("未发布章节不进入共享知识库（SC-03 阴性对照）")
+    void unpublished_chapter_not_indexed() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                chapter(11L, "第一章 线性表", "顺序表与链表的实现", 1, true),
+                chapter(12L, "第二章 栈（备课草稿）", "教师尚未发布的备课内容", 2, false)));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(2, node.get("total").asInt());
+        List<String> names = new java.util.ArrayList<>();
+        node.get("documents").forEach(d -> names.add(d.get("name").asText()));
+        assertTrue(names.contains("[章节] 第一章 线性表"));
+        assertFalse(names.contains("[章节] 第二章 栈（备课草稿）"));
+        assertTrue(names.stream().noneMatch(n -> n.contains("备课草稿")));
+    }
+
+    @Test
+    @DisplayName("仅课程成员可见的资源仍进入知识库（visibleToAll 不是教师私有开关）")
+    void course_member_only_resource_still_indexed() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        Resource memberOnly = resource(21L, "讲义.pdf", "第一章讲义", Resource.MODERATION_NORMAL);
+        memberOnly.setVisibleToAll(false);
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(memberOnly));
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(2, node.get("total").asInt());
+        assertEquals("[资源] 讲义.pdf", node.get("documents").get(1).get("name").asText());
+    }
+
+    @Test
     @DisplayName("课程无可入库资料：total=0 且完全不触碰引擎")
     void empty_candidates_skip_engine() throws Exception {
         Course empty = new Course();
@@ -136,6 +170,52 @@ class CourseKnowledgeBaseServiceImplTest {
         assertEquals(1, node.get("skipped").asInt());
 
         verify(ragService, times(2)).addDocument(eq(1L), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("未发布章节的旧文档从知识库移除，并重建索引（SC-03 清理）")
+    void stale_unpublished_document_is_removed() throws Exception {
+        stubCourseWithChapterAndResource();
+        when(courseService.getById(1L)).thenReturn(course());
+        when(ragService.listDocuments(1L)).thenReturn(
+                "{\"documents\":["
+                        + "{\"id\":1,\"documentName\":\"[课程简介] 数据结构\",\"content\":\"数据结构\\n本课程讲授线性表、树与图\"},"
+                        + "{\"id\":2,\"documentName\":\"[章节] 第一章 线性表\",\"content\":\"第一章 线性表\\n顺序表与链表的实现\"},"
+                        + "{\"id\":3,\"documentName\":\"[资源] 讲义.pdf\",\"content\":\"讲义.pdf\\n第一章讲义\"},"
+                        + "{\"id\":6,\"documentName\":\"[章节] 第二章 栈（备课草稿）\",\"content\":\"教师尚未发布的备课内容\"},"
+                        + "{\"id\":7,\"documentName\":\"[教师手写] 保留\",\"content\":\"非本服务托管文档\"}"
+                        + "]}");
+        when(ragService.deleteDocument(6L)).thenReturn("{\"id\":6,\"mode\":\"ENGINE\"}");
+        when(ragService.buildIndex(1L)).thenReturn("{\"success\":true,\"indexedChunks\":4}");
+
+        JsonNode node = read(service(true).buildFromCourse(1L));
+
+        assertEquals("ENGINE", node.get("mode").asText());
+        assertEquals(1, node.get("removed").asInt());
+        assertEquals(0, node.get("added").asInt());
+        assertEquals(3, node.get("skipped").asInt());
+        verify(ragService).deleteDocument(6L);
+        verify(ragService, never()).deleteDocument(7L);
+        verify(ragService).buildIndex(1L);
+    }
+
+    @Test
+    @DisplayName("旧文档删除失败：整批判 UNAVAILABLE，不继续写入也不重建索引")
+    void stale_document_delete_failure_fails_closed() throws Exception {
+        stubCourseWithChapterAndResource();
+        when(courseService.getById(1L)).thenReturn(course());
+        when(ragService.listDocuments(1L)).thenReturn(
+                "{\"documents\":[{\"id\":6,\"documentName\":\"[章节] 第二章 栈（备课草稿）\","
+                        + "\"content\":\"教师尚未发布的备课内容\"}]}");
+        when(ragService.deleteDocument(6L)).thenReturn("{\"error\":\"引擎未接入\",\"code\":503}");
+
+        JsonNode node = read(service(true).buildFromCourse(1L));
+
+        assertEquals("UNAVAILABLE", node.get("mode").asText());
+        assertEquals(503, node.get("code").asInt());
+        assertTrue(node.get("note").asText().contains("未能从知识库移除"));
+        verify(ragService, never()).addDocument(anyLong(), anyString(), anyString());
+        verify(ragService, never()).buildIndex(anyLong());
     }
 
     @Test
@@ -323,12 +403,17 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     private CourseChapter chapter(Long id, String title, String content, Integer orderIndex) {
+        return chapter(id, title, content, orderIndex, true);
+    }
+
+    private CourseChapter chapter(Long id, String title, String content, Integer orderIndex, boolean published) {
         CourseChapter chapter = new CourseChapter();
         chapter.setId(id);
         chapter.setCourseId(1L);
         chapter.setTitle(title);
         chapter.setContent(content);
         chapter.setOrderIndex(orderIndex);
+        chapter.setIsPublished(published);
         return chapter;
     }
 
@@ -339,6 +424,7 @@ class CourseKnowledgeBaseServiceImplTest {
         resource.setFileName(fileName);
         resource.setDescription(description);
         resource.setModerationStatus(moderationStatus);
+        resource.setVisibleToAll(true);
         return resource;
     }
 

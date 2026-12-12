@@ -20,9 +20,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 课程知识库编排服务实现（消费侧）。
@@ -98,23 +100,56 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         result.put("added", 0);
         result.put("updated", 0);
         result.put("skipped", 0);
-
-        if (candidates.isEmpty()) {
-            result.put("mode", ContractPaths.MODE_LOCAL);
-            result.put("note", "课程暂无可入库资料（简介、章节、资源均为空），未写入任何文档");
-            return write(result);
-        }
+        result.put("removed", 0);
 
         if (!ragEnabled) {
             result.put("mode", ContractPaths.MODE_LOCAL);
-            result.put("note", "RAG 引擎未接入（rag.enabled=false）：已在消费侧枚举 " + candidates.size()
-                    + " 条课程资料，但未真正写入引擎；引擎接入后重新执行即可写入并重建索引");
+            result.put("note", candidates.isEmpty()
+                    ? "课程暂无可入库资料（简介、章节、资源均为空），未写入任何文档"
+                    : "RAG 引擎未接入（rag.enabled=false）：已在消费侧枚举 " + candidates.size()
+                      + " 条课程资料，但未真正写入引擎；引擎接入后重新执行即可写入并重建索引");
             return write(result);
         }
 
         Map<String, ExistingDoc> existingDocs = loadExistingDocuments(courseId);
         if (existingDocs == null) {
             return unavailable(result, "RAG 引擎不可用：未能读取已有文档列表，本次未写入任何文档");
+        }
+
+        // SC-03：先清理“已不在候选集内”的托管文档（未发布章节、已下线/改名的课程资料）。
+        // 只删本服务命名的三类文档，教师经 /rag/documents 手工添加的文档不动。
+        // 若旧文档删不掉，继续写入只会让学生继续召回旧内容，因此必须整批判失败。
+        Set<String> candidateNames = new HashSet<>();
+        for (KbDoc doc : candidates) {
+            candidateNames.add(doc.name());
+        }
+        int removed = 0;
+        int removeFailed = 0;
+        for (Map.Entry<String, ExistingDoc> entry : existingDocs.entrySet()) {
+            String name = entry.getKey();
+            if (!isManagedDocumentName(name) || candidateNames.contains(name)) {
+                continue;
+            }
+            ExistingDoc existing = entry.getValue();
+            if (existing.id() == null
+                    || isEngineUnavailable(readJson(ragService.deleteDocument(existing.id())))) {
+                removeFailed++;
+                continue;
+            }
+            removed++;
+        }
+        result.put("removed", removed);
+        if (removeFailed > 0) {
+            return unavailable(result, "有 " + removeFailed
+                    + " 篇已下线/未发布资料未能从知识库移除；为避免学生继续召回，本次构建判失败");
+        }
+
+        if (candidates.isEmpty()) {
+            result.put("mode", ContractPaths.MODE_ENGINE);
+            result.put("note", removed > 0
+                    ? "课程暂无可入库资料；已从知识库移除 " + removed + " 篇未发布/已下线资料"
+                    : "课程暂无可入库资料（简介、章节、资源均为空），知识库无变更");
+            return write(result);
         }
 
         int added = 0;
@@ -147,8 +182,9 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
 
         Integer indexedChunks = null;
         boolean indexFailed = false;
-        // 只更新正文也必须重建索引，否则向量仍是旧文本，检索会继续命中旧内容。
-        if (added > 0 || updated > 0) {
+        // 只更新正文也必须重建索引，否则向量仍是旧文本，检索会继续命中旧内容；
+        // 删除旧文档同样会让索引失效，必须一并重建。
+        if (added > 0 || updated > 0 || removed > 0) {
             JsonNode indexNode = readJson(ragService.buildIndex(courseId));
             if (isEngineUnavailable(indexNode)) {
                 indexFailed = true;
@@ -166,20 +202,30 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
 
         if (failed > 0 || indexFailed) {
             String detail = indexFailed
-                    ? "RAG 引擎在重建索引阶段不可用，已写入 " + added + " 篇、更新 " + updated + " 篇但索引未重建"
+                    ? "RAG 引擎在重建索引阶段不可用，已写入 " + added + " 篇、更新 " + updated
+                      + " 篇、移除 " + removed + " 篇但索引未重建"
                     : "RAG 引擎不可用，有 " + failed + " 篇课程资料未能写入";
             return unavailable(result, detail);
         }
 
         result.put("mode", ContractPaths.MODE_ENGINE);
         result.put("note", "已新增 " + added + " 篇、更新 " + updated + " 篇（内容有变更）、跳过 " + skipped
-                + " 篇（内容未变），并重建课程索引");
+                + " 篇（内容未变）、移除 " + removed + " 篇（未发布/已下线），并重建课程索引");
         return write(result);
     }
 
     // ===================== 资料枚举 =====================
 
-    /** 枚举课程可入库资料（简介 → 章节 → 资源，顺序稳定便于前端展示）。 */
+    /** 枚举课程可入库资料（简介 → 章节 → 资源，顺序稳定便于前端展示）。
+     *
+     * <p><b>可见性口径（SC-03，2026-12-12）</b>：本知识库是<b>学生问答共享索引</b>，
+     * 只允许纳入学生当前可读的内容。章节必须 {@code isPublished=true}——未发布章节
+     * 在章节树/详情接口里本来就对学生隐藏，若仍灌入共享索引，学生会通过 AI 问答
+     * 读到教师尚未发布的备课内容。资源不按 {@code visibleToAll} 过滤：该字段的语义是
+     * “全平台可见 / 仅课程成员可见”，两种取值对已选课学生都可读（见
+     * {@code ResourceAccessSupport#canAccessResource}），过滤它反而会误删正常课程资料。
+     * 教师若需检索未发布内容，应先发布章节；独立的教师备课索引留给后续批次。</p>
+     */
     private List<KbDoc> collectDocuments(Course course) {
         List<KbDoc> docs = new ArrayList<>();
 
@@ -193,7 +239,7 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                         .eq(CourseChapter::getCourseId, course.getId())
                         .orderByAsc(CourseChapter::getOrderIndex, CourseChapter::getId));
         for (CourseChapter chapter : chapters) {
-            if (!notBlank(chapter.getTitle())) {
+            if (!notBlank(chapter.getTitle()) || !Boolean.TRUE.equals(chapter.getIsPublished())) {
                 continue;
             }
             String content = notBlank(chapter.getContent())
@@ -319,6 +365,13 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
 
     private static boolean notBlank(String s) {
         return s != null && !s.isBlank();
+    }
+
+    /** 是否为本服务托管的三类文档名；只对这些文档做“候选集外清理”，不误删教师手工文档。 */
+    private static boolean isManagedDocumentName(String name) {
+        return name != null && (name.startsWith("[课程简介] ")
+                || name.startsWith("[章节] ")
+                || name.startsWith("[资源] "));
     }
 
     private static String safeName(String s) {
