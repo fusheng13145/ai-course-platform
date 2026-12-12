@@ -15,6 +15,7 @@ import com.aicourse.vo.KnowledgeTreeNodeVO;
 import com.aicourse.vo.KnowledgeStudyContextVO;
 import com.aicourse.vo.KnowledgeVOs;
 import com.aicourse.vo.MasteryVO;
+import com.aicourse.vo.PrerequisiteGuardVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -137,6 +138,15 @@ public class KnowledgeController {
     @GetMapping("/points/{id}/prerequisites")
     public ApiResponse<List<KnowledgeVOs.PointVO>> getPrerequisites(@PathVariable Long id, Authentication auth) {
         return ApiResponse.success(knowledgePointApplicationService.prerequisites(id, auth));
+    }
+
+    /** 图谱先修约束检查（L0-03）：WARN 只提示，LOCK 未掌握时 blocked=true。 */
+    @GetMapping("/points/{id}/prerequisite-guard")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER') or #userId == authentication.principal")
+    public ApiResponse<PrerequisiteGuardVO> getPrerequisiteGuard(@PathVariable Long id,
+                                                                 @RequestParam Long userId,
+                                                                 Authentication auth) {
+        return ApiResponse.success(knowledgePointApplicationService.prerequisiteGuard(id, userId, auth));
     }
 
     /** 获取知识点的后续知识点（被谁依赖）。 */

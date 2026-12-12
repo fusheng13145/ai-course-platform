@@ -707,6 +707,27 @@
             </span>
           </div>
 
+          <div
+            v-if="isStudent && prerequisiteWarningItems.length"
+            class="kg-prereq-guard"
+            :class="prerequisiteBlocked ? 'is-blocked' : 'is-warn'"
+            role="status"
+          >
+            <b>{{ prerequisiteBlocked ? '先修未掌握，学习入口已锁定' : '先修提醒' }}</b>
+            <span>{{ prerequisiteWarningText }}</span>
+            <span class="kg-prereq-guard-actions">
+              <button
+                v-for="item in prerequisiteWarningItems"
+                :key="`guard-${item.id}`"
+                class="text-btn"
+                type="button"
+                @click="select(item.id as number)"
+              >
+                去复习 {{ item.name }}
+              </button>
+            </span>
+          </div>
+
           <p class="kg-desc">
             {{ nodeDetail?.description || (detailLoading ? '正在加载详情…' : '暂无知识点描述。') }}
           </p>
@@ -716,18 +737,38 @@
             class="kg-study-actions"
             aria-label="打开当前知识点相关学习入口"
           >
-            <button class="btn btn-sm btn-ghost" type="button" @click="goCourseTab('chapters')">
+            <button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              :disabled="prerequisiteBlocked"
+              @click="goCourseTab('chapters')"
+            >
               读教材
             </button>
-            <button class="btn btn-sm btn-ghost" type="button" @click="goResources">看资料</button>
+            <button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              :disabled="prerequisiteBlocked"
+              @click="goResources"
+            >
+              看资料
+            </button>
             <button
               class="btn btn-sm btn-primary"
               type="button"
+              :disabled="prerequisiteBlocked"
               @click="goCourseTab(isStudent ? 'practice' : 'bank')"
             >
               {{ isStudent ? '做练习' : '去题库' }}
             </button>
-            <button class="btn btn-sm btn-ghost" type="button" @click="goAskAi">问 AI</button>
+            <button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              :disabled="prerequisiteBlocked"
+              @click="goAskAi"
+            >
+              问 AI
+            </button>
           </div>
 
           <div class="kg-rel-groups">
@@ -3077,6 +3118,7 @@ watch(selectedId, async (id) => {
   nodeDetail.value = null
   mastery.value = null
   masteryError.value = ''
+  prerequisiteGuard.value = null
   pointResources.value = []
   // 换节点时清空勾选：否则会把上一个点的选中集带到新点，一次批量写错地方
   pickedResourceIds.value = []
@@ -3085,7 +3127,10 @@ watch(selectedId, async (id) => {
   const key = String(id)
   if (detailCache.has(key)) {
     nodeDetail.value = detailCache.get(key) ?? null
-    if (isStudent.value) void loadMastery(Number(id))
+    if (isStudent.value) {
+      void loadMastery(Number(id))
+      void loadPrerequisiteGuard(Number(id))
+    }
     return
   }
   detailLoading.value = true
@@ -3100,7 +3145,10 @@ watch(selectedId, async (id) => {
   } finally {
     detailLoading.value = false
   }
-  if (isStudent.value) void loadMastery(Number(id))
+  if (isStudent.value) {
+    void loadMastery(Number(id))
+    void loadPrerequisiteGuard(Number(id))
+  }
 })
 
 function display(value: unknown): string {
@@ -3405,6 +3453,53 @@ const weakPrerequisitesText = computed(() =>
     .filter(Boolean)
     .join('、'),
 )
+
+interface PrerequisiteGuardItem {
+  id?: number
+  name?: string
+  score?: number | null
+  level?: string
+  status?: 'MASTERED' | 'WEAK' | 'UNASSESSED'
+}
+const prerequisiteGuard = ref<{
+  mode?: 'OFF' | 'WARN' | 'LOCK'
+  blocked?: boolean
+  message?: string
+  items?: PrerequisiteGuardItem[]
+} | null>(null)
+const prerequisiteGuardLoading = ref(false)
+const prerequisiteWarningItems = computed(() =>
+  (prerequisiteGuard.value?.items ?? []).filter((item) => item.status !== 'MASTERED'),
+)
+const prerequisiteBlocked = computed(
+  () => prerequisiteGuard.value?.blocked === true && prerequisiteWarningItems.value.length > 0,
+)
+const prerequisiteWarningText = computed(() =>
+  prerequisiteWarningItems.value
+    .map((item) => `${item.name || '未命名知识点'}${item.status === 'UNASSESSED' ? '（未评估）' : '（未掌握）'}`)
+    .join('、'),
+)
+
+async function loadPrerequisiteGuard(pointId: number) {
+  const userId = auth.userId
+  if (!userId) return
+  prerequisiteGuardLoading.value = true
+  try {
+    const raw = unwrap(await knowledgeApi.getPrerequisiteGuard(pointId, userId)) as {
+      mode?: 'OFF' | 'WARN' | 'LOCK'
+      blocked?: boolean
+      message?: string
+      items?: PrerequisiteGuardItem[]
+    } | null
+    if (selectedId.value !== null && String(selectedId.value) === String(pointId)) {
+      prerequisiteGuard.value = raw
+    }
+  } catch (error) {
+    logger.error('加载先修约束失败', error)
+  } finally {
+    prerequisiteGuardLoading.value = false
+  }
+}
 
 async function loadMastery(pointId: number) {
   const userId = auth.userId
@@ -4543,6 +4638,30 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.kg-prereq-guard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: var(--r-ctl);
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+}
+.kg-prereq-guard.is-warn {
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface));
+}
+.kg-prereq-guard.is-blocked {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+}
+.kg-prereq-guard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 .kg-desc {
   margin: 0;

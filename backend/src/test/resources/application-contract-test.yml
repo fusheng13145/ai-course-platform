@@ -180,6 +180,8 @@ spring:
         - classpath:db/migration/V69__intervention_records.sql
         # V70（2026-12-12）：随堂练习（新表，L1-05）
         - classpath:db/migration/V70__classroom_quiz.sql
+        # V71（2026-12-12）：课程图谱先修模式（加列，L0-03）
+        - classpath:db/migration/V71__course_prerequisite_mode.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

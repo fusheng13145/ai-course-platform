@@ -163,6 +163,14 @@
               <span>按章节顺序学习，完成上一章节任务点后才可进入下一章节</span>
             </label>
           </div>
+          <label class="field">
+            <span>图谱先修约束</span>
+            <select v-model="form.prerequisiteMode" class="input">
+              <option value="OFF">关闭</option>
+              <option value="WARN">仅提示（默认）</option>
+              <option value="LOCK">未掌握禁止进入学习上下文</option>
+            </select>
+          </label>
         </div>
         <p v-if="formError" class="form-error">{{ formError }}</p>
       </template>
@@ -292,6 +300,7 @@ const form = reactive({
   plannedSections: 1,
   questionPracticeEnabled: false,
   sequentialUnlock: false,
+  prerequisiteMode: 'WARN',
 })
 
 const rosterOpen = ref(false)
@@ -376,6 +385,9 @@ async function openEdit() {
       body?.sequentialUnlock === true ||
       body?.sequentialUnlock === 1 ||
       body?.sequentialUnlock === '1'
+    form.prerequisiteMode = ['OFF', 'WARN', 'LOCK'].includes(String(body?.prerequisiteMode ?? ''))
+      ? String(body?.prerequisiteMode)
+      : 'WARN'
   }
   editLoading.value = false
 }

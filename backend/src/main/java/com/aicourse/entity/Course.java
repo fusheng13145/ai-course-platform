@@ -178,6 +178,13 @@ public class Course {
     private Boolean sequentialUnlock;
 
     /**
+     * 图谱先修约束模式（L0-03，V71）：OFF / WARN / LOCK。
+     * 默认 WARN，只在学生查看知识点时提示未掌握的先修，不阻断学习。
+     */
+    @TableField("prerequisite_mode")
+    private String prerequisiteMode;
+
+    /**
      * 课程库定义ID（V28）：courses 是开课任务，定义层只保存跨学期稳定的课程身份。
      */
     private Long definitionId;

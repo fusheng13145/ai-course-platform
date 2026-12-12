@@ -62,6 +62,16 @@ export const getMastery = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get(`/knowledge/points/${pointId}/mastery/${userId}`) as Promise<ApiEnvelope<ApiData>>
 /**
+ * 导出函数 getPrerequisiteGuard：图谱先修约束（L0-03）
+ */
+export const getPrerequisiteGuard = (
+  pointId: number | string,
+  userId: number | string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/knowledge/points/${pointId}/prerequisite-guard`, {
+    params: { userId },
+  }) as Promise<ApiEnvelope<ApiData>>
+/**
  * 导出函数 getRootPoints：获取/查询数据
  */
 export const getRootPoints = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
@@ -283,6 +293,7 @@ export default {
   getPrerequisites,
   getSubsequent,
   getMastery,
+  getPrerequisiteGuard,
   getRootPoints,
   getKnowledgeOverview,
   extractKnowledgePoints,

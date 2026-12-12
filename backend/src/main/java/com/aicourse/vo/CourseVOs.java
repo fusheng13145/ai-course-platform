@@ -53,6 +53,7 @@ public final class CourseVOs {
         private Long semesterId;
         private Boolean questionPracticeEnabled;
         private Boolean sequentialUnlock;
+        private String prerequisiteMode;
         private Long definitionId;
         private Integer plannedSections;
         private LocalDateTime completedAt;
@@ -97,6 +98,7 @@ public final class CourseVOs {
             vo.setSemesterId(course.getSemesterId());
             vo.setQuestionPracticeEnabled(course.getQuestionPracticeEnabled());
             vo.setSequentialUnlock(course.getSequentialUnlock());
+            vo.setPrerequisiteMode(course.getPrerequisiteMode());
             vo.setDefinitionId(course.getDefinitionId());
             vo.setPlannedSections(course.getPlannedSections());
             vo.setCompletedAt(course.getCompletedAt());

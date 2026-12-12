@@ -6,10 +6,12 @@ import com.aicourse.domain.knowledge.GraphSnapshotVersion;
 import com.aicourse.dto.KnowledgePointSaveDTO;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.entity.Course;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
 import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.service.CourseService;
 import com.aicourse.service.KnowledgePointRelationService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.vo.KnowledgeGraphVO;
@@ -17,12 +19,15 @@ import com.aicourse.vo.KnowledgePointRelationsVO;
 import com.aicourse.vo.KnowledgeTreeNodeVO;
 import com.aicourse.vo.KnowledgeVOs;
 import com.aicourse.vo.MasteryVO;
+import com.aicourse.vo.PrerequisiteGuardVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -56,17 +61,20 @@ public class KnowledgePointApplicationService {
     private final CourseAccessControl courseAccessControl;
     private final CourseEnrollmentService courseEnrollmentService;
     private final KnowledgeAccessSupport knowledgeAccessSupport;
+    private final CourseService courseService;
 
     public KnowledgePointApplicationService(KnowledgePointService knowledgePointService,
                                             KnowledgePointRelationService relationService,
                                             CourseAccessControl courseAccessControl,
                                             CourseEnrollmentService courseEnrollmentService,
-                                            KnowledgeAccessSupport knowledgeAccessSupport) {
+                                            KnowledgeAccessSupport knowledgeAccessSupport,
+                                            CourseService courseService) {
         this.knowledgePointService = knowledgePointService;
         this.relationService = relationService;
         this.courseAccessControl = courseAccessControl;
         this.courseEnrollmentService = courseEnrollmentService;
         this.knowledgeAccessSupport = knowledgeAccessSupport;
+        this.courseService = courseService;
     }
 
     // ==================== 列表 / 详情 ====================
@@ -195,6 +203,73 @@ public class KnowledgePointApplicationService {
             throw new BusinessException(ApiCode.FORBIDDEN, "该学生不在此课程，无法读取掌握度");
         }
         return knowledgePointService.calculateMasteryDetail(id, userId);
+    }
+
+    /**
+     * 图谱先修约束检查（L0-03）：只看直接 PREREQUISITE 边。
+     * 课程默认 WARN，只提示不阻断；教师显式改成 LOCK 后，未掌握先修才返回 blocked。
+     */
+    public PrerequisiteGuardVO prerequisiteGuard(Long id, Long userId, Authentication auth) {
+        KnowledgePoint point = knowledgeAccessSupport.requirePoint(id);
+        courseAccessControl.assertCanReadCourse(point.getCourseId(), auth);
+        if (userId == null || !courseEnrollmentService.hasApprovedEnrollment(userId, point.getCourseId())) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "该学生不在此课程，无法读取先修状态");
+        }
+        return buildPrerequisiteGuard(point, userId);
+    }
+
+    /** 学习上下文入口的硬锁校验：仅 LOCK 模式且存在未掌握先修时拒绝。 */
+    public void assertPrerequisitesSatisfied(Long id, Long userId, Authentication auth) {
+        PrerequisiteGuardVO guard = prerequisiteGuard(id, userId, auth);
+        if (guard.isBlocked()) {
+            throw new BusinessException(ApiCode.FORBIDDEN, guard.getMessage());
+        }
+    }
+
+    private PrerequisiteGuardVO buildPrerequisiteGuard(KnowledgePoint point, Long userId) {
+        Course course = courseService.getById(point.getCourseId());
+        String mode = normalizePrerequisiteMode(course == null ? null : course.getPrerequisiteMode());
+        PrerequisiteGuardVO result = new PrerequisiteGuardVO();
+        result.setPointId(point.getId());
+        result.setMode(mode);
+        if ("OFF".equals(mode)) {
+            return result;
+        }
+        List<KnowledgePoint> prerequisites = knowledgeAccessSupport.filterSameCourse(
+                knowledgePointService.getPrerequisites(point.getId()), point.getCourseId());
+        List<String> unmastered = new ArrayList<>();
+        for (KnowledgePoint prerequisite : prerequisites) {
+            MasteryVO mastery = knowledgePointService.calculateMasteryDetail(prerequisite.getId(), userId);
+            PrerequisiteGuardVO.Item item = new PrerequisiteGuardVO.Item();
+            item.setId(prerequisite.getId());
+            item.setName(prerequisite.getName());
+            boolean answered = mastery != null && mastery.isAnswered() && mastery.getScore() != null;
+            item.setScore(answered ? mastery.getScore() : null);
+            item.setLevel(answered ? mastery.getLevel() : null);
+            String status = !answered ? "UNASSESSED"
+                    : mastery.getScore().compareTo(new BigDecimal("60")) < 0 ? "WEAK" : "MASTERED";
+            item.setStatus(status);
+            result.getItems().add(item);
+            if (!"MASTERED".equals(status)) {
+                unmastered.add(prerequisite.getName());
+            }
+        }
+        if (!unmastered.isEmpty()) {
+            String names = String.join("、", unmastered);
+            result.setBlocked("LOCK".equals(mode));
+            result.setMessage("LOCK".equals(mode)
+                    ? "请先掌握先修知识点：" + names
+                    : "先修提醒：" + names + " 尚未掌握，可先复习再学习当前知识点");
+        }
+        return result;
+    }
+
+    private static String normalizePrerequisiteMode(String value) {
+        if (value == null || value.isBlank()) {
+            return "WARN";
+        }
+        String mode = value.trim().toUpperCase();
+        return "OFF".equals(mode) || "LOCK".equals(mode) ? mode : "WARN";
     }
 
     // ==================== 课程知识树 / 图谱 ====================

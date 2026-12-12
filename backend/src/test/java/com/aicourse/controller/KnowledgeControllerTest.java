@@ -58,6 +58,8 @@ class KnowledgeControllerTest extends ControllerTestBase {
     private CourseAccessControl courseAccessControl;
     @MockitoBean
     private CourseEnrollmentService courseEnrollmentService;
+    @MockitoBean
+    private com.aicourse.service.CourseService courseService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
     @MockitoBean
     private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
@@ -326,7 +328,51 @@ class KnowledgeControllerTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("GET /knowledge/points/tree/1 - 返回200且data为树形列表")
+    @DisplayName("GET /knowledge/points/1/prerequisite-guard - WARN 只提示不锁")
+    void prerequisiteGuard_warnDoesNotBlock() throws Exception {
+        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        course.setId(1L);
+        course.setPrerequisiteMode("WARN");
+        when(courseService.getById(1L)).thenReturn(course);
+        KnowledgePoint prerequisite = samplePoint();
+        prerequisite.setId(2L);
+        prerequisite.setName("TCP");
+        when(knowledgePointService.getPrerequisites(1L)).thenReturn(List.of(prerequisite));
+        MasteryVO weak = new MasteryVO();
+        weak.setScore(java.math.BigDecimal.valueOf(40));
+        weak.setLevel("薄弱");
+        weak.setAnswered(true);
+        when(knowledgePointService.calculateMasteryDetail(2L, 1L)).thenReturn(weak);
+
+        mockMvc.perform(get("/knowledge/points/1/prerequisite-guard?userId=1").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("WARN"))
+                .andExpect(jsonPath("$.data.blocked").value(false))
+                .andExpect(jsonPath("$.data.items[0].status").value("WEAK"))
+                .andExpect(jsonPath("$.data.message").value(org.hamcrest.Matchers.containsString("先修提醒")));
+    }
+
+    @Test
+    @DisplayName("GET /knowledge/points/1/prerequisite-guard - LOCK 未掌握时 blocked=true")
+    void prerequisiteGuard_lockBlocksWhenPrerequisiteUnmastered() throws Exception {
+        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        course.setId(1L);
+        course.setPrerequisiteMode("LOCK");
+        when(courseService.getById(1L)).thenReturn(course);
+        KnowledgePoint prerequisite = samplePoint();
+        prerequisite.setId(2L);
+        prerequisite.setName("TCP");
+        when(knowledgePointService.getPrerequisites(1L)).thenReturn(List.of(prerequisite));
+        when(knowledgePointService.calculateMasteryDetail(2L, 1L)).thenReturn(MasteryVO.unknown(0, "暂无作答"));
+
+        mockMvc.perform(get("/knowledge/points/1/prerequisite-guard?userId=1").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("LOCK"))
+                .andExpect(jsonPath("$.data.blocked").value(true))
+                .andExpect(jsonPath("$.data.items[0].status").value("UNASSESSED"));
+    }
+
+
     void getKnowledgeTree_authorized_returns_success() throws Exception {
         when(knowledgePointService.getKnowledgeTree(any())).thenReturn(
                 List.of(new KnowledgeTreeNodeVO(1L, "root", null, null, null, null, null, null, List.of())));

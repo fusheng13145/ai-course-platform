@@ -73,6 +73,13 @@ const CONTRACT: Array<[string, 'get' | 'post' | 'put' | 'delete', string, unknow
   ],
   ['getRelationGraphData', 'get', '/knowledge/relations/graph/3', [3], []],
   ['getStudyContext', 'get', '/knowledge/points/4/study-context', [4], []],
+  [
+    'getPrerequisiteGuard',
+    'get',
+    '/knowledge/points/4/prerequisite-guard',
+    [4, 7],
+    [{ params: { userId: 7 } }],
+  ],
   ['getPointResources', 'get', '/knowledge/points/4/resources', [4], []],
   [
     'bindPointResources',

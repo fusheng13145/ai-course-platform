@@ -38,8 +38,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -68,6 +71,7 @@ class KnowledgeStudyContextServiceTest {
     @Mock private QuestionService questionService;
     @Mock private CourseAccessControl courseAccessControl;
     @Mock private KnowledgeAccessSupport knowledgeAccessSupport;
+    @Mock private KnowledgePointApplicationService knowledgePointApplicationService;
     @Mock private Authentication auth;
 
     @InjectMocks private KnowledgeStudyContextService service;
@@ -84,6 +88,21 @@ class KnowledgeStudyContextServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(courseAccessControl.isStudent(any())).thenReturn(false);
+    }
+
+    @Test
+    @DisplayName("LOCK 模式先修未掌握时，学生学习上下文在入口被拒绝")
+    void rejectsStudentWhenPrerequisiteLocked() {
+        KnowledgePoint arp = point(ARP_ID, "4.2.4 地址解析协议ARP", "CONCEPT", 7100003L);
+        when(knowledgeAccessSupport.requirePoint(ARP_ID)).thenReturn(arp);
+        when(courseAccessControl.isStudent(auth)).thenReturn(true);
+        when(auth.getPrincipal()).thenReturn(88L);
+        doThrow(new com.aicourse.exception.BusinessException(
+                com.aicourse.common.ApiCode.FORBIDDEN, "请先掌握先修知识点：IP地址"))
+                .when(knowledgePointApplicationService)
+                .assertPrerequisitesSatisfied(eq(ARP_ID), eq(88L), eq(auth));
+
+        assertThrows(com.aicourse.exception.BusinessException.class, () -> service.build(ARP_ID, auth));
     }
 
     @Test

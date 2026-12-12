@@ -56,6 +56,7 @@ public class KnowledgeStudyContextService {
     private final QuestionService questionService;
     private final CourseAccessControl courseAccessControl;
     private final KnowledgeAccessSupport knowledgeAccessSupport;
+    private final KnowledgePointApplicationService knowledgePointApplicationService;
 
     public KnowledgeStudyContextService(KnowledgePointService knowledgePointService,
                                         KnowledgePointRelationService relationService,
@@ -64,7 +65,8 @@ public class KnowledgeStudyContextService {
                                         ResourceService resourceService,
                                         QuestionService questionService,
                                         CourseAccessControl courseAccessControl,
-                                        KnowledgeAccessSupport knowledgeAccessSupport) {
+                                        KnowledgeAccessSupport knowledgeAccessSupport,
+                                        KnowledgePointApplicationService knowledgePointApplicationService) {
         this.knowledgePointService = knowledgePointService;
         this.relationService = relationService;
         this.chapterService = chapterService;
@@ -73,12 +75,17 @@ public class KnowledgeStudyContextService {
         this.questionService = questionService;
         this.courseAccessControl = courseAccessControl;
         this.knowledgeAccessSupport = knowledgeAccessSupport;
+        this.knowledgePointApplicationService = knowledgePointApplicationService;
     }
 
     public KnowledgeStudyContextVO build(Long pointId, Authentication auth) {
         KnowledgePoint point = knowledgeAccessSupport.requirePoint(pointId);
         Long courseId = point.getCourseId();
         courseAccessControl.assertCanReadCourse(courseId, auth);
+        if (courseAccessControl.isStudent(auth)) {
+            knowledgePointApplicationService.assertPrerequisitesSatisfied(
+                    pointId, AccessSupport.requirePrincipalId(auth), auth);
+        }
 
         List<CourseChapter> chapters = loadChapters(courseId);
         Map<Long, KnowledgePoint> pointById = loadCoursePoints(courseId);

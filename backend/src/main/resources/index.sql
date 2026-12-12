@@ -386,6 +386,7 @@ CREATE TABLE courses (
   planned_sections INT NOT NULL DEFAULT 1 COMMENT '计划教学班数；审批通过后按此生成教学班占位（V28）',
   completed_at DATETIME NULL COMMENT '结课/归档时间（V28）',
   sequential_unlock TINYINT(1) NOT NULL DEFAULT 0 COMMENT '章节顺序解锁开关：0-关闭 1-开启（V64）',
+  prerequisite_mode VARCHAR(16) NOT NULL DEFAULT 'WARN' COMMENT '图谱先修约束：OFF-关闭 WARN-仅提示 LOCK-未掌握禁止进入学习上下文（V71）',
   PRIMARY KEY (id),
   UNIQUE KEY uk_courses_semester_definition (semester_id, definition_id) COMMENT '同一学期同一课程定义只允许一个开课任务（V28）',
   KEY idx_courses_teacher_id (teacher_id) COMMENT '教师ID索引，用于查询教师教授的课程',

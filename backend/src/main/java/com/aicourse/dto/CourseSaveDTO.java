@@ -85,6 +85,10 @@ public class CourseSaveDTO {
     @Schema(description = "章节顺序解锁开关；缺省补 false")
     private Boolean sequentialUnlock;
 
+    @Schema(description = "图谱先修约束：OFF-关闭，WARN-仅提示（默认），LOCK-未掌握禁止进入学习上下文",
+            allowableValues = {"OFF", "WARN", "LOCK"})
+    private String prerequisiteMode;
+
     @Schema(description = "课程状态；缺省补 ACTIVE", allowableValues = {"ACTIVE", "INACTIVE"})
     private String status;
 
@@ -125,10 +129,23 @@ public class CourseSaveDTO {
         course.setMaxStudents(maxStudents);
         course.setQuestionPracticeEnabled(questionPracticeEnabled);
         course.setSequentialUnlock(sequentialUnlock);
+        course.setPrerequisiteMode(normalizePrerequisiteMode(prerequisiteMode));
         course.setStatus(status);
         course.setIsActive(isActive);
         course.setStartDate(startDate);
         course.setEndDate(endDate);
         course.setPlannedSections(plannedSections);
+    }
+
+    /** 只接受三档枚举；缺省或未知值交回数据库默认 WARN，避免把拼写错误写成关闭。 */
+    private static String normalizePrerequisiteMode(String value) {
+        if (value == null) {
+            return null;
+        }
+        String mode = value.trim().toUpperCase();
+        return switch (mode) {
+            case "OFF", "WARN", "LOCK" -> mode;
+            default -> "WARN";
+        };
     }
 }
