@@ -142,6 +142,7 @@ interface RiskRow {
 const { toast } = useUi()
 const rows = ref<SummaryRow[]>([])
 const riskRows = ref<RiskRow[]>([])
+const riskTotals = ref({ loaded: false, students: 0, atRisk: 0 })
 const loading = ref(false)
 const groupBy = ref('course')
 
@@ -166,7 +167,7 @@ const metrics = computed<Metric[]>(() => [
   { label: '在册课程', value: rows.value.length, unit: '门', note: '在册课程', icon: 'building' },
   {
     label: '在学人次',
-    value: totals.value.students,
+    value: riskTotals.value.loaded ? riskTotals.value.students : totals.value.students,
     unit: '人',
     note: '在读学生',
     icon: 'users',
@@ -180,11 +181,14 @@ const metrics = computed<Metric[]>(() => [
   },
   {
     label: '预警人数',
-    value: totals.value.atRisk,
+    value: riskTotals.value.loaded ? riskTotals.value.atRisk : totals.value.atRisk,
     unit: '人',
-    note: '总评 <60',
+    note: '总评<60 或进度<40%',
     icon: 'shield',
-    tone: totals.value.atRisk > 0 ? 'warn' : undefined,
+    tone:
+      (riskTotals.value.loaded ? riskTotals.value.atRisk : totals.value.atRisk) > 0
+        ? 'warn'
+        : undefined,
   },
 ])
 
@@ -244,11 +248,15 @@ async function load() {
 
 async function loadRisk() {
   try {
-    riskRows.value = pickList<RiskRow>(
-      unwrap(
-        await request.get('/analytics/at-risk/students', { params: { groupBy: groupBy.value } }),
-      ),
-    )
+    const payload = unwrap(
+      await request.get('/analytics/at-risk/students', { params: { groupBy: groupBy.value } }),
+    ) as { totalStudents?: number; atRiskCount?: number }
+    riskRows.value = pickList<RiskRow>(payload)
+    riskTotals.value = {
+      loaded: true,
+      students: Number(payload.totalStudents) || 0,
+      atRisk: Number(payload.atRiskCount) || 0,
+    }
   } catch (error) {
     const err = error as { response?: { data?: { message?: string } } }
     toast(err?.response?.data?.message || '预警数据加载失败', 'danger')
