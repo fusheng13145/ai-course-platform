@@ -426,6 +426,28 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     @Test
+    @DisplayName("生命周期检查：ARCHIVED/OFFLINE 资源不进候选集，仍在索引时列入 stale")
+    void inspectLifecycle_archivedAndOfflineExcluded() throws Exception {
+        Resource archived = resource(31L, "归档讲义.pdf", "旧学期", Resource.MODERATION_NORMAL);
+        archived.setLifecycleStatus(Resource.LIFECYCLE_ARCHIVED);
+        Resource offline = resource(32L, "下线讲义.pdf", "已下线", Resource.MODERATION_NORMAL);
+        offline.setLifecycleStatus(Resource.LIFECYCLE_OFFLINE);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                resource(33L, "现行讲义.pdf", "现行", Resource.MODERATION_NORMAL), archived, offline));
+        when(ragService.listDocuments(1L)).thenReturn("{\"documents\":["
+                + "{\"id\":91,\"documentName\":\"[资源] 归档讲义.pdf\"},"
+                + "{\"id\":92,\"documentName\":\"[资源] 下线讲义.pdf\"}]}");
+
+        JsonNode node = read(service(true).inspectLifecycle(1L));
+
+        assertEquals(2, node.get("totalCandidates").asInt(), "课程简介 + 1 篇 PUBLISHED 资源");
+        assertEquals(2, node.get("stale").size());
+        assertTrue(node.get("note").asText().contains("重建知识库"));
+    }
+
+    @Test
     @DisplayName("生命周期检查：引擎不可用返回 UNAVAILABLE/503，不猜测索引状态")
     void inspectLifecycle_engineUnavailable() throws Exception {
         when(courseService.getById(1L)).thenReturn(course());
@@ -479,6 +501,7 @@ class CourseKnowledgeBaseServiceImplTest {
         resource.setFileName(fileName);
         resource.setDescription(description);
         resource.setModerationStatus(moderationStatus);
+        resource.setLifecycleStatus(Resource.LIFECYCLE_PUBLISHED);
         resource.setVisibleToAll(true);
         return resource;
     }

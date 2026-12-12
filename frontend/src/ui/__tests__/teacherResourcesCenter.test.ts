@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getResourceList: vi.fn(),
   getResourceStats: vi.fn(),
   getResourceAccessStats: vi.fn(),
+  changeLifecycle: vi.fn(),
   getKnowledgePoints: vi.fn(),
   getResourcePoints: vi.fn(),
   replaceResourcePoints: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@/api/resource', () => ({
   getResourceList: mocks.getResourceList,
   getResourceStats: mocks.getResourceStats,
   getResourceAccessStats: mocks.getResourceAccessStats,
+  changeLifecycle: mocks.changeLifecycle,
 }))
 
 vi.mock('@/api/chapter', () => ({
@@ -112,6 +114,10 @@ beforeEach(() => {
       },
     }),
   )
+  mocks.changeLifecycle.mockResolvedValue({
+    code: 200,
+    data: { ragSync: 'ENGINE', stale: 0, corpusVersion: 'v-test' },
+  })
   mocks.getKnowledgePoints.mockResolvedValue({
     code: 200,
     data: [
@@ -315,5 +321,37 @@ describe('教师资源中心', () => {
       isPublished: true,
     })
     expect(mocks.toast).toHaveBeenCalledWith('已设为必读任务点', 'ok')
+  })
+
+  it('资源行「下线」调用生命周期接口并提示知识库残留数', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const offline = wrapper
+      .findAll('.res-table tbody tr')
+      .find((row) => row.text().includes('变量与数据类型'))!
+      .findAll('button')
+      .find((node) => node.text() === '下线')!
+    await offline.trigger('click')
+    await flushPromises()
+
+    expect(mocks.changeLifecycle).toHaveBeenCalledWith(11, 'OFFLINE', '教师资源中心手动变更')
+    expect(mocks.toast).toHaveBeenCalledWith('已下线，知识库已同步（残留 0 条）', 'ok')
+  })
+
+  it('资源行「归档」调用 ARCHIVE，与下线使用同一联动链路', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const archive = wrapper
+      .findAll('.res-table tbody tr')
+      .find((row) => row.text().includes('变量与数据类型'))!
+      .findAll('button')
+      .find((node) => node.text() === '归档')!
+    await archive.trigger('click')
+    await flushPromises()
+
+    expect(mocks.changeLifecycle).toHaveBeenCalledWith(11, 'ARCHIVE', '教师资源中心手动变更')
+    expect(mocks.toast).toHaveBeenCalledWith('已归档，知识库已同步（残留 0 条）', 'ok')
   })
 })

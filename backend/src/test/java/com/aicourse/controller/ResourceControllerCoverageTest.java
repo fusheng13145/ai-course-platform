@@ -103,6 +103,8 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     @MockitoBean
     private FileStorageService fileStorageService;
     @MockitoBean
+    private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
+    @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
@@ -811,7 +813,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     void bindChapter_coversBranches() {
         ResourceAccessSupport access = mock(ResourceAccessSupport.class);
         var mutation = new ResourceMutationController(resourceService, access, fileStorageService,
-                courseChapterService);
+                courseChapterService, resourceLifecycleService);
         Authentication auth = teacherAuth();
 
         when(resourceService.getById(400L)).thenReturn(null);

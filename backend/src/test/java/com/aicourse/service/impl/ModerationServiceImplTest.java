@@ -58,13 +58,15 @@ class ModerationServiceImplTest {
     private com.aicourse.service.OperationLogService operationLogService;
     @Mock
     private com.aicourse.service.FileStorageService fileStorageService;
+    @Mock
+    private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
 
     private ModerationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
-                userService, operationLogService, fileStorageService);
+                userService, operationLogService, fileStorageService, resourceLifecycleService);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
@@ -230,6 +232,7 @@ class ModerationServiceImplTest {
     void hide_resource() {
         Resource resource = new Resource();
         resource.setId(5L);
+        resource.setCourseId(4178L);
         resource.setUploaderId(8L);
         resource.setModerationStatus(Resource.MODERATION_NORMAL);
         when(resourceMapper.selectById(5L)).thenReturn(resource);
@@ -241,6 +244,8 @@ class ModerationServiceImplTest {
         verify(resourceMapper).updateById(captor.capture());
         assertEquals(Resource.MODERATION_HIDDEN, captor.getValue().getModerationStatus());
         assertEquals("resources", data.get("target"));
+        // SC-05b：审核隐藏同步重建课程语料，不能等教师手工重建。
+        verify(resourceLifecycleService).reconcile(4178L);
     }
 
     // ===================== 封禁 / 解封 =====================

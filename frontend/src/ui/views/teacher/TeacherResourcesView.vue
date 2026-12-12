@@ -89,8 +89,9 @@
                 <th>资源</th>
                 <th class="w-140">类型</th>
                 <th class="w-140">可见性</th>
+                <th class="w-120">语料状态</th>
                 <th class="w-220">上传时间</th>
-                <th class="w-220 th-actions">操作</th>
+                <th class="w-240 th-actions">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -103,6 +104,14 @@
                   <span class="chip chip-mute">{{ row.ext }}</span>
                 </td>
                 <td>{{ row.visibleToAll ? '全平台可见' : '仅本课程' }}</td>
+                <td>
+                  <span
+                    class="chip"
+                    :class="row.lifecycleStatus === 'PUBLISHED' ? 'chip-ok' : 'chip-mute'"
+                  >
+                    {{ lifecycleLabel(row.lifecycleStatus) }}
+                  </span>
+                </td>
                 <td>{{ row.uploadTimeText }}</td>
                 <td>
                   <div class="row-actions">
@@ -119,6 +128,30 @@
                     </button>
                     <button class="text-btn" @click="openPointBind(group.courseId, row)">
                       知识点
+                    </button>
+                    <button
+                      v-if="row.lifecycleStatus === 'PUBLISHED'"
+                      class="text-btn"
+                      :disabled="acting === row.key"
+                      @click="toggleLifecycle(row, 'OFFLINE')"
+                    >
+                      下线
+                    </button>
+                    <button
+                      v-if="row.lifecycleStatus === 'PUBLISHED'"
+                      class="text-btn"
+                      :disabled="acting === row.key"
+                      @click="toggleLifecycle(row, 'ARCHIVE')"
+                    >
+                      归档
+                    </button>
+                    <button
+                      v-else
+                      class="text-btn"
+                      :disabled="acting === row.key"
+                      @click="toggleLifecycle(row, 'PUBLISH')"
+                    >
+                      重新发布
                     </button>
                   </div>
                 </td>
@@ -220,7 +253,12 @@ import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import ResourceUploadDialog from '../course/ResourceUploadDialog.vue'
-import { getResourceAccessStats, getResourceList, getResourceStats } from '@/api/resource'
+import {
+  changeLifecycle,
+  getResourceAccessStats,
+  getResourceList,
+  getResourceStats,
+} from '@/api/resource'
 import knowledgeApi from '@/api/knowledge'
 import { createChapterItem } from '@/api/chapter'
 import logger from '@/utils/logger'
@@ -236,6 +274,7 @@ interface ResourceRow {
   ext: string
   description: string
   visibleToAll: boolean
+  lifecycleStatus: string
   chapterId: number | null
   uploadTimeText: string
   uploadedAt: number
@@ -284,6 +323,7 @@ const DOC_EXT = new Set(['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt'
 const MEDIA_EXT = new Set(['mp4', 'webm', 'mov', 'mp3', 'wav', 'ogg', 'png', 'jpg', 'jpeg', 'gif'])
 
 const { toast } = useUi()
+const acting = ref('')
 const loading = ref(false)
 const error = ref('')
 const courses = ref<CourseCard[]>([])
@@ -443,6 +483,40 @@ function openPreview(row: ResourceRow) {
   previewOpen.value = true
 }
 
+function lifecycleLabel(status: string): string {
+  if (status === 'PUBLISHED') return '已发布'
+  if (status === 'ARCHIVED') return '已归档'
+  return '已下线'
+}
+
+async function toggleLifecycle(row: ResourceRow, action: 'PUBLISH' | 'ARCHIVE' | 'OFFLINE') {
+  acting.value = row.key
+  try {
+    const data = unwrap<Record<string, unknown>>(
+      await changeLifecycle(row.id, action, '教师资源中心手动变更'),
+    ) as Record<string, unknown> | null
+    const sync = String(data?.ragSync ?? '')
+    const stale = Number(data?.stale ?? 0)
+    if (sync === 'FAILED' || sync === 'UNAVAILABLE') {
+      toast('状态已保存，但知识库同步失败；请稍后重建并复查', 'danger')
+    } else if (sync !== 'ENGINE') {
+      toast('状态已保存；知识库未接入，未执行同步', 'warn')
+    } else if (action === 'OFFLINE') {
+      toast(`已下线，知识库已同步（残留 ${stale} 条）`, 'ok')
+    } else if (action === 'ARCHIVE') {
+      toast(`已归档，知识库已同步（残留 ${stale} 条）`, 'ok')
+    } else {
+      toast(`已重新发布，知识库已同步（残留 ${stale} 条）`, 'ok')
+    }
+    await load()
+  } catch (err) {
+    logger.error('更新资源语料生命周期失败', err)
+    toast('语料状态更新失败，请稍后重试', 'danger')
+  } finally {
+    acting.value = ''
+  }
+}
+
 async function download(row: ResourceRow) {
   try {
     await downloadResourceFile(row.id, row.fileName)
@@ -590,6 +664,7 @@ async function load() {
                 ext: extOf(fileName, String(item.fileType ?? '')),
                 description: String(item.description ?? ''),
                 visibleToAll: Boolean(item.visibleToAll),
+                lifecycleStatus: String(item.lifecycleStatus ?? 'PUBLISHED'),
                 chapterId:
                   item.chapterId === null || item.chapterId === undefined
                     ? null

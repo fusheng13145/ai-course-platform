@@ -54,6 +54,8 @@ class ResourceEndpointAclTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.FileStorageService fileStorageService;
     @MockitoBean
+    private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
+    @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;

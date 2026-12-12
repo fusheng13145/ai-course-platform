@@ -615,6 +615,7 @@ CREATE TABLE resources (
   description TEXT NULL COMMENT '资源描述',
   visible_to_all TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否对所有学生可见：0-仅教师可见（默认），1-所有学生可见',
   moderation_status VARCHAR(16) NOT NULL DEFAULT 'NORMAL' COMMENT '审核状态：NORMAL-正常；HIDDEN-已隐藏（读路径过滤，可恢复）',
+  lifecycle_status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED' COMMENT '语料生命周期：PUBLISHED-已发布（进入候选集）；ARCHIVED-已归档；OFFLINE-已下线（归档/下线不参与检索）',
   moderation_reason VARCHAR(255) NULL COMMENT '审核原因（管理员填写）',
   moderated_at DATETIME NULL COMMENT '最近一次审核时间',
   moderated_by BIGINT NULL COMMENT '最近一次审核管理员ID',
@@ -622,6 +623,7 @@ CREATE TABLE resources (
   KEY idx_resources_course_id (course_id) COMMENT '课程ID索引，用于查询课程所有资源',
   KEY idx_resources_chapter_id (chapter_id) COMMENT '章节ID索引，用于查询章节所有资源',
   KEY idx_resources_moderation (moderation_status) COMMENT '内容审核名单检索（V11 同步）',
+  KEY idx_resources_lifecycle (lifecycle_status) COMMENT '语料生命周期检索（V75 同步）',
   CONSTRAINT fk_resources_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_resources_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL,
   CONSTRAINT fk_resources_uploader FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL

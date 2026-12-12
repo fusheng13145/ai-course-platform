@@ -186,6 +186,8 @@ spring:
         - classpath:db/migration/V72__peer_review.sql
         - classpath:db/migration/V73__ai_trace_id.sql
         - classpath:db/migration/V74__course_corpus_version.sql
+        # V75（2026-12-12）：resources.lifecycle_status（语料生命周期独立状态）
+        - classpath:db/migration/V75__resource_lifecycle_status.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

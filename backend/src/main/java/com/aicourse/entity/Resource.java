@@ -92,6 +92,20 @@ public class Resource {
     @TableField("moderated_by")
     private Long moderatedBy;
 
+    /* ---- 语料生命周期（V75，SC-05b）----
+     * 与 moderation_status 分离：审核管合规，生命周期管教学发布状态。 */
+
+    /** 生命周期：已发布，进入知识库候选集。 */
+    public static final String LIFECYCLE_PUBLISHED = "PUBLISHED";
+    /** 生命周期：已归档，保留内容但不进入检索。 */
+    public static final String LIFECYCLE_ARCHIVED = "ARCHIVED";
+    /** 生命周期：已下线，立即退出检索。 */
+    public static final String LIFECYCLE_OFFLINE = "OFFLINE";
+
+    /** 语料生命周期：PUBLISHED-已发布；ARCHIVED-已归档；OFFLINE-已下线 */
+    @TableField("lifecycle_status")
+    private String lifecycleStatus;
+
     // 注意（2026-09-14 修复）：此处曾手写 `public Boolean isVisibleToAll()`，
     // 与 Lombok @Data 为包装类型字段生成的 `getVisibleToAll()` 形成**重载歧义**
     // （JavaBeans 规范中 `is` 前缀仅适用于基本类型 boolean）。MyBatis 反射解析属性

@@ -178,7 +178,9 @@ class DemoSeedMigrationIsolationTest {
             "V72__peer_review.sql",
             // V73（2026-12-12）：ai_call_logs/ai_chat_messages.trace_id + sources_json —— AI 追溯链（加列）
             "V73__ai_trace_id.sql",
-            "V74__course_corpus_version.sql");
+            "V74__course_corpus_version.sql",
+            // V75（2026-12-12）：resources.lifecycle_status —— 语料生命周期独立状态（加列）
+            "V75__resource_lifecycle_status.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

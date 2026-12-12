@@ -36,6 +36,7 @@ public final class ResourceVOs {
         private String moderationReason;
         private LocalDateTime moderatedAt;
         private Long moderatedBy;
+        private String lifecycleStatus;
 
         public static ResourceVO from(Resource resource) {
             if (resource == null) {
@@ -56,6 +57,7 @@ public final class ResourceVOs {
             vo.setModerationReason(resource.getModerationReason());
             vo.setModeratedAt(resource.getModeratedAt());
             vo.setModeratedBy(resource.getModeratedBy());
+            vo.setLifecycleStatus(resource.getLifecycleStatus());
             return vo;
         }
 

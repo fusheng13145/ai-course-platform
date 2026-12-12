@@ -153,6 +153,14 @@ export const toggleVisibility = (
   request.patch(`/resources/${id}/visibility`, { visibleToAll: !!visible }) as Promise<
     ApiEnvelope<ApiData>
   >
+
+/** 语料生命周期：PUBLISH / ARCHIVE / OFFLINE；状态落库后后端同步重建知识库。 */
+export const changeLifecycle = (
+  id: number | string,
+  action: 'PUBLISH' | 'ARCHIVE' | 'OFFLINE',
+  reason?: string,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.patch(`/resources/${id}/lifecycle`, { action, reason }) as Promise<ApiEnvelope<ApiData>>
 /**
  * 导出函数 getChapterResources：获取/查询数据
  */
@@ -183,6 +191,7 @@ export default {
   getResourceStats,
   getResourceAccessStats,
   toggleVisibility,
+  changeLifecycle,
   getChapterResources,
   bindResourceChapter,
 }

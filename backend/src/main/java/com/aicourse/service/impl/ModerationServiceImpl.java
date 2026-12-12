@@ -14,6 +14,7 @@ import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.service.ModerationService;
 import com.aicourse.service.OperationLogService;
+import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.UserService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.vo.BannedAuthorVO;
@@ -26,6 +27,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -46,6 +50,8 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ModerationServiceImpl implements ModerationService {
+
+    private static final Logger log = LoggerFactory.getLogger(ModerationServiceImpl.class);
 
     /** 审核状态：正常（取值与实体常量 DiscussionPost/Resource.MODERATION_NORMAL 一致）。 */
     private static final String STATUS_NORMAL = DiscussionPost.MODERATION_NORMAL;
@@ -69,19 +75,22 @@ public class ModerationServiceImpl implements ModerationService {
     private final UserService userService;
     private final OperationLogService operationLogService;
     private final FileStorageService fileStorageService;
+    private final ResourceLifecycleService resourceLifecycleService;
 
     public ModerationServiceImpl(DiscussionPostMapper discussionPostMapper,
                                  DiscussionReportMapper discussionReportMapper,
                                  ResourceMapper resourceMapper,
                                  UserService userService,
                                  OperationLogService operationLogService,
-                                 FileStorageService fileStorageService) {
+                                 FileStorageService fileStorageService,
+                                 ResourceLifecycleService resourceLifecycleService) {
         this.discussionPostMapper = discussionPostMapper;
         this.discussionReportMapper = discussionReportMapper;
         this.resourceMapper = resourceMapper;
         this.userService = userService;
         this.operationLogService = operationLogService;
         this.fileStorageService = fileStorageService;
+        this.resourceLifecycleService = resourceLifecycleService;
     }
 
     // ===================== 列表 =====================
@@ -326,6 +335,7 @@ public class ModerationServiceImpl implements ModerationService {
             data.put("fileDeleted", fileDeleted);
             data.put("moderationStatus", "DELETED");
             data.put("authorBanned", banned);
+            attachRagSync(data, resource.getCourseId());
             return data;
         }
 
@@ -340,7 +350,24 @@ public class ModerationServiceImpl implements ModerationService {
                 && banAuthorInternal(resource.getUploaderId(), reason, adminId);
         data.put("moderationStatus", resource.getModerationStatus());
         data.put("authorBanned", banned);
+        // SC-05b：审核隐藏/恢复同样要清理共享索引，否则学生仍可召回已隐藏资源。
+        attachRagSync(data, resource.getCourseId());
         return data;
+    }
+
+    /** 把课程语料同步结果附到处置响应；同步失败不阻断审核动作，但要让调用方看见。 */
+    private void attachRagSync(Map<String, Object> data, Long courseId) {
+        try {
+            Map<String, Object> sync = resourceLifecycleService.reconcile(courseId);
+            if (sync != null) {
+                data.put("ragSync", sync.get("ragSync"));
+                data.put("stale", sync.get("stale"));
+                data.put("corpusVersion", sync.get("corpusVersion"));
+            }
+        } catch (RuntimeException e) {
+            log.warn("审核处置后语料同步失败: courseId={}, error={}", courseId, e.getMessage());
+            data.put("ragSync", "FAILED");
+        }
     }
 
     // ===================== 封禁 / 解封 =====================

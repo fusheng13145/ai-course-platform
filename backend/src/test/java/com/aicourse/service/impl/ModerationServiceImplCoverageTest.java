@@ -10,6 +10,7 @@ import com.aicourse.mapper.DiscussionReportMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.OperationLogService;
+import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -43,13 +44,14 @@ class ModerationServiceImplCoverageTest {
     @Mock private UserService userService;
     @Mock private OperationLogService operationLogService;
     @Mock private FileStorageService fileStorageService;
+    @Mock private ResourceLifecycleService resourceLifecycleService;
 
     private ModerationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
-                userService, operationLogService, fileStorageService);
+                userService, operationLogService, fileStorageService, resourceLifecycleService);
     }
 
     private DiscussionPost post(Long id, Long authorId, String content) {

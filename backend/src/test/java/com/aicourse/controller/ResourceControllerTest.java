@@ -57,6 +57,9 @@ class ResourceControllerTest extends ControllerTestBase {
 
     @MockitoBean
     private FileStorageService fileStorageService;
+    // SC-05b：资源生命周期变更与删除后语料同步
+    @MockitoBean
+    private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
@@ -449,6 +452,52 @@ class ResourceControllerTest extends ControllerTestBase {
                 .andExpect(status().isForbidden());
     }
 
+
+    @Test
+    @DisplayName("PATCH /resources/1/lifecycle - 教师下线返回200，透传 ragSync 与 stale")
+    void changeLifecycle_teacher_returns_sync() throws Exception {
+        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        course.setId(1L);
+        course.setTeacherId(1L);
+        when(courseService.getById(1L)).thenReturn(course);
+        when(resourceService.getById(1L)).thenReturn(sampleResource(1L, "课件.pdf"));
+        when(resourceLifecycleService.transition(eq(1L), eq("OFFLINE"), eq("学期结束"), eq(1L)))
+                .thenReturn(java.util.Map.of("lifecycleStatus", "OFFLINE", "ragSync", "ENGINE", "stale", 0));
+
+        mockMvc.perform(patch("/resources/1/lifecycle")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"OFFLINE\",\"reason\":\"学期结束\"}")
+                        .with(withUser(1L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.lifecycleStatus").value("OFFLINE"))
+                .andExpect(jsonPath("$.data.ragSync").value("ENGINE"))
+                .andExpect(jsonPath("$.data.stale").value(0));
+    }
+
+    @Test
+    @DisplayName("PATCH /resources/1/lifecycle - 学生越权返回403")
+    void changeLifecycle_student_forbidden_403() throws Exception {
+        mockMvc.perform(patch("/resources/1/lifecycle")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"OFFLINE\"}")
+                        .with(withUser(2L, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("DELETE /resources/1 - 删除后触发课程语料同步")
+    void deleteResource_triggersCorpusReconcile() throws Exception {
+        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        course.setId(1L);
+        course.setTeacherId(1L);
+        when(courseService.getById(1L)).thenReturn(course);
+        when(resourceService.getById(1L)).thenReturn(sampleResource(1L, "课件.pdf"));
+        when(resourceService.removeById(1L)).thenReturn(true);
+        mockMvc.perform(delete("/resources/1").with(withUser(1L, "TEACHER")))
+                .andExpect(status().isOk());
+        verify(resourceLifecycleService).reconcile(eq(1L));
+    }
 
     @Test
     @DisplayName("DELETE /resources/1 - 未认证返回401")

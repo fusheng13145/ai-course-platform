@@ -379,11 +379,16 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                 new LambdaQueryWrapper<Resource>()
                         .eq(Resource::getCourseId, course.getId())
                         .eq(Resource::getModerationStatus, Resource.MODERATION_NORMAL)
+                        // 语料生命周期（V75）：归档/下线不进入候选集；与审核状态独立。
+                        .eq(Resource::getLifecycleStatus, Resource.LIFECYCLE_PUBLISHED)
                         .orderByAsc(Resource::getId));
         for (Resource resource : resources) {
-            // SQL 已按 moderation_status=NORMAL 过滤；这里再做一次内存判定，
-            // 防止上层替换数据源/测试桩绕过条件把 HIDDEN 文档灌进共享索引。
+            // SQL 已按 moderation_status=NORMAL + lifecycle_status=PUBLISHED 过滤；
+            // 这里再做一次内存判定，防止上层替换数据源/测试桩绕过条件。
             if (!Resource.MODERATION_NORMAL.equals(resource.getModerationStatus())) {
+                continue;
+            }
+            if (!Resource.LIFECYCLE_PUBLISHED.equals(resource.getLifecycleStatus())) {
                 continue;
             }
             if (!notBlank(resource.getFileName())) {
