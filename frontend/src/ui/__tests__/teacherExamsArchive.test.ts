@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   deleteExamPaper: vi.fn(),
   getAllExamPapers: vi.fn(),
   getExamQuestions: vi.fn(),
+  getExamKnowledgeAnalysis: vi.fn(),
   getExamStatistics: vi.fn(),
   publishExam: vi.fn(),
   updateExamPaper: vi.fn(),
@@ -30,6 +31,7 @@ const stubs = {
   Stat: { template: '<div />' },
   Icon: { template: '<i />' },
   PaperStats: { template: '<div />' },
+  ExamComposeModal: { template: '<div class="compose-stub" />' },
   Modal: {
     props: ['open'],
     template: '<div v-if="open" class="modal-stub"><slot /><slot name="footer" /></div>',
@@ -131,6 +133,48 @@ describe('教师试卷库归档入口', () => {
     expect(api.createExamPaper).toHaveBeenCalledWith(
       expect.objectContaining({ showScore: true, showCorrectAnswer: false, allowReview: true }),
     )
+    wrapper.unmount()
+  })
+
+  it('试卷统计弹窗同时展示知识点回流，薄弱点有明确标记', async () => {
+    api.getExamStatistics.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: { submittedCount: 3 },
+    })
+    api.getExamKnowledgeAnalysis.mockResolvedValue({
+      code: 200,
+      message: 'ok',
+      data: {
+        gradedSessionCount: 3,
+        unmappedQuestionCount: 1,
+        knowledgePoints: [
+          {
+            knowledgePoint: '路由算法',
+            questionCount: 2,
+            attemptCount: 6,
+            scoreRate: 42.5,
+            weak: true,
+          },
+        ],
+      },
+    })
+    const wrapper = mount(TeacherExamsView, { global: { stubs } })
+    await flushPromises()
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '统计')!
+      .trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.findAll('.modal-stub').at(-1)!
+    expect(modal.text()).toContain('知识点回流')
+    expect(modal.text()).toContain('已阅卷 3 份')
+    expect(modal.text()).toContain('路由算法')
+    expect(modal.text()).toContain('42.5%')
+    expect(modal.text()).toContain('薄弱')
+    expect(modal.text()).toContain('1 道题未标注知识点')
     wrapper.unmount()
   })
 })

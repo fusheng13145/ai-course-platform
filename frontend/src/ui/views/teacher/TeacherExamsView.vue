@@ -10,6 +10,9 @@
         <h2>考试</h2>
       </div>
       <div class="course-tab-actions">
+        <button v-if="examTab === 'papers'" class="btn btn-ghost" @click="composeOpen = true">
+          智能组卷
+        </button>
         <button v-if="examTab === 'papers'" class="btn btn-primary" @click="openCreate">
           新建试卷
         </button>
@@ -232,15 +235,57 @@
     </Modal>
 
     <!-- 统计 -->
-    <Modal v-model:open="statsOpen" title="试卷统计" width="620px">
+    <Modal v-model:open="statsOpen" title="试卷统计" width="720px">
       <p class="modal-text">{{ currentExam?.title || '试卷' }}</p>
       <div v-if="statsLoading" class="modal-hint">正在加载统计…</div>
       <PaperStats v-else-if="examStats" :stats="examStats" />
       <div v-else class="modal-hint">暂无统计数据。</div>
+
+      <section class="knowledge-analysis">
+        <header class="ka-head">
+          <h3>知识点回流</h3>
+          <span v-if="knowledgeAnalysis" class="chip chip-mute">
+            已阅卷 {{ knowledgeAnalysis.gradedSessionCount }} 份
+          </span>
+        </header>
+        <div v-if="analysisLoading" class="modal-hint">正在汇总知识点…</div>
+        <template v-else-if="knowledgeAnalysis">
+          <p class="modal-hint">
+            得分率低于 60 标为薄弱点，只作教学提示。<template
+              v-if="knowledgeAnalysis.unmappedQuestionCount"
+              >{{ knowledgeAnalysis.unmappedQuestionCount }} 道题未标注知识点，未计入。</template
+            >
+          </p>
+          <div v-if="knowledgeAnalysis.knowledgePoints.length" class="ka-list">
+            <div
+              v-for="point in knowledgeAnalysis.knowledgePoints"
+              :key="point.knowledgePoint"
+              class="ka-row"
+            >
+              <span class="ka-name">{{ point.knowledgePoint }}</span>
+              <span class="ka-count">{{ point.questionCount }} 题</span>
+              <b class="ka-rate">{{ point.scoreRate == null ? '—' : `${point.scoreRate}%` }}</b>
+              <span v-if="point.weak" class="chip chip-danger">薄弱</span>
+              <span v-else-if="point.scoreRate == null" class="chip chip-mute">无作答</span>
+              <span v-else class="chip chip-ok">正常</span>
+            </div>
+          </div>
+          <div v-else class="modal-hint">暂无可回流的知识点数据。</div>
+        </template>
+        <div v-else class="modal-hint">暂无学情回流数据。</div>
+      </section>
+
       <template #footer>
         <button class="btn btn-ghost" @click="statsOpen = false">关闭</button>
       </template>
     </Modal>
+
+    <ExamComposeModal
+      v-if="isCourseScope"
+      v-model:open="composeOpen"
+      :course-id="Number(props.courseId)"
+      @created="loadExams"
+    />
 
     <!-- 确认 -->
     <Modal
@@ -275,6 +320,7 @@ import {
   deleteExamPaper,
   getAllExamPapers,
   getExamQuestions,
+  getExamKnowledgeAnalysis,
   getExamStatistics,
   publishExam,
   updateExamPaper,
@@ -290,6 +336,7 @@ import Icon from '../../components/Icon.vue'
 import Modal from '../../components/Modal.vue'
 import PaperStats from '../../components/PaperStats.vue'
 import ProctorTab from '../course/tabs/ProctorTab.vue'
+import ExamComposeModal from './ExamComposeModal.vue'
 import { useUi } from '../../composables/ui'
 import type { Metric } from '../../nav'
 
@@ -367,6 +414,24 @@ const examQuestions = ref<ExamQuestion[]>([])
 const statsOpen = ref(false)
 const statsLoading = ref(false)
 const examStats = ref<Record<string, unknown> | null>(null)
+
+interface KnowledgePointStat {
+  knowledgePoint: string
+  questionCount: number
+  attemptCount: number
+  scoreRate: number | null
+  weak: boolean | null
+}
+
+interface KnowledgeAnalysis {
+  gradedSessionCount: number
+  unmappedQuestionCount: number
+  knowledgePoints: KnowledgePointStat[]
+}
+
+const analysisLoading = ref(false)
+const knowledgeAnalysis = ref<KnowledgeAnalysis | null>(null)
+const composeOpen = ref(false)
 
 const confirmState = reactive({
   open: false,
@@ -610,16 +675,29 @@ async function openStats(row: ExamRow) {
   currentExam.value = row
   statsOpen.value = true
   statsLoading.value = true
+  analysisLoading.value = true
   examStats.value = null
-  try {
-    const body = unwrap(await getExamStatistics(row.id))
+  knowledgeAnalysis.value = null
+  const [statsResult, analysisResult] = await Promise.allSettled([
+    getExamStatistics(row.id),
+    getExamKnowledgeAnalysis(row.id),
+  ])
+  if (statsResult.status === 'fulfilled') {
+    const body = unwrap(statsResult.value)
     examStats.value = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
-  } catch (error) {
-    examStats.value = null
-    toast(errMsg(error, '统计加载失败'), 'danger')
-  } finally {
-    statsLoading.value = false
+  } else {
+    toast(errMsg(statsResult.reason, '统计加载失败'), 'danger')
   }
+  statsLoading.value = false
+  if (analysisResult.status === 'fulfilled') {
+    const body = unwrap(analysisResult.value)
+    knowledgeAnalysis.value =
+      body && typeof body === 'object' ? (body as unknown as KnowledgeAnalysis) : null
+  } else {
+    knowledgeAnalysis.value = null
+    toast(errMsg(analysisResult.reason, '知识点回流加载失败'), 'danger')
+  }
+  analysisLoading.value = false
 }
 
 /**
@@ -771,6 +849,48 @@ onMounted(async () => {
   font-size: 9px;
   color: var(--ink-3);
   margin-top: 3px;
+}
+.knowledge-analysis {
+  margin-top: 18px;
+  border-top: 1px solid var(--line, #e5e7eb);
+  padding-top: 14px;
+}
+.ka-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ka-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.ka-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ka-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.ka-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ka-count {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.ka-rate {
+  min-width: 52px;
+  text-align: right;
 }
 @media (max-width: 720px) {
   .exam-title,

@@ -5,18 +5,25 @@ import com.aicourse.dto.AutoComposeDTO;
 import com.aicourse.dto.ExamPaperSaveDTO;
 import com.aicourse.dto.ExamQuestionBatchDTO;
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
+import com.aicourse.entity.ExamSession;
+import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
 import com.aicourse.service.ActivityTargetService;
+import com.aicourse.service.ChapterKnowledgePointService;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamQuestionService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.QuestionService;
+import com.aicourse.vo.ExamKnowledgeAnalysisVO;
+import com.aicourse.vo.ExamKnowledgePointStatVO;
 import com.aicourse.vo.ExamPaperQuestionVO;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -31,6 +38,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,6 +69,8 @@ class ExamPaperApplicationServiceTest {
     private ExamSessionService examSessionService;
     private ExamPaperAccessControl examPaperAccessControl;
     private CourseService courseService;
+    private CourseChapterService courseChapterService;
+    private ChapterKnowledgePointService chapterKnowledgePointService;
     private ActivityVisibilityGuard activityVisibilityGuard;
     private ActivityTargetService activityTargetService;
 
@@ -72,17 +82,22 @@ class ExamPaperApplicationServiceTest {
     void setUp() {
         // LambdaQueryWrapper 的列名与参数在 getSqlSegment() 时才落地，先注册实体元数据
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), ExamPaper.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), ExamSession.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), ExamQuestion.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Question.class);
         examPaperService = mock(ExamPaperService.class);
         examQuestionService = mock(ExamQuestionService.class);
         questionService = mock(QuestionService.class);
         examSessionService = mock(ExamSessionService.class);
         examPaperAccessControl = mock(ExamPaperAccessControl.class);
         courseService = mock(CourseService.class);
+        courseChapterService = mock(CourseChapterService.class);
+        chapterKnowledgePointService = mock(ChapterKnowledgePointService.class);
         activityVisibilityGuard = mock(ActivityVisibilityGuard.class);
         activityTargetService = mock(ActivityTargetService.class);
         service = new ExamPaperApplicationService(examPaperService, examQuestionService, questionService,
-                examSessionService, examPaperAccessControl, courseService, activityVisibilityGuard,
-                activityTargetService);
+                examSessionService, examPaperAccessControl, courseService, courseChapterService,
+                chapterKnowledgePointService, activityVisibilityGuard, activityTargetService);
         teacher = new UsernamePasswordAuthenticationToken(20L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
         student = new UsernamePasswordAuthenticationToken(10L, "n/a",
@@ -325,6 +340,233 @@ class ExamPaperApplicationServiceTest {
 
         assertEquals(2L, result.getId());
         verify(examPaperAccessControl).assertCanCompose(eq(9L), eq(teacher));
+    }
+
+    @Test
+    @DisplayName("按章节组卷：校验章节归属并把章节知识点写入覆盖名单")
+    void autoCompose_chapterScope_resolvesKnowledgePoints() {
+        AutoComposeDTO dto = new AutoComposeDTO();
+        dto.setCourseId(9L);
+        dto.setScope("CHAPTER");
+        dto.setChapterId(3L);
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(3L);
+        chapter.setCourseId(9L);
+        chapter.setTitle("网络层");
+        when(courseChapterService.getById(3L)).thenReturn(chapter);
+        KnowledgePoint point = new KnowledgePoint();
+        point.setId(31L);
+        point.setName("IP 协议");
+        when(chapterKnowledgePointService.getPointsByChapter(3L)).thenReturn(List.of(point));
+        when(examPaperService.autoComposeExamPaper(eq(dto), eq(20L))).thenReturn(paper(2L, 9L));
+
+        service.autoCompose(dto, 20L, teacher);
+
+        assertEquals(List.of("IP 协议"), dto.getKnowledgePointNames());
+        assertEquals("网络层 · 章节测验", dto.getTitle());
+        assertTrue(dto.getDescription().contains("网络层"));
+    }
+
+    @Test
+    @DisplayName("按章节组卷：章节无知识点时拒绝，不退化为整门课随机抽题")
+    void autoCompose_chapterWithoutKnowledgePoints_rejects() {
+        AutoComposeDTO dto = new AutoComposeDTO();
+        dto.setCourseId(9L);
+        dto.setScope("CHAPTER");
+        dto.setChapterId(3L);
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(3L);
+        chapter.setCourseId(9L);
+        when(courseChapterService.getById(3L)).thenReturn(chapter);
+        when(chapterKnowledgePointService.getPointsByChapter(3L)).thenReturn(List.of());
+
+        assertThrows(BusinessException.class, () -> service.autoCompose(dto, 20L, teacher));
+        verify(examPaperService, never()).autoComposeExamPaper(any(), anyLong());
+    }
+
+    @Test
+    @DisplayName("学情回流：只统计已阅卷会话，按知识点聚合得分率并把薄弱点排前")
+    void knowledgeAnalysis_aggregatesGradedSessions() {
+        ExamPaper paper = paper(2L, 9L);
+        paper.setTitle("期中卷");
+        when(examPaperService.getById(2L)).thenReturn(paper);
+        ExamQuestion first = new ExamQuestion();
+        first.setQuestionId(11L);
+        first.setPoints(new BigDecimal("10"));
+        ExamQuestion second = new ExamQuestion();
+        second.setQuestionId(12L);
+        second.setPoints(new BigDecimal("10"));
+        when(examQuestionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamQuestion>>any()))
+                .thenReturn(List.of(first, second));
+        Question firstQuestion = new Question();
+        firstQuestion.setId(11L);
+        firstQuestion.setKnowledgePoints("[\"IP 协议\"]");
+        Question secondQuestion = new Question();
+        secondQuestion.setId(12L);
+        secondQuestion.setKnowledgePoints("[\"路由算法\"]");
+        when(questionService.listByIds(any())).thenReturn(List.of(firstQuestion, secondQuestion));
+        ExamSession session = new ExamSession();
+        session.setQuestionScores("{\"11\":10,\"12\":0}");
+        when(examSessionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamSession>>any()))
+                .thenReturn(List.of(session));
+
+        ExamKnowledgeAnalysisVO result = service.knowledgeAnalysis(2L, teacher);
+
+        assertEquals(1, result.getGradedSessionCount());
+        assertEquals(2, result.getKnowledgePoints().size());
+        assertEquals("路由算法", result.getKnowledgePoints().get(0).getKnowledgePoint());
+        assertEquals(0, result.getKnowledgePoints().get(0).getScoreRate().compareTo(BigDecimal.ZERO));
+        assertEquals("IP 协议", result.getKnowledgePoints().get(1).getKnowledgePoint());
+        assertEquals(0, result.getKnowledgePoints().get(1).getScoreRate().compareTo(new BigDecimal("100")));
+    }
+
+    @Test
+    @DisplayName("学情回流：兼容历史逗号分隔、带引号与以 [ 开头的脏标签")
+    void knowledgeAnalysis_normalizesLegacyKnowledgeTags() {
+        ExamPaper paper = paper(2L, 9L);
+        when(examPaperService.getById(2L)).thenReturn(paper);
+        ExamQuestion first = new ExamQuestion();
+        first.setQuestionId(11L);
+        first.setPoints(new BigDecimal("10"));
+        ExamQuestion second = new ExamQuestion();
+        second.setQuestionId(12L);
+        second.setPoints(new BigDecimal("10"));
+        ExamQuestion third = new ExamQuestion();
+        third.setQuestionId(13L);
+        third.setPoints(new BigDecimal("10"));
+        when(examQuestionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamQuestion>>any()))
+                .thenReturn(List.of(first, second, third));
+        Question firstQuestion = new Question();
+        firstQuestion.setId(11L);
+        firstQuestion.setKnowledgePoints("IP 协议, 路由算法");
+        Question secondQuestion = new Question();
+        secondQuestion.setId(12L);
+        secondQuestion.setKnowledgePoints("[分层模型");
+        Question thirdQuestion = new Question();
+        thirdQuestion.setId(13L);
+        thirdQuestion.setKnowledgePoints("\"拥塞控制\"");
+        when(questionService.listByIds(any()))
+                .thenReturn(List.of(firstQuestion, secondQuestion, thirdQuestion));
+        ExamSession session = new ExamSession();
+        session.setQuestionScores("{\"11\":10,\"12\":0,\"13\":5}");
+        when(examSessionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamSession>>any()))
+                .thenReturn(List.of(session));
+
+        ExamKnowledgeAnalysisVO result = service.knowledgeAnalysis(2L, teacher);
+
+        assertEquals(4, result.getKnowledgePoints().size());
+        assertEquals(0, findPoint(result, "IP 协议").getScoreRate().compareTo(new BigDecimal("100")));
+        assertEquals(0, findPoint(result, "路由算法").getScoreRate().compareTo(new BigDecimal("100")));
+        assertEquals(0, findPoint(result, "分层模型").getScoreRate().compareTo(BigDecimal.ZERO));
+        assertEquals(0, findPoint(result, "拥塞控制").getScoreRate().compareTo(new BigDecimal("50")));
+    }
+
+    private static ExamKnowledgePointStatVO findPoint(ExamKnowledgeAnalysisVO result, String name) {
+        return result.getKnowledgePoints().stream()
+                .filter(point -> name.equals(point.getKnowledgePoint()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("未聚合知识点: " + name));
+    }
+
+    @Test
+    @DisplayName("按章节组卷：缺 chapterId 或章节不属课程时拒绝")
+    void autoCompose_chapterScope_rejectsInvalidChapter() {
+        AutoComposeDTO missingId = new AutoComposeDTO();
+        missingId.setCourseId(9L);
+        missingId.setScope("CHAPTER");
+        assertThrows(BusinessException.class, () -> service.autoCompose(missingId, 20L, teacher));
+
+        AutoComposeDTO wrongCourse = new AutoComposeDTO();
+        wrongCourse.setCourseId(9L);
+        wrongCourse.setScope("CHAPTER");
+        wrongCourse.setChapterId(3L);
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(3L);
+        chapter.setCourseId(8L);
+        when(courseChapterService.getById(3L)).thenReturn(chapter);
+        assertThrows(BusinessException.class, () -> service.autoCompose(wrongCourse, 20L, teacher));
+        verify(examPaperService, never()).autoComposeExamPaper(any(), anyLong());
+    }
+
+    @Test
+    @DisplayName("按章节组卷：显式知识点与标题优先，不被章节默认值覆盖")
+    void autoCompose_chapterScope_keepsExplicitOverrides() {
+        AutoComposeDTO dto = new AutoComposeDTO();
+        dto.setCourseId(9L);
+        dto.setScope("CHAPTER");
+        dto.setChapterId(3L);
+        dto.setTitle("自定义标题");
+        dto.setDescription("自定义描述");
+        dto.setKnowledgePointNames(List.of("指定点"));
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(3L);
+        chapter.setCourseId(9L);
+        chapter.setTitle("网络层");
+        when(courseChapterService.getById(3L)).thenReturn(chapter);
+        when(examPaperService.autoComposeExamPaper(eq(dto), eq(20L))).thenReturn(paper(2L, 9L));
+
+        service.autoCompose(dto, 20L, teacher);
+
+        assertEquals(List.of("指定点"), dto.getKnowledgePointNames());
+        assertEquals("自定义标题", dto.getTitle());
+        assertEquals("自定义描述", dto.getDescription());
+        verify(chapterKnowledgePointService, never()).getPointsByChapter(anyLong());
+    }
+
+    @Test
+    @DisplayName("学情回流：无题目无会话时返回空结构而不是报错")
+    void knowledgeAnalysis_emptyPaper_returnsEmptyStructure() {
+        ExamPaper paper = paper(2L, 9L);
+        when(examPaperService.getById(2L)).thenReturn(paper);
+        when(examQuestionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamQuestion>>any()))
+                .thenReturn(List.of());
+        when(examSessionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamSession>>any()))
+                .thenReturn(List.of());
+
+        ExamKnowledgeAnalysisVO result = service.knowledgeAnalysis(2L, teacher);
+
+        assertEquals(0, result.getQuestionCount());
+        assertEquals(0, result.getGradedSessionCount());
+        assertTrue(result.getKnowledgePoints().isEmpty());
+    }
+
+    @Test
+    @DisplayName("学情回流：损坏的得分快照跳过，未标知识点与零满分题不伪造掌握")
+    void knowledgeAnalysis_toleratesCorruptAndUnmappedData() {
+        ExamPaper paper = paper(2L, 9L);
+        when(examPaperService.getById(2L)).thenReturn(paper);
+        ExamQuestion first = new ExamQuestion();
+        first.setQuestionId(11L);
+        first.setPoints(new BigDecimal("10"));
+        ExamQuestion second = new ExamQuestion();
+        second.setQuestionId(12L);
+        ExamQuestion third = new ExamQuestion();
+        third.setQuestionId(13L);
+        third.setPoints(new BigDecimal("5"));
+        when(examQuestionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamQuestion>>any()))
+                .thenReturn(List.of(first, second, third));
+        Question firstQuestion = new Question();
+        firstQuestion.setId(11L);
+        firstQuestion.setKnowledgePoints("A，B");
+        Question secondQuestion = new Question();
+        secondQuestion.setId(12L);
+        secondQuestion.setKnowledgePoints("B");
+        Question thirdQuestion = new Question();
+        thirdQuestion.setId(13L);
+        when(questionService.listByIds(any())).thenReturn(List.of(firstQuestion, secondQuestion, thirdQuestion));
+        ExamSession corrupt = new ExamSession();
+        corrupt.setQuestionScores("not-json");
+        ExamSession valid = new ExamSession();
+        valid.setQuestionScores("{\"11\":-2,\"12\":5}");
+        when(examSessionService.list(org.mockito.ArgumentMatchers.<Wrapper<ExamSession>>any()))
+                .thenReturn(List.of(corrupt, valid));
+
+        ExamKnowledgeAnalysisVO result = service.knowledgeAnalysis(2L, teacher);
+
+        assertEquals(2, result.getGradedSessionCount());
+        assertEquals(1, result.getUnmappedQuestionCount());
+        assertEquals(2, result.getKnowledgePoints().size());
+        assertTrue(result.getKnowledgePoints().stream().allMatch(point -> point.getScoreRate() != null));
     }
 
     @Test

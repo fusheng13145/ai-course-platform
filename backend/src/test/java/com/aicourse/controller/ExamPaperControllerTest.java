@@ -56,6 +56,10 @@ class ExamPaperControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.CourseService courseService;
     @MockitoBean
+    private com.aicourse.service.CourseChapterService courseChapterService;
+    @MockitoBean
+    private com.aicourse.service.ChapterKnowledgePointService chapterKnowledgePointService;
+    @MockitoBean
     private ActivityVisibilityGuard activityVisibilityGuard;
     @MockitoBean
     private ActivityTargetService activityTargetService;

@@ -3,6 +3,7 @@ import {
   approveExam,
   autoComposeExamPaper,
   getExamQuestions,
+  getExamKnowledgeAnalysis,
   getSessionQuestions,
   listByCourse,
   normalizeExamQuestions,
@@ -260,6 +261,7 @@ describe('exam 模块：listByCourse', () => {
 describe('exam 模块：autoComposeExamPaper / saveExamQuestions', () => {
   beforeEach(() => {
     mocks.post.mockReset()
+    mocks.get.mockReset()
   })
 
   it('autoComposeExamPaper POST /exam-papers/auto-compose，payload 原样透传', async () => {
@@ -279,6 +281,14 @@ describe('exam 模块：autoComposeExamPaper / saveExamQuestions', () => {
     expect(mocks.post).toHaveBeenCalledWith('/exam-papers/auto-compose', dto)
   })
 
+  it('getExamKnowledgeAnalysis GET /exam-papers/{id}/knowledge-analysis', async () => {
+    mocks.get.mockResolvedValue({ code: 200, message: 'ok', data: { knowledgePoints: [] } })
+
+    await getExamKnowledgeAnalysis(9)
+
+    expect(mocks.get).toHaveBeenCalledWith('/exam-papers/9/knowledge-analysis')
+  })
+
   it('saveExamQuestions POST /exam-papers/{id}/questions，题目清单包在 questions 字段内', async () => {
     mocks.post.mockResolvedValue({ code: 200, message: '保存成功', data: [] })
 
@@ -294,6 +304,7 @@ describe('exam 模块：autoComposeExamPaper / saveExamQuestions', () => {
   it('两个封装均已在默认导出对象中登记', async () => {
     const examApi = (await import('@/api/exam')).default
     expect(typeof examApi.autoComposeExamPaper).toBe('function')
+    expect(typeof examApi.getExamKnowledgeAnalysis).toBe('function')
     expect(typeof examApi.saveExamQuestions).toBe('function')
   })
 })

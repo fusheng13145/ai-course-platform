@@ -8,30 +8,41 @@ import com.aicourse.dto.AutoComposeDTO;
 import com.aicourse.dto.ExamPaperSaveDTO;
 import com.aicourse.dto.ExamQuestionBatchDTO;
 import com.aicourse.entity.Course;
+import com.aicourse.entity.CourseChapter;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamPaperStatus;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.ExamSession;
+import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
 import com.aicourse.security.RoleUtil;
 import com.aicourse.service.ActivityTargetService;
+import com.aicourse.service.ChapterKnowledgePointService;
+import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamQuestionService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.QuestionService;
+import com.aicourse.vo.ExamKnowledgeAnalysisVO;
+import com.aicourse.vo.ExamKnowledgePointStatVO;
 import com.aicourse.vo.ExamPaperQuestionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -68,8 +79,13 @@ public class ExamPaperApplicationService {
     private final ExamSessionService examSessionService;
     private final ExamPaperAccessControl examPaperAccessControl;
     private final CourseService courseService;
+    private final CourseChapterService courseChapterService;
+    private final ChapterKnowledgePointService chapterKnowledgePointService;
     private final ActivityVisibilityGuard activityVisibilityGuard;
     private final ActivityTargetService activityTargetService;
+
+    /** 只读解析历史 question_scores 快照，不参与业务写路径。 */
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     public ExamPaperApplicationService(ExamPaperService examPaperService,
                                        ExamQuestionService examQuestionService,
@@ -77,6 +93,8 @@ public class ExamPaperApplicationService {
                                        ExamSessionService examSessionService,
                                        ExamPaperAccessControl examPaperAccessControl,
                                        CourseService courseService,
+                                       CourseChapterService courseChapterService,
+                                       ChapterKnowledgePointService chapterKnowledgePointService,
                                        ActivityVisibilityGuard activityVisibilityGuard,
                                        ActivityTargetService activityTargetService) {
         this.examPaperService = examPaperService;
@@ -85,6 +103,8 @@ public class ExamPaperApplicationService {
         this.examSessionService = examSessionService;
         this.examPaperAccessControl = examPaperAccessControl;
         this.courseService = courseService;
+        this.courseChapterService = courseChapterService;
+        this.chapterKnowledgePointService = chapterKnowledgePointService;
         this.activityVisibilityGuard = activityVisibilityGuard;
         this.activityTargetService = activityTargetService;
     }
@@ -244,10 +264,227 @@ public class ExamPaperApplicationService {
 
     // ===================== 组卷 / 复制 =====================
 
-    /** 自动组卷：授权 → 调服务层按题型/难度抽题。 */
+    /** 自动组卷：授权 → 章节范围解析为知识点覆盖 → 调服务层按题型/难度抽题。 */
     public ExamPaper autoCompose(AutoComposeDTO dto, Long creatorId, Authentication auth) {
         examPaperAccessControl.assertCanCompose(dto.getCourseId(), auth);
+        applyChapterScope(dto);
         return examPaperService.autoComposeExamPaper(dto, creatorId);
+    }
+
+    /**
+     * CHAPTER 组卷：校验章节归属课程，并把章节关联知识点写入覆盖名单。
+     *
+     * <p>只补空白：显式传入的 knowledgePointNames 优先，避免把教师的额外覆盖要求悄悄覆盖掉。
+     * 章节无知识点直接拒绝，而不是退化成整门课随机抽题——否则“章节测验”会抽到别章内容，
+     * 对外标题与卷面范围不一致。知识点不足时仍由既有抽题逻辑用同课程题目补齐，行为不变。</p>
+     */
+    private void applyChapterScope(AutoComposeDTO dto) {
+        String scope = dto.getScope() == null ? "COURSE" : dto.getScope().trim().toUpperCase();
+        if (!"CHAPTER".equals(scope)) {
+            return;
+        }
+        if (dto.getChapterId() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "按章节组卷必须指定章节");
+        }
+        CourseChapter chapter = courseChapterService.getById(dto.getChapterId());
+        if (chapter == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "章节不存在：" + dto.getChapterId());
+        }
+        if (dto.getCourseId() == null || !Objects.equals(chapter.getCourseId(), dto.getCourseId())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "章节不属于目标课程");
+        }
+        if (dto.getKnowledgePointNames() == null || dto.getKnowledgePointNames().isEmpty()) {
+            List<KnowledgePoint> points = chapterKnowledgePointService.getPointsByChapter(chapter.getId());
+            List<String> names = points == null ? List.of() : points.stream()
+                    .map(KnowledgePoint::getName)
+                    .filter(name -> name != null && !name.isBlank())
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (names.isEmpty()) {
+                throw new BusinessException(ApiCode.BAD_REQUEST,
+                        "该章节尚未关联知识点，无法按章节组卷；请先在图谱中为章节挂接知识点");
+            }
+            dto.setKnowledgePointNames(names);
+        }
+        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+            dto.setTitle(chapter.getTitle() + " · 章节测验");
+        }
+        if (dto.getDescription() == null || dto.getDescription().isBlank()) {
+            dto.setDescription("按章节「" + chapter.getTitle() + "」知识点优先组卷");
+        }
+    }
+
+    /**
+     * 试卷知识点学情回流：已阅卷会话 × 题库知识点标签。
+     *
+     * <p>只读聚合，不写成绩、不改掌握度：这里回答“这份卷子哪些知识点失分最多”，
+     * 掌握度仍由 KnowledgeMasteryComponent 从正误证据另行计算。</p>
+     */
+    public ExamKnowledgeAnalysisVO knowledgeAnalysis(Long paperId, Authentication auth) {
+        ExamPaper paper = requirePaper(paperId);
+        examPaperAccessControl.assertCanRead(paper, auth);
+        activityVisibilityGuard.assertVisibleExamPaper(paper, auth);
+
+        List<ExamQuestion> examQuestions = examQuestionService.list(
+                new LambdaQueryWrapper<ExamQuestion>()
+                        .eq(ExamQuestion::getExamPaperId, paperId)
+                        .orderByAsc(ExamQuestion::getOrderIndex));
+        List<Long> questionIds = examQuestions.stream()
+                .map(ExamQuestion::getQuestionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        Map<Long, Question> questionMap = new HashMap<>();
+        if (!questionIds.isEmpty()) {
+            List<Question> questions = questionService.listByIds(questionIds);
+            if (questions != null) {
+                questions.forEach(question -> questionMap.put(question.getId(), question));
+            }
+        }
+
+        List<ExamSession> sessions = examSessionService.list(new LambdaQueryWrapper<ExamSession>()
+                .eq(ExamSession::getExamPaperId, paperId)
+                .eq(ExamSession::getStatus, "GRADED"));
+
+        Map<String, KnowledgeAccumulator> accumulatorMap = new LinkedHashMap<>();
+        int unmappedQuestionCount = 0;
+        for (ExamQuestion examQuestion : examQuestions) {
+            Question question = questionMap.get(examQuestion.getQuestionId());
+            List<String> points = splitKnowledgePoints(question == null ? null : question.getKnowledgePoints());
+            if (points.isEmpty()) {
+                unmappedQuestionCount++;
+                continue;
+            }
+            for (String point : points) {
+                accumulatorMap.computeIfAbsent(point, key -> new KnowledgeAccumulator())
+                        .questionIds.add(examQuestion.getQuestionId());
+            }
+        }
+
+        for (ExamSession session : sessions) {
+            Map<Long, BigDecimal> scores = parseScores(session.getQuestionScores());
+            if (scores.isEmpty()) {
+                continue;
+            }
+            for (ExamQuestion examQuestion : examQuestions) {
+                BigDecimal score = scores.get(examQuestion.getQuestionId());
+                if (score == null) {
+                    continue;
+                }
+                Question question = questionMap.get(examQuestion.getQuestionId());
+                List<String> points = splitKnowledgePoints(question == null ? null : question.getKnowledgePoints());
+                if (points.isEmpty()) {
+                    continue;
+                }
+                BigDecimal full = examQuestion.getPoints() == null ? BigDecimal.ZERO : examQuestion.getPoints();
+                BigDecimal earned = score.max(BigDecimal.ZERO).min(full.max(BigDecimal.ZERO));
+                for (String point : points) {
+                    accumulatorMap.computeIfAbsent(point, key -> new KnowledgeAccumulator())
+                            .accumulate(full, earned);
+                }
+            }
+        }
+
+        List<ExamKnowledgePointStatVO> stats = new ArrayList<>();
+        for (Map.Entry<String, KnowledgeAccumulator> entry : accumulatorMap.entrySet()) {
+            KnowledgeAccumulator acc = entry.getValue();
+            ExamKnowledgePointStatVO vo = new ExamKnowledgePointStatVO();
+            vo.setKnowledgePoint(entry.getKey());
+            vo.setQuestionCount(acc.questionIds.size());
+            vo.setAttemptCount(acc.attemptCount);
+            vo.setTotalPoints(acc.totalPoints);
+            vo.setEarnedPoints(acc.earnedPoints);
+            if (acc.totalPoints.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal rate = acc.earnedPoints.multiply(new BigDecimal("100"))
+                        .divide(acc.totalPoints, 1, RoundingMode.HALF_UP);
+                vo.setScoreRate(rate);
+                vo.setWeak(rate.compareTo(new BigDecimal("60")) < 0);
+            } else {
+                vo.setScoreRate(null);
+                vo.setWeak(null);
+            }
+            stats.add(vo);
+        }
+        stats.sort((left, right) -> {
+            BigDecimal leftRate = left.getScoreRate() == null ? new BigDecimal("101") : left.getScoreRate();
+            BigDecimal rightRate = right.getScoreRate() == null ? new BigDecimal("101") : right.getScoreRate();
+            int byRate = leftRate.compareTo(rightRate);
+            return byRate != 0 ? byRate : left.getKnowledgePoint().compareTo(right.getKnowledgePoint());
+        });
+
+        ExamKnowledgeAnalysisVO result = new ExamKnowledgeAnalysisVO();
+        result.setPaperId(paperId);
+        result.setPaperTitle(paper.getTitle());
+        result.setGradedSessionCount(sessions.size());
+        result.setQuestionCount(examQuestions.size());
+        result.setUnmappedQuestionCount(unmappedQuestionCount);
+        result.setKnowledgePoints(stats);
+        return result;
+    }
+
+    /** 题库知识点标签实际存 JSON 数组（如 ["IP 协议"]），历史数据也可能是逗号/分号分隔；两种都接受，去空白后去重。 */
+    private static List<String> splitKnowledgePoints(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        String trimmed = raw.trim();
+        List<String> tokens = null;
+        if (trimmed.startsWith("[")) {
+            try {
+                tokens = JSON.readValue(trimmed, new TypeReference<List<String>>() { });
+            } catch (Exception ex) {
+                log.debug("题库知识点不是合法 JSON 数组，回退分隔符解析: {}", ex.getMessage());
+            }
+        }
+        if (tokens == null) {
+            tokens = java.util.Arrays.asList(trimmed.split("[,，;；]"));
+        }
+        return tokens.stream()
+                .map(ExamPaperApplicationService::cleanKnowledgeTag)
+                .filter(name -> !name.isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private static String cleanKnowledgeTag(String name) {
+        String value = name == null ? "" : name.trim();
+        if (value.startsWith("[")) {
+            value = value.substring(1).trim();
+        }
+        if (value.endsWith("]")) {
+            value = value.substring(0, value.length() - 1).trim();
+        }
+        while (value.length() >= 2
+                && ((value.startsWith("\"") && value.endsWith("\""))
+                    || (value.startsWith("'") && value.endsWith("'")))) {
+            value = value.substring(1, value.length() - 1).trim();
+        }
+        return value;
+    }
+
+    /** 解析 {questionId: score}；损坏或空快照一律视为无数据，不抛异常打断整卷统计。 */
+    private static Map<Long, BigDecimal> parseScores(String json) {
+        if (json == null || json.isBlank() || "{}".equals(json.trim())) {
+            return Map.of();
+        }
+        try {
+            return JSON.readValue(json, new TypeReference<Map<Long, BigDecimal>>() { });
+        } catch (Exception ex) {
+            log.warn("试卷学情回流解析 question_scores 失败，按无数据处理: {}", ex.getMessage());
+            return Map.of();
+        }
+    }
+
+    private static final class KnowledgeAccumulator {
+        private final java.util.Set<Long> questionIds = new java.util.HashSet<>();
+        private int attemptCount;
+        private BigDecimal totalPoints = BigDecimal.ZERO;
+        private BigDecimal earnedPoints = BigDecimal.ZERO;
+
+        private void accumulate(BigDecimal full, BigDecimal earned) {
+            attemptCount++;
+            totalPoints = totalPoints.add(full.max(BigDecimal.ZERO));
+            earnedPoints = earnedPoints.add(earned);
+        }
     }
 
     /** 复制试卷：源卷必须可管理，否则可借「复制」拿到他人题目与标准答案。 */

@@ -13,6 +13,16 @@ import java.util.Map;
 public class AutoComposeDTO {
 
     private Long courseId;
+
+    /**
+     * 组卷范围：COURSE（整门课程，默认）/ CHAPTER（按章节知识点优先）。
+     * CHAPTER 时必须同时传 chapterId；知识点名称由服务端从章节映射解析。
+     */
+    private String scope;
+
+    /** 章节 ID（scope=CHAPTER 时生效；必须属于 courseId） */
+    private Long chapterId;
+
     private String title;
     private String description;
     private BigDecimal totalScore;

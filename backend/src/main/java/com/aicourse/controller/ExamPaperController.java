@@ -14,6 +14,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
 import com.aicourse.service.ExamPaperService;
+import com.aicourse.vo.ExamKnowledgeAnalysisVO;
 import com.aicourse.vo.ExamPaperDetailVO;
 import com.aicourse.vo.ExamPaperStatsVO;
 import com.aicourse.vo.ExamPaperVO;
@@ -186,14 +187,23 @@ public class ExamPaperController {
         return ApiResponse.success("已驳回", ExamPaperVO.from(examPaperApplicationService.reject(id, reason)));
     }
 
-    /** 自动组卷（教师/管理员权限）。 */
+    /** 自动组卷（教师/管理员权限）：scope=CHAPTER 时按章节知识点优先。 */
     @PostMapping("/auto-compose")
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
-    @Operation(summary = "自动组卷")
+    @Operation(summary = "自动组卷", description = "统一组卷入口：scope=COURSE 整门课程随机；scope=CHAPTER 按章节关联知识点优先，必须传 chapterId")
     public ApiResponse<ExamPaperVO> autoCompose(@Valid @RequestBody AutoComposeDTO dto, Authentication auth) {
         Long creatorId = (Long) auth.getPrincipal();
         return ApiResponse.success("自动组卷成功",
                 ExamPaperVO.from(examPaperApplicationService.autoCompose(dto, creatorId, auth)));
+    }
+
+    /** 试卷知识点学情回流：已阅卷会话按知识点聚合得分率，薄弱点排前。 */
+    @GetMapping("/{id}/knowledge-analysis")
+    @Operation(summary = "试卷知识点学情回流",
+            description = "只统计已阅卷会话；一题多知识点分别计入；scoreRate<60 标记薄弱点")
+    public ApiResponse<ExamKnowledgeAnalysisVO> knowledgeAnalysis(@PathVariable Long id,
+                                                                  Authentication auth) {
+        return ApiResponse.success(examPaperApplicationService.knowledgeAnalysis(id, auth));
     }
 
     /** 复制试卷（教师/管理员权限）。 */

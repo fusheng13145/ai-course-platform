@@ -43,15 +43,21 @@ export const updateExamPaper = (
 export const deleteExamPaper = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
   request.delete(`/exam-papers/${id}`) as Promise<ApiEnvelope<ApiData>>
 /**
- * 自动组卷（教师/管理员）：按题型数量与难度比例从题库抽题，后端直接建卷并写入题目。
+ * 自动组卷（教师/管理员）：按题型数量从题库抽题，后端直接建卷并写入题目。
  * body 为 AutoComposeDTO；typeRules 的 key 必须是题库 Question.type 实际值
- * （SINGLE/MULTIPLE/JUDGE/FILL/ESSAY/CODE，注意不是 DTO 注释里的 *_CHOICE 风格）。
+ * （SINGLE_CHOICE / MULTIPLE_CHOICE / TRUE_FALSE / FILL_BLANK / ESSAY，统一取
+ * `constants/questionTypes.ts` 的 QUESTION_TYPE_OPTIONS，勿手写魔法字符串）。
+ * scope=CHAPTER 时额外传 chapterId，服务端按章节关联知识点优先抽题。
  * → ExamPaper（DRAFT，题目已写入）
  */
 export const autoComposeExamPaper = (
   data: Record<string, unknown>,
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post('/exam-papers/auto-compose', data) as Promise<ApiEnvelope<ApiData>>
+
+/** 试卷知识点学情回流：已阅卷会话按知识点聚合得分率，薄弱点（<60）排前 */
+export const getExamKnowledgeAnalysis = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.get(`/exam-papers/${id}/knowledge-analysis`) as Promise<ApiEnvelope<ApiData>>
 /**
  * 批量替换试卷题目（批量替换语义：先清空该卷原有关联行再写入）。
  * body: { questions: [{ questionId, points, orderIndex }] }，与后端 ExamQuestion 实体对齐。
@@ -213,6 +219,7 @@ export default {
   updateExamPaper,
   deleteExamPaper,
   autoComposeExamPaper,
+  getExamKnowledgeAnalysis,
   saveExamQuestions,
   getExamQuestions,
   getSessionQuestions,
