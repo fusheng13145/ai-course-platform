@@ -55,6 +55,9 @@
           <button class="btn btn-sm btn-primary" :disabled="generating" @click="generate">
             {{ generating ? '分配中…' : '截止后分配' }}
           </button>
+          <button class="btn btn-sm" :disabled="clearing" @click="clearAll">
+            {{ clearing ? '清空中…' : '清空配置与分派' }}
+          </button>
           <span class="detail-hint"
             >分配按固定种子确定，同一作业重复分配结果一致；已有评价时不覆盖。</span
           >
@@ -192,6 +195,7 @@ const summary = ref<PeerReviewSummary | null>(null)
 const loading = ref(false)
 const saving = ref(false)
 const generating = ref(false)
+const clearing = ref(false)
 const error = ref('')
 
 const teacherWeight = computed(() =>
@@ -274,6 +278,21 @@ async function generate() {
   }
 }
 
+async function clearAll() {
+  if (!window.confirm('清空该作业的互评配置与全部分派？已有学生提交评价时会被拒绝。')) return
+  clearing.value = true
+  error.value = ''
+  try {
+    const count = unwrap<number>(await peerReviewApi.clearPeerReview(props.taskId))
+    toast(`已清空 ${count} 条分派`, 'ok')
+    await load()
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '清空失败'
+  } finally {
+    clearing.value = false
+  }
+}
+
 async function voidItem(item: PeerReviewAssignment) {
   const reason = window.prompt('作废原因（必填）')?.trim()
   if (!reason) return
@@ -295,6 +314,7 @@ watch(
   (value) => {
     if (value) load()
   },
+  { immediate: true },
 )
 </script>
 

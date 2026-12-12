@@ -533,6 +533,23 @@ class PeerReviewServiceImplTest {
     }
 
     @Test
+    @DisplayName("清空：已有提交评价时拒绝；仅待评价时删除分派、异常与配置")
+    void clear_rejectsSubmittedAndDeletesPending() {
+        when(taskService.getById(7L)).thenReturn(task(7L, null));
+        when(assignmentMapper.selectList(any())).thenReturn(List.of(
+                assignment(1L, 1L, 4L, 3L, false, PeerReviewAssignment.SUBMITTED)));
+        assertThrows(BusinessException.class, () -> service.clear(7L, teacher));
+        verify(assignmentMapper, never()).delete(any());
+
+        when(assignmentMapper.selectList(any())).thenReturn(List.of(
+                assignment(2L, 2L, 4L, 3L, false, PeerReviewAssignment.PENDING)));
+        assertEquals(1, service.clear(7L, teacher));
+        verify(flagMapper).delete(any());
+        verify(assignmentMapper).delete(any());
+        verify(configMapper).delete(any());
+    }
+
+    @Test
     @DisplayName("列表空分派直接返回空，不查提交与用户")
     void listAssignments_emptyShortCircuit() {
         when(taskService.getById(7L)).thenReturn(task(7L, null));

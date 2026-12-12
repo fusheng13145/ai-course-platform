@@ -16,6 +16,9 @@ public interface PeerReviewService {
 
     int generate(Long taskId, Authentication auth);
 
+    /** 清空配置与全部分派（存在已提交评价时拒绝；用于重配或测试清理）。 */
+    int clear(Long taskId, Authentication auth);
+
     List<PeerReviewVOs.AssignmentVO> listAssignments(Long taskId, String status, Authentication auth);
 
     List<PeerReviewVOs.AssignmentVO> listMine(Long taskId, Authentication auth);

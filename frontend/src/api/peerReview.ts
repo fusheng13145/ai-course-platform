@@ -85,6 +85,10 @@ export const savePeerReviewConfig = (
 export const generatePeerReview = (taskId: number): Promise<ApiEnvelope<number>> =>
   request.post(`${base(taskId)}/generate`) as Promise<ApiEnvelope<number>>
 
+/** 清空配置与全部分派；已有学生提交评价时后端拒绝。 */
+export const clearPeerReview = (taskId: number): Promise<ApiEnvelope<number>> =>
+  request.delete(base(taskId)) as Promise<ApiEnvelope<number>>
+
 export const listPeerReviewAssignments = (
   taskId: number,
   status?: string,
@@ -124,6 +128,7 @@ export default {
   getPeerReviewConfig,
   savePeerReviewConfig,
   generatePeerReview,
+  clearPeerReview,
   listPeerReviewAssignments,
   listMyPeerReviews,
   submitPeerReview,

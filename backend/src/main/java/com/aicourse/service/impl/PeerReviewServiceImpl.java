@@ -187,6 +187,27 @@ public class PeerReviewServiceImpl implements PeerReviewService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int clear(Long taskId, Authentication auth) {
+        Task task = requireTask(taskId);
+        accessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);
+        List<PeerReviewAssignment> assignments = assignmentMapper.selectList(
+                new LambdaQueryWrapper<PeerReviewAssignment>().eq(PeerReviewAssignment::getTaskId, taskId));
+        if (assignments.stream().anyMatch(row -> PeerReviewAssignment.SUBMITTED.equals(row.getStatus()))) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "已有学生提交评价，不能清空；请先作废相关评价");
+        }
+        if (!assignments.isEmpty()) {
+            List<Long> ids = assignments.stream().map(PeerReviewAssignment::getId).collect(Collectors.toList());
+            flagMapper.delete(new LambdaQueryWrapper<PeerReviewFlag>().in(PeerReviewFlag::getAssignmentId, ids));
+            assignmentMapper.delete(new LambdaQueryWrapper<PeerReviewAssignment>()
+                    .eq(PeerReviewAssignment::getTaskId, taskId));
+        }
+        configMapper.delete(new LambdaQueryWrapper<PeerReviewConfig>()
+                .eq(PeerReviewConfig::getTaskId, taskId));
+        return assignments.size();
+    }
+
+    @Override
     public List<PeerReviewVOs.AssignmentVO> listAssignments(Long taskId, String status, Authentication auth) {
         Task task = requireTask(taskId);
         accessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);

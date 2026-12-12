@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -141,5 +142,16 @@ class PeerReviewControllerTest extends ControllerTestBase {
                         .with(withUser(2L, "TEACHER")))
                 .andExpect(status().isOk());
         verify(peerReviewService).voidAssignment(eq(7L), eq(1L), eq("评分异常"), any());
+    }
+
+    @Test
+    @DisplayName("DELETE 清空 - 教师 200；学生 403 不落 service")
+    void clear_teacherOnly() throws Exception {
+        when(peerReviewService.clear(eq(7L), any())).thenReturn(3);
+        mockMvc.perform(delete("/tasks/7/peer-review").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(3));
+        mockMvc.perform(delete("/tasks/7/peer-review").with(withUser(4L, "STUDENT")))
+                .andExpect(status().isForbidden());
     }
 }

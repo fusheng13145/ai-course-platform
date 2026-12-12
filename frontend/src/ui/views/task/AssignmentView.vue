@@ -234,6 +234,8 @@
           </p>
         </section>
 
+        <PeerReviewStudentPanel v-if="detail" :task-id="detail.taskId" />
+
         <section v-if="canSubmit" class="block submit-block">
           <h2>{{ submission ? '重新提交' : '提交作业' }}</h2>
           <label class="field">
@@ -304,6 +306,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUi } from '../../composables/ui'
 import Toasts from '../../components/Toasts.vue'
 import FilePicker from '../../components/FilePicker.vue'
+import PeerReviewStudentPanel from '../course/tabs/PeerReviewStudentPanel.vue'
 import type { PickedFile } from '../../components/FilePicker.vue'
 import { useRoot } from '../../composables/useRoot'
 import studentApi from '@/api/student'

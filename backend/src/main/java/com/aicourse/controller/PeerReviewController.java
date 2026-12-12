@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,6 +54,13 @@ public class PeerReviewController {
     @Operation(summary = "截止后按确定性种子分配自评/互评，排除本人")
     public ApiResponse<Integer> generate(@PathVariable Long taskId, Authentication auth) {
         return ApiResponse.success(peerReviewService.generate(taskId, auth));
+    }
+
+    @DeleteMapping
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "清空自评/互评配置与全部分派（已有提交评价时拒绝）")
+    public ApiResponse<Integer> clear(@PathVariable Long taskId, Authentication auth) {
+        return ApiResponse.success(peerReviewService.clear(taskId, auth));
     }
 
     @GetMapping("/assignments")
