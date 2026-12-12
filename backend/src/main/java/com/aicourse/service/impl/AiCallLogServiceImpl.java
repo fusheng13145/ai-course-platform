@@ -48,12 +48,30 @@ public class AiCallLogServiceImpl implements AiCallLogService {
     public void record(Long userId, Long courseId, String scene, String provider,
                        long promptTokens, String outputText, long durationMs,
                        boolean success, String errorMsg) {
+        record(userId, courseId, scene, provider, promptTokens, outputText,
+                durationMs, success, errorMsg, null);
+    }
+
+    @Override
+    public void record(Long userId, Long courseId, String scene, String provider,
+                       long promptTokens, String outputText, long durationMs,
+                       boolean success, String errorMsg, String traceId) {
+        record(userId, courseId, scene, provider, null, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId);
+    }
+
+    @Override
+    public void record(Long userId, Long courseId, String scene, String provider, String model,
+                       long promptTokens, String outputText, long durationMs,
+                       boolean success, String errorMsg, String traceId) {
         try {
             AiCallLog callLog = new AiCallLog();
             callLog.setUserId(userId);
             callLog.setCourseId(courseId);
             callLog.setScene(scene);
+            callLog.setTraceId(trimToNull(traceId));
             callLog.setProvider(provider);
+            callLog.setModel(trimToNull(model));
             callLog.setPromptTokens(toInt(promptTokens));
             callLog.setCompletionTokens(toInt(aiQuotaService.estimateTokens(outputText)));
             callLog.setDurationMs(toInt(durationMs));
@@ -216,6 +234,15 @@ public class AiCallLogServiceImpl implements AiCallLogService {
             return null;
         }
         return text.length() <= ERROR_MSG_MAX ? text : text.substring(0, ERROR_MSG_MAX);
+    }
+
+    /** traceId 列宽 64：空白归一为 null，超长截断，避免脏值把埋点插入打挂。 */
+    private String trimToNull(String traceId) {
+        if (traceId == null || traceId.isBlank()) {
+            return null;
+        }
+        String trimmed = traceId.trim();
+        return trimmed.length() <= 64 ? trimmed : trimmed.substring(0, 64);
     }
 
     private double round2(double value) {

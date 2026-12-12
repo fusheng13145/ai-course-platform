@@ -37,8 +37,15 @@ public class AiCallLog {
     /** 业务场景，见 {@code V8__ai_call_logging.sql} 列注释 */
     private String scene;
 
+    /** 一次 AI 交互的追溯ID；同一次问答的多次模型调用共用 */
+    @TableField("trace_id")
+    private String traceId;
+
     /** LLM 供应商（deepseek/openai/qwen）；未配置时为 null */
     private String provider;
+
+    /** 实际使用的模型名（同一供应商可切换模型）；无法确定时为 null */
+    private String model;
 
     /** 输入 token 估算 */
     @TableField("prompt_tokens")

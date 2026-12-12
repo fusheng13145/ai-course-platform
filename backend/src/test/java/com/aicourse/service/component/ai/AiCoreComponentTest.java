@@ -128,7 +128,7 @@ class AiCoreComponentTest {
     // ==================== 流式调用落库（2026-11-13 成本面收口修复） ====================
 
     private static AiCallContext.Snapshot qaStreamSnapshot() {
-        return new AiCallContext.Snapshot(7L, 3L, "QA_STREAM");
+        return new AiCallContext.Snapshot(7L, 3L, "QA_STREAM", "trace-stream-1");
     }
 
     @Test
@@ -141,7 +141,7 @@ class AiCoreComponentTest {
 
         // 落库在异步线程执行，用 timeout 轮询等待；成功记录：原文累计用于 completion 估算、无错误信息
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), anyLong(), eq("你好"), anyLong(), eq(true), isNull());
+                any(), any(), anyLong(), eq("你好"), anyLong(), eq(true), isNull(), eq("trace-stream-1"));
     }
 
     @Test
@@ -154,7 +154,7 @@ class AiCoreComponentTest {
                 () -> core.stream(messages(), 0.7, qaStreamSnapshot()).blockLast());
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), anyLong(), isNull(), anyLong(), eq(false), eq("上游网关 5xx"));
+                any(), any(), anyLong(), isNull(), anyLong(), eq(false), eq("上游网关 5xx"), eq("trace-stream-1"));
     }
 
     @Test
@@ -166,7 +166,7 @@ class AiCoreComponentTest {
         core.stream(messages(), 0.7, qaStreamSnapshot()).take(1).blockLast();
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), anyLong(), isNull(), anyLong(), eq(false), contains("cancel"));
+                any(), any(), anyLong(), isNull(), anyLong(), eq(false), contains("cancel"), eq("trace-stream-1"));
     }
 
     @Test
@@ -178,7 +178,7 @@ class AiCoreComponentTest {
         core.stream(messages(), 0.7).blockLast();
 
         // 快照缺失时终止回调直接短路，异步落库根本不会发生
-        verify(aiCallLogService, never()).record(any(), any(), any(),
-                any(), anyLong(), any(), anyLong(), anyBoolean(), any());
+        verify(aiCallLogService, never()).record(any(), any(), any(), any(), any(),
+                anyLong(), any(), anyLong(), anyBoolean(), any(), any());
     }
 }

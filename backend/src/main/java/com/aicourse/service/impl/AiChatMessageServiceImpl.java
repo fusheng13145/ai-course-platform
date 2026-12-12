@@ -27,15 +27,26 @@ public class AiChatMessageServiceImpl extends ServiceImpl<AiChatMessageMapper, A
     /** 保存AI聊天消息 */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveMessage(String sessionId, String role, String content) {
+    public void saveMessage(String sessionId, String role, String content,
+                            String traceId, String sourcesJson) {
         log.info("保存AI聊天消息");
 
         AiChatMessage msg = new AiChatMessage();
         msg.setSessionId(sessionId);
         msg.setRole(role);
         msg.setContent(content);
+        msg.setTraceId(trimToNull(traceId, 64));
+        msg.setSourcesJson(sourcesJson);
         msg.setDeleted(0);
         this.save(msg);
+    }
+
+    private static String trimToNull(String value, int maxLen) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
     }
 
 

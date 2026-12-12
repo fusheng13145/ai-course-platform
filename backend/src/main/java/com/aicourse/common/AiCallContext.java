@@ -1,5 +1,6 @@
 package com.aicourse.common;
 
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -27,20 +28,31 @@ public final class AiCallContext {
     private final Long userId;
     private final Long courseId;
     private final String scene;
+    private final String traceId;
 
-    private AiCallContext(Long userId, Long courseId, String scene) {
+    private AiCallContext(Long userId, Long courseId, String scene, String traceId) {
         this.userId = userId;
         this.courseId = courseId;
         this.scene = scene;
+        this.traceId = traceId;
+    }
+
+    /** 生成一次 AI 交互的追溯ID（32 位十六进制，无连字符）。 */
+    private static String newTraceId() {
+        return UUID.randomUUID().toString().replace("-", "");
     }
 
     /**
      * 调用归属的不可变快照：供流式（SSE）路径在作用域内捕获后，随 Flux 闭包跨线程携带。
      *
      * <p>流式订阅发生在 Reactor 线程上，{@link ThreadLocal} 作用域跨线程即失效；
-     * 快照把「归属三元组」从 Tomcat 线程显式搬运到流终止回调，是流式调用落库的唯一归属来源。</p>
+     * 快照把「归属三元组 + traceId」从 Tomcat 线程显式搬运到流终止回调，是流式调用落库的唯一归属来源。</p>
      */
-    public record Snapshot(Long userId, Long courseId, String scene) {
+    public record Snapshot(Long userId, Long courseId, String scene, String traceId) {
+        /** 兼容旧测试/旧调用方的三参构造：traceId 缺失时按 null 处理。 */
+        public Snapshot(Long userId, Long courseId, String scene) {
+            this(userId, courseId, scene, null);
+        }
     }
 
     /**
@@ -49,12 +61,17 @@ public final class AiCallContext {
      */
     public static Snapshot capture() {
         AiCallContext ctx = HOLDER.get();
-        return ctx == null ? null : new Snapshot(ctx.userId, ctx.courseId, ctx.scene);
+        return ctx == null ? null : new Snapshot(ctx.userId, ctx.courseId, ctx.scene, ctx.traceId);
     }
 
     /** 设置当前线程的调用归属（由 {@link #run} 调用，业务代码不要直接调用）。 */
     public static void set(Long userId, Long courseId, String scene) {
-        HOLDER.set(new AiCallContext(userId, courseId, scene));
+        set(userId, courseId, scene, newTraceId());
+    }
+
+    /** 设置当前线程的调用归属并显式指定 traceId（测试/跨线程恢复用）。 */
+    public static void set(Long userId, Long courseId, String scene, String traceId) {
+        HOLDER.set(new AiCallContext(userId, courseId, scene, traceId));
     }
 
     /**
@@ -103,5 +120,15 @@ public final class AiCallContext {
 
     public String getScene() {
         return scene;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    /** 当前线程的 traceId；未处于作用域内返回 {@code null}。 */
+    public static String currentTraceId() {
+        AiCallContext ctx = HOLDER.get();
+        return ctx == null ? null : ctx.traceId;
     }
 }

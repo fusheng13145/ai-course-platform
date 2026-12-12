@@ -100,6 +100,17 @@ public class RoutingLLMProvider implements LLMProvider {
         return "router(" + resolve().name() + ")";
     }
 
+    /** 当前实际选中的底层模型名；解析失败返回 null。 */
+    @Override
+    public String model() {
+        try {
+            return resolve().model();
+        } catch (Exception e) {
+            log.debug("读取 LLM 模型名失败，按未知处理: {}", e.getMessage());
+            return null;
+        }
+    }
+
     /** 当前配置选中的底层供应商（不含降级判断）。 */
     public String activeProviderName() {
         return resolve().name();

@@ -150,7 +150,8 @@ class AIControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.sources[0].snippet").value("a & b"));
 
         // 落库的也必须是原文：被转义的文本会把实体码带进下一轮上下文
-        verify(aiChatSessionService).appendMessage(eq("sess-1"), eq("assistant"), eq(raw));
+        verify(aiChatSessionService).appendMessage(eq("sess-1"), eq("assistant"), eq(raw),
+                anyString(), anyString());
     }
 
     @Test
@@ -497,7 +498,9 @@ class AIControllerTest extends ControllerTestBase {
                         && "上一问".equals(history.get(0).get("content"))
                         && "assistant".equals(history.get(1).get("role"))));
         verify(aiChatSessionService).appendMessage("s1", "user", "新问题");
-        verify(aiChatSessionService).appendMessage("s1", "assistant", "新回答");
+        // 无来源也要落 "[]"，与“未知(null)”区分：前端可按数组语义直接渲染
+        verify(aiChatSessionService).appendMessage(eq("s1"), eq("assistant"), eq("新回答"),
+                anyString(), eq("[]"));
     }
 
 

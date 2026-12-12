@@ -38,6 +38,31 @@ public interface AiCallLogService {
                 boolean success, String errorMsg);
 
     /**
+     * 记录一次 AI 调用并携带追溯ID。
+     *
+     * <p>默认实现回退到旧签名（traceId 丢失），保证既有实现/测试不被破坏；
+     * 生产实现应覆写并把 traceId 落库。</p>
+     */
+    default void record(Long userId, Long courseId, String scene, String provider,
+                        long promptTokens, String outputText, long durationMs,
+                        boolean success, String errorMsg, String traceId) {
+        record(userId, courseId, scene, provider, promptTokens, outputText, durationMs, success, errorMsg);
+    }
+
+    /**
+     * 记录一次 AI 调用并携带追溯ID与实际模型名。
+     *
+     * <p>默认实现丢弃 model 回退到 10 参签名，保证既有实现不被破坏；
+     * 生产实现覆写并落库。</p>
+     */
+    default void record(Long userId, Long courseId, String scene, String provider, String model,
+                        long promptTokens, String outputText, long durationMs,
+                        boolean success, String errorMsg, String traceId) {
+        record(userId, courseId, scene, provider, promptTokens, outputText, durationMs,
+                success, errorMsg, traceId);
+    }
+
+    /**
      * 管理端统计：最近 {@code days} 天的 AI 用量（按课程聚合 + 总览）。
      *
      * <p>返回结构：{@code rangeDays / since / until / note / totalCalls / totalTokens /

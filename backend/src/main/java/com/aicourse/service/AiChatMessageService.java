@@ -12,13 +12,26 @@ import java.util.List;
 public interface AiChatMessageService extends IService<AiChatMessage> {
 
     /**
-     * 保存一条对话消息
+     * 保存一条对话消息（无追溯字段，兼容旧调用方）。
      *
      * @param sessionId 业务会话ID
      * @param role     角色 user / assistant
      * @param content  消息内容
      */
-    void saveMessage(String sessionId, String role, String content);
+    default void saveMessage(String sessionId, String role, String content) {
+        saveMessage(sessionId, role, content, null, null);
+    }
+
+    /**
+     * 保存一条对话消息并携带追溯字段。
+     *
+     * @param sessionId  业务会话ID
+     * @param role       角色 user / assistant
+     * @param content    消息内容
+     * @param traceId    对应 AI 交互追溯ID；用户消息可空
+     * @param sourcesJson 助手消息的 RAG 来源快照 JSON；无来源可空
+     */
+    void saveMessage(String sessionId, String role, String content, String traceId, String sourcesJson);
 
     /**
      * 查询会话下的消息（按创建时间正序）

@@ -54,7 +54,19 @@ class AiChatMessageServiceImplTest {
                 "sid-1".equals(m.getSessionId())
                         && "user".equals(m.getRole())
                         && "你好".equals(m.getContent())
-                        && Integer.valueOf(0).equals(m.getDeleted())));
+                        && Integer.valueOf(0).equals(m.getDeleted())
+                        && m.getTraceId() == null
+                        && m.getSourcesJson() == null));
+    }
+
+    @Test
+    @DisplayName("saveMessage 助手消息落 traceId 与来源快照")
+    void saveAssistantMessageWithTrace() {
+        service.saveMessage("sid-1", "assistant", "答案", "trace-1", "[{\"documentName\":\"讲义\"}]");
+        verify(aiChatMessageMapper).insert(argThat((AiChatMessage m) ->
+                "assistant".equals(m.getRole())
+                        && "trace-1".equals(m.getTraceId())
+                        && "[{\"documentName\":\"讲义\"}]".equals(m.getSourcesJson())));
     }
 
     @Test

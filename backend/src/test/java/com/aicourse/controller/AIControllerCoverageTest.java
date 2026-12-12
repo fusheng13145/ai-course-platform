@@ -170,7 +170,8 @@ class AIControllerCoverageTest extends ControllerTestBase {
         verify(aiChatSessionService, never()).createSession(any(), any(), any());
         verify(aiService).ragAsk(eq("什么是闭包"), isNull());
         verify(aiChatSessionService).appendMessage("s-9", "user", "什么是闭包");
-        verify(aiChatSessionService).appendMessage("s-9", "assistant", "“答案”<em>原文</em>");
+        verify(aiChatSessionService).appendMessage(eq("s-9"), eq("assistant"), eq("“答案”<em>原文</em>"),
+                anyString(), anyString());
     }
 
     @Test
@@ -297,7 +298,8 @@ class AIControllerCoverageTest extends ControllerTestBase {
         // courseId 未提供：以 null 透传检索接地
         verify(aiService).streamChat(eq("hi"), isNull(), anyList());
         verify(aiChatSessionService).appendMessage("s-stream-1", "user", "hi");
-        verify(aiChatSessionService).appendMessage("s-stream-1", "assistant", "AB");
+        verify(aiChatSessionService).appendMessage(eq("s-stream-1"), eq("assistant"), eq("AB"),
+                anyString(), anyString());
     }
 
     @Test
@@ -665,7 +667,8 @@ class AIControllerCoverageTest extends ControllerTestBase {
         controller.streamChat("hi", null, "cancel-1", null, null, auth)
                 .skip(1).take(1).blockLast();
 
-        verify(aiChatSessionService).appendMessage("cancel-1", "assistant", "A");
+        verify(aiChatSessionService).appendMessage(eq("cancel-1"), eq("assistant"), eq("A"),
+                anyString(), anyString());
     }
 
     @Test

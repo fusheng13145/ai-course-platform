@@ -50,6 +50,16 @@ public interface LLMProvider {
     String name();
 
     /**
+     * 当前实际使用的模型名（如 deepseek-chat / qwen2.5:7b-instruct）。
+     *
+     * <p>用于 AI 调用审计：同一个供应商可能切换模型，只记 provider 无法回答“这条答案是谁生成的”。
+     * 未配置/无法确定时返回 {@code null}，不阻断调用。</p>
+     */
+    default String model() {
+        return null;
+    }
+
+    /**
      * 是否已正确配置（如 API Key 非空）。未配置时业务层应返回清晰的提示而非伪造内容。
      */
     boolean isConfigured();

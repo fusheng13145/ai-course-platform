@@ -1480,9 +1480,12 @@ CREATE TABLE ai_chat_messages (
     session_id VARCHAR(64) NOT NULL COMMENT '所属会话ID',
     role VARCHAR(16) NOT NULL COMMENT '角色:user/assistant',
     content TEXT COMMENT '消息内容',
+    trace_id VARCHAR(64) NULL COMMENT '对应 AI 交互追溯ID；用户消息为空',
+    sources_json TEXT NULL COMMENT '助手消息的 RAG 来源快照（JSON 数组）；无来源为空',
     deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除:0-未删,1-已删',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    INDEX idx_session_id (session_id)
+    INDEX idx_session_id (session_id),
+    INDEX idx_ai_chat_messages_trace_id (trace_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI对话消息表';;
 
 -- sign_ins
@@ -1817,7 +1820,9 @@ CREATE TABLE ai_call_logs (
     user_id BIGINT NULL COMMENT '调用者用户ID；未认证为空',
     course_id BIGINT NULL COMMENT '关联课程ID；NULL 表示未绑定课程（通识问答/作文批改等）',
     scene VARCHAR(32) NOT NULL COMMENT '业务场景：QA_ASK/QA_CONTINUE/ESSAY_CORRECT/ESSAY_POLISH/QUESTION_RECOMMEND/LEARNING_RECOMMEND/WEAK_POINTS/LEARNING_ADVICE/LEARNING_PATH/PERSONALIZED_PATH/GRAPH_EXTRACT/QUESTION_GENERATE',
+    trace_id VARCHAR(64) NULL COMMENT '一次 AI 交互的追溯ID；同一次问答的多次模型调用共用',
     provider VARCHAR(32) NULL COMMENT 'LLM 供应商：deepseek/openai/qwen；未配置任何 Key 时为空',
+    model VARCHAR(100) NULL COMMENT '实际使用的模型名；同一供应商可切换模型，未配置为空',
     prompt_tokens INT NOT NULL DEFAULT 0 COMMENT '输入 token 估算（1 token≈1.5 字符，与 AiQuotaService 同口径）',
     completion_tokens INT NOT NULL DEFAULT 0 COMMENT '输出 token 估算',
     duration_ms INT NULL COMMENT 'AI 调用耗时(ms)；未计时为空',
@@ -1828,7 +1833,8 @@ CREATE TABLE ai_call_logs (
     KEY idx_course_created (course_id, created_at) COMMENT '按课程聚合 AI 用量的主查询索引',
     KEY idx_user_created (user_id, created_at) COMMENT '按用户聚合',
     KEY idx_created_at (created_at) COMMENT '按时间窗过滤',
-    KEY idx_scene (scene) COMMENT '按场景下钻'
+    KEY idx_scene (scene) COMMENT '按场景下钻',
+    KEY idx_ai_call_logs_trace_id (trace_id) COMMENT '按答案追溯ID反查调用链'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 调用日志表（跨课程 AI 统计唯一数据源，自 2026-10-13 起埋点，历史不可回填）';;
 
 -- ai_generation_restrictions（V10）

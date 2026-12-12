@@ -32,6 +32,16 @@ public interface AiChatSessionService extends IService<AiChatSession> {
     void appendMessage(String sessionId, String role, String content);
 
     /**
+     * 向会话追加一条消息，并携带追溯字段（助手消息用）。
+     *
+     * <p>默认实现回退到三参版本，保证旧实现/测试不被破坏；生产实现覆写并落 traceId 与来源快照。</p>
+     */
+    default void appendMessage(String sessionId, String role, String content,
+                               String traceId, String sourcesJson) {
+        appendMessage(sessionId, role, content);
+    }
+
+    /**
      * 查询指定用户的会话列表（按更新时间倒序）
      *
      * @param userId 用户ID

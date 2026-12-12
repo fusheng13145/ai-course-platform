@@ -95,6 +95,11 @@ public abstract class OpenAiCompatibleProvider implements LLMProvider {
     }
 
     @Override
+    public String model() {
+        return model;
+    }
+
+    @Override
     public boolean isConfigured() {
         return apiKey != null && !apiKey.isBlank();
     }

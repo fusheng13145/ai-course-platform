@@ -111,6 +111,11 @@ public class OllamaProvider implements LLMProvider {
         return "ollama";
     }
 
+    @Override
+    public String model() {
+        return model.isBlank() ? null : model;
+    }
+
     /**
      * Ollama 不需要 API Key：base-url 与模型名非空即视为可用。
      * 任一为空时返回 {@code null}，上层按「未配置」给出 503 与可操作文案。

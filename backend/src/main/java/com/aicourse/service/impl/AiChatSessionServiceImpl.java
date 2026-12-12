@@ -55,8 +55,24 @@ public class AiChatSessionServiceImpl extends ServiceImpl<AiChatSessionMapper, A
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void appendMessage(String sessionId, String role, String content) {
-        // 1. 持久化消息
-        aiChatMessageService.saveMessage(sessionId, role, content);
+        appendMessageInternal(sessionId, role, content, null, null, false);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void appendMessage(String sessionId, String role, String content,
+                              String traceId, String sourcesJson) {
+        appendMessageInternal(sessionId, role, content, traceId, sourcesJson, true);
+    }
+
+    private void appendMessageInternal(String sessionId, String role, String content,
+                                       String traceId, String sourcesJson, boolean withTrace) {
+        // 1. 持久化消息（三参路径保留旧调用，避免改写既有 mock 断言）
+        if (withTrace) {
+            aiChatMessageService.saveMessage(sessionId, role, content, traceId, sourcesJson);
+        } else {
+            aiChatMessageService.saveMessage(sessionId, role, content);
+        }
 
         // 2. 维护会话的消息数与更新时间，首条用户消息自动作为标题
         AiChatSession session = this.getBySessionId(sessionId);

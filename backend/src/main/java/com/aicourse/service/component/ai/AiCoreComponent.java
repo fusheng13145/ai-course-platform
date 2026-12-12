@@ -240,7 +240,8 @@ public class AiCoreComponent {
         }
         long durationMs = (System.nanoTime() - startedNanos) / 1_000_000L;
         aiCallLogService.record(ctx.getUserId(), ctx.getCourseId(), ctx.getScene(),
-                providerName(), promptTokens, outputText, durationMs, success, errorMsg);
+                providerName(), providerModel(), promptTokens, outputText, durationMs, success, errorMsg,
+                ctx.getTraceId());
     }
 
     /** 当前实际生效的供应商名；未配置（或读取异常）时返回 null，不阻断落库。 */
@@ -249,6 +250,26 @@ public class AiCoreComponent {
             return llmProvider != null && llmProvider.isConfigured() ? llmProvider.name() : null;
         } catch (Exception e) {
             log.debug("读取 LLM 供应商名失败，按未知处理: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 当前实际生效的模型名；读取异常时返回 null，不阻断落库。 */
+    private String providerModel() {
+        try {
+            return llmProvider != null ? llmProvider.model() : null;
+        } catch (Exception e) {
+            log.debug("读取 LLM 模型名失败，按未知处理: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** 指定供应商的模型名；读取异常按未知处理。 */
+    private String safeModel(LLMProvider provider) {
+        try {
+            return provider != null ? provider.model() : null;
+        } catch (Exception e) {
+            log.debug("读取指定 LLM 模型名失败，按未知处理: {}", e.getMessage());
             return null;
         }
     }
@@ -315,7 +336,7 @@ public class AiCoreComponent {
                         e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()))
                 .doFinally(signal -> logStreamCall(callInfo, inputTokens,
                         outputAccumulator.toString(), startedNanos, signal, errorMsgRef.get(),
-                        providerLabel));
+                        providerLabel, safeModel(effective)));
     }
 
     /**
@@ -325,7 +346,7 @@ public class AiCoreComponent {
      */
     private void logStreamCall(AiCallContext.Snapshot callInfo, long inputTokens, String outputText,
                                long startedNanos, SignalType signal, String upstreamError,
-                               String providerLabel) {
+                               String providerLabel, String modelName) {
         if (callInfo == null || aiCallLogService == null) {
             return;
         }
@@ -337,11 +358,12 @@ public class AiCoreComponent {
         long durationMs = (System.nanoTime() - startedNanos) / 1_000_000L;
         String effectiveProvider = providerLabel != null && !providerLabel.isBlank()
                 ? providerLabel : providerName();
+        String effectiveModel = modelName != null && !modelName.isBlank() ? modelName : providerModel();
         CompletableFuture.runAsync(() -> {
             try {
                 aiCallLogService.record(callInfo.userId(), callInfo.courseId(), callInfo.scene(),
-                        effectiveProvider, inputTokens, success ? outputText : null,
-                        durationMs, success, errorMsg);
+                        effectiveProvider, effectiveModel, inputTokens, success ? outputText : null,
+                        durationMs, success, errorMsg, callInfo.traceId());
             } catch (Exception e) {
                 log.debug("流式 AI 调用落库失败（不影响主流程）: scene={}, err={}",
                         callInfo.scene(), e.getMessage());

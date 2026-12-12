@@ -29,11 +29,28 @@ class AiCallContextTest {
             assertEquals(5L, ctx.getUserId());
             assertEquals(4007L, ctx.getCourseId());
             assertEquals("QA_ASK", ctx.getScene());
+            assertNotNull(ctx.getTraceId());
+            assertEquals(32, ctx.getTraceId().length());
+            AiCallContext.Snapshot snapshot = AiCallContext.capture();
+            assertNotNull(snapshot);
+            assertEquals(ctx.getTraceId(), snapshot.traceId());
+            assertEquals(ctx.getTraceId(), AiCallContext.currentTraceId());
             return "ok";
         });
 
         assertEquals("ok", result);
         assertNull(AiCallContext.get());
+        assertNull(AiCallContext.currentTraceId());
+    }
+
+    @Test
+    @DisplayName("每次 run 生成新的 traceId（不同问答不能串成同一条追溯链）")
+    void run_generatesNewTraceIdPerScope() {
+        String first = AiCallContext.run(1L, 2L, "QA_ASK", AiCallContext::currentTraceId);
+        String second = AiCallContext.run(1L, 2L, "QA_ASK", AiCallContext::currentTraceId);
+        assertNotNull(first);
+        assertNotNull(second);
+        assertNotEquals(first, second);
     }
 
     @Test

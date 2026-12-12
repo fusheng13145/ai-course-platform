@@ -28,6 +28,14 @@ public class AiChatMessage {
 
     private String content;
 
+    /** 对应 AI 交互追溯ID；用户消息为空 */
+    @TableField("trace_id")
+    private String traceId;
+
+    /** 助手消息的 RAG 来源快照（JSON 数组）；无来源为空 */
+    @TableField("sources_json")
+    private String sourcesJson;
+
     private Integer deleted;
 
     /** 自动填充创建时间 */

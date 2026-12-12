@@ -167,7 +167,11 @@ public class AIController {
                 aiChatSessionService.appendMessage(sessionId, "user", question);
                 QaAnswerVO qa = aiService.ragAsk(enrichedQuestion, effectiveCid);
                 String answer = qa != null && qa.getAnswer() != null ? qa.getAnswer() : "";
-                aiChatSessionService.appendMessage(sessionId, "assistant", answer);
+                String sourcesJson = qa != null && qa.getSources() != null
+                        ? JsonUtils.toJson(qa.getSources()) : null;
+                // SC-04：助手消息带上本次交互的 traceId 与来源快照，答案可反查到调用日志/来源。
+                aiChatSessionService.appendMessage(sessionId, "assistant", answer,
+                        AiCallContext.currentTraceId(), sourcesJson);
                 Map<String, Object> resp = new LinkedHashMap<>();
                 resp.put("answer", answer);
                 resp.put("sessionId", sessionId);
@@ -213,7 +217,8 @@ public class AIController {
                 history.add(Map.of("role", "user", "content", message));
                 aiChatSessionService.appendMessage(sessionId, "user", message);
                 String answer = aiService.chat(history, userId);
-                aiChatSessionService.appendMessage(sessionId, "assistant", answer != null ? answer : "");
+                aiChatSessionService.appendMessage(sessionId, "assistant",
+                        answer != null ? answer : "", AiCallContext.currentTraceId(), null);
                 Map<String, Object> resp = new LinkedHashMap<>();
                 resp.put("answer", answer != null ? answer : "");
                 resp.put("sessionId", sessionId);
@@ -437,14 +442,21 @@ public class AIController {
         // 用户提问在开流前落库：即使模型随后失败，历史里也能看到用户问过什么
         aiChatSessionService.appendMessage(sid, "user", question);
 
-        // 作用域仅覆盖 Tomcat 线程内的服务编排：AiDialogueComponent 在其中捕获归属快照供流式落库
+        // 作用域仅覆盖 Tomcat 线程内的服务编排：AiDialogueComponent 在其中捕获归属快照供流式落库。
+        // traceId 在作用域内取出后随闭包带到 doFinally，保证流式助手消息也能反查调用日志。
+        final String[] traceRef = new String[1];
         QaStreamVO stream = AiCallContext.run(userId, effectiveCourseId, "QA_STREAM",
-                () -> assistant == null
-                        ? aiService.streamChat(enrichedQuestion, effectiveCourseId, history)
-                        : aiService.streamChat(enrichedQuestion, effectiveCourseId, history, assistant));
+                () -> {
+                    traceRef[0] = AiCallContext.currentTraceId();
+                    return assistant == null
+                            ? aiService.streamChat(enrichedQuestion, effectiveCourseId, history)
+                            : aiService.streamChat(enrichedQuestion, effectiveCourseId, history, assistant);
+                });
+        final String traceId = traceRef[0];
 
         // 出处与 /qa/ask 同口径：原文下发，不做 HTML 转义
         List<QaSourceVO> sources = stream.getSources() != null ? stream.getSources() : List.of();
+        final String sourcesJson = JsonUtils.toJson(sources);
         StringBuilder answer = new StringBuilder();
         Flux<String> tokenFrames = stream.getTokens()
                 .doOnNext(answer::append)
@@ -455,7 +467,8 @@ public class AIController {
                         return;
                     }
                     try {
-                        aiChatSessionService.appendMessage(sid, "assistant", answer.toString());
+                        aiChatSessionService.appendMessage(sid, "assistant", answer.toString(),
+                                traceId, sourcesJson);
                     } catch (Exception e) {
                         // 落库失败不能反过来打断已经成功的 SSE：用户已看到回答，日志留证即可
                         log.error("流式回答落库失败 sessionId={}", sid, e);

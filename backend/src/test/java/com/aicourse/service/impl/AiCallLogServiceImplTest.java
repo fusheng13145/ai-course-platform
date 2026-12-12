@@ -66,6 +66,38 @@ class AiCallLogServiceImplTest {
     }
 
     @Test
+    @DisplayName("record 携带 traceId 落库；空白 traceId 归一为 null")
+    void record_persistsTraceId() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4007L, "QA_ASK", "deepseek", 1L, "x", 1L, true, null, "trace-1");
+        service.record(7L, 4007L, "QA_ASK", "deepseek", 1L, "x", 1L, true, null, "  ");
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper, times(2)).insert(captor.capture());
+        assertEquals("trace-1", captor.getAllValues().get(0).getTraceId());
+        assertNull(captor.getAllValues().get(1).getTraceId());
+    }
+
+    @Test
+    @DisplayName("record 携带实际模型名落库；空白模型归一为 null")
+    void record_persistsModel() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4007L, "QA_ASK", "deepseek", "deepseek-chat",
+                1L, "x", 1L, true, null, "trace-1");
+        service.record(7L, 4007L, "QA_ASK", "deepseek", " ",
+                1L, "x", 1L, true, null, "trace-1");
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper, times(2)).insert(captor.capture());
+        assertEquals("deepseek-chat", captor.getAllValues().get(0).getModel());
+        assertNull(captor.getAllValues().get(1).getModel());
+    }
+
+    @Test
     @DisplayName("record 失败原因超长截断到 255（列宽），且负数 token 归零")
     void record_truncatesAndClamps() {
         when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
