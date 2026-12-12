@@ -53,12 +53,14 @@
       <span v-if="role === 'admin'" class="role-chip">{{ roleLabel }}</span>
       <div class="user-menu">
         <button
+          ref="userChip"
           class="user-chip"
           aria-haspopup="menu"
           :aria-expanded="userMenuOpen ? 'true' : 'false'"
           :aria-label="`账号菜单：${avatar} ${displayName} ${roleLabel}`"
           @click="userMenuOpen = !userMenuOpen"
-          @keydown.esc="userMenuOpen = false"
+          @keydown.esc="closeUserMenu"
+          @keydown.down.prevent="openUserMenuAndFocus"
         >
           <span class="user-avatar">{{ avatar }}</span>
           <span class="user-text">
@@ -76,10 +78,15 @@
         ></div>
         <div
           v-if="userMenuOpen"
+          ref="userDropdown"
           class="user-dropdown"
           role="menu"
           :aria-label="`${displayName} 的账号菜单`"
-          @keydown.esc="userMenuOpen = false"
+          @keydown.esc.prevent="closeUserMenu"
+          @keydown.down.prevent="moveUserMenuFocus(1)"
+          @keydown.up.prevent="moveUserMenuFocus(-1)"
+          @keydown.home.prevent="focusUserMenuItem(0)"
+          @keydown.end.prevent="focusUserMenuItem(-1)"
         >
           <button class="user-menu-item" role="menuitem" @click="goProfile">
             <Icon name="user" />
@@ -97,7 +104,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import BrandMark from './BrandMark.vue'
@@ -123,6 +130,43 @@ const {
   courseContext,
   toast,
 } = useUi()
+
+const userChip = ref<HTMLButtonElement | null>(null)
+const userDropdown = ref<HTMLElement | null>(null)
+
+function userMenuItems(): HTMLButtonElement[] {
+  if (!userDropdown.value) return []
+  return Array.from(userDropdown.value.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+}
+
+function focusUserMenuItem(index: number) {
+  const items = userMenuItems()
+  if (!items.length) return
+  const target = index < 0 ? items.length - 1 : Math.min(index, items.length - 1)
+  items[target]?.focus()
+}
+
+function moveUserMenuFocus(delta: number) {
+  const items = userMenuItems()
+  if (!items.length) return
+  const current = items.indexOf(document.activeElement as HTMLButtonElement)
+  const next = current < 0 ? (delta > 0 ? 0 : items.length - 1) : current + delta
+  focusUserMenuItem((next + items.length) % items.length)
+}
+
+function closeUserMenu() {
+  userMenuOpen.value = false
+  nextTick(() => userChip.value?.focus())
+}
+
+function openUserMenuAndFocus() {
+  userMenuOpen.value = true
+  nextTick(() => focusUserMenuItem(0))
+}
+
+watch(userMenuOpen, (open) => {
+  if (open) nextTick(() => focusUserMenuItem(0))
+})
 
 const roleValue = computed(() => role.value as Role)
 const homePath = computed(() => `/${role.value}/home`)
