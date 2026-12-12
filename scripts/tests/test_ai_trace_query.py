@@ -41,6 +41,7 @@ def _message(**overrides):
         "content": "TCP 是面向连接的协议。",
         "trace_id": "t-1",
         "sources_json": json.dumps(SOURCES, ensure_ascii=False),
+        "corpus_version": "abc1234567890def",
         "created_at": "2026-12-12 10:00:00",
     }
     row.update(overrides)
@@ -107,6 +108,7 @@ def test_render_text_contains_chain_fields_and_no_crash_on_missing_session():
     )
     text = trace.render_text(report)
     assert "trace=t-1" in text
+    assert "corpus=abc1234567890def" in text
     assert "TCP 通过三次握手建立可靠连接。" in text
     assert "deepseek/deepseek-chat" in text
     assert "会话：未找到" in text

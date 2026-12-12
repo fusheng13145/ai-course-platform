@@ -7,6 +7,7 @@ import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.service.CourseChapterService;
+import com.aicourse.service.CourseCorpusVersionService;
 import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.RAGService;
@@ -18,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,18 +71,21 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
     private final CourseService courseService;
     private final CourseChapterService courseChapterService;
     private final ResourceService resourceService;
+    private final CourseCorpusVersionService corpusVersionService;
 
     public CourseKnowledgeBaseServiceImpl(
             @Value("${rag.enabled:true}") boolean ragEnabled,
             RAGService ragService,
             CourseService courseService,
             CourseChapterService courseChapterService,
-            ResourceService resourceService) {
+            ResourceService resourceService,
+            CourseCorpusVersionService corpusVersionService) {
         this.ragEnabled = ragEnabled;
         this.ragService = ragService;
         this.courseService = courseService;
         this.courseChapterService = courseChapterService;
         this.resourceService = resourceService;
+        this.corpusVersionService = corpusVersionService;
     }
 
     @Override
@@ -149,6 +155,7 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
             result.put("note", removed > 0
                     ? "课程暂无可入库资料；已从知识库移除 " + removed + " 篇未发布/已下线资料"
                     : "课程暂无可入库资料（简介、章节、资源均为空），知识库无变更");
+            recordCorpusVersion(result, course.getId(), candidates);
             return write(result);
         }
 
@@ -211,7 +218,42 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         result.put("mode", ContractPaths.MODE_ENGINE);
         result.put("note", "已新增 " + added + " 篇、更新 " + updated + " 篇（内容有变更）、跳过 " + skipped
                 + " 篇（内容未变）、移除 " + removed + " 篇（未发布/已下线），并重建课程索引");
+        recordCorpusVersion(result, course.getId(), candidates);
         return write(result);
+    }
+
+    /**
+     * 记录本次构建的语料版本（候选文档内容指纹）。
+     *
+     * <p>只有真正写入/重建成功的分支才调用；LOCAL/UNAVAILABLE 不记版本，避免把“没建成”说成“已建成”。
+     * 指纹只依赖候选文档的名称与内容，同一语料重复构建不变，教材改版后会自然变化。</p>
+     */
+    private void recordCorpusVersion(Map<String, Object> result, Long courseId, List<KbDoc> docs) {
+        String version = fingerprint(docs);
+        String stored = corpusVersionService.recordVersion(courseId, version, docs.size());
+        result.put("corpusVersion", version);
+        result.put("corpusVersionStored", stored != null);
+    }
+
+    /** 候选文档指纹：名称与内容按稳定顺序拼接后取 SHA-256 前 16 位。 */
+    private static String fingerprint(List<KbDoc> docs) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            for (KbDoc doc : docs) {
+                digest.update(doc.name().getBytes(StandardCharsets.UTF_8));
+                digest.update((byte) '\n');
+                digest.update(doc.content().getBytes(StandardCharsets.UTF_8));
+                digest.update((byte) 0);
+            }
+            byte[] hash = digest.digest();
+            StringBuilder hex = new StringBuilder(16);
+            for (int i = 0; i < 8; i++) {
+                hex.append(String.format("%02x", hash[i]));
+            }
+            return hex.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("计算课程语料指纹失败", e);
+        }
     }
 
     // ===================== 资料枚举 =====================

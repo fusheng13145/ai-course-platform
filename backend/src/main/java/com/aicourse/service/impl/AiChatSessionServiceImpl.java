@@ -8,6 +8,7 @@ import com.aicourse.entity.AiChatSession;
 import com.aicourse.mapper.AiChatSessionMapper;
 import com.aicourse.service.AiChatMessageService;
 import com.aicourse.service.AiChatSessionService;
+import com.aicourse.service.CourseCorpusVersionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
@@ -27,9 +28,12 @@ public class AiChatSessionServiceImpl extends ServiceImpl<AiChatSessionMapper, A
     private static final Logger log = LoggerFactory.getLogger(AiChatSessionServiceImpl.class);
 
     private final AiChatMessageService aiChatMessageService;
+    private final CourseCorpusVersionService corpusVersionService;
 
-    public AiChatSessionServiceImpl(AiChatMessageService aiChatMessageService) {
+    public AiChatSessionServiceImpl(AiChatMessageService aiChatMessageService,
+                                    CourseCorpusVersionService corpusVersionService) {
         this.aiChatMessageService = aiChatMessageService;
+        this.corpusVersionService = corpusVersionService;
     }
 
 
@@ -67,15 +71,19 @@ public class AiChatSessionServiceImpl extends ServiceImpl<AiChatSessionMapper, A
 
     private void appendMessageInternal(String sessionId, String role, String content,
                                        String traceId, String sourcesJson, boolean withTrace) {
+        // 先取会话：语料版本来自会话绑定的课程，必须在消息落库前确定
+        AiChatSession session = this.getBySessionId(sessionId);
+
         // 1. 持久化消息（三参路径保留旧调用，避免改写既有 mock 断言）
         if (withTrace) {
-            aiChatMessageService.saveMessage(sessionId, role, content, traceId, sourcesJson);
+            String corpusVersion = session == null ? null
+                    : corpusVersionService.currentVersion(session.getCourseId());
+            aiChatMessageService.saveMessage(sessionId, role, content, traceId, sourcesJson, corpusVersion);
         } else {
             aiChatMessageService.saveMessage(sessionId, role, content);
         }
 
         // 2. 维护会话的消息数与更新时间，首条用户消息自动作为标题
-        AiChatSession session = this.getBySessionId(sessionId);
         if (session != null) {
             int count = (session.getMessageCount() == null ? 0 : session.getMessageCount()) + 1;
             session.setMessageCount(count);

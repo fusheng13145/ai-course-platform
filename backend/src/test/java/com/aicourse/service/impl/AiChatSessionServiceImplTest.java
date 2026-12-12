@@ -29,6 +29,7 @@ class AiChatSessionServiceImplTest {
 
     @Mock private AiChatMessageService aiChatMessageService;
     @Mock private AiChatSessionMapper aiChatSessionMapper;
+    @Mock private com.aicourse.service.CourseCorpusVersionService corpusVersionService;
     @InjectMocks private AiChatSessionServiceImpl aiChatSessionService;
 
     @BeforeEach
@@ -62,6 +63,23 @@ class AiChatSessionServiceImplTest {
         when(aiChatSessionMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(session);
         aiChatSessionService.appendMessage("s1", "user", "你好");
         verify(aiChatMessageService).saveMessage("s1", "user", "你好");
+    }
+
+    @Test
+    @DisplayName("追加带追溯消息 - 按会话课程写入当时的语料版本")
+    void testAppendMessage_withTrace_persistsCorpusVersion() {
+        AiChatSession session = new AiChatSession();
+        session.setId(1L);
+        session.setSessionId("s1");
+        session.setCourseId(4178L);
+        session.setMessageCount(0);
+        when(aiChatSessionMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(session);
+        when(corpusVersionService.currentVersion(4178L)).thenReturn("abc1234567890def");
+
+        aiChatSessionService.appendMessage("s1", "assistant", "答案", "trace-1", "[]");
+
+        verify(aiChatMessageService).saveMessage("s1", "assistant", "答案", "trace-1", "[]",
+                "abc1234567890def");
     }
 
     @Test

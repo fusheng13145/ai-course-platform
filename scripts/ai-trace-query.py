@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 MESSAGE_SQL = """
-SELECT id, session_id, role, content, trace_id, sources_json, created_at
+SELECT id, session_id, role, content, trace_id, sources_json, corpus_version, created_at
 FROM ai_chat_messages
 WHERE {where}
 ORDER BY id ASC
@@ -140,6 +140,7 @@ def build_report(
                 "role": row.get("role"),
                 "content": row.get("content"),
                 "trace_id": row.get("trace_id"),
+                "corpus_version": row.get("corpus_version"),
                 "created_at": str(row.get("created_at") or ""),
                 "sources": parse_sources(row.get("sources_json")),
             }
@@ -197,7 +198,8 @@ def render_text(report: dict[str, Any]) -> str:
     for msg in messages:
         lines.append("")
         lines.append(
-            f"[{msg['role']}] 消息 #{msg['id']} trace={msg['trace_id'] or '-'} {msg['created_at']}"
+            f"[{msg['role']}] 消息 #{msg['id']} trace={msg['trace_id'] or '-'} "
+            f"corpus={msg['corpus_version'] or '-'} {msg['created_at']}"
         )
         lines.append(f"  内容：{clip(msg['content'], 600)}")
         sources = msg["sources"]

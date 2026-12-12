@@ -70,6 +70,15 @@ class AiChatMessageServiceImplTest {
     }
 
     @Test
+    @DisplayName("saveMessage 助手消息落语料版本；空白归一为 null")
+    void saveMessageWithCorpusVersion() {
+        service.saveMessage("sid-1", "assistant", "答案", "trace-1", "[]", " abc1234567890def ");
+        service.saveMessage("sid-1", "assistant", "答案", "trace-1", "[]", "  ");
+        verify(aiChatMessageMapper, org.mockito.Mockito.times(2)).insert(argThat((AiChatMessage m) ->
+                m.getCorpusVersion() == null || "abc1234567890def".equals(m.getCorpusVersion())));
+    }
+
+    @Test
     @DisplayName("listBySessionId 空 sessionId 返回空列表且不查库")
     void listBySessionId_null() {
         assertTrue(service.listBySessionId(null).isEmpty());

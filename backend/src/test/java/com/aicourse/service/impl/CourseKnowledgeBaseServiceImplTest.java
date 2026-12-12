@@ -41,10 +41,13 @@ class CourseKnowledgeBaseServiceImplTest {
     private final CourseService courseService = mock(CourseService.class);
     private final CourseChapterService courseChapterService = mock(CourseChapterService.class);
     private final ResourceService resourceService = mock(ResourceService.class);
+    private final com.aicourse.service.CourseCorpusVersionService corpusVersionService =
+            mock(com.aicourse.service.CourseCorpusVersionService.class);
 
     private CourseKnowledgeBaseServiceImpl service(boolean ragEnabled) {
         return new CourseKnowledgeBaseServiceImpl(
-                ragEnabled, ragService, courseService, courseChapterService, resourceService);
+                ragEnabled, ragService, courseService, courseChapterService, resourceService,
+                corpusVersionService);
     }
 
     // ---------- 1. 引擎未启用 ----------
@@ -147,9 +150,13 @@ class CourseKnowledgeBaseServiceImplTest {
         assertEquals(0, node.get("skipped").asInt());
         assertEquals(9, node.get("indexedChunks").asInt());
         assertNull(node.get("code"));
+        assertEquals(16, node.get("corpusVersion").asText().length());
+        assertFalse(node.get("corpusVersionStored").asBoolean());
 
         verify(ragService, times(3)).addDocument(eq(1L), anyString(), anyString());
         verify(ragService, times(1)).buildIndex(1L);
+        verify(corpusVersionService).recordVersion(eq(1L),
+                argThat(v -> v != null && v.length() == 16), eq(3));
     }
 
     @Test

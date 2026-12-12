@@ -29,6 +29,14 @@ public class AiChatMessageServiceImpl extends ServiceImpl<AiChatMessageMapper, A
     @Transactional(rollbackFor = Exception.class)
     public void saveMessage(String sessionId, String role, String content,
                             String traceId, String sourcesJson) {
+        saveMessage(sessionId, role, content, traceId, sourcesJson, null);
+    }
+
+    /** 保存AI聊天消息（带语料版本） */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveMessage(String sessionId, String role, String content,
+                            String traceId, String sourcesJson, String corpusVersion) {
         log.info("保存AI聊天消息");
 
         AiChatMessage msg = new AiChatMessage();
@@ -37,6 +45,7 @@ public class AiChatMessageServiceImpl extends ServiceImpl<AiChatMessageMapper, A
         msg.setContent(content);
         msg.setTraceId(trimToNull(traceId, 64));
         msg.setSourcesJson(sourcesJson);
+        msg.setCorpusVersion(trimToNull(corpusVersion, 32));
         msg.setDeleted(0);
         this.save(msg);
     }

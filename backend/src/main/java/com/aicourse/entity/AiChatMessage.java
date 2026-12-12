@@ -36,6 +36,10 @@ public class AiChatMessage {
     @TableField("sources_json")
     private String sourcesJson;
 
+    /** 回答时的课程语料版本（知识库构建指纹）；未绑定课程/历史数据为空 */
+    @TableField("corpus_version")
+    private String corpusVersion;
+
     private Integer deleted;
 
     /** 自动填充创建时间 */

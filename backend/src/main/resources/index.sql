@@ -67,6 +67,7 @@ DROP TABLE IF EXISTS votes;
 DROP TABLE IF EXISTS sign_in_records;
 DROP TABLE IF EXISTS sign_ins;
 DROP TABLE IF EXISTS ai_chat_messages;
+DROP TABLE IF EXISTS course_corpus_versions;
 DROP TABLE IF EXISTS ai_chat_sessions;
 DROP TABLE IF EXISTS operation_logs;
 DROP TABLE IF EXISTS file_upload_sessions;
@@ -1474,6 +1475,16 @@ CREATE TABLE ai_chat_sessions (
     INDEX idx_course_id (course_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI对话会话表';;
 
+-- course_corpus_versions（SC-04b：课程语料版本指纹）
+CREATE TABLE course_corpus_versions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    course_id BIGINT NOT NULL COMMENT '课程ID',
+    version VARCHAR(32) NOT NULL COMMENT '候选文档内容指纹（SHA-256 前16位）',
+    doc_count INT NOT NULL DEFAULT 0 COMMENT '构建时纳入的文档数',
+    built_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近一次成功构建时间',
+    UNIQUE KEY uk_corpus_version_course (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程语料版本（知识库构建指纹）';
+
 -- ai_chat_messages
 CREATE TABLE ai_chat_messages (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -1482,6 +1493,7 @@ CREATE TABLE ai_chat_messages (
     content TEXT COMMENT '消息内容',
     trace_id VARCHAR(64) NULL COMMENT '对应 AI 交互追溯ID；用户消息为空',
     sources_json TEXT NULL COMMENT '助手消息的 RAG 来源快照（JSON 数组）；无来源为空',
+    corpus_version VARCHAR(32) NULL COMMENT '回答时的课程语料版本；未绑定课程/历史数据为空',
     deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除:0-未删,1-已删',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     INDEX idx_session_id (session_id),
