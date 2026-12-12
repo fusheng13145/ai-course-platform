@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -465,6 +466,24 @@ class CourseEnrollmentServiceImplTest {
         when(enrollmentMapper.countActiveByTeachingClass(100L)).thenReturn(2L);
 
         assertTrue(service.listJoinableCourses(1L).isEmpty());
+    }
+
+    @Test
+    @DisplayName("listJoinableCourses 课程查询只取 ACTIVE、APPROVED 且未结课")
+    void listJoinableCourses_filtersActiveApprovedAndOpen() {
+        TableInfoHelper.initTableInfo(
+                new MapperBuilderAssistant(new MybatisConfiguration(), ""), Course.class);
+        when(courseService.list(any(Wrapper.class))).thenReturn(List.of());
+
+        service.listJoinableCourses(1L);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Wrapper<Course>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(courseService).list(captor.capture());
+        String sql = captor.getValue().getSqlSegment().toLowerCase(Locale.ROOT);
+        assertTrue(sql.contains("status"), "课程状态必须参与筛选");
+        assertTrue(sql.contains("approval_status"), "审批状态必须参与筛选");
+        assertTrue(sql.contains("completed_at"), "已结课课程不得进入可加入列表");
     }
 
     @Test
