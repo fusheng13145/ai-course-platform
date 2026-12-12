@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "course_id": 4178,
+  "description": "已确认为脏/已下线的语料片段，任何一次检索都不得召回；新增案例先复现 RED，再修数据或状态，最后复跑转 GREEN。",
+  "cases": [
+    {
+      "id": "DIRTY-4178-001",
+      "query": "E2E-RES-1796996983391.png",
+      "forbidden_source_contains": ["E2E-RES-1796996983391.png"],
+      "reason": "2026-12-11 e2e 测试残留资源（id=7205037）；2026-12-12 通过 lifecycle=OFFLINE 下线，禁止再被召回",
+      "retired_at": "2026-12-12"
+    }
+  ]
+}

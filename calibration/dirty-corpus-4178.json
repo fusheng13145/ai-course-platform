@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "course_id": 4178,
+  "top_k": 10,
+  "total": 1,
+  "failed": 0,
+  "errors": 0,
+  "problems": [],
+  "rows": [
+    {
+      "id": "DIRTY-4178-001",
+      "status": "PASS",
+      "leaked": false,
+      "source_count": 10,
+      "leaked_sources": [],
+      "reason": "2026-12-11 e2e 测试残留资源（id=7205037）；2026-12-12 通过 lifecycle=OFFLINE 下线，禁止再被召回"
+    }
+  ],
+  "generated_at": "2026-12-12T19:30:24"
+}
