@@ -268,6 +268,32 @@ const ROWS: Array<[string, Method, string, () => Promise<unknown>]> = [
     '/interaction/random-student?courseId=3',
     () => interactionApi.pickRandomStudent(3),
   ],
+  ['interaction.createQuiz', 'post', '/interaction/quiz', () => interactionApi.createQuiz({})],
+  [
+    'interaction.getQuizList',
+    'get',
+    '/interaction/quiz/course/3',
+    () => interactionApi.getQuizList(3),
+  ],
+  ['interaction.closeQuiz', 'post', '/interaction/quiz/8/close', () => interactionApi.closeQuiz(8)],
+  [
+    'interaction.getQuizDistribution',
+    'get',
+    '/interaction/quiz/8/distribution',
+    () => interactionApi.getQuizDistribution(8),
+  ],
+  [
+    'interaction.getStudentQuizzes',
+    'get',
+    '/interaction/quiz/course/3/student',
+    () => interactionApi.getStudentQuizzes(3),
+  ],
+  [
+    'interaction.submitQuiz',
+    'post',
+    '/interaction/quiz/8/submit',
+    () => interactionApi.submitQuiz(8, {}),
+  ],
   // knowledgePointRelation（create 委托 knowledge.addRelation，另测）
   [
     'knowledgeRelation.getList',
@@ -482,7 +508,7 @@ describe('纯转发模块契约（method + URL）', () => {
     }
     expect(counts.permission).toBe(6)
     expect(counts.grade).toBe(10)
-    expect(counts.interaction).toBe(24)
+    expect(counts.interaction).toBe(30)
   })
 })
 

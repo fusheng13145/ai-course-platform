@@ -7,7 +7,10 @@ import jakarta.validation.Valid;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.vo.ClassroomActivityVOs;
+import com.aicourse.vo.ClassroomQuizVOs;
 import com.aicourse.vo.InteractionVOs;
+import com.aicourse.dto.ClassroomQuizCreateDTO;
+import com.aicourse.dto.ClassroomQuizSubmitDTO;
 import com.aicourse.dto.RushCreateDTO;
 import com.aicourse.dto.SignInSubmitDTO;
 import com.aicourse.entity.SignIn;
@@ -15,6 +18,7 @@ import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Vote;
 import com.aicourse.entity.VoteRecord;
 import com.aicourse.service.ClassroomActivityService;
+import com.aicourse.service.ClassroomQuizService;
 import com.aicourse.service.SignInService;
 import com.aicourse.service.VoteService;
 import com.aicourse.vo.VoteResultVO;
@@ -44,12 +48,15 @@ public class InteractionController {
     private final SignInService signInService;
     private final VoteService voteService;
     private final ClassroomActivityService classroomActivityService;
+    private final ClassroomQuizService classroomQuizService;
 
     public InteractionController(SignInService signInService, VoteService voteService,
-                                 ClassroomActivityService classroomActivityService) {
+                                 ClassroomActivityService classroomActivityService,
+                                 ClassroomQuizService classroomQuizService) {
         this.signInService = signInService;
         this.voteService = voteService;
         this.classroomActivityService = classroomActivityService;
+        this.classroomQuizService = classroomQuizService;
     }
 
     // ===================== 签到（教师 / 管理员） =====================
@@ -291,6 +298,71 @@ public class InteractionController {
                                                                           Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(classroomActivityService.pickRandomStudent(courseId, userId, auth));
+    }
+
+    // ===================== 随堂练习（L1-05） =====================
+
+    /** 教师从本课程题库选题发起随堂练习。 */
+    @PostMapping("/quiz")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomQuizVOs.ActivityVO> createQuiz(@Valid @RequestBody ClassroomQuizCreateDTO dto,
+                                                               Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success("随堂练习已发起", classroomQuizService.create(
+                dto.getCourseId(), dto.getTitle(), dto.getQuestionIds(),
+                dto.getTimeLimitSeconds(), userId, auth));
+    }
+
+    /** 教师查看本课程随堂练习列表。 */
+    @GetMapping("/quiz/course/{courseId}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<List<ClassroomQuizVOs.ActivityVO>> listQuiz(@PathVariable Long courseId,
+                                                                   Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(classroomQuizService.listByCourse(courseId, userId, auth));
+    }
+
+    /** 教师结束随堂练习；结束后成绩方案才会读取该活动。 */
+    @PostMapping("/quiz/{id}/close")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomQuizVOs.ActivityVO> closeQuiz(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success("随堂练习已结束", classroomQuizService.close(id, userId, auth));
+    }
+
+    /** 教师删除已结束的随堂练习（级联作答），并重算该课程总评。 */
+    @DeleteMapping("/quiz/{id}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<Void> deleteQuiz(@PathVariable Long id, Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        classroomQuizService.delete(id, userId, auth);
+        return ApiResponse.success("已删除", null);
+    }
+
+    /** 教师查看关闭后的分数段、逐题正确率与未提交人数。 */
+    @GetMapping("/quiz/{id}/distribution")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    public ApiResponse<ClassroomQuizVOs.DistributionVO> quizDistribution(@PathVariable Long id,
+                                                                         Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ApiResponse.success(classroomQuizService.distribution(id, userId, auth));
+    }
+
+    /** 学生查看本课程随堂练习（未提交时不含答案）。 */
+    @GetMapping("/quiz/course/{courseId}/student")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<List<ClassroomQuizVOs.StudentActivityVO>> listQuizForStudent(
+            @PathVariable Long courseId, Authentication auth) {
+        return ApiResponse.success(classroomQuizService.listForStudent(courseId, auth));
+    }
+
+    /** 学生提交随堂练习，服务端即时判分。 */
+    @PostMapping("/quiz/{id}/submit")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<ClassroomQuizVOs.SubmitResultVO> submitQuiz(
+            @PathVariable Long id, @Valid @RequestBody ClassroomQuizSubmitDTO dto, Authentication auth) {
+        return ApiResponse.success("已提交", classroomQuizService.submit(
+                id, dto.getAnswers(), dto.getTimeSpent(), auth));
     }
 }
 

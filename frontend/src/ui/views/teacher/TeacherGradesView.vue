@@ -562,6 +562,7 @@ const policySourceOptions = [
   { value: 'group_task', label: '分组任务（自动）' },
   { value: 'discussion_participation', label: '讨论参与（自动）' },
   { value: 'discussion_score', label: '讨论质量（自动）' },
+  { value: 'classroom_quiz', label: '随堂练习（自动）' },
   { value: 'exam', label: '考试（自动）' },
 ]
 

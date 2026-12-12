@@ -104,6 +104,107 @@ export const pickRandomStudent = (courseId: number | string): Promise<ApiEnvelop
     ApiEnvelope<ApiData>
   >
 
+/* ===== 随堂练习（L1-05） ===== */
+
+export interface ClassroomQuizQuestion {
+  id: number
+  type: string
+  content: string
+  options: string[]
+  score: number
+  difficulty?: string
+  studentAnswer?: string
+  correct?: boolean
+  correctAnswer?: string
+  explanation?: string
+}
+
+export interface ClassroomQuizActivity {
+  id: number
+  courseId: number
+  title: string
+  status: 'OPEN' | 'CLOSED'
+  questionCount: number
+  timeLimitSeconds: number
+  startedAt: string
+  closedAt?: string
+  submittedCount?: number
+  totalCount?: number
+  averageScore?: number
+}
+
+export interface StudentClassroomQuiz extends ClassroomQuizActivity {
+  submitted: boolean
+  accepting: boolean
+  myScore?: number
+  myFullScore?: number
+  myCorrectCount?: number
+  questions: ClassroomQuizQuestion[]
+}
+
+export interface ClassroomQuizResult {
+  activityId: number
+  score: number
+  fullScore: number
+  percentage: number
+  correctCount: number
+  questionCount: number
+  questions: ClassroomQuizQuestion[]
+}
+
+export interface ClassroomQuizDistribution {
+  activityId: number
+  title: string
+  status: string
+  submittedCount: number
+  totalCount: number
+  notSubmittedCount: number
+  averageScore?: number
+  averagePercentage?: number
+  buckets: Array<{ label: string; count: number }>
+  questions: Array<{
+    id: number
+    content: string
+    answeredCount: number
+    correctCount: number
+    correctRate: number
+  }>
+}
+
+/** 教师发起随堂练习 body: { courseId, title, questionIds, timeLimitSeconds? } */
+export const createQuiz = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/interaction/quiz', data) as Promise<ApiEnvelope<ApiData>>
+/** 教师查看课程随堂练习列表 */
+export const getQuizList = (
+  courseId: number | string,
+): Promise<ApiEnvelope<ClassroomQuizActivity[]>> =>
+  request.get(`/interaction/quiz/course/${courseId}`) as Promise<
+    ApiEnvelope<ClassroomQuizActivity[]>
+  >
+/** 教师结束随堂练习 */
+export const closeQuiz = (id: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/interaction/quiz/${id}/close`) as Promise<ApiEnvelope<ApiData>>
+/** 教师查看关闭后的分布 */
+export const getQuizDistribution = (
+  id: number | string,
+): Promise<ApiEnvelope<ClassroomQuizDistribution>> =>
+  request.get(`/interaction/quiz/${id}/distribution`) as Promise<
+    ApiEnvelope<ClassroomQuizDistribution>
+  >
+/** 学生查看本课程随堂练习 */
+export const getStudentQuizzes = (
+  courseId: number | string,
+): Promise<ApiEnvelope<StudentClassroomQuiz[]>> =>
+  request.get(`/interaction/quiz/course/${courseId}/student`) as Promise<
+    ApiEnvelope<StudentClassroomQuiz[]>
+  >
+/** 学生提交答案 body: { answers: {questionId: answer}, timeSpent } */
+export const submitQuiz = (
+  id: number | string,
+  data: Record<string, unknown>,
+): Promise<ApiEnvelope<ClassroomQuizResult>> =>
+  request.post(`/interaction/quiz/${id}/submit`, data) as Promise<ApiEnvelope<ClassroomQuizResult>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -132,4 +233,10 @@ export default {
   buzzRush,
   closeRush,
   pickRandomStudent,
+  createQuiz,
+  getQuizList,
+  closeQuiz,
+  getQuizDistribution,
+  getStudentQuizzes,
+  submitQuiz,
 }

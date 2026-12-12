@@ -108,4 +108,8 @@ DROP TABLE IF EXISTS question_versions;
 -- V69__intervention_records.sql（学情干预闭环，L1-11）
 DROP TABLE IF EXISTS intervention_records;
 
+-- V70__classroom_quiz.sql（随堂练习，L1-05；先子后父）
+DROP TABLE IF EXISTS classroom_quiz_answers;
+DROP TABLE IF EXISTS classroom_quiz_activities;
+
 SET FOREIGN_KEY_CHECKS = 1;

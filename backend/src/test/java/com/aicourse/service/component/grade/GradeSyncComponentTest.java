@@ -5,6 +5,8 @@ import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.entity.ChapterItem;
 import com.aicourse.entity.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
+import com.aicourse.entity.ClassroomQuizActivity;
+import com.aicourse.entity.ClassroomQuizAnswer;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.CourseGroupMember;
 import com.aicourse.entity.DiscussionPost;
@@ -22,6 +24,8 @@ import com.aicourse.entity.Task;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
+import com.aicourse.mapper.ClassroomQuizActivityMapper;
+import com.aicourse.mapper.ClassroomQuizAnswerMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.CourseGroupMemberMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
@@ -94,6 +98,9 @@ class GradeSyncComponentTest {
     @Mock private ChapterQuizAttemptMapper chapterQuizAttemptMapper;
     @Mock private ChapterItemMapper chapterItemMapper;
     @Mock private ChapterItemProgressMapper chapterItemProgressMapper;
+    @Mock private ClassroomQuizActivityMapper classroomQuizActivityMapper;
+    @Mock private ClassroomQuizAnswerMapper classroomQuizAnswerMapper;
+    private ClassroomQuizGradeAggregator classroomQuizAggregator;
     @Mock private SignInMapper signInMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
     @Mock private GroupTaskMapper groupTaskMapper;
@@ -110,17 +117,52 @@ class GradeSyncComponentTest {
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
         for (Class<?> entity : List.of(ChapterItem.class, ChapterItemProgress.class,
-                ChapterQuizAttempt.class, SignIn.class, SignInRecord.class,
+                ChapterQuizAttempt.class, ClassroomQuizActivity.class, ClassroomQuizAnswer.class,
+                SignIn.class, SignInRecord.class,
                 GroupTask.class, GroupTaskSubmission.class, CourseGroupMember.class,
                 DiscussionTopic.class, DiscussionPost.class)) {
             TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), entity);
         }
+        classroomQuizAggregator = new ClassroomQuizGradeAggregator(
+                classroomQuizActivityMapper, classroomQuizAnswerMapper);
         component = new GradeSyncComponent(gradeService, gradeItemMapper, taskMapper, submissionMapper,
                 examPaperMapper, examSessionMapper, courseEnrollmentMapper,
                 chapterQuizAttemptMapper, chapterItemMapper, chapterItemProgressMapper,
+                classroomQuizAggregator,
                 signInMapper, signInRecordMapper, groupTaskMapper, groupTaskSubmissionMapper,
                 courseGroupMemberMapper, discussionTopicMapper, discussionPostMapper,
                 new ObjectMapper());
+    }
+
+    @Test
+    @DisplayName("随堂练习聚合：只取已关闭活动，按百分比平均，未提交不按 0")
+    void aggregatesClosedClassroomQuizOnly() {
+        ClassroomQuizActivity closed = new ClassroomQuizActivity();
+        closed.setId(1L);
+        closed.setCourseId(COURSE_ID);
+        closed.setStatus(ClassroomQuizActivity.STATUS_CLOSED);
+        when(classroomQuizActivityMapper.selectList(any()))
+                .thenReturn(List.of(closed));
+        ClassroomQuizAnswer first = new ClassroomQuizAnswer();
+        first.setId(11L);
+        first.setScore(new BigDecimal("8"));
+        first.setFullScore(new BigDecimal("10"));
+        first.setSubmittedAt(LocalDateTime.now().minusMinutes(2));
+        ClassroomQuizAnswer second = new ClassroomQuizAnswer();
+        second.setId(12L);
+        second.setScore(new BigDecimal("6"));
+        second.setFullScore(new BigDecimal("10"));
+        second.setSubmittedAt(LocalDateTime.now());
+        when(classroomQuizAnswerMapper.selectList(any())).thenReturn(List.of(first, second));
+
+        GradeSyncComponent.Aggregate aggregate =
+                classroomQuizAggregator.aggregate(STUDENT_ID, COURSE_ID);
+
+        assertThat(aggregate).isNotNull();
+        assertThat(aggregate.score()).isEqualByComparingTo("70.00");
+        assertThat(aggregate.sourceId()).isEqualTo(12L);
+        assertThat(AutoSource.resolve(Map.of("key", "practice", "source", "classroom_quiz")))
+                .isEqualTo(AutoSource.CLASSROOM_QUIZ);
     }
 
     // ==================== 维度匹配 ====================

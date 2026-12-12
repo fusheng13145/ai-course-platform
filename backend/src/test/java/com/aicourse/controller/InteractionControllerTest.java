@@ -35,6 +35,8 @@ class InteractionControllerTest extends ControllerTestBase {
     private com.aicourse.service.VoteService voteService;
     @MockitoBean
     private com.aicourse.service.ClassroomActivityService classroomActivityService;
+    @MockitoBean
+    private com.aicourse.service.ClassroomQuizService classroomQuizService;
 
     // ===================== 签到（教师/管理员） =====================
 
@@ -561,5 +563,121 @@ class InteractionControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.studentId").value(5))
                 .andExpect(jsonPath("$.data.name").value("李四"));
+    }
+
+    // ==================== 随堂练习（L1-05） ====================
+
+    @Test
+    @DisplayName("POST /interaction/quiz - 教师发起随堂练习返回200")
+    void createQuiz_ok() throws Exception {
+        com.aicourse.vo.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.vo.ClassroomQuizVOs.ActivityVO();
+        vo.setId(21L);
+        vo.setTitle("第4章 随堂练习");
+        vo.setStatus("OPEN");
+        when(classroomQuizService.create(eq(3L), eq("第4章 随堂练习"), eq(List.of(101L, 102L)),
+                eq(120), eq(1L), any())).thenReturn(vo);
+
+        mockMvc.perform(post("/interaction/quiz").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":3,\"title\":\"第4章 随堂练习\","
+                                + "\"questionIds\":[101,102],\"timeLimitSeconds\":120}")
+                        .with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(21))
+                .andExpect(jsonPath("$.data.status").value("OPEN"));
+        verify(classroomQuizService).create(eq(3L), eq("第4章 随堂练习"), eq(List.of(101L, 102L)),
+                eq(120), eq(1L), any());
+    }
+
+    @Test
+    @DisplayName("POST /interaction/quiz - 学生越权返回403")
+    void createQuiz_forbidden_for_student() throws Exception {
+        mockMvc.perform(post("/interaction/quiz").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseId\":3,\"title\":\"练习\",\"questionIds\":[101]}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GET /interaction/quiz/course/3/student - 学生取题不含答案")
+    void listQuizForStudent_hidesAnswer() throws Exception {
+        com.aicourse.vo.ClassroomQuizVOs.StudentActivityVO activity =
+                new com.aicourse.vo.ClassroomQuizVOs.StudentActivityVO();
+        activity.setId(21L);
+        activity.setTitle("第4章 随堂练习");
+        activity.setSubmitted(false);
+        com.aicourse.vo.ClassroomQuizVOs.QuestionVO question = new com.aicourse.vo.ClassroomQuizVOs.QuestionVO();
+        question.setId(101L);
+        question.setContent("题干");
+        activity.setQuestions(List.of(question));
+        when(classroomQuizService.listForStudent(eq(3L), any())).thenReturn(List.of(activity));
+
+        mockMvc.perform(get("/interaction/quiz/course/3/student").with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(21))
+                .andExpect(jsonPath("$.data[0].submitted").value(false))
+                .andExpect(jsonPath("$.data[0].questions[0].correctAnswer").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("POST /interaction/quiz/21/submit - 学生提交返回即时得分")
+    void submitQuiz_ok() throws Exception {
+        com.aicourse.vo.ClassroomQuizVOs.SubmitResultVO vo = new com.aicourse.vo.ClassroomQuizVOs.SubmitResultVO();
+        vo.setActivityId(21L);
+        vo.setScore(new java.math.BigDecimal("5"));
+        vo.setFullScore(new java.math.BigDecimal("10"));
+        vo.setPercentage(new java.math.BigDecimal("50.00"));
+        when(classroomQuizService.submit(eq(21L), any(), eq(30), any())).thenReturn(vo);
+
+        mockMvc.perform(post("/interaction/quiz/21/submit").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answers\":{\"101\":\"A\"},\"timeSpent\":30}")
+                        .with(withUser(1L, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.score").value(5))
+                .andExpect(jsonPath("$.data.percentage").value(50.00));
+    }
+
+    @Test
+    @DisplayName("POST /interaction/quiz/21/submit - 教师越权返回403")
+    void submitQuiz_forbidden_for_teacher() throws Exception {
+        mockMvc.perform(post("/interaction/quiz/21/submit").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answers\":{\"101\":\"A\"}}")
+                        .with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("POST /interaction/quiz/21/close - 教师结束并返回 CLOSED")
+    void closeQuiz_ok() throws Exception {
+        com.aicourse.vo.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.vo.ClassroomQuizVOs.ActivityVO();
+        vo.setId(21L);
+        vo.setStatus("CLOSED");
+        when(classroomQuizService.close(eq(21L), eq(1L), any())).thenReturn(vo);
+
+        mockMvc.perform(post("/interaction/quiz/21/close").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CLOSED"));
+    }
+
+    @Test
+    @DisplayName("DELETE /interaction/quiz/21 - 教师删除已结束活动")
+    void deleteQuiz_ok() throws Exception {
+        mockMvc.perform(delete("/interaction/quiz/21").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk());
+        verify(classroomQuizService).delete(eq(21L), eq(1L), any());
+    }
+
+    @Test
+    @DisplayName("GET /interaction/quiz/21/distribution - 教师看分布")
+    void quizDistribution_ok() throws Exception {
+        com.aicourse.vo.ClassroomQuizVOs.DistributionVO vo = new com.aicourse.vo.ClassroomQuizVOs.DistributionVO();
+        vo.setActivityId(21L);
+        vo.setSubmittedCount(2);
+        vo.setNotSubmittedCount(1);
+        when(classroomQuizService.distribution(eq(21L), eq(1L), any())).thenReturn(vo);
+
+        mockMvc.perform(get("/interaction/quiz/21/distribution").with(withUser(1L, "TEACHER", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.submittedCount").value(2))
+                .andExpect(jsonPath("$.data.notSubmittedCount").value(1));
     }
 }

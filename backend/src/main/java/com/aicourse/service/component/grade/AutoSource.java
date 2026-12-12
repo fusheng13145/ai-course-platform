@@ -28,7 +28,9 @@ public enum AutoSource {
     /** 讨论参与：学生参与过的课程讨论话题数 / 课程话题总数。 */
     DISCUSSION_PARTICIPATION("讨论参与"),
     /** 讨论质量：教师对学生讨论回复的已评分平均值（0~100）。 */
-    DISCUSSION_QUALITY("讨论质量");
+    DISCUSSION_QUALITY("讨论质量"),
+    /** 随堂练习：已关闭活动的作答百分比算术平均，未提交不按 0 分。 */
+    CLASSROOM_QUIZ("随堂练习");
 
     private final String label;
 
@@ -61,7 +63,10 @@ public enum AutoSource {
             Map.entry("discussion_participation", DISCUSSION_PARTICIPATION),
             Map.entry("discussion_participate", DISCUSSION_PARTICIPATION),
             Map.entry("discussion_score", DISCUSSION_QUALITY),
-            Map.entry("discussion_quality", DISCUSSION_QUALITY));
+            Map.entry("discussion_quality", DISCUSSION_QUALITY),
+            Map.entry("classroom_quiz", CLASSROOM_QUIZ),
+            Map.entry("classroom_practice", CLASSROOM_QUIZ),
+            Map.entry("practice", CLASSROOM_QUIZ));
 
     /**
      * {@code components[].key} 到来源类型的回退别名。
@@ -88,7 +93,10 @@ public enum AutoSource {
             Map.entry("discussion", DISCUSSION_QUALITY),
             Map.entry("discussion_participation", DISCUSSION_PARTICIPATION),
             Map.entry("discussion_score", DISCUSSION_QUALITY),
-            Map.entry("讨论", DISCUSSION_QUALITY));
+            Map.entry("讨论", DISCUSSION_QUALITY),
+            Map.entry("classroom_quiz", CLASSROOM_QUIZ),
+            Map.entry("classroom_practice", CLASSROOM_QUIZ),
+            Map.entry("practice", CLASSROOM_QUIZ));
 
     /**
      * 判定方案维度对应的自动来源：{@code source} 优先，缺失时按 {@code key} 别名回退。

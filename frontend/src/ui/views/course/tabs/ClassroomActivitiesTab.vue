@@ -198,6 +198,115 @@
           <b>本课程暂无抢答</b>
         </div>
       </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2>
+              随堂练习 <span class="chip chip-mute">{{ quizzes.length }} 次</span>
+            </h2>
+          </div>
+        </header>
+
+        <ul v-if="quizzes.length" class="activity-list">
+          <li v-for="row in quizzes" :key="`quiz-${row.id}`" class="activity-row quiz-row">
+            <div class="activity-main">
+              <b>{{ row.title }}</b>
+              <span class="activity-meta">
+                <span class="chip" :class="statusChip(row.status)">{{
+                  quizStatusText(row.status)
+                }}</span>
+                <span class="chip chip-mute">{{ row.questionCount }} 题</span>
+                <span class="chip chip-mute"
+                  >限时 {{ Math.round(row.timeLimitSeconds / 60) }} 分钟</span
+                >
+                <span v-if="row.submitted" class="chip chip-ok">
+                  {{ row.myScore }}/{{ row.myFullScore }} 分
+                </span>
+                <time>{{ formatTime(row.startedAt) }}</time>
+              </span>
+
+              <div v-if="row.accepting && !row.submitted" class="quiz-questions">
+                <div
+                  v-for="(question, index) in row.questions"
+                  :key="question.id"
+                  class="quiz-question"
+                >
+                  <p class="quiz-stem">{{ index + 1 }}. {{ question.content }}</p>
+                  <div v-if="question.type === 'TRUE_FALSE'" class="quiz-options">
+                    <label class="quiz-option">
+                      <input
+                        v-model="quizDraft[row.id][question.id]"
+                        type="radio"
+                        :value="'TRUE'"
+                        :name="`quiz-${row.id}-${question.id}`"
+                      />
+                      <span>正确</span>
+                    </label>
+                    <label class="quiz-option">
+                      <input
+                        v-model="quizDraft[row.id][question.id]"
+                        type="radio"
+                        :value="'FALSE'"
+                        :name="`quiz-${row.id}-${question.id}`"
+                      />
+                      <span>错误</span>
+                    </label>
+                  </div>
+                  <div v-else class="quiz-options">
+                    <label
+                      v-for="(option, optionIndex) in question.options"
+                      :key="option"
+                      class="quiz-option"
+                    >
+                      <input
+                        v-model="quizDraft[row.id][question.id]"
+                        :type="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
+                        :value="optionKey(option, optionIndex)"
+                        :name="`quiz-${row.id}-${question.id}`"
+                      />
+                      <span>{{ option }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else-if="row.submitted" class="quiz-result">
+                <p class="quiz-score">得分 {{ row.myScore }}/{{ row.myFullScore }}</p>
+                <p v-for="question in row.questions" :key="question.id" class="quiz-result-row">
+                  <span class="chip" :class="question.correct ? 'chip-ok' : 'chip-warn'">
+                    {{ question.correct ? '正确' : '错误' }}
+                  </span>
+                  <span>{{ question.content }}</span>
+                  <span class="muted">
+                    你的答案 {{ question.studentAnswer || '未答' }} · 正确答案
+                    {{ question.correctAnswer }}
+                  </span>
+                </p>
+              </div>
+              <p v-else class="muted">活动已结束，未参加</p>
+            </div>
+            <div class="activity-actions">
+              <button
+                v-if="row.accepting && !row.submitted"
+                class="btn btn-primary btn-sm"
+                type="button"
+                :disabled="submittingQuiz === row.id"
+                @click="submitQuiz(row)"
+              >
+                {{ submittingQuiz === row.id ? '提交中…' : '交卷' }}
+              </button>
+              <span v-else-if="row.submitted" class="muted">已提交</span>
+              <span v-else class="muted">已结束</span>
+            </div>
+          </li>
+        </ul>
+        <div v-else-if="loading" class="empty-state compact"><b>正在加载随堂练习…</b></div>
+        <div v-else class="empty-state compact">
+          <span class="e-ico"><Icon name="clipboard" /></span>
+          <b>本课程暂无随堂练习</b>
+        </div>
+      </section>
     </template>
   </section>
 </template>
@@ -205,7 +314,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../../components/Icon.vue'
-import interactionApi from '@/api/interaction'
+import interactionApi, { type StudentClassroomQuiz } from '@/api/interaction'
 import { unwrap } from '@/utils/response'
 import { useUi } from '../../../composables/ui'
 
@@ -258,20 +367,24 @@ const ui = useUi()
 const signIns = ref<SignInRow[]>([])
 const votes = ref<VoteRow[]>([])
 const rushes = ref<RushRow[]>([])
+const quizzes = ref<StudentClassroomQuiz[]>([])
 const results = ref<Record<number, VoteResult>>({})
 const loading = ref(false)
 const error = ref('')
 const submittingSign = ref<number | null>(null)
 const submittingVote = ref<number | null>(null)
 const buzzingRush = ref<number | null>(null)
+const submittingQuiz = ref<number | null>(null)
 const codeInput = ref<Record<number, string>>({})
 const draft = ref<Record<number, string | string[]>>({})
+const quizDraft = ref<Record<number, Record<number, string | string[]>>>({})
 
 const openCount = computed(
   () =>
     signIns.value.filter((row) => row.status === 'ONGOING' && !row.signed).length +
     votes.value.filter((row) => row.status === 'ONGOING').length +
-    rushes.value.filter((row) => row.status === 'OPEN' && !row.winnerId).length,
+    rushes.value.filter((row) => row.status === 'OPEN' && !row.winnerId).length +
+    quizzes.value.filter((row) => row.accepting && !row.submitted).length,
 )
 
 function errMsg(e: unknown, fallback: string): string {
@@ -376,20 +489,78 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [signRes, voteRes, rushRes] = await Promise.all([
+    const [signRes, voteRes, rushRes, quizRes] = await Promise.all([
       interactionApi.getStudentSignIns(props.courseId),
       interactionApi.getStudentVotes(props.courseId),
       interactionApi.getStudentRushes(props.courseId),
+      interactionApi.getStudentQuizzes(props.courseId),
     ])
     signIns.value = rowList<SignInRow>(signRes)
     votes.value = rowList<VoteRow>(voteRes)
     rushes.value = rowList<RushRow>(rushRes)
+    quizzes.value = rowList<StudentClassroomQuiz>(quizRes)
     syncDraft(votes.value)
+    syncQuizDraft(quizzes.value)
     await loadResults(votes.value)
   } catch (e) {
     error.value = errMsg(e, '课堂活动加载失败')
   } finally {
     loading.value = false
+  }
+}
+
+function syncQuizDraft(rows: StudentClassroomQuiz[]) {
+  const next: Record<number, Record<number, string | string[]>> = {}
+  for (const row of rows) {
+    const current = quizDraft.value[row.id] || {}
+    const answers: Record<number, string | string[]> = {}
+    for (const question of row.questions || []) {
+      const existing = current[question.id]
+      if (existing !== undefined) {
+        answers[question.id] = existing
+      } else if (question.type === 'MULTIPLE_CHOICE') {
+        answers[question.id] = []
+      } else {
+        answers[question.id] = ''
+      }
+    }
+    next[row.id] = answers
+  }
+  quizDraft.value = next
+}
+
+function optionKey(option: string, index: number): string {
+  const matched = /^\s*([A-Za-z])[.、．)）\s]/.exec(option)
+  return matched ? matched[1].toUpperCase() : String.fromCharCode(65 + index)
+}
+
+async function submitQuiz(row: StudentClassroomQuiz) {
+  if (submittingQuiz.value === row.id) return
+  const draftRow = quizDraft.value[row.id] || {}
+  const answers: Record<string, string> = {}
+  for (const question of row.questions || []) {
+    const value = draftRow[question.id]
+    const text = Array.isArray(value) ? value.join(',') : String(value || '').trim()
+    if (text) answers[String(question.id)] = text
+  }
+  if (!Object.keys(answers).length) {
+    ui.toast('请至少作答一道题', 'danger')
+    return
+  }
+  const elapsed = row.startedAt
+    ? Math.max(0, Math.round((Date.now() - new Date(row.startedAt).getTime()) / 1000))
+    : 0
+  submittingQuiz.value = row.id
+  try {
+    const body = unwrap<{ score?: number; percentage?: number }>(
+      await interactionApi.submitQuiz(row.id, { answers, timeSpent: elapsed }),
+    )
+    ui.toast(`已交卷：${body?.score ?? 0} 分`, 'ok')
+    await load()
+  } catch (e) {
+    ui.toast(errMsg(e, '交卷失败'), 'danger')
+  } finally {
+    submittingQuiz.value = null
   }
 }
 
@@ -425,6 +596,11 @@ function statusText(status?: string): string {
     CLOSED: '已结束',
   }
   return map[status || ''] || '未知'
+}
+
+/** 随堂练习与抢答共用 OPEN/CLOSED，但语义是「进行中/已结束」，不能显示成「抢答中」。 */
+function quizStatusText(status?: string): string {
+  return status === 'OPEN' ? '进行中' : status === 'CLOSED' ? '已结束' : statusText(status)
 }
 
 function statusChip(status?: string): string {
@@ -604,6 +780,59 @@ watch(
 
 .muted {
   color: var(--muted, #6b7280);
+  font-size: 13px;
+}
+
+.quiz-questions {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.quiz-question {
+  display: grid;
+  gap: 6px;
+}
+
+.quiz-stem {
+  margin: 0;
+  font-size: 14px;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 4px;
+}
+
+.quiz-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--muted, #6b7280);
+  font-size: 13px;
+}
+
+.quiz-result {
+  display: grid;
+  gap: 6px;
+  max-width: 640px;
+  padding: 10px 12px;
+  border-radius: var(--r-card);
+  background: var(--surface-2, #f6f7f9);
+}
+
+.quiz-score {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quiz-result-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
   font-size: 13px;
 }
 

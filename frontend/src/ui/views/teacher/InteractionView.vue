@@ -31,6 +31,9 @@
         <button :class="{ 'is-active': tab === 'rush' }" @click="tab = 'rush'">
           抢答 <span class="chip chip-mute">{{ rushList.length }}</span>
         </button>
+        <button :class="{ 'is-active': tab === 'quiz' }" @click="tab = 'quiz'">
+          随堂练习 <span class="chip chip-mute">{{ quizCount }}</span>
+        </button>
       </div>
 
       <section v-show="tab === 'sign'" class="card table-card">
@@ -211,6 +214,8 @@
           <b>{{ rushError ? '抢答记录未能加载' : '暂无抢答，点击「发起抢答」' }}</b>
         </div>
       </section>
+
+      <QuizPanel v-show="tab === 'quiz'" :course-id="courseId" @count="quizCount = $event" />
     </template>
 
     <!-- 发起签到 -->
@@ -462,6 +467,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import PageHead from '../../components/PageHead.vue'
 import Modal from '../../components/Modal.vue'
 import Icon from '../../components/Icon.vue'
+import QuizPanel from './QuizPanel.vue'
 import { useUi } from '../../composables/ui'
 import interactionApi from '@/api/interaction'
 import { getAllMyCourses } from '@/api/course'
@@ -485,11 +491,12 @@ const { toast } = useUi()
 
 const courses = ref<CourseOption[]>([])
 const courseId = ref<number | string>(props.embedCourseId ?? '')
-const tab = ref<'sign' | 'vote' | 'rush'>('sign')
+const tab = ref<'sign' | 'vote' | 'rush' | 'quiz'>('sign')
 
 const signList = ref<Record<string, unknown>[]>([])
 const voteList = ref<Record<string, unknown>[]>([])
 const rushList = ref<Record<string, unknown>[]>([])
+const quizCount = ref(0)
 const signLoading = ref(false)
 const voteLoading = ref(false)
 const rushLoading = ref(false)
@@ -528,6 +535,7 @@ const voteForm = ref<{ title: string; options: string[]; multiple: boolean }>({
 const rushDialog = ref(false)
 const rushSubmitting = ref(false)
 const rushForm = ref<{ question: string }>({ question: '' })
+
 interface PickedStudent {
   studentId?: number | string
   name?: string
@@ -578,7 +586,7 @@ function statusText(status: unknown): string {
   const map: Record<string, string> = {
     DRAFT: '草稿',
     PENDING: '待开始',
-    OPEN: '抢答中',
+    OPEN: '进行中',
     PUBLISHED: '进行中',
     ONGOING: '进行中',
     STARTED: '进行中',
@@ -1028,6 +1036,7 @@ watch(
     signList.value = []
     voteList.value = []
     rushList.value = []
+    quizCount.value = 0
     pickedStudent.value = null
     signError.value = ''
     voteError.value = ''
@@ -1133,5 +1142,8 @@ if (!embedded.value) void loadCourses()
   text-align: right;
   font-family: var(--font-display);
   font-size: 14px;
+}
+.quiz-dist-table {
+  margin-top: 12px;
 }
 </style>

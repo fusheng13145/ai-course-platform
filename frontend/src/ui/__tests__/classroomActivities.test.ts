@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   getStudentSignIns: vi.fn(),
   getStudentVotes: vi.fn(),
   getStudentRushes: vi.fn(),
+  getStudentQuizzes: vi.fn(),
+  submitQuiz: vi.fn(),
   signIn: vi.fn(),
   castVote: vi.fn(),
   buzzRush: vi.fn(),
@@ -17,6 +19,8 @@ vi.mock('@/api/interaction', () => ({
     getStudentSignIns: mocks.getStudentSignIns,
     getStudentVotes: mocks.getStudentVotes,
     getStudentRushes: mocks.getStudentRushes,
+    getStudentQuizzes: mocks.getStudentQuizzes,
+    submitQuiz: mocks.submitQuiz,
     signIn: mocks.signIn,
     castVote: mocks.castVote,
     buzzRush: mocks.buzzRush,
@@ -74,11 +78,36 @@ const rushes = [
   },
 ]
 
+const quizzes = [
+  {
+    id: 5,
+    courseId: 9,
+    title: '第 4 章随堂练习',
+    status: 'OPEN',
+    questionCount: 1,
+    timeLimitSeconds: 300,
+    startedAt: '2026-12-12T10:00:00',
+    submitted: false,
+    accepting: true,
+    questions: [
+      {
+        id: 101,
+        type: 'SINGLE_CHOICE',
+        content: 'TCP 第二次握手的标志位？',
+        options: ['A. SYN', 'B. SYN+ACK'],
+        score: 5,
+      },
+    ],
+  },
+]
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getStudentSignIns.mockResolvedValue({ data: signIns })
   mocks.getStudentVotes.mockResolvedValue({ data: votes })
   mocks.getStudentRushes.mockResolvedValue({ data: rushes })
+  mocks.getStudentQuizzes.mockResolvedValue({ data: quizzes })
+  mocks.submitQuiz.mockResolvedValue({ data: { score: 5, percentage: 100 } })
   mocks.signIn.mockResolvedValue({ data: {} })
   mocks.castVote.mockResolvedValue({ data: {} })
   mocks.buzzRush.mockResolvedValue({ data: { winnerId: 5, winnerName: '张三' } })
@@ -135,5 +164,54 @@ describe('ClassroomActivitiesTab', () => {
 
     expect(mocks.buzzRush).toHaveBeenCalledWith(4)
     expect(mocks.toast).toHaveBeenCalledWith('抢答成功', 'ok')
+  })
+
+  it('随堂练习展示题面并可交卷', async () => {
+    const wrapper = mount(ClassroomActivitiesTab, { props: { courseId: 9 } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('第 4 章随堂练习')
+    expect(wrapper.text()).toContain('限时 5 分钟')
+    const option = wrapper.find('.quiz-question input[value="B"]')
+    expect(option.exists()).toBe(true)
+    await option.setValue()
+
+    const submit = wrapper.findAll('button').find((node) => node.text() === '交卷')
+    await submit!.trigger('click')
+    await flushPromises()
+
+    expect(mocks.submitQuiz).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ answers: { 101: 'B' } }),
+    )
+    expect(mocks.toast).toHaveBeenCalledWith('已交卷：5 分', 'ok')
+  })
+
+  it('已提交随堂练习展示得分与正确答案', async () => {
+    mocks.getStudentQuizzes.mockResolvedValue({
+      data: [
+        {
+          ...quizzes[0],
+          status: 'CLOSED',
+          submitted: true,
+          accepting: false,
+          myScore: 5,
+          myFullScore: 10,
+          questions: [
+            {
+              ...quizzes[0].questions[0],
+              studentAnswer: 'A',
+              correct: false,
+              correctAnswer: 'B',
+            },
+          ],
+        },
+      ],
+    })
+    const wrapper = mount(ClassroomActivitiesTab, { props: { courseId: 9 } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('5/10 分')
+    expect(wrapper.text()).toContain('正确答案 B')
   })
 })

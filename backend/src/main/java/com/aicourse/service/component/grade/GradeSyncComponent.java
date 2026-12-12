@@ -120,6 +120,7 @@ public class GradeSyncComponent {
     private final DiscussionTopicMapper discussionTopicMapper;
     private final DiscussionPostMapper discussionPostMapper;
     private final ObjectMapper objectMapper;
+    private final ClassroomQuizGradeAggregator classroomQuizAggregator;
 
     public GradeSyncComponent(GradeService gradeService, GradeItemMapper gradeItemMapper,
                               TaskMapper taskMapper, SubmissionMapper submissionMapper,
@@ -128,6 +129,7 @@ public class GradeSyncComponent {
                               ChapterQuizAttemptMapper chapterQuizAttemptMapper,
                               ChapterItemMapper chapterItemMapper,
                               ChapterItemProgressMapper chapterItemProgressMapper,
+                              ClassroomQuizGradeAggregator classroomQuizAggregator,
                               SignInMapper signInMapper, SignInRecordMapper signInRecordMapper,
                               GroupTaskMapper groupTaskMapper,
                               GroupTaskSubmissionMapper groupTaskSubmissionMapper,
@@ -145,6 +147,7 @@ public class GradeSyncComponent {
         this.chapterQuizAttemptMapper = chapterQuizAttemptMapper;
         this.chapterItemMapper = chapterItemMapper;
         this.chapterItemProgressMapper = chapterItemProgressMapper;
+        this.classroomQuizAggregator = classroomQuizAggregator;
         this.signInMapper = signInMapper;
         this.signInRecordMapper = signInRecordMapper;
         this.groupTaskMapper = groupTaskMapper;
@@ -255,6 +258,7 @@ public class GradeSyncComponent {
             case GROUP_TASK -> aggregateGroupTask(studentId, courseId);
             case DISCUSSION_PARTICIPATION -> aggregateDiscussionParticipation(studentId, courseId);
             case DISCUSSION_QUALITY -> aggregateDiscussionQuality(studentId, courseId);
+            case CLASSROOM_QUIZ -> classroomQuizAggregator.aggregate(studentId, courseId);
         };
         cache.put(source, aggregate);
         return aggregate;

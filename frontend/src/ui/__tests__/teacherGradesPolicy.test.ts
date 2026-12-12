@@ -134,6 +134,12 @@ describe('教师成绩方案', () => {
       'value',
       'manual',
     )
+    // 随堂练习是 L0-01 的自动来源，必须能从成绩方案选择
+    expect(
+      wrapper
+        .findAll('[data-testid="policy-source-0"] option')
+        .some((option) => option.attributes('value') === 'classroom_quiz'),
+    ).toBe(true)
 
     await wrapper.find('[data-testid="policy-source-1"]').setValue('quiz')
     const buttons = footerButtons(wrapper)
