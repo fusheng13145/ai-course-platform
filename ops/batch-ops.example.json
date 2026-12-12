@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "courses": [
+    {
+      "key": "example-course",
+      "code": "BATCH-EXAMPLE-01",
+      "name": "批量运维示例课",
+      "semesterId": 2,
+      "chapters": [
+        {
+          "title": "第1章 示例章节",
+          "content": "这是示例章节正文，仅用于演示批量清单结构。",
+          "orderIndex": 1,
+          "isPublished": true
+        },
+        {
+          "title": "1.1 示例子章节",
+          "parentTitle": "第1章 示例章节",
+          "content": "这是示例子章节正文。",
+          "orderIndex": 2,
+          "isPublished": true
+        }
+      ],
+      "corpus": [
+        {
+          "path": "corpus/示例讲义.pdf",
+          "chapterTitle": "第1章 示例章节",
+          "description": "示例讲义；实际使用前请替换为课程授权材料"
+        }
+      ],
+      "classes": [
+        {
+          "name": "示例教学班",
+          "code": "EXAMPLE-01",
+          "capacity": 40
+        }
+      ]
+    }
+  ]
+}
