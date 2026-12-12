@@ -146,3 +146,25 @@ for (const role of ROLES) {
     expect(pageErrors, `${role} 巡检期间出现未捕获异常`).toEqual([])
   })
 }
+
+test('深链接直达课程任务页后选中态正确，刷新与返回仍保留', async ({ page }) => {
+  test.setTimeout(120000)
+  await loginAs(page, 'STUDENT')
+  const deepLink = '/student/courses/4178/tasks'
+
+  await page.goto(deepLink, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('main.main')).toBeVisible({ timeout: 20000 })
+  const nav = page.locator('.sidenav')
+  await expect(nav.locator('.rail-tab[aria-current="page"]')).toContainText('作业')
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('main.main')).toBeVisible({ timeout: 20000 })
+  await expect(page).toHaveURL(new RegExp(`${deepLink}$`))
+  await expect(nav.locator('.rail-tab[aria-current="page"]')).toContainText('作业')
+
+  await page.locator('.sidenav .rail-back').click()
+  await waitForPathChange(page, deepLink)
+  await page.goBack({ waitUntil: 'domcontentloaded' })
+  await expect(page).toHaveURL(new RegExp(`${deepLink}$`))
+  await expect(nav.locator('.rail-tab[aria-current="page"]')).toContainText('作业')
+})
