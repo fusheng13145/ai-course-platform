@@ -59,14 +59,14 @@ class ModerationServiceImplTest {
     @Mock
     private com.aicourse.service.FileStorageService fileStorageService;
     @Mock
-    private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private ModerationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
-                userService, operationLogService, fileStorageService, resourceLifecycleService);
+                userService, operationLogService, fileStorageService, eventPublisher);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
@@ -244,8 +244,9 @@ class ModerationServiceImplTest {
         verify(resourceMapper).updateById(captor.capture());
         assertEquals(Resource.MODERATION_HIDDEN, captor.getValue().getModerationStatus());
         assertEquals("resources", data.get("target"));
-        // SC-05b：审核隐藏同步重建课程语料，不能等教师手工重建。
-        verify(resourceLifecycleService).reconcile(4178L);
+        // SC-05c：审核动作在事务内，只登记提交后同步，不能在这里直接调用外部引擎。
+        assertEquals("DEFERRED", data.get("ragSync"));
+        verify(eventPublisher).publishEvent(any(com.aicourse.event.CourseCorpusChangedEvent.class));
     }
 
     // ===================== 封禁 / 解封 =====================

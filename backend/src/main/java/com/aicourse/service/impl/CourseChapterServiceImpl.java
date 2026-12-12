@@ -1,6 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.event.CourseCorpusChangedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,8 +13,11 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 
 /**
@@ -25,9 +29,12 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
     private static final Logger log = LoggerFactory.getLogger(CourseChapterServiceImpl.class);
 
     private final CourseService courseService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public CourseChapterServiceImpl(CourseService courseService) {
+    public CourseChapterServiceImpl(CourseService courseService,
+                                    ApplicationEventPublisher eventPublisher) {
         this.courseService = courseService;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -58,6 +65,10 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
 
         assertCanManageCourse(chapter.getCourseId(), operatorId, isAdmin);
         this.save(chapter);
+        // 草稿章节未发布时不进入共享索引；已发布章节新增后需要把正文纳入语料。
+        if (Boolean.TRUE.equals(chapter.getIsPublished())) {
+            publishCorpusChanged(chapter.getCourseId(), "CHAPTER_CREATE");
+        }
         return chapter;
     }
 
@@ -74,8 +85,14 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
         }
         assertCanManageCourse(existingChapter.getCourseId(), operatorId, isAdmin);
         chapter.setId(id);
-        this.updateById(chapter);
-        return this.getById(id);
+        if (!this.updateById(chapter)) {
+            throw new BusinessException(ApiCode.INTERNAL_SERVER_ERROR, "章节更新失败");
+        }
+        CourseChapter updated = this.getById(id);
+        if (corpusRelevantChange(existingChapter, updated)) {
+            publishCorpusChanged(existingChapter.getCourseId(), "CHAPTER_UPDATE");
+        }
+        return updated;
     }
 
 
@@ -91,5 +108,27 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
         }
         assertCanManageCourse(existingChapter.getCourseId(), operatorId, isAdmin);
         this.removeById(id);
+        // 删除可能让绑定该章节的资源变成不可见；无条件触发一次，提交后清理残留。
+        publishCorpusChanged(existingChapter.getCourseId(), "CHAPTER_DELETE");
+    }
+
+    /**
+     * 只有影响共享语料内容的字段变化才触发重建：发布状态、标题、正文、父章节。
+     * 仅调整排序/时长不触发，避免无意义的引擎重建。
+     */
+    private boolean corpusRelevantChange(CourseChapter before, CourseChapter after) {
+        if (after == null) {
+            return true;
+        }
+        return !Objects.equals(before.getIsPublished(), after.getIsPublished())
+                || !Objects.equals(before.getTitle(), after.getTitle())
+                || !Objects.equals(before.getContent(), after.getContent())
+                || !Objects.equals(before.getParentId(), after.getParentId());
+    }
+
+    private void publishCorpusChanged(Long courseId, String trigger) {
+        if (courseId != null) {
+            eventPublisher.publishEvent(new CourseCorpusChangedEvent(courseId, trigger));
+        }
     }
 }

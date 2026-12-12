@@ -35,8 +35,8 @@ import java.util.Set;
  * 枚举课程结构化资料并幂等灌入 RAG 知识库：
  * <ol>
  *   <li><b>课程简介</b>：{@code course.description} → 文档名 {@code [课程简介] <课程名>}；</li>
- *   <li><b>章节</b>：按 {@code orderIndex} 排序，文档名 {@code [章节] <标题>}，内容为标题 + 正文；</li>
- *   <li><b>资源</b>：仅取审核状态为正常（{@link Resource#MODERATION_NORMAL}）的，文档名 {@code [资源] <文件名>}。</li>
+ *   <li><b>章节</b>：按 {@code orderIndex} 排序，只取自身及祖先均已发布的章节，文档名 {@code [章节] <标题>}；</li>
+ *   <li><b>资源</b>：取审核正常、生命周期发布，且绑定章节有效可见的资源，文档名 {@code [资源] <文件名>}。</li>
  * </ol>
  * 幂等：先以 {@link RAGService#listDocuments(Long)} 取回已有文档（名称 + id + 正文），
  * 同名时**比对正文**——相同即跳过，不同则走 {@link RAGService#updateDocument} 覆盖（C2-3，2026-11-17）。
@@ -345,13 +345,13 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
 
     /** 枚举课程可入库资料（简介 → 章节 → 资源，顺序稳定便于前端展示）。
      *
-     * <p><b>可见性口径（SC-03，2026-12-12）</b>：本知识库是<b>学生问答共享索引</b>，
-     * 只允许纳入学生当前可读的内容。章节必须 {@code isPublished=true}——未发布章节
-     * 在章节树/详情接口里本来就对学生隐藏，若仍灌入共享索引，学生会通过 AI 问答
-     * 读到教师尚未发布的备课内容。资源不按 {@code visibleToAll} 过滤：该字段的语义是
+     * <p><b>可见性口径（SC-03 / SC-05c，2026-12-12）</b>：本知识库是<b>学生问答共享索引</b>，
+     * 只允许纳入学生当前可读的内容。章节必须自身及所有祖先 {@code isPublished=true}——
+     * 否则父章节未发布、子章节单独发布时，学生会通过章节树看不到、却能从 AI 问答读到。
+     * 资源必须满足审核正常 + 生命周期发布；若绑定了章节，该章节还必须在有效可见集合内，
+     * 防止“资源已发布、章节仍草稿”时泄漏。资源不按 {@code visibleToAll} 过滤：该字段的语义是
      * “全平台可见 / 仅课程成员可见”，两种取值对已选课学生都可读（见
-     * {@code ResourceAccessSupport#canAccessResource}），过滤它反而会误删正常课程资料。
-     * 教师若需检索未发布内容，应先发布章节；独立的教师备课索引留给后续批次。</p>
+     * {@code ResourceAccessSupport#canAccessResource}），过滤它反而会误删正常课程资料。</p>
      */
     private List<KbDoc> collectDocuments(Course course) {
         List<KbDoc> docs = new ArrayList<>();
@@ -365,8 +365,20 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                 new LambdaQueryWrapper<CourseChapter>()
                         .eq(CourseChapter::getCourseId, course.getId())
                         .orderByAsc(CourseChapter::getOrderIndex, CourseChapter::getId));
+        Map<Long, CourseChapter> chapterById = new HashMap<>();
         for (CourseChapter chapter : chapters) {
-            if (!notBlank(chapter.getTitle()) || !Boolean.TRUE.equals(chapter.getIsPublished())) {
+            if (chapter.getId() != null) {
+                chapterById.put(chapter.getId(), chapter);
+            }
+        }
+        Set<Long> visibleChapterIds = new HashSet<>();
+        for (CourseChapter chapter : chapters) {
+            if (isEffectivelyPublished(chapter, chapterById, new HashSet<>())) {
+                visibleChapterIds.add(chapter.getId());
+            }
+        }
+        for (CourseChapter chapter : chapters) {
+            if (!notBlank(chapter.getTitle()) || !visibleChapterIds.contains(chapter.getId())) {
                 continue;
             }
             String content = notBlank(chapter.getContent())
@@ -394,6 +406,10 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
             if (!notBlank(resource.getFileName())) {
                 continue;
             }
+            Long chapterId = resource.getChapterId();
+            if (chapterId != null && chapterId > 0 && !visibleChapterIds.contains(chapterId)) {
+                continue;
+            }
             String content = notBlank(resource.getDescription())
                     ? resource.getFileName() + "\n" + resource.getDescription()
                     : resource.getFileName();
@@ -401,6 +417,27 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         }
 
         return docs;
+    }
+
+    /**
+     * 章节是否对学生有效可见：自身已发布，且父链每一级都已发布。
+     * 父章节缺失（脏数据）按不可见处理；环引用直接判不可见，避免递归死循环。
+     */
+    private boolean isEffectivelyPublished(CourseChapter chapter,
+                                           Map<Long, CourseChapter> chapterById,
+                                           Set<Long> visiting) {
+        if (chapter == null || !Boolean.TRUE.equals(chapter.getIsPublished())) {
+            return false;
+        }
+        Long id = chapter.getId();
+        if (id != null && !visiting.add(id)) {
+            return false;
+        }
+        Long parentId = chapter.getParentId();
+        if (parentId == null || parentId == 0L) {
+            return true;
+        }
+        return isEffectivelyPublished(chapterById.get(parentId), chapterById, visiting);
     }
 
     /**

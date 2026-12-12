@@ -98,6 +98,120 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     @Test
+    @DisplayName("父章节未发布时，子章节自身发布也不进入共享索引（SC-05c 阴性对照）")
+    void child_chapter_under_unpublished_parent_not_indexed() throws Exception {
+        CourseChapter parent = chapter(11L, "第一章 线性表", "顺序表与链表", 1, false);
+        CourseChapter child = chapter(12L, "1.1 顺序表", "顺序表实现", 2, true);
+        child.setParentId(11L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(parent, child));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(1, node.get("total").asInt(), "只剩课程简介；父章节隐藏会连带隐藏子章节正文");
+        assertEquals("[课程简介] 数据结构", node.get("documents").get(0).get("name").asText());
+    }
+
+    @Test
+    @DisplayName("根章节 parentId=0 仍按已发布处理并进入共享索引")
+    void root_chapter_with_zero_parent_is_indexed() throws Exception {
+        CourseChapter root = chapter(11L, "第一章 线性表", "顺序表与链表", 1, true);
+        root.setParentId(0L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(root));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(2, node.get("total").asInt(), "课程简介 + 根章节");
+        assertEquals("[章节] 第一章 线性表", node.get("documents").get(1).get("name").asText());
+    }
+
+    @Test
+    @DisplayName("父章节缺失（脏数据）时子章节不进入共享索引，避免悬空挂接泄漏")
+    void orphan_chapter_not_indexed() throws Exception {
+        CourseChapter orphan = chapter(12L, "1.1 顺序表", "顺序表实现", 2, true);
+        orphan.setParentId(99L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(orphan));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(1, node.get("total").asInt(), "只剩课程简介；悬空父章节按不可见处理");
+    }
+
+    @Test
+    @DisplayName("章节父子环引用不进入共享索引，递归不会死循环")
+    void cyclic_chapter_not_indexed() throws Exception {
+        CourseChapter a = chapter(11L, "A", "A 正文", 1, true);
+        CourseChapter b = chapter(12L, "B", "B 正文", 2, true);
+        a.setParentId(12L);
+        b.setParentId(11L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(a, b));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(1, node.get("total").asInt(), "只剩课程简介；环引用双方均按不可见处理");
+    }
+
+    @Test
+    @DisplayName("已发布章节标题为空时不写入空文档")
+    void blank_chapter_title_skipped() throws Exception {
+        CourseChapter blank = chapter(11L, " ", "有正文但无标题", 1, true);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(blank));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(1, node.get("total").asInt(), "只有课程简介；无标题章节不生成空文档");
+    }
+
+    @Test
+    @DisplayName("资源 chapterId=0 视为未绑定章节，不因根章节约定被误排除")
+    void resource_with_zero_chapter_id_treated_as_unbound() throws Exception {
+        CourseChapter chapter = chapter(11L, "第一章 线性表", "顺序表", 1, true);
+        Resource resource = resource(21L, "讲义.pdf", "第一章讲义", Resource.MODERATION_NORMAL);
+        resource.setChapterId(0L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(chapter));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(resource));
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        assertEquals(3, node.get("total").asInt(), "课程简介 + 章节 + 未绑定章节资源");
+        assertEquals("[资源] 讲义.pdf", node.get("documents").get(2).get("name").asText());
+    }
+
+    @Test
+    @DisplayName("绑定未发布章节的资源不进入共享索引；绑定有效章节的资源保留")
+    void resource_bound_to_unpublished_chapter_not_indexed() throws Exception {
+        CourseChapter draft = chapter(12L, "第二章 栈（草稿）", "备课中", 2, false);
+        CourseChapter published = chapter(13L, "第三章 队列", "队列实现", 3, true);
+        Resource draftResource = resource(21L, "栈练习.pdf", "草稿章节附件", Resource.MODERATION_NORMAL);
+        draftResource.setChapterId(12L);
+        Resource publishedResource = resource(22L, "队列练习.pdf", "已发布章节附件", Resource.MODERATION_NORMAL);
+        publishedResource.setChapterId(13L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(draft, published));
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(draftResource, publishedResource));
+
+        JsonNode node = read(service(false).buildFromCourse(1L));
+
+        List<String> names = new java.util.ArrayList<>();
+        node.get("documents").forEach(d -> names.add(d.get("name").asText()));
+        assertEquals(3, node.get("total").asInt(), "课程简介 + 已发布章节 + 已发布章节资源");
+        assertTrue(names.contains("[章节] 第三章 队列"));
+        assertTrue(names.contains("[资源] 队列练习.pdf"));
+        assertFalse(names.contains("[章节] 第二章 栈（草稿）"));
+        assertFalse(names.contains("[资源] 栈练习.pdf"));
+    }
+
+    @Test
     @DisplayName("仅课程成员可见的资源仍进入知识库（visibleToAll 不是教师私有开关）")
     void course_member_only_resource_still_indexed() throws Exception {
         when(courseService.getById(1L)).thenReturn(course());
