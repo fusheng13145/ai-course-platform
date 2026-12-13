@@ -4,12 +4,12 @@ import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.AdminClass;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.course.model.Task;
 import com.aicourse.entity.User;
 import com.aicourse.mapper.AdminClassMapper;
-import com.aicourse.mapper.TeachingClassMapper;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamSessionService;

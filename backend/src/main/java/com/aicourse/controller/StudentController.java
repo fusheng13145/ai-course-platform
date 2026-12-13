@@ -12,18 +12,18 @@ import com.aicourse.course.model.Task;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.TeachingClassInviteService;
+import com.aicourse.enrollment.domain.TeachingClassInviteService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.AssignmentDetailVO;
 import com.aicourse.vo.CourseVOs;
 import com.aicourse.vo.DailyLearningStatVO;
 import com.aicourse.assessment.model.SubmissionVO;
 import com.aicourse.course.api.vo.TaskVO;
-import com.aicourse.vo.TeachingClassOptionVO;
+import com.aicourse.enrollment.model.TeachingClassOptionVO;
 import com.aicourse.vo.WrongQuestionVOs;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -128,7 +128,7 @@ public class StudentController {
                                                             Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         // 课程存在性校验、重复加入校验、教学班解析与报名落库下沉至服务层（事务化）
-        com.aicourse.entity.CourseEnrollment enrollment =
+        com.aicourse.enrollment.model.CourseEnrollment enrollment =
                 enrollmentService.enrollStudent(userId, courseId, teachingClassId);
         return ApiResponse.success("加入成功", CourseVOs.EnrollmentVO.from(enrollment));
     }
@@ -142,7 +142,7 @@ public class StudentController {
 
     /** 学生端待审核选课申请。 */
     @GetMapping("/courses/pending")
-    public ApiResponse<List<com.aicourse.vo.PendingEnrollmentVO>> pendingEnrollments(Authentication auth) {
+    public ApiResponse<List<com.aicourse.enrollment.model.PendingEnrollmentVO>> pendingEnrollments(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(enrollmentService.listPendingEnrollments(userId));
     }
@@ -153,7 +153,7 @@ public class StudentController {
                                                           Authentication auth,
                                                           HttpServletRequest request) {
         Long userId = (Long) auth.getPrincipal();
-        com.aicourse.entity.CourseEnrollment enrollment = teachingClassInviteService.joinByCode(
+        com.aicourse.enrollment.model.CourseEnrollment enrollment = teachingClassInviteService.joinByCode(
                 userId, body.get("code"), request.getRemoteAddr());
         return ApiResponse.success("加入成功", CourseVOs.EnrollmentVO.from(enrollment));
     }

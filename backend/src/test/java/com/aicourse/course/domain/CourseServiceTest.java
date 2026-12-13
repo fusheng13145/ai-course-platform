@@ -34,7 +34,7 @@ class CourseServiceTest {
 
     @Mock private CourseMapper courseMapper;
     @Mock private CourseChapterService courseChapterService;
-    @Mock private com.aicourse.service.component.org.CourseDefaultTeachingClassSync defaultTeachingClassSync;
+    @Mock private com.aicourse.enrollment.domain.CourseDefaultTeachingClassSync defaultTeachingClassSync;
 
     @InjectMocks private CourseServiceImpl courseService;
 

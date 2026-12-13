@@ -2,10 +2,10 @@ package com.aicourse.service.impl;
 import com.aicourse.service.component.analytics.AdminAnalyticsComponent;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.User;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.service.LearningRecordService;

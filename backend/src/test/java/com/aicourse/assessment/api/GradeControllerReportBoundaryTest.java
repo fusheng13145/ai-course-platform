@@ -67,7 +67,7 @@ class GradeControllerReportBoundaryTest extends ControllerTestBase {
     @MockitoBean private GradeItemMapper itemMapper;
     @MockitoBean private CourseService courseService;
     /** WP7：真实成绩服务构造器新增的教学班快照解析器（本切片只测报表边界，快照给默认空实现即可） */
-    @MockitoBean private com.aicourse.service.component.org.TeachingClassSnapshotResolver teachingClassSnapshotResolver;
+    @MockitoBean private com.aicourse.enrollment.domain.TeachingClassSnapshotResolver teachingClassSnapshotResolver;
     /** 真实成绩服务需要它来解析学生姓名；默认返回空名单，姓名退回「学生 #id」 */
     @MockitoBean private UserService userService;
     /** P0-2：GradeController 的院系管理员课程作用域守卫；报表边界用例不触碰管理员分支 */
@@ -75,7 +75,7 @@ class GradeControllerReportBoundaryTest extends ControllerTestBase {
 
     @MockitoBean private com.aicourse.assessment.domain.GradeAggregationService gradeAggregationService;
 
-    @MockitoBean private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    @MockitoBean private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
 
     /** V53：成绩手动调整留痕服务；本用例只测报表边界，不触碰手工改分分支。 */
     @MockitoBean private com.aicourse.assessment.domain.GradeAdjustmentService gradeAdjustmentService;

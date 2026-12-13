@@ -14,7 +14,7 @@ import com.aicourse.entity.LearningPathNode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.RoleUtil;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.LearningPathNodeService;
 import com.aicourse.service.LearningPathService;
 import com.aicourse.vo.LearningPathDetailVO;

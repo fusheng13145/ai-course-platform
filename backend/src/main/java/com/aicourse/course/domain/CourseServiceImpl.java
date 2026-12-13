@@ -16,7 +16,7 @@ import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.component.org.CourseDefaultTeachingClassSync;
+import com.aicourse.enrollment.domain.CourseDefaultTeachingClassSync;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

@@ -3,7 +3,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RealtimePushPhase;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.Notification;
 import com.aicourse.entity.NotificationPreference;
 import com.aicourse.entity.NotificationUnreadState;
@@ -13,7 +13,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
 import com.aicourse.mapper.NotificationUnreadStateMapper;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.vo.NotificationPreferenceVO;
 import com.aicourse.vo.NotificationCursorVO;

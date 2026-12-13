@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.application.learning.LearningPathApplicationService;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.LearningPathNodeService;
 import com.aicourse.service.LearningPathService;
 import org.junit.jupiter.api.DisplayName;

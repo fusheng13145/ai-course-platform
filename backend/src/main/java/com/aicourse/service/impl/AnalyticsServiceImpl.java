@@ -1,4 +1,9 @@
 package com.aicourse.service.impl;
+import com.aicourse.enrollment.model.*;
+import com.aicourse.enrollment.domain.*;
+
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
+
 import com.aicourse.assessment.model.*;
 import com.aicourse.assessment.domain.*;
 

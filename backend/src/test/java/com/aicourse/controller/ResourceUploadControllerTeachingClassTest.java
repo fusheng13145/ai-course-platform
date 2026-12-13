@@ -1,6 +1,6 @@
 package com.aicourse.controller;
 
-import com.aicourse.entity.TeachingClass;
+import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ResourceAccessSupport;
 import com.aicourse.course.domain.CourseChapterService;
@@ -10,7 +10,7 @@ import com.aicourse.service.FileUploadSessionService;
 import com.aicourse.service.FileVirusScanService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.ResourceVersionService;
-import com.aicourse.service.TeachingClassService;
+import com.aicourse.enrollment.domain.TeachingClassService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

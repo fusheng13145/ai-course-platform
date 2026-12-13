@@ -1,11 +1,11 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.course.model.CourseGroup;
 import com.aicourse.course.model.CourseGroupMember;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
 import com.aicourse.course.infrastructure.CourseGroupMapper;
 import com.aicourse.mapper.UserMapper;

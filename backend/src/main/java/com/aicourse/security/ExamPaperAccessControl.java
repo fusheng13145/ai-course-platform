@@ -5,7 +5,7 @@ import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;

@@ -8,7 +8,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.InterventionRecordMapper;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRiskService;
 import com.aicourse.service.NotificationService;

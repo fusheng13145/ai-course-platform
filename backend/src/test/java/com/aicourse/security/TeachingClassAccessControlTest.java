@@ -2,10 +2,10 @@ package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.TeachingClass;
+import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.TeachingClassMapper;
+import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import org.junit.jupiter.api.BeforeEach;

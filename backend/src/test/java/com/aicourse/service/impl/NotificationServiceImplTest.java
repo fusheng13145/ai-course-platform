@@ -1,6 +1,6 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.Notification;
 import com.aicourse.entity.NotificationPreference;
 import com.aicourse.vo.NotificationPreferenceVO;
@@ -9,7 +9,7 @@ import com.aicourse.mapper.NotificationMapper;
 import com.aicourse.mapper.NotificationPreferenceMapper;
 import com.aicourse.mapper.NotificationUnreadStateMapper;
 import com.aicourse.event.NotificationEventOutboxPublisher;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.websocket.WebSocketSessionManager;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.conditions.update.LambdaUpdateChainWrapper;

@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.aicourse.service.AIService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

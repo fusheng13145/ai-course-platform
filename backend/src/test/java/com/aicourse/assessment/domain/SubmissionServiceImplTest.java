@@ -88,7 +88,7 @@ class SubmissionServiceImplTest {
         SubmissionJsonComponent jsonSupport = new SubmissionJsonComponent(objectMapper);
         writeComponent =
                 new SubmissionWriteComponent(null, taskService, jsonSupport,
-                        org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class),
+                        org.mockito.Mockito.mock(com.aicourse.enrollment.domain.TeachingClassSnapshotResolver.class),
                         new com.aicourse.assessment.domain.submission.SubmissionSubmitGuard((org.springframework.data.redis.core.StringRedisTemplate) null),
                         chapterItemProgressComponent,
                         meterRegistry);

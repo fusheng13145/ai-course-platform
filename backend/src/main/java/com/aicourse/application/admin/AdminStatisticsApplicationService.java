@@ -2,11 +2,11 @@ package com.aicourse.application.admin;
 
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.User;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SystemService;
 import com.aicourse.service.UserService;

@@ -4,7 +4,7 @@ import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.Resource;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.ResourceService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -58,7 +58,7 @@ class ResourceEndpointAclTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
     @MockitoBean
-    private com.aicourse.service.TeachingClassService teachingClassService;
+    private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean

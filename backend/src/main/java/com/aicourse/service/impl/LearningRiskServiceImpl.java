@@ -1,6 +1,6 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.LoginLog;
 import com.aicourse.entity.User;
@@ -8,7 +8,7 @@ import com.aicourse.mapper.LearningRecordMapper;
 import com.aicourse.mapper.LoginLogMapper;
 import com.aicourse.service.LearningRiskService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.vo.CourseRiskPredictionVO;
 import com.aicourse.vo.StudentRiskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

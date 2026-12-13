@@ -14,7 +14,7 @@ import com.aicourse.course.api.vo.CourseChapterVO;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.TeacherCourseService;
 import io.swagger.v3.oas.annotations.tags.Tag;

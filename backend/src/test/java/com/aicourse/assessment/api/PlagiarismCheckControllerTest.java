@@ -34,7 +34,7 @@ class PlagiarismCheckControllerTest extends ControllerTestBase {
 
     // 修复 B2 残留：getStudentHistory 追加「教师—学生」归属校验，控制器新增选课服务依赖，需 mock
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
 
     @Test
     @DisplayName("POST /plagiarism-checks - TEACHER 创建查重任务返回 code=200 且字段透传")

@@ -1,13 +1,13 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.AdminClass;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.AdminClassMapper;
 import com.aicourse.security.AdminClassAccessControl;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.AdvisorClassProfileVO;

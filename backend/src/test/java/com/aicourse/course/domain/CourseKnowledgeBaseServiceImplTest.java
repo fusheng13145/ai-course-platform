@@ -44,8 +44,8 @@ class CourseKnowledgeBaseServiceImplTest {
     private final ResourceService resourceService = mock(ResourceService.class);
     private final com.aicourse.service.CourseCorpusVersionService corpusVersionService =
             mock(com.aicourse.service.CourseCorpusVersionService.class);
-    private final com.aicourse.service.CourseEnrollmentService enrollmentService =
-            mock(com.aicourse.service.CourseEnrollmentService.class);
+    private final com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService =
+            mock(com.aicourse.enrollment.domain.CourseEnrollmentService.class);
 
     private CourseKnowledgeBaseServiceImpl service(boolean ragEnabled) {
         return new CourseKnowledgeBaseServiceImpl(
@@ -584,7 +584,7 @@ class CourseKnowledgeBaseServiceImplTest {
     @Test
     @DisplayName("学生可召回文档：班级级资源只保留本班与未限定班级的资源")
     void studentVisibleNames_filterByTeachingClass() {
-        com.aicourse.entity.CourseEnrollment enrollment = new com.aicourse.entity.CourseEnrollment();
+        com.aicourse.enrollment.model.CourseEnrollment enrollment = new com.aicourse.enrollment.model.CourseEnrollment();
         enrollment.setStudentId(7L);
         enrollment.setCourseId(1L);
         enrollment.setTeachingClassId(5L);

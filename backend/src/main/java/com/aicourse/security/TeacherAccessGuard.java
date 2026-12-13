@@ -7,7 +7,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.course.domain.TaskService;

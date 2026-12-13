@@ -1,10 +1,10 @@
 package com.aicourse.scheduler;
 
 import com.aicourse.constant.SubmissionStatus;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;

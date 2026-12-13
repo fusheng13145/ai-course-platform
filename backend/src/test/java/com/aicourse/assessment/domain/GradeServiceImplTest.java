@@ -59,7 +59,7 @@ class GradeServiceImplTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), GradeItem.class);
 
         service = new GradeServiceImpl(policyMapper, itemMapper, userService,
-                org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class));
+                org.mockito.Mockito.mock(com.aicourse.enrollment.domain.TeachingClassSnapshotResolver.class));
         ReflectionTestUtils.setField(service, "baseMapper", policyMapper);
 
         GradePolicy p = new GradePolicy();

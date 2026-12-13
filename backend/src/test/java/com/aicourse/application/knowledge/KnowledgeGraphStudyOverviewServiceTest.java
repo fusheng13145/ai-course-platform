@@ -2,14 +2,14 @@ package com.aicourse.application.knowledge;
 
 import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.UserService;
 import com.aicourse.course.domain.chapter.ChapterOutlineComponent;

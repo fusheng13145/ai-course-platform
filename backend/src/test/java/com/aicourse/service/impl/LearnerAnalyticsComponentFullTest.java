@@ -4,9 +4,9 @@ import com.aicourse.assessment.domain.*;
 
 import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.LearningRecord;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;

@@ -5,7 +5,7 @@ import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.knowledge.api.vo.KnowledgeGraphVO;

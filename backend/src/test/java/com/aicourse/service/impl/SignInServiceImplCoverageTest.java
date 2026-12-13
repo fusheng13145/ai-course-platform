@@ -4,7 +4,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;

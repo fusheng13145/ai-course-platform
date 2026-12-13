@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.enrollment.model.*;
+
 import com.aicourse.assessment.model.*;
 
 import com.aicourse.assessment.model.Question;
@@ -12,7 +14,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.assessment.domain.SubmissionService;
@@ -47,7 +49,7 @@ class StudentControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService enrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
@@ -57,9 +59,9 @@ class StudentControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.LearningRecordService learningRecordService;
     @MockitoBean
-    private com.aicourse.service.TeachingClassService teachingClassService;
+    private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
-    private com.aicourse.service.TeachingClassInviteService teachingClassInviteService;
+    private com.aicourse.enrollment.domain.TeachingClassInviteService teachingClassInviteService;
     @MockitoBean
     private CourseAccessControl courseAccessControl;
 
@@ -179,7 +181,7 @@ class StudentControllerTest extends ControllerTestBase {
         com.aicourse.vo.JoinableCourseVO row = new com.aicourse.vo.JoinableCourseVO();
         row.setId(10L);
         row.setName("计算机网络");
-        com.aicourse.vo.TeachingClassOptionVO section = new com.aicourse.vo.TeachingClassOptionVO();
+        com.aicourse.enrollment.model.TeachingClassOptionVO section = new com.aicourse.enrollment.model.TeachingClassOptionVO();
         section.setId(100L);
         section.setName("计网 1 班");
         section.setRemaining(3);
@@ -195,7 +197,7 @@ class StudentControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /student/courses/pending - 返回待审核申请")
     void pendingEnrollments_returnsRows() throws Exception {
-        com.aicourse.vo.PendingEnrollmentVO row = new com.aicourse.vo.PendingEnrollmentVO();
+        com.aicourse.enrollment.model.PendingEnrollmentVO row = new com.aicourse.enrollment.model.PendingEnrollmentVO();
         row.setEnrollmentId(7L);
         row.setCourseName("计算机网络");
         when(enrollmentService.listPendingEnrollments(1L)).thenReturn(List.of(row));

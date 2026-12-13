@@ -1,5 +1,7 @@
 package com.aicourse.vo;
 
+import com.aicourse.enrollment.model.TeachingClassOptionVO;
+
 import com.aicourse.course.model.Course;
 import lombok.Data;
 

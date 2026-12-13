@@ -6,7 +6,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.entity.User;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LoginLogService;
 import com.aicourse.service.OperationLogService;

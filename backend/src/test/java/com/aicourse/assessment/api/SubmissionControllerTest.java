@@ -56,7 +56,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     private com.aicourse.course.domain.TaskAttachmentArchiveService taskAttachmentArchiveService;
 
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService enrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
 
     @MockitoBean
     private com.aicourse.service.UserService userService;

@@ -51,7 +51,7 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService enrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
     @MockitoBean
     private com.aicourse.service.UserService userService;
     @MockitoBean

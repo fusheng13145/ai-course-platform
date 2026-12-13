@@ -6,7 +6,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.ResourceService;
-import com.aicourse.service.TeachingClassService;
+import com.aicourse.enrollment.domain.TeachingClassService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

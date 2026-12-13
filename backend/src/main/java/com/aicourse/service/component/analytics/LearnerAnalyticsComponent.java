@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.enrollment.model.*;
+import com.aicourse.enrollment.domain.*;
+
 import com.aicourse.assessment.model.*;
 import com.aicourse.assessment.domain.*;
 
@@ -25,7 +28,7 @@ import java.util.stream.Collectors;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.service.LearningRecordService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 
 /**
  * 学习者（学生）视角数据分析协作者

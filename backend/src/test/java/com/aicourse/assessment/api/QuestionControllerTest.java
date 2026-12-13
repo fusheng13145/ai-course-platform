@@ -57,7 +57,7 @@ class QuestionControllerTest extends ControllerTestBase {
     private com.aicourse.knowledge.domain.KnowledgePointRelationService knowledgePointRelationService;
 
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
 
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;

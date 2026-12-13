@@ -2,13 +2,13 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.security.AIAccessSupport;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.LearningRecommendationService;
 import com.aicourse.common.AiCallContext;

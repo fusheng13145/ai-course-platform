@@ -3,7 +3,7 @@ package com.aicourse.service.impl;
 import com.aicourse.entity.User;
 import com.aicourse.mapper.AdminClassMapper;
 import com.aicourse.mapper.CollegeMapper;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.MajorMapper;
 import com.aicourse.mapper.SchoolMapper;

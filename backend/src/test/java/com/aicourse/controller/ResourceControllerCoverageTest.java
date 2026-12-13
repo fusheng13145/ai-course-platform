@@ -9,7 +9,7 @@ import com.aicourse.entity.FileUploadSession;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ResourceAccessSupport;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceService;
@@ -107,7 +107,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
     @MockitoBean
-    private com.aicourse.service.TeachingClassService teachingClassService;
+    private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
@@ -450,7 +450,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                 mock(com.aicourse.service.ResourceVersionService.class), fileStorageService,
                 mock(com.aicourse.service.FileUploadSessionService.class),
                 mock(com.aicourse.service.FileVirusScanService.class), accessSupport(cs, es),
-                mock(com.aicourse.service.TeachingClassService.class));
+                mock(com.aicourse.enrollment.domain.TeachingClassService.class));
     }
 
     private Authentication teacherAuth() {
@@ -819,7 +819,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
         ResourceAccessSupport access = mock(ResourceAccessSupport.class);
         var mutation = new ResourceMutationController(resourceService, access, fileStorageService,
                 courseChapterService, resourceLifecycleService,
-                mock(com.aicourse.service.TeachingClassService.class));
+                mock(com.aicourse.enrollment.domain.TeachingClassService.class));
         Authentication auth = teacherAuth();
 
         when(resourceService.getById(400L)).thenReturn(null);

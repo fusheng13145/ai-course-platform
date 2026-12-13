@@ -1,12 +1,12 @@
 package com.aicourse.course.domain;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.TeachingClass;
+import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
-import com.aicourse.mapper.TeachingClassMapper;
-import com.aicourse.service.component.org.CourseDefaultTeachingClassSync;
+import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
+import com.aicourse.enrollment.domain.CourseDefaultTeachingClassSync;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

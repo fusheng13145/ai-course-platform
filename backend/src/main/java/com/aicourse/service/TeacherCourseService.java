@@ -98,5 +98,5 @@ public interface TeacherCourseService {
      * @param enrollments 选课记录集合
      * @return 预警学生列表（含 studentId / studentName / progress / finalScore / level）
      */
-    List<Map<String, Object>> computeAtRisk(List<com.aicourse.entity.CourseEnrollment> enrollments);
+    List<Map<String, Object>> computeAtRisk(List<com.aicourse.enrollment.model.CourseEnrollment> enrollments);
 }

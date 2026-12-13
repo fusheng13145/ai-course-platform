@@ -3,7 +3,7 @@ package com.aicourse.security;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.Resource;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;

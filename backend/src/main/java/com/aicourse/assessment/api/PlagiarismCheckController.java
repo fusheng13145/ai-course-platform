@@ -12,7 +12,7 @@ import com.aicourse.assessment.model.PlagiarismCheck;
 import com.aicourse.assessment.model.PlagiarismMatch;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.SubmissionAccessControl;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.assessment.model.PlagiarismCheckResultVO;
 import com.aicourse.assessment.api.dto.PlagiarismCheckCreateDTO;

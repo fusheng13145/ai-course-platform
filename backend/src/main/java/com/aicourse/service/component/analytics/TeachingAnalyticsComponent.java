@@ -1,5 +1,9 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.enrollment.domain.*;
+
+import com.aicourse.enrollment.model.*;
+
 import com.aicourse.assessment.model.*;
 import com.aicourse.assessment.domain.*;
 
@@ -26,7 +30,7 @@ import com.aicourse.service.UserService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.AnalyticsService;
 
 /**
@@ -48,7 +52,7 @@ public class TeachingAnalyticsComponent {
     private final UserService userService;
     private final CourseAnalyticsComponent courseAnalytics;
     private final com.aicourse.mapper.AdminClassMapper adminClassMapper;
-    private final com.aicourse.mapper.TeachingClassMapper teachingClassMapper;
+    private final com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper;
     private final com.aicourse.assessment.domain.ExamPaperService examPaperService;
     private final com.aicourse.assessment.domain.ExamSessionService examSessionService;
 
@@ -60,7 +64,7 @@ public class TeachingAnalyticsComponent {
             UserService userService,
             CourseAnalyticsComponent courseAnalytics,
             com.aicourse.mapper.AdminClassMapper adminClassMapper,
-            com.aicourse.mapper.TeachingClassMapper teachingClassMapper,
+            com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper,
             com.aicourse.assessment.domain.ExamPaperService examPaperService,
             com.aicourse.assessment.domain.ExamSessionService examSessionService
     ) {
@@ -447,7 +451,7 @@ public class TeachingAnalyticsComponent {
                 // WP9：教学班分组（选课记录上的 teaching_class_id 快照口径）
                 Long tcId = e.getTeachingClassId();
                 if (tcId == null) return "未知班级";
-                com.aicourse.entity.TeachingClass teachingClass = teachingClassMapper.selectById(tcId);
+                com.aicourse.enrollment.model.TeachingClass teachingClass = teachingClassMapper.selectById(tcId);
                 return teachingClass != null && teachingClass.getName() != null
                         ? teachingClass.getName() : "未知班级";
             }

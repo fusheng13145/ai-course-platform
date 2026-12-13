@@ -51,7 +51,7 @@ class ExamSessionShuffleCoverageTest {
 
     @Mock private ExamPaperService examPaperService;
     @Mock private ExamSessionMapper examSessionMapper;
-    @Mock private com.aicourse.service.component.org.TeachingClassSnapshotResolver snapshotResolver;
+    @Mock private com.aicourse.enrollment.domain.TeachingClassSnapshotResolver snapshotResolver;
     @Mock private ExamQuestionService examQuestionService;
     @Mock private QuestionService questionService;
     @Mock private CourseService courseService;

@@ -1,7 +1,7 @@
 package com.aicourse.vo;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 

@@ -10,7 +10,7 @@ import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.component.org.TeachingClassSnapshotResolver;
+import com.aicourse.enrollment.domain.TeachingClassSnapshotResolver;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;

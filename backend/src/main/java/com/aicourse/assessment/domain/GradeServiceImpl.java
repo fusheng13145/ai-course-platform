@@ -40,12 +40,12 @@ public class GradeServiceImpl extends ServiceImpl<GradePolicyMapper, GradePolicy
     private final GradePolicyMapper policyMapper;
     private final GradeItemMapper itemMapper;
     private final UserService userService;
-    private final com.aicourse.service.component.org.TeachingClassSnapshotResolver teachingClassSnapshotResolver;
+    private final com.aicourse.enrollment.domain.TeachingClassSnapshotResolver teachingClassSnapshotResolver;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GradeServiceImpl(GradePolicyMapper policyMapper, GradeItemMapper itemMapper,
                             UserService userService,
-                            com.aicourse.service.component.org.TeachingClassSnapshotResolver teachingClassSnapshotResolver) {
+                            com.aicourse.enrollment.domain.TeachingClassSnapshotResolver teachingClassSnapshotResolver) {
         this.policyMapper = policyMapper;
         this.itemMapper = itemMapper;
         this.userService = userService;

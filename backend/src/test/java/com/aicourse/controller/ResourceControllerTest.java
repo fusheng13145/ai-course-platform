@@ -49,7 +49,7 @@ class ResourceControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
     // 资源归属章节：上传与绑定接口新增的校验依赖
     @MockitoBean
     private com.aicourse.course.domain.CourseChapterService courseChapterService;
@@ -63,7 +63,7 @@ class ResourceControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.ResourceLifecycleService resourceLifecycleService;
     @MockitoBean
-    private com.aicourse.service.TeachingClassService teachingClassService;
+    private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean

@@ -1,8 +1,8 @@
 package com.aicourse.service.component.interaction;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.model.CourseEnrollment;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

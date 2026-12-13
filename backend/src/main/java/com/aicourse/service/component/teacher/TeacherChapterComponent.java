@@ -2,13 +2,13 @@ package com.aicourse.service.component.teacher;
 
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.entity.TeachingClass;
-import com.aicourse.mapper.TeachingClassMapper;
+import com.aicourse.enrollment.model.TeachingClass;
+import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

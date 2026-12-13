@@ -11,7 +11,7 @@ import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

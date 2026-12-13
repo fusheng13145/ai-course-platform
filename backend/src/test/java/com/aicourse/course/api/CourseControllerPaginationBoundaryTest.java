@@ -3,7 +3,7 @@ import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.metadata.IPage;

@@ -47,7 +47,7 @@ class GradeControllerTest extends ControllerTestBase {
     private com.aicourse.assessment.domain.GradeAggregationService gradeAggregationService;
 
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
 
     @MockitoBean
     private com.aicourse.assessment.domain.GradeAdjustmentService gradeAdjustmentService;

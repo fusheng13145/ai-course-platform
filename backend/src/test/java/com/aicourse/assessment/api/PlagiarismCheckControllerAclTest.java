@@ -44,7 +44,7 @@ class PlagiarismCheckControllerAclTest extends ControllerTestBase {
     private CourseMapper courseMapper;
     // 修复 B2 残留：控制器新增选课服务依赖（教师—学生归属判定），Web 切片需显式 mock 以满足装配。
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
     // P0-4：SubmissionAccessControl 新增目标班行与可见性守卫两个依赖，Web 切片需显式 mock 以满足装配。

@@ -40,7 +40,7 @@ class CourseChapterControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService enrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
 
     @Test
     @DisplayName("GET /chapters/course/1 - 查询章节树返回200，数组透传")

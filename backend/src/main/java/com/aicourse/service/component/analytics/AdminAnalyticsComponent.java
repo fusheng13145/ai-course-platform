@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.enrollment.model.*;
+import com.aicourse.enrollment.domain.*;
+
 import com.aicourse.assessment.model.*;
 import com.aicourse.assessment.domain.*;
 
@@ -32,7 +35,7 @@ import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 
 /**
  * 平台级（管理员）数据分析协作者

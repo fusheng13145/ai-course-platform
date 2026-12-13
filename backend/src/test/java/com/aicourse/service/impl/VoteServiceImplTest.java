@@ -1,11 +1,11 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.entity.Vote;
 import com.aicourse.entity.VoteRecord;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.VoteMapper;
 import com.aicourse.mapper.VoteRecordMapper;

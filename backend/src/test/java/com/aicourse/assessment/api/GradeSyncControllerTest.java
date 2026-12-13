@@ -50,7 +50,7 @@ class GradeSyncControllerTest extends ControllerTestBase {
     private GradeAggregationService gradeAggregationService;
 
     @MockitoBean
-    private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
+    private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
 
     /** V53：GradeController 新增的手工改分留痕服务；本用例只验证同步接口，不触碰改分分支。 */
     @MockitoBean

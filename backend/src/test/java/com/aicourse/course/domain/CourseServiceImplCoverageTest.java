@@ -11,7 +11,7 @@ import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.component.org.CourseDefaultTeachingClassSync;
+import com.aicourse.enrollment.domain.CourseDefaultTeachingClassSync;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

@@ -12,7 +12,7 @@ import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.ClassroomQuizActivityMapper;
 import com.aicourse.mapper.ClassroomQuizAnswerMapper;
-import com.aicourse.mapper.CourseEnrollmentMapper;
+import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
@@ -457,8 +457,8 @@ class GradeSyncBoundaryTest {
         when(examSessionMapper.selectList(any(Wrapper.class))).thenReturn(
                 Collections.singletonList(session(1L, 1L, "88.00", "88", LocalDateTime.of(2026, 12, 1, 9, 0))));
 
-        com.aicourse.entity.CourseEnrollment empty = new com.aicourse.entity.CourseEnrollment();
-        com.aicourse.entity.CourseEnrollment valid = new com.aicourse.entity.CourseEnrollment();
+        com.aicourse.enrollment.model.CourseEnrollment empty = new com.aicourse.enrollment.model.CourseEnrollment();
+        com.aicourse.enrollment.model.CourseEnrollment valid = new com.aicourse.enrollment.model.CourseEnrollment();
         valid.setStudentId(STUDENT_ID);
         when(courseEnrollmentMapper.selectList(any(Wrapper.class))).thenReturn(Arrays.asList(empty, valid));
 

@@ -15,7 +15,7 @@ import com.aicourse.assessment.model.GradePolicy;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.assessment.domain.GradeAggregationService;
 import com.aicourse.assessment.domain.GradeService;
 import com.aicourse.assessment.model.FinalGradeVO;

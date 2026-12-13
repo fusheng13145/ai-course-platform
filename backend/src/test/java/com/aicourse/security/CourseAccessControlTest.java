@@ -2,10 +2,10 @@ package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseEnrollment;
+import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.CourseEnrollmentService;
+import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class CourseAccessControlTest {
     @Mock
     private CourseEnrollmentService enrollmentService;
     @Mock
-    private com.aicourse.mapper.TeachingClassMapper teachingClassMapper;
+    private com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper;
     @Mock
     private AdminScopeGuard adminScopeGuard;
     @InjectMocks

@@ -74,7 +74,7 @@ class ExamSessionServiceTest {
         ObjectMapper objectMapper = new ObjectMapper();
         ExamSessionLifecycleComponent lifecycleComponent =
                 new ExamSessionLifecycleComponent(examPaperService, null,
-                        org.mockito.Mockito.mock(com.aicourse.service.component.org.TeachingClassSnapshotResolver.class),
+                        org.mockito.Mockito.mock(com.aicourse.enrollment.domain.TeachingClassSnapshotResolver.class),
                         objectMapper);
         ExamSessionCheatingComponent cheatingComponent =
                 new ExamSessionCheatingComponent(examPaperService, null, objectMapper);
