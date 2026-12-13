@@ -1,6 +1,6 @@
 # Python AI Engine
 
-本目录是 AI Course Platform 的 Python 引擎。包化迁移进行中：KG 与微调已迁入 `src/aicourse_engine/`，旧顶层目录保留为 re-export 兼容入口；目标结构、行为基线与阶段验收见 [`docs/系统架构设计.md`](../docs/系统架构设计.md) §7。
+本目录是 AI Course Platform 的 Python 引擎。包化迁移 P0–P7 已完成：运行实现全部在 `src/aicourse_engine/`，旧顶层目录保留为 re-export 兼容入口；结构、行为基线与验收见 [`docs/系统架构设计.md`](../docs/系统架构设计.md) §7。
 
 ## 运行
 
@@ -37,7 +37,7 @@ python -m uvicorn hub:app --host 127.0.0.1 --port 8600
 
 | 目录 | 当前职责 |
 | --- | --- |
-| `engine_hub/` | 单进程、单端口分发器（迁移期仍从旧模块名装配） |
+| `engine_hub/` | Hub 兼容入口（只 re-export；生产启动器仍以 `hub:app` 兼容旧命令） |
 | `src/aicourse_engine/kg/` | 课程知识图谱实现 |
 | `src/aicourse_engine/finetune/` | LoRA 实现（`api.py` 契约层，`engine.py` 训练/推理，`samples.py`/`storage.py`/`models.py` 支撑） |
 | `src/aicourse_engine/rag/document_graph/` | DeepGraph 核心与 FastAPI 入口（`api.py`、生成层、配置、Neo4j 存储、`utils/` 建图/解析/检索） |
@@ -59,6 +59,8 @@ src/aicourse_engine/
 ```
 
 迁移期间旧目录保留；每个阶段必须保持 HTTP 契约、降级语义、数据路径与测试读数不变。不要在新代码里继续使用 `sys.path.insert` 或裸模块名导入。
+
+结构边界由 `scripts/tests/test_python_engine_package_boundaries.py` 钉住：旧入口必须是薄 wrapper、包内不得反向 import 旧顶层目录、Hub 路由必须指向 `aicourse_engine.*`。
 
 ## 数据目录
 

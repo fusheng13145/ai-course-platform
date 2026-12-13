@@ -86,7 +86,7 @@ def _load_app(module_name: str) -> Any:
         return None
 
 
-# 同一模块（api_server / lora_service）只加载一次，供多处前缀复用
+# 同一包 app（knowledge_base 的 router 已并入 document_graph.api）只加载一次，供多处前缀复用
 _APPS_BY_MODULE: Dict[str, Any] = {}
 for _prefix, _capability, _module in _ROUTES:
     if _capability in _SKIP:
