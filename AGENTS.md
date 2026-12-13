@@ -13,7 +13,7 @@
 | **项目** | 校级大学生创新训练项目：**基于知识图谱 + LLM 的 AI 助教系统**，以《计算机网络》为样例课程 |
 | **交付** | 系统一套 + 研究报告一份 + 数据集 + 技术文档 + 测试报告 + 软著 + 论文 |
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
-| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**EngineHub :8600 单口**承载 KG / DeepGraph / 知识库 RAG / LoRA；8001 / 8501 / 8003 分离布局已于 2026-12-04 退役） |
+| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**`ai-engine` 单工程**，包 `aicourse_ai`，`:8600` 单口承载 KG / DeepGraph / 知识库 RAG / LoRA；旧 `python-services` 仅回滚基线） |
 | **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python scripts/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
 | **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
@@ -67,8 +67,8 @@ mvn --% -Dtest=RagEngineModeTest -Djacoco.skip=true test
 cd frontend && npm run lint && npm run typecheck && npm run lint:api-refs
 cd frontend && npm run test && npm run build && npm run size:gate
 
-# 引擎（仓库根；统一测试树，运行实现全部在 src/aicourse_engine/）
-python -m pytest python-services/tests -q
+# 引擎（仓库根；新实现全部在 ai-engine/src/aicourse_ai/）
+python -m pytest ai-engine/tests -q
 python -m pytest scripts/tests -q
 
 # 只读盘点（结构性数字与密钥状态）
@@ -99,7 +99,7 @@ python scripts/audit-stats.py
 2. **学生薄弱点诊断必须基于图谱**——由答题记录映射到图谱节点，不得随机或规则写死。
 3. **AI 问答须结合知识库精准回答且防幻觉**——基于课程知识库/图谱；不确定时**如实说不知道**，不得编造。
 
-> 当前 **R-C1 未达标**：`python-services/src/aicourse_engine/kg/irem.py:13` 自述"不得表述为已实现的、有效的 IREM 能力"；`/api/v1/graph/ingest` 是快照写入而非抽取。**任何"图谱已构建"的表述都是越线**。
+> 当前 **R-C1 未达标**：`ai-engine/src/aicourse_ai/capabilities/knowledge_graph/irem.py` 自述"不得表述为已实现的、有效的 IREM 能力"；`/api/v1/graph/ingest` 是快照写入而非抽取。**任何"图谱已构建"的表述都是越线**。
 
 ---
 
@@ -355,7 +355,7 @@ cd frontend && PW_PORT=5174 npx playwright test
 cd frontend && PW_PORT=5175 npx playwright test -c playwright.visual.ts
 
 # 引擎与启动器（仓库根）
-python -m pytest python-services/tests -q
+python -m pytest ai-engine/tests -q
 python -m pytest scripts/tests -q
 
 # 全栈四件套：两种姿态不可混用（functional → secure 必须重启）

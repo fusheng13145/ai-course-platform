@@ -1,0 +1,21 @@
+# 检索能力运行依赖：解析、切块、向量化、图检索、重排。
+# 刻意不纳入 streamlit / PyMuPDF：HTTP 服务没有 UI 依赖，PDF 走 pypdf。
+numpy>=1.26,<3
+pandas>=2.2,<3
+networkx>=3.3,<4
+python-dotenv>=1,<2
+tqdm>=4.66,<5
+jieba>=0.42,<1
+rank-bm25>=0.2,<1
+faiss-cpu>=1.8,<2
+torch>=2.4
+sentence-transformers>=3,<6
+langchain-core>=0.3,<2
+langchain-community>=0.3,<2
+langchain-classic>=1,<2
+langchain-ollama>=0.3,<1
+langchain-text-splitters>=0.3,<2
+pypdf>=5,<7
+docx2txt>=0.8,<1
+sentencepiece==0.2.1
+pyarrow>=24,<25

@@ -1,0 +1,7 @@
+# HTTP 契约与图数据库驱动（所有能力共用）
+fastapi==0.136.1
+uvicorn==0.46.0
+pydantic==2.13.2
+httpx==0.28.1
+neo4j==6.3.1
+requests>=2.31,<3

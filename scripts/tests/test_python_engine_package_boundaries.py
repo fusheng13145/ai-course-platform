@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Python 引擎包化边界守卫（C4 收口钉）。
+"""AI 引擎包边界守卫（ai-engine 新布局）。
 
-为什么需要：包化完成后，四个旧顶层目录曾作为兼容入口存在。C4 已删除全部
-兼容 wrapper / Dockerfile / requirements；如果没有机械守卫，后续改动很容易
-把实现写回旧目录，或让包内代码反向依赖旧模块，最终形成两套真相。
+为什么需要：`ai-engine` 是新的唯一实现根，旧 `python-services` 只保留为回滚基线。
+如果没有机械守卫，后续改动很容易把实现写回旧目录，或让新包反向依赖旧包，
+最终形成两套真相。
 
 本守卫只钉“结构边界”，不替代行为测试：
 
-1. 三个能力包 + 运行组合根必须存在；
-2. 旧目录的已知入口必须**不存在**（不是薄 wrapper）；
-3. `src/aicourse_engine` 内不得 import 旧顶层目录；
-4. Hub 的 `_ROUTES` 必须全部指向包模块。
+1. 四类能力切片与组合根必须存在；
+2. 旧包的已知入口必须不存在（不是薄 wrapper）；
+3. `src/aicourse_ai` 内不得 import 旧 `aicourse_engine` 或旧顶层目录；
+4. 组合根 `app.py` 的 `_ROUTES` 必须全部指向新包。
 """
 from __future__ import annotations
 
@@ -18,50 +18,52 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PS = ROOT / "python-services"
-SRC = PS / "src" / "aicourse_engine"
+ENGINE = ROOT / "ai-engine"
+SRC = ENGINE / "src" / "aicourse_ai"
+OLD = ROOT / "python-services" / "src" / "aicourse_engine"
 
 REQUIRED_PACKAGES = (
-    SRC / "kg" / "__init__.py",
-    SRC / "finetune" / "__init__.py",
-    SRC / "rag" / "document_graph" / "__init__.py",
-    SRC / "rag" / "knowledge_base" / "__init__.py",
-    SRC / "runtime" / "hub.py",
+    SRC / "app.py",
+    SRC / "capabilities" / "knowledge_graph" / "__init__.py",
+    SRC / "capabilities" / "retrieval" / "knowledge_base" / "__init__.py",
+    SRC / "capabilities" / "retrieval" / "document_graph" / "__init__.py",
+    SRC / "capabilities" / "fine_tuning" / "__init__.py",
+    SRC / "core" / "paths.py",
 )
 
 REMOVED_ENTRIES = (
-    PS / "kg_service" / "kg_service.py",
-    PS / "kg_service" / "kg_store.py",
-    PS / "kg_service" / "ipa.py",
-    PS / "kg_service" / "irem.py",
-    PS / "fine_tune_service" / "lora_service.py",
-    PS / "fine_tune_service" / "lora_engine.py",
-    PS / "fine_tune_service" / "ft_llm.py",
-    PS / "engine_hub" / "hub.py",
-    PS / "deepgraph_rag" / "api_server.py",
-    PS / "deepgraph_rag" / "runtime_state.py",
-    PS / "deepgraph_rag" / "knowledge_engine.py",
-    PS / "deepgraph_rag" / "knowledge_api.py",
+    ROOT / "python-services" / "kg_service" / "kg_service.py",
+    ROOT / "python-services" / "kg_service" / "kg_store.py",
+    ROOT / "python-services" / "kg_service" / "ipa.py",
+    ROOT / "python-services" / "kg_service" / "irem.py",
+    ROOT / "python-services" / "fine_tune_service" / "lora_service.py",
+    ROOT / "python-services" / "fine_tune_service" / "lora_engine.py",
+    ROOT / "python-services" / "fine_tune_service" / "ft_llm.py",
+    ROOT / "python-services" / "engine_hub" / "hub.py",
+    ROOT / "python-services" / "deepgraph_rag" / "api_server.py",
+    ROOT / "python-services" / "deepgraph_rag" / "runtime_state.py",
+    ROOT / "python-services" / "deepgraph_rag" / "knowledge_engine.py",
+    ROOT / "python-services" / "deepgraph_rag" / "knowledge_api.py",
 )
 
 LEGACY_IMPORT_RE = re.compile(
-    r"^\s*(?:from|import)\s+(kg_service|deepgraph_rag|fine_tune_service|engine_hub)(?:[.\s]|$)",
+    r"^\s*(?:from|import)\s+(aicourse_engine|kg_service|deepgraph_rag|fine_tune_service|engine_hub)(?:[.\s]|$)",
     re.MULTILINE,
 )
-HUB_ROUTE_RE = re.compile(r'\("(/api/v1/[^"]+)",\s*"[^"]+",\s*"([^"]+)"\)')
+HUB_ROUTE_RE = re.compile(r'\("(/api/v1/[^"]+|/weights)",\s*"[^"]+",\s*"([^"]+)"\)')
 
 
 def test_required_package_entrypoints_exist() -> None:
     missing = [str(p.relative_to(ROOT)) for p in REQUIRED_PACKAGES if not p.is_file()]
-    assert not missing, f"包化入口缺失：{missing}"
+    assert not missing, f"新引擎入口缺失：{missing}"
 
 
 def test_legacy_entries_are_gone() -> None:
     leftovers = [str(p.relative_to(ROOT)) for p in REMOVED_ENTRIES if p.exists()]
-    assert not leftovers, "旧目录入口仍在（C4 未收口）：" + "；".join(leftovers)
+    assert not leftovers, "旧目录入口仍在（旧包未收口）：" + "；".join(leftovers)
 
 
-def test_package_does_not_import_legacy_top_level() -> None:
+def test_new_package_does_not_import_legacy_package() -> None:
     offenders = []
     scanned = 0
     for path in SRC.rglob("*.py"):
@@ -70,21 +72,34 @@ def test_package_does_not_import_legacy_top_level() -> None:
         match = LEGACY_IMPORT_RE.search(text)
         if match:
             offenders.append(f"{path.relative_to(ROOT)} -> {match.group(1)}")
-    # 阳性对照：确实扫到了包内模块，否则“零命中”可能是空集假绿。
-    assert scanned >= 20, f"包内只扫到 {scanned} 个 .py，扫描面可能失效"
-    assert not offenders, "包内出现对旧顶层目录的反向依赖：" + "；".join(offenders)
+    # 阳性对照：确实扫到了新包模块，否则“零命中”可能是空集假绿。
+    assert scanned >= 20, f"新包只扫到 {scanned} 个 .py，扫描面可能失效"
+    assert not offenders, "新包出现对旧实现的反向依赖：" + "；".join(offenders)
 
 
-def test_hub_routes_are_package_imports() -> None:
-    text = (SRC / "runtime" / "hub.py").read_text(encoding="utf-8")
+def test_composition_root_routes_point_at_new_package() -> None:
+    text = (SRC / "app.py").read_text(encoding="utf-8")
     routes = HUB_ROUTE_RE.findall(text)
-    assert len(routes) >= 4, f"hub 路由解析失败，只找到 {len(routes)} 条"
-    bad = [(prefix, module) for prefix, module in routes if not module.startswith("aicourse_engine.")]
-    assert not bad, f"hub 仍指向非包模块：{bad}"
+    assert len(routes) >= 4, f"组合根路由解析失败，只找到 {len(routes)} 条"
+    bad = [(prefix, module) for prefix, module in routes if not module.startswith("aicourse_ai.")]
+    assert not bad, f"组合根仍指向旧模块：{bad}"
+
+
+def test_document_graph_routes_do_not_own_process_state() -> None:
+    """路由层不得重新长回管道缓存/重排器；这些状态必须留在应用模块（阳性对照见下）。"""
+    api = SRC / "capabilities" / "retrieval" / "document_graph" / "api.py"
+    text = api.read_text(encoding="utf-8")
+    for forbidden in ("_PIPELINES", "_PIPELINE_LOCK", "_RERANKER", "_rebuild_pipeline_from_disk"):
+        assert forbidden not in text, f"document_graph/api.py 又持有进程状态：{forbidden}"
+    for required in ("ingest_service", "query_service", "pipeline_runtime"):
+        assert required in text, f"document_graph/api.py 未接入应用模块：{required}"
+    # 阳性对照：应用模块确实存在，避免“文件改名后守卫恒真”。
+    for name in ("ingest_service.py", "query_service.py", "pipeline_runtime.py"):
+        assert (api.parent / name).is_file(), f"缺少应用模块：{name}"
 
 
 def test_detector_catches_legacy_import() -> None:
     """阴性对照：人造一条旧目录 import，正则必须能抓住。"""
+    assert LEGACY_IMPORT_RE.search("from aicourse_engine.kg import ipa")
     assert LEGACY_IMPORT_RE.search("from deepgraph_rag import api_server")
-    assert LEGACY_IMPORT_RE.search("import kg_service.store")
-    assert not LEGACY_IMPORT_RE.search("from aicourse_engine.rag import knowledge_base")
+    assert not LEGACY_IMPORT_RE.search("from aicourse_ai.capabilities.retrieval import knowledge_base")

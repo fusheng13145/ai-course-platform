@@ -56,9 +56,16 @@ PORTS = {"neo4j": 7687, HUB_SERVICE: HUB_PORT}
 HUB_CAPABILITIES = ("kg", "deepgraph", "rag", "ft")
 # `--only` 接受能力名，但进程只有一个：四者统一解析到 hub。
 CAPABILITY_ALIASES = {name: HUB_SERVICE for name in HUB_CAPABILITIES}
-# hub 需要三套重依赖同装：按此顺序找现成 venv（fine_tune_service 是当前唯一齐全的）
-# "." 表示 python-services/.venv —— 新机推荐位置；旧目录 venv 仅作存量兼容。
-HUB_VENV_CANDIDATES = ("fine_tune_service", ".", "deepgraph_rag", "kg_service", "engine_hub")
+# hub 需要三套重依赖同装：按此顺序找现成 venv。
+# 新引擎优先用自己的 `ai-engine/.venv`；迁移期允许复用旧
+# `python-services/fine_tune_service/.venv`（当前唯一齐全），避免为了目录整洁重装数 GB 依赖。
+HUB_VENV_CANDIDATES = (
+    "ai-engine/.venv",
+    "python-services/fine_tune_service/.venv",
+    "python-services/.venv",
+    "python-services/deepgraph_rag/.venv",
+    "python-services/kg_service/.venv",
+)
 HUB_REQUIRED_MODULES = ("requests", "numpy", "torch", "faiss")
 
 # Neo4j 是仓库外的本机单机安装（§18.5）。首选 .env 的 NEO4J_HOME，其次本机已知路径；
@@ -74,10 +81,10 @@ DEFAULT_NEO4J_HOMES = (
 )
 
 DEFAULT_EMBED_MODEL = "BAAI/bge-small-zh-v1.5"
-# 工作目录是包根 python-services/src；uvicorn 从该目录直接 import aicourse_engine。
-SERVICE_DIRS = {HUB_SERVICE: "src"}
+# 工作目录是包根 `ai-engine/src`；uvicorn 从该目录直接 import aicourse_ai。
+SERVICE_DIRS = {HUB_SERVICE: "ai-engine/src"}
 # hub 一个进程挂载四套前缀（/api/v1/graph|deepgraph|rag|fine-tune），是唯一入口。
-APP_MODULES = {HUB_SERVICE: "aicourse_engine.runtime.hub:app"}
+APP_MODULES = {HUB_SERVICE: "aicourse_ai.main:app"}
 LOG_DIR = ROOT / "logs"
 
 # DR-63：引擎进程没有 dotenv，只调 os.getenv（kg_store.py:36/312-323、rag_engine.py:101-634）。
@@ -360,7 +367,7 @@ def venv_python(service: str, *, root: Path = ROOT, exists=default_file_exists,
     probe = probe_hub or hub_deps_ok
     skipped = []
     for candidate_dir in HUB_VENV_CANDIDATES:
-        candidate = root / "python-services" / candidate_dir / ".venv" / parts[0] / parts[1]
+        candidate = root / candidate_dir / parts[0] / parts[1]
         if not exists(str(candidate)):
             continue
         if probe(str(candidate)):
@@ -516,7 +523,7 @@ def wait_for_engine(service: str, *, timeout: float = ENGINE_START_TIMEOUT) -> b
 
 
 def start_engine(service: str, env: dict) -> bool:
-    workdir = ROOT / "python-services" / SERVICE_DIRS[service]
+    workdir = ROOT / SERVICE_DIRS[service]
     if not workdir.is_dir():
         print(f"[FAIL] 服务目录不存在：{workdir}")
         return False

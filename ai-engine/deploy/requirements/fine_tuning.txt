@@ -1,0 +1,8 @@
+# LoRA 真实训练依赖。契约测试不需要安装本清单。
+# 换平台或换卡后必须重跑真实训练冒烟，再据实调整。
+torch==2.11.0
+transformers==5.5.4
+peft==0.21.2
+datasets==5.1.0
+accelerate==1.15.0
+pyarrow>=24,<25

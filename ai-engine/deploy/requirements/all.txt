@@ -1,0 +1,4 @@
+# 单端口全量引擎依赖（三份清单的并集，不复制版本号）
+-r base.txt
+-r retrieval.txt
+-r fine_tuning.txt

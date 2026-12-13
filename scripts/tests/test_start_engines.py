@@ -270,16 +270,15 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     # 就又回到「.env 配了不生效」——这类缺口没有报错，只能靠集合包含关系钉住。
     read = set()
     for rel in (
-        "python-services/src/aicourse_engine/kg/store.py",
-        # 知识库的实读点在包化后的 engine/store 中；旧模块只剩 re-export。
-        "python-services/src/aicourse_engine/rag/knowledge_base/engine.py",
-        "python-services/src/aicourse_engine/rag/knowledge_base/store.py",
-        "python-services/src/aicourse_engine/finetune/llm.py",
-        "python-services/src/aicourse_engine/finetune/engine.py",
-        "python-services/src/aicourse_engine/finetune/app.py",
-        "python-services/src/aicourse_engine/finetune/routes.py",
-        "python-services/src/aicourse_engine/finetune/models.py",
-        "python-services/src/aicourse_engine/finetune/samples.py",
+        "ai-engine/src/aicourse_ai/capabilities/knowledge_graph/repository.py",
+        "ai-engine/src/aicourse_ai/capabilities/retrieval/knowledge_base/service.py",
+        "ai-engine/src/aicourse_ai/capabilities/retrieval/knowledge_base/store.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/llm.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/service.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/app.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/api.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/models.py",
+        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/dataset.py",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         read |= set(re.findall(r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z0-9_]+)""", src))
@@ -315,7 +314,7 @@ def test_venv_python_points_at_the_hub_capable_venv():
     """
     path = eng.venv_python("hub", exists=lambda p: True, probe_hub=lambda p: True)
     assert path is not None
-    assert str(ROOT / "python-services" / "fine_tune_service") in path
+    assert str(ROOT / "ai-engine" / ".venv") in path
     if os.name == "nt":
         assert path.endswith(r".venv\Scripts\python.exe")
     else:  # pragma: no cover - 本机为 Windows，这里只是不炸

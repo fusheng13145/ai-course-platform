@@ -43,16 +43,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTRACT_PATHS = os.path.join(
     ROOT, "backend", "src", "main", "java", "com", "aicourse", "integration", "ContractPaths.java"
 )
-PS_DIR = os.path.join(ROOT, "python-services")
+ENGINE_DIR = os.path.join(ROOT, "ai-engine")
 SNAPSHOT_PATH = os.path.join(ROOT, "scripts", "contract-snapshot.json")
 
-# 四套引擎的路由声明文件（全部在 src/aicourse_engine 包内）
+# 四套能力的路由声明文件（全部在 src/aicourse_ai 包内）
 PY_ROUTE_GLOBS = ()
 PY_ROUTE_DIR_GLOBS = (
-    os.path.join(PS_DIR, "src", "aicourse_engine", "kg", "*.py"),
-    os.path.join(PS_DIR, "src", "aicourse_engine", "finetune", "*.py"),
-    os.path.join(PS_DIR, "src", "aicourse_engine", "rag", "knowledge_base", "*.py"),
-    os.path.join(PS_DIR, "src", "aicourse_engine", "rag", "document_graph", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "knowledge_graph", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "fine_tuning", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "retrieval", "knowledge_base", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "retrieval", "document_graph", "*.py"),
 )
 
 JAVA_CONST_RE = re.compile(r'public static final String ([A-Z0-9_]+)\s*=\s*"(/api/[^"]*)"')

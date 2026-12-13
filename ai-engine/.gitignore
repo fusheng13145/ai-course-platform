@@ -1,0 +1,13 @@
+# 运行期产物（不入库）
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 引擎运行数据与文档处理中间产物
+data/
+graph_data/
+uploads/
+*.log

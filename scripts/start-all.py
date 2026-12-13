@@ -1190,11 +1190,11 @@ def start_engine(name: str, env: dict, sink: Sink):
         offline=eng.offline_flags(env),
         dotenv=env,
     )
-    workdir = ROOT / "python-services" / eng.SERVICE_DIRS[name]
+    workdir = ROOT / eng.SERVICE_DIRS[name]
     python_exe = eng.engine_python(name)
     if eng.venv_python(name) is None:
         sink.put(name, f"[WARN] hub 没有可用的重依赖 venv，回落当前解释器 {python_exe}"
-                       "（重依赖缺失时会静默降级，请在 python-services/.venv 建 venv 后重跑）")
+                       "（重依赖缺失时会静默降级，请在 ai-engine/.venv 建 venv 后重跑）")
     sink.put(name, f"启动 ENGINE HUB（:{PORTS[name]}，KG/DeepGraph/知识库/LoRA 同进程，解释器 {python_exe}）")
     proc = spawn_captured(
         eng.uvicorn_command(eng.APP_MODULES[name], PORTS[name], python_exe),
@@ -1466,7 +1466,7 @@ def main(argv=None) -> int:
         sink.info("[INFO] Neo4j 未起 -> KG 只能走内存图，图谱重启即丢。")
     if want.get("hub") and not final["hub"]:
         sink.info("[WARN] 引擎集线器 :8600 未就绪；KG/DeepGraph/知识库/FT 全部不可用。"
-                  "检查 logs/hub-engine.log 与 python-services/src/aicourse_engine/runtime/。")
+                  "检查 logs/hub-engine.log 与 ai-engine/src/aicourse_ai/。")
     elif want.get("hub") and not eng.graph_healthy(eng.probe("kg")):
         sink.info("[WARN] Hub 进程在线，但知识图谱功能探针失败，本次不算完整启动；"
                   "常见原因是 Neo4j 凭据不匹配或图库未初始化。检查 logs/hub.log 与 "
