@@ -383,12 +383,12 @@ def audit() -> dict:
     jobs_block = ci.split("\njobs:", 1)[1] if "\njobs:" in ci else ""
     d["ci_jobs"] = len(re.findall(r"(?m)^  ([A-Za-z][\w-]*):\s*$", jobs_block))
 
-    alerts = read(os.path.join(ROOT, "monitoring/prometheus/alert_rules.yml"))
+    alerts = read(os.path.join(ROOT, "deploy/monitoring/prometheus/alert_rules.yml"))
     d["alert_groups"] = len(re.findall(r"(?m)^\s*-\s*name:", alerts))
     d["alert_rules"] = len(re.findall(r"(?m)^\s*-\s*alert:", alerts))
 
     # Grafana 面板（含 row 内嵌 panels）
-    dash = os.path.join(ROOT, "monitoring/grafana/provisioning/dashboards/aicourse-backend.json")
+    dash = os.path.join(ROOT, "deploy/monitoring/grafana/provisioning/dashboards/aicourse-backend.json")
     if os.path.exists(dash):
         g = json.loads(read(dash))
         total = 0

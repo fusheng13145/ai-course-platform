@@ -7,7 +7,7 @@
  * 3. 为未来接入第三方监控（如 Sentry）预留同一插拔面——只需在本文件增加
  *    VITE_SENTRY_DSN 分支，即可全站生效，main.js 无需再改。
  *
- * 配置（Vite 环境变量，构建时注入，见根目录 .env.example / docker-compose.yml build args）：
+ * 配置（Vite 环境变量，构建时注入，见根目录 .env.example / deploy/docker-compose.yml build args）：
  * - VITE_MONITOR_ENDPOINT：后端错误上报端点（相对或绝对 URL）。
  *   例如：VITE_MONITOR_ENDPOINT=/api/monitor/frontend-error
  *   为空（默认）时不启用远端上报，仅控制台输出，零副作用。

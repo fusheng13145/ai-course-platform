@@ -63,7 +63,7 @@ HUB_REQUIRED_MODULES = ("requests", "numpy", "torch", "faiss")
 # Neo4j 是仓库外的本机单机安装（§18.5）。首选 .env 的 NEO4J_HOME，其次本机已知路径；
 # 都不存在则只上报，不猜路径、不装东西。
 # 候选按平台排列：Windows 是本机 zip 单机版；Linux 只列常见安装位。
-# 生产/容器编排不经过这里（compose 的 neo4j 用镜像自带进程，见 docker-compose.yml）；
+# 生产/容器编排不经过这里（compose 的 neo4j 用镜像自带进程，见 deploy/docker-compose.yml）；
 # 都找不到时只上报，不猜路径、不装东西。
 DEFAULT_NEO4J_HOMES = (
     r"D:\neo4j-community-5.26.12",  # Windows 本机（zip 单机版，必须 neo4j.bat console）

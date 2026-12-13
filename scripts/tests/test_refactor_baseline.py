@@ -102,7 +102,7 @@ def test_compose_does_not_resurrect_the_legacy_engine_services():
 
     阴性对照：检测器对人造旧写法必须命中，否则"零命中"只是扫描器失效。
     """
-    for rel in ("docker-compose.yml", "deploy/docker-compose.ghcr.yml"):
+    for rel in ("deploy/docker-compose.yml", "deploy/docker-compose.ghcr.yml"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert LEGACY_COMPOSE_SERVICE.findall(text) == [], rel
         assert LEGACY_COMPOSE_PROFILE.findall(text) == [], rel

@@ -1,6 +1,6 @@
-"""CI 机械守卫：`docker` 作业必须覆盖 docker-compose.yml 的全部强制变量。
+"""CI 机械守卫：`docker` 作业必须覆盖 deploy/docker-compose.yml 的全部强制变量。
 
-背景：`docker-compose.yml` 里用 `${VAR:?...}` 声明了 6 个「必须在场」的变量。
+背景：`deploy/docker-compose.yml` 里用 `${VAR:?...}` 声明了 6 个「必须在场」的变量。
 compose 在 `config` 阶段就对**整份文件**求值，任何一个缺失都会让 `docker compose build`
 直接失败——哪怕缺变量的那个服务根本不参与 build。
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSE = ROOT / "docker-compose.yml"
+COMPOSE = ROOT / "deploy" / "docker-compose.yml"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 
 pytestmark = pytest.mark.skipif(

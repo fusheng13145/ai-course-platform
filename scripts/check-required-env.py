@@ -2,11 +2,11 @@
 # =============================================================================
 # AI Course Platform - 上线必填键检查（A 路径 #5）
 #
-# 检查 docker-compose.yml 中所有 ${VAR:?...} 强制变量是否已在 .env 中给出
+# 检查 deploy/docker-compose.yml 中所有 ${VAR:?...} 强制变量是否已在 .env 中给出
 # 真实值；并明确打印「generate-secrets.py 不生成、必须人工填写」的键。
 #
 # 设计约束：
-#   1. 必填键集合从 docker-compose.yml 解析，不在脚本里维护第二份清单。
+#   1. 必填键集合从 deploy/docker-compose.yml 解析，不在脚本里维护第二份清单。
 #   2. 自动生成范围从 scripts/generate-secrets.py 的 SPEC / POLICY_KEYS 解析，
 #      避免“文档说会生成、实际没生成”的漂移。
 #   3. 只读，不写 .env、不生成密钥；不做任何破坏性操作。
@@ -141,7 +141,7 @@ def compose_config_check(compose_path: pathlib.Path, env_path: pathlib.Path) -> 
 def main() -> int:
     parser = argparse.ArgumentParser(description="检查上线必填环境变量（A 路径 #5）")
     parser.add_argument("--env-file", default=str(REPO / ".env"))
-    parser.add_argument("--compose", default=str(REPO / "docker-compose.yml"))
+    parser.add_argument("--compose", default=str(REPO / "deploy" / "docker-compose.yml"))
     parser.add_argument("--generator", default=str(REPO / "scripts" / "generate-secrets.py"))
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     args = parser.parse_args()

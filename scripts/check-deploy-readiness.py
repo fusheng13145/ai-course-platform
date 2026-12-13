@@ -39,6 +39,7 @@ REQUIRED_FILES = [
     "scripts/verify-uploads-sha256.sh",
     "scripts/build_images.sh",
     "deploy/env.production.template",
+    "deploy/docker-compose.yml",
     "deploy/docker-compose.ghcr.yml",
 ]
 # 2026-12-03: .github/workflows 已移除，deploy.yml 不再作为补件检查。
@@ -217,7 +218,7 @@ def check_docker_compose(env_file):
         record("compose 插值", "SKIP", "未指定 --env-file，compose 插值无法成立")
         return
     proc = subprocess.run(
-        [docker, "compose", "--env-file", str(env_file), "-f", "docker-compose.yml", "config", "-q"],
+        [docker, "compose", "--env-file", str(env_file), "-f", "deploy/docker-compose.yml", "config", "-q"],
         cwd=str(REPO),
         capture_output=True,
         text=True,

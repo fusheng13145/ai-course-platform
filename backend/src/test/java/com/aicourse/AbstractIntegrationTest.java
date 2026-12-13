@@ -15,7 +15,7 @@ import org.testcontainers.utility.DockerImageName;
  * <ul>
  *   <li>容器声明为 {@code static} 单例，整个测试 JVM 复用同一组容器，避免逐类反复拉起（显著缩短耗时）。
  *       手动调用 {@code start()}；不使用 {@code @Container} 自动生命周期，以获得跨测试类的单例语义。</li>
- *   <li>镜像版本与 {@code docker-compose.yml} 的第三方镜像 pin 逐字一致（{@code mysql:8.4.11} /
+ *   <li>镜像版本与 {@code deploy/docker-compose.yml} 的第三方镜像 pin 逐字一致（{@code mysql:8.4.11} /
  *       {@code redis:7.4.11-alpine}），使「测试环境＝编排环境＝生产」成为可核对的等式，
  *       也让本机与 CI 直接复用同一份已存在的镜像，不再额外拉取 {@code mysql:8.0} 这类旁支版本。</li>
  *   <li>MySQL 数据库名固定为 {@code ai_course_platform}，与 {@code index.sql} 中的 {@code USE} 语句一致。</li>

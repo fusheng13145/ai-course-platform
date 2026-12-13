@@ -17,17 +17,20 @@
 #    缺件即 fail-fast 并回项目主——脚本内**没有任何 docker 分支**（原"探测 3307 则切数据源"已删除）。
 #    本编排只作基础设施兜底，且需人工显式启动，不参与后端/前端的自动拉起。
 # 2) 容器化部署（上线/给他人快速体验/本机无 MySQL、Redis 时）：
-#    docker compose --profile full up -d --build
-#    （backend/frontend 带 profiles:["full"]，不加 --profile 仅起 mysql + redis 两个基础设施）。
+#    本文件位于 deploy/，构建上下文、监控配置与文件式密钥均按本目录解析；在仓库根执行：
+#    docker compose --env-file .env -f deploy/docker-compose.yml --profile full up -d --build
+#    （backend/frontend 带 profiles:["full"]，engine-hub 带 profiles:["python"]；
+#      不加 --profile 仅起 mysql + redis 等基础设施）。
 # 3) 运维增强（可选，按需叠加 profile）：
-#    docker compose --profile full --profile ops up -d --build     # + MySQL 每日自动备份
-#    docker compose --profile full --profile monitor up -d --build # + Prometheus/Grafana 监控 + Alertmanager 告警 + Loki/Promtail 日志集中化
+#    docker compose --env-file .env -f deploy/docker-compose.yml --profile full --profile ops up -d --build     # + MySQL 每日自动备份
+#    docker compose --env-file .env -f deploy/docker-compose.yml --profile full --profile monitor up -d --build # + Prometheus/Grafana 监控 + Alertmanager 告警 + Loki/Promtail 日志集中化
 #    （ops 与 monitor 可同时叠加：--profile full --profile ops --profile monitor）
 #    告警通知渠道：monitor profile 默认启动 Alertmanager，默认 webhook 占位端点；
 #    生产请在 .env 设置 ALERTMANAGER_WEBHOOK_URL 指向真实告警网关（企业微信/钉钉/飞书机器人等）。
 #    日志集中化：monitor profile 默认启动 Loki（存储）+ Promtail（采集 backend 容器日志），
 #    经 Grafana 的 Loki 数据源检索；Promtail 经 Docker socket 采集，无需改动应用代码。
-# 敏感配置经同级 .env 注入（见 .env.example），禁止默认值上线。
+# 敏感配置经仓库根 .env 注入（见 .env.example）：必须显式传 `--env-file .env`，
+# 否则 Compose 只会在本目录（deploy/）找 .env；禁止默认值上线。
 #
 # ============================================================
 # 【命名与分组规范】（2026-10-06 收敛，全部资源归到同一个可识别的项目族）
@@ -119,7 +122,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       # 最小权限账户初始化：首次建库时创建 aicourse_app（替代 root 直连），详见 scripts/init-app-db-user.sh
-      - ./scripts/init-app-db-user.sh:/docker-entrypoint-initdb.d/10-create-app-user.sh:ro
+      - ../scripts/init-app-db-user.sh:/docker-entrypoint-initdb.d/10-create-app-user.sh:ro
     healthcheck:
       test:
         [
@@ -249,7 +252,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ../backend
     # 显式命名到 aicourse/ 前缀：镜像列表里与第三方基础镜像分族，
     # 也让 `docker rmi aicourse/backend:local` 之类的清理动作目标明确。
     image: aicourse/backend:local
@@ -467,7 +470,7 @@ services:
   # legacy 三端口编排已于 2026-12-04 退役：本服务是唯一引擎入口，不保留回滚 profile。
   engine-hub:
     build:
-      context: ./python-services
+      context: ../python-services
       dockerfile: engine_hub/Dockerfile
     image: aicourse/engine-hub:local
     container_name: aicourse-engine-hub
@@ -585,7 +588,7 @@ services:
       BACKUP_REMOTE_SYNC: ${BACKUP_REMOTE_SYNC:-}
       TZ: Asia/Shanghai
     volumes:
-      - ./scripts/ops/mysql-backup.sh:/backup.sh:ro
+      - ../scripts/ops/mysql-backup.sh:/backup.sh:ro
       - mysql-backups:/backups
     entrypoint:
       - /bin/sh
@@ -804,7 +807,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ../frontend
     image: aicourse/frontend:local
     container_name: aicourse-frontend
     # 资源上限（docker compose v2 非 Swarm 也生效）：防单服务失控拖垮宿主，按 2026-11-07 验收整改批统一定额
@@ -914,17 +917,18 @@ volumes:
 # ===================== 文件式凭据（Compose secrets，非 Swarm 也支持） =====================
 # 挂载落点固定为容器内 `/run/secrets/<secret 名>`，与 backend 的 Spring configtree 落点同一套机制
 # （见 docs/部署文档.md 的文件式密钥章节与 DR-24）。
-# ⚠️ 源目录沿用仓库既有约定 `deploy/secrets/`（已被 .gitignore 的 `deploy/secrets/*` 排除，
-#    仅保留 .gitkeep，不会入库）；不想落在仓库内可用 `ACTUATOR_BASIC_PASSWORD_FILE=/abs/path`。
+# ⚠️ 源目录为本目录下的 `secrets/`（即仓库 `deploy/secrets/`，已被 .gitignore 的
+#    `deploy/secrets/*` 排除，仅保留 .gitkeep，不会入库）；不想落在仓库内可用
+#    `ACTUATOR_BASIC_PASSWORD_FILE=/abs/path`。
 # ⚠️ 内容 = 口令本身，**末尾不要换行**（Prometheus 读 password_file 会把换行当作口令的一部分 → 恒 401）：
 #   printf %s "$APP_ACTUATOR_BASIC_PASSWORD" > deploy/secrets/actuator_basic_password
 # ⚠️ Linux 上还需让容器内 UID 65534（prometheus 进程用户 nobody）可读：chmod 644 该文件；
 #    否则挂载成功但读不到，同样表现为 backend 抓取 401（Windows/Docker Desktop 无此问题，已实测）。
 secrets:
   actuator_basic_password:
-    file: ${ACTUATOR_BASIC_PASSWORD_FILE:-./deploy/secrets/actuator_basic_password}
+    file: ${ACTUATOR_BASIC_PASSWORD_FILE:-./secrets/actuator_basic_password}
   # Alertmanager 邮件通道授权码（ops-email receiver 的 auth_password_file 消费）。
   # 内容 = QQ SMTP 授权码本身，**末尾不要换行**（同上方 actuator_basic_password 的告诫）。
   alertmanager_smtp_password:
-    file: ${ALERTMANAGER_SMTP_PASSWORD_FILE:-./deploy/secrets/alertmanager_smtp_password}
+    file: ${ALERTMANAGER_SMTP_PASSWORD_FILE:-./secrets/alertmanager_smtp_password}
 

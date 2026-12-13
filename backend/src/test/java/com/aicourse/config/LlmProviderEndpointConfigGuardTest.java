@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * OpenAI 兼容 Key 即属此类。</p>
  *
  * <p>口径：端点/模型可被环境变量覆盖，<b>默认值必须保持现有行为不变</b>（不填即仍是 DeepSeek 官方）；
- * 且键位要一路通到编排层——只加 yml 占位符而 {@code docker-compose.yml} 不注入，就是 DR-73 的复发。</p>
+ * 且键位要一路通到编排层——只加 yml 占位符而 {@code deploy/docker-compose.yml} 不注入，就是 DR-73 的复发。</p>
  */
 class LlmProviderEndpointConfigGuardTest {
 
@@ -72,7 +72,8 @@ class LlmProviderEndpointConfigGuardTest {
     @Test
     @DisplayName("compose 必须把这些键注入 backend（yml 有落点、编排到不了＝DR-73 同族复发）")
     void composeInjectsEndpointKeys() throws IOException {
-        String compose = Files.readString(Path.of("..", "docker-compose.yml"), StandardCharsets.UTF_8);
+        String compose = Files.readString(
+                Path.of("..", "deploy", "docker-compose.yml"), StandardCharsets.UTF_8);
         assertThat(compose).as("compose 未注入 AI_PROVIDER").contains("AI_PROVIDER:");
         assertThat(compose).as("compose 未注入 DEEPSEEK_BASE_URL").contains("DEEPSEEK_BASE_URL:");
     }

@@ -2,7 +2,7 @@
 
 - **校准日期**：2026-09-07
 - **校准依据**：本机原生真实负载压测（无 Docker，等价 Prometheus 采集）
-- **目标文件**：`monitoring/prometheus/alert_rules.yml`
+- **目标文件**：`deploy/monitoring/prometheus/alert_rules.yml`
 - **结论**：14 条中 **13 条经实测验证为合理阈值予以保留**，**1 条（HttpP99LatencyHigh）因聚合指标被 AI 路径污染，已按 §4.3 建议拆分为两条**——非 AI 路径 P99>2s（保留并排除 `/api/ai/*`）+ AI 路径 P99>8s（新增 `AiP99LatencyHigh`，归入 `aicourse-ai` 组）。所有阈值现已具备可回溯的实测统计量，移除去"演示初值"标签。
 
 ---

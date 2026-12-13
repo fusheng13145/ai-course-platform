@@ -6,7 +6,7 @@
 # 原 .github/workflows/ci.yml 的 "Docker Images Build" 作业（工作流已于 2026-12-03 移除）。
 # 本机未构建、未验证，不得把本脚本的存在当成“镜像已构建通过”。
 #
-# 构建范围（docker-compose.yml 中带 build: 的三个服务）：
+# 构建范围（deploy/docker-compose.yml 中带 build: 的三个服务）：
 #   - backend      （Spring Boot，Java 21，profile: full）
 #   - frontend     （Vite 构建 + nginx 运行，profile: full）
 #   - engine-hub   （Python 四能力单口 :8600，profile: python）
@@ -52,15 +52,15 @@ for key in MYSQL_ROOT_PASSWORD REDIS_PASSWORD JWT_SECRET APP_ADMIN_INITIAL_PASSW
 done
 
 echo "[1/3] 校验 compose 插值"
-docker compose -f docker-compose.yml config -q
+docker compose -f deploy/docker-compose.yml config -q
 
 # backend/frontend 在 profiles: ["full"]，engine-hub 在 profiles: ["python"]；
 # 只写 --profile python 会跳过 backend/frontend，必须两个 profile 同时启用。
 echo "[2/3] 构建 backend / frontend / engine-hub"
 if [ "$NO_PULL" -eq 0 ]; then
-    docker compose --profile full --profile python build --pull
+    docker compose -f deploy/docker-compose.yml --profile full --profile python build --pull
 else
-    docker compose --profile full --profile python build
+    docker compose -f deploy/docker-compose.yml --profile full --profile python build
 fi
 
 echo "[3/3] 本机构建产物"

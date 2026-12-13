@@ -143,7 +143,7 @@ start.bat
 - 本地 HTTP 联调需 `COOKIE_SECURE=false`、`REQUIRE_HTTPS=false`、`CSRF_ENABLED=false`（`start.bat` 的 all/backend 模式已代劳）；CSRF 校验失败返回 403 并提示缺失 `X-XSRF-TOKEN`。
 - **依赖源已迁到官方 registry**：`frontend/package-lock.json` 的 `resolved` 全部为 `registry.npmjs.org`（仅 xlsx 的 `cdn.sheetjs.com` tarball 原样保留）。本机**不需要为此改 npm 配置**——npm 默认的 `replace-registry-host=npmjs` 会把官方主机名重写到你所配置的镜像源，同一份 lockfile 可服务原 CI（官方源）与本机（镜像提速），`integrity` 哈希与源无关。
 
-> Docker／Compose 与“一台云主机上线”的全部内容已收在 `docs/部署文档.md` §1／§6／§7。**当前阶段本机不使用 Docker**；编排尚未在真实环境实跑，TLS、恢复演练、容量压测与 deploy secrets 仍挂账。
+> Docker／Compose 资产已统一收在 `deploy/`（入口 `deploy/docker-compose.yml`，每个文件的用途见 `deploy/README.md`）；“一台云主机上线”的完整要求见 `docs/部署文档.md` §1／§6／§7。**当前阶段本机不使用 Docker**；编排尚未在真实环境实跑，TLS、恢复演练、容量压测与 deploy secrets 仍挂账。
 
 ---
 
