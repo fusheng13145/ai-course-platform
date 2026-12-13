@@ -40,13 +40,13 @@ python -m uvicorn hub:app --host 127.0.0.1 --port 8600
 | `engine_hub/` | 单进程、单端口分发器（迁移期仍从旧模块名装配） |
 | `src/aicourse_engine/kg/` | 课程知识图谱实现 |
 | `src/aicourse_engine/finetune/` | LoRA 实现（`api.py` 契约层，`engine.py` 训练/推理，`samples.py`/`storage.py`/`models.py` 支撑） |
-| `src/aicourse_engine/rag/document_graph/` | DeepGraph 核心（生成层、配置、Neo4j 存储、`utils/` 建图/解析/检索） |
+| `src/aicourse_engine/rag/document_graph/` | DeepGraph 核心与 FastAPI 入口（`api.py`、生成层、配置、Neo4j 存储、`utils/` 建图/解析/检索） |
 | `src/aicourse_engine/rag/knowledge_base/` | 课程知识库 RAG（`api.py` 端点、`engine.py` 混合检索/HyDE/重排/生成、`retrieval.py`、`chunking.py`） |
 | `src/aicourse_engine/runtime/` | EngineHub 组合根（前缀分发、健康聚合、lifespan） |
 | `kg_service/` | KG 兼容入口（只 re-export） |
 | `fine_tune_service/` | 微调兼容入口（只 re-export） |
 | `engine_hub/` | Hub 兼容入口（只 re-export） |
-| `deepgraph_rag/` | DeepGraph/知识库兼容入口 + `api_server.py` 未拆入口 |
+| `deepgraph_rag/` | DeepGraph/知识库兼容入口 + 既有测试与数据目录 |
 
 ## 迁移目标
 

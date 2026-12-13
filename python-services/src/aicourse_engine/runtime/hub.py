@@ -19,8 +19,8 @@
 3. **lifespan 组合。** 三个子 app 的启动/关闭钩子按顺序进入同一个 AsyncExitStack，
    关闭时逆序退出；任一子 app 抛错不影响其它（各自异常在进入时被记录并继续）。
 
-4. **组合根只装配包入口。** KG 与微调直接 import `aicourse_engine.*.app`；DeepGraph
-   仍是未拆的 `api_server:app`，因此迁移期保留 `deepgraph_rag` 到 `sys.path`。
+4. **组合根只装配包入口。** KG、DeepGraph+知识库、微调均直接 import
+   `aicourse_engine.*.app`，不再依赖旧目录的模块平铺。
 
 用法：
     python -m uvicorn hub:app --host 0.0.0.0 --port 8600     # 在 python-services/engine_hub 下
@@ -41,8 +41,8 @@ from typing import Any, Callable, Dict, List, Tuple
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]  # python-services/
 
-# 组合根只需要加入尚未拆包的 DeepGraph 入口目录；KG / 微调走包导入。
-_ENGINE_DIRS = ("deepgraph_rag",)
+# 组合根只装配包入口；旧目录的兼容 wrapper 不再是运行依赖。
+_ENGINE_DIRS: Tuple[str, ...] = ()
 for _d in _ENGINE_DIRS:
     _path = str(ROOT / _d)
     if _path not in sys.path:
@@ -63,8 +63,8 @@ _SKIP = {
 # 前缀 -> (能力名, 模块名)；模块名用于 import 后取 `app`
 _ROUTES: Tuple[Tuple[str, str, str], ...] = (
     ("/api/v1/graph", "kg", "aicourse_engine.kg.app"),
-    ("/api/v1/deepgraph", "deepgraph", "api_server"),
-    ("/api/v1/rag", "deepgraph", "api_server"),   # Q-03 收敛：知识库 9 端点已并入同一 app
+    ("/api/v1/deepgraph", "deepgraph", "aicourse_engine.rag.document_graph.api"),
+    ("/api/v1/rag", "deepgraph", "aicourse_engine.rag.document_graph.api"),   # Q-03 收敛：知识库 9 端点已并入同一 app
     ("/api/v1/fine-tune", "ft", "aicourse_engine.finetune.app"),
     # LoRA 权重下载路由是根路径（/weights/{name}），不属于 /api/v1/fine-tune 前缀；
     # legacy 分离布局退役后必须由 hub 原样转发，否则 export 返回的 download_url 直接 404。
