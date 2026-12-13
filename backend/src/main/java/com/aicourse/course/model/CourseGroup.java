@@ -1,4 +1,4 @@
-package com.aicourse.entity;
+package com.aicourse.course.model;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;

@@ -1,16 +1,16 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.CourseGroup;
-import com.aicourse.entity.CourseGroupMember;
+import com.aicourse.course.model.CourseGroup;
+import com.aicourse.course.model.CourseGroupMember;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseEnrollmentMapper;
-import com.aicourse.mapper.CourseGroupMemberMapper;
-import com.aicourse.mapper.CourseGroupMapper;
+import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
+import com.aicourse.course.infrastructure.CourseGroupMapper;
 import com.aicourse.mapper.UserMapper;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.vo.CourseGroupVOs;
+import com.aicourse.course.model.CourseGroupVOs;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

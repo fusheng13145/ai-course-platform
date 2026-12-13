@@ -1,7 +1,8 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
+import com.aicourse.controller.ControllerTestBase;
 
-import com.aicourse.service.CourseGroupService;
-import com.aicourse.vo.CourseGroupVOs;
+import com.aicourse.course.domain.CourseGroupService;
+import com.aicourse.course.model.CourseGroupVOs;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;

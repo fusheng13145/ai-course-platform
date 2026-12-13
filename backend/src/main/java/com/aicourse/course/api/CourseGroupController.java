@@ -1,11 +1,11 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.CourseGroupAutoDTO;
-import com.aicourse.dto.CourseGroupMembersDTO;
-import com.aicourse.dto.CourseGroupSaveDTO;
-import com.aicourse.service.CourseGroupService;
-import com.aicourse.vo.CourseGroupVOs;
+import com.aicourse.course.api.dto.CourseGroupAutoDTO;
+import com.aicourse.course.api.dto.CourseGroupMembersDTO;
+import com.aicourse.course.api.dto.CourseGroupSaveDTO;
+import com.aicourse.course.domain.CourseGroupService;
+import com.aicourse.course.model.CourseGroupVOs;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

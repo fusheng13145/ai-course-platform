@@ -1,6 +1,6 @@
-package com.aicourse.service;
+package com.aicourse.course.domain;
 
-import com.aicourse.vo.CourseGroupVOs;
+import com.aicourse.course.model.CourseGroupVOs;
 import org.springframework.security.core.Authentication;
 
 /** 课程固定分组（V60）：教师建组/分配，学生查看自己所在组。 */

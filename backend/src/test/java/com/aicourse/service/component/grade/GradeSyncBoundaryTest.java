@@ -13,7 +13,7 @@ import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.mapper.ClassroomQuizActivityMapper;
 import com.aicourse.mapper.ClassroomQuizAnswerMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
-import com.aicourse.mapper.CourseGroupMemberMapper;
+import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
 import com.aicourse.mapper.DiscussionPostMapper;
 import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.mapper.ExamPaperMapper;
