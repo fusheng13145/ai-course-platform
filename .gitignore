@@ -20,6 +20,8 @@ Thumbs.db
 # 构建产物
 target/
 dist/
+build/
+*.egg-info/
 node_modules/
 # 运维数据（含敏感数据，切勿提交）
 # 应用内备份与项目冷备统一忽略：data/backups 收纳 storage 迁移、drill、uploads-migration
