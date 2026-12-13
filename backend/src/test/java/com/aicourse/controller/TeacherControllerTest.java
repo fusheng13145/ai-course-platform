@@ -10,7 +10,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.course.domain.TaskService;

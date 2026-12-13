@@ -4,7 +4,7 @@ import com.aicourse.entity.LoginLog;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.LoginLogMapper;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.mapper.UserMapper;

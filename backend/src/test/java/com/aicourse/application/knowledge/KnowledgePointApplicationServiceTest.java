@@ -1,15 +1,15 @@
 package com.aicourse.application.knowledge;
 
 import com.aicourse.common.PagedResponse;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
-import com.aicourse.vo.KnowledgeGraphVO;
-import com.aicourse.vo.KnowledgePointRelationsVO;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
+import com.aicourse.knowledge.api.vo.KnowledgeGraphVO;
+import com.aicourse.knowledge.api.vo.KnowledgePointRelationsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

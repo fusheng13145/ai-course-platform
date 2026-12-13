@@ -4,7 +4,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.JsonUtils;
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.RubricScoreDTO;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;

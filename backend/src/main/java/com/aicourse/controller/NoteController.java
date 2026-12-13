@@ -4,7 +4,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.FavoriteDTO;
 import com.aicourse.dto.NoteRequestDTO;
-import com.aicourse.vo.KnowledgeVOs;
+import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.aicourse.entity.Note;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.NoteService;

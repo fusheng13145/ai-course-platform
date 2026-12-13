@@ -1,4 +1,5 @@
 package com.aicourse.controller;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.controller.AIController;
 import com.aicourse.entity.AiChatMessage;
 import com.aicourse.entity.AiChatSession;
@@ -76,7 +77,7 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.AiAssistantService aiAssistantService;
     @MockitoBean
-    private com.aicourse.service.KnowledgePointService knowledgePointService;
+    private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @MockitoBean
     private com.aicourse.service.LearningRecommendationService learningRecommendationService;
     @MockitoBean

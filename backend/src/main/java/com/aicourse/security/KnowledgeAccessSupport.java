@@ -2,10 +2,10 @@ package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

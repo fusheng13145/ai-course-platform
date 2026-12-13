@@ -2,11 +2,11 @@ package com.aicourse.config;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.RolePermission;
 import com.aicourse.vo.ExamPaperDetailVO;
-import com.aicourse.vo.KnowledgeTreeNodeVO;
+import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
 import com.aicourse.vo.ProctorThresholdVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;

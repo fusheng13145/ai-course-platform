@@ -1,7 +1,8 @@
 package com.aicourse.controller;
 
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.service.AIService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.KnowledgePointRelationService knowledgePointRelationService;
+    private com.aicourse.knowledge.domain.KnowledgePointRelationService knowledgePointRelationService;
 
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;

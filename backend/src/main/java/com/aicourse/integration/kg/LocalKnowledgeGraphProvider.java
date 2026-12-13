@@ -1,11 +1,11 @@
 package com.aicourse.integration.kg;
 
-import com.aicourse.domain.knowledge.RelationType;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.RelationType;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.integration.ContractPaths;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayDeque;

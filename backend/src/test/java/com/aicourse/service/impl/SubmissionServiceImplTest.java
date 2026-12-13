@@ -9,7 +9,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.PlagiarismCheckService;
 import com.aicourse.service.RAGService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.aicourse.service.component.submission.SubmissionGradeComponent;

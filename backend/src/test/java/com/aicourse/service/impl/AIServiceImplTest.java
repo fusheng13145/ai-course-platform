@@ -1,7 +1,8 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
@@ -61,7 +62,7 @@ class AIServiceImplTest {
     private com.aicourse.service.AiCallLogService aiCallLogService;
     /** 降级接地桩：默认返回空课程知识点，具体用例按需打桩。 */
     @Mock
-    private com.aicourse.service.KnowledgePointService knowledgePointService;
+    private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
 
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
     private AIServiceImpl service;

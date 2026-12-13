@@ -2,14 +2,14 @@ package com.aicourse.service.component.sys;
 
 import com.aicourse.common.JsonUtils;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.LoginLog;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.User;
 import com.aicourse.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.LoginLogMapper;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.mapper.UserMapper;

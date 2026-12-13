@@ -1,10 +1,10 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.KnowledgePointNameUtils;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.QuestionKnowledgePoint;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.QuestionKnowledgePointMapper;
 import com.aicourse.service.QuestionKnowledgePointService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

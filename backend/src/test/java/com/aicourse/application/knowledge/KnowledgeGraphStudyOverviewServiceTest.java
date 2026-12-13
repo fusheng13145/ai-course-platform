@@ -1,20 +1,20 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.entity.ChapterKnowledgePoint;
+import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.ChapterKnowledgePointService;
+import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.UserService;
 import com.aicourse.course.domain.chapter.ChapterOutlineComponent;
 import com.aicourse.service.component.learning.KnowledgeMasteryComponent;
-import com.aicourse.vo.KnowledgeGraphStudyOverviewVO;
+import com.aicourse.knowledge.api.vo.KnowledgeGraphStudyOverviewVO;
 import com.aicourse.vo.MasteryVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

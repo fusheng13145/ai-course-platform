@@ -6,7 +6,7 @@ import com.aicourse.entity.User;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,10 +1,10 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.WrongQuestionMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.vo.WrongQuestionGroupVO;

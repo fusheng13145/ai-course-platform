@@ -2,7 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
@@ -11,7 +11,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.course.domain.TaskService;

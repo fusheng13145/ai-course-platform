@@ -1,5 +1,6 @@
 package com.aicourse.service;
 
+import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.vo.WrongQuestionGroupVO;
@@ -114,7 +115,7 @@ public interface WrongQuestionService extends com.baomidou.mybatisplus.extension
      * @param courseId  课程ID（可选）
      * @return 每个知识点的画像条目；没有错题时返回空列表
      */
-    List<com.aicourse.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId);
+    List<com.aicourse.knowledge.api.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId);
 
     /**
      * 错题统计

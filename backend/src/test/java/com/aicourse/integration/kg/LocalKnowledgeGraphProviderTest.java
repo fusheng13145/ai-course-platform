@@ -1,10 +1,10 @@
 package com.aicourse.integration.kg;
 
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.integration.ContractPaths;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

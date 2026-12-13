@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.knowledge.domain.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.controller.QuestionController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Question;
@@ -48,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class QuestionControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.KnowledgePointRelationService knowledgePointRelationService;
+    private com.aicourse.knowledge.domain.KnowledgePointRelationService knowledgePointRelationService;
 
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
@@ -64,7 +66,7 @@ class QuestionControllerTest extends ControllerTestBase {
     @MockitoBean
     private AIService aiService;
     @MockitoBean
-    private com.aicourse.service.KnowledgePointService knowledgePointService;
+    private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @MockitoBean
     private com.aicourse.service.component.ai.AiGenerationPolicy aiGenerationPolicy;
     @MockitoBean

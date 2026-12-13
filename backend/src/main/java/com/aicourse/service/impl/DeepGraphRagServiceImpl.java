@@ -1,10 +1,10 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.integration.ContractPaths;
-import com.aicourse.domain.knowledge.PointType;
-import com.aicourse.domain.knowledge.RelationType;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.PointType;
+import com.aicourse.knowledge.model.RelationType;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.integration.deepgraph.DisabledDeepGraphRagProvider;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphEdge;
@@ -14,8 +14,8 @@ import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieva
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphCourseGraphData;
 import com.aicourse.integration.deepgraph.HttpDeepGraphRagProvider;
 import com.aicourse.service.DeepGraphRagService;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;

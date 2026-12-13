@@ -1,14 +1,14 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.domain.knowledge.GraphSnapshotVersion;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.GraphSnapshotVersion;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
-import com.aicourse.vo.KnowledgeOverviewVO;
-import com.aicourse.vo.KnowledgeVOs;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
+import com.aicourse.knowledge.api.vo.KnowledgeOverviewVO;
+import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;

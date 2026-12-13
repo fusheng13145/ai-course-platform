@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.application.question.QuestionKnowledgePointApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.QuestionKnowledgePointBindDTO;
-import com.aicourse.vo.KnowledgeVOs;
+import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -1,6 +1,6 @@
 package com.aicourse.util;
 
-import com.aicourse.domain.knowledge.PointType;
+import com.aicourse.knowledge.model.PointType;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.User;
 import com.fasterxml.jackson.databind.JsonNode;

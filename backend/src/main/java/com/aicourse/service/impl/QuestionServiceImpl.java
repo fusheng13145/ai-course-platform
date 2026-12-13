@@ -1,13 +1,15 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.knowledge.domain.KnowledgePointServiceImpl;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.common.JsonUtils;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.service.QuestionKnowledgePointService;

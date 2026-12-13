@@ -1,15 +1,15 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointResource;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointResource;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.KnowledgePointResourceService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointResourceService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.ResourceService;
-import com.aicourse.vo.KnowledgePointResourceBindVO;
-import com.aicourse.vo.KnowledgeVOs;
+import com.aicourse.knowledge.api.vo.KnowledgePointResourceBindVO;
+import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.aicourse.vo.ResourceVOs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

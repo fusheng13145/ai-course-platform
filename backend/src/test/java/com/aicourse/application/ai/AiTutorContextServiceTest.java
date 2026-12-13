@@ -2,10 +2,10 @@ package com.aicourse.application.ai;
 
 import com.aicourse.application.knowledge.CourseLearningMapService;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.vo.CourseLearningMapVO;
 import com.aicourse.vo.ResourceVOs;
 import com.aicourse.course.api.vo.TaskVO;

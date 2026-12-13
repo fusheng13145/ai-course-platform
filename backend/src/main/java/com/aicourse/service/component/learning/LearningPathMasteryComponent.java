@@ -1,7 +1,7 @@
 package com.aicourse.service.component.learning;
 
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.WrongQuestionGroupVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

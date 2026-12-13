@@ -1,14 +1,17 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
+import com.aicourse.knowledge.domain.KnowledgePointServiceImpl;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.common.ApiCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.KnowledgePointMapper;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.WrongQuestionMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
@@ -310,7 +313,7 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
     }
 
     @Override
-    public List<com.aicourse.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId) {
+    public List<com.aicourse.knowledge.api.vo.KnowledgeProfileVO> getKnowledgeProfile(Long studentId, Long courseId) {
         LambdaQueryWrapper<WrongQuestion> queryWrapper = new LambdaQueryWrapper<WrongQuestion>()
                 .eq(WrongQuestion::getStudentId, studentId)
                 .eq(courseId != null, WrongQuestion::getCourseId, courseId);
@@ -333,7 +336,7 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
             long total = items.size();
             long mastered = items.stream().filter(wq -> Boolean.TRUE.equals(wq.getMastered())).count();
             double rate = total == 0 ? 0 : Math.round((double) mastered / total * 1000) / 10.0;
-            com.aicourse.vo.KnowledgeProfileVO profile = new com.aicourse.vo.KnowledgeProfileVO();
+            com.aicourse.knowledge.api.vo.KnowledgeProfileVO profile = new com.aicourse.knowledge.api.vo.KnowledgeProfileVO();
             profile.setKnowledgePointId(idByName.get(entry.getKey()));
             profile.setKnowledgePointName(entry.getKey());
             profile.setTotalCount(total);
@@ -348,9 +351,9 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
             profile.setLevel(rate >= 80 ? "GOOD" : rate >= 50 ? "ATTENTION" : "WEAK");
             return profile;
         })
-                .sorted(Comparator.comparingLong(com.aicourse.vo.KnowledgeProfileVO::getUnmasteredCount)
+                .sorted(Comparator.comparingLong(com.aicourse.knowledge.api.vo.KnowledgeProfileVO::getUnmasteredCount)
                         .reversed()
-                        .thenComparing(com.aicourse.vo.KnowledgeProfileVO::getKnowledgePointName))
+                        .thenComparing(com.aicourse.knowledge.api.vo.KnowledgeProfileVO::getKnowledgePointName))
                 .toList();
     }
 

@@ -43,9 +43,10 @@ class ContractLiteralGuardTest {
     private static final List<String> FORBIDDEN_MODE_LITERALS =
             List.of("\"ENGINE\"", "\"LOCAL\"", "\"UNAVAILABLE\"");
 
-    /** 相对模块根（Maven surefire 的工作目录是 backend/）。 */
-    private static final Path CONTROLLER_SOURCE_DIR =
-            Paths.get("src", "main", "java", "com", "aicourse", "controller");
+    /** 相对模块根（Maven surefire 的工作目录是 backend/）。扫描全包，不钉旧 controller/ 目录：
+     * 域切片后控制器会迁到 {@code <domain>/api}，钉目录会让守卫在迁移时“空集恒绿”。 */
+    private static final Path SOURCE_ROOT =
+            Paths.get("src", "main", "java", "com", "aicourse");
 
     @Test
     @DisplayName("控制器层不得出现 mode 字面量（应统一走 ContractPaths.MODE_*）")
@@ -104,21 +105,21 @@ class ContractLiteralGuardTest {
 
     /** 枚举控制器源码文件；目录不存在时**显式失败**，不返回空集（空集会让他断言恒绿）。 */
     private List<Path> controllerSources() throws IOException {
-        Path dir = CONTROLLER_SOURCE_DIR;
+        Path dir = SOURCE_ROOT;
         if (!Files.isDirectory(dir)) {
             // 少数执行入口（如 IDE 直接跑测试）工作目录可能不是模块根，向上回退一级再找一次。
-            Path fallback = Paths.get("backend").resolve(CONTROLLER_SOURCE_DIR);
+            Path fallback = Paths.get("backend").resolve(SOURCE_ROOT);
             if (Files.isDirectory(fallback)) {
                 dir = fallback;
             }
         }
         assertThat(Files.isDirectory(dir))
-                .as("找不到控制器源码目录：%s（工作目录=%s）；守卫不得在找不到源码时静默通过",
+                .as("找不到 Java 源码目录：%s（工作目录=%s）；守卫不得在找不到源码时静默通过",
                         dir, Paths.get("").toAbsolutePath())
                 .isTrue();
 
         try (Stream<Path> walk = Files.walk(dir)) {
-            return walk.filter(p -> p.toString().endsWith(".java"))
+            return walk.filter(p -> p.getFileName().toString().endsWith("Controller.java"))
                     .filter(Files::isRegularFile)
                     .sorted()
                     .toList();

@@ -1,5 +1,8 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
+import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
@@ -35,7 +38,7 @@ class WrongQuestionServiceImplTest {
 
     @Mock private QuestionService questionService;
     @Mock private WrongQuestionMapper wrongQuestionMapper;
-    @Mock private com.aicourse.mapper.KnowledgePointMapper knowledgePointMapper;
+    @Mock private com.aicourse.knowledge.infrastructure.KnowledgePointMapper knowledgePointMapper;
     @Mock private AIService aiService;
 
     @InjectMocks private WrongQuestionServiceImpl wrongQuestionService;
@@ -49,7 +52,7 @@ class WrongQuestionServiceImplTest {
                 new org.apache.ibatis.builder.MapperBuilderAssistant(
                         new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
-                assistant, com.aicourse.entity.KnowledgePoint.class);
+                assistant, com.aicourse.knowledge.model.KnowledgePoint.class);
         ReflectionTestUtils.setField(wrongQuestionService, "baseMapper", wrongQuestionMapper);
 
         testWrongQuestion = new WrongQuestion();
@@ -440,16 +443,16 @@ class WrongQuestionServiceImplTest {
         Question q4 = question(204L, "");
         when(questionService.listByIds(any())).thenReturn(List.of(q1, q2, q3, q4));
 
-        com.aicourse.entity.KnowledgePoint tcp = new com.aicourse.entity.KnowledgePoint();
+        com.aicourse.knowledge.model.KnowledgePoint tcp = new com.aicourse.knowledge.model.KnowledgePoint();
         tcp.setId(9L);
         tcp.setName("TCP握手");
         when(knowledgePointMapper.selectList(any())).thenReturn(List.of(tcp));
 
-        List<com.aicourse.vo.KnowledgeProfileVO> profile =
+        List<com.aicourse.knowledge.api.vo.KnowledgeProfileVO> profile =
                 wrongQuestionService.getKnowledgeProfile(100L, 10L);
 
         assertEquals(3, profile.size());
-        com.aicourse.vo.KnowledgeProfileVO first = profile.get(0);
+        com.aicourse.knowledge.api.vo.KnowledgeProfileVO first = profile.get(0);
         assertEquals("TCP握手", first.getKnowledgePointName());
         assertEquals(9L, first.getKnowledgePointId());
         assertEquals(2, first.getTotalCount());
@@ -458,7 +461,7 @@ class WrongQuestionServiceImplTest {
         assertEquals(0.0, first.getMasteryRate());
         assertEquals("WEAK", first.getLevel());
 
-        com.aicourse.vo.KnowledgeProfileVO good = profile.stream()
+        com.aicourse.knowledge.api.vo.KnowledgeProfileVO good = profile.stream()
                 .filter(item -> "拥塞控制".equals(item.getKnowledgePointName()))
                 .findFirst().orElseThrow();
         assertEquals(1, good.getMasteredCount());

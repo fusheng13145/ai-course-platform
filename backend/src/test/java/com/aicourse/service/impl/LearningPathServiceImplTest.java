@@ -1,11 +1,11 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.LearningPath;
 import com.aicourse.entity.LearningPathNode;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.mapper.LearningPathMapper;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.LearningPathNodeService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.learning.LearningPathGenerateComponent;

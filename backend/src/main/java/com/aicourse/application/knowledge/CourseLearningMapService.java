@@ -1,18 +1,18 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.entity.ChapterKnowledgePoint;
+import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamPaperStatus;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Resource;
 import com.aicourse.course.model.Task;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.ChapterKnowledgePointService;
+import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.vo.CourseLearningMapVO;

@@ -2,7 +2,7 @@ package com.aicourse.service.component.ai;
 
 import com.aicourse.common.AiCallContext;
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.User;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
@@ -11,7 +11,7 @@ import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.DeepGraphRagService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.RAGService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.QaSourceVO;

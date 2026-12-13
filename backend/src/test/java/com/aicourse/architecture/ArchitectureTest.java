@@ -248,8 +248,7 @@ class ArchitectureTest {
      * 与 CRUD 守卫编排下移到 {@code application.knowledge}。 */
     @ArchTest
     static final ArchRule knowledgeControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
-                    .and().haveSimpleName("KnowledgeController")
+            noClasses().that().haveSimpleName("KnowledgeController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
 

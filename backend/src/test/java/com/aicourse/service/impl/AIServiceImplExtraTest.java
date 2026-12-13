@@ -1,5 +1,6 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
@@ -67,7 +68,7 @@ class AIServiceImplExtraTest {
     /** 落库服务桩：本测试不设 AiCallContext 作用域，故不会有任何 record 交互。 */
     @Mock com.aicourse.service.AiCallLogService aiCallLogService;
     /** 降级接地桩：默认返回空课程知识点（降级 prompt 走“无知识库”分支）。 */
-    @Mock com.aicourse.service.KnowledgePointService knowledgePointService;
+    @Mock com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
 
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
     private AIServiceImpl service;

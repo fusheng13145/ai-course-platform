@@ -1,6 +1,6 @@
 package com.aicourse.service.component.ai;
 
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.vo.QaAnswerVO;

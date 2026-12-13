@@ -1,16 +1,16 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.dto.KnowledgeExtractionApplyDTO;
-import com.aicourse.entity.ChapterKnowledgePoint;
+import com.aicourse.knowledge.api.dto.KnowledgeExtractionApplyDTO;
+import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.KnowledgePoint;
-import com.aicourse.entity.KnowledgePointRelation;
+import com.aicourse.knowledge.model.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.ChapterKnowledgePointService;
+import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.KnowledgePointRelationService;
-import com.aicourse.service.KnowledgePointService;
-import com.aicourse.vo.KnowledgeExtractionPreviewVO;
+import com.aicourse.knowledge.domain.KnowledgePointRelationService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
+import com.aicourse.knowledge.api.vo.KnowledgeExtractionPreviewVO;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

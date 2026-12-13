@@ -1,4 +1,5 @@
 package com.aicourse.controller;
+import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
 import com.aicourse.controller.WrongQuestionController;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
@@ -313,7 +314,7 @@ class WrongQuestionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /wrong-questions/knowledge-profile - 画像条目透传且按登录用户查询")
     void knowledgeProfile_returns_items() throws Exception {
-        com.aicourse.vo.KnowledgeProfileVO item = new com.aicourse.vo.KnowledgeProfileVO();
+        com.aicourse.knowledge.api.vo.KnowledgeProfileVO item = new com.aicourse.knowledge.api.vo.KnowledgeProfileVO();
         item.setKnowledgePointName("TCP握手");
         item.setTotalCount(3);
         item.setMasteredCount(1);

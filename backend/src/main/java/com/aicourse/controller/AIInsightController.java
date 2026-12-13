@@ -9,7 +9,7 @@ import com.aicourse.security.AIAccessSupport;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.KnowledgePointService;
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.LearningRecommendationService;
 import com.aicourse.common.AiCallContext;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

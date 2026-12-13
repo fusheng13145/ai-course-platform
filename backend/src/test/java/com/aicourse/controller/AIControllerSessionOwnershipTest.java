@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.QaAskDTO;
 import com.aicourse.dto.QaContinueDTO;
@@ -54,7 +55,7 @@ class AIControllerSessionOwnershipTest {
     @Mock private CourseService courseService;
     @Mock private AiChatSessionService aiChatSessionService;
     @Mock private LearningRecommendationService learningRecommendationService;
-    @Mock private com.aicourse.service.KnowledgePointService knowledgePointService;
+    @Mock private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @Mock private com.aicourse.security.CourseAccessControl courseAccessControl;
     @Mock private com.aicourse.application.ai.AiTutorContextService tutorContextService;
     @Mock private Authentication auth;

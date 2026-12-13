@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -153,7 +154,7 @@ public class WrongQuestionController {
      * 供「画像」视图回答「哪几个知识点最薄弱」，不把整本错题拉进页面。</p>
      */
     @GetMapping("/knowledge-profile")
-    public ApiResponse<List<com.aicourse.vo.KnowledgeProfileVO>> knowledgeProfile(
+    public ApiResponse<List<com.aicourse.knowledge.api.vo.KnowledgeProfileVO>> knowledgeProfile(
             @RequestParam(required = false) Long courseId,
             Authentication auth) {
         Long userId = (Long) auth.getPrincipal();

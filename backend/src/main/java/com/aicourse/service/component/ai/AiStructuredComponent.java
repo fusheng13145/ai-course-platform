@@ -1,7 +1,7 @@
 package com.aicourse.service.component.ai;
 
 import com.aicourse.common.JsonUtils;
-import com.aicourse.entity.KnowledgePoint;
+import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.integration.rag.RagContract.RagSource;
