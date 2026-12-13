@@ -14,7 +14,7 @@ class FakeHttpError(Exception):
 
 @pytest.fixture()
 def backend_mod(monkeypatch):
-    from aicourse_ai.capabilities.retrieval.document_graph import service as backend
+    from aicourse_ai.capabilities.retrieval.docgraph import service as backend
 
     monkeypatch.setattr(backend.config, "ai_provider", lambda: "deepseek")
     calls = {"cloud": 0, "local": 0}
@@ -114,7 +114,7 @@ def test_explicit_ollama_skips_cloud(backend_mod, monkeypatch):
 
 def test_generate_answer_falls_back_to_ollama_on_401(monkeypatch):
     """knowledge_engine 有自己的 _call_deepseek/_call_ollama，不能只看 backend.call_llm。"""
-    from aicourse_ai.capabilities.retrieval.knowledge_base import service as ke
+    from aicourse_ai.capabilities.retrieval.corpus import service as ke
 
     monkeypatch.setenv("AI_PROVIDER", "deepseek")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
@@ -129,7 +129,7 @@ def test_generate_answer_falls_back_to_ollama_on_401(monkeypatch):
 
 def test_generate_answer_timeout_stays_extractive(monkeypatch):
     import httpx
-    from aicourse_ai.capabilities.retrieval.knowledge_base import service as ke
+    from aicourse_ai.capabilities.retrieval.corpus import service as ke
 
     monkeypatch.setenv("AI_PROVIDER", "deepseek")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")

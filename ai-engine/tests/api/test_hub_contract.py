@@ -2,7 +2,7 @@
 
 1. **前缀不剥离**：`/api/v1/graph/health` 必须命中原 kg 服务的全路径路由；
    若实现改成 Starlette `Mount`（剥前缀），该路径会变成 `/health` 而 404 —— 这条钉死它。
-2. **能力一个不少**：kg / deepgraph / rag / ft 四个能力视图在 `/health` 里都 ready，
+2. **能力一个不少**：kg / retrieval / ft 三个能力视图在 `/health` 里都 ready，
    缺依赖时如实 degraded（不静默当成 ok）。
 3. **未知前缀 fail-closed**：不在名单里的路径返回 404 且列出可用前缀，
    而不是把请求吞掉或回落到某个子 app（后者会让错路由"看起来成功"）。
@@ -24,7 +24,7 @@ def client():
     return TestClient(hub.app)
 
 
-CAPABILITIES = ("kg", "deepgraph", "rag", "ft")
+CAPABILITIES = ("kg", "retrieval", "ft")
 
 
 def _ready(capability: str) -> bool:
@@ -58,8 +58,12 @@ def test_hub_health_degraded_is_honest():
 ])
 def test_child_health_reachable_under_original_prefix(client, path):
     """子服务 health 端点在各自原始前缀下可达（证明前缀未被剥离）。"""
-    capability = "kg" if "/graph/" in path else "deepgraph" if "/deepgraph/" in path \
-        else "rag" if "/rag/" in path else "ft"
+    if "/graph/" in path:
+        capability = "kg"
+    elif "/deepgraph/" in path or "/rag/" in path:
+        capability = "retrieval"
+    else:
+        capability = "ft"
     if not _ready(capability):
         pytest.skip(f"{capability} 引擎未加载（依赖缺失），跳过该前缀")
     response = client.get(path)

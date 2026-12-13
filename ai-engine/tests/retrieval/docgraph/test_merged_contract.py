@@ -27,12 +27,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
-from aicourse_ai.capabilities.retrieval.document_graph import api as api_server
-from aicourse_ai.capabilities.retrieval.knowledge_base import api as knowledge_api
-from aicourse_ai.capabilities.retrieval.knowledge_base import service as knowledge_engine
+from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
+from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
+from aicourse_ai.capabilities.retrieval.corpus import api as knowledge_api
+from aicourse_ai.capabilities.retrieval.corpus import service as knowledge_engine
 
-client = TestClient(api_server.app)
+client = TestClient(retrieval_app)
 
 
 # ---------------- 1. 引擎搬迁完整性（退役副本已删除，改为源码标记守卫） ----------------
@@ -113,7 +113,7 @@ def _api_signatures(app):
 
 
 def test_all_8002_routes_exist_on_merged_app():
-    merged = _api_signatures(api_server.app)
+    merged = _api_signatures(retrieval_app)
     missing = sorted(_RAG_GOLDEN - merged)
     assert not missing, f"合并服务缺少原 8002 端点（能力降级）: {missing}"
     # 反向确认：/api/v1/rag 的路径集合不多不少（多出来的端点必须先改契约再改这里）
@@ -137,7 +137,7 @@ def test_deepgraph_routes_unchanged():
         "/api/v1/deepgraph/learning-path",
         "/api/v1/deepgraph/course-graph",
     }
-    paths = {p for p, _ in _api_signatures(api_server.app)}
+    paths = {p for p, _ in _api_signatures(retrieval_app)}
     assert expected <= paths, f"deepgraph 端点丢失: {sorted(expected - paths)}"
 
 

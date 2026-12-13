@@ -271,8 +271,8 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     read = set()
     for rel in (
         "ai-engine/src/aicourse_ai/capabilities/knowledge_graph/repository.py",
-        "ai-engine/src/aicourse_ai/capabilities/retrieval/knowledge_base/service.py",
-        "ai-engine/src/aicourse_ai/capabilities/retrieval/knowledge_base/store.py",
+        "ai-engine/src/aicourse_ai/capabilities/retrieval/corpus/service.py",
+        "ai-engine/src/aicourse_ai/capabilities/retrieval/corpus/store.py",
         "ai-engine/src/aicourse_ai/capabilities/fine_tuning/llm.py",
         "ai-engine/src/aicourse_ai/capabilities/fine_tuning/service.py",
         "ai-engine/src/aicourse_ai/capabilities/fine_tuning/app.py",

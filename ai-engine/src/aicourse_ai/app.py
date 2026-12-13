@@ -3,8 +3,8 @@
 对外是一个进程、一个端口，内部按 HTTP 前缀把请求原样分发给三个能力子应用：
 
 * ``/api/v1/graph``       -> 课程知识图谱
-* ``/api/v1/deepgraph``   -> 文档图谱检索
-* ``/api/v1/rag``         -> 课程语料知识库检索（与文档图谱共用子应用）
+* ``/api/v1/deepgraph``   -> 检索（图增强策略）
+* ``/api/v1/rag``         -> 检索（语料策略）
 * ``/api/v1/fine-tune``   -> LoRA 微调
 * ``/weights``            -> LoRA 权重下载
 
@@ -37,8 +37,8 @@ _SKIP = {
 # 前缀 -> (能力名, 模块名)
 _ROUTES: Tuple[Tuple[str, str, str], ...] = (
     ("/api/v1/graph", "kg", "aicourse_ai.capabilities.knowledge_graph.app"),
-    ("/api/v1/deepgraph", "deepgraph", "aicourse_ai.capabilities.retrieval.document_graph.app"),
-    ("/api/v1/rag", "deepgraph", "aicourse_ai.capabilities.retrieval.document_graph.app"),
+    ("/api/v1/deepgraph", "retrieval", "aicourse_ai.capabilities.retrieval.app"),
+    ("/api/v1/rag", "retrieval", "aicourse_ai.capabilities.retrieval.app"),
     ("/api/v1/fine-tune", "ft", "aicourse_ai.capabilities.fine_tuning.app"),
     ("/weights", "ft", "aicourse_ai.capabilities.fine_tuning.app"),
 )
@@ -76,7 +76,7 @@ for _prefix, _capability, _module in _ROUTES:
 
 def _hub_health() -> Dict[str, Any]:
     services = []
-    for capability in ("kg", "deepgraph", "rag", "ft"):
+    for capability in ("kg", "retrieval", "ft"):
         modules = [m for _, c, m in _ROUTES if c == capability]
         skipped = capability in _SKIP
         ready = (not skipped) and all(_APPS_BY_MODULE.get(m) is not None for m in modules)

@@ -19,15 +19,15 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
-from aicourse_ai.capabilities.retrieval.document_graph import api as api_server
-from aicourse_ai.capabilities.retrieval.knowledge_base import api as knowledge_api
-from aicourse_ai.capabilities.retrieval.knowledge_base import service as rag_engine
+from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
+from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
+from aicourse_ai.capabilities.retrieval.corpus import api as knowledge_api
+from aicourse_ai.capabilities.retrieval.corpus import service as rag_engine
 
 # 测试正文里 `import rag_service` + `rag_service._engine_ready_for` 的桩化必须命中合并实现，
 # 否则桩打在已删除的退役模块上、断言打在合并端点上，会出现「真绿假绿」。
 sys.modules["rag_service"] = knowledge_api
-app = api_server.app
+app = retrieval_app
 MSG_RAG_UNAVAILABLE = knowledge_api.MSG_RAG_UNAVAILABLE
 
 

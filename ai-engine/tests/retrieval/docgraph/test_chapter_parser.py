@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from aicourse_ai.capabilities.retrieval.document_graph.pipeline.chaptering import CHAPTER_RE, split_textbook_chapters
+from aicourse_ai.capabilities.retrieval.docgraph.pipeline.chaptering import CHAPTER_RE, split_textbook_chapters
 
 
 class ChapterParserTest(unittest.TestCase):

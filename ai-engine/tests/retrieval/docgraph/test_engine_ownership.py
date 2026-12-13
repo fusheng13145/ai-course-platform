@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from aicourse_ai.capabilities.retrieval.document_graph import service as backend
-from aicourse_ai.capabilities.retrieval.document_graph import config
+from aicourse_ai.capabilities.retrieval.docgraph import service as backend
+from aicourse_ai.capabilities.retrieval.docgraph import config
 
 _HERE = Path(config.__file__).resolve().parent
 

@@ -13,7 +13,7 @@
 | **项目** | 校级大学生创新训练项目：**基于知识图谱 + LLM 的 AI 助教系统**，以《计算机网络》为样例课程 |
 | **交付** | 系统一套 + 研究报告一份 + 数据集 + 技术文档 + 测试报告 + 软著 + 论文 |
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
-| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**`ai-engine` 单工程**，包 `aicourse_ai`，`:8600` 单口承载 KG / DeepGraph / 知识库 RAG / LoRA；旧 `python-services` 仅回滚基线） |
+| **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**`ai-engine` 单工程**，包 `aicourse_ai`，`:8600` 单口承载三能力：KG / 检索（语料 + 文档图增强）/ LoRA；旧 `python-services` 仅回滚基线） |
 | **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python scripts/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
 | **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
@@ -85,7 +85,7 @@ python scripts/audit-stats.py
 | 8081 | e2e 后端 | 不要与日常 8080 混用 |
 | **5173** | 前端 Vite | **必须用 `localhost`**，`127.0.0.1` 连不上（只绑 `[::1]`） |
 | 5174 / 5175 | e2e / 视觉 | **5176+ 会被 CORS 白名单拒登录** |
-| **8600** | **EngineHub 单口（默认布局）** | `start-all.py` 的 `PORTS['hub']`；同一进程承载 `/api/v1/graph`、`/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune` 四前缀 |
+| **8600** | **EngineHub 单口（默认布局）** | `start-all.py` 的 `PORTS['hub']`；同一进程承载 `/api/v1/graph`、`/api/v1/rag`、`/api/v1/deepgraph`、`/api/v1/fine-tune`；后两者中 `/rag` 与 `/deepgraph` 是同一个检索能力的两种策略 |
 | 8001 / 8501 / 8003 | **已退役（2026-12-04）** | 不得再启动或引用；能力统一在 hub :8600，`ENGINE_LAYOUT` 开关与 compose legacy profile 均已删除 |
 | 9000 / 9001 | 本机 MinIO | `start-all.py` 在 `MINIO_ENABLED=true` 时启动原生进程；非 Docker |
 | 11434 | 本机 Ollama | `AI_PROVIDER=ollama` 或 `FT_LLM_PROVIDER=ollama` 时自动启动；缺模型只告警 |
@@ -144,7 +144,7 @@ python scripts/audit-stats.py
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
 | 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（Vitest、覆盖率、体积门、视觉基线不在此复制） |
-| Python / 启动器 | kg 61 passed（Neo4j 在线；离线为 60+1 skip）；deepgraph_rag **105 passed**；fine-tune **54 passed / 1 skipped**；engine_hub **10 passed**；`scripts/tests` **210 passed / 3 skipped**（2026-12-09 本轮实测；`test_refactor_baseline` 另 1 例红，原因是 4 个 12-09 新增超大文件早于本轮） |
+| Python / 启动器 | `ai-engine/tests` **244 passed / 1 skipped**（2026-12-13；skip 需 peft/transformers 与本地基座）；`scripts/tests` **259 passed / 3 skipped**（同日） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 编排入口 `deploy/docker-compose.yml`（文件用途见 `deploy/README.md`）；15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
@@ -175,7 +175,7 @@ python scripts/audit-stats.py
 ### 5.3 双引擎的真实含义（**M-13，别搞错**）
 
 - **Java 侧没有任何 RAG 引擎实现**：`integration/rag` 只有 `HttpRagProvider` / `DisabledRagProvider` / `RagContract`，全仓无 BM25 实现类。
-- 因此"双引擎" = **EngineHub :8600 内的知识库 RAG** ↔ **纯 LLM（无检索）**，不是"Java 也有一套检索"。
+- 因此"双引擎" = **EngineHub :8600 内检索能力的语料策略** ↔ **纯 LLM（无检索）**，不是"Java 也有一套检索"。
 - 切换键：
   - `RAG_PROVIDER=python`（默认）→ 调 EngineHub :8600 的 `/api/v1/rag/*`，不可达自动降级为纯 LLM
   - `RAG_PROVIDER=java` → 不调 Python，直接纯 LLM（**唯一回退手段，无需改代码**）

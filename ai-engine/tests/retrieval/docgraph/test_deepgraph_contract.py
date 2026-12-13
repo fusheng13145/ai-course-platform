@@ -7,10 +7,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
-from aicourse_ai.capabilities.retrieval.document_graph import api as api_server
+from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
+from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
 
-client = TestClient(api_server.app)
+client = TestClient(retrieval_app)
 
 
 # ---------------- 健康检查 ----------------

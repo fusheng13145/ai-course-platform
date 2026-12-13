@@ -8,10 +8,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
-from aicourse_ai.capabilities.retrieval.document_graph import api as api_server
-from aicourse_ai.capabilities.retrieval.knowledge_base import api as knowledge_api
-from aicourse_ai.capabilities.retrieval.knowledge_base import service as ke
+from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
+from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
+from aicourse_ai.capabilities.retrieval.corpus import api as knowledge_api
+from aicourse_ai.capabilities.retrieval.corpus import service as ke
 
 
 def _runtime():
@@ -110,7 +110,7 @@ def test_http_retrieve_forwards_document_names(monkeypatch):
 
     monkeypatch.setattr(ke, "search", fake_search)
 
-    with TestClient(api_server.app) as client:
+    with TestClient(retrieval_app) as client:
         ok = client.post("/api/v1/rag/retrieve", json={
             "query": "讲义", "course_id": 4178, "top_k": 3,
             "document_names": ["[资源] A班讲义.pdf"],

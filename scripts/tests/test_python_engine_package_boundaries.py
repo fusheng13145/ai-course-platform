@@ -7,7 +7,7 @@
 
 本守卫只钉“结构边界”，不替代行为测试：
 
-1. 四类能力切片与组合根必须存在；
+1. 三类能力切片（knowledge_graph / retrieval / fine_tuning）与组合根必须存在；
 2. 旧包的已知入口必须不存在（不是薄 wrapper）；
 3. `src/aicourse_ai` 内不得 import 旧 `aicourse_engine` 或旧顶层目录；
 4. 组合根 `app.py` 的 `_ROUTES` 必须全部指向新包。
@@ -25,8 +25,10 @@ OLD = ROOT / "python-services" / "src" / "aicourse_engine"
 REQUIRED_PACKAGES = (
     SRC / "app.py",
     SRC / "capabilities" / "knowledge_graph" / "__init__.py",
-    SRC / "capabilities" / "retrieval" / "knowledge_base" / "__init__.py",
-    SRC / "capabilities" / "retrieval" / "document_graph" / "__init__.py",
+    SRC / "capabilities" / "retrieval" / "__init__.py",
+    SRC / "capabilities" / "retrieval" / "app.py",
+    SRC / "capabilities" / "retrieval" / "corpus" / "__init__.py",
+    SRC / "capabilities" / "retrieval" / "docgraph" / "__init__.py",
     SRC / "capabilities" / "fine_tuning" / "__init__.py",
     SRC / "core" / "paths.py",
 )
@@ -87,12 +89,12 @@ def test_composition_root_routes_point_at_new_package() -> None:
 
 def test_document_graph_routes_do_not_own_process_state() -> None:
     """路由层不得重新长回管道缓存/重排器；这些状态必须留在应用模块（阳性对照见下）。"""
-    api = SRC / "capabilities" / "retrieval" / "document_graph" / "api.py"
+    api = SRC / "capabilities" / "retrieval" / "docgraph" / "api.py"
     text = api.read_text(encoding="utf-8")
     for forbidden in ("_PIPELINES", "_PIPELINE_LOCK", "_RERANKER", "_rebuild_pipeline_from_disk"):
-        assert forbidden not in text, f"document_graph/api.py 又持有进程状态：{forbidden}"
+        assert forbidden not in text, f"docgraph/api.py 又持有进程状态：{forbidden}"
     for required in ("ingest_service", "query_service", "pipeline_runtime"):
-        assert required in text, f"document_graph/api.py 未接入应用模块：{required}"
+        assert required in text, f"docgraph/api.py 未接入应用模块：{required}"
     # 阳性对照：应用模块确实存在，避免“文件改名后守卫恒真”。
     for name in ("ingest_service.py", "query_service.py", "pipeline_runtime.py"):
         assert (api.parent / name).is_file(), f"缺少应用模块：{name}"
@@ -102,4 +104,4 @@ def test_detector_catches_legacy_import() -> None:
     """阴性对照：人造一条旧目录 import，正则必须能抓住。"""
     assert LEGACY_IMPORT_RE.search("from aicourse_engine.kg import ipa")
     assert LEGACY_IMPORT_RE.search("from deepgraph_rag import api_server")
-    assert not LEGACY_IMPORT_RE.search("from aicourse_ai.capabilities.retrieval import knowledge_base")
+    assert not LEGACY_IMPORT_RE.search("from aicourse_ai.capabilities.retrieval import corpus")

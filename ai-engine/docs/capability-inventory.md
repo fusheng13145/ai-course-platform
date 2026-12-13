@@ -55,23 +55,24 @@
 
 ## 4. 本批范围与缺口
 
-**本批必须完成**：新根、四类能力可导入、全部 HTTP 契约一致、全量测试通过、启动器切到新入口。
+**本批必须完成**：新根、三类能力可导入（检索含语料/图增强两种策略）、全部 HTTP 契约一致、全量测试通过、启动器切到新入口。
 
 **本批明确不做**：重写检索/抽取算法；新增文档图谱编辑 API；删除旧目录；迁移历史数据文件。
 
 **已识别、需后续批次补齐**：
 1. 文档图谱节点/关系管理 API（若产品确认需要；蓝图只改会话内存，未持久化，不能直接照搬）。
-2. `fine_tuning/service.py` 继续按用例拆分（数据集、任务、训练、推理）；`knowledge_base` 已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
+2. `fine_tuning/service.py` 继续按用例拆分（数据集、任务、训练、推理）；语料策略（`corpus`）已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
 3. 多文件上传的批量事务边界与失败补偿。
 
-**本批已完成的结构动作**：`document_graph/api.py` 的管道状态收敛到 `pipeline_runtime.py`，
-入库与检索/问答用例分别拆到 `ingest_service.py`、`query_service.py`；路由只保留传输校验与响应组装。
+**本批已完成的结构动作**：检索归并为一个能力（`retrieval`，策略分为 `corpus` / `docgraph`），
+`docgraph/api.py` 的管道状态收敛到 `pipeline_runtime.py`，入库与检索/问答用例分别拆到
+`ingest_service.py`、`query_service.py`；路由只保留传输校验与响应组装。
 已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由。
 
 ## 5. 验收口径
 
-- 路由集合与旧实现逐项一致（45 条）。
+- 路由集合与旧实现逐项一致（`/api/v1/rag` 9 条 + `/api/v1/deepgraph` 10 条）。
 - `ai-engine/tests` 全绿，且用例数不少于旧套件。
-- 真实启动四能力 `ready`，`/api/v1/graph/health`、`/api/v1/rag/documents` 能读到存量数据。
+- 真实启动三能力 `ready`，`/api/v1/graph/health`、`/api/v1/rag/documents`、`/api/v1/deepgraph/documents` 能读到存量数据。
 - Java 契约扫描 28/28，快照漂移 0。
 - 不把“目录变了”当成重构完成；以能力矩阵中的“保留”项逐条对照。

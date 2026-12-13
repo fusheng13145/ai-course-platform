@@ -1,16 +1,21 @@
 """
-DeepGraph RAG 文档图谱服务 · HTTP 路由（``APIRouter``）
-========================================================
+检索能力 · 图增强策略的 HTTP 路由（``APIRouter``）
+==================================================
 
-本模块只定义端点与运行期辅助；FastAPI 应用、认证/限流中间件与异常信封见 ``app.py``。
+本模块只定义端点与运行期依赖装配；子应用（认证/限流/异常信封）见 ``..app``，
+能力级路由汇总见 ``..api``。
 
-分层：
-- `config.py`        运行配置（只读环境变量，不内置任何凭据）
-- `backend.py`       生成层（LLM 调用 / 实体抽取 / 章节图谱入口）
-- `neo4j_handler.py` 图谱存储（三元组入库、上下文查询、学习路径）
-- `utils/`           文档接入（persistence / doc_handler / build_graph / retriever_pipeline）
-- `runtime_state.py` 进程内运行态（替代 Streamlit session_state）
-- `..knowledge_base/routes.py` + `..knowledge_base/engine.py` 知识库能力（已并入本服务）
+包内布局：
+- ``config.py``           运行配置（只读环境变量，不内置任何凭据）
+- ``service.py``          生成层（LLM 调用 / 实体抽取 / 章节图谱入口）
+- ``graph_repository.py`` 图存储（三元组入库、上下文查询、学习路径）
+- ``pipeline/``           文档接入（persistence / ingestion / graph_builder / retrieval / chaptering）
+- ``runtime.py``          进程内运行态（替代 Streamlit session_state）
+- ``pipeline_runtime.py`` 管道缓存、重排器与运行开关
+- ``ingest_service.py``   入库用例；``query_service.py`` 检索问答用例
+- ``rate_limit.py``       服务间认证、身份/追踪透传、限流与降级信封
+- ``naming.py``           课程/文档命名规则；``kg_bridge.py`` 章节图谱同步到课程知识图谱
+- ``startup.py``          启动引导（数据目录、索引重建）
 
 契约端点（降级语义：HTTP 503 + body{code:503, mode:"UNAVAILABLE", error}，绝不自称 ENGINE）：
   GET    /api/v1/deepgraph/health
@@ -24,13 +29,7 @@ DeepGraph RAG 文档图谱服务 · HTTP 路由（``APIRouter``）
   POST   /api/v1/deepgraph/learning-path {target, course_id?, max_depth?, search_all_sources?}
   GET    /api/v1/deepgraph/course-graph?course_id=&document_name=
 
-Q-03 双引擎收敛后，本服务同时承载知识库端点（实现见 `..knowledge_base/routes.py`，
-路径与方法逐项不变，Java 侧只需把 RAG_BASE_URL 指向本服务）：
-  GET    /api/v1/rag/health
-  POST   /api/v1/rag/ask
-  POST   /api/v1/rag/documents      GET/PUT/DELETE /api/v1/rag/documents[...]
-  POST   /api/v1/rag/retrieve
-  POST   /api/v1/rag/index/build/{courseId}    DELETE /api/v1/rag/index/{courseId}
+语料策略端点（``/api/v1/rag/*``）见 ``..corpus.api``，与本策略同属一个能力。
 
 服务自有环境变量：
   DG_INTERNAL_AUTH_MODE=optional|required   required 且 INTERNAL_API_KEY 空时 503 fail-closed
@@ -574,19 +573,3 @@ def course_graph(course_id: int = Query(...), document_name: str = Query(...)):
     except Exception as exc:
         traceback.print_exc()
         return _degrade(f"课程图谱聚合失败：{type(exc).__name__}: {exc}")
-
-
-# ---------------- 知识库端点挂载（Q-03 双引擎收敛：知识库 → 本服务） ----------------
-# 挂载点与原知识库服务完全同名（/api/v1/rag/*），客户端零改动。中间件只保留本服务的
-# `_request_guard` 一套（X-Internal-Key 校验 + trace 透传 + 限流），不再叠加原服务的。
-from ..knowledge_base.api import router as knowledge_router  # noqa: E402  - 放在末尾便于追溯收敛位置
-
-router.include_router(knowledge_router)
-
-# 启动自检用的一行日志（在导入期打印，避免用已弃用的 on_event("startup")）
-_MERGED_RAG_PATHS = sorted({f"{sorted(r.methods)[0]} {r.path}" for r in knowledge_router.routes})
-print(
-    "[deepgraph] Q-03 收敛完成：本服务同时承载 deepgraph 与知识库端点，"
-    f"知识库端点 {len(_MERGED_RAG_PATHS)} 个"
-)
-
