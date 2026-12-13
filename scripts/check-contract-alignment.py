@@ -52,6 +52,7 @@ PY_ROUTE_GLOBS = (
     os.path.join(PS_DIR, "deepgraph_rag", "knowledge_api.py"),
 )
 PY_ROUTE_DIR_GLOBS = (
+    os.path.join(PS_DIR, "src", "aicourse_engine", "kg", "*.py"),
     os.path.join(PS_DIR, "kg_service", "*.py"),
     os.path.join(PS_DIR, "fine_tune_service", "*.py"),
 )

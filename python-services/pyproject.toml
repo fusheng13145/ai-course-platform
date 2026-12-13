@@ -66,3 +66,7 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# 迁移期测试从仓库根运行；把 src 放进导入路径，避免依赖当前工作目录。
+pythonpath = ["src"]

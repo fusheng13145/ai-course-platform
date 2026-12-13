@@ -41,7 +41,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent  # python-services/
 
 # 三个引擎目录依次入 sys.path（顺序即优先级；已确认无同名模块）
-_ENGINE_DIRS = ("kg_service", "deepgraph_rag", "fine_tune_service")
+# 迁移期额外加入 src：kg_service / deepgraph_rag / fine_tune_service 目录下的兼容
+# wrapper 会 import aicourse_engine.*；P6 切换为 runtime 组合根后这里只剩 src。
+_ENGINE_DIRS = ("src", "kg_service", "deepgraph_rag", "fine_tune_service")
 for _d in _ENGINE_DIRS:
     _path = str(ROOT / _d)
     if _path not in sys.path:
