@@ -141,6 +141,14 @@ def count_annotations(base: str, ann: str) -> int:
     return total
 
 
+def count_annotations_in_files(paths: list[str], ann: str) -> int:
+    """按显式文件集计注解：B4 迁移后 Controller 不再集中在一个目录。"""
+    total = 0
+    for p in paths:
+        total += len(re.findall(re.escape(ann), strip_comment_lines(read(p))))
+    return total
+
+
 # ---------------- 文档事实块：数字只写一处 ----------------
 # 目的：结构计数、迁移清单、默认运行布局这些「代码一变就会失真」的事实，不由人抄进文档，
 # 而由本脚本生成唯一一处；其余文档只写引用。手改生成块会被 scripts/tests/test_doc_facts.py 拦下。
@@ -263,7 +271,7 @@ def render_facts_block(d: dict) -> str:
         f"| Playwright spec | **{d['frontend_e2e_specs']}** |",
         f"| docs Markdown | **{d['docs_markdown']}** |",
         f"| 默认运行布局 | EngineHub **:{d['runtime_default_port']}** 单口"
-        f"（kg / deepgraph / 知识库 / fine-tune；全量端口 {d['runtime_ports']}） |",
+        f"（三能力 kg / retrieval（corpus+docgraph）/ fine-tune；全量端口 {d['runtime_ports']}） |",
         DOC_BLOCK_END,
     ]
     return "\n".join(lines)
@@ -283,7 +291,7 @@ def audit() -> dict:
     # ---------------- 后端结构 ----------------
     d["backend_main_java"] = len(walk_files(os.path.join(BACK, "src/main/java"), lambda f: f.endswith(".java")))
     d["backend_test_java"] = len(walk_files(os.path.join(BACK, "src/test/java"), lambda f: f.endswith(".java")))
-    d["controller_files"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse/controller"), lambda f: f.endswith(".java")))
+    d["controller_files"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse"), lambda f: f.endswith("Controller.java")))
     svc = os.path.join(BACK, "src/main/java/com/aicourse/service")
     d["service_top_java"] = len([f for f in os.listdir(svc) if f.endswith(".java")])
     d["service_component_java"] = len(walk_files(os.path.join(svc, "component"), lambda f: f.endswith(".java")))
@@ -335,17 +343,18 @@ def audit() -> dict:
     d["op_deprecated"] = count_annotations(base, "@Deprecated")
 
     # ---------------- 方法级 HTTP 操作计数 ----------------
-    # 口径：controller/ 目录内的 @GetMapping/@PostMapping/... 出现次数，经 strip_comment_lines
-    # （唯一剔注释入口，含「`*/` 后挂代码」修正——468→469 的漏计正来自此）。
+    # 口径：全包 `*Controller.java`（B4 后 Controller 按域分散在 <domain>/api，不能再锚 controller/ 目录），
+    # 经 strip_comment_lines（唯一剔注释入口，含「`*/` 后挂代码」修正——468→469 的漏计正来自此）。
     # 这是手册 §15 / B.1「方法级 HTTP 操作」唯一权威来源，不得再用行首锚定的手 grep 复算。
-    ctrl = os.path.join(base, "com/aicourse/controller")
+    java_base = os.path.join(base, "com/aicourse")
+    controller_src = walk_files(java_base, lambda f: f.endswith("Controller.java"))
     verbs = {"GET": "@GetMapping", "POST": "@PostMapping", "PUT": "@PutMapping",
              "DELETE": "@DeleteMapping", "PATCH": "@PatchMapping"}
-    counts = {v: count_annotations(ctrl, a) for v, a in verbs.items()}
+    counts = {v: count_annotations_in_files(controller_src, a) for v, a in verbs.items()}
     for verb, n in counts.items():
         d["http_" + verb.lower()] = n
     d["http_ops_total"] = sum(counts.values())
-    d["http_class_level_mapping"] = count_annotations(ctrl, "@RequestMapping")
+    d["http_class_level_mapping"] = count_annotations_in_files(controller_src, "@RequestMapping")
 
     # ---------------- 前端结构 ----------------
     d["frontend_vue"] = len(walk_files(os.path.join(FRONT, "src"), lambda f: f.endswith(".vue")))
@@ -588,7 +597,7 @@ def audit() -> dict:
 LABELS = {
     "backend_main_java": "后端 main .java（文件计数）",
     "backend_test_java": "后端 test .java（文件计数）",
-    "controller_files": "controller/ .java",
+    "controller_files": "`*Controller.java`（全包）",
     "service_top_java": "service/ 顶层 .java（非递归，全部为接口）",
     "service_component_java": "service/component/ .java（9 域子包合计）",
     "service_component_domains": "service/component/ 域子包数",
@@ -612,13 +621,13 @@ LABELS = {
     "op_tag": "@Tag（源码计数，排除注释行）",
     "op_exception_handler": "@ExceptionHandler（源码计数，排除注释行）",
     "op_deprecated": "@Deprecated（源码计数，排除注释行）",
-    "http_get": "方法级 HTTP 操作：GET（@GetMapping，controller/）",
-    "http_post": "方法级 HTTP 操作：POST（@PostMapping，controller/）",
-    "http_put": "方法级 HTTP 操作：PUT（@PutMapping，controller/）",
-    "http_delete": "方法级 HTTP 操作：DELETE（@DeleteMapping，controller/）",
-    "http_patch": "方法级 HTTP 操作：PATCH（@PatchMapping，controller/）",
+    "http_get": "方法级 HTTP 操作：GET（@GetMapping，全包 Controller）",
+    "http_post": "方法级 HTTP 操作：POST（@PostMapping，全包 Controller）",
+    "http_put": "方法级 HTTP 操作：PUT（@PutMapping，全包 Controller）",
+    "http_delete": "方法级 HTTP 操作：DELETE（@DeleteMapping，全包 Controller）",
+    "http_patch": "方法级 HTTP 操作：PATCH（@PatchMapping，全包 Controller）",
     "http_ops_total": "**方法级 HTTP 操作合计**（手册 §15 / B.1 权威来源）",
-    "http_class_level_mapping": "类级 @RequestMapping（controller/ 内出现次数）",
+    "http_class_level_mapping": "类级 @RequestMapping（全包 Controller 内出现次数）",
     "frontend_vue": "前端 .vue（文件计数）",
     "frontend_test_ts": "前端 .test.ts",
     "frontend_test_js": "前端 .test.js（应为 0）",

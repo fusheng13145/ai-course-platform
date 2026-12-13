@@ -144,7 +144,7 @@ python scripts/audit-stats.py
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
 | 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（Vitest、覆盖率、体积门、视觉基线不在此复制） |
-| Python / 启动器 | `ai-engine/tests` **244 passed / 1 skipped**（2026-12-13；skip 需 peft/transformers 与本地基座）；`scripts/tests` **260 passed / 3 skipped**（同日） |
+| Python / 启动器 | `ai-engine/tests` **244 passed / 1 skipped**（2026-12-13；skip 需 peft/transformers 与本地基座）；`scripts/tests` **261 passed / 3 skipped**（同日） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 编排入口 `deploy/docker-compose.yml`（文件用途见 `deploy/README.md`）；15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |

@@ -49,3 +49,13 @@ def test_route_source_exists_and_counts_literals():
     src = audit_stats.read_source(str(front / existing[0]), "前端路由表")
     assert src.count("path:") > 0
     assert len(audit_stats.re.findall(r"\bpath:\s*['\"`]", src)) > 0
+
+
+def test_controller_count_is_package_agnostic():
+    """B4 后 Controller 按域分散：计数必须扫全包 *Controller.java，不能锚 controller/ 目录。"""
+    base = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse"
+    expected = audit_stats.walk_files(str(base), lambda f: f.endswith("Controller.java"))
+    d = audit_stats.audit()
+    assert d["controller_files"] == len(expected)
+    assert d["http_ops_total"] > 0
+    assert d["http_class_level_mapping"] > 0
