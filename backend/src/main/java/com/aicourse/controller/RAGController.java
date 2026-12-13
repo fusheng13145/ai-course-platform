@@ -6,22 +6,26 @@ import org.slf4j.LoggerFactory;
 import jakarta.validation.Valid;
 
 import com.aicourse.common.ApiCode;
+import com.aicourse.common.RoleConstants;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.AdminScope;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.RAGService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * RAG知识库控制器
@@ -42,10 +46,19 @@ public class RAGController {
 
     private final RAGService ragService;
     private final CourseAccessControl courseAccessControl;
+    private final CourseKnowledgeBaseService courseKnowledgeBaseService;
 
+    /** 兼容既有单测直构：没有知识库可见性组件时，学生视角按无可见文档 fail-closed。 */
     public RAGController(RAGService ragService, CourseAccessControl courseAccessControl) {
+        this(ragService, courseAccessControl, null);
+    }
+
+    @Autowired
+    public RAGController(RAGService ragService, CourseAccessControl courseAccessControl,
+                         CourseKnowledgeBaseService courseKnowledgeBaseService) {
         this.ragService = ragService;
         this.courseAccessControl = courseAccessControl;
+        this.courseKnowledgeBaseService = courseKnowledgeBaseService;
     }
 
     /** 院系管理员：ADMIN + SCOPE_ADMIN_COLLEGE；没有该作用域的存量 ADMIN 仍按校级处理。 */
@@ -70,7 +83,10 @@ public class RAGController {
             @RequestParam(defaultValue = "3") int topK,
             Authentication auth) {
         assertRagCourseScope(courseId, auth);
-        return ApiResponse.success(toJson(ragService.ask(question, courseId, topK)));
+        Set<String> visibleDocuments = studentVisibleDocuments(courseId, auth);
+        return ApiResponse.success(toJson(visibleDocuments == null
+                ? ragService.ask(question, courseId, topK)
+                : ragService.ask(question, courseId, topK, visibleDocuments)));
     }
 
     /** 向指定课程的知识库新增一篇文档（教师/管理员，且教师须是本课程） */
@@ -208,7 +224,36 @@ public class RAGController {
             @RequestParam(defaultValue = "5") int topK,
             Authentication auth) {
         assertRagCourseScope(courseId, auth);
-        return ApiResponse.success(toJson(ragService.retrieve(query, courseId, topK)));
+        Set<String> visibleDocuments = studentVisibleDocuments(courseId, auth);
+        return ApiResponse.success(toJson(visibleDocuments == null
+                ? ragService.retrieve(query, courseId, topK)
+                : ragService.retrieve(query, courseId, topK, visibleDocuments)));
+    }
+
+    /**
+     * 学生视角的可见文档白名单；教师/管理员返回 null（表示不按文档收窄）。
+     *
+     * <p>这是 RAG 端点的第二道数据边界：{@code assertRagCourseScope} 只回答“能不能进这门课”，
+     * 班级级资源（SC-03c）还要求“这门课里哪些文档能给这个学生看”。没有这层过滤，
+     * 学生可用 {@code /rag/retrieve} 直接取到指定教学班/教师内部资料，绕过问答链路的白名单。</p>
+     */
+    private Set<String> studentVisibleDocuments(Long courseId, Authentication auth) {
+        if (courseId == null || !AccessSupport.hasRole(auth, RoleConstants.STUDENT)) {
+            return null;
+        }
+        Long userId = AccessSupport.principalId(auth);
+        if (userId == null || courseKnowledgeBaseService == null) {
+            // 看不到用户身份或知识库可见性组件缺失时宁可空召回，不能放全量。
+            return Set.of();
+        }
+        try {
+            Set<String> names = courseKnowledgeBaseService.studentVisibleDocumentNames(courseId, userId);
+            return names == null ? Set.of() : names;
+        } catch (Exception e) {
+            log.warn("RAG 学生可见文档校验失败，按空召回降级: courseId={}, userId={}, reason={}",
+                    courseId, userId, e.getMessage());
+            return Set.of();
+        }
     }
 
     /**

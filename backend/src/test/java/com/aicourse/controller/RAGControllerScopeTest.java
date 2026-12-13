@@ -3,6 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
+import com.aicourse.service.CourseKnowledgeBaseService;
 import com.aicourse.service.RAGService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,6 +47,7 @@ class RAGControllerScopeTest {
 
     @Mock private RAGService ragService;
     @Mock private CourseAccessControl courseAccessControl;
+    @Mock private CourseKnowledgeBaseService courseKnowledgeBaseService;
 
     private static Authentication as(String role) {
         return new UsernamePasswordAuthenticationToken(
@@ -53,6 +56,10 @@ class RAGControllerScopeTest {
 
     private RAGController controller() {
         return new RAGController(ragService, courseAccessControl);
+    }
+
+    private RAGController controllerWithKnowledgeBase() {
+        return new RAGController(ragService, courseAccessControl, courseKnowledgeBaseService);
     }
 
     private static BusinessException forbidden() {
@@ -94,6 +101,68 @@ class RAGControllerScopeTest {
 
         verify(courseAccessControl, times(2)).assertCanReadCourse(eq(4060L), any());
         verify(ragService, never()).ask(any(), any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("学生问答/检索：课程成员校验通过后仍按班级可见文档收窄，不能绕过 SC-03c 白名单")
+    void studentAskAndRetrieveCarryDocumentAllowlist() {
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(4060L, 5001L))
+                .thenReturn(java.util.Set.of("[资源] 本班讲义.pdf"));
+        when(ragService.ask("题", 4060L, 3, java.util.Set.of("[资源] 本班讲义.pdf"))).thenReturn("{}");
+        when(ragService.retrieve("关键词", 4060L, 5, java.util.Set.of("[资源] 本班讲义.pdf")))
+                .thenReturn("{}");
+
+        controllerWithKnowledgeBase().ask("题", 4060L, 3, as("STUDENT"));
+        controllerWithKnowledgeBase().retrieve("关键词", 4060L, 5, as("STUDENT"));
+
+        verify(ragService).ask("题", 4060L, 3, java.util.Set.of("[资源] 本班讲义.pdf"));
+        verify(ragService).retrieve("关键词", 4060L, 5, java.util.Set.of("[资源] 本班讲义.pdf"));
+    }
+
+    @Test
+    @DisplayName("学生可见文档为空时 RAG 端点传空白名单，不得退化成课程全量召回")
+    void studentEmptyAllowlistIsFailClosed() {
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(4060L, 5001L))
+                .thenReturn(java.util.Set.of());
+        when(ragService.retrieve("关键词", 4060L, 5, java.util.Set.of())).thenReturn("{}");
+
+        controllerWithKnowledgeBase().retrieve("关键词", 4060L, 5, as("STUDENT"));
+
+        verify(ragService).retrieve("关键词", 4060L, 5, java.util.Set.of());
+    }
+
+    @Test
+    @DisplayName("教师/管理员不按文档白名单收窄，不查学生可见性组件")
+    void teacherBypassesDocumentAllowlist() {
+        when(ragService.ask("题", 4060L, 3)).thenReturn("{}");
+
+        controllerWithKnowledgeBase().ask("题", 4060L, 3, as("TEACHER"));
+
+        verify(ragService).ask("题", 4060L, 3);
+        verify(courseKnowledgeBaseService, never()).studentVisibleDocumentNames(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("学生可见性查询返回 null 时按空召回，不落全量")
+    void nullAllowlistIsFailClosed() {
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(4060L, 5001L)).thenReturn(null);
+        when(ragService.retrieve("关键词", 4060L, 5, Set.of())).thenReturn("{}");
+
+        controllerWithKnowledgeBase().retrieve("关键词", 4060L, 5, as("STUDENT"));
+
+        verify(ragService).retrieve("关键词", 4060L, 5, Set.of());
+    }
+
+    @Test
+    @DisplayName("学生可见性查询异常时按空召回，不落全量")
+    void allowlistLookupFailureIsFailClosed() {
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(4060L, 5001L))
+                .thenThrow(new IllegalStateException("db down"));
+        when(ragService.retrieve("关键词", 4060L, 5, Set.of())).thenReturn("{}");
+
+        controllerWithKnowledgeBase().retrieve("关键词", 4060L, 5, as("STUDENT"));
+
+        verify(ragService).retrieve("关键词", 4060L, 5, Set.of());
     }
 
     @Test

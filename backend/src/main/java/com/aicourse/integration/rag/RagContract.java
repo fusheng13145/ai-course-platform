@@ -27,9 +27,9 @@ import java.util.List;
  * <table border="1">
  *   <tr><th>方法</th><th>路径</th><th>请求体关键字段</th><th>响应关键字段</th></tr>
  *   <tr><td>GET</td><td>{@code /api/v1/rag/health}</td><td>-</td><td>任意 2xx 即健康</td></tr>
- *   <tr><td>POST</td><td>{@code /api/v1/rag/ask}</td><td>question, course_id?, top_k</td><td>answer, sources[]</td></tr>
+ *   <tr><td>POST</td><td>{@code /api/v1/rag/ask}</td><td>question, course_id?, top_k, document_names?</td><td>answer, sources[]</td></tr>
  *   <tr><td>POST</td><td>{@code /api/v1/rag/documents}</td><td>course_id, document_name, content</td><td>document 元信息</td></tr>
- *   <tr><td>POST</td><td>{@code /api/v1/rag/retrieve}</td><td>query, course_id?, top_k</td><td>results[]</td></tr>
+ *   <tr><td>POST</td><td>{@code /api/v1/rag/retrieve}</td><td>query, course_id?, top_k, document_names?</td><td>results[]</td></tr>
  *   <tr><td>POST</td><td>{@code /api/v1/rag/index/build/{courseId}}</td><td>-</td><td>success, indexed_chunks</td></tr>
  * </table>
  * 状态码语义：{@code 200} 成功；{@code 503} 引擎未接入/不可用（降级占位）。
@@ -68,11 +68,21 @@ public interface RagContract {
     }
 
     /** 问答请求。 */
-    record RagAskRequest(String question, Long courseId, int topK) {
+    record RagAskRequest(String question, Long courseId, int topK, List<String> documentNames) {
+
+        /** 兼容旧调用方：不携带文档白名单时保持历史行为。 */
+        public RagAskRequest(String question, Long courseId, int topK) {
+            this(question, courseId, topK, null);
+        }
     }
 
     /** 检索请求。 */
-    record RagRetrieveRequest(String query, Long courseId, int topK) {
+    record RagRetrieveRequest(String query, Long courseId, int topK, List<String> documentNames) {
+
+        /** 兼容旧调用方：不携带文档白名单时保持历史行为。 */
+        public RagRetrieveRequest(String query, Long courseId, int topK) {
+            this(query, courseId, topK, null);
+        }
     }
 
     /** 召回来源（引用片段）。 */

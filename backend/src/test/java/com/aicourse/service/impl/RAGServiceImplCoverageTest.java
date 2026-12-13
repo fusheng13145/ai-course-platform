@@ -137,6 +137,34 @@ class RAGServiceImplCoverageTest {
     }
 
     @Test
+    @DisplayName("enabled: retrieve 带文档白名单时去空白、去重并排序后透传")
+    void enabled_retrieveWithDocumentNamesNormalizes() throws Exception {
+        startStub();
+        RAGServiceImpl svc = newEnabledService(2, 2, 0);
+
+        svc.retrieve("梯度", 5L, 3, java.util.Set.of(" B班讲义 ", "A班讲义", " "));
+
+        JsonNode body = OBJECT_MAPPER.readTree(lastBody.get());
+        assertEquals(2, body.get("document_names").size());
+        assertEquals("A班讲义", body.get("document_names").get(0).asText());
+        assertEquals("B班讲义", body.get("document_names").get(1).asText());
+    }
+
+    @Test
+    @DisplayName("enabled: 空白名单 fail-closed，不请求引擎也不落到无上下文 LLM")
+    void enabled_emptyDocumentNamesShortCircuits() throws Exception {
+        startStub();
+        RAGServiceImpl svc = newEnabledService(2, 2, 0);
+
+        assertTrue(svc.retrieve("梯度", 5L, 3, java.util.Set.of()).contains("\"code\":503"));
+        assertNull(lastPath.get());
+        assertEquals(503, svc.retrieveTyped("梯度", 5L, 3, java.util.Set.of()).code());
+        assertNull(lastPath.get());
+        assertTrue(svc.ask("梯度", 5L, 3, java.util.Set.of(" ")).contains("\"code\":503"));
+        assertNull(lastPath.get());
+    }
+
+    @Test
     @DisplayName("enabled: listDocuments（courseId 非空 -> 查询参数；null -> 根路径）")
     void enabled_listDocuments() throws Exception {
         startStub();

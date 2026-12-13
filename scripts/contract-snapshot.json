@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-04T13:18:27Z",
+  "generated_at": "2026-12-13T01:47:00Z",
   "java_paths": {
     "DEEPGRAPH_CHAPTER_GRAPH": "/api/v1/deepgraph/chapter-graph",
     "DEEPGRAPH_COURSE_GRAPH": "/api/v1/deepgraph/course-graph",
@@ -36,6 +36,7 @@
     "F_COURSE_ID": "course_id",
     "F_DOCUMENT_ID": "document_id",
     "F_DOCUMENT_NAME": "document_name",
+    "F_DOCUMENT_NAMES": "document_names",
     "F_MAX_HOPS": "max_hops",
     "F_QUERY": "query",
     "F_QUESTION": "question",

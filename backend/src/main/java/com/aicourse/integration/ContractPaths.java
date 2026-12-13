@@ -115,6 +115,7 @@ public final class ContractPaths {
     public static final String F_QUERY = "query";
     public static final String F_TOP_K = "top_k";
     public static final String F_DOCUMENT_NAME = "document_name";
+    public static final String F_DOCUMENT_NAMES = "document_names";
     public static final String F_CONTENT = "content";
     public static final String F_DOCUMENT_ID = "document_id";
 

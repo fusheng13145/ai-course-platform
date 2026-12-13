@@ -100,7 +100,7 @@ public class CourseEvidenceComponent {
         }
         int fetchTopK = allowedNames == null ? topK : Math.min(50, Math.max(topK, topK * 4));
         try {
-            RagRetrievalResult result = ragService.retrieveTyped(query, courseId, fetchTopK);
+            RagRetrievalResult result = retrievePrimary(query, courseId, fetchTopK, allowedNames);
             if (result == null || !result.engineReady()) {
                 return List.of();
             }
@@ -146,7 +146,7 @@ public class CourseEvidenceComponent {
         int fetchTopK = allowedNames == null ? topK : Math.min(50, Math.max(topK, topK * 4));
         try {
             primary = courseId == null || query == null || query.isBlank()
-                    ? null : ragService.retrieveTyped(query, courseId, fetchTopK);
+                    ? null : retrievePrimary(query, courseId, fetchTopK, allowedNames);
         } catch (Exception e) {
             log.warn("RAG 检索失败（流式主引擎），继续尝试 DeepGraph 检索: {}", e.getMessage());
             primary = null;
@@ -194,6 +194,18 @@ public class CourseEvidenceComponent {
                     courseId, userId, e.getMessage());
             return Set.of();
         }
+    }
+
+    /**
+     * 主引擎检索：学生视角把文档白名单一并传给引擎，让过滤发生在 topK 截断之前。
+     * <p>Java 侧仍保留 {@link #filterSources} 兜底：引擎版本滞后/字段被忽略时，
+     * 未经白名单的结果不会进入 prompt。</p>
+     */
+    private RagRetrievalResult retrievePrimary(String query, Long courseId, int fetchTopK,
+                                               Set<String> allowedNames) {
+        return allowedNames == null
+                ? ragService.retrieveTyped(query, courseId, fetchTopK)
+                : ragService.retrieveTyped(query, courseId, fetchTopK, allowedNames);
     }
 
     /**

@@ -24,6 +24,12 @@ from pathlib import Path
 from typing import Optional
 
 from chunking import chunk_text, tokenize
+from knowledge_retrieval import (
+    accepted_document_names as _accepted_document_names,
+    allowed_chunk_indices as _allowed_chunk_indices,
+    bm25_rank,
+    vector_rank_from_index,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -508,40 +514,6 @@ def _embed(texts: list[str]):
 RRF_K = 60.0
 
 
-def bm25_rank(corpus_tokens: list[list[str]], query_tokens: list[str],
-              pool: int, bm25=None) -> list[tuple[int, float]]:
-    """BM25 召回：返回按分数降序、仅保留正分、截断到 pool 的 (chunk_idx, score)。
-
-    空查询 / 纯标点（分词后为空） / 全未知词都返回 []，不抛异常。
-    传入已构建好的 `bm25` 时复用其统计量，避免每次查询重建整个语料的 BM25。
-    """
-    if _BM25Okapi is None or not query_tokens or not corpus_tokens:
-        return []
-    if not any(corpus_tokens):
-        return []
-    scorer = bm25 if bm25 is not None else _BM25Okapi(corpus_tokens)
-    scores = scorer.get_scores(query_tokens)
-    ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
-    return [(i, float(scores[i])) for i in ranked[:pool] if scores[i] > 0]
-
-
-def vector_rank_from_index(index, query_vec, pool: int) -> list[tuple[int, float]]:
-    """在 FAISS IndexFlatIP 上取回 top-`pool`，过滤 -1（无命中）。
-
-    空索引（ntotal==0）返回 []；查询向量维度与索引维度不符抛 ValueError，
-    交由调用方按引擎故障处理，而不是静默返回空。
-    """
-    qv = _np.asarray(query_vec, dtype="float32")
-    if qv.ndim == 1:
-        qv = qv.reshape(1, -1)
-    if index.ntotal == 0:
-        return []
-    if qv.shape[1] != index.d:
-        raise ValueError(f"查询向量维度({qv.shape[1]})与索引维度({index.d})不匹配")
-    D, I = index.search(_np.ascontiguousarray(qv), min(pool, index.ntotal))
-    return [(int(i), float(d)) for d, i in zip(D[0], I[0]) if i >= 0]
-
-
 def rrf_fuse(*rank_lists, top_k: int, k: float = RRF_K) -> list[tuple[int, float]]:
     """Reciprocal Rank Fusion：score(d) = Σ_各路 1/(k + rank + 1)，rank 为 0 基排名。
 
@@ -753,11 +725,16 @@ def clear_course_index(course_id: int) -> None:
         _save_store()
 
 
-def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[dict]]:
+def search(query: str, course_id: Optional[int], top_k: int,
+           document_names: Optional[list[str]] = None) -> Optional[list[dict]]:
     """混合检索。课程无有效索引时返回 None（调用方决定降级语义）。
 
     返回 [{"document_id","document_name","relevance_score","snippet"}...]，
     分数为 RRF 融合后的归一化相对分（0~1）。
+
+    `document_names` 是学生视角的可见文档白名单（None=不限制）。过滤发生在
+    BM25/向量候选截断之前，保证权限收窄不会把可见文档挤出 topK；缓存键同时
+    纳入白名单，防止同一 query 在不同班级/角色之间复用越权结果。
     """
     if not engine_available() or course_id is None:
         return None
@@ -773,8 +750,15 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
     if not chunks:
         return None
 
+    accepted = _accepted_document_names(document_names)
+    allowed_indices = _allowed_chunk_indices(chunks, accepted)
+    if allowed_indices is not None and not allowed_indices:
+        # 白名单非空但没有任何命中：直接判无结果，连 embedding/HyDE 都不该发生。
+        return []
+
     top_k = max(1, min(top_k or 5, 50))
-    cache_key = (course_id, (query or "").strip(), top_k, runtime["signature"])
+    allowed_key = None if accepted is None else tuple(sorted(accepted))
+    cache_key = (course_id, (query or "").strip(), top_k, runtime["signature"], allowed_key)
     now = time.monotonic()
     if _SEARCH_CACHE_TTL > 0:
         with _SEARCH_CACHE_LOCK:
@@ -788,7 +772,8 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
     pool = max(top_k * 4, rerank_pool() if rerank_enabled() else 20, 20)
 
     # --- BM25 支路（始终用原 query：假设答案只在向量空间生效）---
-    bm25_scores = bm25_rank(runtime["corpus_tokens"], tokenize(query), pool, runtime["bm25"])
+    bm25_scores = bm25_rank(runtime["corpus_tokens"], tokenize(query), pool, runtime["bm25"],
+                            allowed_indices=allowed_indices)
 
     # --- HyDE：生成假设答案，仅替换向量支路的查询文本 ---
     hyde_text = _hyde_generate(query)
@@ -799,7 +784,7 @@ def search(query: str, course_id: Optional[int], top_k: int) -> Optional[list[di
     index = runtime.get("index")
     if index is not None:
         qv = _embed([vec_query])
-        vec_scores = vector_rank_from_index(index, qv, pool)
+        vec_scores = vector_rank_from_index(index, qv, pool, allowed_indices=allowed_indices)
 
     if not bm25_scores and not vec_scores:
         return []

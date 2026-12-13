@@ -14,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Set;
+
 /**
  * RAG 服务实现（门面）。
  * <p>
@@ -116,6 +119,17 @@ public class RAGServiceImpl implements RAGService {
     }
 
     @Override
+    public String ask(String question, Long courseId, int topK, Set<String> documentNames) {
+        List<String> names = sortedDocuments(documentNames);
+        if (names != null && names.isEmpty()) {
+            // 学生没有任何可见文档时不得落到 LLM（无上下文也可能生成看似合理的答案）
+            return serialize(new RagContract.RagQueryResult(null, List.of(), "UNAVAILABLE",
+                    "当前没有可见课程资料", 503));
+        }
+        return serialize(provider.ask(new RagAskRequest(question, courseId, topK, names)));
+    }
+
+    @Override
     public String addDocument(Long courseId, String documentName, String content) {
         return serialize(provider.addDocument(courseId, documentName, content));
     }
@@ -151,9 +165,41 @@ public class RAGServiceImpl implements RAGService {
     }
 
     @Override
+    public String retrieve(String query, Long courseId, int topK, Set<String> documentNames) {
+        List<String> names = sortedDocuments(documentNames);
+        if (names != null && names.isEmpty()) {
+            return serialize(new RagRetrievalResult(List.of(), "UNAVAILABLE",
+                    "当前没有可见课程资料", 503));
+        }
+        return serialize(provider.retrieve(new RagRetrieveRequest(query, courseId, topK, names)));
+    }
+
+    @Override
     public RagRetrievalResult retrieveTyped(String query, Long courseId, int topK) {
         // 直接透传契约结果：mode 是「引擎是否真实应答」的判据，经 JSON 序列化再反解只会丢语义。
         return provider.retrieve(new RagRetrieveRequest(query, courseId, topK));
+    }
+
+    @Override
+    public RagRetrievalResult retrieveTyped(String query, Long courseId, int topK,
+                                            Set<String> documentNames) {
+        List<String> names = sortedDocuments(documentNames);
+        if (names != null && names.isEmpty()) {
+            return new RagRetrievalResult(List.of(), "UNAVAILABLE",
+                    "当前没有可见课程资料", 503);
+        }
+        return provider.retrieve(new RagRetrieveRequest(query, courseId, topK, names));
+    }
+
+    /** 白名单排序后传输：同一集合在不同班级/请求间保持稳定，便于引擎缓存与契约测试。 */
+    private static List<String> sortedDocuments(Set<String> documentNames) {
+        return documentNames == null ? null
+                : documentNames.stream()
+                        .filter(name -> name != null && !name.isBlank())
+                        .map(String::trim)
+                        .distinct()
+                        .sorted()
+                        .toList();
     }
 
     private String serialize(Object obj) {

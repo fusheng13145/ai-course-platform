@@ -8,12 +8,12 @@
 
 端点（与原 8002 完全同名同路径）：
   GET    /api/v1/rag/health
-  POST   /api/v1/rag/ask            {question, course_id?, top_k}        -> {answer, sources[], mode, gen_mode, code}
+  POST   /api/v1/rag/ask            {question, course_id?, top_k, document_names?} -> {answer, sources[], mode, gen_mode, code}
   POST   /api/v1/rag/documents      {course_id, document_name, content}  -> 文档元信息
   GET    /api/v1/rag/documents?course_id=
   PUT    /api/v1/rag/documents/{id} {content}
   DELETE /api/v1/rag/documents/{id}
-  POST   /api/v1/rag/retrieve       {query, course_id?, top_k}           -> {results[]}
+  POST   /api/v1/rag/retrieve       {query, course_id?, top_k, document_names?} -> {results[]}
   POST   /api/v1/rag/index/build/{courseId}
   DELETE /api/v1/rag/index/{courseId}
 
@@ -47,12 +47,15 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     course_id: Optional[int] = None
     top_k: int = Field(5, ge=1, le=50)
+    # 学生视角可见文档白名单；缺省/None 表示不按文档收窄（教师/管理员/旧客户端）。
+    document_names: Optional[List[str]] = Field(default=None, max_length=500)
 
 
 class RetrieveRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     course_id: Optional[int] = None
     top_k: int = Field(5, ge=1, le=50)
+    document_names: Optional[List[str]] = Field(default=None, max_length=500)
 
 
 class DocumentIn(BaseModel):
@@ -193,7 +196,10 @@ _PLACEHOLDER_SOURCES = [
 def retrieve(req: RetrieveRequest):
     try:
         if _engine_ready_for(req.course_id):
-            results = knowledge_engine.search(req.query, req.course_id, req.top_k) or []
+            results = (knowledge_engine.search(req.query, req.course_id, req.top_k)
+                       if req.document_names is None
+                       else knowledge_engine.search(req.query, req.course_id, req.top_k,
+                                                    document_names=req.document_names)) or []
             return RagRetrievalResult(
                 results=[RagSource(**r) for r in results],
                 mode="ENGINE",
@@ -228,7 +234,10 @@ def retrieve(req: RetrieveRequest):
 def ask(req: AskRequest):
     try:
         if _engine_ready_for(req.course_id):
-            results = knowledge_engine.search(req.question, req.course_id, req.top_k) or []
+            results = (knowledge_engine.search(req.question, req.course_id, req.top_k)
+                       if req.document_names is None
+                       else knowledge_engine.search(req.question, req.course_id, req.top_k,
+                                                    document_names=req.document_names)) or []
             # R3：主路径图谱增强——图证据与文档检索同形拼进上下文；图不可用则为空列表。
             results = results + knowledge_engine.graph_sources(req.course_id, req.question)
             contexts = [RagSource(**r) for r in results]

@@ -95,6 +95,9 @@ public class HttpRagProvider implements RagContract {
                 body.put(ContractPaths.F_COURSE_ID, request.courseId());
             }
             body.put(ContractPaths.F_TOP_K, request.topK() > 0 ? request.topK() : defaultTopK);
+            if (request.documentNames() != null) {
+                body.put(ContractPaths.F_DOCUMENT_NAMES, request.documentNames());
+            }
             String raw = restClient.post().uri(ContractPaths.RAG_ASK)
                     .body(body).retrieve().body(String.class);
             return parseAsk(raw);
@@ -176,6 +179,11 @@ public class HttpRagProvider implements RagContract {
                 body.put(ContractPaths.F_COURSE_ID, request.courseId());
             }
             body.put(ContractPaths.F_TOP_K, request.topK() > 0 ? request.topK() : defaultTopK);
+            // 学生视角的文档白名单：由 Java 权限层生成，引擎在候选截断前过滤。
+            // 为空列表时也要发送（语义是“无可见文档”），不能省略成不限制。
+            if (request.documentNames() != null) {
+                body.put(ContractPaths.F_DOCUMENT_NAMES, request.documentNames());
+            }
             String raw = restClient.post().uri(ContractPaths.RAG_RETRIEVE)
                     .body(body).retrieve().body(String.class);
             return parseRetrieve(raw);

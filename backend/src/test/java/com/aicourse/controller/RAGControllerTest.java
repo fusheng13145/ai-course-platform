@@ -29,17 +29,21 @@ class RAGControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 
+    /** SC-03d：学生视角的文档白名单依赖；切片测试只验路由与信封透传。 */
+    @MockitoBean
+    private com.aicourse.service.CourseKnowledgeBaseService courseKnowledgeBaseService;
+
     @Test
     @DisplayName("POST /rag/ask - 已认证用户问答返回 code=200 且答案透传")
     void ask_authorized_passes_security() throws Exception {
-        when(ragService.ask(anyString(), any(), anyInt())).thenReturn("{\"answer\":\"hello\",\"sources\":[]}");
+        when(ragService.ask(anyString(), any(), anyInt(), anySet())).thenReturn("{\"answer\":\"hello\",\"sources\":[]}");
 
         mockMvc.perform(post("/rag/ask?question=test&courseId=1&topK=1").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.answer").value("hello"));
 
-        verify(ragService).ask(eq("test"), eq(1L), eq(1));
+        verify(ragService).ask(eq("test"), eq(1L), eq(1), anySet());
     }
 
 
@@ -241,14 +245,14 @@ class RAGControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /rag/retrieve - 已认证用户检索返回 code=200 且字段透传")
     void retrieve_authorized_passes_security() throws Exception {
-        when(ragService.retrieve(anyString(), any(), anyInt())).thenReturn("{\"results\":[]}");
+        when(ragService.retrieve(anyString(), any(), anyInt(), anySet())).thenReturn("{\"results\":[]}");
 
         mockMvc.perform(post("/rag/retrieve?query=test&courseId=1&topK=1").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.results").isArray());
 
-        verify(ragService).retrieve(eq("test"), eq(1L), eq(1));
+        verify(ragService).retrieve(eq("test"), eq(1L), eq(1), anySet());
     }
 
 

@@ -2,6 +2,8 @@ package com.aicourse.service;
 
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 
+import java.util.Set;
+
 /**
  * RAG服务接口
  * 对接Python RAG微服务（端口 8002），实现基于知识库的智能问答
@@ -23,6 +25,16 @@ public interface RAGService {
      * @return 问答结果JSON，包含答案和引用来源
      */
     String ask(String question, Long courseId, int topK);
+
+    /**
+     * 基于知识库的问答（带学生可见文档白名单）。
+     *
+     * <p>{@code documentNames} 为 {@code null} 表示教师/管理员视角不按文档收窄；
+     * 空集合表示当前学生没有可召回文档，必须 fail-closed 返回空答案。</p>
+     */
+    default String ask(String question, Long courseId, int topK, Set<String> documentNames) {
+        return ask(question, courseId, topK);
+    }
 
     /**
      * 向知识库添加文档
@@ -79,6 +91,16 @@ public interface RAGService {
     String retrieve(String query, Long courseId, int topK);
 
     /**
+     * 检索相似文档（带学生可见文档白名单）。
+     *
+     * <p>白名单在引擎侧参与召回，避免“先取全课程 topK 再由 Java 过滤”导致可见文档
+     * 被挤出候选池；空集合必须直接返回空结果，不能退化成全量检索。</p>
+     */
+    default String retrieve(String query, Long courseId, int topK, Set<String> documentNames) {
+        return retrieve(query, courseId, topK);
+    }
+
+    /**
      * 检索相似文档（类型化返回，供服务端业务直接判定 {@code mode}/{@code code}）。
      * <p>问答主路径必须走这里：字符串 JSON 需要二次解析且容易退化成子串嗅探，
      * 而 {@code mode} 是「召回是否真的来自引擎」的唯一判据，不能在传输层被丢掉。</p>
@@ -88,4 +110,15 @@ public interface RAGService {
      * @return 召回结果（含 mode/error/code），引擎不可用时 {@code mode=UNAVAILABLE} 且 {@code code=503}
      */
     RagRetrievalResult retrieveTyped(String query, Long courseId, int topK);
+
+    /**
+     * 类型化检索（带学生可见文档白名单）。
+     *
+     * <p>问答主路径必须用这个重载：白名单传到引擎后才截断 topK，否则教师内部资料/
+     * 他班资源可能占满候选池，Java 侧再过滤只会得到“空召回”而不是可见文档。</p>
+     */
+    default RagRetrievalResult retrieveTyped(String query, Long courseId, int topK,
+                                             Set<String> documentNames) {
+        return retrieveTyped(query, courseId, topK);
+    }
 }

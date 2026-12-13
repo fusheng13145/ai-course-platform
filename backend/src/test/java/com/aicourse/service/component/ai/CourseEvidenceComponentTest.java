@@ -86,7 +86,7 @@ class CourseEvidenceComponentTest {
                 .thenReturn(java.util.Set.of("[资源] 本班讲义.pdf"));
         RagSource own = new RagSource(1L, "[资源] 本班讲义.pdf", 0.9, "本班内容");
         RagSource other = new RagSource(2L, "[资源] 他班讲义.pdf", 0.95, "他班内容");
-        when(ragService.retrieveTyped("q", 1L, 20))
+        when(ragService.retrieveTyped("q", 1L, 20, java.util.Set.of("[资源] 本班讲义.pdf")))
                 .thenReturn(new RagRetrievalResult(List.of(other, own), "ENGINE", null, null));
 
         List<RagSource> results = AiCallContext.run(7L, 1L, "QA_ASK",
@@ -94,6 +94,7 @@ class CourseEvidenceComponentTest {
 
         assertEquals(List.of(own), results);
         assertFalse(results.stream().anyMatch(s -> s.documentName().contains("他班")));
+        verify(ragService).retrieveTyped("q", 1L, 20, java.util.Set.of("[资源] 本班讲义.pdf"));
     }
 
     @Test
@@ -129,6 +130,27 @@ class CourseEvidenceComponentTest {
         assertTrue(result.results().isEmpty());
         assertFalse(result.engineReady());
         verifyNoInteractions(ragService);
+    }
+
+    @Test
+    @DisplayName("retrieveMergedTyped：学生白名单一并传给引擎，过滤发生在 topK 截断前")
+    void mergedTyped_passesAllowlistToEngine() {
+        User student = new User();
+        student.setId(7L);
+        student.setRole("STUDENT");
+        when(userService.getById(7L)).thenReturn(student);
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(1L, 7L))
+                .thenReturn(java.util.Set.of("[资源] 本班讲义.pdf"));
+        RagSource own = new RagSource(1L, "[资源] 本班讲义.pdf", 0.9, "本班内容");
+        when(ragService.retrieveTyped("q", 1L, 20, java.util.Set.of("[资源] 本班讲义.pdf")))
+                .thenReturn(new RagRetrievalResult(List.of(own), "ENGINE", null, null));
+
+        RagRetrievalResult result = AiCallContext.run(7L, 1L, "QA_ASK",
+                () -> component.retrieveMergedTyped("q", 1L, 5));
+
+        assertEquals(List.of(own), result.results());
+        assertTrue(result.engineReady());
+        verify(ragService).retrieveTyped("q", 1L, 20, java.util.Set.of("[资源] 本班讲义.pdf"));
     }
 
     @Test
