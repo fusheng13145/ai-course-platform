@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HUB = ROOT / "python-services" / "engine_hub" / "hub.py"
+HUB = ROOT / "python-services" / "src" / "aicourse_engine" / "runtime" / "hub.py"
 CONTRACT = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse" / "integration" / "ContractPaths.java"
 
 HUB_PREFIX_RE = re.compile(r'\("(/api/v1/[^"]+)",\s*"[^"]+",\s*"[^"]+"\)')
