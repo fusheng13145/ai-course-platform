@@ -1,6 +1,6 @@
 package com.aicourse.identity.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.identity.model.College;
 import com.aicourse.identity.domain.OrgService;

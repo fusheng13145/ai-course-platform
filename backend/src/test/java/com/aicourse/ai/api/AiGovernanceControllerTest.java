@@ -1,6 +1,6 @@
 package com.aicourse.ai.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.ai.model.AiGenerationRestriction;
 import com.aicourse.identity.model.User;

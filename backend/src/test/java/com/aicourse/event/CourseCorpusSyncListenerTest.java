@@ -1,6 +1,6 @@
 package com.aicourse.event;
 
-import com.aicourse.service.ResourceLifecycleService;
+import com.aicourse.storage.domain.ResourceLifecycleService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

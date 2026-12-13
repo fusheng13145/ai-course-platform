@@ -8,7 +8,7 @@ import com.aicourse.ai.model.AiChatSession;
 import com.aicourse.ai.infrastructure.AiChatSessionMapper;
 import com.aicourse.ai.domain.AiChatMessageService;
 import com.aicourse.ai.domain.AiChatSessionService;
-import com.aicourse.service.CourseCorpusVersionService;
+import com.aicourse.course.domain.CourseCorpusVersionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;

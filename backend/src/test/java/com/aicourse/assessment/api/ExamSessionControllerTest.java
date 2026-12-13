@@ -1,7 +1,7 @@
 package com.aicourse.assessment.api;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.model.User;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.assessment.api.ExamSessionController;
 import com.aicourse.common.ApiCode;

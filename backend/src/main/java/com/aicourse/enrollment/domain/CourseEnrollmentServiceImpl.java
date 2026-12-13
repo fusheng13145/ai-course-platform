@@ -14,7 +14,7 @@ import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.vo.JoinableCourseVO;
+import com.aicourse.enrollment.model.JoinableCourseVO;
 import com.aicourse.enrollment.model.PendingEnrollmentVO;
 import com.aicourse.enrollment.model.TeachingClassOptionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

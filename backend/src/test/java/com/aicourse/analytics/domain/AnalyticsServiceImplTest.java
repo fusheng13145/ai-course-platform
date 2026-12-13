@@ -13,12 +13,10 @@ import com.aicourse.analytics.domain.CourseAnalyticsComponent;
 import com.aicourse.analytics.domain.LearnerAnalyticsComponent;
 import com.aicourse.analytics.domain.TeachingAnalyticsComponent;
 
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
-import com.aicourse.service.*;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;

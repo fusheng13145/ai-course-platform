@@ -1,7 +1,7 @@
 package com.aicourse.governance.api;
 
 import com.aicourse.analytics.api.AdminStatisticsController;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.identity.model.User;

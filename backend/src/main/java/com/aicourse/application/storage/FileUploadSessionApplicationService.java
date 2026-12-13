@@ -1,8 +1,9 @@
 package com.aicourse.application.storage;
 
-import com.aicourse.entity.FileUploadSession;
-import com.aicourse.service.FileUploadSessionService;
-import com.aicourse.vo.FileUploadSessionVO;
+import com.aicourse.storage.api.FileUploadSessionController;
+import com.aicourse.storage.model.FileUploadSession;
+import com.aicourse.storage.domain.FileUploadSessionService;
+import com.aicourse.storage.model.FileUploadSessionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 

@@ -1,8 +1,9 @@
 package com.aicourse.course.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.domain.CourseApprovalService;
+import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.course.api.CourseController;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.CourseApprovalRecord;
+import com.aicourse.course.model.CourseApprovalRecord;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.identity.model.User;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
@@ -45,7 +46,7 @@ class CourseControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
     @MockitoBean
-    private com.aicourse.service.CourseApprovalService courseApprovalService;
+    private com.aicourse.course.domain.CourseApprovalService courseApprovalService;
     @MockitoBean
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
     @MockitoBean

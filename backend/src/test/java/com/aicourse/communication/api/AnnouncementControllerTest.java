@@ -1,7 +1,7 @@
 package com.aicourse.communication.api;
 
 import com.aicourse.communication.model.NoticeVOs;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.communication.model.Announcement;
 import com.aicourse.security.AdminClassAccessControl;

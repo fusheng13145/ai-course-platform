@@ -1,9 +1,9 @@
 package com.aicourse.learning.api;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.ChapterAnnotationSaveDTO;
+import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
-import com.aicourse.dto.ChapterQuizSubmitDTO;
+import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.course.domain.chapter.ChapterLearningService;
 import io.swagger.v3.oas.annotations.tags.Tag;

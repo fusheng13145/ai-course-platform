@@ -14,7 +14,7 @@ import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.vo.CourseVOs;
+import com.aicourse.course.model.CourseVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;

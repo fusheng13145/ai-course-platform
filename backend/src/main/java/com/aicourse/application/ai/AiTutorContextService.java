@@ -8,8 +8,8 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.learning.model.CourseLearningMapVO;
-import com.aicourse.vo.ResourceVOs;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.storage.model.ResourceVOs;
+import com.aicourse.course.model.TaskVO;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 

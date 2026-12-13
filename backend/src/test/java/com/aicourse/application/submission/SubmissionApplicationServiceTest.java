@@ -1,7 +1,8 @@
 package com.aicourse.application.submission;
 
+import com.aicourse.assessment.domain.submission.AssignmentQuestionComponent;
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.AssignmentSubmitDTO;
+import com.aicourse.assessment.api.dto.AssignmentSubmitDTO;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.assessment.api.dto.SubmissionCreateDTO;
 import com.aicourse.assessment.api.dto.SubmissionResubmitDTO;
@@ -88,7 +89,7 @@ class SubmissionApplicationServiceTest {
         service = new SubmissionApplicationService(submissionService, accessControl, courseAccessControl,
                 taskService, enrollmentService, userService, notificationService, direct,
                 // 题目化作业协作者（纯文本作业路径不介入，传 mock 即可）
-                mock(com.aicourse.service.component.assignment.AssignmentQuestionComponent.class));
+                mock(com.aicourse.assessment.domain.submission.AssignmentQuestionComponent.class));
         auth = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_STUDENT")));
     }

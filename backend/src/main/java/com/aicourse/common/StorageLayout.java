@@ -1,5 +1,6 @@
 package com.aicourse.common;
 
+import com.aicourse.storage.api.UploadResourceController;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,5 +1,5 @@
 package com.aicourse.communication.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.communication.api.ReminderController;
 import com.aicourse.communication.model.Reminder;

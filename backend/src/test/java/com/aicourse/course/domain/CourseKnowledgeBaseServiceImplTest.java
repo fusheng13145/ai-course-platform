@@ -3,12 +3,12 @@ package com.aicourse.course.domain;
 import com.aicourse.course.domain.CourseKnowledgeBaseServiceImpl;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.Resource;
+import com.aicourse.storage.model.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.ai.domain.RAGService;
-import com.aicourse.service.ResourceService;
+import com.aicourse.storage.domain.ResourceService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,8 +42,8 @@ class CourseKnowledgeBaseServiceImplTest {
     private final CourseService courseService = mock(CourseService.class);
     private final CourseChapterService courseChapterService = mock(CourseChapterService.class);
     private final ResourceService resourceService = mock(ResourceService.class);
-    private final com.aicourse.service.CourseCorpusVersionService corpusVersionService =
-            mock(com.aicourse.service.CourseCorpusVersionService.class);
+    private final com.aicourse.course.domain.CourseCorpusVersionService corpusVersionService =
+            mock(com.aicourse.course.domain.CourseCorpusVersionService.class);
     private final com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService =
             mock(com.aicourse.enrollment.domain.CourseEnrollmentService.class);
 

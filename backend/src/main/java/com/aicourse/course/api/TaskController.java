@@ -9,7 +9,7 @@ import com.aicourse.course.api.dto.TaskCreateDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.course.model.TaskCompletionStatsVO;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

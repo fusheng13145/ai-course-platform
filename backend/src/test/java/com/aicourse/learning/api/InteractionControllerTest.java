@@ -6,7 +6,7 @@ import com.aicourse.learning.domain.ClassroomQuizService;
 import com.aicourse.learning.model.ClassroomActivityVOs;
 import com.aicourse.learning.model.ClassroomQuizVOs;
 import com.aicourse.learning.model.VoteResultVO;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.learning.api.InteractionController;
 import com.aicourse.learning.model.SignIn;

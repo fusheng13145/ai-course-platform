@@ -10,7 +10,7 @@ import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.vo.AdvisorClassProfileVO;
+import com.aicourse.communication.model.AdvisorClassProfileVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

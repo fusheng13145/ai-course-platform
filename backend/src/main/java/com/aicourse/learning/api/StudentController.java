@@ -1,10 +1,12 @@
 package com.aicourse.learning.api;
 
+import com.aicourse.course.model.CourseDetailVO;
+import com.aicourse.enrollment.model.JoinableCourseVO;
 import com.aicourse.application.student.StudentLearningApplicationService;
 import com.aicourse.application.submission.SubmissionApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.AssignmentSubmitDTO;
+import com.aicourse.assessment.api.dto.AssignmentSubmitDTO;
 import com.aicourse.learning.api.dto.PracticeGenerateDTO;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.Submission;
@@ -18,11 +20,11 @@ import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.enrollment.domain.TeachingClassInviteService;
 import com.aicourse.learning.domain.WrongQuestionService;
-import com.aicourse.vo.AssignmentDetailVO;
-import com.aicourse.vo.CourseVOs;
+import com.aicourse.assessment.model.AssignmentDetailVO;
+import com.aicourse.course.model.CourseVOs;
 import com.aicourse.learning.model.DailyLearningStatVO;
 import com.aicourse.assessment.model.SubmissionVO;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import com.aicourse.enrollment.model.TeachingClassOptionVO;
 import com.aicourse.learning.model.WrongQuestionVOs;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -101,7 +103,7 @@ public class StudentController {
      * 获取课程学习详情
      */
     @GetMapping("/courses/{courseId}")
-    public ApiResponse<com.aicourse.vo.CourseDetailVO> getCourseDetail(
+    public ApiResponse<com.aicourse.course.model.CourseDetailVO> getCourseDetail(
             @PathVariable Long courseId, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(studentLearningApplicationService.courseDetail(userId, courseId));
@@ -135,7 +137,7 @@ public class StudentController {
 
     /** 学生端可加入课程（服务端按真实可加入口径筛选，避免前端拉全量课程目录）。 */
     @GetMapping("/courses/joinable")
-    public ApiResponse<List<com.aicourse.vo.JoinableCourseVO>> joinableCourses(Authentication auth) {
+    public ApiResponse<List<com.aicourse.enrollment.model.JoinableCourseVO>> joinableCourses(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         return ApiResponse.success(enrollmentService.listJoinableCourses(userId));
     }

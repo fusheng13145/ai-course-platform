@@ -1,7 +1,7 @@
 package com.aicourse.application.exam;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.AutoComposeDTO;
+import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
 import com.aicourse.course.model.Course;

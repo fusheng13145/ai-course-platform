@@ -5,7 +5,7 @@ import com.aicourse.application.ai.AiTutorContextService;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.JsonUtils;
-import com.aicourse.dto.EssayDTO;
+import com.aicourse.assessment.api.dto.EssayDTO;
 import com.aicourse.ai.api.dto.QaAskDTO;
 import com.aicourse.ai.api.dto.QaContinueDTO;
 import com.aicourse.ai.model.AiChatMessage;

@@ -1,5 +1,6 @@
 package com.aicourse.application.teacher;
 
+import com.aicourse.course.api.TeacherAssignmentController;
 import com.aicourse.common.PageSupport;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.assessment.api.dto.GradeDTO;
@@ -12,7 +13,7 @@ import com.aicourse.security.TeacherAccessGuard;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.model.SubmissionVO;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;

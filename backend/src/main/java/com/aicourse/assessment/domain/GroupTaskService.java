@@ -6,7 +6,7 @@ import com.aicourse.assessment.model.command.GroupTaskSubmissionDTO;
 import com.aicourse.assessment.model.GroupTaskVOs;
 import org.springframework.security.core.Authentication;
 
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import java.util.List;
 
 /** 分组任务（V61）：教师发布、按组提交、按组评分。 */

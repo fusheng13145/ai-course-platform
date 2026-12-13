@@ -1,6 +1,6 @@
 package com.aicourse.analytics.model;
 
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

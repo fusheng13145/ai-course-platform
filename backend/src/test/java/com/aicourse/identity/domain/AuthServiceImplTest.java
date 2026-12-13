@@ -6,7 +6,6 @@ import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.UserSession;
 import com.aicourse.identity.model.VerificationCode;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.*;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.common.ClientInfo;
 import com.aicourse.util.JwtUtils;

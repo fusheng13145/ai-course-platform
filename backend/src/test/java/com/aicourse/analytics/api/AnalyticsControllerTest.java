@@ -1,5 +1,5 @@
 package com.aicourse.analytics.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.analytics.api.AnalyticsController;
 import com.aicourse.course.model.Course;

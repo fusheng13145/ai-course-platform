@@ -1,7 +1,7 @@
 package com.aicourse.enrollment.domain;
 
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.vo.JoinableCourseVO;
+import com.aicourse.enrollment.model.JoinableCourseVO;
 import com.aicourse.enrollment.model.PendingEnrollmentVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 

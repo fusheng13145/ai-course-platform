@@ -1,6 +1,6 @@
 package com.aicourse.ai.api;
 import com.aicourse.ai.domain.AiAssistantService;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.ai.api.AdminAiController;
 import com.aicourse.llm.RoutingLLMProvider;

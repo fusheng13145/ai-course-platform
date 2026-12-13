@@ -1,14 +1,14 @@
 package com.aicourse.course.domain.chapter;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.ChapterQuizSubmitDTO;
+import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.learning.model.ChapterQuizAttempt;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.ResourceService;
+import com.aicourse.storage.domain.ResourceService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.learning.domain.WrongQuestionService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

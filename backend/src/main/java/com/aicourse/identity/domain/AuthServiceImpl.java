@@ -2,7 +2,6 @@ package com.aicourse.identity.domain;
 
 import com.aicourse.communication.domain.EmailService;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.service.*;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.AuthPasswordComponent;
 import com.aicourse.identity.domain.AuthSessionComponent;

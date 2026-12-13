@@ -1,5 +1,7 @@
 package com.aicourse.architecture;
 
+import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
+import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.communication.api.dto.DiscussionTopicSaveDTO;
 import com.aicourse.identity.api.dto.RolePermissionSaveDTO;
 import com.aicourse.learning.api.dto.SignInSaveDTO;

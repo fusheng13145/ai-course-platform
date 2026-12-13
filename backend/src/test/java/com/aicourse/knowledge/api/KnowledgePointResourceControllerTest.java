@@ -1,9 +1,9 @@
 package com.aicourse.knowledge.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.application.knowledge.KnowledgePointResourceApplicationService;
 import com.aicourse.knowledge.api.vo.KnowledgePointResourceBindVO;
-import com.aicourse.vo.ResourceVOs;
+import com.aicourse.storage.model.ResourceVOs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;

@@ -1,6 +1,6 @@
 package com.aicourse.enrollment.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.enrollment.model.CourseEnrollment;

@@ -4,7 +4,7 @@ import com.aicourse.communication.model.DiscussionStudentStatsVO;
 import com.aicourse.communication.model.DiscussionVOs;
 import com.aicourse.communication.model.LikePostVO;
 import com.aicourse.communication.model.TopicDetailVO;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.communication.api.DiscussionController;

@@ -72,6 +72,7 @@ public final class RedisObjectMapperFactory {
                 .allowIfSubType("com.aicourse.analytics.")
                 .allowIfSubType("com.aicourse.ai.")
                 .allowIfSubType("com.aicourse.governance.")
+                .allowIfSubType("com.aicourse.storage.")
                 // 修复（2026-09-14，P0）：白名单原先只有 entity 包，缺失 vo 包。
                 // 由于开启的是 NON_FINAL 默认类型，VO 在**写入**缓存时会带上
                 // "@class":"com.aicourse.vo.XxxVO"，而**读取**时被 PTV 拒绝，抛

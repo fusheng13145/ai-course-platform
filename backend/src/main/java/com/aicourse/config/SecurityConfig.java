@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.storage.api.ResourceController;
 import com.aicourse.ai.api.AIController;
 import com.aicourse.ai.domain.AiAssistantServiceImpl;
 import com.aicourse.learning.api.LearningPathController;

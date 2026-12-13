@@ -1,6 +1,6 @@
 package com.aicourse.config;
 
-import com.aicourse.mapper.ResourceMapper;
+import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.security.CourseAccessControl;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;

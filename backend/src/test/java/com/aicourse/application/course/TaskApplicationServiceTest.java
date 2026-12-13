@@ -1,5 +1,6 @@
 package com.aicourse.application.course;
 
+import com.aicourse.assessment.domain.submission.AssignmentQuestionComponent;
 import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.common.ApiCode;
@@ -10,7 +11,7 @@ import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -78,7 +79,7 @@ class TaskApplicationServiceTest {
         service = new TaskApplicationService(taskService, courseAccessControl,
                 activityVisibilityGuard, activityTargetService, submissionService, courseService,
                 // 题目化作业协作者（取题/判分），此处传 mock 保持既有断言口径
-                mock(com.aicourse.service.component.assignment.AssignmentQuestionComponent.class),
+                mock(com.aicourse.assessment.domain.submission.AssignmentQuestionComponent.class),
                 // 题库查询（挂题校验）
                 mock(com.aicourse.assessment.domain.QuestionService.class));
         teacher = new UsernamePasswordAuthenticationToken(7L, "n/a",

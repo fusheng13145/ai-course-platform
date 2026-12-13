@@ -7,7 +7,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PageSupport;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.AutoComposeDTO;
+import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamPaperStatus;

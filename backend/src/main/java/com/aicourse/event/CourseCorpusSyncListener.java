@@ -1,6 +1,6 @@
 package com.aicourse.event;
 
-import com.aicourse.service.ResourceLifecycleService;
+import com.aicourse.storage.domain.ResourceLifecycleService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;

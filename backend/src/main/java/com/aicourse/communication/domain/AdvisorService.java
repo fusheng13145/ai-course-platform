@@ -1,7 +1,7 @@
 package com.aicourse.communication.domain;
 
 import com.aicourse.identity.model.AdminClass;
-import com.aicourse.vo.AdvisorClassProfileVO;
+import com.aicourse.communication.model.AdvisorClassProfileVO;
 
 import java.util.List;
 

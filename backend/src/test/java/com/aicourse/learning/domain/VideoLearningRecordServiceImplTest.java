@@ -1,9 +1,9 @@
 package com.aicourse.learning.domain;
 
-import com.aicourse.entity.Resource;
+import com.aicourse.storage.model.Resource;
 import com.aicourse.learning.model.VideoLearningRecord;
 import com.aicourse.learning.infrastructure.VideoLearningRecordMapper;
-import com.aicourse.service.ResourceService;
+import com.aicourse.storage.domain.ResourceService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

@@ -10,7 +10,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.GradeItem;
-import com.aicourse.vo.CurriculumVOs;
+import com.aicourse.course.model.CurriculumVOs;
 import com.aicourse.assessment.model.GradePolicy;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;

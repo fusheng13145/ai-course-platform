@@ -2,7 +2,7 @@ package com.aicourse.learning.api;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.FavoriteDTO;
+import com.aicourse.learning.api.dto.FavoriteDTO;
 import com.aicourse.learning.model.command.NoteRequestDTO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.aicourse.learning.model.Note;

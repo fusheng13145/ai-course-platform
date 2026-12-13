@@ -1,5 +1,6 @@
 package com.aicourse.governance.domain;
 
+import com.aicourse.storage.domain.FileUploadSessionService;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.identity.model.UserSession;
 import com.aicourse.identity.model.VerificationCode;
@@ -56,7 +57,7 @@ class DataMaintenanceSchedulerTest {
     @Mock
     private VideoWatchSessionMapper videoWatchSessionMapper;
     @Mock
-    private com.aicourse.service.FileUploadSessionService fileUploadSessionService;
+    private com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService;
 
     private DataMaintenanceScheduler scheduler;
 

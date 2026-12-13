@@ -2,7 +2,7 @@ package com.aicourse.assessment.api;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.assessment.api.SubmissionController;
 import com.aicourse.assessment.model.Submission;

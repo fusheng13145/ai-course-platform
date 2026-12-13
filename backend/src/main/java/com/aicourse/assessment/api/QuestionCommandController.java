@@ -8,7 +8,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.QuestionAccessSupport;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.vo.BatchImportResultVO;
+import com.aicourse.identity.model.BatchImportResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

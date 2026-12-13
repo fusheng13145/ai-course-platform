@@ -1,10 +1,10 @@
 package com.aicourse.course.domain.chapter;
 
-import com.aicourse.dto.ChapterAnnotationSaveDTO;
+import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.course.model.command.ChapterItemReorderDTO;
 import com.aicourse.course.model.command.ChapterItemSaveDTO;
-import com.aicourse.dto.ChapterQuizSubmitDTO;
+import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.course.domain.chapter.ChapterLearningService;

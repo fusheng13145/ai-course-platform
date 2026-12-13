@@ -1,5 +1,5 @@
 package com.aicourse.course.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.course.api.CourseChapterController;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;

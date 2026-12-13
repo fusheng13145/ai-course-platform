@@ -7,7 +7,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.dto.ChapterReorderDTO;
+import com.aicourse.course.api.dto.ChapterReorderDTO;
 import com.aicourse.course.api.dto.CourseChapterSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.api.vo.CourseChapterVO;

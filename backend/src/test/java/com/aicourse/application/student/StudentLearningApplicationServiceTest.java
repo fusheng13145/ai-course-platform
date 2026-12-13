@@ -15,7 +15,7 @@ import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.enrollment.domain.TeachingClassService;
 import com.aicourse.learning.domain.WrongQuestionService;
-import com.aicourse.vo.CourseDetailVO;
+import com.aicourse.course.model.CourseDetailVO;
 import com.aicourse.enrollment.model.TeachingClassOptionVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

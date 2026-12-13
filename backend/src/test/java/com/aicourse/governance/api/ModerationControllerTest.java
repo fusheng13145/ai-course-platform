@@ -1,6 +1,6 @@
 package com.aicourse.governance.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.PagedResponse;
 import com.aicourse.governance.domain.ModerationService;

@@ -1,7 +1,7 @@
 package com.aicourse.enrollment.api;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.model.User;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.enrollment.api.CourseEnrollmentController;
 import com.aicourse.course.model.Course;

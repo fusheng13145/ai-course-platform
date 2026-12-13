@@ -1,6 +1,6 @@
 package com.aicourse.assessment.domain;
 
-import com.aicourse.dto.AutoComposeDTO;
+import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;

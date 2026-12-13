@@ -1,15 +1,16 @@
 package com.aicourse.governance.domain;
 
+import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.common.ApiCode;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionReport;
-import com.aicourse.entity.Resource;
+import com.aicourse.storage.model.Resource;
 import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
-import com.aicourse.mapper.ResourceMapper;
+import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.governance.model.BannedAuthorVO;
 import com.aicourse.governance.model.ModerationPostVO;
@@ -58,7 +59,7 @@ class ModerationServiceImplTest {
     @Mock
     private com.aicourse.governance.domain.OperationLogService operationLogService;
     @Mock
-    private com.aicourse.service.FileStorageService fileStorageService;
+    private com.aicourse.storage.domain.FileStorageService fileStorageService;
     @Mock
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
 

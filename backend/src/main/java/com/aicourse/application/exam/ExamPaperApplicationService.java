@@ -5,7 +5,7 @@ import com.aicourse.common.ActivityTargetsPayload;
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
-import com.aicourse.dto.AutoComposeDTO;
+import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
 import com.aicourse.course.model.Course;

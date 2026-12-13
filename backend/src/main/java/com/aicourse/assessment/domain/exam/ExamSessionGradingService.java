@@ -6,7 +6,6 @@ import com.aicourse.assessment.model.*;
 
 import com.aicourse.constant.ExamSessionStatus;
 
-import com.aicourse.entity.*;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.course.model.Course;
 import com.aicourse.exception.BusinessException;

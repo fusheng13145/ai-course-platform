@@ -1,6 +1,6 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.GradeItem;

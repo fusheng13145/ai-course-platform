@@ -1,6 +1,6 @@
 package com.aicourse.course.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseDefinitionService;

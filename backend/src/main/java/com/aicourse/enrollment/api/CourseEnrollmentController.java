@@ -6,7 +6,7 @@ import com.aicourse.common.PagedResponse;
 import com.aicourse.enrollment.api.dto.EnrollmentCancelDTO;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.vo.CourseVOs;
+import com.aicourse.course.model.CourseVOs;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;

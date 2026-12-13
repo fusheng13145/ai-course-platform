@@ -5,7 +5,7 @@ import com.aicourse.identity.model.OrgVOs;
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.communication.domain.AdvisorService;
-import com.aicourse.vo.AdvisorClassProfileVO;
+import com.aicourse.communication.model.AdvisorClassProfileVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;

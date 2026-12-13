@@ -3,10 +3,10 @@ package com.aicourse.learning.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.entity.Resource;
+import com.aicourse.storage.model.Resource;
 import com.aicourse.learning.model.VideoLearningRecord;
 import com.aicourse.learning.infrastructure.VideoLearningRecordMapper;
-import com.aicourse.service.ResourceService;
+import com.aicourse.storage.domain.ResourceService;
 import com.aicourse.learning.domain.VideoLearningRecordService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

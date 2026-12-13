@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.storage.api.UploadResourceController;
 import com.aicourse.common.StorageLayout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

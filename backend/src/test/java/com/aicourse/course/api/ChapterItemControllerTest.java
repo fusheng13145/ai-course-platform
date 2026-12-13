@@ -1,5 +1,5 @@
 package com.aicourse.course.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.model.command.ChapterItemReorderDTO;

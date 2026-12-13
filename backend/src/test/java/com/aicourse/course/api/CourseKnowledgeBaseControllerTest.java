@@ -1,5 +1,5 @@
 package com.aicourse.course.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.api.CourseKnowledgeBaseController;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;

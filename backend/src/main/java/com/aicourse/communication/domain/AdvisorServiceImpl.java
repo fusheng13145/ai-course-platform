@@ -11,7 +11,7 @@ import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.communication.domain.AdvisorService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.vo.AdvisorClassProfileVO;
+import com.aicourse.communication.model.AdvisorClassProfileVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 

@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
  * 运行时该配置仍随组件扫描正常生效。
  */
 @Configuration
-@MapperScan({"com.aicourse.mapper", "com.aicourse.course.infrastructure", "com.aicourse.knowledge.infrastructure", "com.aicourse.assessment.infrastructure", "com.aicourse.enrollment.infrastructure", "com.aicourse.learning.infrastructure", "com.aicourse.identity.infrastructure", "com.aicourse.communication.infrastructure", "com.aicourse.analytics.infrastructure", "com.aicourse.ai.infrastructure", "com.aicourse.governance.infrastructure"})
+@MapperScan({"com.aicourse.mapper", "com.aicourse.course.infrastructure", "com.aicourse.knowledge.infrastructure", "com.aicourse.assessment.infrastructure", "com.aicourse.enrollment.infrastructure", "com.aicourse.learning.infrastructure", "com.aicourse.identity.infrastructure", "com.aicourse.communication.infrastructure", "com.aicourse.analytics.infrastructure", "com.aicourse.ai.infrastructure", "com.aicourse.governance.infrastructure", "com.aicourse.storage.infrastructure"})
 public class MyBatisConfig {
 
     private static final Logger log = LoggerFactory.getLogger(MyBatisConfig.class);

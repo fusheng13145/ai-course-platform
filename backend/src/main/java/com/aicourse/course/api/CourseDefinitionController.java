@@ -6,7 +6,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.course.api.dto.CourseDefinitionSaveDTO;
-import com.aicourse.vo.CurriculumVOs;
+import com.aicourse.course.model.CurriculumVOs;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;

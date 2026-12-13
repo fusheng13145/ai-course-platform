@@ -19,7 +19,7 @@ import com.aicourse.assessment.model.ExamPaperDetailVO;
 import com.aicourse.assessment.model.ExamPaperQuestionItemVO;
 import com.aicourse.assessment.model.ExamPaperStatsPaperVO;
 import com.aicourse.assessment.model.ExamPaperStatsVO;
-import com.aicourse.dto.AutoComposeDTO;
+import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

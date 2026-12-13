@@ -1,5 +1,5 @@
 package com.aicourse.learning.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.knowledge.model.KnowledgeProfileVO;
 import com.aicourse.learning.api.WrongQuestionController;

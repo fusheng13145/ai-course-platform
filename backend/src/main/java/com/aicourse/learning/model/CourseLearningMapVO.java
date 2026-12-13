@@ -1,7 +1,7 @@
 package com.aicourse.learning.model;
 
-import com.aicourse.course.api.vo.TaskVO;
-import com.aicourse.vo.ResourceVOs;
+import com.aicourse.course.model.TaskVO;
+import com.aicourse.storage.model.ResourceVOs;
 import lombok.Data;
 
 import java.math.BigDecimal;

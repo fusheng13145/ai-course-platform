@@ -1,5 +1,5 @@
 package com.aicourse.assessment.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.assessment.api.PlagiarismCheckController;
 import com.aicourse.assessment.model.PlagiarismCheck;

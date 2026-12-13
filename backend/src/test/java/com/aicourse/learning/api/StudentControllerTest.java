@@ -6,11 +6,10 @@ import com.aicourse.assessment.model.*;
 
 import com.aicourse.assessment.model.Question;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.learning.api.StudentController;
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.exception.BusinessException;
@@ -179,7 +178,7 @@ class StudentControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /student/courses/joinable - 返回服务端判定的可加入课程")
     void joinableCourses_returnsRows() throws Exception {
-        com.aicourse.vo.JoinableCourseVO row = new com.aicourse.vo.JoinableCourseVO();
+        com.aicourse.enrollment.model.JoinableCourseVO row = new com.aicourse.enrollment.model.JoinableCourseVO();
         row.setId(10L);
         row.setName("计算机网络");
         com.aicourse.enrollment.model.TeachingClassOptionVO section = new com.aicourse.enrollment.model.TeachingClassOptionVO();

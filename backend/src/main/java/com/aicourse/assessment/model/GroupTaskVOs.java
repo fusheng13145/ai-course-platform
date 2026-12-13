@@ -1,6 +1,6 @@
 package com.aicourse.assessment.model;
 
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import lombok.Data;
 
 import java.math.BigDecimal;

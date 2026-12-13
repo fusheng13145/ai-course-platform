@@ -12,10 +12,8 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.constant.SubmissionStatus;
 
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
-import com.aicourse.service.*;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;

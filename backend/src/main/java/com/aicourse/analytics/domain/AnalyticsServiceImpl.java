@@ -18,11 +18,9 @@ import com.aicourse.analytics.domain.TeachingAnalyticsComponent;
 
 import com.aicourse.constant.SubmissionStatus;
 
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.service.*;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.course.model.ChapterItemProgress;

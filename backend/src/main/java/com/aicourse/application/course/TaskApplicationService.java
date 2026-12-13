@@ -1,5 +1,6 @@
 package com.aicourse.application.course;
 
+import com.aicourse.assessment.domain.submission.AssignmentQuestionComponent;
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ActivityTargetsPayload;
 import com.aicourse.common.ApiCode;
@@ -23,7 +24,7 @@ import com.aicourse.course.domain.TaskService;
 import com.aicourse.util.LenientDateTimeParser;
 import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.course.model.TaskCompletionStatsVO;
-import com.aicourse.course.api.vo.TaskVO;
+import com.aicourse.course.model.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -69,7 +70,7 @@ public class TaskApplicationService {
     private final SubmissionService submissionService;
     private final CourseService courseService;
     /** 题目化作业协作者：取题（不含答案）与判分。 */
-    private final com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion;
+    private final com.aicourse.assessment.domain.submission.AssignmentQuestionComponent assignmentQuestion;
     /** 题库查询（教师布置作业时校验挂题归属与启用状态）。 */
     private final QuestionService questionService;
 
@@ -79,7 +80,7 @@ public class TaskApplicationService {
                                   ActivityTargetService activityTargetService,
                                   SubmissionService submissionService,
                                   CourseService courseService,
-                                  com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestion,
+                                  com.aicourse.assessment.domain.submission.AssignmentQuestionComponent assignmentQuestion,
                                   QuestionService questionService) {
         this.taskService = taskService;
         this.courseAccessControl = courseAccessControl;

@@ -1,6 +1,6 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.learning.model.QuestionPracticeResultVO;

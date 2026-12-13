@@ -1,6 +1,6 @@
 package com.aicourse.knowledge.api.vo;
 import com.aicourse.learning.model.MasteryVO;
-import com.aicourse.vo.ResourceVOs;
+import com.aicourse.storage.model.ResourceVOs;
 
 import lombok.Data;
 

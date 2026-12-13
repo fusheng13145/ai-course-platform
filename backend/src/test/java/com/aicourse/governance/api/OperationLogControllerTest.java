@@ -1,5 +1,5 @@
 package com.aicourse.governance.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.governance.api.OperationLogController;
 import com.aicourse.governance.domain.OperationLogService;

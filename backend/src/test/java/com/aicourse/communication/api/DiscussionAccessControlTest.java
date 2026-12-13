@@ -1,6 +1,6 @@
 package com.aicourse.communication.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.communication.model.DiscussionTopic;

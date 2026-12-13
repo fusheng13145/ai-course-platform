@@ -4,7 +4,7 @@ import com.aicourse.application.knowledge.KnowledgePointResourceApplicationServi
 import com.aicourse.common.ApiResponse;
 import com.aicourse.knowledge.api.dto.KnowledgePointResourceBindDTO;
 import com.aicourse.knowledge.api.vo.KnowledgePointResourceBindVO;
-import com.aicourse.vo.ResourceVOs;
+import com.aicourse.storage.model.ResourceVOs;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

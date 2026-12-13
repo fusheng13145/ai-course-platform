@@ -4,7 +4,7 @@ import com.aicourse.ai.domain.AiGenerationPolicy;
 import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.ai.api.QuestionAiController;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.ai.domain.AIService;

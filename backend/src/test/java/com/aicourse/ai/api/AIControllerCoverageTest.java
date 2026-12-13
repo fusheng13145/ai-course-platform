@@ -3,7 +3,7 @@ package com.aicourse.ai.api;
 import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.ai.domain.AiDialogueComponent;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.ai.model.AiChatMessage;
 import com.aicourse.ai.model.AiChatSession;

@@ -1,5 +1,6 @@
 package com.aicourse.course.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.domain.CourseApprovalService;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.security.AdminScopeGuard;
@@ -46,7 +47,7 @@ class CourseControllerPaginationBoundaryTest extends ControllerTestBase {
     @MockitoBean
     private CourseEnrollmentService enrollmentService;
     @MockitoBean
-    private com.aicourse.service.CourseApprovalService courseApprovalService;
+    private com.aicourse.course.domain.CourseApprovalService courseApprovalService;
     @MockitoBean
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
     @MockitoBean

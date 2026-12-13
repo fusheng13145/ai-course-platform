@@ -11,7 +11,7 @@ import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.domain.RosterService;
 import com.aicourse.enrollment.domain.TeachingClassInviteService;
 import com.aicourse.enrollment.domain.TeachingClassService;
-import com.aicourse.vo.CourseVOs;
+import com.aicourse.course.model.CourseVOs;
 import com.aicourse.identity.model.OrgVOs;
 import com.aicourse.enrollment.model.RosterSyncResultVO;
 import com.aicourse.enrollment.model.TeachingClassInviteVO;

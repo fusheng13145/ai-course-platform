@@ -1,5 +1,6 @@
 package com.aicourse.governance.domain;
 
+import com.aicourse.storage.domain.FileUploadSessionService;
 import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.identity.model.UserSession;
@@ -53,7 +54,7 @@ public class DataMaintenanceScheduler {
     private final OperationLogMapper operationLogMapper;
     private final LearningRecordMapper learningRecordMapper;
     private final VideoWatchSessionMapper videoWatchSessionMapper;
-    private final com.aicourse.service.FileUploadSessionService fileUploadSessionService;
+    private final com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService;
 
     @Value("${app.maintenance.enabled:true}")
     private boolean enabled;
@@ -63,7 +64,7 @@ public class DataMaintenanceScheduler {
                                     OperationLogMapper operationLogMapper,
                                     LearningRecordMapper learningRecordMapper,
                                     VideoWatchSessionMapper videoWatchSessionMapper,
-                                    com.aicourse.service.FileUploadSessionService fileUploadSessionService) {
+                                    com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService) {
         this.verificationCodeMapper = verificationCodeMapper;
         this.userSessionMapper = userSessionMapper;
         this.operationLogMapper = operationLogMapper;

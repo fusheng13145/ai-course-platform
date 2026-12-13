@@ -2,7 +2,7 @@ package com.aicourse.ai.api;
 import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.learning.domain.LearningRecommendationService;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.ai.api.AIController;

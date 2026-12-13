@@ -2,7 +2,7 @@ package com.aicourse.identity.api;
 import com.aicourse.identity.model.AbnormalLoginVO;
 import com.aicourse.identity.model.LoginGlobalStatsVO;
 import com.aicourse.identity.model.LoginStatsVO;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.identity.api.LoginLogController;
 import com.aicourse.identity.domain.LoginLogService;

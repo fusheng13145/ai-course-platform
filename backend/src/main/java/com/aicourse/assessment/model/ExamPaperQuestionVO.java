@@ -1,5 +1,6 @@
 package com.aicourse.assessment.model;
 
+import com.aicourse.storage.model.ChapterResourceTreeVO;
 import com.aicourse.assessment.model.Question;
 import lombok.Data;
 

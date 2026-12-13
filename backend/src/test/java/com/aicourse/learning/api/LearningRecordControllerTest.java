@@ -1,6 +1,6 @@
 package com.aicourse.learning.api;
 import com.aicourse.learning.domain.WrongQuestionService;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.learning.api.LearningRecordController;
 import com.aicourse.learning.model.LearningRecord;

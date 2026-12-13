@@ -1,5 +1,5 @@
 package com.aicourse.knowledge.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.knowledge.domain.SearchService;
 import org.junit.jupiter.api.DisplayName;

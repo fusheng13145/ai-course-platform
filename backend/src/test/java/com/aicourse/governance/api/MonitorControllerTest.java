@@ -1,6 +1,6 @@
 package com.aicourse.governance.api;
 
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,5 +1,6 @@
 package com.aicourse.ai.domain;
 
+import com.aicourse.course.domain.CourseCorpusVersionService;
 import com.aicourse.ai.model.AiChatMessage;
 import com.aicourse.ai.model.AiChatSession;
 import com.aicourse.ai.infrastructure.AiChatSessionMapper;
@@ -29,7 +30,7 @@ class AiChatSessionServiceImplTest {
 
     @Mock private AiChatMessageService aiChatMessageService;
     @Mock private AiChatSessionMapper aiChatSessionMapper;
-    @Mock private com.aicourse.service.CourseCorpusVersionService corpusVersionService;
+    @Mock private com.aicourse.course.domain.CourseCorpusVersionService corpusVersionService;
     @InjectMocks private AiChatSessionServiceImpl aiChatSessionService;
 
     @BeforeEach

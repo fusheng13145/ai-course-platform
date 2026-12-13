@@ -4,7 +4,7 @@ import com.aicourse.identity.api.dto.UserRegisterDTO;
 import com.aicourse.identity.domain.AuthServiceImpl;
 import com.aicourse.identity.domain.AuthSessionComponent;
 import com.aicourse.identity.model.User;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.identity.domain.AuthService;

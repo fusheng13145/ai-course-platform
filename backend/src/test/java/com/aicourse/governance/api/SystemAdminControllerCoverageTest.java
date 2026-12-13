@@ -2,7 +2,7 @@ package com.aicourse.governance.api;
 
 import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.identity.model.User;

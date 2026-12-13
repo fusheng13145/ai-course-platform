@@ -1,9 +1,9 @@
 package com.aicourse.config;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.Resource;
+import com.aicourse.storage.model.Resource;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ResourceMapper;
+import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

@@ -1,7 +1,7 @@
 package com.aicourse.course.domain.chapter;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.ChapterAnnotationSaveDTO;
+import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
 import com.aicourse.course.model.ChapterAnnotation;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.exception.BusinessException;

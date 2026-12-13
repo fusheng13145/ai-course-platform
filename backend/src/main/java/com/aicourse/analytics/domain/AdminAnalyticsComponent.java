@@ -11,10 +11,8 @@ import com.aicourse.assessment.domain.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
-import com.aicourse.service.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.stereotype.Component;

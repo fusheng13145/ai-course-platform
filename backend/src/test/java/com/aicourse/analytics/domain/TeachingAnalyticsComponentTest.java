@@ -9,9 +9,7 @@ import com.aicourse.assessment.domain.*;
 import com.aicourse.analytics.domain.CourseAnalyticsComponent;
 import com.aicourse.analytics.domain.TeachingAnalyticsComponent;
 
-import com.aicourse.entity.*;
 import com.aicourse.course.model.Course;
-import com.aicourse.service.*;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

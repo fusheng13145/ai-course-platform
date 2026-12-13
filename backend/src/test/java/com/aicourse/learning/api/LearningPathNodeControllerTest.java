@@ -1,5 +1,5 @@
 package com.aicourse.learning.api;
-import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.learning.api.LearningPathNodeController;
 import com.aicourse.learning.model.LearningPath;
