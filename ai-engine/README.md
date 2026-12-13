@@ -36,6 +36,13 @@ ai-engine/
 │  │  ├─ api.py                      # 只汇总路由，不装配中间件
 │  │  ├─ app.py                      # 唯一一次装配：认证 / 限流 / trace / 信封
 │  │  ├─ rate_limit.py               # 能力级：内部认证、限流与降级信封
+│  │  ├─ kernel/                     # 两种策略共用的检索内核
+│  │  │  ├─ source.py                # Chunk/SearchHit、来源适配与权限过滤
+│  │  │  ├─ chunking.py              # 分块与 BM25 分词（参数区分策略）
+│  │  │  ├─ embedding.py             # EmbeddingSpec、模型缓存、统一编码
+│  │  │  ├─ ranking.py               # BM25/向量召回、加权 RRF、CrossEncoder
+│  │  │  ├─ index.py                 # HybridIndex、统一快照、存量 FAISS 适配
+│  │  │  └─ search.py                # 权限→双路召回→融合→重排编排
 │  │  ├─ corpus/                     # 策略 A：课程语料检索（/api/v1/rag）
 │  │  │  ├─ api.py
 │  │  │  ├─ service.py               # 索引、召回、重排、生成编排
@@ -123,13 +130,20 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
 已完成的结构动作：
 
 - 检索从两个平级能力归并为一个能力（`retrieval`），两种策略是 `corpus` 与 `docgraph`；
+- 两种策略的检索内核（`retrieval/kernel/`）已统一：`Chunk` 来源模型、分块与 BM25
+  分词、嵌入提供方与模型缓存、BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex`
+  与 `search_index` 编排都只有一份实现；策略差异只剩参数与开关（分块尺寸/分隔符、
+  嵌入模型、融合权重 `1/1` 或 `0.4/0.6`、重排模型、检索标签）。
+- 物理索引保留兼容：语料策略继续可读 `chunks.json + index.faiss`，新写入同时落统一
+  快照 `chunks.json + vectors.npy + meta.json`；文档图谱继续可读 LangChain FAISS
+  目录，并在内存中重建为 `HybridIndex`。这些是存量数据适配器，不是第二套算法。
 - `docgraph` 的管道状态、入库用例、检索/问答用例已从 `api.py` 拆到
   `pipeline_runtime.py` / `ingest_service.py` / `query_service.py`；
 - 语料策略的 LLM 传输已从 `service.py` 拆到 `llm.py`。
 
 尚未完成、需后续批次：
 
-- 两套策略的内核仍未统一：分块参数、嵌入模型、重排模型、索引布局与融合算法各有一套；
-  应收敛为同一检索内核，策略差异只保留参数与开关。
 - `fine_tuning/service.py` 仍偏大，需按“数据集 / 任务 / 训练 / 推理”用例继续拆。
 - 文档图谱节点/关系管理 API 尚未提供（蓝图只改会话内存，不可照搬）。
+- 文档图谱支路的引擎侧 chunk 白名单尚未接入 HTTP（当前 `search_index` 已支持
+  `document_names`，但 `RetrieveRequest`/`QaRequest` 还没有该字段）。

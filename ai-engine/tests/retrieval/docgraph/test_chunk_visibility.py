@@ -12,20 +12,20 @@ from aicourse_ai.retrieval.app import app as retrieval_app
 from aicourse_ai.retrieval.docgraph import api as api_server
 from aicourse_ai.retrieval.corpus import api as knowledge_api
 from aicourse_ai.retrieval.corpus import service as ke
+from aicourse_ai.retrieval.kernel import index as kernel_index
+from aicourse_ai.retrieval.kernel.index import HybridIndex
+from aicourse_ai.retrieval.kernel.source import Chunk
 
 
 def _runtime():
     chunks = [
-        {"doc_id": 1, "doc_name": "A班讲义.pdf", "chunk_no": 0, "text": "A 班可见内容"},
-        {"doc_id": 2, "doc_name": "B班讲义.pdf", "chunk_no": 0, "text": "B 班内部内容"},
-        {"doc_id": 3, "doc_name": "[资源] A班讲义.pdf", "chunk_no": 1, "text": "A 班带前缀内容"},
+        Chunk(doc_id=1, doc_name="A班讲义.pdf", chunk_no=0, text="A 班可见内容"),
+        Chunk(doc_id=2, doc_name="B班讲义.pdf", chunk_no=0, text="B 班内部内容"),
+        Chunk(doc_id=3, doc_name="[资源] A班讲义.pdf", chunk_no=1, text="A 班带前缀内容"),
     ]
     return {
         "signature": "test-signature",
-        "chunks": chunks,
-        "corpus_tokens": [[], [], []],
-        "bm25": None,
-        "index": None,
+        "index": HybridIndex(chunks=chunks),
     }
 
 
@@ -38,11 +38,11 @@ def fake_search(monkeypatch):
     monkeypatch.setattr(ke, "_INDEX_META", {4178: {"indexed_chunks": 3}})
     monkeypatch.setattr(ke, "_load_course_runtime", lambda course_id: runtime)
     monkeypatch.setattr(ke, "_hyde_generate", lambda query: "")
-    monkeypatch.setattr(ke, "rerank_candidates", lambda query, candidates, top_k: candidates[:top_k])
+    monkeypatch.setattr(ke, "rerank_enabled", lambda: False)
     monkeypatch.setattr(ke, "_SEARCH_CACHE_TTL", 60.0)
     # 模拟 BM25 排名：B 班排第一，A 班第二/第三。若先截断再过滤，A 班会被挤出。
     monkeypatch.setattr(
-        ke, "bm25_rank",
+        kernel_index, "bm25_rank",
         lambda corpus, query, pool, bm25=None, allowed_indices=None: [
             (i, 3.0 - i) for i in (1, 0, 2)
             if allowed_indices is None or i in allowed_indices

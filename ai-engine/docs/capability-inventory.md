@@ -67,7 +67,15 @@
 **本批已完成的结构动作**：检索归并为一个能力（`retrieval`，策略分为 `corpus` / `docgraph`），
 `docgraph/api.py` 的管道状态收敛到 `pipeline_runtime.py`，入库与检索/问答用例分别拆到
 `ingest_service.py`、`query_service.py`；路由只保留传输校验与响应组装。
+两种策略的检索内核已收敛到 `retrieval/kernel/`：`Chunk` 来源、分块/分词、嵌入、
+BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index` 只有一份实现，
+策略差异只剩参数与开关；存量 `chunks.json + index.faiss` 与 LangChain FAISS 目录作为
+只读适配器保留，新写入支持统一快照 `chunks.json + vectors.npy + meta.json`。
 已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由。
+
+**仍需后续批次补齐**：文档图谱节点/关系管理 API；`fine_tuning/service.py` 用例拆分；
+文档图谱支路的 HTTP chunk 白名单字段（内核 `search_index` 已支持 `document_names`，
+但 `RetrieveRequest`/`QaRequest` 尚未暴露）。
 
 ## 5. 验收口径
 

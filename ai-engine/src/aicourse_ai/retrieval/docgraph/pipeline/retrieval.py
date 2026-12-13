@@ -75,10 +75,56 @@ def _rerank(query: str, docs: List[Any], reranker: Any) -> List[Any]:
         pairs = [[query, getattr(doc, "page_content", "") or ""] for doc in docs]
         scores = reranker.predict(pairs)
         ranked = sorted(zip(docs, scores), key=lambda item: -float(item[1]))
+        for doc, score in ranked:
+            metadata = getattr(doc, "metadata", None)
+            if isinstance(metadata, dict):
+                metadata["_rerank_score"] = float(score)
         return [doc for doc, _score in ranked]
     except Exception as exc:
         print(f"[deepgraph] 重排失败，保持召回顺序: {type(exc).__name__}: {exc}")
         return docs
+
+
+def _kernel_documents(active: Dict[str, Any], search_query: str, top_k: int) -> Optional[List[Any]]:
+    """统一内核检索路径；返回 None 表示该管道没有内核索引（走旧兼容路径）。"""
+    index = active.get("index")
+    if index is None:
+        return None
+    query_vector = None
+    if getattr(index, "vectors", None) is not None:
+        try:
+            from .. import config as graph_config
+            from ...kernel.embedding import EmbeddingSpec, get_embedder
+
+            embedder = get_embedder(EmbeddingSpec.ollama(
+                graph_config.EMBEDDINGS_MODEL, graph_config.OLLAMA_BASE_URL))
+            query_vector = embedder.embed_query(search_query)
+        except Exception as exc:
+            print(f"[deepgraph] 查询向量化失败，降级为 BM25: {type(exc).__name__}: {exc}")
+            query_vector = None
+    try:
+        from langchain_core.documents import Document
+        from ...kernel.search import SearchConfig, search_index
+    except Exception as exc:
+        print(f"[deepgraph] 内核检索依赖不可用: {exc}")
+        return None
+
+    hits = search_index(
+        index, search_query, query_vector=query_vector,
+        config=SearchConfig(
+            top_k=max(top_k * 4, 20),
+            fusion_weights=(0.4, 0.6),
+            retrieval_label="VECTOR",
+            rerank=False,
+        ),
+    )
+    documents = []
+    for hit in hits:
+        metadata = dict(hit.chunk.metadata or {})
+        metadata.setdefault("source", hit.chunk.doc_name)
+        metadata["_fused_score"] = hit.score
+        documents.append(Document(page_content=hit.chunk.text, metadata=metadata))
+    return documents
 
 
 def retrieve_documents(
@@ -103,12 +149,17 @@ def retrieve_documents(
         search_query = _hyde(query, ollama_api_url, model)
 
     docs: List[Any] = []
-    ensemble = active.get("ensemble")
-    if ensemble is not None:
-        try:
-            docs.extend(list(ensemble.invoke(search_query)))
-        except Exception as exc:
-            print(f"[deepgraph] 混合召回失败: {type(exc).__name__}: {exc}")
+    kernel_docs = _kernel_documents(active, search_query, top_k)
+    if kernel_docs is not None:
+        docs.extend(kernel_docs)
+    else:
+        # 兼容旧形态管道（仅含 LangChain ensemble）；新管道一律持有内核索引。
+        ensemble = active.get("ensemble")
+        if ensemble is not None:
+            try:
+                docs.extend(list(ensemble.invoke(search_query)))
+            except Exception as exc:
+                print(f"[deepgraph] 混合召回失败: {type(exc).__name__}: {exc}")
 
     if state.get("enable_graph_rag"):
         graph_docs = retrieve_from_graph(query, active.get("knowledge_graph"), top_k=top_k)

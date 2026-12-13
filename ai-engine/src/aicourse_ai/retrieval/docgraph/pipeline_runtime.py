@@ -31,9 +31,9 @@ def reranker():
         if _RERANKER is not None:
             return _RERANKER
         try:
-            from sentence_transformers import CrossEncoder
+            from ..kernel.ranking import get_cross_encoder
 
-            _RERANKER = CrossEncoder(graph_config.CROSS_ENCODER_MODEL)
+            _RERANKER = get_cross_encoder(graph_config.CROSS_ENCODER_MODEL)
         except Exception as exc:
             print(f"[deepgraph] CrossEncoder 加载失败（重排将自动跳过）: {exc}")
             _RERANKER = None
@@ -48,13 +48,24 @@ def rerank_scores(query: str, docs: list) -> Optional[List[float]]:
     """返回与 docs 对齐的真实 CrossEncoder 分数；不可用时 None，不伪造序号分。"""
     if not docs or not STATE.get("enable_reranking", True):
         return None
+    stored = []
+    for doc in docs:
+        metadata = getattr(doc, "metadata", None)
+        if not isinstance(metadata, dict) or "_rerank_score" not in metadata:
+            stored = None
+            break
+        stored.append(float(metadata["_rerank_score"]))
+    if stored is not None:
+        return stored
     model = reranker()
     if model is None:
         return None
     try:
-        pairs = [[query, getattr(d, "page_content", "") or ""] for d in docs]
-        scores = model.predict(pairs)
-        return [float(s) for s in scores]
+        from ..kernel.ranking import score_with_model
+        from ..kernel.source import text_of
+
+        scores = score_with_model(model, query, [text_of(doc) for doc in docs])
+        return None if scores is None else [float(s) for s in scores]
     except Exception as exc:
         print(f"[deepgraph] 重排分数计算失败，按缺失透出: {type(exc).__name__}: {exc}")
         return None
@@ -70,66 +81,42 @@ def course_doc_names(course_id: int) -> List[str]:
         return []
 
 
-def chunks_from_faiss(faiss_db) -> list:
-    try:
-        docs = []
-        for internal_id in list(faiss_db.index_to_docstore_id.values()):
-            doc = faiss_db.docstore.search(internal_id)
-            if doc is not None and getattr(doc, "page_content", ""):
-                docs.append(doc)
-        return docs
-    except Exception as exc:
-        print(f"[deepgraph] FAISS docstore 读回失败: {exc}")
-        return []
-
-
 def rebuild_pipeline_from_disk(course_id: int) -> Optional[dict]:
     """服务重启后按持久化数据重建课程管道（多文档聚合成课程级管道）。"""
     doc_names = course_doc_names(course_id)
     if not doc_names:
         return None
     try:
-        from langchain_ollama import OllamaEmbeddings
-        from langchain_community.retrievers import BM25Retriever
-        from langchain_community.vectorstores import FAISS
-        from langchain_classic.retrievers import EnsembleRetriever
+        from ..kernel.embedding import EmbeddingSpec, get_embedder
+        from ..kernel.index import HybridIndex
         import networkx as nx
 
-        embeddings = OllamaEmbeddings(
-            model=graph_config.EMBEDDINGS_MODEL, base_url=graph_config.OLLAMA_BASE_URL
-        )
-        merged_faiss: Optional[FAISS] = None
-        chunk_docs: list = []
+        embeddings = get_embedder(EmbeddingSpec.ollama(
+            graph_config.EMBEDDINGS_MODEL, graph_config.OLLAMA_BASE_URL))
+        merged_index: Optional[HybridIndex] = None
         combined_kg = nx.Graph()
         for name in doc_names:
             faiss_db = persistence.load_faiss_index(name, embeddings)
             if faiss_db is not None:
-                chunk_docs.extend(chunks_from_faiss(faiss_db))
-                if merged_faiss is None:
-                    merged_faiss = faiss_db
-                else:
-                    merged_faiss.merge_from(faiss_db)
+                part = HybridIndex.from_langchain_faiss(
+                    faiss_db, metric="l2", embed_model=graph_config.EMBEDDINGS_MODEL)
+                if part is not None and part.size:
+                    merged_index = part if merged_index is None else merged_index.merge(part)
             kg = persistence.load_global_graph(name)
             if kg is not None and kg.number_of_edges() > 0:
                 combined_kg = nx.compose(combined_kg, kg)
-        if merged_faiss is None or not chunk_docs:
+        if merged_index is None or merged_index.size == 0:
             return None
-        bm25 = BM25Retriever.from_documents(chunk_docs)
-        bm25.k = 5
-        ensemble = EnsembleRetriever(
-            retrievers=[bm25, merged_faiss.as_retriever(search_kwargs={"k": 5})],
-            weights=[0.4, 0.6],
-        )
         pipeline = {
-            "ensemble": ensemble,
+            "index": merged_index,
             "knowledge_graph": combined_kg if combined_kg.number_of_edges() > 0 else None,
             "reranker": reranker(),
             "doc_names": doc_names,
-            "chunks": chunk_docs,
+            "chunks": merged_index.chunks,
         }
         print(
             f"[deepgraph] 课程 {course_id} 管道重建完成: {len(doc_names)} 文档 / "
-            f"{len(chunk_docs)} 块 / 图 {combined_kg.number_of_edges()} 边"
+            f"{merged_index.size} 块 / 图 {combined_kg.number_of_edges()} 边"
         )
         return pipeline
     except Exception as exc:

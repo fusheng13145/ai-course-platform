@@ -9,7 +9,8 @@
 
 返回 `(pipeline, chapters_by_file)`：
 
-* `pipeline`：`{ensemble, knowledge_graph, reranker, doc_names, chunks}`
+* `pipeline`：`{index, knowledge_graph, reranker, doc_names, chunks}`；`index`
+  是统一 `HybridIndex`（片段、BM25、向量矩阵的唯一载体），`chunks` 仅供统计。
 * `chapters_by_file`：`{文档名: {章节名: 章节正文}}`
 
 设计取舍：
@@ -69,21 +70,17 @@ def _load_text(file_name: str, data: bytes) -> str:
 
 
 def _split_chunks(text: str, file_name: str) -> List[Any]:
-    try:
-        from langchain_text_splitters import RecursiveCharacterTextSplitter
-    except Exception:
-        from langchain.text_splitter import RecursiveCharacterTextSplitter  # type: ignore[no-redef]
+    from ...kernel.chunking import split_text
 
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=_CHUNK_SIZE,
-        chunk_overlap=_CHUNK_OVERLAP,
+    pieces = split_text(
+        text, _CHUNK_SIZE, _CHUNK_OVERLAP,
         separators=["\n\n", "\n", "。", "；", " ", ""],
     )
-    pieces = splitter.split_text(text or "")
     try:
         from langchain_core.documents import Document
 
-        return [Document(page_content=piece, metadata={"source": file_name}) for piece in pieces if piece.strip()]
+        return [Document(page_content=piece, metadata={"source": file_name})
+                for piece in pieces if piece.strip()]
     except Exception:
         return [piece for piece in pieces if piece.strip()]
 
@@ -94,11 +91,10 @@ def _split_chapters(text: str) -> Dict[str, str]:
 
 
 def _embeddings(embeddings_model: str, ollama_base_url: str) -> Any:
-    try:
-        from langchain_ollama import OllamaEmbeddings
-    except Exception as exc:  # pragma: no cover
-        raise RuntimeError(f"缺少嵌入依赖 langchain-ollama: {exc}") from exc
-    return OllamaEmbeddings(model=embeddings_model, base_url=ollama_base_url)
+    """持久化 FAISS 仍需要 LangChain 的 Embeddings 接口；实现由内核统一提供。"""
+    from ...kernel.embedding import EmbeddingSpec, get_embedder
+
+    return get_embedder(EmbeddingSpec.ollama(embeddings_model, ollama_base_url))
 
 
 def _save_hierarchy(tree: Dict[str, Any], doc_name: str) -> Optional[str]:
@@ -134,14 +130,12 @@ def process_documents(
     build_global: bool = False,
     build_chapter: bool = True,
 ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Dict[str, str]]]:
-    from langchain_community.retrievers import BM25Retriever
+    from ...kernel.index import HybridIndex
     from langchain_community.vectorstores import FAISS
-    from langchain_classic.retrievers import EnsembleRetriever
 
     embedder = _embeddings(embeddings_model, ollama_base_url)
-    merged_faiss: Optional[Any] = None
+    merged_index: Optional[HybridIndex] = None
     merged_kg = nx.Graph()
-    all_chunks: List[Any] = []
     doc_names: List[str] = []
     chapters_by_file: Dict[str, Dict[str, str]] = {}
 
@@ -168,9 +162,11 @@ def process_documents(
 
         persistence.save_document_text(file_name, text)
         persistence.save_faiss_index(file_name, faiss_db)
-        all_chunks.extend(chunks)
         doc_names.append(file_name)
-        merged_faiss = faiss_db if merged_faiss is None else merged_faiss
+        part = HybridIndex.from_langchain_faiss(
+            faiss_db, metric="l2", embed_model=embeddings_model)
+        if part is not None and part.size:
+            merged_index = part if merged_index is None else merged_index.merge(part)
 
         chapters: Dict[str, str] = _split_chapters(text) if build_chapter else {}
         if chapters:
@@ -187,20 +183,14 @@ def process_documents(
                 merged_kg = nx.compose(merged_kg, kg)
                 _sync_neo4j(kg, file_name)
 
-    if merged_faiss is None or not all_chunks:
+    if merged_index is None or merged_index.size == 0:
         return None, chapters_by_file
 
-    bm25 = BM25Retriever.from_documents(all_chunks)
-    bm25.k = 5
-    ensemble = EnsembleRetriever(
-        retrievers=[bm25, merged_faiss.as_retriever(search_kwargs={"k": 5})],
-        weights=[0.4, 0.6],
-    )
     pipeline: Dict[str, Any] = {
-        "ensemble": ensemble,
+        "index": merged_index,
         "knowledge_graph": merged_kg if merged_kg.number_of_edges() > 0 else None,
         "reranker": reranker,
         "doc_names": doc_names,
-        "chunks": all_chunks,
+        "chunks": merged_index.chunks,
     }
     return pipeline, chapters_by_file

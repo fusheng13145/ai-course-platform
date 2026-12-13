@@ -23,13 +23,13 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Optional
 
-from .chunking import chunk_text, tokenize
-from .retrieval import (
-    accepted_document_names as _accepted_document_names,
-    allowed_chunk_indices as _allowed_chunk_indices,
-    bm25_rank,
-    vector_rank_from_index,
-)
+from .chunking import chunk_text
+from .retrieval import accepted_document_names as _accepted_document_names
+from ..kernel import embedding as _kernel_embedding
+from ..kernel import ranking as _kernel_ranking
+from ..kernel.index import HybridIndex
+from ..kernel.search import SearchConfig, hits_to_results, search_index
+from ..kernel.source import Chunk
 from . import store as _store
 from .store import (
     StoreCorruptedError,
@@ -127,7 +127,7 @@ def engine_available() -> bool:
 
 
 def dep_errors() -> list[str]:
-    return list(_DEP_ERRORS)
+    return list(_DEP_ERRORS) + _kernel_embedding.dep_errors()
 
 
 def embed_model_name() -> str:
@@ -137,60 +137,13 @@ def embed_model_name() -> str:
 
 
 def embed_model_cached(model_name: Optional[str] = None) -> bool:
-    """嵌入模型是否已本地缓存（**不触发联网**）。
-
-    语义：仅检查本地 HF 缓存是否已有该模型的实质文件，绝不发起网络请求。
-    用途：
-      1) `_get_model` 命中缓存时以 `local_files_only=True` 离线加载——否则
-         `SentenceTransformer` 即便文件已缓存也会向 HF 发连通性探测请求，
-         离线 / CI 环境会因此长时间挂起；
-      2) 真实引擎测试门禁：模型未缓存则跳过而非联网挂起。
-    """
-    if not engine_available():
-        return False
-    model_name = model_name or embed_model_name()
-    try:
-        from huggingface_hub import try_to_load_from_cache
-        # config_sentence_transformers.json 是 sentence-transformers 加载任一模型
-        # 都会落盘的标记文件，命中即代表该模型已被完整缓存。
-        return try_to_load_from_cache(
-            model_name, "config_sentence_transformers.json") is not None
-    except Exception:
-        # huggingface_hub 不可用 / 探测异常：回退到文件系统检查（同样免联网）。
-        norm = model_name.replace("/", "--")
-        for base in (
-            os.path.join(os.getenv("HF_HUB_CACHE", ""), "hub") if os.getenv("HF_HUB_CACHE") else "",
-            os.path.join(os.getenv("HF_HOME", os.path.expanduser("~/.cache/huggingface")), "hub"),
-        ):
-            cache = Path(base) / f"models--{norm}" / "snapshots"
-            if cache.exists() and any(p.suffix in {".safetensors", ".bin", ".json"}
-                                      for p in cache.rglob("*") if p.is_file()):
-                return True
-        return False
+    """嵌入模型是否已本地缓存（**不触发联网**）。"""
+    return _kernel_embedding.embed_model_cached(model_name or embed_model_name())
 
 
 def _hf_cached(model_name: str, probe_file: str = "config.json") -> bool:
-    """通用 HF 缓存探测（**不联网**）。
-
-    与 `embed_model_cached` 的区别：后者探 `config_sentence_transformers.json`，
-    只有 SentenceTransformer 形态的仓库才有；CrossEncoder 仓库（如 bge-reranker-base）
-    不含该文件，复用它会被误判成"未缓存"从而发起联网探测。
-    """
-    try:
-        from huggingface_hub import try_to_load_from_cache
-        # 命中返回本地路径(str)；确定不存在返回 _CACHED_NO_EXIST；不在缓存返回 None
-        return isinstance(try_to_load_from_cache(model_name, probe_file), str)
-    except Exception:
-        pass
-    norm = model_name.replace("/", "--")
-    for base in (
-        os.path.join(os.getenv("HF_HUB_CACHE", ""), "hub") if os.getenv("HF_HUB_CACHE") else "",
-        os.path.join(os.getenv("HF_HOME", os.path.expanduser("~/.cache/huggingface")), "hub"),
-    ):
-        snap = Path(base) / f"models--{norm}" / "snapshots"
-        if snap.exists() and any(p.name == probe_file for p in snap.rglob("*") if p.is_file()):
-            return True
-    return False
+    """通用 HF 缓存探测（**不联网**）。"""
+    return _kernel_embedding.hf_cached(model_name, probe_file)
 
 
 def rerank_enabled() -> bool:
@@ -247,8 +200,6 @@ def engine_functional() -> bool:
 
 # ---------------------------------------------------------------- 向量模型
 
-_model_holder: dict = {"model": None}
-
 # 检索热路径缓存：chunks / 分词 / BM25 / FAISS 索引按课程常驻内存。
 # 用文件 mtime+size 做签名，索引重建或删除后自动失效，避免多进程重建时读到旧索引。
 _COURSE_RUNTIME: dict[int, dict] = {}
@@ -266,36 +217,18 @@ def reset_store() -> None:
             _HYDE_CACHE.clear()
             _HYDE_FAIL_COUNT = 0
             _HYDE_FAIL_UNTIL = 0.0
-        _model_holder["model"] = None
+        _kernel_embedding.reset_embedders()
+        _kernel_ranking.reset_rerankers()
 
 
 def _get_model():
-    if _model_holder["model"] is None:
-        model_name = embed_model_name()
-        load_kwargs: dict = {}
-        # 模型已本地缓存时强制 offline 加载：SentenceTransformer 默认即便文件已缓存
-        # 也会向 HF 发连通性探测请求，离线 / CI 环境会因此长时间挂起；local_files_only=True
-        # 直接读缓存规避该问题。未缓存时保留在线行为，以支持首次部署下载模型。
-        if embed_model_cached(model_name):
-            load_kwargs["local_files_only"] = True
-        _model_holder["model"] = _SentenceTransformer(model_name, **load_kwargs)
-    return _model_holder["model"]
+    """兼容入口：模型生命周期由检索内核统一持有；保留本函数供测试补丁面使用。"""
+    spec = _kernel_embedding.EmbeddingSpec.sentence_transformer(embed_model_name())
+    return _kernel_embedding.get_embedder(spec)._load()
 
 
 def _as_unit_vectors(vecs):
-    """把向量矩阵按行 L2 归一化（模型已 normalize，此处兜底并保证幂等）。
-
-    输入可为 1D 或 2D；返回 float32 的 2D 数组。零向量保持为全 0（除零保护）。
-    维度不匹配的输入直接抛 ValueError，交由上层按引擎故障处理。
-    """
-    arr = _np.asarray(vecs, dtype="float32")
-    if arr.ndim == 1:
-        arr = arr.reshape(1, -1)
-    if arr.ndim != 2:
-        raise ValueError(f"向量维度非法：期望 1D/2D，实际 ndim={arr.ndim}")
-    norms = _np.linalg.norm(arr, axis=1, keepdims=True)
-    norms = _np.where(norms == 0, 1.0, norms)
-    return arr / norms
+    return _kernel_embedding.as_unit_vectors(vecs)
 
 
 def _embed(texts: list[str]):
@@ -313,52 +246,20 @@ def _embed(texts: list[str]):
 
 # ---------------------------------------------------------------- 召回与融合（可独立测试）
 
-# RRF 融合常数：与历史实现严格保持一致（原代码 k0=60.0），改此值会影响排名语义。
-RRF_K = 60.0
+RRF_K = _kernel_ranking.RRF_K
 
 
-def rrf_fuse(*rank_lists, top_k: int, k: float = RRF_K) -> list[tuple[int, float]]:
-    """Reciprocal Rank Fusion：score(d) = Σ_各路 1/(k + rank + 1)，rank 为 0 基排名。
-
-    每个入参是一路的有序命中（元素为 (idx, score) 元组或纯 idx）。返回按融合分降序、
-    截断到 top_k 的 (idx, fused_score) 列表。同一元素在多路命中会累加。
-    """
-    fused: dict[int, float] = {}
-    for hits in rank_lists:
-        for rank, hit in enumerate(hits):
-            idx = hit[0] if isinstance(hit, tuple) else hit
-            fused[idx] = fused.get(idx, 0.0) + 1.0 / (k + rank + 1)
-    return sorted(fused.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
+def rrf_fuse(*rank_lists, top_k: int, k: float = RRF_K,
+             weights=None) -> list[tuple[int, float]]:
+    """兼容入口：加权 RRF 的唯一实现在 ``retrieval.kernel.ranking``。"""
+    return _kernel_ranking.rrf_fuse(*rank_lists, top_k=top_k, k=k, weights=weights)
 
 
 # ---------------------------------------------------------------- Cross-Encoder 重排
 
-_reranker_holder: dict = {"model": None, "failed": False}
-
-
 def _get_reranker():
-    """懒加载 CrossEncoder。失败一次即置 failed，后续请求直接降级——不在热路径反复重试。"""
-    if _reranker_holder["failed"]:
-        return None
-    if _reranker_holder["model"] is None:
-        if _CrossEncoder is None:
-            _reranker_holder["failed"] = True
-            return None
-        name = rerank_model_name()
-        # transformers 5.x 对 XLMRoberta **slow** tokenizer 的 AutoProcessor 识别失败
-        # （实测 bge-reranker-base 报 "Unrecognized processing class"），强制 fast 可正常加载。
-        kwargs: dict = {"max_length": rerank_max_length(),
-                        "tokenizer_args": {"use_fast": True}}
-        if _hf_cached(name):
-            kwargs["local_files_only"] = True
-        try:
-            _reranker_holder["model"] = _CrossEncoder(name, **kwargs)
-        except Exception as e:  # pragma: no cover - 环境相关
-            _record_dep_error("cross-encoder-load", e)
-            logger.warning("Cross-Encoder 加载失败，本次退回 RRF 排序：%s", e)
-            _reranker_holder["failed"] = True
-            return None
-    return _reranker_holder["model"]
+    """兼容入口：CrossEncoder 缓存由检索内核统一持有。"""
+    return _kernel_ranking.get_cross_encoder(rerank_model_name(), rerank_max_length())
 
 
 def rerank_candidates(query: str, candidates: list[dict], top_k: int) -> list[dict]:
@@ -374,31 +275,23 @@ def rerank_candidates(query: str, candidates: list[dict], top_k: int) -> list[di
     model = _get_reranker()
     if model is None:
         return candidates[:top_k]
-    try:
-        pairs = [(query, c.get("snippet", "")) for c in candidates]
-        scores = model.predict(pairs, batch_size=16, show_progress_bar=False)
-        order = sorted(range(len(candidates)), key=lambda i: float(scores[i]), reverse=True)
-        out: list[dict] = []
-        for i in order[:top_k]:
-            item = dict(candidates[i])
-            item["rerank_score"] = round(float(scores[i]), 4)
-            out.append(item)
-        return out
-    except Exception as e:  # pragma: no cover - 环境相关
-        _record_dep_error("cross-encoder-predict", e)
-        logger.warning("Cross-Encoder 打分失败，退回 RRF 排序：%s", e)
+    scores = _kernel_ranking.score_with_model(
+        model, query, [c.get("snippet", "") for c in candidates])
+    if scores is None:
         return candidates[:top_k]
+    order = sorted(range(len(candidates)), key=lambda i: scores[i], reverse=True)
+    out: list[dict] = []
+    for i in order[:top_k]:
+        item = dict(candidates[i])
+        item["rerank_score"] = round(float(scores[i]), 4)
+        out.append(item)
+    return out
 
 
 def rerank_status() -> dict:
     """health 用：如实上报重排能力（未加载 ≠ 不可用，只有失败才写 failed）。"""
-    return {
-        "enabled": rerank_enabled(),
-        "model": rerank_model_name(),
-        "cached": _hf_cached(rerank_model_name()),
-        "loaded": _reranker_holder["model"] is not None,
-        "failed": _reranker_holder["failed"],
-    }
+    status = _kernel_ranking.reranker_status(rerank_model_name(), rerank_max_length())
+    return {"enabled": rerank_enabled(), **status}
 
 
 def build_course_index(course_id: int) -> dict:
@@ -422,33 +315,37 @@ def build_course_index(course_id: int) -> dict:
     chunk_size = int(os.getenv("RAG_CHUNK_SIZE", "300"))
     overlap = int(os.getenv("RAG_CHUNK_OVERLAP", "50"))
 
-    chunks: list[dict] = []
+    chunks: list[Chunk] = []
     for doc in docs:
         for i, piece in enumerate(chunk_text(doc["content"], chunk_size, overlap)):
-            chunks.append({
-                "doc_id": doc["id"],
-                "doc_name": doc["document_name"],
-                "chunk_no": i,
-                "text": piece,
-            })
+            chunks.append(Chunk(
+                text=piece,
+                doc_id=doc["id"],
+                doc_name=doc["document_name"],
+                chunk_no=i,
+            ))
     if not chunks:
         return {"success": False, "indexed_chunks": 0, "error": "文档内容为空，无有效分块"}
 
     with _LOCK:
-        vectorized = _embed([c["text"] for c in chunks])  # 一次批量编码
-
-        index = _faiss.IndexFlatIP(vectorized.shape[1])
-        index.add(vectorized)
+        vectorized = _embed([c.text for c in chunks])  # 一次批量编码
+        hybrid = HybridIndex.from_chunks(
+            chunks, vectorized, metric="ip", embed_model=embed_model_name())
 
         cdir = _course_dir(course_id)
         cdir.mkdir(parents=True, exist_ok=True)
-        # faiss 的 C++ 文件 API 在 Windows 非 ASCII 路径下不可用（本仓库目录含中文），
-        # 故用内存序列化自行落盘（同样走原子替换，避免崩溃留半截索引）。
-        _atomic_write_bytes(
-            cdir / "index.faiss",
-            _np.ascontiguousarray(_faiss.serialize_index(index)).tobytes(),
-        )
-        _atomic_write_text(cdir / "chunks.json", json.dumps(chunks, ensure_ascii=False))
+        # 统一快照是新内核的标准落盘形态；旧 FAISS 文件同时保留，供回滚与既有
+        # 读取路径兼容（两者内容同源，不构成第二套索引算法）。
+        hybrid.save_snapshot(cdir)
+        if _faiss is not None:
+            faiss_index = _faiss.IndexFlatIP(vectorized.shape[1])
+            faiss_index.add(vectorized)
+            # faiss 的 C++ 文件 API 在 Windows 非 ASCII 路径下不可用（本仓库目录含中文），
+            # 故用内存序列化自行落盘（同样走原子替换，避免崩溃留半截索引）。
+            _atomic_write_bytes(
+                cdir / "index.faiss",
+                _np.ascontiguousarray(_faiss.serialize_index(faiss_index)).tobytes(),
+            )
         _INDEX_META[course_id] = {
             "indexed_chunks": len(chunks),
             "doc_ids": [d["id"] for d in docs],
@@ -461,30 +358,25 @@ def build_course_index(course_id: int) -> dict:
     return {"success": True, "indexed_chunks": len(chunks)}
 
 
-def _load_course_chunks(course_id: int) -> Optional[list[dict]]:
-    path = _course_dir(course_id) / "chunks.json"
-    if not path.exists():
-        return None
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def _course_files_signature(course_dir: Path):
-    """索引文件的 mtime+size 签名；任一文件缺失返回 None。"""
+    """索引文件签名；统一快照优先，旧 FAISS 文件作为回退。"""
+    chunks_path = course_dir / "chunks.json"
+    if not chunks_path.exists():
+        return None
+    vector_path = course_dir / "vectors.npy"
+    if not vector_path.exists():
+        vector_path = course_dir / "index.faiss"
+    if not vector_path.exists():
+        return None
     parts = []
-    for name in ("chunks.json", "index.faiss"):
-        path = course_dir / name
-        if not path.exists():
-            return None
+    for path in (chunks_path, vector_path):
         stat = path.stat()
-        parts.append((name, stat.st_mtime_ns, stat.st_size))
+        parts.append((path.name, stat.st_mtime_ns, stat.st_size))
     return tuple(parts)
 
 
 def _load_course_runtime(course_id: int) -> Optional[dict]:
-    """按课程懒加载并缓存检索运行时（chunks / BM25 / FAISS）。
-
-    文件签名变化（重建、删除、外部进程覆写）时自动重载，避免读到旧索引。
-    """
+    """按课程懒加载统一 HybridIndex；统一快照优先，旧 FAISS 兼容。"""
     course_dir = _course_dir(course_id)
     signature = _course_files_signature(course_dir)
     if signature is None:
@@ -497,18 +389,21 @@ def _load_course_runtime(course_id: int) -> Optional[dict]:
         cached = _COURSE_RUNTIME.get(course_id)
         if cached and cached.get("signature") == signature:
             return cached
-        chunks = json.loads((course_dir / "chunks.json").read_text(encoding="utf-8"))
-        corpus_tokens = [tokenize(chunk["text"]) for chunk in chunks]
-        bm25 = _BM25Okapi(corpus_tokens) if (_BM25Okapi is not None and corpus_tokens) else None
-        raw = _np.frombuffer((course_dir / "index.faiss").read_bytes(), dtype=_np.uint8)
-        index = _faiss.deserialize_index(raw)
-        runtime = {
-            "signature": signature,
-            "chunks": chunks,
-            "corpus_tokens": corpus_tokens,
-            "bm25": bm25,
-            "index": index,
-        }
+        hybrid = HybridIndex.load_snapshot(course_dir)
+        if hybrid is None:
+            faiss_path = course_dir / "index.faiss"
+            if not faiss_path.exists():
+                return None
+            chunks_raw = json.loads((course_dir / "chunks.json").read_text(encoding="utf-8"))
+            chunks = [Chunk.from_mapping(item) for item in chunks_raw]
+            raw = _np.frombuffer(faiss_path.read_bytes(), dtype=_np.uint8)
+            faiss_index = _faiss.deserialize_index(raw)
+            hybrid = HybridIndex.from_faiss_index(
+                faiss_index, chunks, metric="ip", embed_model=embed_model_name())
+        if hybrid is None or hybrid.size == 0:
+            return None
+        hybrid.signature = signature
+        runtime = {"signature": signature, "index": hybrid}
         _COURSE_RUNTIME[course_id] = runtime
         return runtime
 
@@ -522,9 +417,10 @@ def clear_course_index(course_id: int) -> None:
             _SEARCH_CACHE.clear()
         cdir = _course_dir(course_id)
         if cdir.exists():
+            for name in ("index.faiss", "vectors.npy", "chunks.json", "meta.json"):
+                (cdir / name).unlink(missing_ok=True)
             for f in cdir.glob("index.*"):
                 f.unlink(missing_ok=True)
-            (cdir / "chunks.json").unlink(missing_ok=True)
         _save_store()
 
 
@@ -549,15 +445,15 @@ def search(query: str, course_id: Optional[int], top_k: int,
     runtime = _load_course_runtime(course_id)
     if not runtime:
         return None
-    chunks = runtime["chunks"]
-    if not chunks:
+    hybrid = runtime.get("index")
+    if hybrid is None or hybrid.size == 0:
         return None
 
-    accepted = _accepted_document_names(document_names)
-    allowed_indices = _allowed_chunk_indices(chunks, accepted)
-    if allowed_indices is not None and not allowed_indices:
+    allowed = hybrid.allowed_indices(document_names)
+    if allowed is not None and not allowed:
         # 白名单非空但没有任何命中：直接判无结果，连 embedding/HyDE 都不该发生。
         return []
+    accepted = _accepted_document_names(document_names)
 
     top_k = max(1, min(top_k or 5, 50))
     allowed_key = None if accepted is None else tuple(sorted(accepted))
@@ -571,45 +467,25 @@ def search(query: str, course_id: Optional[int], top_k: int,
                 return [dict(item) for item in cached[1]]
             if cached:
                 _SEARCH_CACHE.pop(cache_key, None)
-    # 召回池：兼顾 top_k×4、重排池与下限 20 —— 重排要有比 top_k 更宽的候选面才有意义
-    pool = max(top_k * 4, rerank_pool() if rerank_enabled() else 20, 20)
-
-    # --- BM25 支路（始终用原 query：假设答案只在向量空间生效）---
-    bm25_scores = bm25_rank(runtime["corpus_tokens"], tokenize(query), pool, runtime["bm25"],
-                            allowed_indices=allowed_indices)
 
     # --- HyDE：生成假设答案，仅替换向量支路的查询文本 ---
     hyde_text = _hyde_generate(query)
     vec_query = hyde_text or query
+    query_vector = _embed([vec_query])[0] if hybrid.vectors is not None else None
 
-    # --- 向量支路 ---
-    vec_scores: list[tuple[int, float]] = []
-    index = runtime.get("index")
-    if index is not None:
-        qv = _embed([vec_query])
-        vec_scores = vector_rank_from_index(index, qv, pool, allowed_indices=allowed_indices)
-
-    if not bm25_scores and not vec_scores:
-        return []
-
-    # --- RRF 融合（先取重排池，重排后再截 top_k）---
-    ordered = rrf_fuse(bm25_scores, vec_scores, top_k=pool)
-    if not ordered:
-        return []
-    max_rrf = ordered[0][1] or 1.0
-
-    candidates = []
-    for i, rrf in ordered:
-        c = chunks[i]
-        candidates.append({
-            "document_id": c["doc_id"],
-            "document_name": c["doc_name"],
-            "relevance_score": round(min(1.0, rrf / max_rrf), 4),
-            "snippet": c["text"][:500],
-            "retrieval": "HYDE" if hyde_text else "QUERY",
-        })
-
-    result = rerank_candidates(query, candidates, top_k)
+    config = SearchConfig(
+        top_k=top_k,
+        pool=max(top_k * 4, rerank_pool() if rerank_enabled() else 20, 20),
+        retrieval_label="HYDE" if hyde_text else "QUERY",
+        rerank_model=rerank_model_name() if rerank_enabled() else "",
+        rerank_max_length=rerank_max_length(),
+        rerank=rerank_enabled(),
+    )
+    hits = search_index(
+        hybrid, query, query_vector=query_vector,
+        document_names=document_names, config=config,
+    )
+    result = hits_to_results(hits, snippet_chars=500)
     if result and _SEARCH_CACHE_TTL > 0:
         with _SEARCH_CACHE_LOCK:
             _SEARCH_CACHE[cache_key] = (now, [dict(item) for item in result])
