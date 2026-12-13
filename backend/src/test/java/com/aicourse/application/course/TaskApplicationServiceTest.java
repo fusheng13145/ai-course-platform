@@ -1,14 +1,14 @@
 package com.aicourse.application.course;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.TaskSaveDTO;
-import com.aicourse.entity.Task;
+import com.aicourse.course.api.dto.TaskSaveDTO;
+import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ActivityTargetService;
-import com.aicourse.service.TaskService;
-import com.aicourse.vo.TaskVO;
+import com.aicourse.course.domain.TaskService;
+import com.aicourse.course.api.vo.TaskVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

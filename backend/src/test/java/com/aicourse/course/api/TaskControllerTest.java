@@ -1,13 +1,14 @@
-package com.aicourse.controller;
-import com.aicourse.controller.TaskController;
+package com.aicourse.course.api;
+import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.api.TaskController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ActivityTargetService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
-import com.aicourse.entity.Task;
+import com.aicourse.course.domain.TaskService;
+import com.aicourse.course.model.Task;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TaskControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.TaskService taskService;
+    private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
     private com.aicourse.service.SubmissionService submissionService;
     @MockitoBean
@@ -405,7 +406,7 @@ class TaskControllerTest extends ControllerTestBase {
     @DisplayName("GET /tasks/1/completion-stats - 返回200且完成率统计透传")
     void completionStats_authorized_returns_200() throws Exception {
         when(taskService.getById(1L)).thenReturn(sampleTask(1L, "作业1"));
-        when(taskService.getTaskCompletionStats(1L)).thenReturn(new com.aicourse.vo.TaskCompletionStatsVO(
+        when(taskService.getTaskCompletionStats(1L)).thenReturn(new com.aicourse.course.model.TaskCompletionStatsVO(
                 1L, "task", 20L, 10L, 0L, 0L, 0L, 0.0, 0.0, null, "PUBLISHED"));
         mockMvc.perform(get("/tasks/1/completion-stats").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
@@ -428,7 +429,7 @@ class TaskControllerTest extends ControllerTestBase {
     @DisplayName("GET /tasks/pending-grading/summary - 教师返回200，按课程汇总透传")
     void pendingGradingSummary_authorized_returns_200() throws Exception {
         when(taskService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
-                .thenReturn(java.util.List.<com.aicourse.entity.Task>of());
+                .thenReturn(java.util.List.<com.aicourse.course.model.Task>of());
         mockMvc.perform(get("/tasks/pending-grading/summary").with(withUser(1L, "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))

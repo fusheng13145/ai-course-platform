@@ -1,12 +1,10 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.TaskRubricSaveDTO;
-import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskRubricCriterion;
+import com.aicourse.course.model.Task;
+import com.aicourse.course.model.TaskRubricCriterion;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.TaskRubricCriterionMapper;
-import com.aicourse.service.TaskRubricService;
+import com.aicourse.course.infrastructure.TaskRubricCriterionMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,11 +38,11 @@ public class TaskRubricServiceImpl implements TaskRubricService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public List<TaskRubricCriterion> replace(Long taskId, Task task, TaskRubricSaveDTO dto) {
+    public List<TaskRubricCriterion> replace(Long taskId, Task task, List<TaskRubricCriterion> criteria) {
         if (taskId == null || task == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "任务不存在");
         }
-        if (dto == null || dto.getCriteria() == null || dto.getCriteria().isEmpty()) {
+        if (criteria == null || criteria.isEmpty()) {
             mapper.delete(new LambdaQueryWrapper<TaskRubricCriterion>()
                     .eq(TaskRubricCriterion::getTaskId, taskId));
             return List.of();
@@ -52,7 +50,7 @@ public class TaskRubricServiceImpl implements TaskRubricService {
         BigDecimal total = BigDecimal.ZERO;
         List<TaskRubricCriterion> rows = new ArrayList<>();
         int index = 0;
-        for (TaskRubricSaveDTO.Criterion criterion : dto.getCriteria()) {
+        for (TaskRubricCriterion criterion : criteria) {
             if (criterion == null || criterion.getName() == null || criterion.getName().isBlank()) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "分项名称不能为空");
             }

@@ -2,11 +2,11 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.TaskTeachingClass;
+import com.aicourse.course.model.TaskTeachingClass;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ExamTeachingClassMapper;
-import com.aicourse.mapper.TaskTeachingClassMapper;
+import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

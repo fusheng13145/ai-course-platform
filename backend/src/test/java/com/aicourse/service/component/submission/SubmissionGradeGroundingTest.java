@@ -2,7 +2,7 @@ package com.aicourse.service.component.submission;
 
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.mapper.SubmissionMapper;
@@ -10,7 +10,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.RAGService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

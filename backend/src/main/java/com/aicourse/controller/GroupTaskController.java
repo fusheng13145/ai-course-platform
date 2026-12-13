@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aicourse.course.api.vo.TaskVO;
 import java.util.List;
 
 /** 分组任务（V61）：教师发布任务、按组评分；学生以小组为单位提交。 */

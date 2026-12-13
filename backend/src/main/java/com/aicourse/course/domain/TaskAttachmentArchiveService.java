@@ -1,4 +1,4 @@
-package com.aicourse.service;
+package com.aicourse.course.domain;
 
 /**
  * 作业附件打包门面：控制器只依赖本接口，不直接触达 {@code service.component} 内部组件。

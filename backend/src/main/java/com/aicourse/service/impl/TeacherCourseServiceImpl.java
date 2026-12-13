@@ -9,7 +9,7 @@ import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.TeacherCourseService;
 import com.aicourse.service.UserService;
 import com.aicourse.service.component.teacher.TeacherChapterComponent;

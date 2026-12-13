@@ -1,6 +1,6 @@
-package com.aicourse.mapper;
+package com.aicourse.course.infrastructure;
 
-import com.aicourse.entity.TaskTeachingClass;
+import com.aicourse.course.model.TaskTeachingClass;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**

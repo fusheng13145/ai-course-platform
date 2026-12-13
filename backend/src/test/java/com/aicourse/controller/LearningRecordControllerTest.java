@@ -37,7 +37,7 @@ class LearningRecordControllerTest extends ControllerTestBase {
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
 
     @MockitoBean
-    private com.aicourse.service.TaskService taskService;
+    private com.aicourse.course.domain.TaskService taskService;
 
     @MockitoBean
     private com.aicourse.service.SubmissionService submissionService;

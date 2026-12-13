@@ -3,9 +3,9 @@ package com.aicourse.controller;
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.course.infrastructure.CourseMapper;
-import com.aicourse.mapper.TaskMapper;
+import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.security.SubmissionAccessControl;
 import com.aicourse.service.PlagiarismCheckService;
 import com.aicourse.service.SubmissionService;
@@ -47,7 +47,7 @@ class PlagiarismCheckControllerAclTest extends ControllerTestBase {
     private com.aicourse.security.CourseAccessControl courseAccessControl;
     // P0-4：SubmissionAccessControl 新增目标班行与可见性守卫两个依赖，Web 切片需显式 mock 以满足装配。
     @MockitoBean
-    private com.aicourse.mapper.TaskTeachingClassMapper taskTeachingClassMapper;
+    private com.aicourse.course.infrastructure.TaskTeachingClassMapper taskTeachingClassMapper;
     @MockitoBean
     private com.aicourse.security.ActivityVisibilityGuard activityVisibilityGuard;
 

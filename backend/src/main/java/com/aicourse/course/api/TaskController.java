@@ -1,15 +1,15 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.application.course.TaskApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.ActivityTargetDTO;
-import com.aicourse.dto.TaskCopyDTO;
-import com.aicourse.dto.TaskCreateDTO;
-import com.aicourse.dto.TaskSaveDTO;
+import com.aicourse.course.api.dto.TaskCopyDTO;
+import com.aicourse.course.api.dto.TaskCreateDTO;
+import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.vo.PendingGradingItemVO;
-import com.aicourse.vo.TaskCompletionStatsVO;
-import com.aicourse.vo.TaskVO;
+import com.aicourse.course.model.TaskCompletionStatsVO;
+import com.aicourse.course.api.vo.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

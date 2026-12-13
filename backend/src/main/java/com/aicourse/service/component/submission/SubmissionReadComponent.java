@@ -2,11 +2,11 @@ package com.aicourse.service.component.submission;
 
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.PlagiarismCheckService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.extern.slf4j.Slf4j;

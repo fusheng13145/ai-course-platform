@@ -2,7 +2,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.service.AIService;
@@ -10,7 +10,7 @@ import com.aicourse.service.NotificationService;
 import com.aicourse.service.PlagiarismCheckService;
 import com.aicourse.service.RAGService;
 import com.aicourse.service.KnowledgePointService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.aicourse.service.component.submission.SubmissionGradeComponent;
 import com.aicourse.service.component.submission.SubmissionJsonComponent;

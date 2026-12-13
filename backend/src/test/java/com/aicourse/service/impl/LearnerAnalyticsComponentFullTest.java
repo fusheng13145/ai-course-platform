@@ -6,7 +6,7 @@ import com.aicourse.entity.LearningRecord;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.junit.jupiter.api.BeforeEach;

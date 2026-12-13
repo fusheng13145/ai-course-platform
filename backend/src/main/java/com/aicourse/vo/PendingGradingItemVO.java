@@ -1,5 +1,6 @@
 package com.aicourse.vo;
 
+import com.aicourse.course.api.vo.TaskVO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

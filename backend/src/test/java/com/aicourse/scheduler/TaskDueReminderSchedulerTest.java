@@ -5,7 +5,7 @@ import com.aicourse.entity.Submission;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class TaskDueReminderSchedulerTest {
         org.apache.ibatis.builder.MapperBuilderAssistant assistant =
                 new org.apache.ibatis.builder.MapperBuilderAssistant(
                         new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
-        for (Class<?> type : List.of(com.aicourse.entity.Task.class,
+        for (Class<?> type : List.of(com.aicourse.course.model.Task.class,
                 CourseEnrollment.class, Submission.class)) {
             com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, type);
         }
@@ -125,12 +125,12 @@ class TaskDueReminderSchedulerTest {
                 submissionService, notificationService, redisTemplate);
         ReflectionTestUtils.setField(local, "enabled", true);
 
-        com.aicourse.entity.Task noCourse = task(9L, null);
+        com.aicourse.course.model.Task noCourse = task(9L, null);
         ReflectionTestUtils.invokeMethod(local, "remindOneTask", noCourse, "20261201");
         verify(enrollmentService, org.mockito.Mockito.never())
                 .list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
 
-        com.aicourse.entity.Task task = task(9L, 3L);
+        com.aicourse.course.model.Task task = task(9L, 3L);
         doReturn(List.of()).when(enrollmentService).list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
         ReflectionTestUtils.invokeMethod(local, "remindOneTask", task, "20261201");
         verify(submissionService, org.mockito.Mockito.never())
@@ -157,8 +157,8 @@ class TaskDueReminderSchedulerTest {
                 anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), any());
     }
 
-    private static com.aicourse.entity.Task task(Long id, Long courseId) {
-        com.aicourse.entity.Task task = new com.aicourse.entity.Task();
+    private static com.aicourse.course.model.Task task(Long id, Long courseId) {
+        com.aicourse.course.model.Task task = new com.aicourse.course.model.Task();
         task.setId(id);
         task.setCourseId(courseId);
         task.setTitle("作业" + id);

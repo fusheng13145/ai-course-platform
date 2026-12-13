@@ -1,10 +1,11 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
+import com.aicourse.controller.ControllerTestBase;
 
-import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskRubricCriterion;
+import com.aicourse.course.model.Task;
+import com.aicourse.course.model.TaskRubricCriterion;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.TaskRubricService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskRubricService;
+import com.aicourse.course.domain.TaskService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;

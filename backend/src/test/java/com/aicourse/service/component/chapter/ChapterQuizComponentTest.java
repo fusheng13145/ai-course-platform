@@ -9,7 +9,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.ResourceService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.WrongQuestionService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

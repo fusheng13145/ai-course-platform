@@ -1,4 +1,4 @@
-package com.aicourse.vo;
+package com.aicourse.course.model;
 
 import lombok.Data;
 

@@ -31,7 +31,7 @@ import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.entity.User;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -53,7 +53,7 @@ class AdminAnalyticsComponentTest {
     private com.aicourse.service.SubmissionService submissionService;
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
     private com.aicourse.service.LearningRecordService learningRecordService;
-    private com.aicourse.service.TaskService taskService;
+    private com.aicourse.course.domain.TaskService taskService;
     private ObjectMapper objectMapper;
 
     @BeforeAll
@@ -78,7 +78,7 @@ class AdminAnalyticsComponentTest {
         submissionService = mock(com.aicourse.service.SubmissionService.class);
         enrollmentService = mock(com.aicourse.service.CourseEnrollmentService.class);
         learningRecordService = mock(com.aicourse.service.LearningRecordService.class);
-        taskService = mock(com.aicourse.service.TaskService.class);
+        taskService = mock(com.aicourse.course.domain.TaskService.class);
         objectMapper = new ObjectMapper();
     }
 

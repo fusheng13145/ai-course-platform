@@ -1,6 +1,6 @@
-package com.aicourse.dto;
+package com.aicourse.course.api.dto;
 
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import lombok.Data;

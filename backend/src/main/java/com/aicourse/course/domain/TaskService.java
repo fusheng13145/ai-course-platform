@@ -1,7 +1,7 @@
-package com.aicourse.service;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Task;
-import com.aicourse.vo.TaskCompletionStatsVO;
+import com.aicourse.course.model.Task;
+import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.time.LocalDateTime;

@@ -1,6 +1,6 @@
 package com.aicourse.service.component.submission;
 
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.vo.SubmissionVO;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -4,7 +4,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
@@ -13,7 +13,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.TeacherCourseService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.poi.ss.usermodel.Row;
@@ -957,7 +957,7 @@ class TeacherControllerTest extends ControllerTestBase {
     void getAssignmentAnalytics_authorized_passes_security() throws Exception {
         when(taskService.getById(eq(1L))).thenReturn(ownerTask());
         when(courseService.getById(eq(1L))).thenReturn(ownerCourse());
-        when(taskService.getTaskCompletionStats(eq(1L))).thenReturn(new com.aicourse.vo.TaskCompletionStatsVO(
+        when(taskService.getTaskCompletionStats(eq(1L))).thenReturn(new com.aicourse.course.model.TaskCompletionStatsVO(
                 1L, "task", 0L, 0L, 0L, 0L, 0L, 0.0, 0.0, null, "PUBLISHED"));
         mockMvc.perform(get("/teacher/analytics/assignments/1").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isOk())

@@ -8,9 +8,11 @@ import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 import com.aicourse.constant.SubmissionStatus;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.vo.CourseRiskPredictionVO;

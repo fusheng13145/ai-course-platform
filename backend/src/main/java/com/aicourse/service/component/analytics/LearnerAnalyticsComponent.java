@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.aicourse.constant.SubmissionStatus;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.service.*;
 import com.aicourse.course.domain.CourseService;
@@ -18,7 +19,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.CourseEnrollmentService;

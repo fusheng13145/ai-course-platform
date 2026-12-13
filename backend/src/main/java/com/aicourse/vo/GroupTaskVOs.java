@@ -1,5 +1,6 @@
 package com.aicourse.vo;
 
+import com.aicourse.course.api.vo.TaskVO;
 import lombok.Data;
 
 import java.math.BigDecimal;

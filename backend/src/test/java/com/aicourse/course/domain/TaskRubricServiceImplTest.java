@@ -1,10 +1,10 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
-import com.aicourse.dto.TaskRubricSaveDTO;
-import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskRubricCriterion;
+import com.aicourse.course.api.dto.TaskRubricSaveDTO;
+import com.aicourse.course.model.Task;
+import com.aicourse.course.model.TaskRubricCriterion;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.TaskRubricCriterionMapper;
+import com.aicourse.course.infrastructure.TaskRubricCriterionMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -51,7 +51,7 @@ class TaskRubricServiceImplTest {
         TaskRubricSaveDTO dto = new TaskRubricSaveDTO();
         dto.setCriteria(List.of(criterion("论点", "40"), criterion("论证", "60")));
 
-        List<TaskRubricCriterion> rows = service.replace(7L, task, dto);
+        List<TaskRubricCriterion> rows = service.replace(7L, task, toCriteria(dto));
 
         assertThat(rows).hasSize(2);
         assertThat(rows.get(0).getSortOrder()).isZero();
@@ -65,35 +65,35 @@ class TaskRubricServiceImplTest {
         Task task = task("100");
         TaskRubricSaveDTO mismatch = new TaskRubricSaveDTO();
         mismatch.setCriteria(List.of(criterion("论点", "40")));
-        assertThatThrownBy(() -> service.replace(7L, task, mismatch))
+        assertThatThrownBy(() -> service.replace(7L, task, toCriteria(mismatch)))
                 .isInstanceOf(BusinessException.class);
 
         TaskRubricSaveDTO empty = new TaskRubricSaveDTO();
         empty.setCriteria(List.of());
-        assertThat(service.replace(7L, task, empty)).isEmpty();
+        assertThat(service.replace(7L, task, toCriteria(empty))).isEmpty();
         verify(mapper).delete(any(Wrapper.class));
 
         TaskRubricSaveDTO blankName = new TaskRubricSaveDTO();
         blankName.setCriteria(List.of(criterion("  ", "100")));
-        assertThatThrownBy(() -> service.replace(7L, task, blankName))
+        assertThatThrownBy(() -> service.replace(7L, task, toCriteria(blankName)))
                 .isInstanceOf(BusinessException.class);
 
         TaskRubricSaveDTO zero = new TaskRubricSaveDTO();
         zero.setCriteria(List.of(criterion("论点", "0")));
-        assertThatThrownBy(() -> service.replace(7L, task, zero))
+        assertThatThrownBy(() -> service.replace(7L, task, toCriteria(zero)))
                 .isInstanceOf(BusinessException.class);
     }
 
     @Test
     @DisplayName("任务不存在、分项为空对象、满分为空均拒绝")
     void replaceRejectsMissingTaskAndNullCriterion() {
-        assertThatThrownBy(() -> service.replace(7L, null, new TaskRubricSaveDTO()))
+        assertThatThrownBy(() -> service.replace(7L, null, toCriteria(new TaskRubricSaveDTO())))
                 .isInstanceOf(BusinessException.class);
 
         Task task = task(null);
         TaskRubricSaveDTO nullCriterion = new TaskRubricSaveDTO();
         nullCriterion.setCriteria(java.util.Collections.singletonList(null));
-        assertThatThrownBy(() -> service.replace(7L, task, nullCriterion))
+        assertThatThrownBy(() -> service.replace(7L, task, toCriteria(nullCriterion)))
                 .isInstanceOf(BusinessException.class);
 
         TaskRubricSaveDTO nullMax = new TaskRubricSaveDTO();
@@ -101,7 +101,7 @@ class TaskRubricServiceImplTest {
         criterion.setName("论点");
         criterion.setMaxScore(null);
         nullMax.setCriteria(List.of(criterion));
-        assertThatThrownBy(() -> service.replace(7L, task, nullMax))
+        assertThatThrownBy(() -> service.replace(7L, task, toCriteria(nullMax)))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -117,7 +117,7 @@ class TaskRubricServiceImplTest {
         criterion.setSortOrder(5);
         dto.setCriteria(List.of(criterion));
 
-        List<TaskRubricCriterion> rows = service.replace(7L, task, dto);
+        List<TaskRubricCriterion> rows = service.replace(7L, task, toCriteria(dto));
 
         assertThat(rows).hasSize(1);
         assertThat(rows.get(0).getName()).isEqualTo("综合");
@@ -153,5 +153,23 @@ class TaskRubricServiceImplTest {
         criterion.setName(name);
         criterion.setMaxScore(new BigDecimal(max));
         return criterion;
+    }
+
+    private static List<TaskRubricCriterion> toCriteria(TaskRubricSaveDTO dto) {
+        if (dto == null || dto.getCriteria() == null) {
+            return List.of();
+        }
+        return dto.getCriteria().stream()
+                .map(c -> c == null ? null : toCriterion(c))
+                .toList();
+    }
+
+    private static TaskRubricCriterion toCriterion(TaskRubricSaveDTO.Criterion source) {
+        TaskRubricCriterion target = new TaskRubricCriterion();
+        target.setName(source.getName());
+        target.setDescription(source.getDescription());
+        target.setMaxScore(source.getMaxScore());
+        target.setSortOrder(source.getSortOrder());
+        return target;
     }
 }

@@ -2,6 +2,7 @@ package com.aicourse.controller;
 import com.aicourse.controller.StudentController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
@@ -9,7 +10,7 @@ import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.DailyLearningStatVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -42,7 +43,7 @@ class StudentControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
     @MockitoBean
-    private com.aicourse.service.TaskService taskService;
+    private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
     private com.aicourse.service.SubmissionService submissionService;
     @MockitoBean

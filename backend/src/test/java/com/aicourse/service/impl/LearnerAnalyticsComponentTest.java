@@ -4,6 +4,7 @@ import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 import com.aicourse.entity.*;
 import com.aicourse.course.model.Course;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.junit.jupiter.api.BeforeEach;

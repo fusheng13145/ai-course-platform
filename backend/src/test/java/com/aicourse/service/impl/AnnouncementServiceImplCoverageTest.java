@@ -17,7 +17,7 @@ import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.NotificationService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

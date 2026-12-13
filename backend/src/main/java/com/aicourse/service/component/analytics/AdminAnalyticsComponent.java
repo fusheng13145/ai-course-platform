@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.service.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -23,7 +24,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.service.UserService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.ExamPaperService;

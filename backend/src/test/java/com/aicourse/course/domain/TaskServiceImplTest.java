@@ -1,15 +1,15 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.TaskMapper;
+import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.vo.TaskCompletionStatsVO;
+import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

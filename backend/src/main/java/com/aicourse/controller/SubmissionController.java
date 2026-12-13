@@ -42,7 +42,7 @@ import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
 import com.aicourse.application.submission.SubmissionApplicationService;
-import com.aicourse.service.TaskAttachmentArchiveService;
+import com.aicourse.course.domain.TaskAttachmentArchiveService;
 import com.aicourse.vo.UnsubmittedStudentVO;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;

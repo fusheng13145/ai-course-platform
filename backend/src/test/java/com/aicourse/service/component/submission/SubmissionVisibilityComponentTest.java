@@ -1,7 +1,7 @@
 package com.aicourse.service.component.submission;
 
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.vo.SubmissionVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

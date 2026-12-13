@@ -1,7 +1,7 @@
 package com.aicourse.service;
 
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 
 import java.util.List;
 import java.util.Map;

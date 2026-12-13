@@ -1,6 +1,6 @@
-package com.aicourse.vo;
+package com.aicourse.course.api.vo;
 
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;

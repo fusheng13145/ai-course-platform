@@ -10,6 +10,7 @@ import com.aicourse.course.model.CourseChapter;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

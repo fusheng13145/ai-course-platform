@@ -6,6 +6,7 @@ import com.aicourse.dto.GroupTaskSubmissionDTO;
 import com.aicourse.vo.GroupTaskVOs;
 import org.springframework.security.core.Authentication;
 
+import com.aicourse.course.api.vo.TaskVO;
 import java.util.List;
 
 /** 分组任务（V61）：教师发布、按组提交、按组评分。 */

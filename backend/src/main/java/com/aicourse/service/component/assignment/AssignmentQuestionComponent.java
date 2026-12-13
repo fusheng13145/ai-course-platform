@@ -1,7 +1,7 @@
 package com.aicourse.service.component.assignment;
 
 import com.aicourse.entity.Question;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.service.AssignmentQuestionService;
 import com.aicourse.service.QuestionService;

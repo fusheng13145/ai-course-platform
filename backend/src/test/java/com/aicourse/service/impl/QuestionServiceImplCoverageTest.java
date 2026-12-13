@@ -183,7 +183,7 @@ class QuestionServiceImplCoverageTest {
         Question bracket = service.generateByAI(21L, "single", "easy", "[1,2]");
         assertEquals("[1,2]", bracket.getKnowledgePoints());
 
-        Question separators = service.generateByAI(22L, "single", "easy", "，，;;");
+        Question separators = service.generateByAI(22L, "single", "easy", "，，;");
         assertNull(separators.getKnowledgePoints());
 
         Question mixed = service.generateByAI(23L, "single", "easy", "函数，，导数");

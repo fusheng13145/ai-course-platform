@@ -1,14 +1,14 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.TaskRubricSaveDTO;
-import com.aicourse.entity.Task;
-import com.aicourse.entity.TaskRubricCriterion;
+import com.aicourse.course.api.dto.TaskRubricSaveDTO;
+import com.aicourse.course.model.Task;
+import com.aicourse.course.model.TaskRubricCriterion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.TaskRubricService;
-import com.aicourse.service.TaskService;
+import com.aicourse.course.domain.TaskRubricService;
+import com.aicourse.course.domain.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -57,7 +57,21 @@ public class TaskRubricController {
                                                        Authentication auth) {
         Task task = requireTask(taskId);
         accessControl.assertCanManageCourseForWrite(task.getCourseId(), auth);
-        return ApiResponse.success(rubricService.replace(taskId, task, dto));
+        List<TaskRubricCriterion> criteria = dto.getCriteria() == null
+                ? List.of()
+                : dto.getCriteria().stream()
+                        .map(c -> c == null ? null : toCriterion(c))
+                        .toList();
+        return ApiResponse.success(rubricService.replace(taskId, task, criteria));
+    }
+
+    private TaskRubricCriterion toCriterion(TaskRubricSaveDTO.Criterion source) {
+        TaskRubricCriterion target = new TaskRubricCriterion();
+        target.setName(source.getName());
+        target.setDescription(source.getDescription());
+        target.setMaxScore(source.getMaxScore());
+        target.setSortOrder(source.getSortOrder());
+        return target;
     }
 
     private Task requireTask(Long taskId) {

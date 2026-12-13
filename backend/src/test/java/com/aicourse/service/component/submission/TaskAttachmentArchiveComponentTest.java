@@ -6,7 +6,7 @@ import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskAttachmentArchiveService;
+import com.aicourse.course.domain.TaskAttachmentArchiveService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;

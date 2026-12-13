@@ -1,4 +1,4 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -7,14 +7,14 @@ import com.aicourse.constant.SubmissionStatus;
 
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Submission;
-import com.aicourse.entity.Task;
+import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.TaskMapper;
+import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.SubmissionService;
-import com.aicourse.service.TaskService;
-import com.aicourse.vo.TaskCompletionStatsVO;
+import com.aicourse.course.domain.TaskService;
+import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

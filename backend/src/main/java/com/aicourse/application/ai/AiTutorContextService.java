@@ -9,7 +9,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.vo.CourseLearningMapVO;
 import com.aicourse.vo.ResourceVOs;
-import com.aicourse.vo.TaskVO;
+import com.aicourse.course.api.vo.TaskVO;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
