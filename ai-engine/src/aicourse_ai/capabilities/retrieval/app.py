@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from . import api as routes
-from .docgraph import rate_limit as guard
+from . import rate_limit as guard
 
 
 def create_app() -> FastAPI:

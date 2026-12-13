@@ -16,7 +16,8 @@ from . import pipeline_runtime
 from .kg_bridge import sync_chapter_graph_to_course_kg, sync_hierarchical_tree_to_course_kg
 from .naming import UploadedShim, course_doc_name
 from .pipeline.ingestion import process_documents
-from .rate_limit import _SESSION_LOCK, _sync_session_state, _degrade
+from ..rate_limit import _degrade
+from .session_state import _SESSION_LOCK, _sync_session_state
 from .runtime import STATE
 
 

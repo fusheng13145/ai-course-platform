@@ -13,7 +13,8 @@ from . import service as graph_service
 from .graph_repository import neo4j_db
 from .naming import course_doc_name, source_name_for
 from .pipeline.retrieval import retrieve_documents
-from .rate_limit import _apply_flags, _sync_session_state, _degrade
+from ..rate_limit import _degrade
+from .session_state import _apply_flags, _sync_session_state
 from .runtime import STATE
 
 

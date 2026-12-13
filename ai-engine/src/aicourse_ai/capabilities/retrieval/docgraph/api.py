@@ -13,7 +13,8 @@
 - ``runtime.py``          进程内运行态（替代 Streamlit session_state）
 - ``pipeline_runtime.py`` 管道缓存、重排器与运行开关
 - ``ingest_service.py``   入库用例；``query_service.py`` 检索问答用例
-- ``rate_limit.py``       服务间认证、身份/追踪透传、限流与降级信封
+- ``rate_limit.py``（能力级，位于 ``..``）：服务间认证、身份/追踪透传、限流与降级信封
+- ``session_state.py`` 进程内检索开关与当前课程管道的串行投影
 - ``naming.py``           课程/文档命名规则；``kg_bridge.py`` 章节图谱同步到课程知识图谱
 - ``startup.py``          启动引导（数据目录、索引重建）
 
@@ -145,23 +146,9 @@ router = APIRouter()
 bootstrap()
 
 
-# ---------------- 服务间内部认证 / 身份与追踪透传 / 限流（2026-11-22 阶段 4） ----------------
-from .rate_limit import (  # noqa: E402 - 运行期辅助；放在此处便于阅读端点依赖
-    INTERNAL_KEY_HEADER,
-    TRACE_HEADER,
-    USER_HEADER,
-    TRACE_ID,
-    USER_ID,
-    _SESSION_LOCK,
-    _RATE_BUCKETS,
-    _client_identity,
-    _rate_limit_per_minute,
-    _rate_limited,
-    _max_upload_bytes,
-    _sync_session_state,
-    _apply_flags,
-    _degrade,
-)
+# ---------------- 能力级限流/信封 + 策略内会话状态 ----------------
+from ..rate_limit import _degrade, _max_upload_bytes  # noqa: E402 - 运行期辅助
+from .session_state import _SESSION_LOCK, _sync_session_state  # noqa: E402
 
 
 # 管道缓存、重排器与入库/检索用例分别由独立模块持有；路由不再直接管理进程状态。

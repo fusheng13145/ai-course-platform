@@ -36,6 +36,7 @@ ai-engine/
 │     ├─ retrieval/                  # 能力 2：检索（一个能力，两种策略）
 │     │  ├─ api.py                   # 只汇总路由，不装配中间件
 │     │  ├─ app.py                   # 唯一一次装配：认证 / 限流 / trace / 信封
+│     │  ├─ rate_limit.py         # 能力级：内部认证、限流与降级信封
 │     │  ├─ corpus/                  # 策略 A：课程语料检索（/api/v1/rag）
 │     │  │  ├─ api.py
 │     │  │  ├─ service.py            # 索引、召回、重排、生成编排
@@ -51,7 +52,7 @@ ai-engine/
 │     │     ├─ service.py            # LLM 提供方与章节图谱入口
 │     │     ├─ graph_repository.py   # 文档图谱 Neo4j 适配
 │     │     ├─ runtime.py            # 进程内运行状态
-│     │     ├─ rate_limit.py         # 内部认证、限流与降级工具
+│     │     ├─ session_state.py       # 检索开关与课程管道的串行投影
 │     │     ├─ naming.py             # 文档命名规则
 │     │     ├─ kg_bridge.py          # 文档图谱 -> 课程图谱显式桥
 │     │     └─ pipeline/             # 离线处理管线

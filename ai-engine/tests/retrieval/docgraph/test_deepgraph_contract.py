@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
 from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
+from aicourse_ai.capabilities.retrieval import rate_limit as retrieval_guard
 
 client = TestClient(retrieval_app)
 
@@ -356,7 +357,7 @@ def test_internal_auth_required_without_key_fails_closed(monkeypatch):
 
 def test_rate_limit_returns_429(monkeypatch):
     monkeypatch.setenv("DG_RATE_LIMIT_PER_MINUTE", "2")
-    api_server._RATE_BUCKETS.clear()
+    retrieval_guard._RATE_BUCKETS.clear()
     try:
         headers = {"X-User-Id": "rate-limit-probe"}
         first = client.get("/api/v1/deepgraph/documents", headers=headers)
@@ -366,7 +367,7 @@ def test_rate_limit_returns_429(monkeypatch):
         assert third.status_code == 429
         assert third.json()["code"] == 429
     finally:
-        api_server._RATE_BUCKETS.clear()
+        retrieval_guard._RATE_BUCKETS.clear()
         monkeypatch.delenv("DG_RATE_LIMIT_PER_MINUTE", raising=False)
 
 
