@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from aicourse_ai.capabilities.knowledge_graph import repository as kg_store
+from aicourse_ai.knowledge_graph import repository as kg_store
 from neo4j_fake import FakeDriver, FakeGraphDatabase, FakeResult
 
 

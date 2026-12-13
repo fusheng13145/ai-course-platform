@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-一键拉起后端引擎全链：Neo4j(7687) -> EngineHub(8600，单口承载 KG / DeepGraph+知识库 / LoRA)，再交给 start.bat backend 起 Java。
+一键拉起后端引擎全链：Neo4j(7687) -> EngineHub(8600，单口承载 KG / 检索 / LoRA)，再交给 start.bat backend 起 Java。
 ==========================================================================================================
 为什么需要它：手册 §18.5 把引擎启动写成五条手工 cmd 步骤，三个坑各自都能把演示判成"AI 没接上"：
   1) Python 引擎**只读进程环境、不读 `.env`**（DR-39，全文无 dotenv），所以
@@ -11,8 +11,8 @@
 
 **legacy 分离布局已于 2026-12-04 退役**：8001 / 8501 / 8003 三个独立进程不再是可选项，
 `ENGINE_LAYOUT` 开关已删除。唯一形态是 EngineHub :8600 单口，按原始 path 前缀承载
-`/api/v1/graph`、`/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune` 四套契约。
-`kg` / `deepgraph` / `rag` / `ft` 在本文件里只剩「能力视图」语义，全部解析到 hub 这**一个进程**。
+`/api/v1/graph`、`/api/v1/deepgraph`、`/api/v1/rag`、`/api/v1/fine-tune` 四套契约前缀。
+`kg` / `retrieval` / `ft` 是三能力视图；`deepgraph` / `rag` 作为旧前缀别名仍解析到 hub 这**一个进程**。
 
 本脚本刻意**只补没在跑的东西**：已经在监听的端口一律不重启（双实例共用一套 MySQL/Redis
 却各自计限流、日志分叉，DR-36 实测），也不会杀任何进程。缺依赖（如 Neo4j 安装位找不到）
@@ -22,7 +22,7 @@
     python scripts\\start-engines.py            # 拉起缺的，打印每个服务的真实判定
     python scripts\\start-engines.py --status   # 只探不看、不起任何进程
     python scripts\\start-engines.py --only kg               # 能力名统一解析到 hub
-    python scripts\\start-engines.py --only deepgraph rag    # 同上，rag 是知识库能力别名
+    python scripts\\start-engines.py --only deepgraph rag    # 旧前缀别名，同样解析到 hub
     python scripts\\start-engines.py --reseed 1 4007   # 起完再灌 KG 图与 RAG 语料（幂等）
 
 守卫测试：`python -m pytest scripts/tests -q`（决策逻辑；起进程与等端口由真跑取证）。
@@ -46,16 +46,22 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = Path(__file__).resolve().parent.parent
 # 【2026-12-04 legacy 拓扑退役】唯一形态是 EngineHub :8600：一个进程承载
-# KG / DeepGraph+知识库 / LoRA。8001 / 8501 / 8003 与 `ENGINE_LAYOUT` 开关已删除，
+# KG / 检索 / LoRA。8001 / 8501 / 8003 与 `ENGINE_LAYOUT` 开关已删除，
 # 不再保留"看起来一样"的第二套启动路径（AGENTS §4.3）。
-# `kg` / `deepgraph` / `rag` / `ft` 只剩能力视图语义（`--only` 与状态展示用）。
+# `kg` / `retrieval` / `ft` 是能力视图；`--only deepgraph|rag` 作为旧前缀别名仍解析到 hub。
 HUB_PORT = 8600
 HUB_SERVICE = "hub"
 ORDER = ("neo4j", HUB_SERVICE)
 PORTS = {"neo4j": 7687, HUB_SERVICE: HUB_PORT}
-HUB_CAPABILITIES = ("kg", "deepgraph", "rag", "ft")
-# `--only` 接受能力名，但进程只有一个：四者统一解析到 hub。
-CAPABILITY_ALIASES = {name: HUB_SERVICE for name in HUB_CAPABILITIES}
+HUB_CAPABILITIES = ("kg", "retrieval", "ft")
+# `--only` 兼容旧前缀别名：deepgraph / rag 都指向同一个检索能力（hub 进程）。
+CAPABILITY_ALIASES = {
+    "kg": HUB_SERVICE,
+    "retrieval": HUB_SERVICE,
+    "ft": HUB_SERVICE,
+    "deepgraph": HUB_SERVICE,
+    "rag": HUB_SERVICE,
+}
 # hub 需要三套重依赖同装：按此顺序找现成 venv。
 # 新引擎优先用自己的 `ai-engine/.venv`；迁移期允许复用旧
 # `python-services/fine_tune_service/.venv`（当前唯一齐全），避免为了目录整洁重装数 GB 依赖。
@@ -599,6 +605,24 @@ def describe(service: str, up: bool) -> str:
         if not graph_healthy(health):
             return "DOWN (图谱健康检查失败：/api/v1/graph/health 未返 status=ok)"
         return f"UP (backend={graph_backend(health)})"
+    if service == "retrieval":
+        corpus = probe("rag")
+        graph = probe("deepgraph")
+        if corpus is None and graph is None:
+            return "UP (端口在监听，检索端点未响应)"
+        parts = []
+        if isinstance(corpus, dict):
+            items = corpus.get("documents")
+            if isinstance(items, list):
+                parts.append(f"语料文档数={len(items)}")
+        elif isinstance(corpus, list):
+            parts.append(f"语料文档数={len(corpus)}")
+        if isinstance(graph, dict):
+            engine = graph.get("engine") or {}
+            parts.append(f"provider={engine.get('provider') or '?'}")
+            courses = graph.get("courses_indexed") or []
+            parts.append(f"已建索引课程={courses or '无'}")
+        return f"UP ({'，'.join(parts)})" if parts else "UP"
     if service == "rag":
         docs = probe("rag")
         if docs is None:
@@ -665,7 +689,7 @@ def main(argv=None) -> int:
 
     env = merged_env()
     status = status_snapshot()
-    # `--only` 接受能力名或进程名：legacy 退役后 kg/deepgraph/rag/ft 都解析到 hub。
+    # `--only` 接受能力名或进程名：kg/retrieval/ft 与旧别名 deepgraph/rag 都解析到 hub。
     requested = [CAPABILITY_ALIASES.get(name, name) for name in (only or ORDER)]
     only = [name for name in requested if name in ORDER] or list(ORDER)
 
@@ -697,7 +721,7 @@ def main(argv=None) -> int:
     uri = (env.get("KG_NEO4J_URI") or env.get("NEO4J_URI") or "bolt://127.0.0.1:7687").strip()
 
     print("=" * 60)
-    print(" AI Course Platform - engines (Neo4j / Engine Hub :8600 承载 KG+DeepGraph+知识库+LoRA)")
+    print(" AI Course Platform - engines (Neo4j / Engine Hub :8600 承载 KG+检索+LoRA)")
     print("=" * 60)
     if not todo:
         print("[OK] 引擎端口都已在监听，本次不重复拉起任何进程（hub :8600 单口）。")

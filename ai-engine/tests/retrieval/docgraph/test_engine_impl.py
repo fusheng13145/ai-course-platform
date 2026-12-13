@@ -13,14 +13,14 @@ from __future__ import annotations
 
 import pytest
 
-from aicourse_ai.capabilities.retrieval.docgraph.pipeline import persistence
-from aicourse_ai.capabilities.retrieval.docgraph.pipeline.graph_builder import (
+from aicourse_ai.retrieval.docgraph.pipeline import persistence
+from aicourse_ai.retrieval.docgraph.pipeline.graph_builder import (
     _rule_triples,
     build_chapter_knowledge_graph,
     build_hierarchical_graph,
     retrieve_from_graph,
 )
-from aicourse_ai.capabilities.retrieval.docgraph.pipeline.retrieval import retrieve_documents
+from aicourse_ai.retrieval.docgraph.pipeline.retrieval import retrieve_documents
 
 SAMPLE = """第1章 内存管理
 1.1 分页机制
@@ -101,7 +101,7 @@ def test_rule_triples_extract_relations():
 
 
 def test_chapter_graph_never_empty_when_llm_down(monkeypatch):
-    from aicourse_ai.capabilities.retrieval.docgraph import service as backend
+    from aicourse_ai.retrieval.docgraph import service as backend
 
     monkeypatch.setattr(backend, "call_llm", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("llm down")))
     kg = build_chapter_knowledge_graph("内存管理", SAMPLE)
@@ -129,8 +129,8 @@ def test_retrieve_from_graph_returns_empty_on_blank_query():
 
 # ---------------------------------------------------------------- Neo4j 降级
 def test_neo4j_driver_raises_when_not_configured(monkeypatch):
-    from aicourse_ai.capabilities.retrieval.docgraph import config
-    from aicourse_ai.capabilities.retrieval.docgraph.graph_repository import Neo4jHandler
+    from aicourse_ai.retrieval.docgraph import config
+    from aicourse_ai.retrieval.docgraph.graph_repository import Neo4jHandler
 
     monkeypatch.setattr(config, "NEO4J_PASSWORD", "")
     handler = Neo4jHandler()
@@ -141,7 +141,7 @@ def test_neo4j_driver_raises_when_not_configured(monkeypatch):
 def test_learning_path_falls_back_to_local_graph(sandbox):
     import networkx as nx
 
-    from aicourse_ai.capabilities.retrieval.docgraph.graph_repository import Neo4jHandler
+    from aicourse_ai.retrieval.docgraph.graph_repository import Neo4jHandler
 
     name = "course2_教材.txt"
     graph = nx.Graph()
@@ -154,8 +154,8 @@ def test_learning_path_falls_back_to_local_graph(sandbox):
 
 
 def test_graph_context_empty_when_neo4j_unavailable(monkeypatch):
-    from aicourse_ai.capabilities.retrieval.docgraph import config
-    from aicourse_ai.capabilities.retrieval.docgraph.graph_repository import Neo4jHandler
+    from aicourse_ai.retrieval.docgraph import config
+    from aicourse_ai.retrieval.docgraph.graph_repository import Neo4jHandler
 
     monkeypatch.setattr(config, "NEO4J_PASSWORD", "")
     assert Neo4jHandler().query_graph_context(["虚拟内存"], "course1_x.txt") == ""

@@ -25,50 +25,49 @@ ai-engine/
 │  ├─ main.py                        # uvicorn 入口 aicourse_ai.main:app
 │  ├─ core/
 │  │  └─ paths.py                    # 运行数据目录裁决（唯一事实源）
-│  └─ capabilities/
-│     ├─ knowledge_graph/            # 能力 1：课程知识图谱
-│     │  ├─ api.py
-│     │  ├─ app.py
-│     │  ├─ schemas.py
-│     │  ├─ repository.py            # Neo4j / 内存双实现
-│     │  ├─ ipa.py                   # 两阶段知识点抽取
-│     │  └─ irem.py                  # 关系分类
-│     ├─ retrieval/                  # 能力 2：检索（一个能力，两种策略）
-│     │  ├─ api.py                   # 只汇总路由，不装配中间件
-│     │  ├─ app.py                   # 唯一一次装配：认证 / 限流 / trace / 信封
-│     │  ├─ rate_limit.py         # 能力级：内部认证、限流与降级信封
-│     │  ├─ corpus/                  # 策略 A：课程语料检索（/api/v1/rag）
-│     │  │  ├─ api.py
-│     │  │  ├─ service.py            # 索引、召回、重排、生成编排
-│     │  │  ├─ llm.py                # 云端/本地 LLM 传输与可用性状态
-│     │  │  ├─ retrieval.py          # BM25 / 向量 / 权限过滤
-│     │  │  ├─ chunking.py
-│     │  │  └─ store.py              # 课程文档持久化
-│     │  └─ docgraph/                # 策略 B：文档图增强检索（/api/v1/deepgraph）
-│     │     ├─ api.py
-│     │     ├─ ingest_service.py     # 入库用例：解析→切块→建索引→建图→同步
-│     │     ├─ query_service.py      # 检索/问答用例：上下文、图谱、重排、信封
-│     │     ├─ pipeline_runtime.py   # 课程管道缓存、惰性重排器、磁盘重建
-│     │     ├─ service.py            # LLM 提供方与章节图谱入口
-│     │     ├─ graph_repository.py   # 文档图谱 Neo4j 适配
-│     │     ├─ runtime.py            # 进程内运行状态
-│     │     ├─ session_state.py       # 检索开关与课程管道的串行投影
-│     │     ├─ naming.py             # 文档命名规则
-│     │     ├─ kg_bridge.py          # 文档图谱 -> 课程图谱显式桥
-│     │     └─ pipeline/             # 离线处理管线
-│     │        ├─ chaptering.py
-│     │        ├─ ingestion.py
-│     │        ├─ graph_builder.py
-│     │        ├─ retrieval.py
-│     │        └─ persistence.py
-│     └─ fine_tuning/                # 能力 3：LoRA 微调
-│        ├─ api.py
-│        ├─ app.py
-│        ├─ service.py               # 数据集、任务、训练、推理
-│        ├─ dataset.py
-│        ├─ models.py
-│        ├─ storage.py
-│        └─ llm.py
+│  ├─ knowledge_graph/               # 能力 1：课程知识图谱
+│  │  ├─ api.py
+│  │  ├─ app.py
+│  │  ├─ schemas.py
+│  │  ├─ repository.py               # Neo4j / 内存双实现
+│  │  ├─ ipa.py                      # 两阶段知识点抽取
+│  │  └─ irem.py                     # 关系分类
+│  ├─ retrieval/                     # 能力 2：检索（一个能力，两种策略）
+│  │  ├─ api.py                      # 只汇总路由，不装配中间件
+│  │  ├─ app.py                      # 唯一一次装配：认证 / 限流 / trace / 信封
+│  │  ├─ rate_limit.py               # 能力级：内部认证、限流与降级信封
+│  │  ├─ corpus/                     # 策略 A：课程语料检索（/api/v1/rag）
+│  │  │  ├─ api.py
+│  │  │  ├─ service.py               # 索引、召回、重排、生成编排
+│  │  │  ├─ llm.py                   # 云端/本地 LLM 传输与可用性状态
+│  │  │  ├─ retrieval.py             # BM25 / 向量 / 权限过滤
+│  │  │  ├─ chunking.py
+│  │  │  └─ store.py                 # 课程文档持久化
+│  │  └─ docgraph/                   # 策略 B：文档图增强检索（/api/v1/deepgraph）
+│  │     ├─ api.py
+│  │     ├─ ingest_service.py        # 入库用例：解析→切块→建索引→建图→同步
+│  │     ├─ query_service.py         # 检索/问答用例：上下文、图谱、重排、信封
+│  │     ├─ pipeline_runtime.py      # 课程管道缓存、惰性重排器、磁盘重建
+│  │     ├─ service.py               # LLM 提供方与章节图谱入口
+│  │     ├─ graph_repository.py      # 文档图谱 Neo4j 适配
+│  │     ├─ runtime.py               # 进程内运行状态
+│  │     ├─ session_state.py         # 检索开关与课程管道的串行投影
+│  │     ├─ naming.py                # 文档命名规则
+│  │     ├─ kg_bridge.py             # 文档图谱 -> 课程图谱显式桥
+│  │     └─ pipeline/                # 离线处理管线
+│  │        ├─ chaptering.py
+│  │        ├─ ingestion.py
+│  │        ├─ graph_builder.py
+│  │        ├─ retrieval.py
+│  │        └─ persistence.py
+│  └─ fine_tuning/                   # 能力 3：LoRA 微调
+│     ├─ api.py
+│     ├─ app.py
+│     ├─ service.py                  # 数据集、任务、训练、推理
+│     ├─ dataset.py
+│     ├─ models.py
+│     ├─ storage.py
+│     └─ llm.py
 ├─ tests/                            # 与能力目录镜像
 └─ deploy/                           # 镜像与依赖清单
 ```
@@ -77,11 +76,12 @@ ai-engine/
 
 | 旧名 | 新名 | 理由 |
 | --- | --- | --- |
-| `kg/` | `capabilities/knowledge_graph/` | 能力名写全，避免两字母缩写的歧义 |
-| `finetune/` | `capabilities/fine_tuning/` | 与产品术语一致 |
-| `rag/document_graph/` | `capabilities/retrieval/docgraph/` | 它是检索的一种策略；`docgraph` 与 `knowledge_graph` 明确区分 |
-| `rag/knowledge_base/` | `capabilities/retrieval/corpus/` | 它是检索的语料策略，不是“第二个知识库” |
-| 两个 RAG 子应用 | `capabilities/retrieval/{api,app}.py` | 同一能力只装配一次中间件 |
+| `kg/` | `knowledge_graph/` | 能力名写全，避免两字母缩写的歧义 |
+| `finetune/` | `fine_tuning/` | 与产品术语一致 |
+| `rag/document_graph/` | `retrieval/docgraph/` | 它是检索的一种策略；`docgraph` 与 `knowledge_graph` 明确区分 |
+| `rag/knowledge_base/` | `retrieval/corpus/` | 它是检索的语料策略，不是“第二个知识库” |
+| 两个 RAG 子应用 | `retrieval/{api,app}.py` | 同一能力只装配一次中间件 |
+| `capabilities/` 伞层 | 删除，直接 `<域>/` | 对所有子项都成立的名字不提供区分信息（规范 §5.4-2） |
 | `routes.py` | `api.py` | 该文件就是能力的 HTTP 边界 |
 | `models.py`（KG） | `schemas.py` | 只含请求/响应模型，不是领域实体 |
 | `store.py`（KG） | `repository.py` | 它承担持久化端口，不是业务服务 |
@@ -94,16 +94,16 @@ ai-engine/
 
 ## 4. 依赖规则
 
-- `core` 不 import 任何 capability。
-- `capabilities/*/api.py` 可以 import 本能力的 `service`、`schemas`、`repository`；
+- `core` 不 import 任何能力域。
+- `<能力>/api.py` 可以 import 本能力的 `service`、`schemas`、`repository`；
   不得 import 其它能力的 `api.py`。
 - 能力间唯一允许的耦合是 `retrieval/docgraph/kg_bridge.py`，它显式依赖
   `knowledge_graph.repository` 的公开函数。
 - `retrieval/corpus` 与 `retrieval/docgraph` 是同一能力下的策略分区，不得各自再创建
   FastAPI 应用或重复装配认证/限流中间件。
 - `app.py` 只 import 各能力的 `app` 模块，不 import 其内部实现。
-- 禁止新增 `utils`、`common`、`helpers` 这类无边界目录；公共逻辑放 `core`，
-  能力内逻辑放对应 capability。
+- 顶层只允许 `app.py` / `main.py` / `core` / `knowledge_graph` / `retrieval` / `fine_tuning`；
+  禁止再长出 `capabilities` 伞层、`utils`、`common`、`helpers` 这类无边界目录。
 
 ## 5. 运行
 

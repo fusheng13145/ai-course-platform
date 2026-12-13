@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from aicourse_ai.capabilities.fine_tuning import service as le
+from aicourse_ai.fine_tuning import service as le
 
 
 @pytest.fixture(autouse=True)

@@ -3,7 +3,7 @@
 KG 抽取驱动：课程语料 -> IPA 知识点候选 ->（可选）写 MySQL 并同步 Neo4j
 ======================================================================
 
-本脚本是 B6 的"真实抽取"入口，把 `ai-engine/src/aicourse_ai/capabilities/knowledge_graph/ipa.py`（IPA 两阶段
+本脚本是 B6 的"真实抽取"入口，把 `ai-engine/src/aicourse_ai/knowledge_graph/ipa.py`（IPA 两阶段
 抽取器）接到真实数据上：
 
     数据来源：`scripts/rag_corpus.json`（RAG 语料的版本控制权威副本，课程 4178 十篇）
@@ -44,7 +44,7 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ai-engine" / "src"))
 
-from aicourse_ai.capabilities.knowledge_graph import ipa  # noqa: E402  （必须在 sys.path 注入之后）
+from aicourse_ai.knowledge_graph import ipa  # noqa: E402  （必须在 sys.path 注入之后）
 
 DB = os.getenv("DB_NAME", "ai_course_platform")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")

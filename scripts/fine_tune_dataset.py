@@ -38,7 +38,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "ai-engine" / "src"))
-from aicourse_ai.capabilities.fine_tuning import service as le  # noqa: E402
+from aicourse_ai.fine_tuning import service as le  # noqa: E402
 
 _SENT = re.compile(r"(?<=[。！？；!?;])")
 LETTERS = "ABCDEFGHIJ"

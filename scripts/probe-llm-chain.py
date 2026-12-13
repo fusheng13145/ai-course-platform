@@ -32,7 +32,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# 8002 退役后真正的引擎实现在 aicourse_ai.capabilities.retrieval.corpus.service
+# 8002 退役后真正的引擎实现在 aicourse_ai.retrieval.corpus.service
 # （由 EngineHub :8600 承载）；探针要验的必须是**线上这一份**，否则测的是已退役代码。
 RAG_DIR = ROOT / "ai-engine" / "src"
 JAR = ROOT / "backend" / "target" / "backend-0.0.1-SNAPSHOT.jar"
@@ -85,7 +85,7 @@ def probe_engine() -> int:
             os.environ[k] = exported[k]
     logging.basicConfig(level=logging.INFO, format="[engine-log] %(levelname)s %(name)s: %(message)s")
     print(f"[engine] 密钥形状：{key_verdict(env)}")
-    from aicourse_ai.capabilities.retrieval.corpus import service as knowledge_engine  # noqa: PLC0415
+    from aicourse_ai.retrieval.corpus import service as knowledge_engine  # noqa: PLC0415
 
     contexts = [{
         "document_name": "进程与线程",

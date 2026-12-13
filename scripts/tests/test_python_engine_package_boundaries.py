@@ -24,14 +24,24 @@ OLD = ROOT / "python-services" / "src" / "aicourse_engine"
 
 REQUIRED_PACKAGES = (
     SRC / "app.py",
-    SRC / "capabilities" / "knowledge_graph" / "__init__.py",
-    SRC / "capabilities" / "retrieval" / "__init__.py",
-    SRC / "capabilities" / "retrieval" / "app.py",
-    SRC / "capabilities" / "retrieval" / "corpus" / "__init__.py",
-    SRC / "capabilities" / "retrieval" / "docgraph" / "__init__.py",
-    SRC / "capabilities" / "fine_tuning" / "__init__.py",
+    SRC / "knowledge_graph" / "__init__.py",
+    SRC / "retrieval" / "__init__.py",
+    SRC / "retrieval" / "app.py",
+    SRC / "retrieval" / "corpus" / "__init__.py",
+    SRC / "retrieval" / "docgraph" / "__init__.py",
+    SRC / "fine_tuning" / "__init__.py",
     SRC / "core" / "paths.py",
 )
+
+# §5.4-2：一层对所有子项都成立就删。ai-engine 顶层只允许组合根、共享内核与三个能力域。
+TOP_LEVEL_ALLOWED = {
+    "app.py",
+    "main.py",
+    "core",
+    "knowledge_graph",
+    "retrieval",
+    "fine_tuning",
+}
 
 REMOVED_ENTRIES = (
     ROOT / "python-services" / "kg_service" / "kg_service.py",
@@ -89,7 +99,7 @@ def test_composition_root_routes_point_at_new_package() -> None:
 
 def test_document_graph_routes_do_not_own_process_state() -> None:
     """路由层不得重新长回管道缓存/重排器；这些状态必须留在应用模块（阳性对照见下）。"""
-    api = SRC / "capabilities" / "retrieval" / "docgraph" / "api.py"
+    api = SRC / "retrieval" / "docgraph" / "api.py"
     text = api.read_text(encoding="utf-8")
     for forbidden in ("_PIPELINES", "_PIPELINE_LOCK", "_RERANKER", "_rebuild_pipeline_from_disk"):
         assert forbidden not in text, f"docgraph/api.py 又持有进程状态：{forbidden}"
@@ -100,8 +110,20 @@ def test_document_graph_routes_do_not_own_process_state() -> None:
         assert (api.parent / name).is_file(), f"缺少应用模块：{name}"
 
 
+def test_no_umbrella_layer_and_no_unknown_top_level_entries() -> None:
+    """§5.4-2：`capabilities` 对所有子项都成立，不提供区分信息，不得复活。"""
+    entries = {
+        p.name
+        for p in SRC.iterdir()
+        if not p.name.startswith("__") and (p.is_dir() or p.suffix == ".py")
+    }
+    assert "capabilities" not in entries, "ai-engine 又长出 capabilities 伞层"
+    extra = entries - TOP_LEVEL_ALLOWED
+    assert not extra, f"ai-engine 顶层出现未登记目录：{sorted(extra)}"
+
+
 def test_detector_catches_legacy_import() -> None:
     """阴性对照：人造一条旧目录 import，正则必须能抓住。"""
     assert LEGACY_IMPORT_RE.search("from aicourse_engine.kg import ipa")
     assert LEGACY_IMPORT_RE.search("from deepgraph_rag import api_server")
-    assert not LEGACY_IMPORT_RE.search("from aicourse_ai.capabilities.retrieval import corpus")
+    assert not LEGACY_IMPORT_RE.search("from aicourse_ai.retrieval import corpus")

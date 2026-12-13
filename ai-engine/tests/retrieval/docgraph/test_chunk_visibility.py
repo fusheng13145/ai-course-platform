@@ -8,10 +8,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
-from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
-from aicourse_ai.capabilities.retrieval.corpus import api as knowledge_api
-from aicourse_ai.capabilities.retrieval.corpus import service as ke
+from aicourse_ai.retrieval.app import app as retrieval_app
+from aicourse_ai.retrieval.docgraph import api as api_server
+from aicourse_ai.retrieval.corpus import api as knowledge_api
+from aicourse_ai.retrieval.corpus import service as ke
 
 
 def _runtime():

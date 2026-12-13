@@ -36,11 +36,11 @@ _SKIP = {
 
 # 前缀 -> (能力名, 模块名)
 _ROUTES: Tuple[Tuple[str, str, str], ...] = (
-    ("/api/v1/graph", "kg", "aicourse_ai.capabilities.knowledge_graph.app"),
-    ("/api/v1/deepgraph", "retrieval", "aicourse_ai.capabilities.retrieval.app"),
-    ("/api/v1/rag", "retrieval", "aicourse_ai.capabilities.retrieval.app"),
-    ("/api/v1/fine-tune", "ft", "aicourse_ai.capabilities.fine_tuning.app"),
-    ("/weights", "ft", "aicourse_ai.capabilities.fine_tuning.app"),
+    ("/api/v1/graph", "kg", "aicourse_ai.knowledge_graph.app"),
+    ("/api/v1/deepgraph", "retrieval", "aicourse_ai.retrieval.app"),
+    ("/api/v1/rag", "retrieval", "aicourse_ai.retrieval.app"),
+    ("/api/v1/fine-tune", "ft", "aicourse_ai.fine_tuning.app"),
+    ("/weights", "ft", "aicourse_ai.fine_tuning.app"),
 )
 
 _LOAD_ERRORS: Dict[str, str] = {}

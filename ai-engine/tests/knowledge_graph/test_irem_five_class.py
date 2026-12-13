@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from aicourse_ai.capabilities.knowledge_graph import irem
+from aicourse_ai.knowledge_graph import irem
 
 NODES = [
     {"id": 1, "name": "网络层", "description": "负责寻址与路由。"},

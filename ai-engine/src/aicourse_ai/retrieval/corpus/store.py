@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Optional
 
-from ....core.paths import legacy_knowledge_dir, resolve_data_dir
+from ...core.paths import legacy_knowledge_dir, resolve_data_dir
 
 STORE_VERSION = "1.1"
 

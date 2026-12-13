@@ -49,11 +49,11 @@ SNAPSHOT_PATH = os.path.join(ROOT, "scripts", "contract-snapshot.json")
 # 三类能力的路由声明文件（全部在 src/aicourse_ai 包内）
 PY_ROUTE_GLOBS = ()
 PY_ROUTE_DIR_GLOBS = (
-    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "knowledge_graph", "*.py"),
-    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "fine_tuning", "*.py"),
-    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "retrieval", "api.py"),
-    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "retrieval", "corpus", "*.py"),
-    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "capabilities", "retrieval", "docgraph", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "knowledge_graph", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "fine_tuning", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "retrieval", "api.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "retrieval", "corpus", "*.py"),
+    os.path.join(ENGINE_DIR, "src", "aicourse_ai", "retrieval", "docgraph", "*.py"),
 )
 
 JAVA_CONST_RE = re.compile(r'public static final String ([A-Z0-9_]+)\s*=\s*"(/api/[^"]*)"')

@@ -18,9 +18,9 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.knowledge_graph import repository as kg_store
+from aicourse_ai.knowledge_graph import repository as kg_store
 import neo4j_fake
-from aicourse_ai.capabilities.knowledge_graph.app import app
+from aicourse_ai.knowledge_graph.app import app
 
 
 @pytest.fixture(autouse=True)

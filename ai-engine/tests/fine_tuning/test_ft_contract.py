@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.fine_tuning import service as le
-from aicourse_ai.capabilities.fine_tuning import app as svc
+from aicourse_ai.fine_tuning import service as le
+from aicourse_ai.fine_tuning import app as svc
 
 P = "/api/v1/fine-tune"
 

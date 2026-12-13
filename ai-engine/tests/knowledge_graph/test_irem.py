@@ -11,7 +11,7 @@ IREM 候选推断单测
 import ast
 import inspect
 
-from aicourse_ai.capabilities.knowledge_graph import irem
+from aicourse_ai.knowledge_graph import irem
 
 # 四个入门级知识点：彼此 content 不互相包含，只靠语料共现产出 RELATED
 NODES = [

@@ -7,9 +7,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aicourse_ai.capabilities.retrieval.app import app as retrieval_app
-from aicourse_ai.capabilities.retrieval.docgraph import api as api_server
-from aicourse_ai.capabilities.retrieval import rate_limit as retrieval_guard
+from aicourse_ai.retrieval.app import app as retrieval_app
+from aicourse_ai.retrieval.docgraph import api as api_server
+from aicourse_ai.retrieval import rate_limit as retrieval_guard
 
 client = TestClient(retrieval_app)
 

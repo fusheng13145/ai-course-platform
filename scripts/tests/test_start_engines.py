@@ -168,14 +168,14 @@ def test_plan_is_empty_when_everything_is_already_up():
 def test_legacy_topology_is_fully_retired():
     """legacy 退役守卫：8001/8501/8003 不得再出现在端口表/服务目录/模块表里。
 
-    同时钉住「退役不是能力丢失」：`--only kg|deepgraph|rag|ft` 仍能解析，只是全部
+    同时钉住「退役不是能力丢失」：`--only kg|retrieval|deepgraph|rag|ft` 仍能解析，只是全部
     解析到 hub 这一个进程；知识库旋钮仍在 hub 的导出名单里（少一个＝hub 内静默降级）。
     """
     assert set(eng.PORTS) == {"neo4j", "hub"}
     assert eng.ORDER == ("neo4j", "hub")
     assert set(eng.SERVICE_DIRS) == {"hub"} and set(eng.APP_MODULES) == {"hub"}
     assert eng.CAPABILITY_ALIASES == {
-        "kg": "hub", "deepgraph": "hub", "rag": "hub", "ft": "hub",
+        "kg": "hub", "retrieval": "hub", "deepgraph": "hub", "rag": "hub", "ft": "hub",
     }
     assert set(eng.ENGINE_EXPORTS) == {"hub"}
     exported = set(eng.ENGINE_EXPORTS["hub"])
@@ -270,15 +270,15 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     # 就又回到「.env 配了不生效」——这类缺口没有报错，只能靠集合包含关系钉住。
     read = set()
     for rel in (
-        "ai-engine/src/aicourse_ai/capabilities/knowledge_graph/repository.py",
-        "ai-engine/src/aicourse_ai/capabilities/retrieval/corpus/service.py",
-        "ai-engine/src/aicourse_ai/capabilities/retrieval/corpus/store.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/llm.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/service.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/app.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/api.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/models.py",
-        "ai-engine/src/aicourse_ai/capabilities/fine_tuning/dataset.py",
+        "ai-engine/src/aicourse_ai/knowledge_graph/repository.py",
+        "ai-engine/src/aicourse_ai/retrieval/corpus/service.py",
+        "ai-engine/src/aicourse_ai/retrieval/corpus/store.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/llm.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/service.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/app.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/api.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/models.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/dataset.py",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         read |= set(re.findall(r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z0-9_]+)""", src))

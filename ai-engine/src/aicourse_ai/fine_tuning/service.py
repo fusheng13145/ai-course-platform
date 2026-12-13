@@ -46,7 +46,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from ...core.paths import legacy_finetune_dir, resolve_data_dir
+from ..core.paths import legacy_finetune_dir, resolve_data_dir
 from .models import base_model_cached, base_model_snapshot, load_target
 from .dataset import build_samples, validate_samples
 from .storage import atomic_write_bytes as _atomic_write_bytes
@@ -55,7 +55,7 @@ from .storage import quarantine_corrupt as _quarantine_corrupt
 
 ENGINE_VERSION = "1.0"
 _LOCK = threading.RLock()
-REPO_ROOT = Path(__file__).resolve().parents[5]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 _DEFAULT_MODELS = {"qwen-7b": "Qwen/Qwen2.5-0.5B", "qwen-0.5b": "Qwen/Qwen2.5-0.5B"}
 
