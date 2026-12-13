@@ -43,10 +43,10 @@ python -m uvicorn hub:app --host 127.0.0.1 --port 8600
 | `src/aicourse_engine/rag/document_graph/` | DeepGraph 文档图谱 RAG（`app.py` 装配、`routes.py` 路由、`schemas.py` 请求模型、`runtime.py` 运行态/限流、`kg_bridge.py` 课程图谱桥接、`naming.py` 文档名规范、`startup.py` 启动适配，以及生成层/配置/Neo4j 存储/`utils/`） |
 | `src/aicourse_engine/rag/knowledge_base/` | 课程知识库 RAG（`routes.py` 端点、`engine.py` 混合检索/HyDE/重排/生成、`store.py` 文档与索引元数据持久化、`retrieval.py`、`chunking.py`） |
 | `src/aicourse_engine/runtime/` | EngineHub 组合根（前缀分发、健康聚合、lifespan） |
+| `tests/` | 统一引擎测试树（`kg/`、`deepgraph/`、`finetune/`、`hub/`，全部从 `aicourse_engine` 导入） |
 | `kg_service/` | KG 兼容入口（只 re-export） |
 | `fine_tune_service/` | 微调兼容入口（只 re-export） |
-| `engine_hub/` | Hub 兼容入口（只 re-export） |
-| `deepgraph_rag/` | DeepGraph/知识库兼容入口 + 既有测试与数据目录 |
+| `deepgraph_rag/` | DeepGraph/知识库兼容入口 + 运行数据目录 |
 
 ## 迁移目标
 

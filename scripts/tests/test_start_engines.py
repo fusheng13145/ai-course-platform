@@ -271,12 +271,15 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     read = set()
     for rel in (
         "python-services/src/aicourse_engine/kg/store.py",
-        # 知识库的实读点在包化后的 engine/api 中；旧模块只剩 re-export。
+        # 知识库的实读点在包化后的 engine/store 中；旧模块只剩 re-export。
         "python-services/src/aicourse_engine/rag/knowledge_base/engine.py",
-        "python-services/src/aicourse_engine/rag/knowledge_base/api.py",
+        "python-services/src/aicourse_engine/rag/knowledge_base/store.py",
         "python-services/src/aicourse_engine/finetune/llm.py",
         "python-services/src/aicourse_engine/finetune/engine.py",
-        "python-services/src/aicourse_engine/finetune/api.py",
+        "python-services/src/aicourse_engine/finetune/app.py",
+        "python-services/src/aicourse_engine/finetune/routes.py",
+        "python-services/src/aicourse_engine/finetune/models.py",
+        "python-services/src/aicourse_engine/finetune/samples.py",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         read |= set(re.findall(r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z0-9_]+)""", src))

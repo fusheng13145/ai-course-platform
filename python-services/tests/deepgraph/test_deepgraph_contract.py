@@ -1,18 +1,14 @@
 # -*- coding: utf-8 -*-
 """DeepGraph RAG（8501）契约测试：守护端点路径、降级语义与内部认证，供 CI 护栏使用。
 
-运行方式：`python -m pytest python-services/deepgraph_rag -q`（依赖与 8002 同款轻量栈，
+运行方式：`python -m pytest python-services/tests/deepgraph -q`（依赖与 8002 同款轻量栈，
 重依赖缺失时引擎按 UNAVAILABLE 降级，本文件全部用例仍应全绿）。
 """
-import os
-import sys
-
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-import api_server  # noqa: E402
+from aicourse_engine.rag.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
+from aicourse_engine.rag.document_graph import routes as api_server
 
 client = TestClient(api_server.app)
 

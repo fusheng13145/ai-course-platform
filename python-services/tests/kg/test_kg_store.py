@@ -6,13 +6,13 @@ id 覆盖幂等与陈旧边清理（缺陷4），以及 **不依赖真实 Neo4j*
 （用 fake driver 断言 Cypher 参数化正确、连接被释放）。
 
 运行：
-    cd kg_service && python -m pytest -q test_kg_store.py
+    python -m pytest python-services/tests/kg -q
 """
 from __future__ import annotations
 
 import pytest
 
-import kg_store
+from aicourse_engine.kg import store as kg_store
 from neo4j_fake import FakeDriver, FakeGraphDatabase, FakeResult
 
 

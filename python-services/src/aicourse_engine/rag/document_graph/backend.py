@@ -233,6 +233,6 @@ def build_chapter_graph_backend(
     progress_callback: Optional[Callable[[str, str, str], None]] = None,
 ) -> Any:
     """章节三元组抽取：实现位于 `utils/build_graph.py`，此处只做稳定入口。"""
-    from utils.build_graph import build_chapter_knowledge_graph
+    from .utils.build_graph import build_chapter_knowledge_graph
 
     return build_chapter_knowledge_graph(chapter_name, chapter_text, progress_callback)

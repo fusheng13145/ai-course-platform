@@ -9,8 +9,8 @@
 Neo4j 真实引擎 / 内存基线）时须保持这些端点与响应结构不变。
 
 本地运行：
-    pip install -r requirements.txt pytest
-    pytest -q test_kg_contract.py
+    pip install -r python-services/requirements.txt pytest
+    python -m pytest python-services/tests/kg/test_kg_contract.py -q
 """
 
 import os
@@ -18,9 +18,9 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-import kg_store
+from aicourse_engine.kg import store as kg_store
 import neo4j_fake
-from kg_service import app
+from aicourse_engine.kg.app import app
 
 
 @pytest.fixture(autouse=True)

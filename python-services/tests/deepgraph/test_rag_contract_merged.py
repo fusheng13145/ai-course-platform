@@ -6,9 +6,8 @@ RAG 知识库契约测试（原 8002，现挂 8501）
 ⚠️ 本测试只守契约，不改断言。被测对象固定为合并服务 `deepgraph_rag/api_server.py`（8501），
 实现位于 `knowledge_api.py` / `knowledge_engine.py`。
 
-本地运行（在 python-services/deepgraph_rag 下）：
-    pip install -r requirements-platform.txt pytest
-    pytest -q test_rag_contract_merged.py
+本地运行：
+    python -m pytest python-services/tests/deepgraph/test_rag_contract_merged.py -q
 
 背景：8002 独立服务已在批次 3B-2 退役，本文件随实现一起搬入 deepgraph_rag；
 平台侧删除了退役副本 `rag_service/`，原先的 `RAG_CONTRACT_APP` 双模式开关不再是选项。
@@ -20,11 +19,10 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-_DG_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _DG_DIR)
-import api_server  # noqa: E402  - 合并服务（8501）
-import knowledge_api  # noqa: E402
-import knowledge_engine as rag_engine  # noqa: E402
+from aicourse_engine.rag.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
+from aicourse_engine.rag.document_graph import routes as api_server
+from aicourse_engine.rag.knowledge_base import routes as knowledge_api
+from aicourse_engine.rag.knowledge_base import engine as rag_engine
 
 # 测试正文里 `import rag_service` + `rag_service._engine_ready_for` 的桩化必须命中合并实现，
 # 否则桩打在已删除的退役模块上、断言打在合并端点上，会出现「真绿假绿」。

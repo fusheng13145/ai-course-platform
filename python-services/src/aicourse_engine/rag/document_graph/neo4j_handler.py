@@ -203,7 +203,7 @@ class Neo4jHandler:
 
     def _local_learning_path(self, target: str, source_doc: Optional[str], depth: int) -> str:
         """Neo4j 不可达时回落落盘图谱：BFS 反向收集祖先概念。"""
-        from utils import persistence
+        from .utils import persistence
 
         graphs: List[Any] = []
         if source_doc:

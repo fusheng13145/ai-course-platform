@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from utils.chapter_parser import CHAPTER_RE, split_textbook_chapters
+from aicourse_engine.rag.document_graph.utils.chapter_parser import CHAPTER_RE, split_textbook_chapters
 
 
 class ChapterParserTest(unittest.TestCase):

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-import ipa
+from aicourse_engine.kg import ipa
 
 
 def fake_llm_factory(stage1_payload=None, stage2_payload=None, raw_stage2=None):

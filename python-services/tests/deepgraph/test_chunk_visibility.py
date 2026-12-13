@@ -5,17 +5,13 @@
 2. 缓存键包含白名单（同一 query 不能把 A 班结果复用给 B 班）；
 3. 空白名单 fail-closed（不能退化成全课程检索）。
 """
-import os
-import sys
-
 import pytest
 from fastapi.testclient import TestClient
 
-_DG_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _DG_DIR)
-import api_server  # noqa: E402
-import knowledge_api  # noqa: E402
-import knowledge_engine as ke  # noqa: E402
+from aicourse_engine.rag.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
+from aicourse_engine.rag.document_graph import routes as api_server
+from aicourse_engine.rag.knowledge_base import routes as knowledge_api
+from aicourse_engine.rag.knowledge_base import engine as ke
 
 
 def _runtime():

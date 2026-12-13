@@ -7,21 +7,14 @@
 3. **未知前缀 fail-closed**：不在名单里的路径返回 404 且列出可用前缀，
    而不是把请求吞掉或回落到某个子 app（后者会让错路由"看起来成功"）。
 
-运行：`python -m pytest python-services/engine_hub/test_hub_contract.py -q`
+运行：`python -m pytest python-services/tests/hub -q`
 """
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-
-hub = pytest.importorskip("hub", reason="engine_hub 依赖 fastapi/httpx")
+hub = pytest.importorskip("aicourse_engine.runtime.hub", reason="EngineHub 依赖 fastapi/httpx")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

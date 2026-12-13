@@ -31,7 +31,7 @@ _HYDE_PROMPT = (
 def _state(flags: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     if flags is not None:
         return flags
-    import runtime_state
+    from .. import runtime_state
 
     return runtime_state.STATE
 

@@ -18,23 +18,21 @@ Q-03 双引擎收敛护栏（8501 承载 deepgraph + 原 8002 知识库）
 5. `test_two_engines_stores_are_separate`——两个引擎的语料目录互不覆盖
    （否则收口当天会出现「知识库文档污染 deepgraph 元数据」这类隐性降级）。
 
-完整「不降级」验证命令（**同一目录**同时跑三套契约）：
-    cd python-services/deepgraph_rag
-    python -m pytest -q test_rag_contract_merged.py test_deepgraph_contract.py test_merged_contract.py
+完整「不降级」验证命令（同一目录同时跑三套契约）：
+    python -m pytest python-services/tests/deepgraph -q
 """
 import os
-import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-_DG_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _DG_DIR)
+from aicourse_engine.rag.document_graph import app as _dg_app  # noqa: F401 - 先装配 app，routes.app 才有值
+from aicourse_engine.rag.document_graph import routes as api_server
+from aicourse_engine.rag.knowledge_base import routes as knowledge_api
+from aicourse_engine.rag.knowledge_base import engine as knowledge_engine
 
-import api_server  # noqa: E402
-import knowledge_api  # noqa: E402
-import knowledge_engine  # noqa: E402
+_DG_DIR = str(Path(__file__).resolve().parents[2] / "deepgraph_rag")
 
 client = TestClient(api_server.app)
 

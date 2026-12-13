@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import lora_engine as le
+from aicourse_engine.finetune import engine as le
 
 
 @pytest.fixture(autouse=True)

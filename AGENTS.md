@@ -67,9 +67,8 @@ mvn --% -Dtest=RagEngineModeTest -Djacoco.skip=true test
 cd frontend && npm run lint && npm run typecheck && npm run lint:api-refs
 cd frontend && npm run test && npm run build && npm run size:gate
 
-# 引擎（仓库根）
-python -m pytest python-services/kg_service -q
-python -m pytest python-services/deepgraph_rag -q
+# 引擎（仓库根；统一测试树，运行实现全部在 src/aicourse_engine/）
+python -m pytest python-services/tests -q
 python -m pytest scripts/tests -q
 
 # 只读盘点（结构性数字与密钥状态）
@@ -356,9 +355,7 @@ cd frontend && PW_PORT=5174 npx playwright test
 cd frontend && PW_PORT=5175 npx playwright test -c playwright.visual.ts
 
 # 引擎与启动器（仓库根）
-python -m pytest python-services/kg_service -q
-python -m pytest python-services/deepgraph_rag -q
-python -m pytest python-services/fine_tune_service -q
+python -m pytest python-services/tests -q
 python -m pytest scripts/tests -q
 
 # 全栈四件套：两种姿态不可混用（functional → secure 必须重启）

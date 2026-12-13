@@ -5,13 +5,13 @@ IREM 候选推断单测
 确定性与无副作用），而非"效果"——本项目无标注语料，抽取准确率未知，无法在此断言。
 
 本地运行：
-    python -m pytest python-services/kg_service -q
+    python -m pytest python-services/tests/kg -q
 """
 
 import ast
 import inspect
 
-import irem
+from aicourse_engine.kg import irem
 
 # 四个入门级知识点：彼此 content 不互相包含，只靠语料共现产出 RELATED
 NODES = [

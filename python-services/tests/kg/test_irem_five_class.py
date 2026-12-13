@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-import irem
+from aicourse_engine.kg import irem
 
 NODES = [
     {"id": 1, "name": "网络层", "description": "负责寻址与路由。"},

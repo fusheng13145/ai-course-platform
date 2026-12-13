@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-import backend
-import config
+from aicourse_engine.rag.document_graph import backend
+from aicourse_engine.rag.document_graph import config
 
 _HERE = Path(config.__file__).resolve().parent
 

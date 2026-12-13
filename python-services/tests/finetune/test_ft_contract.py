@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import lora_engine as le
-import lora_service as svc
+from aicourse_engine.finetune import engine as le
+from aicourse_engine.finetune import app as svc
 
 P = "/api/v1/fine-tune"
 

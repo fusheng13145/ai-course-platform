@@ -114,7 +114,7 @@ def _save_hierarchy(tree: Dict[str, Any], doc_name: str) -> Optional[str]:
 
 
 def _sync_neo4j(graph: Any, doc_name: str) -> None:
-    from neo4j_handler import neo4j_db
+    from ..neo4j_handler import neo4j_db
 
     try:
         if not config.neo4j_configured():
