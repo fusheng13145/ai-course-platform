@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -67,6 +68,8 @@ public final class RedisObjectMapperFactory {
                 .allowIfSubType("com.aicourse.enrollment.")
                 .allowIfSubType("com.aicourse.learning.")
                 .allowIfSubType("com.aicourse.identity.")
+                .allowIfSubType("com.aicourse.communication.")
+                .allowIfSubType("com.aicourse.analytics.")
                 // 修复（2026-09-14，P0）：白名单原先只有 entity 包，缺失 vo 包。
                 // 由于开启的是 NON_FINAL 默认类型，VO 在**写入**缓存时会带上
                 // "@class":"com.aicourse.vo.XxxVO"，而**读取**时被 PTV 拒绝，抛

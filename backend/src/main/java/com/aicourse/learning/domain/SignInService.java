@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.learning.model.SignIn;
 import com.aicourse.learning.model.SignInRecord;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -98,5 +99,5 @@ public interface SignInService extends IService<SignIn> {
      * <p>教师端 {@link #listByCourse} 首行即做课程归属校验，学生无法复用；学生侧必须
      * 以「已选课」为边界，否则拿到 courseId 就能看到别的课程活动。</p>
      */
-    List<com.aicourse.vo.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId);
+    List<com.aicourse.learning.model.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId);
 }

@@ -7,7 +7,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

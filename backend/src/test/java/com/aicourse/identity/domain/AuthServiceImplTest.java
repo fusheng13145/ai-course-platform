@@ -1,5 +1,6 @@
 package com.aicourse.identity.domain;
 
+import com.aicourse.communication.domain.EmailService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.UserSession;

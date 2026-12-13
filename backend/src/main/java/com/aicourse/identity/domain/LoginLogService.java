@@ -2,7 +2,7 @@ package com.aicourse.identity.domain;
 
 import com.aicourse.identity.model.LoginLog;
 import com.aicourse.identity.model.AbnormalLoginVO;
-import com.aicourse.vo.DailyLoginTrendVO;
+import com.aicourse.analytics.model.DailyLoginTrendVO;
 import com.aicourse.identity.model.LoginGlobalStatsVO;
 import com.aicourse.identity.model.LoginStatsVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

@@ -3,7 +3,7 @@ package com.aicourse.scheduler;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import org.junit.jupiter.api.BeforeEach;

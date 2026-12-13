@@ -1,5 +1,6 @@
 package com.aicourse.service;
 
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.vo.QaAnswerVO;
 import com.aicourse.vo.QaStreamVO;
 

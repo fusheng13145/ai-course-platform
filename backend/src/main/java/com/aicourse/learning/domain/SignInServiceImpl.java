@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import org.slf4j.Logger;
@@ -172,7 +173,7 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
      * 学生课程签到列表：只返回本人已选课程的活动，并用一次查询回填本人签到状态。
      */
     @Override
-    public List<com.aicourse.vo.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId) {
+    public List<com.aicourse.learning.model.InteractionVOs.StudentSignInVO> listStudentByCourse(Long courseId, Long userId) {
         assertStudentEnrolled(courseId, userId);
         List<SignIn> activities = this.list(new LambdaQueryWrapper<SignIn>()
                 .eq(SignIn::getCourseId, courseId)
@@ -189,7 +190,7 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
             mine.forEach(record -> byActivity.put(record.getSignInId(), record));
         }
         return activities.stream()
-                .map(activity -> com.aicourse.vo.InteractionVOs.StudentSignInVO.from(
+                .map(activity -> com.aicourse.learning.model.InteractionVOs.StudentSignInVO.from(
                         activity, byActivity.get(activity.getId())))
                 .toList();
     }

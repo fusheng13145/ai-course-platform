@@ -1,13 +1,13 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.DiscussionPost;
-import com.aicourse.entity.DiscussionReport;
+import com.aicourse.communication.model.DiscussionPost;
+import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.entity.Resource;
 import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.DiscussionPostMapper;
-import com.aicourse.mapper.DiscussionReportMapper;
+import com.aicourse.communication.infrastructure.DiscussionPostMapper;
+import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.mapper.ResourceMapper;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.vo.BannedAuthorVO;

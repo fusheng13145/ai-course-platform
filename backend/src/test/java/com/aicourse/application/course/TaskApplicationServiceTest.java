@@ -1,5 +1,6 @@
 package com.aicourse.application.course;
 
+import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.api.dto.TaskSaveDTO;
@@ -338,7 +339,7 @@ class TaskApplicationServiceTest {
         mathCourse.setName("线性代数");
         when(courseService.listByIds(any())).thenReturn(List.of(pythonCourse, mathCourse));
 
-        List<com.aicourse.vo.PendingGradingItemVO> items = service.pendingGradingSummary(teacher);
+        List<com.aicourse.analytics.model.PendingGradingItemVO> items = service.pendingGradingSummary(teacher);
 
         assertEquals(2, items.size(), "待批数为 0 的任务不应出现");
         assertEquals("Python 程序设计", items.get(0).getCourseName());

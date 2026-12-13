@@ -6,7 +6,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.service.AIService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;
 import com.fasterxml.jackson.databind.ObjectMapper;

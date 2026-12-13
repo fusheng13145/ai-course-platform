@@ -1,5 +1,6 @@
 package com.aicourse.security;
 
+import com.aicourse.communication.domain.DiscussionServiceImpl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.exception.BusinessException;

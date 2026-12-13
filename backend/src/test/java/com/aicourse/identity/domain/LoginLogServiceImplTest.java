@@ -4,7 +4,7 @@ import com.aicourse.identity.model.AbnormalLoginVO;
 import com.aicourse.identity.model.LoginGlobalStatsVO;
 import com.aicourse.identity.model.LoginStatsVO;
 import com.aicourse.identity.model.LoginLog;
-import com.aicourse.vo.DailyLoginTrendVO;
+import com.aicourse.analytics.model.DailyLoginTrendVO;
 import com.aicourse.identity.infrastructure.LoginLogMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

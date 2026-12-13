@@ -7,7 +7,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.security.AIAccessSupport;
 import com.aicourse.service.AIService;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.learning.domain.LearningRecommendationService;

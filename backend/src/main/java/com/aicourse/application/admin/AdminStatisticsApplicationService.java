@@ -1,18 +1,19 @@
 package com.aicourse.application.admin;
 
+import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.identity.model.User;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SystemService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.vo.CourseStatisticsVO;
+import com.aicourse.analytics.model.CourseStatisticsVO;
 import com.aicourse.identity.model.RoleDistributionVO;
-import com.aicourse.vo.StatisticsOverviewVO;
+import com.aicourse.analytics.model.StatisticsOverviewVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 

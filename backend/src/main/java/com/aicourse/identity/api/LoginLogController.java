@@ -10,7 +10,7 @@ import com.aicourse.identity.model.LoginLog;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.model.AbnormalLoginVO;
-import com.aicourse.vo.DailyLoginTrendVO;
+import com.aicourse.analytics.model.DailyLoginTrendVO;
 import com.aicourse.identity.model.LoginGlobalStatsVO;
 import com.aicourse.identity.model.LoginLogVO;
 import com.aicourse.identity.model.LoginStatsVO;

@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.learning.model.Vote;
 import com.aicourse.learning.model.VoteRecord;
 import com.aicourse.learning.model.VoteResultVO;
@@ -60,5 +61,5 @@ public interface VoteService extends IService<Vote> {
     /**
      * 学生课程投票列表：本人已选课程的全部投票 + 本人已投内容。
      */
-    List<com.aicourse.vo.InteractionVOs.StudentVoteVO> listStudentByCourse(Long courseId, Long userId);
+    List<com.aicourse.learning.model.InteractionVOs.StudentVoteVO> listStudentByCourse(Long courseId, Long userId);
 }

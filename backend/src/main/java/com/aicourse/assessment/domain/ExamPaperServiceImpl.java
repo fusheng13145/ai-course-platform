@@ -13,7 +13,7 @@ import com.aicourse.assessment.infrastructure.ExamPaperMapper;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.ExamPaperDetailVO;
 import com.aicourse.assessment.model.ExamPaperQuestionItemVO;

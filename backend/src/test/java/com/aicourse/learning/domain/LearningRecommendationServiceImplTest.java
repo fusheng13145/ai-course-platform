@@ -4,7 +4,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.service.AIService;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

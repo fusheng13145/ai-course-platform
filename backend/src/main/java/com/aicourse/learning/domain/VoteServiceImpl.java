@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import org.slf4j.Logger;
@@ -209,7 +210,7 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
      * 学生课程投票列表：只返回本人已选课程的活动，并用一次查询回填本人选择。
      */
     @Override
-    public List<com.aicourse.vo.InteractionVOs.StudentVoteVO> listStudentByCourse(Long courseId, Long userId) {
+    public List<com.aicourse.learning.model.InteractionVOs.StudentVoteVO> listStudentByCourse(Long courseId, Long userId) {
         assertStudentEnrolled(courseId, userId);
         List<Vote> votes = this.list(new LambdaQueryWrapper<Vote>()
                 .eq(Vote::getCourseId, courseId)
@@ -226,7 +227,7 @@ public class VoteServiceImpl extends ServiceImpl<VoteMapper, Vote> implements Vo
             mine.forEach(record -> byVote.put(record.getVoteId(), record));
         }
         return votes.stream()
-                .map(vote -> com.aicourse.vo.InteractionVOs.StudentVoteVO.from(vote, byVote.get(vote.getId())))
+                .map(vote -> com.aicourse.learning.model.InteractionVOs.StudentVoteVO.from(vote, byVote.get(vote.getId())))
                 .toList();
     }
 

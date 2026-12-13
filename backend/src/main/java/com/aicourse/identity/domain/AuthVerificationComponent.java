@@ -4,7 +4,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.identity.model.VerificationCode;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.EmailService;
+import com.aicourse.communication.domain.EmailService;
 import com.aicourse.identity.domain.VerificationCodeService;
 import com.aicourse.common.ClientInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

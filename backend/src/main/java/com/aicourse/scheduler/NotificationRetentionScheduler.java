@@ -1,6 +1,6 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.service.NotificationRetentionService;
+import com.aicourse.communication.domain.NotificationRetentionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;

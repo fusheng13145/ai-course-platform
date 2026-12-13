@@ -1,5 +1,6 @@
 package com.aicourse.assessment.api;
 
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.controller.ControllerTestBase;
 
@@ -56,7 +57,7 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.identity.domain.UserService userService;
     @MockitoBean
-    private com.aicourse.service.NotificationService notificationService;
+    private com.aicourse.communication.domain.NotificationService notificationService;
     // P0-4：SubmissionAccessControl 新增目标班行与可见性守卫两个依赖，Web 切片需显式 mock 以满足装配。
     @MockitoBean
     private com.aicourse.course.infrastructure.TaskTeachingClassMapper taskTeachingClassMapper;

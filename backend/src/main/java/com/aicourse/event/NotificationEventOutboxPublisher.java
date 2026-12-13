@@ -1,7 +1,7 @@
 package com.aicourse.event;
 
-import com.aicourse.entity.NotificationEventOutbox;
-import com.aicourse.mapper.NotificationEventOutboxMapper;
+import com.aicourse.communication.model.NotificationEventOutbox;
+import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

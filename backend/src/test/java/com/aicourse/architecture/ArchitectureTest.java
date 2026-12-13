@@ -1,5 +1,6 @@
 package com.aicourse.architecture;
 
+import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.identity.api.TeacherImportController;
 import com.aicourse.learning.api.StudentController;
 import com.aicourse.identity.model.User;

@@ -1,9 +1,9 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.entity.NotificationEventOutbox;
+import com.aicourse.communication.model.NotificationEventOutbox;
 import com.aicourse.event.NotificationEvent;
-import com.aicourse.mapper.NotificationEventOutboxMapper;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
+import com.aicourse.communication.domain.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

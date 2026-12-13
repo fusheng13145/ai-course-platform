@@ -3,7 +3,7 @@ package com.aicourse.identity.api;
 import com.aicourse.assessment.api.TeacherQuestionController;
 
 import com.aicourse.controller.ControllerTestBase;
-import com.aicourse.controller.TeacherAnalyticsController;
+import com.aicourse.analytics.api.TeacherAnalyticsController;
 import com.aicourse.controller.TeacherAssignmentController;
 
 import com.aicourse.course.model.Course;
@@ -12,7 +12,7 @@ import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;

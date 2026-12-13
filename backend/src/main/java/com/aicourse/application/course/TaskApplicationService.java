@@ -21,7 +21,7 @@ import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.util.LenientDateTimeParser;
-import com.aicourse.vo.PendingGradingItemVO;
+import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.aicourse.course.api.vo.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

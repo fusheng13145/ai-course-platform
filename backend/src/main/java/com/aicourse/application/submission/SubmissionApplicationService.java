@@ -1,5 +1,6 @@
 package com.aicourse.application.submission;
 
+import com.aicourse.communication.model.Reminder;
 import com.aicourse.common.ApiCode;
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.AssignmentSubmitDTO;
@@ -21,11 +22,11 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.SubmissionAccessControl;
 import com.aicourse.service.AssignmentQuestionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.vo.UnsubmittedStudentVO;
+import com.aicourse.analytics.model.UnsubmittedStudentVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;

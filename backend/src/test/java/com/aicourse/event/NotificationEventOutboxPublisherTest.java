@@ -1,7 +1,7 @@
 package com.aicourse.event;
 
-import com.aicourse.entity.NotificationEventOutbox;
-import com.aicourse.mapper.NotificationEventOutboxMapper;
+import com.aicourse.communication.model.NotificationEventOutbox;
+import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

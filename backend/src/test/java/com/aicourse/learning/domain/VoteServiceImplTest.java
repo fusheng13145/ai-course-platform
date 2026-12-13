@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.learning.model.VoteResultVO;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
@@ -317,7 +318,7 @@ class VoteServiceImplTest {
         mine.setVoteId(1L);
         mine.setChoice("B");
         when(voteRecordMapper.selectList(any())).thenReturn(List.of(mine));
-        List<com.aicourse.vo.InteractionVOs.StudentVoteVO> rows = service.listStudentByCourse(10L, 5L);
+        List<com.aicourse.learning.model.InteractionVOs.StudentVoteVO> rows = service.listStudentByCourse(10L, 5L);
         assertEquals(2, rows.size());
         assertEquals("B", rows.get(0).getMyChoice());
         assertNull(rows.get(1).getMyChoice());

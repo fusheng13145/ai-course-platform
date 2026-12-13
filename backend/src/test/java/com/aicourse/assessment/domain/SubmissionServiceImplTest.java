@@ -6,7 +6,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.service.AIService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.service.RAGService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

@@ -1,12 +1,13 @@
 package com.aicourse.controller;
 
+import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SystemService;

@@ -7,7 +7,7 @@ import com.aicourse.dto.QaContinueDTO;
 import com.aicourse.entity.AiChatSession;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.AIService;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.service.AiChatSessionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

@@ -14,7 +14,7 @@ import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.EmailService;
+import com.aicourse.communication.domain.EmailService;
 import com.aicourse.service.SystemConfigService;
 import com.aicourse.identity.domain.UserService;
 import org.springframework.security.access.prepost.PreAuthorize;

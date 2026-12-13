@@ -8,7 +8,7 @@ import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.infrastructure.CourseMapper;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

@@ -1,7 +1,7 @@
 package com.aicourse;
 
 import com.aicourse.identity.domain.AuthService;
-import com.aicourse.service.EmailService;
+import com.aicourse.communication.domain.EmailService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

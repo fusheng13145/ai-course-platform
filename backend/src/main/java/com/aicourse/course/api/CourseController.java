@@ -5,7 +5,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.CourseRejectDTO;
 import com.aicourse.course.api.dto.CourseSaveDTO;
-import com.aicourse.vo.CourseStatsVO;
+import com.aicourse.analytics.model.CourseStatsVO;
 import com.aicourse.vo.CourseVOs;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

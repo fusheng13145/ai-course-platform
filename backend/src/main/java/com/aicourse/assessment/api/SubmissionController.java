@@ -1,6 +1,7 @@
 package com.aicourse.assessment.api;
 
 
+import com.aicourse.communication.model.Reminder;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.BatchReturnDTO;
@@ -43,7 +44,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import com.aicourse.application.submission.SubmissionApplicationService;
 import com.aicourse.course.domain.TaskAttachmentArchiveService;
-import com.aicourse.vo.UnsubmittedStudentVO;
+import com.aicourse.analytics.model.UnsubmittedStudentVO;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

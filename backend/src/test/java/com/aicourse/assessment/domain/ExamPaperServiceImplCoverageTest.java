@@ -10,7 +10,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamPaperMapper;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamQuestionService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

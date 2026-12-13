@@ -2,7 +2,7 @@ package com.aicourse.controller;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.controller.SystemConfigController;
-import com.aicourse.service.EmailService;
+import com.aicourse.communication.domain.EmailService;
 import com.aicourse.service.SystemConfigService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.security.AdminScopeGuard;
@@ -34,7 +34,7 @@ class SystemConfigControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.SystemConfigService systemConfigService;
     @MockitoBean
-    private com.aicourse.service.EmailService emailService;
+    private com.aicourse.communication.domain.EmailService emailService;
     @MockitoBean
     private com.aicourse.identity.domain.UserService userService;
 

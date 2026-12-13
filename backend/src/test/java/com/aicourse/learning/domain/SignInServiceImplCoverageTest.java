@@ -1,5 +1,6 @@
 package com.aicourse.learning.domain;
 
+import com.aicourse.learning.model.InteractionVOs;
 import com.aicourse.course.model.Course;
 import com.aicourse.learning.model.SignIn;
 import com.aicourse.learning.model.SignInRecord;
@@ -270,7 +271,7 @@ class SignInServiceImplCoverageTest {
         mine.setStatus(SignInRecord.STATUS_SIGNED);
         when(signInRecordMapper.selectList(any())).thenReturn(List.of(mine));
 
-        List<com.aicourse.vo.InteractionVOs.StudentSignInVO> rows = service.listStudentByCourse(1L, 5L);
+        List<com.aicourse.learning.model.InteractionVOs.StudentSignInVO> rows = service.listStudentByCourse(1L, 5L);
 
         assertEquals(2, rows.size());
         assertTrue(rows.get(0).getSigned());

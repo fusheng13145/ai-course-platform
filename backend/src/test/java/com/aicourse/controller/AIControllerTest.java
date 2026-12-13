@@ -11,7 +11,7 @@ import com.aicourse.learning.model.LearningPath;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AiChatSessionService;
-import com.aicourse.service.AnalyticsService;
+import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.learning.domain.LearningPathService;
@@ -67,7 +67,7 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.AIService aiService;
     @MockitoBean
-    private com.aicourse.service.AnalyticsService analyticsService;
+    private com.aicourse.analytics.domain.AnalyticsService analyticsService;
     @MockitoBean
     private com.aicourse.learning.domain.LearningPathService learningPathService;
     @MockitoBean

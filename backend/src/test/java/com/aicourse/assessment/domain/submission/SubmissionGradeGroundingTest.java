@@ -8,7 +8,7 @@ import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.NotificationService;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.service.RAGService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.component.ai.CourseEvidenceComponent;

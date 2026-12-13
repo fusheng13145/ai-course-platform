@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.application.user.UserAdminApplicationService;
 import com.aicourse.common.ApiResponse;

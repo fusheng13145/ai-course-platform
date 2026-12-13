@@ -1,6 +1,6 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.service.AnnouncementService;
+import com.aicourse.communication.domain.AnnouncementService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

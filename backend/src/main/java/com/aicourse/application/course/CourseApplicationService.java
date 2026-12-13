@@ -15,7 +15,7 @@ import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.vo.CourseStatsVO;
+import com.aicourse.analytics.model.CourseStatsVO;
 import com.aicourse.vo.CourseVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;

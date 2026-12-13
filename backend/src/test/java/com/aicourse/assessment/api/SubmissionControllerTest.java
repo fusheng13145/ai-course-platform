@@ -1,4 +1,5 @@
 package com.aicourse.assessment.api;
+import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.controller.ControllerTestBase;
 
@@ -63,7 +64,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     private com.aicourse.identity.domain.UserService userService;
 
     @MockitoBean
-    private com.aicourse.service.NotificationService notificationService;
+    private com.aicourse.communication.domain.NotificationService notificationService;
 
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;

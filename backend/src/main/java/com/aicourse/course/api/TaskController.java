@@ -7,7 +7,7 @@ import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.course.api.dto.TaskCopyDTO;
 import com.aicourse.course.api.dto.TaskCreateDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
-import com.aicourse.vo.PendingGradingItemVO;
+import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.aicourse.course.api.vo.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
