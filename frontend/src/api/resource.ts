@@ -35,6 +35,7 @@ export function buildUploadForm(data: ApiData): FormData {
   let file = null
   let courseId = null
   let chapterId = null
+  let teachingClassId = null
   let description: FormDataEntryValue | null = ''
   let visibleToAll = null
 
@@ -42,12 +43,14 @@ export function buildUploadForm(data: ApiData): FormData {
     file = data.get('file')
     courseId = data.get('courseId')
     chapterId = data.get('chapterId')
+    teachingClassId = data.get('teachingClassId')
     description = data.get('description') ?? ''
     visibleToAll = data.get('visibleToAll')
   } else if (data && typeof data === 'object') {
     file = data.file ?? null
     courseId = data.courseId ?? null
     chapterId = data.chapterId ?? null
+    teachingClassId = data.teachingClassId ?? null
     description = data.description ?? ''
     visibleToAll = data.visibleToAll ?? null
   }
@@ -67,6 +70,10 @@ export function buildUploadForm(data: ApiData): FormData {
   const chid = String(chapterId ?? '').trim()
   if (chid && chid !== 'null' && chid !== 'undefined') {
     fd.append('chapterId', chid)
+  }
+  const tcid = String(teachingClassId ?? '').trim()
+  if (tcid && tcid !== 'null' && tcid !== 'undefined' && tcid !== '0') {
+    fd.append('teachingClassId', tcid)
   }
   fd.append('description', description == null ? '' : String(description))
   if (visibleToAll !== null && visibleToAll !== undefined && visibleToAll !== '') {
@@ -91,12 +98,18 @@ export const uploadResource = async (
  */
 export const createResourceFromUploadSession = async (
   sessionId: number,
-  data: { courseId: number; chapterId?: number | null; description?: string },
+  data: {
+    courseId: number
+    chapterId?: number | null
+    teachingClassId?: number | null
+    description?: string
+  },
 ): Promise<ApiEnvelope<ApiData>> =>
   request.post(`/resources/from-upload-session/${sessionId}`, null, {
     params: {
       courseId: data.courseId,
       chapterId: data.chapterId ?? undefined,
+      teachingClassId: data.teachingClassId ?? undefined,
       description: data.description ?? '',
     },
   }) as Promise<ApiEnvelope<ApiData>>
@@ -174,6 +187,15 @@ export const bindResourceChapter = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.patch(`/resources/${id}/chapter`, { chapterId }) as Promise<ApiEnvelope<ApiData>>
 
+/** 调整资源的班级可见范围；teachingClassId 传 null 表示全班学生可见。 */
+export const bindResourceTeachingClass = (
+  id: number | string,
+  teachingClassId: number | null,
+): Promise<ApiEnvelope<ApiData>> =>
+  request.patch(`/resources/${id}/teaching-class`, { teachingClassId }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -194,4 +216,5 @@ export default {
   changeLifecycle,
   getChapterResources,
   bindResourceChapter,
+  bindResourceTeachingClass,
 }

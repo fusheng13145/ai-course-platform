@@ -15,6 +15,16 @@
         </option>
       </select>
     </label>
+    <label v-if="targetCourseId" class="field">
+      <span>班级范围</span>
+      <select v-model.number="teachingClassId" class="input" :disabled="submitting">
+        <option :value="0">全班学生可见</option>
+        <option v-for="item in activeTeachingClasses" :key="item.id" :value="item.id">
+          {{ item.name }}
+        </option>
+      </select>
+    </label>
+    <p v-if="teachingClassError" class="upload-hint">{{ teachingClassError }}</p>
     <FilePicker
       ref="pickerRef"
       :items="pickerItems"
@@ -63,6 +73,8 @@ import type { PickedFile } from '../../components/FilePicker.vue'
 import { useUi } from '../../composables/ui'
 import { useChunkedUpload } from '@/composables/useChunkedUpload'
 import { createResourceFromUploadSession, uploadResource } from '@/api/resource'
+import { getTeachingClasses } from '@/api/teachingClass'
+import { unwrap } from '@/utils/response'
 import logger from '@/utils/logger'
 
 const props = withDefaults(
@@ -103,7 +115,15 @@ const failed = ref(false)
 const formError = ref('')
 /** 未锁定课程时的选择结果；打开时回填为 props.courseId */
 const selectedCourseId = ref(0)
+/** 0 表示全班学生可见；非 0 为教学班 id */
+const teachingClassId = ref(0)
+const teachingClasses = ref<{ id: number; name: string; status: string }[]>([])
+const teachingClassError = ref('')
+let classRequestSeq = 0
 const targetCourseId = computed(() => props.courseId || selectedCourseId.value)
+const activeTeachingClasses = computed(() =>
+  teachingClasses.value.filter((item) => item.status === 'ACTIVE'),
+)
 
 /** 已选文件投影为文件卡：上传中显示进度，失败显示原因。 */
 const pickerItems = computed<PickedFile[]>(() => {
@@ -129,9 +149,17 @@ const isChunked = computed(() => !!pickedFile.value && pickedFile.value.size > M
 watch(
   () => props.open,
   (open) => {
-    if (open) reset()
+    if (open) {
+      reset()
+      void loadTeachingClasses()
+    }
   },
 )
+
+watch(targetCourseId, () => {
+  teachingClassId.value = 0
+  if (props.open) void loadTeachingClasses()
+})
 
 function reset() {
   pickedFile.value = null
@@ -140,8 +168,36 @@ function reset() {
   failed.value = false
   formError.value = ''
   selectedCourseId.value = props.courseId || 0
+  teachingClassId.value = 0
+  teachingClasses.value = []
+  teachingClassError.value = ''
   chunked.reset()
   pickerRef.value?.reset()
+}
+
+/** 只列当前课程的教学班；失败不阻断上传，退回“全班可见”并明确提示。 */
+async function loadTeachingClasses() {
+  const courseId = targetCourseId.value
+  const seq = ++classRequestSeq
+  teachingClasses.value = []
+  teachingClassError.value = ''
+  if (!courseId || courseId <= 0) return
+  try {
+    const body = unwrap(await getTeachingClasses(courseId))
+    if (seq !== classRequestSeq) return
+    const list = (Array.isArray(body) ? body : []) as Array<Record<string, unknown>>
+    teachingClasses.value = list
+      .map((item) => ({
+        id: Number(item?.id ?? 0),
+        name: String(item?.name ?? '').trim(),
+        status: String(item?.status ?? ''),
+      }))
+      .filter((item) => item.id > 0 && item.name)
+  } catch (err) {
+    if (seq !== classRequestSeq) return
+    teachingClassError.value = '教学班加载失败，当前只能按全班可见上传'
+    logger.warn('加载课程教学班失败', err)
+  }
 }
 
 function clearPicked() {
@@ -213,6 +269,7 @@ async function submit() {
       await createResourceFromUploadSession(result.sessionId, {
         courseId: targetCourseId.value,
         ...(props.chapterId ? { chapterId: props.chapterId } : {}),
+        ...(teachingClassId.value > 0 ? { teachingClassId: teachingClassId.value } : {}),
         description: description.value,
       })
     } else {
@@ -221,6 +278,7 @@ async function submit() {
         file: pickedFile.value,
         courseId: targetCourseId.value,
         ...(props.chapterId ? { chapterId: props.chapterId } : {}),
+        ...(teachingClassId.value > 0 ? { teachingClassId: teachingClassId.value } : {}),
         description: description.value,
       })
     }

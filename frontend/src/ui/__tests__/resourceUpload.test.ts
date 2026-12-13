@@ -11,7 +11,9 @@ const api = vi.hoisted(() => ({
   getChapterTree: vi.fn(),
   getResourceList: vi.fn(),
   uploadResource: vi.fn(),
+  createResourceFromUploadSession: vi.fn(),
   downloadResource: vi.fn(),
+  getTeachingClasses: vi.fn(),
 }))
 
 vi.mock('@/api/teacher', () => ({
@@ -29,12 +31,17 @@ vi.mock('@/api/resource', () => ({
   default: {
     getResourceList: api.getResourceList,
     uploadResource: api.uploadResource,
+    createResourceFromUploadSession: api.createResourceFromUploadSession,
     downloadResource: api.downloadResource,
   },
   getResourceList: api.getResourceList,
   uploadResource: api.uploadResource,
+  createResourceFromUploadSession: api.createResourceFromUploadSession,
   downloadResource: api.downloadResource,
   buildUploadForm: vi.fn((data: unknown) => data),
+}))
+vi.mock('@/api/teachingClass', () => ({
+  getTeachingClasses: api.getTeachingClasses,
 }))
 vi.mock('@/utils/logger', () => ({
   default: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
@@ -105,6 +112,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   api.getChapterTree.mockResolvedValue({ data: { records: [] } })
   api.getResourceList.mockResolvedValue({ data: [RESOURCE_A, RESOURCE_B] })
+  api.getTeachingClasses.mockResolvedValue({ data: [] })
 })
 
 describe('章节页 · 课程资源列表', () => {
@@ -205,6 +213,35 @@ describe('章节页 · 资源上传', () => {
     expect(api.uploadResource).toHaveBeenCalledTimes(2)
     expect(wrapper.find('.modal-stub').exists()).toBe(false)
     expect(api.getResourceList).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('选择教学班后上传，payload 携带 teachingClassId', async () => {
+    api.getTeachingClasses.mockResolvedValue({
+      data: [{ id: 88, name: '计网1班', status: 'ACTIVE' }],
+    })
+    api.uploadResource.mockResolvedValueOnce({ data: { id: 15 } })
+    const wrapper = mountTab()
+    await flushPromises()
+
+    await openUploadDialog(wrapper).trigger('click')
+    await flushPromises()
+    const select = wrapper.find('.modal-stub select')
+    expect(select.exists()).toBe(true)
+    await select.setValue(88)
+
+    const file = new File(['%PDF-1.4'], 'class-only.pdf', { type: 'application/pdf' })
+    await pickFile(wrapper, file)
+    await footerButton(wrapper, '上传').trigger('click')
+    await flushPromises()
+
+    expect(api.uploadResource).toHaveBeenCalledTimes(1)
+    expect(api.uploadResource.mock.calls[0][0]).toEqual({
+      file,
+      courseId: 7,
+      description: '',
+      teachingClassId: 88,
+    })
     wrapper.unmount()
   })
 

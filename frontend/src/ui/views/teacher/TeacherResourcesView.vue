@@ -89,6 +89,7 @@
                 <th>资源</th>
                 <th class="w-140">类型</th>
                 <th class="w-140">可见性</th>
+                <th class="w-140">班级范围</th>
                 <th class="w-120">语料状态</th>
                 <th class="w-220">上传时间</th>
                 <th class="w-240 th-actions">操作</th>
@@ -104,6 +105,11 @@
                   <span class="chip chip-mute">{{ row.ext }}</span>
                 </td>
                 <td>{{ row.visibleToAll ? '全平台可见' : '仅本课程' }}</td>
+                <td>
+                  <button class="text-btn scope-btn" @click="openScope(group.courseId, row)">
+                    {{ scopeLabel(group.courseId, row.teachingClassId) }}
+                  </button>
+                </td>
                 <td>
                   <span
                     class="chip"
@@ -237,6 +243,32 @@
         </button>
       </template>
     </Modal>
+    <Modal v-model:open="scopeOpen" title="班级范围" width="440px">
+      <p class="modal-text">{{ scopeRow?.fileName || '' }}</p>
+      <label class="field">
+        <span>学生可见范围</span>
+        <select v-model.number="scopeClassId" class="input" :disabled="scopeSaving">
+          <option :value="0">全班学生可见</option>
+          <option
+            v-for="item in classesOf(scopeCourseId)"
+            :key="item.id"
+            :value="item.id"
+            :disabled="item.status !== 'ACTIVE'"
+          >
+            {{ item.name }}{{ item.status === 'ACTIVE' ? '' : '（已停用）' }}
+          </option>
+        </select>
+      </label>
+      <p v-if="scopeClassError" class="form-error" role="alert">{{ scopeClassError }}</p>
+      <template #footer>
+        <button class="btn btn-ghost" :disabled="scopeSaving" @click="scopeOpen = false">
+          取消
+        </button>
+        <button class="btn btn-primary" :disabled="scopeSaving" @click="saveScope">
+          {{ scopeSaving ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
     <ResourceUploadDialog
       :open="uploadOpen"
       :course-id="uploadCourseId"
@@ -254,11 +286,13 @@ import Modal from '../../components/Modal.vue'
 import ResourcePreviewDialog from '../course/ResourcePreviewDialog.vue'
 import ResourceUploadDialog from '../course/ResourceUploadDialog.vue'
 import {
+  bindResourceTeachingClass,
   changeLifecycle,
   getResourceAccessStats,
   getResourceList,
   getResourceStats,
 } from '@/api/resource'
+import { getTeachingClasses } from '@/api/teachingClass'
 import knowledgeApi from '@/api/knowledge'
 import { createChapterItem } from '@/api/chapter'
 import logger from '@/utils/logger'
@@ -274,6 +308,7 @@ interface ResourceRow {
   ext: string
   description: string
   visibleToAll: boolean
+  teachingClassId: number | null
   lifecycleStatus: string
   chapterId: number | null
   uploadTimeText: string
@@ -286,6 +321,12 @@ interface CourseGroup {
   courseMeta: string
   rows: ResourceRow[]
   loadFailed: boolean
+}
+
+interface TeachingClassOption {
+  id: number
+  name: string
+  status: string
 }
 
 /** GET /resources/stats/course/{id} 出参（V52 起含访问热度） */
@@ -336,6 +377,14 @@ const previewOpen = ref(false)
 const previewRow = ref<{ id: number; fileName: string; fileType: string } | null>(null)
 const uploadOpen = ref(false)
 const uploadCourseId = ref(0)
+const classesByCourse = ref(new Map<number, TeachingClassOption[]>())
+
+const scopeOpen = ref(false)
+const scopeRow = ref<ResourceRow | null>(null)
+const scopeCourseId = ref(0)
+const scopeClassId = ref(0)
+const scopeSaving = ref(false)
+const scopeClassError = ref('')
 
 const pointBindOpen = ref(false)
 const pointBindRow = ref<ResourceRow | null>(null)
@@ -487,6 +536,71 @@ function lifecycleLabel(status: string): string {
   if (status === 'PUBLISHED') return '已发布'
   if (status === 'ARCHIVED') return '已归档'
   return '已下线'
+}
+
+function classesOf(courseId: number): TeachingClassOption[] {
+  return classesByCourse.value.get(courseId) ?? []
+}
+
+function scopeLabel(courseId: number, teachingClassId: number | null): string {
+  if (!teachingClassId) return '全班学生'
+  return (
+    classesOf(courseId).find((item) => item.id === teachingClassId)?.name ?? `#${teachingClassId}`
+  )
+}
+
+async function loadClassesForCourse(courseId: number) {
+  try {
+    const body = unwrap(await getTeachingClasses(courseId))
+    const list = (Array.isArray(body) ? body : []) as Array<Record<string, unknown>>
+    const options = list
+      .map((item) => ({
+        id: Number(item.id ?? 0),
+        name: String(item.name ?? '').trim(),
+        status: String(item.status ?? ''),
+      }))
+      .filter((item) => item.id > 0 && item.name)
+    classesByCourse.value.set(courseId, options)
+    if (scopeOpen.value && scopeCourseId.value === courseId) {
+      scopeClassError.value = options.length ? '' : '该课程暂无教学班，只能按全班可见'
+    }
+  } catch (err) {
+    classesByCourse.value.set(courseId, [])
+    if (scopeOpen.value && scopeCourseId.value === courseId) {
+      scopeClassError.value = '教学班加载失败，暂不能修改班级范围'
+    }
+    logger.warn(`加载课程 ${courseId} 教学班失败`, err)
+  }
+}
+
+function openScope(courseId: number, row: ResourceRow) {
+  scopeCourseId.value = courseId
+  scopeRow.value = row
+  scopeClassId.value = row.teachingClassId ?? 0
+  scopeClassError.value = ''
+  scopeOpen.value = true
+  if (!classesOf(courseId).length) {
+    scopeClassError.value = '教学班加载失败或该课程暂无教学班'
+    void loadClassesForCourse(courseId)
+  }
+}
+
+async function saveScope() {
+  const row = scopeRow.value
+  if (!row || scopeSaving.value) return
+  scopeSaving.value = true
+  scopeClassError.value = ''
+  try {
+    await bindResourceTeachingClass(row.id, scopeClassId.value > 0 ? scopeClassId.value : null)
+    toast('班级范围已更新', 'ok')
+    scopeOpen.value = false
+    await load()
+  } catch (err) {
+    logger.error('更新资源班级范围失败', err)
+    scopeClassError.value = '班级范围保存失败；请确认教学班已启用后重试'
+  } finally {
+    scopeSaving.value = false
+  }
 }
 
 async function toggleLifecycle(row: ResourceRow, action: 'PUBLISH' | 'ARCHIVE' | 'OFFLINE') {
@@ -664,6 +778,10 @@ async function load() {
                 ext: extOf(fileName, String(item.fileType ?? '')),
                 description: String(item.description ?? ''),
                 visibleToAll: Boolean(item.visibleToAll),
+                teachingClassId:
+                  item.teachingClassId === null || item.teachingClassId === undefined
+                    ? null
+                    : Number(item.teachingClassId),
                 lifecycleStatus: String(item.lifecycleStatus ?? 'PUBLISHED'),
                 chapterId:
                   item.chapterId === null || item.chapterId === undefined
@@ -686,6 +804,7 @@ async function load() {
           // 统计失败不影响资源列表：热度条只是附加信息
           logger.warn(`加载课程 ${course.id} 访问统计失败`, err)
         }
+        await loadClassesForCourse(course.id)
       }),
     )
     resourcesByCourse.value = map

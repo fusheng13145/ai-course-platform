@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   getResourceStats: vi.fn(),
   getResourceAccessStats: vi.fn(),
   changeLifecycle: vi.fn(),
+  bindResourceTeachingClass: vi.fn(),
+  getTeachingClasses: vi.fn(),
   getKnowledgePoints: vi.fn(),
   getResourcePoints: vi.fn(),
   replaceResourcePoints: vi.fn(),
@@ -24,6 +26,11 @@ vi.mock('@/api/resource', () => ({
   getResourceStats: mocks.getResourceStats,
   getResourceAccessStats: mocks.getResourceAccessStats,
   changeLifecycle: mocks.changeLifecycle,
+  bindResourceTeachingClass: mocks.bindResourceTeachingClass,
+}))
+
+vi.mock('@/api/teachingClass', () => ({
+  getTeachingClasses: mocks.getTeachingClasses,
 }))
 
 vi.mock('@/api/chapter', () => ({
@@ -65,6 +72,7 @@ const resources: Record<number, Record<string, unknown>[]> = {
       fileType: 'pptx',
       description: '课堂讲义',
       visibleToAll: false,
+      teachingClassId: 88,
       chapterId: 10,
       uploadTime: '2026-11-18T10:00:00',
     },
@@ -118,6 +126,19 @@ beforeEach(() => {
     code: 200,
     data: { ragSync: 'ENGINE', stale: 0, corpusVersion: 'v-test' },
   })
+  mocks.getTeachingClasses.mockImplementation((courseId: number) =>
+    Promise.resolve({
+      code: 200,
+      data:
+        courseId === 1
+          ? [
+              { id: 88, name: '计网1班', status: 'ACTIVE' },
+              { id: 89, name: '计网2班', status: 'CLOSED' },
+            ]
+          : [],
+    }),
+  )
+  mocks.bindResourceTeachingClass.mockResolvedValue({ code: 200, data: null })
   mocks.getKnowledgePoints.mockResolvedValue({
     code: 200,
     data: [
@@ -205,6 +226,34 @@ describe('教师资源中心', () => {
 
     expect(wrapper.text()).toContain('实验指导书.pdf')
     expect(wrapper.text()).not.toContain('资源中心加载失败')
+  })
+
+  it('资源行展示班级范围，并可在弹窗中收回为全班可见', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const rows = wrapper.findAll('.res-table tbody tr')
+    const classRow = rows.find((row) => row.text().includes('变量与数据类型'))!
+    const allRow = rows.find((row) => row.text().includes('实验指导书'))!
+    expect(classRow.find('.scope-btn').text()).toBe('计网1班')
+    expect(allRow.find('.scope-btn').text()).toBe('全班学生')
+
+    await classRow.find('.scope-btn').trigger('click')
+    await flushPromises()
+    const panel = document.body.querySelector('.modal-panel') as HTMLElement
+    expect(panel.textContent).toContain('班级范围')
+    const select = panel.querySelector('select') as HTMLSelectElement
+    select.value = '0'
+    select.dispatchEvent(new Event('change'))
+    await flushPromises()
+    const save = Array.from(panel.querySelectorAll('button')).find(
+      (node) => node.textContent?.trim() === '保存',
+    ) as HTMLButtonElement
+    save.click()
+    await flushPromises()
+
+    expect(mocks.bindResourceTeachingClass).toHaveBeenCalledWith(11, null)
+    expect(mocks.toast).toHaveBeenCalledWith('班级范围已更新', 'ok')
   })
 
   it('类型筛选与关键字搜索只保留匹配资源', async () => {

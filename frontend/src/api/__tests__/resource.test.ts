@@ -95,6 +95,16 @@ describe('resource API 契约（方法 / URL / 参数）', () => {
     await resourceApi.toggleVisibility(7, 0)
     expect(mocks.patch).toHaveBeenCalledWith('/resources/7/visibility', { visibleToAll: false })
   })
+
+  it('bindResourceTeachingClass 用 PATCH + JSON 体 {teachingClassId}，null 表示收回全班', async () => {
+    await resourceApi.bindResourceTeachingClass(7, 88)
+    expect(mocks.patch).toHaveBeenCalledWith('/resources/7/teaching-class', { teachingClassId: 88 })
+
+    await resourceApi.bindResourceTeachingClass(7, null)
+    expect(mocks.patch).toHaveBeenLastCalledWith('/resources/7/teaching-class', {
+      teachingClassId: null,
+    })
+  })
 })
 
 describe('resource.buildUploadForm - 上传入参归一化（P0-5）', () => {
@@ -164,6 +174,20 @@ describe('resource.buildUploadForm - 上传入参归一化（P0-5）', () => {
   it('description 为 null 时上报空串而不是字符串 "null"', () => {
     const fd = resourceApi.buildUploadForm({ file: file(), courseId: 3, description: null })
     expect(fd.get('description')).toBe('')
+  })
+
+  it('teachingClassId 仅在 >0 时附加，0/null 表示全班可见不写键', () => {
+    const withClass = resourceApi.buildUploadForm({
+      file: file(),
+      courseId: 3,
+      teachingClassId: 88,
+    })
+    expect(withClass.get('teachingClassId')).toBe('88')
+
+    for (const teachingClassId of [0, null, undefined]) {
+      const fd = resourceApi.buildUploadForm({ file: file(), courseId: 3, teachingClassId })
+      expect(fd.has('teachingClassId')).toBe(false)
+    }
   })
 
   it('非法入参（null / 非对象）也走「未选文件」分支，不抛类型错误', () => {
