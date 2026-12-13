@@ -1,9 +1,9 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.Semester;
+import com.aicourse.course.model.Semester;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.SemesterMapper;
+import com.aicourse.course.infrastructure.SemesterMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

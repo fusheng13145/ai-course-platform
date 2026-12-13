@@ -1,10 +1,10 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.SemesterCreateDTO;
-import com.aicourse.entity.Semester;
+import com.aicourse.course.api.dto.SemesterCreateDTO;
+import com.aicourse.course.model.Semester;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.SemesterService;
+import com.aicourse.course.domain.SemesterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -44,9 +44,9 @@ public class SemesterController {
      */
     @GetMapping
     @Operation(summary = "学期列表", description = "在册在前、其后按开始日期倒序；可按 status 过滤；含 10A 展示别名")
-    public ApiResponse<List<com.aicourse.vo.SemesterVO>> list(@RequestParam(required = false) String status) {
+    public ApiResponse<List<com.aicourse.course.api.vo.SemesterVO>> list(@RequestParam(required = false) String status) {
         return ApiResponse.success(semesterService.listByStatus(status).stream()
-                .map(com.aicourse.vo.SemesterVO::from).toList());
+                .map(com.aicourse.course.api.vo.SemesterVO::from).toList());
     }
 
     /**
@@ -54,10 +54,10 @@ public class SemesterController {
      */
     @PostMapping
     @Operation(summary = "创建学期", description = "学期名唯一；结束日期不得早于开始日期")
-    public ApiResponse<com.aicourse.vo.SemesterVO> create(@Valid @RequestBody SemesterCreateDTO body) {
+    public ApiResponse<com.aicourse.course.api.vo.SemesterVO> create(@Valid @RequestBody SemesterCreateDTO body) {
         adminScopeGuard.assertSchoolOnly();
         return ApiResponse.success("学期创建成功",
-                com.aicourse.vo.SemesterVO.from(semesterService.create(body.getName(), body.getStartDate(), body.getEndDate())));
+                com.aicourse.course.api.vo.SemesterVO.from(semesterService.create(body.getName(), body.getStartDate(), body.getEndDate())));
     }
 
     /**

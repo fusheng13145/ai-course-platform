@@ -1,6 +1,6 @@
-package com.aicourse.service;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Semester;
+import com.aicourse.course.model.Semester;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.time.LocalDate;

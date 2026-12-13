@@ -1,4 +1,4 @@
-package com.aicourse.dto;
+package com.aicourse.course.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

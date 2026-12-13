@@ -13,12 +13,12 @@ import org.springframework.context.annotation.Configuration;
  * 运行时该配置仍随组件扫描正常生效。
  */
 @Configuration
-@MapperScan("com.aicourse.mapper")
+@MapperScan({"com.aicourse.mapper", "com.aicourse.course.infrastructure"})
 public class MyBatisConfig {
 
     private static final Logger log = LoggerFactory.getLogger(MyBatisConfig.class);
 
     public MyBatisConfig() {
-        log.debug("MyBatisConfig 已加载，Mapper 扫描包: com.aicourse.mapper");
+        log.debug("MyBatisConfig 已加载，Mapper 扫描包: com.aicourse.mapper + 已迁移域 infrastructure");
     }
 }

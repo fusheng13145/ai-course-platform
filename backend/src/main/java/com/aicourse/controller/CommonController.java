@@ -81,13 +81,13 @@ public class CommonController {
     private final FileStorageService fileStorageService;
     private final FileVirusScanService fileVirusScanService;
     private final ClientInfoResolver clientInfoResolver;
-    private final com.aicourse.service.SemesterService semesterService;
+    private final com.aicourse.course.domain.SemesterService semesterService;
     private final com.aicourse.service.UserService userService;
 
     public CommonController(AuthService authService, FileStorageService fileStorageService,
                             FileVirusScanService fileVirusScanService,
                             ClientInfoResolver clientInfoResolver,
-                            com.aicourse.service.SemesterService semesterService,
+                            com.aicourse.course.domain.SemesterService semesterService,
                             com.aicourse.service.UserService userService) {
         this.authService = authService;
         this.fileStorageService = fileStorageService;
@@ -103,10 +103,10 @@ public class CommonController {
      */
     @org.springframework.web.bind.annotation.GetMapping("/semester/active")
     @io.swagger.v3.oas.annotations.Operation(summary = "当前学期", description = "返回 ACTIVE 学期（含 10A 展示别名）；无则 null")
-    public ApiResponse<com.aicourse.vo.SemesterVO> activeSemester() {
+    public ApiResponse<com.aicourse.course.api.vo.SemesterVO> activeSemester() {
         return ApiResponse.success(semesterService.listByStatus("ACTIVE").stream()
                 .findFirst()
-                .map(com.aicourse.vo.SemesterVO::from)
+                .map(com.aicourse.course.api.vo.SemesterVO::from)
                 .orElse(null));
     }
 
@@ -116,12 +116,12 @@ public class CommonController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @org.springframework.web.bind.annotation.GetMapping("/semesters")
     @io.swagger.v3.oas.annotations.Operation(summary = "学期列表", description = "返回全部学期，按开始日期倒序")
-    public ApiResponse<List<com.aicourse.vo.SemesterVO>> semesters() {
+    public ApiResponse<List<com.aicourse.course.api.vo.SemesterVO>> semesters() {
         return ApiResponse.success(semesterService.list().stream()
                 .sorted(java.util.Comparator.comparing(
-                        com.aicourse.entity.Semester::getStartDate,
+                        com.aicourse.course.model.Semester::getStartDate,
                         java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
-                .map(com.aicourse.vo.SemesterVO::from)
+                .map(com.aicourse.course.api.vo.SemesterVO::from)
                 .toList());
     }
 

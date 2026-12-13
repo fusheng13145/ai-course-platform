@@ -1,8 +1,9 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
-import com.aicourse.entity.Semester;
+import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.model.Semester;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.SemesterService;
+import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,11 +65,11 @@ class SemesterControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("10A 别名推导：1→秋（起始年）、2→春（结束年）、3→夏（结束年）；非规范名原样返回")
     void displayNameDerivation() {
-        assertThat(com.aicourse.vo.SemesterVO.displayNameOf("2026-2027-1")).isEqualTo("2026 秋");
-        assertThat(com.aicourse.vo.SemesterVO.displayNameOf("2025-2026-2")).isEqualTo("2026 春");
-        assertThat(com.aicourse.vo.SemesterVO.displayNameOf("2025-2026-3")).isEqualTo("2026 夏");
-        assertThat(com.aicourse.vo.SemesterVO.displayNameOf("暑期短学期")).isEqualTo("暑期短学期");
-        assertThat(com.aicourse.vo.SemesterVO.displayNameOf(null)).isNull();
+        assertThat(com.aicourse.course.api.vo.SemesterVO.displayNameOf("2026-2027-1")).isEqualTo("2026 秋");
+        assertThat(com.aicourse.course.api.vo.SemesterVO.displayNameOf("2025-2026-2")).isEqualTo("2026 春");
+        assertThat(com.aicourse.course.api.vo.SemesterVO.displayNameOf("2025-2026-3")).isEqualTo("2026 夏");
+        assertThat(com.aicourse.course.api.vo.SemesterVO.displayNameOf("暑期短学期")).isEqualTo("暑期短学期");
+        assertThat(com.aicourse.course.api.vo.SemesterVO.displayNameOf(null)).isNull();
     }
 
     @Test

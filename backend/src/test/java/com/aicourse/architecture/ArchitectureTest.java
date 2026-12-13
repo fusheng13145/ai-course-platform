@@ -17,6 +17,26 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 @AnalyzeClasses(packages = "com.aicourse", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    /** 域切片 api 不得直接依赖 infrastructure（Controller 只经 application/domain）。 */
+    @ArchTest
+    static final ArchRule domainApiShouldNotDependOnInfrastructure =
+            noClasses().that().resideInAPackage("com.aicourse.*.api..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "com.aicourse.*.infrastructure..", "com.aicourse.mapper..");
+
+    /** 域切片 domain 不得反向依赖 api。 */
+    @ArchTest
+    static final ArchRule domainLayerShouldNotDependOnApi =
+            noClasses().that().resideInAPackage("com.aicourse.*.domain..")
+                    .should().dependOnClassesThat().resideInAPackage("com.aicourse.*.api..");
+
+    /** infrastructure 只允许依赖 model 与外部 SDK，不得依赖上层 api/application/domain。 */
+    @ArchTest
+    static final ArchRule domainInfrastructureShouldNotDependOnUpperLayers =
+            noClasses().that().resideInAPackage("com.aicourse.*.infrastructure..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "com.aicourse.*.api..", "com.aicourse.*.application..", "com.aicourse.*.domain..");
+
     /** 控制器不得直接依赖 mapper（必须经 service 层） */
     @ArchTest
     static final ArchRule controllerShouldNotDependOnMapper =

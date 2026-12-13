@@ -52,7 +52,7 @@ class CourseServiceImplTest {
     private com.aicourse.service.UserService userService;
 
     @Mock
-    private com.aicourse.service.SemesterService semesterService;
+    private com.aicourse.course.domain.SemesterService semesterService;
 
     private CourseServiceImpl service;
 
@@ -209,7 +209,7 @@ class CourseServiceImplTest {
         when(definitionService.resolveFromCourse(any(), eq(7L))).thenReturn(10L);
         when(definitionService.requireActive(10L)).thenReturn(definition);
 
-        com.aicourse.entity.Semester semester = new com.aicourse.entity.Semester();
+        com.aicourse.course.model.Semester semester = new com.aicourse.course.model.Semester();
         semester.setId(3L);
         semester.setName("2026-2027-1");
         semester.setStartDate(java.time.LocalDate.of(2026, 9, 1));
