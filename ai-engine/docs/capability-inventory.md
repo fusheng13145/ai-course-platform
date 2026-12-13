@@ -61,7 +61,7 @@
 
 **已识别、需后续批次补齐**：
 1. 文档图谱节点/关系管理 API（若产品确认需要；蓝图只改会话内存，未持久化，不能直接照搬）。
-2. `knowledge_base/service.py` 与 `fine_tuning/service.py` 继续按用例拆分（当前仍是较大的能力内核）。
+2. `fine_tuning/service.py` 继续按用例拆分（数据集、任务、训练、推理）；`knowledge_base` 已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
 3. 多文件上传的批量事务边界与失败补偿。
 
 **本批已完成的结构动作**：`document_graph/api.py` 的管道状态收敛到 `pipeline_runtime.py`，

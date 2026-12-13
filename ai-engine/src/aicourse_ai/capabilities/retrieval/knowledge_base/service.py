@@ -641,70 +641,6 @@ _HYDE_FAIL_LOCK = threading.Lock()
 _HYDE_FAIL_THRESHOLD = max(1, int(os.getenv("RAG_HYDE_FAIL_THRESHOLD", "3")))
 _HYDE_FAIL_COOLDOWN = max(1.0, float(os.getenv("RAG_HYDE_FAIL_COOLDOWN", "60")))
 
-# 云端 LLM 的"真实可用性"状态：只看密钥是否非空会把 401 报成健康。
-# 这里记录实际调用结果，供 /health 与 HyDE 就绪判断使用；密钥轮换后需重启引擎。
-_LLM_STATE_LOCK = threading.Lock()
-_LLM_AUTH_REJECTED = False
-_LLM_LAST_ERROR = ""
-_LLM_LAST_ERROR_AT = 0.0
-_LLM_LAST_OK_AT = 0.0
-
-
-def _record_llm_failure(exc: Exception) -> None:
-    """记录云端调用失败；401/403 或响应体明示鉴权失败时视为凭据被拒。
-
-    部分 OpenAI 兼容网关把鉴权失败包装成非 401（本机实测见过 550），只看状态码会漏判。
-    """
-    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT
-    response = getattr(exc, "response", None)
-    status = getattr(response, "status_code", None)
-    body = ""
-    try:
-        body = (response.text or "").strip()[:200]
-    except Exception:
-        body = ""
-    lowered = body.lower()
-    auth_hint = any(word in lowered for word in (
-        "authentication", "unauthorized", "invalid api key", "api key is invalid",
-        "permission denied", "凭据", "鉴权",
-    ))
-    with _LLM_STATE_LOCK:
-        if status in (401, 403) or auth_hint:
-            _LLM_AUTH_REJECTED = True
-        _LLM_LAST_ERROR = (f"HTTP {status}: {body}" if status else f"{type(exc).__name__}: {exc}")[:300]
-        _LLM_LAST_ERROR_AT = time.time()
-
-
-def _record_llm_success() -> None:
-    """云端生成真实成功：清除凭据失败与最近错误。Ollama 兜底成功不得调用本函数。"""
-    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT, _LLM_LAST_OK_AT
-    with _LLM_STATE_LOCK:
-        _LLM_AUTH_REJECTED = False
-        _LLM_LAST_ERROR = ""
-        _LLM_LAST_ERROR_AT = 0.0
-        _LLM_LAST_OK_AT = time.time()
-
-
-def llm_auth_rejected() -> bool:
-    with _LLM_STATE_LOCK:
-        return _LLM_AUTH_REJECTED
-
-
-def llm_usable() -> bool:
-    """最近一次真实调用未失败且未被判凭据拒绝；仅用于健康读数与 HyDE 就绪判断。"""
-    with _LLM_STATE_LOCK:
-        return not _LLM_AUTH_REJECTED and not _LLM_LAST_ERROR
-
-
-def reset_llm_state() -> None:
-    """测试与密钥轮换后的显式复位入口。"""
-    global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT, _LLM_LAST_OK_AT
-    with _LLM_STATE_LOCK:
-        _LLM_AUTH_REJECTED = False
-        _LLM_LAST_ERROR = ""
-        _LLM_LAST_ERROR_AT = 0.0
-        _LLM_LAST_OK_AT = 0.0
-
 
 # 检索结果短 TTL 缓存：同课程、同 query、同 top_k 且索引文件签名未变时直接复用。
 # 索引重建/删除会改变签名，旧条目自然不再命中；TTL 兜底防止长期占用内存。
@@ -885,129 +821,6 @@ def generate_answer(question: str, contexts: list[dict]) -> tuple[str, str]:
     return "", "UNAVAILABLE"
 
 
-def llm_chat_url() -> str:
-    """LLM 聊天端点（DR-84）：默认 DeepSeek 官方，可经 `DEEPSEEK_BASE_URL` 指向任意 OpenAI 兼容网关。
-
-    与 Java 侧 `ai.deepseek.base-url` 同一口径、同一默认值。此前这里把 URL 写死，
-    于是"网关 Key"在引擎侧必然 401，且现象与"密钥无效"同形——修一半等于没修。
-    """
-    base = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").strip().rstrip("/")
-    return base + "/chat/completions"
-
-
-def _call_deepseek(api_key: str, question: str, contexts: str) -> Optional[str]:
-    import httpx
-
-    model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": (
-                "你是一个智能教学助手。请严格依据给定课程资料回答学生问题；"
-                "资料不足时明确说明，不要编造。回答使用简体中文，简明、有条理。"
-            )},
-            {"role": "user", "content": f"课程资料：\n{contexts}\n\n问题：{question}"},
-        ],
-        "temperature": 0.3,
-        "max_tokens": 1024,
-    }
-    resp = httpx.post(
-        llm_chat_url(),
-        headers={"Authorization": f"Bearer {api_key}"},
-        json=payload,
-        timeout=60.0,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    return data["choices"][0]["message"]["content"].strip() or None
-
-
-# ---------------------------------------------------------------- Ollama 生成
-
-def llm_provider() -> str:
-    """生成后端开关：`AI_PROVIDER` 缺省为 deepseek（与旧行为逐字一致）。
-
-    取值与 Java 侧 `RoutingLLMProvider` 同一口径：ollama／local 都走本地 Ollama，
-    其余（含未配置、拼错）一律回落 DeepSeek，避免因一个拼写错误让引擎静默停摆。
-    """
-    provider = os.getenv("AI_PROVIDER", "deepseek").strip().lower()
-    return "ollama" if provider in ("ollama", "local") else "deepseek"
-
-
-def should_fallback_to_ollama(exc: Exception) -> bool:
-    """云端生成失败的哪些情况回落本机 Ollama：401/403（Key 失效）、402/429（欠费/限流）、
-    DNS/拒绝连接（离线演示常态）。超时、5xx、空内容不回落——一次等待不能再变成两次。"""
-    status = getattr(getattr(exc, "response", None), "status_code", None)
-    if status in (401, 402, 403, 429):
-        return True
-    try:
-        import httpx
-    except Exception:  # pragma: no cover - 依赖缺失时只能按状态码判定
-        return False
-    if isinstance(exc, httpx.TimeoutException):
-        return False
-    return isinstance(exc, httpx.ConnectError)
-
-
-def ollama_chat_url() -> str:
-    """Ollama 原生聊天端点（非 OpenAI 兼容路径）。"""
-    base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
-    return base + "/api/chat"
-
-
-def _trust_env_for(base_url: str) -> bool:
-    """本机回环地址必须绕过系统代理。
-
-    Windows 的系统代理（注册表 ProxyServer）会被 httpx 的 trust_env 读到；若代理不代理
-    localhost，发往 127.0.0.1:11434 的请求会得到 502 而不是模型响应（本机实测如此）。
-    远程服务（内网 KG／远程 Ollama）仍保留代理支持，交由部署方按 NO_PROXY 处理。
-    """
-    from urllib.parse import urlparse
-
-    host = (urlparse(base_url.strip()).hostname or "").lower()
-    return host not in ("localhost", "127.0.0.1", "::1")
-
-
-def ollama_trust_env() -> bool:
-    return _trust_env_for(os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
-
-
-def _call_ollama(question: str, contexts: str) -> Optional[str]:
-    """调用 Ollama `/api/chat`，只取最终答案。
-
-    deepseek-r1 等思考模型会在 `message.thinking` 里返回推理过程；它**不进入正式答案**，
-    也不参与空值判定以外的任何拼装——与 Java 侧 `OllamaProvider` 的分离口径一致。
-    """
-    import httpx
-
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
-    payload = {
-        "model": model,
-        "stream": False,
-        "messages": [
-            {"role": "system", "content": (
-                "你是一个智能教学助手。请严格依据给定课程资料回答学生问题；"
-                "资料不足时明确说明，不要编造。回答使用简体中文，简明、有条理。"
-            )},
-            {"role": "user", "content": f"课程资料：\n{contexts}\n\n问题：{question}"},
-        ],
-        "options": {"temperature": 0.3},
-    }
-    think = os.getenv("OLLAMA_THINK", "").strip().lower()
-    if think in ("true", "false"):
-        payload["think"] = think == "true"
-    resp = httpx.post(ollama_chat_url(), json=payload, timeout=60.0,
-                      trust_env=ollama_trust_env())
-    resp.raise_for_status()
-    message = resp.json().get("message") or {}
-    content = (message.get("content") or "").strip()
-    if not content:
-        thinking = message.get("thinking") or ""
-        logger.warning("Ollama 返回空答案（model=%s, thinking=%d 字符）", model, len(thinking))
-        return None
-    return content
-
-
 # ---------------------------------------------------------------- GraphRAG 增强
 
 def graph_enabled() -> bool:
@@ -1091,58 +904,63 @@ def _keywords(text: str) -> set:
     return tokens
 
 
+# ---------------------------------------------------------------- 生成后端 facade
+# 传输实现已移到 llm.py；以下薄包装保留原有补丁面（测试/调用方仍可替换
+# service._call_deepseek 等方法），行为与拆分前一致。
+from . import llm as _llm  # noqa: E402
+
+
+def _record_llm_failure(exc: Exception) -> None:
+    return _llm._record_llm_failure(exc)
+
+
+def _record_llm_success() -> None:
+    return _llm._record_llm_success()
+
+
+def llm_auth_rejected() -> bool:
+    return _llm.llm_auth_rejected()
+
+
+def llm_usable() -> bool:
+    return _llm.llm_usable()
+
+
+def reset_llm_state() -> None:
+    return _llm.reset_llm_state()
+
+
+def llm_chat_url() -> str:
+    return _llm.llm_chat_url()
+
+
+def _call_deepseek(api_key: str, question: str, contexts: str) -> Optional[str]:
+    return _llm._call_deepseek(api_key, question, contexts)
+
+
+def llm_provider() -> str:
+    return _llm.llm_provider()
+
+
+def should_fallback_to_ollama(exc: Exception) -> bool:
+    return _llm.should_fallback_to_ollama(exc)
+
+
+def ollama_chat_url() -> str:
+    return _llm.ollama_chat_url()
+
+
+def _trust_env_for(base_url: str) -> bool:
+    return _llm._trust_env_for(base_url)
+
+
+def ollama_trust_env() -> bool:
+    return _llm.ollama_trust_env()
+
+
+def _call_ollama(question: str, contexts: str) -> Optional[str]:
+    return _llm._call_ollama(question, contexts)
+
+
 def llm_health() -> dict:
-    """健康检查用的生成后端状态：**不改变服务自身 status**。
-
-    Ollama 不可达时只把 `available` 置 false 并给出原因，调用方（rag_service / Java 探针）
-    仍看到服务 200、status=ok——生成层降级是既有语义，不等于检索服务下线。
-
-    DeepSeek 侧不主动发起网络请求：`configured` 只表示密钥非空；`available` 还要求
-    运行期没有记录到调用失败——只看密钥存在会把失效 Key 报成健康（2026-12-09 实测）。
-    `auth_rejected` 单独标识 401/403（含网关鉴权包装）这一确定性病因。
-    """
-    provider = llm_provider()
-    if provider == "ollama":
-        import httpx
-
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
-        model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
-        try:
-            resp = httpx.get(base + "/api/tags", timeout=1.0,
-                             trust_env=ollama_trust_env())
-            resp.raise_for_status()
-            names = [m.get("name", "") for m in (resp.json().get("models") or [])]
-            installed = model in names or f"{model}:latest" in names
-            return {
-                "provider": "ollama",
-                "model": model,
-                "available": installed,
-                "detail": "ok" if installed else f"model {model} not installed (ollama pull {model})",
-            }
-        except Exception as exc:
-            return {"provider": "ollama", "model": model, "available": False,
-                    "detail": f"{type(exc).__name__}: {exc}"}
-
-    configured = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
-    with _LLM_STATE_LOCK:
-        auth_rejected = _LLM_AUTH_REJECTED
-        last_error = _LLM_LAST_ERROR
-    available = configured and not auth_rejected and not last_error
-    if not configured:
-        detail = "DEEPSEEK_API_KEY 未配置"
-    elif auth_rejected:
-        status_part = last_error.split(":", 1)[0]
-        detail = f"凭据被拒（{status_part or '401/403'}）"
-    elif last_error:
-        detail = f"最近调用失败：{last_error}"
-    else:
-        detail = "ok"
-    return {
-        "provider": "deepseek",
-        "model": os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
-        "available": available,
-        "detail": detail,
-        "configured": configured,
-        "auth_rejected": auth_rejected,
-        "degraded": bool(last_error),
-    }
+    return _llm.llm_health()

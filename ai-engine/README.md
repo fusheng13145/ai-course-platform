@@ -33,7 +33,8 @@ ai-engine/
 │     ├─ retrieval/
 │     │  ├─ knowledge_base/          # 课程语料知识库 RAG
 │     │  │  ├─ api.py                # 9 条契约端点
-│     │  │  ├─ service.py            # 索引、召回、重排、生成
+│     │  │  ├─ service.py            # 索引、召回、重排、生成编排
+│     │  │  ├─ llm.py                # 云端/本地 LLM 传输与可用性状态
 │     │  │  ├─ retrieval.py          # BM25 / 向量 / 权限过滤
 │     │  │  ├─ chunking.py           # 分块与分词
 │     │  │  └─ store.py              # 课程文档持久化
