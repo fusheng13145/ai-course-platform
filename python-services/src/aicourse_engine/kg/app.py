@@ -3,7 +3,7 @@
 生产入口由 ``aicourse_engine.runtime`` 以 ``/api/v1/graph`` 前缀分发；单服务调试可用
 ``uvicorn aicourse_engine.kg.app:app --port <port>``。
 
-路由契约在 ``api.py``，本模块只负责应用、内部认证、503 兜底与路由挂载。
+路由契约在 ``routes.py``，本模块只负责应用、内部认证、503 兜底与路由挂载。
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .api import router
+from .routes import router
 
 INTERNAL_KEY_HEADER = "X-Internal-Key"
 

@@ -30,12 +30,32 @@ from .retrieval import (
     bm25_rank,
     vector_rank_from_index,
 )
+from . import store as _store
+from .store import (
+    StoreCorruptedError,
+    add_document,
+    data_dir,
+    delete_document,
+    get_document,
+    index_status,
+    list_documents,
+    update_document,
+)
 
 logger = logging.getLogger(__name__)
 
-ENGINE_VERSION = "1.1"   # 1.0 → 1.1：新增 HyDE 查询扩展与 Cross-Encoder 重排
+ENGINE_VERSION = _store.STORE_VERSION   # 1.0 → 1.1：新增 HyDE 查询扩展与 Cross-Encoder 重排
 
 _LOCK = threading.RLock()
+
+# 存储函数与表的兼容别名：保留 engine 模块作为既有测试/调用的补丁面。
+_load_store = _store.load_store
+_save_store = _store.save_store
+_course_dir = _store.course_dir
+_docs_path = _store.docs_path
+_INDEX_META = _store.INDEX_META
+_atomic_write_text = _store._atomic_write_text
+_atomic_write_bytes = _store._atomic_write_bytes
 
 # 项目统一口径：HuggingFace 走镜像（docker-compose / deploy/env.production.template /
 # rag_service/Dockerfile 均设 hf-mirror）。本地开发若未设，transformers 5.x 的
@@ -44,13 +64,6 @@ _LOCK = threading.RLock()
 # setdefault：部署方仍可用环境变量覆盖。
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 
-
-class StoreCorruptedError(RuntimeError):
-    """文档存储文件损坏且无法解析时抛出。
-
-    保留"引擎故障"的显式语义：调用方（检索/健康检查）不应把它当作"无结果"静默处理，
-    而应向上报错或按契约降级，避免损坏后检索悄悄返回空。
-    """
 
 # 可选依赖探测（懒加载 + 可用性标记）
 _DEP_ERRORS: list[str] = []
@@ -232,139 +245,20 @@ def engine_functional() -> bool:
     return engine_available() and embed_model_cached()
 
 
-# ---------------------------------------------------------------- 存储目录
+# ---------------------------------------------------------------- 向量模型
 
-def data_dir() -> Path:
-    """数据目录：`RAG_DATA_DIR` 显式指定优先，否则沿用旧 `deepgraph_rag/data/knowledge`。
-
-    **为什么不默认切到新包目录**：已有 4178 语料、FAISS 索引与文档 JSON 都在旧目录；
-    迁移期只搬代码不搬数据，避免一个“看起来更合理”的默认路径让全部索引失效。
-    """
-    override = os.getenv("RAG_DATA_DIR")
-    if override:
-        return Path(override)
-    return Path(__file__).resolve().parents[4] / "deepgraph_rag" / "data" / "knowledge"
-
-
-def _course_dir(course_id: int) -> Path:
-    return data_dir() / f"course_{course_id}"
-
-
-def _docs_path() -> Path:
-    return data_dir() / "documents.json"
-
-
-# ---------------------------------------------------------------- 文档存储
-
-# 全局文档表： {id: {id, course_id, document_name, content}}
-_DOCS: dict[int, dict] = {}
-_NEXT_ID = 1
-_loaded = False
-
-# 已建索引标记： {course_id: {"indexed_chunks": n, "doc_ids": [...], "built_at": ts}}
-_INDEX_META: dict[int, dict] = {}
+_model_holder: dict = {"model": None}
 
 # 检索热路径缓存：chunks / 分词 / BM25 / FAISS 索引按课程常驻内存。
 # 用文件 mtime+size 做签名，索引重建或删除后自动失效，避免多进程重建时读到旧索引。
 _COURSE_RUNTIME: dict[int, dict] = {}
 
 
-def _load_store() -> None:
-    """载入全局文档表。
-
-    损坏恢复语义：文件存在但解析失败时，**不静默清空**——先把损坏文件另存为
-    `.corrupt` 以便排查，再抛出 `StoreCorruptedError`，让上层（检索/健康检查）显式
-    感知引擎故障，而不是返回空结果伪装成功。正常载入后才置 `_loaded`。
-    """
-    global _NEXT_ID, _loaded
-    if _loaded:
-        return
-    path = _docs_path()
-    if path.exists():
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, ValueError, OSError) as exc:
-            quarantined = _quarantine_corrupt(path)
-            raise StoreCorruptedError(
-                f"文档存储损坏（{exc}），已隔离至 {quarantined.name}"
-            ) from exc
-        _DOCS.clear()
-        _DOCS.update({int(k): v for k, v in payload.get("documents", {}).items()})
-        _INDEX_META.clear()
-        _INDEX_META.update({int(k): v for k, v in payload.get("indexes", {}).items()})
-        _NEXT_ID = payload.get("next_id", max(_DOCS, default=0) + 1)
-    _loaded = True
-
-
-def _quarantine_corrupt(path: Path) -> Path:
-    """把损坏的存储文件改名保留（加时间戳），供事后排查而非直接删除。"""
-    from datetime import datetime
-
-    stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    target = path.with_name(f"{path.name}.corrupt.{stamp}")
-    try:
-        os.replace(path, target)
-    except OSError:
-        # 改名失败（例如同秒冲突）时退回带随机后缀，确保原文件不被后续写入覆盖
-        target = path.with_name(f"{path.name}.corrupt.{stamp}.{os.getpid()}")
-        try:
-            os.replace(path, target)
-        except OSError:
-            pass
-    return target
-
-
-def _atomic_write_text(path: Path, text: str) -> None:
-    """先写临时文件再 os.replace 原子替换，避免进程崩溃留下半截 JSON。"""
-    _atomic_write_bytes(path, text.encode("utf-8"))
-
-
-def _atomic_write_bytes(path: Path, payload: bytes) -> None:
-    """字节级原子替换落盘（先写临时文件、flush/fsync 再 os.replace）。"""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
-    try:
-        with open(tmp, "wb") as fh:
-            fh.write(payload)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
-
-
-def _save_store() -> None:
-    _atomic_write_text(
-        _docs_path(),
-        json.dumps(
-            {
-                "version": ENGINE_VERSION,
-                "next_id": _NEXT_ID,
-                "documents": {str(k): v for k, v in _DOCS.items()},
-                "indexes": {str(k): v for k, v in _INDEX_META.items()},
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-    )
-
-
 def reset_store() -> None:
-    """清空<b>进程内</b>存储（契约测试隔离用）。
-
-    <p><b>不删磁盘</b>（2026-11-15 修正：原注释写「清空并重建」，实际既不删盘也不重建）。
-    落盘快照由 docs / index / faiss 多份文件组成，按名字猜测删除存在误删索引的风险，
-    因此重建不在此处实现——正确流程是「停 RAG 服务 → 清空 ``RAG_DATA_DIR`` → 重启 → 重新灌库」。
-    调用本函数后 ``_loaded=False``，下次访问会重新从磁盘加载现有快照。</p>
-    """
-    global _NEXT_ID, _loaded, _HYDE_FAIL_COUNT, _HYDE_FAIL_UNTIL
+    """清空进程内存储（契约测试隔离用），不删磁盘快照。"""
+    global _HYDE_FAIL_COUNT, _HYDE_FAIL_UNTIL
     with _LOCK:
-        _DOCS.clear()
-        _INDEX_META.clear()
+        _store.reset_memory()
         _COURSE_RUNTIME.clear()
         with _SEARCH_CACHE_LOCK:
             _SEARCH_CACHE.clear()
@@ -373,95 +267,6 @@ def reset_store() -> None:
             _HYDE_FAIL_COUNT = 0
             _HYDE_FAIL_UNTIL = 0.0
         _model_holder["model"] = None
-        _NEXT_ID = 1
-        _loaded = False
-
-
-def add_document(course_id: int, document_name: str, content: str) -> dict:
-    global _NEXT_ID
-    with _LOCK:
-        _load_store()
-        doc_id = _NEXT_ID
-        _NEXT_ID += 1
-        doc = {
-            "id": doc_id,
-            "course_id": course_id,
-            "document_name": document_name,
-            "content": content,
-        }
-        _DOCS[doc_id] = doc
-        # 新增资料后旧索引不再覆盖最新语料；必须失效并要求重新 build，
-        # 否则检索会继续命中旧 chunk，且从响应上完全看不出资料已变。
-        _invalidate_course_index(course_id)
-        _save_store()
-        return dict(doc)
-
-
-def get_document(document_id: int) -> Optional[dict]:
-    with _LOCK:
-        _load_store()
-        doc = _DOCS.get(document_id)
-        return dict(doc) if doc else None
-
-
-def update_document(document_id: int, content: str) -> Optional[dict]:
-    with _LOCK:
-        _load_store()
-        doc = _DOCS.get(document_id)
-        if not doc:
-            return None
-        doc["content"] = content
-        # 改内容同样会让旧 chunk 与原文不一致；失效后按既有契约提示重新建索引。
-        _invalidate_course_index(doc["course_id"])
-        _save_store()
-        return dict(doc)
-
-
-def delete_document(document_id: int) -> Optional[dict]:
-    with _LOCK:
-        _load_store()
-        doc = _DOCS.pop(document_id, None)
-        if not doc:
-            return None
-        _invalidate_course_index(doc["course_id"])
-        _save_store()
-        return dict(doc)
-
-
-def list_documents(course_id: Optional[int] = None) -> list[dict]:
-    with _LOCK:
-        _load_store()
-        docs = [dict(d) for d in _DOCS.values()]
-    if course_id is not None:
-        docs = [d for d in docs if d["course_id"] == course_id]
-    return sorted(docs, key=lambda d: d["id"])
-
-
-def index_status(course_id: int) -> Optional[dict]:
-    with _LOCK:
-        _load_store()
-        meta = _INDEX_META.get(course_id)
-        return dict(meta) if meta else None
-
-
-def _invalidate_course_index(course_id: int) -> None:
-    """文档变更后该课程索引视为过期（检索时回退降级语义，需重新 build）。
-
-    同时删除 `index.*` 与 `chunks.json`，避免旧分块残留被检索复用。
-    """
-    meta = _INDEX_META.pop(course_id, None)
-    if meta:
-        cdir = _course_dir(course_id)
-        for f in list(cdir.glob("index.*")) + [cdir / "chunks.json"]:
-            try:
-                f.unlink(missing_ok=True)
-            except OSError:
-                pass
-
-
-# ---------------------------------------------------------------- 向量模型
-
-_model_holder: dict = {"model": None}
 
 
 def _get_model():

@@ -63,8 +63,8 @@ _SKIP = {
 # 前缀 -> (能力名, 模块名)；模块名用于 import 后取 `app`
 _ROUTES: Tuple[Tuple[str, str, str], ...] = (
     ("/api/v1/graph", "kg", "aicourse_engine.kg.app"),
-    ("/api/v1/deepgraph", "deepgraph", "aicourse_engine.rag.document_graph.api"),
-    ("/api/v1/rag", "deepgraph", "aicourse_engine.rag.document_graph.api"),   # Q-03 收敛：知识库 9 端点已并入同一 app
+    ("/api/v1/deepgraph", "deepgraph", "aicourse_engine.rag.document_graph.app"),
+    ("/api/v1/rag", "deepgraph", "aicourse_engine.rag.document_graph.app"),   # Q-03 收敛：知识库 9 端点已并入同一 app
     ("/api/v1/fine-tune", "ft", "aicourse_engine.finetune.app"),
     # LoRA 权重下载路由是根路径（/weights/{name}），不属于 /api/v1/fine-tune 前缀；
     # legacy 分离布局退役后必须由 hub 原样转发，否则 export 返回的 download_url 直接 404。
@@ -86,7 +86,7 @@ def _load_app(module_name: str) -> Any:
         return None
 
 
-# 同一包 app（knowledge_base 的 router 已并入 document_graph.api）只加载一次，供多处前缀复用
+# 同一包 app（knowledge_base 的 router 已并入 document_graph）只加载一次，供多处前缀复用
 _APPS_BY_MODULE: Dict[str, Any] = {}
 for _prefix, _capability, _module in _ROUTES:
     if _capability in _SKIP:
