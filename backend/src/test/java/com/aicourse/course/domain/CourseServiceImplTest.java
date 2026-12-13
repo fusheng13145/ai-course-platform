@@ -4,7 +4,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
-import com.aicourse.mapper.QuestionMapper;
+import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.component.org.CourseDefaultTeachingClassSync;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

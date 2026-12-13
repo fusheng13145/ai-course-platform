@@ -6,7 +6,7 @@ import com.aicourse.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.LoginLogMapper;
-import com.aicourse.mapper.QuestionMapper;
+import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.mapper.UserMapper;
 import com.aicourse.service.AIService;
 import com.aicourse.service.LoginLogService;

@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.assessment.model.Question;
+
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.controller.StudentController;

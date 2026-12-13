@@ -69,7 +69,7 @@ class ExamSessionQueryComponentTest {
     private UserService userService;
 
     @Mock
-    private com.aicourse.service.QuestionService questionService;
+    private com.aicourse.assessment.domain.QuestionService questionService;
 
     private ExamSessionQueryComponent component;
 
@@ -347,7 +347,7 @@ class ExamSessionQueryComponentTest {
         when(examQuestionService.list(any(Wrapper.class)))
                 .thenReturn(List.of(examQuestion(101L, 1, "5")));
 
-        com.aicourse.entity.Question question = new com.aicourse.entity.Question();
+        com.aicourse.assessment.model.Question question = new com.aicourse.assessment.model.Question();
         question.setId(101L);
         question.setType("single");
         question.setContent("TCP 属于哪一层？");
@@ -378,7 +378,7 @@ class ExamSessionQueryComponentTest {
         when(examQuestionService.list(any(Wrapper.class)))
                 .thenReturn(List.of(examQuestion(101L, 1, "5")));
 
-        com.aicourse.entity.Question question = new com.aicourse.entity.Question();
+        com.aicourse.assessment.model.Question question = new com.aicourse.assessment.model.Question();
         question.setId(101L);
         question.setContent("简答");
         question.setCorrectAnswers("参考答案");

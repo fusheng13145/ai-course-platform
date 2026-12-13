@@ -4,10 +4,10 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.entity.ChapterQuizAttempt;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.WrongQuestionService;
@@ -79,7 +79,7 @@ class ChapterQuizComponentTest {
                 new ChapterItemViewComponent(resourceService, taskService, questionService),
                 attemptMapper, questionService, wrongQuestionService,
                 // 判分口径已收敛到共享组件（作业题目化复用同一套），此处注入真实实现
-                new com.aicourse.service.component.question.QuestionGradingComponent(),
+                new com.aicourse.assessment.domain.question.QuestionGradingComponent(),
                 gradeAutoRecalc);
 
         quiz = new ChapterItem();

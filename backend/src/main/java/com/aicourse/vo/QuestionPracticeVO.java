@@ -1,6 +1,6 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.util.JsonColumnNormalizer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;

@@ -3,7 +3,7 @@ import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
 import com.aicourse.controller.WrongQuestionController;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.WrongQuestionGroupVO;

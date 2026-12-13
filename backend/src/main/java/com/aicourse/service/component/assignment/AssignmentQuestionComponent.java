@@ -1,12 +1,12 @@
 package com.aicourse.service.component.assignment;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.course.model.Task;
-import com.aicourse.mapper.QuestionMapper;
+import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.service.AssignmentQuestionService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.question.QuestionGradingComponent;
+import com.aicourse.assessment.domain.question.QuestionGradingComponent;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

@@ -54,14 +54,14 @@ class CourseServiceImplCacheEvictionTest {
         }
 
         @Bean
-        com.aicourse.mapper.QuestionMapper questionMapper() {
-            return mock(com.aicourse.mapper.QuestionMapper.class);
+        com.aicourse.assessment.infrastructure.QuestionMapper questionMapper() {
+            return mock(com.aicourse.assessment.infrastructure.QuestionMapper.class);
         }
 
         @Bean
         CourseServiceImpl courseService(CourseMapper courseMapper,
                                         com.aicourse.mapper.TeachingClassMapper teachingClassMapper,
-                                        com.aicourse.mapper.QuestionMapper questionMapper) {
+                                        com.aicourse.assessment.infrastructure.QuestionMapper questionMapper) {
             CourseServiceImpl service = new CourseServiceImpl(
                     new com.aicourse.service.component.org.CourseDefaultTeachingClassSync(teachingClassMapper),
                     org.mockito.Mockito.mock(com.aicourse.course.domain.SemesterService.class),

@@ -54,7 +54,7 @@ class TaskControllerTest extends ControllerTestBase {
     private com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestionComponent;
     /** 作业详情回显题目内容时按题号取题，缺失同样会阻断上下文。 */
     @MockitoBean
-    private com.aicourse.service.QuestionService questionService;
+    private com.aicourse.assessment.domain.QuestionService questionService;
 
     @BeforeEach
     void defaultAccessControl() {

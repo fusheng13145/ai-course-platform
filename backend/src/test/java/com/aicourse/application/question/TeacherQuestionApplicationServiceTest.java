@@ -1,13 +1,13 @@
 package com.aicourse.application.question;
 
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.QuestionSaveDTO;
+import com.aicourse.assessment.api.dto.QuestionSaveDTO;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.security.TeacherAccessGuard;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.QuestionService;
-import com.aicourse.vo.TeacherQuestionVO;
+import com.aicourse.assessment.domain.QuestionService;
+import com.aicourse.assessment.model.TeacherQuestionVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

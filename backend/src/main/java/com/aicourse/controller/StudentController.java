@@ -6,7 +6,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.AssignmentSubmitDTO;
 import com.aicourse.dto.PracticeGenerateDTO;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.entity.WrongQuestion;

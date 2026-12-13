@@ -7,15 +7,15 @@ import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.entity.LearningRecord;
-import com.aicourse.entity.Question;
-import com.aicourse.entity.QuestionKnowledgePoint;
+import com.aicourse.assessment.model.Question;
+import com.aicourse.assessment.model.QuestionKnowledgePoint;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.assessment.infrastructure.ExamPaperMapper;
 import com.aicourse.assessment.infrastructure.ExamQuestionMapper;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointRelationMapper;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.MasteryVO;
@@ -68,7 +68,7 @@ class KnowledgeMasteryComponentTest {
     @Mock private LearningRecordService learningRecordService;
     @Mock private KnowledgePointMapper knowledgePointMapper;
     @Mock private KnowledgePointRelationMapper relationMapper;
-    @Mock private com.aicourse.mapper.QuestionKnowledgePointMapper questionKnowledgePointMapper;
+    @Mock private com.aicourse.assessment.infrastructure.QuestionKnowledgePointMapper questionKnowledgePointMapper;
 
     private KnowledgeMasteryComponent component;
 

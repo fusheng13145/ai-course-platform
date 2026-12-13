@@ -1,10 +1,12 @@
 package com.aicourse.controller;
 
+import com.aicourse.assessment.api.TeacherQuestionController;
+
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.service.AnalyticsService;
@@ -13,7 +15,7 @@ import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.TeacherCourseService;

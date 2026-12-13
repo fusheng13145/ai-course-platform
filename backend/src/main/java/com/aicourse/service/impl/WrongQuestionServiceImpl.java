@@ -8,12 +8,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.mapper.WrongQuestionMapper;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.util.WrongQuestionSnapshotUtil;
 import com.aicourse.vo.WrongQuestionGroupVO;

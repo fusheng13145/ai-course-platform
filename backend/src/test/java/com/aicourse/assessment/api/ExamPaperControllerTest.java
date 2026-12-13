@@ -5,13 +5,13 @@ import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.assessment.api.ExamPaperController;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.service.ActivityTargetService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.ExamSessionService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.ExamPaperStatsPaperVO;
 import com.aicourse.assessment.model.ExamPaperStatsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -51,7 +51,7 @@ class ExamPaperControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.assessment.domain.ExamQuestionService examQuestionService;
     @MockitoBean
-    private com.aicourse.service.QuestionService questionService;
+    private com.aicourse.assessment.domain.QuestionService questionService;
     @MockitoBean
     private com.aicourse.assessment.domain.ExamSessionService examSessionService;
     @MockitoBean

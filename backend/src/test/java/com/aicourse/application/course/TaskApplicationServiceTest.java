@@ -78,7 +78,7 @@ class TaskApplicationServiceTest {
                 // 题目化作业协作者（取题/判分），此处传 mock 保持既有断言口径
                 mock(com.aicourse.service.component.assignment.AssignmentQuestionComponent.class),
                 // 题库查询（挂题校验）
-                mock(com.aicourse.service.QuestionService.class));
+                mock(com.aicourse.assessment.domain.QuestionService.class));
         teacher = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Task.class);

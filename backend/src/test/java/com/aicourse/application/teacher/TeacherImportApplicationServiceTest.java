@@ -1,11 +1,11 @@
 package com.aicourse.application.teacher;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.TeacherAccessGuard;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

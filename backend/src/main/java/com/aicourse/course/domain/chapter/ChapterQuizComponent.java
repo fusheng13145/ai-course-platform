@@ -6,10 +6,10 @@ import com.aicourse.course.domain.chapter.ChapterItemRules;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.entity.ChapterQuizAttempt;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.util.AnswerNormalizer;
 import com.aicourse.util.JsonColumnNormalizer;
@@ -58,7 +58,7 @@ public class ChapterQuizComponent {
     private final ChapterQuizAttemptMapper attemptMapper;
     private final QuestionService questionService;
     private final WrongQuestionService wrongQuestionService;
-    private final com.aicourse.service.component.question.QuestionGradingComponent grading;
+    private final com.aicourse.assessment.domain.question.QuestionGradingComponent grading;
     private final com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public ChapterQuizComponent(ChapterItemManageComponent manage,
@@ -67,7 +67,7 @@ public class ChapterQuizComponent {
                                 ChapterQuizAttemptMapper attemptMapper,
                                 QuestionService questionService,
                                 WrongQuestionService wrongQuestionService,
-                                com.aicourse.service.component.question.QuestionGradingComponent grading,
+                                com.aicourse.assessment.domain.question.QuestionGradingComponent grading,
                                 com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.manage = manage;
         this.progressComponent = progressComponent;
@@ -265,7 +265,7 @@ public class ChapterQuizComponent {
      *
      * <p>2026-12-06：原实现（判断题归一中英文写法，其余按分隔符切分 + 大写 + 排序）在本类内，
      * 作业题目化需要同一套口径；为避免两套实现分叉，口径收敛到
-     * {@link com.aicourse.service.component.question.QuestionGradingComponent}，本方法保留为薄委托。</p>
+     * {@link com.aicourse.assessment.domain.question.QuestionGradingComponent}，本方法保留为薄委托。</p>
      */
     boolean sameAnswer(String correctAnswer, String studentAnswer) {
         return grading.sameAnswer(correctAnswer, studentAnswer);

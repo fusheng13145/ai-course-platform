@@ -1,7 +1,7 @@
 package com.aicourse.util;
 
 import com.aicourse.knowledge.model.PointType;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.User;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

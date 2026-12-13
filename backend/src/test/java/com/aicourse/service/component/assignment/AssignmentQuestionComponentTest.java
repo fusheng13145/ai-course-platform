@@ -1,12 +1,12 @@
 package com.aicourse.service.component.assignment;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.mapper.SubmissionMapper;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.question.QuestionGradingComponent;
+import com.aicourse.assessment.domain.question.QuestionGradingComponent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.aicourse.service;
 
 import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.vo.WrongQuestionGroupVO;
 import com.aicourse.vo.WrongQuestionStatsVO;

@@ -1,9 +1,9 @@
 package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.component.ai.AiGenerationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;

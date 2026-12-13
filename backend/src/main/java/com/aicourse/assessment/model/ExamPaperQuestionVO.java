@@ -1,6 +1,6 @@
 package com.aicourse.assessment.model;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import lombok.Data;
 
 import java.math.BigDecimal;

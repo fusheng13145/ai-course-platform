@@ -1,5 +1,8 @@
 package com.aicourse.assessment.domain.exam;
 
+import com.aicourse.assessment.domain.QuestionService;
+import com.aicourse.assessment.model.Question;
+
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.model.ExamPaper;

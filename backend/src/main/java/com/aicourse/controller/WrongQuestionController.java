@@ -9,7 +9,7 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.WrongQuestionPracticeDTO;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.vo.WrongQuestionVOs;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;

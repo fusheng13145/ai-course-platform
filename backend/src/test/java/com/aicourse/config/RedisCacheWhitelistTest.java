@@ -3,7 +3,7 @@ package com.aicourse.config;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.RolePermission;
 import com.aicourse.assessment.model.ExamPaperDetailVO;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;

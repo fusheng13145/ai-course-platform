@@ -2,7 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.application.teacher.TeacherImportApplicationService;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.util.ExcelUtil;
 import com.aicourse.vo.TeacherImportResultVO;

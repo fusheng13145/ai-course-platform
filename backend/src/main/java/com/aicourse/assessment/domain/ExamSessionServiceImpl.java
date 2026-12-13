@@ -5,7 +5,7 @@ import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.ExamSessionService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.assessment.domain.exam.ExamSessionCheatingComponent;
 import com.aicourse.assessment.domain.exam.ExamSessionLifecycleComponent;

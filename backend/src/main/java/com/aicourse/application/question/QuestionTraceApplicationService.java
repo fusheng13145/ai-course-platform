@@ -3,11 +3,11 @@ package com.aicourse.application.question;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.QuestionAccessSupport;
-import com.aicourse.service.component.question.QuestionUsageComponent;
-import com.aicourse.service.component.question.QuestionVersionComponent;
-import com.aicourse.vo.QuestionUsagesVO;
-import com.aicourse.vo.QuestionVersionVO;
-import com.aicourse.vo.TeacherQuestionVO;
+import com.aicourse.assessment.domain.question.QuestionUsageComponent;
+import com.aicourse.assessment.domain.question.QuestionVersionComponent;
+import com.aicourse.assessment.model.QuestionUsagesVO;
+import com.aicourse.assessment.model.QuestionVersionVO;
+import com.aicourse.assessment.model.TeacherQuestionVO;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 

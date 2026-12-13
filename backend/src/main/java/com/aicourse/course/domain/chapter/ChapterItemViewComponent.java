@@ -2,10 +2,10 @@ package com.aicourse.course.domain.chapter;
 
 import com.aicourse.course.domain.chapter.ChapterItemRules;
 import com.aicourse.course.model.ChapterItem;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.Resource;
 import com.aicourse.course.model.Task;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.course.domain.TaskService;
 import com.fasterxml.jackson.core.type.TypeReference;

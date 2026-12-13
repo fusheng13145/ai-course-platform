@@ -1,6 +1,6 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.WrongQuestion;
 import lombok.Data;
 

@@ -1,15 +1,15 @@
 package com.aicourse.application.question;
 
 import com.aicourse.common.PagedResponse;
-import com.aicourse.entity.Question;
+import com.aicourse.assessment.model.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.QuestionAccessSupport;
 import com.aicourse.security.RoleUtil;
 import com.aicourse.service.QuestionPracticeService;
-import com.aicourse.service.QuestionService;
-import com.aicourse.vo.QuestionBankStatisticsVO;
-import com.aicourse.vo.QuestionStatsVO;
-import com.aicourse.vo.QuestionVO;
+import com.aicourse.assessment.domain.QuestionService;
+import com.aicourse.assessment.model.QuestionBankStatisticsVO;
+import com.aicourse.assessment.model.QuestionStatsVO;
+import com.aicourse.assessment.model.QuestionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.core.Authentication;

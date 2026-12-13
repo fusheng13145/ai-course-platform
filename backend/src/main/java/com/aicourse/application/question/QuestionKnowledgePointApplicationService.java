@@ -2,14 +2,14 @@ package com.aicourse.application.question;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.entity.Question;
-import com.aicourse.entity.QuestionKnowledgePoint;
+import com.aicourse.assessment.model.Question;
+import com.aicourse.assessment.model.QuestionKnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.QuestionKnowledgePointService;
-import com.aicourse.service.QuestionService;
+import com.aicourse.assessment.domain.QuestionKnowledgePointService;
+import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
