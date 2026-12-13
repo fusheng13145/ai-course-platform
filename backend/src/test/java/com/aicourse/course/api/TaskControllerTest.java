@@ -6,7 +6,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ActivityTargetService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.model.Task;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -40,7 +40,7 @@ class TaskControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
-    private com.aicourse.service.SubmissionService submissionService;
+    private com.aicourse.assessment.domain.SubmissionService submissionService;
     @MockitoBean
     private CourseAccessControl courseAccessControl;
     @MockitoBean

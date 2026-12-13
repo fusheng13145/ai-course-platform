@@ -8,7 +8,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.TeacherCourseService;
 import com.aicourse.service.UserService;

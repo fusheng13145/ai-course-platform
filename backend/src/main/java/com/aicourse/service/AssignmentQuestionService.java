@@ -1,6 +1,6 @@
 package com.aicourse.service;
 
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 
 import java.util.List;

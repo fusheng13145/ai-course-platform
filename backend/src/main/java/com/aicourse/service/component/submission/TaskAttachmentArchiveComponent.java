@@ -2,11 +2,11 @@ package com.aicourse.service.component.submission;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.constant.SubmissionStatus;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.FileStorageService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskAttachmentArchiveService;
 import com.aicourse.service.UserService;
 import com.aicourse.util.JsonColumnNormalizer;

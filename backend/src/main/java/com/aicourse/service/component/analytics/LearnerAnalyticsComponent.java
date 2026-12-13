@@ -23,7 +23,7 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.CourseEnrollmentService;
 

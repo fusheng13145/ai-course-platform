@@ -5,7 +5,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
-import com.aicourse.vo.SubmissionVO;
+import com.aicourse.assessment.model.SubmissionVO;
 import com.aicourse.course.api.vo.TaskVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

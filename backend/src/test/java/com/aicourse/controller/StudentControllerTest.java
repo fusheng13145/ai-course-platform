@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.assessment.model.*;
+
 import com.aicourse.assessment.model.Question;
 
 import com.aicourse.controller.ControllerTestBase;
@@ -13,7 +15,7 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRecordService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.vo.DailyLearningStatVO;
@@ -49,7 +51,7 @@ class StudentControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
-    private com.aicourse.service.SubmissionService submissionService;
+    private com.aicourse.assessment.domain.SubmissionService submissionService;
     @MockitoBean
     private com.aicourse.service.WrongQuestionService wrongQuestionService;
     @MockitoBean

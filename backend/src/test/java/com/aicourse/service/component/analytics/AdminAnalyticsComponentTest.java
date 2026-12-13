@@ -30,7 +30,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.entity.LearningRecord;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.entity.User;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -50,7 +50,7 @@ class AdminAnalyticsComponentTest {
     private com.aicourse.service.UserService userService;
     private com.aicourse.course.domain.CourseService courseService;
     private com.aicourse.assessment.domain.ExamPaperService examPaperService;
-    private com.aicourse.service.SubmissionService submissionService;
+    private com.aicourse.assessment.domain.SubmissionService submissionService;
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
     private com.aicourse.service.LearningRecordService learningRecordService;
     private com.aicourse.course.domain.TaskService taskService;
@@ -75,7 +75,7 @@ class AdminAnalyticsComponentTest {
         userService = mock(com.aicourse.service.UserService.class);
         courseService = mock(com.aicourse.course.domain.CourseService.class);
         examPaperService = mock(com.aicourse.assessment.domain.ExamPaperService.class);
-        submissionService = mock(com.aicourse.service.SubmissionService.class);
+        submissionService = mock(com.aicourse.assessment.domain.SubmissionService.class);
         enrollmentService = mock(com.aicourse.service.CourseEnrollmentService.class);
         learningRecordService = mock(com.aicourse.service.LearningRecordService.class);
         taskService = mock(com.aicourse.course.domain.TaskService.class);

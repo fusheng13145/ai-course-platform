@@ -59,7 +59,7 @@ class TaskApplicationServiceTest {
     private CourseAccessControl courseAccessControl;
     private ActivityVisibilityGuard activityVisibilityGuard;
     private ActivityTargetService activityTargetService;
-    private com.aicourse.service.SubmissionService submissionService;
+    private com.aicourse.assessment.domain.SubmissionService submissionService;
     private com.aicourse.course.domain.CourseService courseService;
 
     private TaskApplicationService service;
@@ -71,7 +71,7 @@ class TaskApplicationServiceTest {
         courseAccessControl = mock(CourseAccessControl.class);
         activityVisibilityGuard = mock(ActivityVisibilityGuard.class);
         activityTargetService = mock(ActivityTargetService.class);
-        submissionService = mock(com.aicourse.service.SubmissionService.class);
+        submissionService = mock(com.aicourse.assessment.domain.SubmissionService.class);
         courseService = mock(com.aicourse.course.domain.CourseService.class);
         service = new TaskApplicationService(taskService, courseAccessControl,
                 activityVisibilityGuard, activityTargetService, submissionService, courseService,
@@ -307,7 +307,7 @@ class TaskApplicationServiceTest {
         when(taskService.list(ArgumentMatchers.<Wrapper<Task>>any())).thenReturn(List.of());
 
         assertTrue(service.pendingGradingSummary(teacher).isEmpty());
-        verify(submissionService, never()).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any());
+        verify(submissionService, never()).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.assessment.model.Submission>>any());
         verify(courseService, never()).listByIds(any());
     }
 
@@ -327,7 +327,7 @@ class TaskApplicationServiceTest {
         java.util.Map<String, Object> rowPython = new java.util.HashMap<>();
         rowPython.put("taskId", 1L);
         rowPython.put("cnt", 1L);
-        when(submissionService.listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any()))
+        when(submissionService.listMaps(ArgumentMatchers.<Wrapper<com.aicourse.assessment.model.Submission>>any()))
                 .thenReturn(List.of(rowMath, rowPython));
         com.aicourse.course.model.Course pythonCourse = new com.aicourse.course.model.Course();
         pythonCourse.setId(3L);
@@ -344,7 +344,7 @@ class TaskApplicationServiceTest {
         assertEquals(1L, items.get(0).getPendingCount().longValue());
         assertEquals("线性代数", items.get(1).getCourseName());
         assertEquals(3L, items.get(1).getPendingCount().longValue());
-        verify(submissionService, times(1)).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any());
+        verify(submissionService, times(1)).listMaps(ArgumentMatchers.<Wrapper<com.aicourse.assessment.model.Submission>>any());
     }
 
     // ------------------------------------------------ helpers

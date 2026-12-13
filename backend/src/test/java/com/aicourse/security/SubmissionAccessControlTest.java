@@ -1,13 +1,13 @@
 package com.aicourse.security;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain.grade;
 
 import com.aicourse.assessment.model.ExamSession;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 
 /**
  * 「同一任务/试卷有多条记录时取最新一条」的新旧判定。

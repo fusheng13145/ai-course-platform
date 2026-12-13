@@ -6,13 +6,13 @@ import org.slf4j.LoggerFactory;
 import com.aicourse.constant.SubmissionStatus;
 
 import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.NotificationService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

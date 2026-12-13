@@ -52,13 +52,13 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
     private final QuestionService questionService;
     private final QuestionGradingComponent grading;
     private final WrongQuestionService wrongQuestionService;
-    private final com.aicourse.mapper.SubmissionMapper submissionMapper;
+    private final com.aicourse.assessment.infrastructure.SubmissionMapper submissionMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public AssignmentQuestionComponent(QuestionService questionService,
                                       QuestionGradingComponent grading,
                                       WrongQuestionService wrongQuestionService,
-                                      com.aicourse.mapper.SubmissionMapper submissionMapper) {
+                                      com.aicourse.assessment.infrastructure.SubmissionMapper submissionMapper) {
         this.questionService = questionService;
         this.grading = grading;
         this.wrongQuestionService = wrongQuestionService;
@@ -185,7 +185,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
      */
     @Override
     public void gradeAndApply(Task task, Long studentId, Map<Long, String> answers,
-                              com.aicourse.entity.Submission submission) {
+                              com.aicourse.assessment.model.Submission submission) {
         GradeOutcome outcome = grade(task, studentId, answers);
         applyGradeToSubmission(submission, outcome, answers, task);
     }
@@ -242,7 +242,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
      * @param outcome    判分结果
      * @param answers    学生按题作答
      */
-    public void applyGradeToSubmission(com.aicourse.entity.Submission submission,
+    public void applyGradeToSubmission(com.aicourse.assessment.model.Submission submission,
                                        GradeOutcome outcome,
                                        Map<Long, String> answers) {
         applyGradeToSubmission(submission, outcome, answers, null);
@@ -253,7 +253,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
      *
      * @param task 作业；为 null 时保持历史行为（全客观题自动 GRADED）
      */
-    public void applyGradeToSubmission(com.aicourse.entity.Submission submission,
+    public void applyGradeToSubmission(com.aicourse.assessment.model.Submission submission,
                                        GradeOutcome outcome,
                                        Map<Long, String> answers,
                                        Task task) {
@@ -280,7 +280,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
             }
         }
 
-        com.aicourse.entity.Submission update = new com.aicourse.entity.Submission();
+        com.aicourse.assessment.model.Submission update = new com.aicourse.assessment.model.Submission();
         update.setId(submission.getId());
         boolean autoReturned = false;
         if (outcome.autoFinalized()) {

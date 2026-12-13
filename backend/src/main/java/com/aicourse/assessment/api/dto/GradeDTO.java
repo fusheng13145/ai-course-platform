@@ -1,5 +1,7 @@
 package com.aicourse.assessment.api.dto;
 
+import com.aicourse.assessment.model.command.RubricScoreDTO;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

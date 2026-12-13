@@ -1,9 +1,9 @@
 package com.aicourse.service.component.assignment;
 
 import com.aicourse.assessment.model.Question;
-import com.aicourse.entity.Submission;
+import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.mapper.SubmissionMapper;
+import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.assessment.domain.question.QuestionGradingComponent;

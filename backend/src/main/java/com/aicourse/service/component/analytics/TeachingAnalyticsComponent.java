@@ -24,7 +24,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import com.aicourse.service.UserService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.AnalyticsService;

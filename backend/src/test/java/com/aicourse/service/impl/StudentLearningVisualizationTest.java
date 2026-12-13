@@ -11,7 +11,7 @@ import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.SignInService;
-import com.aicourse.service.SubmissionService;
+import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.WrongQuestionService;
 import com.aicourse.service.component.student.StudentDashboardComponent;
