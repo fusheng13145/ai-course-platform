@@ -1,4 +1,5 @@
 package com.aicourse.llm;
+import com.aicourse.ai.domain.AiCoreComponent;
 import com.aicourse.exception.LLMUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.llm.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

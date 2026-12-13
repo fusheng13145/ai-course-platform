@@ -8,7 +8,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;

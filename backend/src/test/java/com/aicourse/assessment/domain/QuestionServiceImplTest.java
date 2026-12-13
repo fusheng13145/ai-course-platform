@@ -5,7 +5,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;
 import com.aicourse.assessment.model.QuestionStatsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

@@ -11,7 +11,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.common.AiCallContext;

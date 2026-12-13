@@ -3,7 +3,7 @@ package com.aicourse.learning.domain;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

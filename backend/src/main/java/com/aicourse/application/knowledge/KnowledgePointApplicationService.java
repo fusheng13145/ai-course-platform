@@ -1,5 +1,6 @@
 package com.aicourse.application.knowledge;
 
+import com.aicourse.ai.api.QuestionAiController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.knowledge.model.GraphSnapshotVersion;

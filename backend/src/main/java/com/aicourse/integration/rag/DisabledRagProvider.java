@@ -1,5 +1,6 @@
 package com.aicourse.integration.rag;
 
+import com.aicourse.ai.domain.AIServiceImpl;
 import com.aicourse.integration.ContractPaths;
 
 import java.util.List;

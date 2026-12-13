@@ -1,5 +1,6 @@
 package com.aicourse.course.api;
 
+import com.aicourse.ai.api.RAGController;
 import com.aicourse.course.api.CourseKnowledgeBaseController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

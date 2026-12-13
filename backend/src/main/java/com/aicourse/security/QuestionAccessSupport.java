@@ -4,7 +4,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.component.ai.AiGenerationPolicy;
+import com.aicourse.ai.domain.AiGenerationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 

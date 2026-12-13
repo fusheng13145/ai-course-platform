@@ -1,5 +1,7 @@
 package com.aicourse.course.domain;
 
+import com.aicourse.ai.domain.RAGService;
+import com.aicourse.ai.domain.RAGServiceImpl;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import java.util.Set;
 

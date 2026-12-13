@@ -1,5 +1,6 @@
 package com.aicourse.knowledge.domain;
 
+import com.aicourse.ai.domain.AIService;
 import java.util.List;
 import java.util.Map;
 

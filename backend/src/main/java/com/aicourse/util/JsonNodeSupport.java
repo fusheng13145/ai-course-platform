@@ -1,5 +1,7 @@
 package com.aicourse.util;
 
+import com.aicourse.ai.api.DeepGraphRagController;
+import com.aicourse.ai.api.RAGController;
 import com.aicourse.course.api.CourseKnowledgeBaseController;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

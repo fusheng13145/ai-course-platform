@@ -1,5 +1,6 @@
 package com.aicourse.llm;
 
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.service.SystemConfigService;
 import org.springframework.beans.factory.annotation.Value;

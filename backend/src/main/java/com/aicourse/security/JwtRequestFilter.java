@@ -1,5 +1,6 @@
 package com.aicourse.security;
 
+import com.aicourse.ai.api.AIController;
 import com.aicourse.common.AdminScope;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.domain.UserService;

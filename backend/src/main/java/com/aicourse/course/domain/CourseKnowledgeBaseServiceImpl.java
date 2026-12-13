@@ -13,7 +13,7 @@ import com.aicourse.service.CourseCorpusVersionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.RAGService;
+import com.aicourse.ai.domain.RAGService;
 import com.aicourse.service.ResourceService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;

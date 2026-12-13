@@ -7,7 +7,7 @@ import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.RAGService;
+import com.aicourse.ai.domain.RAGService;
 import com.aicourse.service.ResourceService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;

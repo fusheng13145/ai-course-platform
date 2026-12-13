@@ -1,6 +1,7 @@
 package com.aicourse.assessment.api;
+import com.aicourse.ai.domain.AiGenerationPolicy;
 import com.aicourse.learning.domain.QuestionPracticeService;
-import com.aicourse.controller.QuestionAiController;
+import com.aicourse.ai.api.QuestionAiController;
 
 import com.aicourse.controller.ControllerTestBase;
 
@@ -11,7 +12,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;
 import com.aicourse.assessment.model.QuestionStatsVO;
@@ -73,7 +74,7 @@ class QuestionControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @MockitoBean
-    private com.aicourse.service.component.ai.AiGenerationPolicy aiGenerationPolicy;
+    private com.aicourse.ai.domain.AiGenerationPolicy aiGenerationPolicy;
     @MockitoBean
     private CourseAccessControl courseAccessControl;
     @MockitoBean

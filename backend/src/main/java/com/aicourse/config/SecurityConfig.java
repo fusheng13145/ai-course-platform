@@ -1,5 +1,7 @@
 package com.aicourse.config;
 
+import com.aicourse.ai.api.AIController;
+import com.aicourse.ai.domain.AiAssistantServiceImpl;
 import com.aicourse.learning.api.LearningPathController;
 import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.common.RoleConstants;

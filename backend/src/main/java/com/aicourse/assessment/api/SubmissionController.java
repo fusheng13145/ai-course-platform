@@ -1,6 +1,7 @@
 package com.aicourse.assessment.api;
 
 
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.model.Reminder;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
@@ -67,7 +68,7 @@ public class SubmissionController {
     private final com.aicourse.assessment.domain.PlagiarismCheckService plagiarismCheckService;
     private final SubmissionApplicationService submissionApplicationService;
     /** 教师评语 AI 润色用（走 AIService 接口，不直连组件层）。 */
-    private final com.aicourse.service.AIService aiService;
+    private final com.aicourse.ai.domain.AIService aiService;
     /** 作业附件打包下载（只读聚合，不参与批阅写入）。 */
     private final TaskAttachmentArchiveService taskAttachmentArchiveService;
 
@@ -75,7 +76,7 @@ public class SubmissionController {
                                 SubmissionAccessControl accessControl,
                                 com.aicourse.assessment.domain.PlagiarismCheckService plagiarismCheckService,
                                 SubmissionApplicationService submissionApplicationService,
-                                com.aicourse.service.AIService aiService,
+                                com.aicourse.ai.domain.AIService aiService,
                                 TaskAttachmentArchiveService taskAttachmentArchiveService) {
         this.submissionService = submissionService;
         this.accessControl = accessControl;

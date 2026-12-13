@@ -7,7 +7,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.learning.infrastructure.WrongQuestionMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.learning.model.WrongQuestionStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

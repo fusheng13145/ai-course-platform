@@ -5,7 +5,7 @@ import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.identity.model.User;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

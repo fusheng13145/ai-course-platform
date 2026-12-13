@@ -1,5 +1,6 @@
 package com.aicourse.integration.deepgraph;
 
+import com.aicourse.ai.domain.CourseEvidenceComponent;
 import com.aicourse.integration.ContractPaths;
 import org.junit.jupiter.api.Test;
 

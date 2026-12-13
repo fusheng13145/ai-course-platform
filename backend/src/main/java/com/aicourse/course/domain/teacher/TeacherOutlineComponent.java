@@ -4,7 +4,7 @@ import com.aicourse.course.domain.TeacherCourseServiceImpl;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

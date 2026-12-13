@@ -1,7 +1,7 @@
 package com.aicourse.course.domain;
 
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

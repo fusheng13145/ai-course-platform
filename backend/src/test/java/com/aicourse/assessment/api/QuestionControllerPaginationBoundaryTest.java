@@ -1,12 +1,13 @@
 package com.aicourse.assessment.api;
 
+import com.aicourse.ai.domain.AiGenerationPolicy;
 import com.aicourse.learning.domain.QuestionPracticeService;
-import com.aicourse.controller.QuestionAiController;
+import com.aicourse.ai.api.QuestionAiController;
 
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -61,7 +62,7 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
     private KnowledgePointService knowledgePointService;
     /** 出题治理策略：本类只测分页，不触发出题入口，故无需打桩（mock 默认 false 也不会被读到）。 */
     @MockitoBean
-    private com.aicourse.service.component.ai.AiGenerationPolicy aiGenerationPolicy;
+    private com.aicourse.ai.domain.AiGenerationPolicy aiGenerationPolicy;
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
     @MockitoBean

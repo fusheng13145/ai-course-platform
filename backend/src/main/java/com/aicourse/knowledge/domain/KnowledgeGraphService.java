@@ -1,5 +1,6 @@
 package com.aicourse.knowledge.domain;
 
+import com.aicourse.ai.domain.RAGService;
 import com.aicourse.knowledge.model.KnowledgePathPlanVO;
 
 /**

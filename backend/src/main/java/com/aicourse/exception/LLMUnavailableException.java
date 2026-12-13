@@ -1,5 +1,6 @@
 package com.aicourse.exception;
 
+import com.aicourse.ai.domain.AiCoreComponent;
 import com.aicourse.common.ApiCode;
 
 /**

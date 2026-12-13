@@ -1,6 +1,6 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.service.AiCallLogService;
+import com.aicourse.ai.domain.AiCallLogService;
 import com.aicourse.service.SystemService;
 import com.aicourse.service.component.sys.SysBackupComponent;
 import com.aicourse.service.component.sys.SysConfigComponent;

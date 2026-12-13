@@ -1,5 +1,7 @@
 package com.aicourse.integration.rag;
 
+import com.aicourse.ai.domain.AIServiceImpl;
+import com.aicourse.ai.domain.AiRagComponent;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.support.DownstreamRetrySupport;
 import com.alibaba.csp.sentinel.Entry;

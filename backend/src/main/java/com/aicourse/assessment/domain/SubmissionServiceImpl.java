@@ -5,7 +5,7 @@ import com.aicourse.assessment.model.command.RubricScoreDTO;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.assessment.domain.SubmissionService;

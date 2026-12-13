@@ -13,7 +13,7 @@ import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.identity.infrastructure.LoginLogMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.identity.infrastructure.UserMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.service.OperationLogService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

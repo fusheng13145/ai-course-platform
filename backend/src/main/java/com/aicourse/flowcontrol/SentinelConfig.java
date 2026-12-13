@@ -1,5 +1,6 @@
 package com.aicourse.flowcontrol;
 
+import com.aicourse.ai.domain.RAGServiceImpl;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 

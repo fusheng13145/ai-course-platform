@@ -1,9 +1,9 @@
 package com.aicourse.llm;
 
-import com.aicourse.entity.AiAssistant;
+import com.aicourse.ai.model.AiAssistant;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.common.ApiCode;
-import com.aicourse.service.component.ai.AiAssistantSecretCodec;
+import com.aicourse.ai.domain.AiAssistantSecretCodec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

@@ -1,12 +1,13 @@
 package com.aicourse.common;
 
+import com.aicourse.ai.domain.AiCoreComponent;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
  * 当前线程的"AI 调用归属上下文"。
  *
- * <p><b>为什么需要它：</b>真正发起大模型调用的位置是 {@link com.aicourse.service.component.ai.AiCoreComponent}（token 估算、供应商、
+ * <p><b>为什么需要它：</b>真正发起大模型调用的位置是 {@link com.aicourse.ai.domain.AiCoreComponent}（token 估算、供应商、
  * 耗时都在那里才拿得到），而调用者身份（userId）、归属课程（courseId）与业务场景（scene）只在
  * 控制器入口处才知道。两者之间隔着若干层服务调用，若逐层透传参数会把 AI 服务签名全部污染，
  * 故用<b>显式作用域</b>（{@link #run}）把入口信息带到执行点。</p>

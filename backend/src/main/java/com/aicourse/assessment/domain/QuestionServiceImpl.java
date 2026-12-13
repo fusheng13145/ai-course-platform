@@ -1,5 +1,7 @@
 package com.aicourse.assessment.domain;
 
+import com.aicourse.ai.domain.AIServiceImpl;
+import com.aicourse.ai.domain.RAGServiceImpl;
 import com.aicourse.learning.domain.WrongQuestionServiceImpl;
 import com.aicourse.knowledge.domain.KnowledgePointServiceImpl;
 import com.aicourse.knowledge.domain.KnowledgePointService;
@@ -12,7 +14,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.domain.QuestionKnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;

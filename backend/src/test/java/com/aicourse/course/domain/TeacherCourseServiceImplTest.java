@@ -12,7 +12,7 @@ import com.aicourse.identity.model.User;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
-import com.aicourse.service.AIService;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

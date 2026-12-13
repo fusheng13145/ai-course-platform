@@ -1,4 +1,5 @@
 package com.aicourse.assessment.api;
+import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.controller.ControllerTestBase;
@@ -48,7 +49,7 @@ class SubmissionControllerTest extends ControllerTestBase {
 
     /** 提交控制器新增的 AI 依赖（题目化作业预批改入口）；本用例只验证 HTTP 契约。 */
     @MockitoBean
-    private com.aicourse.service.AIService aiService;
+    private com.aicourse.ai.domain.AIService aiService;
 
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
