@@ -1,7 +1,7 @@
 package com.aicourse;
 
-import com.aicourse.entity.User;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

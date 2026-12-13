@@ -1,5 +1,6 @@
 package com.aicourse.integration.deepgraph;
 
+import com.aicourse.identity.model.User;
 import com.aicourse.integration.ContractPaths;
 import com.alibaba.csp.sentinel.slots.block.degrade.DegradeRuleManager;
 import com.alibaba.csp.sentinel.slots.block.flow.FlowRuleManager;

@@ -2,7 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.security.AccessSupport;
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.vo.NoticeVOs;
 import com.aicourse.entity.Announcement;
 import com.aicourse.entity.AnnouncementAttachment;

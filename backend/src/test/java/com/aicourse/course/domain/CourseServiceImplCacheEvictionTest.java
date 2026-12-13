@@ -1,5 +1,6 @@
 package com.aicourse.course.domain;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.course.domain.CourseService;
@@ -67,7 +68,7 @@ class CourseServiceImplCacheEvictionTest {
                     org.mockito.Mockito.mock(com.aicourse.course.domain.SemesterService.class),
                     questionMapper,
                     org.mockito.Mockito.mock(com.aicourse.course.domain.CourseDefinitionService.class),
-                    org.mockito.Mockito.mock(com.aicourse.service.UserService.class));
+                    org.mockito.Mockito.mock(com.aicourse.identity.domain.UserService.class));
             ReflectionTestUtils.setField(service, "baseMapper", courseMapper);
             return service;
         }

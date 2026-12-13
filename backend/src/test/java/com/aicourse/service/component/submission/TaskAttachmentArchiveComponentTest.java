@@ -2,12 +2,12 @@ package com.aicourse.service.component.submission;
 
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.assessment.model.Submission;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskAttachmentArchiveService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
 

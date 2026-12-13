@@ -1,16 +1,16 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.entity.Announcement;
 import com.aicourse.entity.AnnouncementAttachment;
 import com.aicourse.entity.AnnouncementRead;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.mapper.AnnouncementAttachmentMapper;
 import com.aicourse.mapper.AnnouncementReadMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
@@ -19,7 +19,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.ExamPaperService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;

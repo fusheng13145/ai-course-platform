@@ -4,7 +4,7 @@ import com.aicourse.controller.ControllerTestBase;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseDefinitionService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

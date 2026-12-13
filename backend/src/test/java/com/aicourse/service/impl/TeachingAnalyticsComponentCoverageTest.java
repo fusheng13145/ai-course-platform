@@ -1,7 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.constant.ExamSessionStatus;
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.ExamPaper;
@@ -9,8 +9,8 @@ import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.entity.User;
-import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
@@ -18,7 +18,7 @@ import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.service.component.analytics.CourseAnalyticsComponent;
 import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

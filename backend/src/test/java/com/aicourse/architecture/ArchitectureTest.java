@@ -1,7 +1,8 @@
 package com.aicourse.architecture;
 
+import com.aicourse.identity.api.TeacherImportController;
 import com.aicourse.learning.api.StudentController;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;

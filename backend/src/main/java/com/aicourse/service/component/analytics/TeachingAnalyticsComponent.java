@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.identity.infrastructure.AdminClassMapper;
+import com.aicourse.identity.model.AdminClass;
+import com.aicourse.identity.model.User;
 import com.aicourse.enrollment.domain.*;
 
 import com.aicourse.enrollment.model.*;
@@ -26,7 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.CourseService;
@@ -51,7 +54,7 @@ public class TeachingAnalyticsComponent {
     private final SubmissionService submissionService;
     private final UserService userService;
     private final CourseAnalyticsComponent courseAnalytics;
-    private final com.aicourse.mapper.AdminClassMapper adminClassMapper;
+    private final com.aicourse.identity.infrastructure.AdminClassMapper adminClassMapper;
     private final com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper;
     private final com.aicourse.assessment.domain.ExamPaperService examPaperService;
     private final com.aicourse.assessment.domain.ExamSessionService examSessionService;
@@ -63,7 +66,7 @@ public class TeachingAnalyticsComponent {
             SubmissionService submissionService,
             UserService userService,
             CourseAnalyticsComponent courseAnalytics,
-            com.aicourse.mapper.AdminClassMapper adminClassMapper,
+            com.aicourse.identity.infrastructure.AdminClassMapper adminClassMapper,
             com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper,
             com.aicourse.assessment.domain.ExamPaperService examPaperService,
             com.aicourse.assessment.domain.ExamSessionService examSessionService
@@ -444,7 +447,7 @@ public class TeachingAnalyticsComponent {
                 // WP9：行政班分组（V14 回填的 users.admin_class_id；未回填/未归属 → 未知班级）
                 Long adminClassId = u != null ? u.getAdminClassId() : null;
                 if (adminClassId == null) return "未知行政班";
-                com.aicourse.entity.AdminClass adminClass = adminClassMapper.selectById(adminClassId);
+                com.aicourse.identity.model.AdminClass adminClass = adminClassMapper.selectById(adminClassId);
                 return adminClass != null && adminClass.getName() != null ? adminClass.getName() : "未知行政班";
             }
             case "teachingclass": {

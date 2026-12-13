@@ -1,8 +1,8 @@
 package com.aicourse.security;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.User;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

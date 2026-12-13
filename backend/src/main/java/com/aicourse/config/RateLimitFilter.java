@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.identity.domain.AuthServiceImpl;
 import com.aicourse.util.TrustedClientIpResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;

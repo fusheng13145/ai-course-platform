@@ -1,11 +1,13 @@
 package com.aicourse.scheduler;
 
+import com.aicourse.identity.model.UserSession;
+import com.aicourse.identity.model.VerificationCode;
 import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.learning.model.VideoWatchSession;
 import com.aicourse.learning.infrastructure.LearningRecordMapper;
 import com.aicourse.mapper.OperationLogMapper;
-import com.aicourse.mapper.UserSessionMapper;
-import com.aicourse.mapper.VerificationCodeMapper;
+import com.aicourse.identity.infrastructure.UserSessionMapper;
+import com.aicourse.identity.infrastructure.VerificationCodeMapper;
 import com.aicourse.learning.infrastructure.VideoWatchSessionMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
@@ -71,8 +73,8 @@ class DataMaintenanceSchedulerTest {
         lenient().when(fileUploadSessionService.cleanExpiredSessions()).thenReturn(0);
         // 初始化各实体 TableInfo，使 LambdaQueryWrapper 能解析 lambda 列并在 getSqlSegment()
         // 时把参数值落入 paramNameValuePairs（供 runCleanup_usesDocumentedRetentionCutoffs 断言时间阈值）。
-        for (Class<?> e : new Class<?>[]{com.aicourse.entity.VerificationCode.class,
-                com.aicourse.entity.UserSession.class, com.aicourse.entity.OperationLog.class,
+        for (Class<?> e : new Class<?>[]{com.aicourse.identity.model.VerificationCode.class,
+                com.aicourse.identity.model.UserSession.class, com.aicourse.entity.OperationLog.class,
                 com.aicourse.learning.model.LearningRecord.class, com.aicourse.learning.model.VideoWatchSession.class}) {
             TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), e);
         }
@@ -237,7 +239,7 @@ class DataMaintenanceSchedulerTest {
         LocalDateTime after = LocalDateTime.now();
 
         // 验证码：保留 7 天
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.VerificationCode>> vcCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.identity.model.VerificationCode>> vcCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(verificationCodeMapper).delete(vcCap.capture());
         LocalDateTime vcCutoff = extractCutoff((AbstractWrapper<?, ?, ?>) vcCap.getValue());
@@ -245,7 +247,7 @@ class DataMaintenanceSchedulerTest {
                 "验证码截止应≈now-7d，实际=" + vcCutoff);
 
         // 失效会话：保留 90 天，且必须带 is_active=false 过滤
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.UserSession>> usCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.identity.model.UserSession>> usCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(userSessionMapper).delete(usCap.capture());
         AbstractWrapper<?, ?, ?> usWrapper = (AbstractWrapper<?, ?, ?>) usCap.getValue();
@@ -300,14 +302,14 @@ class DataMaintenanceSchedulerTest {
         scheduler.runCleanup();
 
         // 验证码：按 created_at 取「早于阈值」的记录（< 写成 > 会删掉最新的验证码而留下过期的）
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.VerificationCode>> vcCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.identity.model.VerificationCode>> vcCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(verificationCodeMapper).delete(vcCap.capture());
         String vcSql = sqlSegment(vcCap.getValue());
         assertTrue(vcSql.contains("created_at <"), "验证码应按 created_at 早于阈值删除，实际 SQL=" + vcSql);
 
         // 失效会话：必须 is_active 等值过滤 + created_at 范围过滤同时成立（漏掉 is_active 会删掉活跃会话）
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.UserSession>> usCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.identity.model.UserSession>> usCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(userSessionMapper).delete(usCap.capture());
         String usSql = sqlSegment(usCap.getValue());

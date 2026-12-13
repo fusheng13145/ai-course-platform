@@ -1,7 +1,7 @@
 package com.aicourse.assessment.model;
 
 import com.aicourse.assessment.model.Submission;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import lombok.Data;
 
 import java.math.BigDecimal;

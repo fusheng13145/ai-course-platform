@@ -1,5 +1,6 @@
 package com.aicourse.application.course;
 
+import com.aicourse.identity.api.TeacherController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.PageSupport;
 import com.aicourse.common.PagedResponse;

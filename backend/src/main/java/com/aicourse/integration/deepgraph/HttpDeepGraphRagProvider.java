@@ -1,5 +1,6 @@
 package com.aicourse.integration.deepgraph;
 
+import com.aicourse.identity.model.User;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.support.DownstreamRetrySupport;
 import com.alibaba.csp.sentinel.Entry;

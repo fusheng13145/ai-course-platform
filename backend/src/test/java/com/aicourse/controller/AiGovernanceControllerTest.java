@@ -3,9 +3,9 @@ package com.aicourse.controller;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.entity.AiGenerationRestriction;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.service.AiGenerationRestrictionService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;

@@ -1,8 +1,8 @@
 package com.aicourse.controller;
 
 import com.aicourse.common.ApiResponse;
-import com.aicourse.vo.OrgVOs;
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.OrgVOs;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.service.AdvisorService;
 import com.aicourse.vo.AdvisorClassProfileVO;

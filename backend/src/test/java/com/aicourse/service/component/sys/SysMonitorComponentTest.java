@@ -1,15 +1,15 @@
 package com.aicourse.service.component.sys;
 
-import com.aicourse.entity.LoginLog;
+import com.aicourse.identity.model.LoginLog;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
-import com.aicourse.mapper.LoginLogMapper;
+import com.aicourse.identity.infrastructure.LoginLogMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
-import com.aicourse.mapper.UserMapper;
+import com.aicourse.identity.infrastructure.UserMapper;
 import com.aicourse.service.AIService;
-import com.aicourse.service.LoginLogService;
+import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.service.OperationLogService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;

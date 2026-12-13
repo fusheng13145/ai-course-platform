@@ -2,10 +2,10 @@ package com.aicourse.course.domain;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseDefinitionMapper;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

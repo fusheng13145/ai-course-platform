@@ -9,7 +9,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

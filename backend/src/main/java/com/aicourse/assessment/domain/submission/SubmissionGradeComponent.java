@@ -1,5 +1,6 @@
 package com.aicourse.assessment.domain.submission;
 
+import com.aicourse.identity.api.TeacherController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.JsonUtils;
 import com.aicourse.constant.SubmissionStatus;

@@ -2,13 +2,13 @@ package com.aicourse.service.component.ai;
 
 import com.aicourse.common.AiCallContext;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.RAGService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.vo.QaSourceVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -1,5 +1,7 @@
 package com.aicourse.course.api;
 
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
@@ -29,11 +31,11 @@ public class CourseDefinitionController {
 
     private final CourseDefinitionService definitionService;
     private final AdminScopeGuard adminScopeGuard;
-    private final com.aicourse.service.UserService userService;
+    private final com.aicourse.identity.domain.UserService userService;
 
     public CourseDefinitionController(CourseDefinitionService definitionService,
                                       AdminScopeGuard adminScopeGuard,
-                                      com.aicourse.service.UserService userService) {
+                                      com.aicourse.identity.domain.UserService userService) {
         this.definitionService = definitionService;
         this.adminScopeGuard = adminScopeGuard;
         this.userService = userService;
@@ -51,7 +53,7 @@ public class CourseDefinitionController {
             scopedCollegeId = adminScopeGuard.currentCollegeId();
         } else if (!AccessSupport.isAdmin(auth)) {
             // 教师维护本人学院课程库；跨学院定义不在开课候选内。
-            com.aicourse.entity.User current =
+            com.aicourse.identity.model.User current =
                     userService.getById((Long) auth.getPrincipal());
             if (current == null || current.getCollegeId() == null) {
                 scopedCollegeId = -1L;

@@ -1,5 +1,6 @@
 package com.aicourse.application.teacher;
 
+import com.aicourse.identity.model.TeacherImportResultVO;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.TeacherAccessGuard;
@@ -122,7 +123,7 @@ class TeacherImportApplicationServiceTest {
     @DisplayName("结果组装-空明细时 errors 为 null，hasIssues=false")
     void outcomeFlagsIssueFree() {
         List<String> errors = new ArrayList<>();
-        var result = new com.aicourse.vo.TeacherImportResultVO(3, 3);
+        var result = new com.aicourse.identity.model.TeacherImportResultVO(3, 3);
         result.setSkippedCount(0);
         result.setFailedCount(errors.size());
         result.setErrors(errors.isEmpty() ? null : errors);

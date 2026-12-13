@@ -5,7 +5,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.TeacherCourseService;
+import com.aicourse.course.domain.TeacherCourseService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,7 +35,7 @@ class CourseChapterControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
-    private com.aicourse.service.TeacherCourseService teachingService;
+    private com.aicourse.course.domain.TeacherCourseService teachingService;
     /** 2026-11-13 对象级收口：章节读端点的课程归属/学生成员判定走 CourseAccessControl。 */
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;

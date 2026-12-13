@@ -4,10 +4,10 @@ import com.aicourse.course.api.CourseController;
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseApprovalRecord;
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.security.AdminScopeGuard;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -423,8 +423,8 @@ class CourseControllerTest extends ControllerTestBase {
 
     // ── WP2：院系管理员课程边界（学院归属按授课教师推导） ──
 
-    private com.aicourse.entity.User user(Long id, Long collegeId, String role) {
-        com.aicourse.entity.User u = new com.aicourse.entity.User();
+    private com.aicourse.identity.model.User user(Long id, Long collegeId, String role) {
+        com.aicourse.identity.model.User u = new com.aicourse.identity.model.User();
         u.setId(id);
         u.setCollegeId(collegeId);
         u.setRole(role);

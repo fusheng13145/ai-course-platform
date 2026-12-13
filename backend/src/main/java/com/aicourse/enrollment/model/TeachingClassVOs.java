@@ -1,5 +1,6 @@
 package com.aicourse.enrollment.model;
 
+import com.aicourse.identity.model.OrgVOs;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.enrollment.model.TeachingClassAdminClass;
 import lombok.Data;

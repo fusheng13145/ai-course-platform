@@ -1,9 +1,10 @@
 package com.aicourse.controller;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.controller.CommonController;
-import com.aicourse.service.AuthService;
+import com.aicourse.identity.domain.AuthService;
 import com.aicourse.service.FileStorageService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ class CommonControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.SemesterService semesterService;
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     // ==================== 验证码 ====================
 

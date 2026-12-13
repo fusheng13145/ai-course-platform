@@ -1,7 +1,7 @@
 package com.aicourse.util;
 
 import com.aicourse.assessment.model.Question;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;

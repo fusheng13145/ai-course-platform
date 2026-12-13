@@ -1,4 +1,5 @@
 package com.aicourse.controller;
+import com.aicourse.identity.model.User;
 import com.aicourse.learning.domain.ClassroomActivityService;
 import com.aicourse.learning.domain.ClassroomQuizService;
 import com.aicourse.learning.model.ClassroomActivityVOs;

@@ -1,8 +1,8 @@
 package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.AdminClass;
-import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.identity.model.AdminClass;
+import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.exception.BusinessException;
 import org.springframework.stereotype.Component;
 

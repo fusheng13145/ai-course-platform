@@ -1,4 +1,6 @@
 package com.aicourse.service.impl;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.learning.domain.LearningRiskService;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;

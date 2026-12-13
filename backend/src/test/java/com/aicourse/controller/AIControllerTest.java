@@ -1,4 +1,5 @@
 package com.aicourse.controller;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.learning.domain.LearningRecommendationService;
 import com.aicourse.controller.ControllerTestBase;
 
@@ -55,7 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AIControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;

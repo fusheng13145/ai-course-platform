@@ -1,6 +1,6 @@
 package com.aicourse.websocket;
 
-import com.aicourse.service.UserSessionService;
+import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.util.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

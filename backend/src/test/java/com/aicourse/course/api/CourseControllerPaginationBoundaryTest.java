@@ -5,7 +5,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;

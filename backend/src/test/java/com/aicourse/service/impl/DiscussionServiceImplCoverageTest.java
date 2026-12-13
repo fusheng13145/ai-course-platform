@@ -1,5 +1,6 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
 import com.aicourse.entity.DiscussionTopic;
@@ -50,7 +51,7 @@ class DiscussionServiceImplCoverageTest {
     @Mock private NotificationService notificationService;
     @Mock private CourseAccessControl courseAccessControl;
     // V46：发起人姓名批量解析与话题关联章节的归属校验
-    @Mock private com.aicourse.service.UserService userService;
+    @Mock private com.aicourse.identity.domain.UserService userService;
     @Mock private com.aicourse.course.domain.CourseChapterService chapterService;
     @Mock private com.aicourse.assessment.domain.GradeService gradeService;
     @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;

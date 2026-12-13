@@ -2,10 +2,10 @@ package com.aicourse;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.Semester;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.SemesterService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.*;

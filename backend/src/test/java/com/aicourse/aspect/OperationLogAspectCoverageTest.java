@@ -1,5 +1,6 @@
 package com.aicourse.aspect;
 
+import com.aicourse.identity.model.User;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.service.OperationLogService;
 import com.aicourse.util.TrustedClientIpResolver;

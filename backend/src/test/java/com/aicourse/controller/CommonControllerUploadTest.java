@@ -1,8 +1,9 @@
 package com.aicourse.controller;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.controller.ControllerTestBase;
 
-import com.aicourse.service.AuthService;
+import com.aicourse.identity.domain.AuthService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
@@ -53,7 +54,7 @@ class CommonControllerUploadTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.SemesterService semesterService;
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     private static MockMultipartFile png(String name) {
         return new MockMultipartFile("files", name, "image/png",

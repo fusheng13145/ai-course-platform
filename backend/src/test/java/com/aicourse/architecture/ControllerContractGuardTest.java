@@ -1,5 +1,6 @@
 package com.aicourse.architecture;
 
+import com.aicourse.identity.api.dto.RolePermissionSaveDTO;
 import com.aicourse.learning.api.dto.SignInSaveDTO;
 import com.aicourse.learning.api.dto.VoteCastDTO;
 import com.aicourse.learning.api.dto.VoteSaveDTO;

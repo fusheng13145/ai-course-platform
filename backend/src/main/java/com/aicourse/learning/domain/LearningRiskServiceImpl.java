@@ -2,12 +2,12 @@ package com.aicourse.learning.domain;
 
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.learning.model.LearningRecord;
-import com.aicourse.entity.LoginLog;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.LoginLog;
+import com.aicourse.identity.model.User;
 import com.aicourse.learning.infrastructure.LearningRecordMapper;
-import com.aicourse.mapper.LoginLogMapper;
+import com.aicourse.identity.infrastructure.LoginLogMapper;
 import com.aicourse.learning.domain.LearningRiskService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.learning.model.CourseRiskPredictionVO;
 import com.aicourse.learning.model.StudentRiskVO;

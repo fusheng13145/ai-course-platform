@@ -1,9 +1,9 @@
 package com.aicourse.security;
 
 import com.aicourse.common.AdminScope;
-import com.aicourse.entity.User;
-import com.aicourse.service.UserService;
-import com.aicourse.service.UserSessionService;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.util.JwtUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

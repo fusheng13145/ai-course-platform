@@ -1,5 +1,6 @@
 package com.aicourse.vo;
 
+import com.aicourse.identity.model.RoleDistributionVO;
 import lombok.Data;
 
 /**

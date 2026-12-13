@@ -4,10 +4,10 @@ import com.aicourse.controller.ControllerTestBase;
 import com.aicourse.controller.SystemConfigController;
 import com.aicourse.service.EmailService;
 import com.aicourse.service.SystemConfigService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.entity.SystemConfig;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -36,7 +36,7 @@ class SystemConfigControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.EmailService emailService;
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     private SystemConfig sampleConfig(Long id, String key, String value) {
         SystemConfig c = new SystemConfig();

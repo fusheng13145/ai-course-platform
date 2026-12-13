@@ -1,5 +1,6 @@
 package com.aicourse.util;
 
+import com.aicourse.identity.model.User;
 import com.aicourse.common.ClientInfo;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;

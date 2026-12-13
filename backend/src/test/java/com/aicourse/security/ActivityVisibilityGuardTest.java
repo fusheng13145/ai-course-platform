@@ -13,7 +13,7 @@ import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

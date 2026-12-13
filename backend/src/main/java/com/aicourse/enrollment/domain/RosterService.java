@@ -1,6 +1,6 @@
 package com.aicourse.enrollment.domain;
 
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.enrollment.model.TeachingClassAdminClass;
 import com.aicourse.enrollment.model.RosterSyncResultVO;
 

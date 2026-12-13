@@ -1,16 +1,17 @@
 package com.aicourse.controller;
 
+import com.aicourse.identity.api.dto.AdminCreateUserDTO;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SystemService;
-import com.aicourse.service.UserService;
-import com.aicourse.service.UserSessionService;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.application.user.UserAdminApplicationService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

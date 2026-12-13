@@ -1,5 +1,6 @@
 package com.aicourse.util;
 
+import com.aicourse.identity.model.User;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,5 +1,6 @@
 package com.aicourse.enrollment.domain;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.assessment.model.GradeItem;
@@ -102,7 +103,7 @@ class TeachingClassSnapshotWriteTest {
         when(itemMapper.selectOne(any())).thenReturn(null);
 
         GradeServiceImpl service = new GradeServiceImpl(policyMapper, itemMapper,
-                mock(com.aicourse.service.UserService.class), resolver);
+                mock(com.aicourse.identity.domain.UserService.class), resolver);
 
         GradeItem created = service.upsertItem(7L, STUDENT_ID, "HOMEWORK", new BigDecimal("88"), null, null, 1L, null);
         assertThat(created.getTeachingClassId()).isEqualTo(CLASS_ID);

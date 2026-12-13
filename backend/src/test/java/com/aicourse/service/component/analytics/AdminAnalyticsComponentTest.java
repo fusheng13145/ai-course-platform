@@ -1,5 +1,6 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;
@@ -36,7 +37,7 @@ import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -51,7 +52,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 class AdminAnalyticsComponentTest {
 
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
     private com.aicourse.course.domain.CourseService courseService;
     private com.aicourse.assessment.domain.ExamPaperService examPaperService;
     private com.aicourse.assessment.domain.SubmissionService submissionService;
@@ -76,7 +77,7 @@ class AdminAnalyticsComponentTest {
 
     @BeforeEach
     void setUp() {
-        userService = mock(com.aicourse.service.UserService.class);
+        userService = mock(com.aicourse.identity.domain.UserService.class);
         courseService = mock(com.aicourse.course.domain.CourseService.class);
         examPaperService = mock(com.aicourse.assessment.domain.ExamPaperService.class);
         submissionService = mock(com.aicourse.assessment.domain.SubmissionService.class);

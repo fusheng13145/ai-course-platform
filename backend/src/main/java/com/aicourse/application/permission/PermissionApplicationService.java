@@ -1,13 +1,14 @@
 package com.aicourse.application.permission;
 
+import com.aicourse.identity.api.PermissionController;
 import com.aicourse.common.AdminScope;
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.RolePermissionSaveDTO;
-import com.aicourse.entity.RolePermission;
+import com.aicourse.identity.api.dto.RolePermissionSaveDTO;
+import com.aicourse.identity.model.RolePermission;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.PermissionService;
-import com.aicourse.vo.RolePermissionVO;
+import com.aicourse.identity.domain.PermissionService;
+import com.aicourse.identity.model.RolePermissionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 

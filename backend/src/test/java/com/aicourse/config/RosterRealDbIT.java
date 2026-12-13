@@ -1,19 +1,19 @@
 package com.aicourse.config;
 
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.entity.User;
-import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
-import com.aicourse.mapper.UserMapper;
+import com.aicourse.identity.infrastructure.UserMapper;
 import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.enrollment.domain.RosterService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.enrollment.domain.RosterServiceImpl;
 import com.aicourse.enrollment.model.RosterSyncResultVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

@@ -1,6 +1,6 @@
 package com.aicourse.service;
 
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.vo.AdvisorClassProfileVO;
 
 import java.util.List;

@@ -1,12 +1,14 @@
 package com.aicourse.controller;
 
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import jakarta.validation.Valid;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.UploadMagic;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.AuthService;
+import com.aicourse.identity.domain.AuthService;
 import com.aicourse.service.FileVirusScanService;
 import com.aicourse.vo.FeatureItemVO;
 import com.aicourse.vo.FeatureRoadmapVO;
@@ -82,13 +84,13 @@ public class CommonController {
     private final FileVirusScanService fileVirusScanService;
     private final ClientInfoResolver clientInfoResolver;
     private final com.aicourse.course.domain.SemesterService semesterService;
-    private final com.aicourse.service.UserService userService;
+    private final com.aicourse.identity.domain.UserService userService;
 
     public CommonController(AuthService authService, FileStorageService fileStorageService,
                             FileVirusScanService fileVirusScanService,
                             ClientInfoResolver clientInfoResolver,
                             com.aicourse.course.domain.SemesterService semesterService,
-                            com.aicourse.service.UserService userService) {
+                            com.aicourse.identity.domain.UserService userService) {
         this.authService = authService;
         this.fileStorageService = fileStorageService;
         this.fileVirusScanService = fileVirusScanService;
@@ -133,12 +135,12 @@ public class CommonController {
     @io.swagger.v3.oas.annotations.Operation(summary = "教师目录", description = "可按学院筛选；只返回在职教师")
     public ApiResponse<List<Map<String, Object>>> teachers(
             @RequestParam(required = false) Long collegeId) {
-        List<com.aicourse.entity.User> teachers = userService.list(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.aicourse.entity.User>()
-                        .eq(com.aicourse.entity.User::getRole, com.aicourse.common.RoleConstants.TEACHER)
-                        .eq(com.aicourse.entity.User::getIsActive, true)
-                        .eq(collegeId != null, com.aicourse.entity.User::getCollegeId, collegeId)
-                        .orderByAsc(com.aicourse.entity.User::getFullName));
+        List<com.aicourse.identity.model.User> teachers = userService.list(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.aicourse.identity.model.User>()
+                        .eq(com.aicourse.identity.model.User::getRole, com.aicourse.common.RoleConstants.TEACHER)
+                        .eq(com.aicourse.identity.model.User::getIsActive, true)
+                        .eq(collegeId != null, com.aicourse.identity.model.User::getCollegeId, collegeId)
+                        .orderByAsc(com.aicourse.identity.model.User::getFullName));
         return ApiResponse.success(teachers.stream().map(user -> {
             Map<String, Object> row = new java.util.LinkedHashMap<>();
             row.put("id", user.getId());

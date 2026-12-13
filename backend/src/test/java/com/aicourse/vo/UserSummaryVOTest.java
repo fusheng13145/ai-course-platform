@@ -1,6 +1,7 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.UserSummaryVO;
+import com.aicourse.identity.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 

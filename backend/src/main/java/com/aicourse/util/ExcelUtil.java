@@ -2,7 +2,7 @@ package com.aicourse.util;
 
 import com.aicourse.knowledge.model.PointType;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;

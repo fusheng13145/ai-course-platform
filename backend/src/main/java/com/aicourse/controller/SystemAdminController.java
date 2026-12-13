@@ -1,14 +1,15 @@
 package com.aicourse.controller;
 
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.application.user.UserAdminApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.AdminCreateUserDTO;
-import com.aicourse.dto.AdminUpdateUserDTO;
+import com.aicourse.identity.api.dto.AdminCreateUserDTO;
+import com.aicourse.identity.api.dto.AdminUpdateUserDTO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.util.ExcelUtil;
-import com.aicourse.vo.AdminUserImportResultVO;
-import com.aicourse.vo.UserVO;
+import com.aicourse.identity.model.AdminUserImportResultVO;
+import com.aicourse.identity.model.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -5,12 +5,12 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.assessment.model.GradeItem;
 import com.aicourse.assessment.model.GradePolicy;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.GradeItemMapper;
 import com.aicourse.assessment.infrastructure.GradePolicyMapper;
 import com.aicourse.assessment.domain.GradeService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.assessment.model.FinalGradeVO;
 import com.aicourse.assessment.model.GradeComponentDetailVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

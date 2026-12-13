@@ -1,11 +1,11 @@
 package com.aicourse.application.user;
 
-import com.aicourse.dto.AdminCreateUserDTO;
-import com.aicourse.entity.User;
+import com.aicourse.identity.api.dto.AdminCreateUserDTO;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.UserService;
-import com.aicourse.service.UserSessionService;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.domain.UserSessionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;

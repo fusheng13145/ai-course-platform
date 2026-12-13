@@ -1,5 +1,6 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.identity.model.User;
 import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;
@@ -30,7 +31,7 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.aicourse.common.RoleConstants;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.learning.domain.LearningRecordService;

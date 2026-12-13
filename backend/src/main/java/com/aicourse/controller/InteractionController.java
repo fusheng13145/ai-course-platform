@@ -1,5 +1,6 @@
 package com.aicourse.controller;
 
+import com.aicourse.identity.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

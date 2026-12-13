@@ -14,7 +14,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.domain.UserService;
 import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.exam.ExamSessionCheatingComponent;
 import com.aicourse.assessment.domain.exam.ExamSessionLifecycleComponent;

@@ -1,6 +1,6 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import lombok.Data;
 
 /**

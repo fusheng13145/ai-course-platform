@@ -66,6 +66,7 @@ public final class RedisObjectMapperFactory {
                 // 修复（2026-12-13，B4 W4a）：enrollment 域实体迁入 enrollment/model。
                 .allowIfSubType("com.aicourse.enrollment.")
                 .allowIfSubType("com.aicourse.learning.")
+                .allowIfSubType("com.aicourse.identity.")
                 // 修复（2026-09-14，P0）：白名单原先只有 entity 包，缺失 vo 包。
                 // 由于开启的是 NON_FINAL 默认类型，VO 在**写入**缓存时会带上
                 // "@class":"com.aicourse.vo.XxxVO"，而**读取**时被 PTV 拒绝，抛

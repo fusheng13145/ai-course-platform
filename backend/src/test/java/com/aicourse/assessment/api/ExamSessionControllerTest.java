@@ -1,4 +1,6 @@
 package com.aicourse.assessment.api;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.assessment.api.ExamSessionController;
@@ -52,7 +54,7 @@ class ExamSessionControllerTest extends ControllerTestBase {
     private com.aicourse.assessment.domain.ExamPaperService examPaperService;
 
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     @Test
     @DisplayName("POST /exam-sessions/start - 学生开始考试返回200，会话ID透传")

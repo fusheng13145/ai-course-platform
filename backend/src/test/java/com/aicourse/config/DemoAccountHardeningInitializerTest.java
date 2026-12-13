@@ -1,8 +1,8 @@
 package com.aicourse.config;
 
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.User;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

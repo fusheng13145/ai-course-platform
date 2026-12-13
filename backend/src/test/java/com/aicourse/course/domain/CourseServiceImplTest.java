@@ -1,5 +1,7 @@
 package com.aicourse.course.domain;
 
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.exception.BusinessException;
@@ -49,7 +51,7 @@ class CourseServiceImplTest {
     private com.aicourse.course.domain.CourseDefinitionService definitionService;
 
     @Mock
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     @Mock
     private com.aicourse.course.domain.SemesterService semesterService;
@@ -196,7 +198,7 @@ class CourseServiceImplTest {
     @Test
     @DisplayName("createCourse 设置 teacherId 并保存")
     void createCourse_ok() {
-        com.aicourse.entity.User teacher = new com.aicourse.entity.User();
+        com.aicourse.identity.model.User teacher = new com.aicourse.identity.model.User();
         teacher.setId(7L);
         teacher.setRole("TEACHER");
         when(userService.getById(7L)).thenReturn(teacher);

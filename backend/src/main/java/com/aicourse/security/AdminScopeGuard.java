@@ -1,10 +1,12 @@
 package com.aicourse.security;
 
+import com.aicourse.identity.api.LoginLogController;
+import com.aicourse.identity.api.UserSessionController;
 import com.aicourse.common.AdminScope;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.User;
-import com.aicourse.service.UserService;
+import com.aicourse.identity.model.User;
+import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;

@@ -1,5 +1,7 @@
 package com.aicourse.common;
 
+import com.aicourse.identity.domain.AuthService;
+import com.aicourse.identity.model.User;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

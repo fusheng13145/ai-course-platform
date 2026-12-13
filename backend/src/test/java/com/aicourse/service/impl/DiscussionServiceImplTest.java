@@ -1,5 +1,7 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.entity.DiscussionPost;
 import com.aicourse.entity.DiscussionPostLike;
 import com.aicourse.entity.DiscussionReport;
@@ -51,7 +53,7 @@ class DiscussionServiceImplTest {
     @Mock private NotificationService notificationService;
     @Mock private CourseAccessControl courseAccessControl;
     // V46：发起人姓名批量解析与话题关联章节的归属校验
-    @Mock private com.aicourse.service.UserService userService;
+    @Mock private com.aicourse.identity.domain.UserService userService;
     @Mock private com.aicourse.course.domain.CourseChapterService chapterService;
     @Mock private com.aicourse.assessment.domain.GradeService gradeService;
     @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
@@ -358,7 +360,7 @@ class DiscussionServiceImplTest {
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
         page.setRecords(List.of(anonymous));
         when(topicMapper.selectPage(any(), any())).thenReturn(page);
-        com.aicourse.entity.User teacher = new com.aicourse.entity.User();
+        com.aicourse.identity.model.User teacher = new com.aicourse.identity.model.User();
         teacher.setId(1L);
         teacher.setFullName("李老师");
         when(userService.listByIds(any())).thenReturn(List.of(teacher));
@@ -397,10 +399,10 @@ class DiscussionServiceImplTest {
         when(topicMapper.selectById(1L)).thenReturn(t);
         DiscussionPost p = post(1L);
         when(postMapper.selectList(any())).thenReturn(List.of(p));
-        com.aicourse.entity.User creator = new com.aicourse.entity.User();
+        com.aicourse.identity.model.User creator = new com.aicourse.identity.model.User();
         creator.setId(1L);
         creator.setFullName("发起人");
-        com.aicourse.entity.User author = new com.aicourse.entity.User();
+        com.aicourse.identity.model.User author = new com.aicourse.identity.model.User();
         author.setId(2L);
         author.setUsername("student02");
         when(userService.listByIds(any())).thenReturn(List.of(creator, author));

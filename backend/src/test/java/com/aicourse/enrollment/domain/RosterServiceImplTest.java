@@ -1,17 +1,17 @@
 package com.aicourse.enrollment.domain;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.enrollment.model.TeachingClassAdminClass;
-import com.aicourse.entity.User;
+import com.aicourse.identity.model.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.AdminClassMapper;
+import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassAdminClassMapper;
-import com.aicourse.mapper.UserMapper;
+import com.aicourse.identity.infrastructure.UserMapper;
 import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.model.RosterSyncResultVO;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,4 +1,6 @@
 package com.aicourse.enrollment.api;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.enrollment.api.CourseEnrollmentController;
@@ -43,7 +45,7 @@ class CourseEnrollmentControllerTest extends ControllerTestBase {
 
     /** 全量选课列表的 keyword 过滤需要按姓名/用户名解析学生（2026-11-07 全量实现批） */
     @MockitoBean
-    private com.aicourse.service.UserService userService;
+    private com.aicourse.identity.domain.UserService userService;
 
     @MockitoBean
     private AdminScopeGuard adminScopeGuard;
@@ -345,8 +347,8 @@ class CourseEnrollmentControllerTest extends ControllerTestBase {
         return enrollment;
     }
 
-    private com.aicourse.entity.User user(Long id) {
-        com.aicourse.entity.User user = new com.aicourse.entity.User();
+    private com.aicourse.identity.model.User user(Long id) {
+        com.aicourse.identity.model.User user = new com.aicourse.identity.model.User();
         user.setId(id);
         user.setFullName("王同学");
         user.setUsername("student");

@@ -1,5 +1,6 @@
 package com.aicourse.entity;
 
+import com.aicourse.identity.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;

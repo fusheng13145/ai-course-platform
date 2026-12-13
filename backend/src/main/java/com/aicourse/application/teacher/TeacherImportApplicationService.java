@@ -10,7 +10,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.util.ExcelUtil;
-import com.aicourse.vo.TeacherImportResultVO;
+import com.aicourse.identity.model.TeacherImportResultVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

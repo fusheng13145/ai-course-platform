@@ -1,5 +1,8 @@
 package com.aicourse.service.component.teacher;
 
+import com.aicourse.course.domain.teacher.TeacherChapterComponent;
+import com.aicourse.course.domain.teacher.TeacherCourseComponent;
+import com.aicourse.course.domain.teacher.TeacherDashboardComponent;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.ExamPaper;

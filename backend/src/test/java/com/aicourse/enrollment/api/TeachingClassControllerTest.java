@@ -2,7 +2,7 @@ package com.aicourse.enrollment.api;
 
 import com.aicourse.controller.ControllerTestBase;
 
-import com.aicourse.entity.AdminClass;
+import com.aicourse.identity.model.AdminClass;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.security.AdminScopeGuard;

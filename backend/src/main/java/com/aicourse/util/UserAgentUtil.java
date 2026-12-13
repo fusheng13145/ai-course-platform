@@ -1,5 +1,6 @@
 package com.aicourse.util;
 
+import com.aicourse.identity.model.User;
 import eu.bitwalker.useragentutils.UserAgent;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
