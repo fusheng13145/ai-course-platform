@@ -54,6 +54,7 @@ PY_ROUTE_GLOBS = (
 PY_ROUTE_DIR_GLOBS = (
     os.path.join(PS_DIR, "src", "aicourse_engine", "kg", "*.py"),
     os.path.join(PS_DIR, "src", "aicourse_engine", "finetune", "*.py"),
+    os.path.join(PS_DIR, "src", "aicourse_engine", "rag", "knowledge_base", "*.py"),
     os.path.join(PS_DIR, "kg_service", "*.py"),
     os.path.join(PS_DIR, "fine_tune_service", "*.py"),
 )

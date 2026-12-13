@@ -86,6 +86,7 @@
     "frontend/src/ui/views/learn/ChapterLearnView.vue": 55451,
     "python-services/deepgraph_rag/api_server.py": 62315,
     "python-services/deepgraph_rag/knowledge_engine.py": 48215,
+    "python-services/src/aicourse_engine/rag/knowledge_base/engine.py": 55097,
     "python-services/fine_tune_service/lora_engine.py": 46404,
     "scripts/audit-computer-network-kg.py": 103880,
     "scripts/e2e/e2e_deep_verify.py": 42226,

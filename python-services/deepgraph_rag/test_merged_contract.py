@@ -24,6 +24,7 @@ Q-03 双引擎收敛护栏（8501 承载 deepgraph + 原 8002 知识库）
 """
 import os
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -56,7 +57,7 @@ _ENGINE_MARKERS = (
 
 
 def test_engine_source_markers_present():
-    src_path = os.path.join(_DG_DIR, "knowledge_engine.py")
+    src_path = Path(knowledge_engine.__file__)
     with open(src_path, "r", encoding="utf-8") as f:
         src = f.read()
     missing = [m for m in _ENGINE_MARKERS if m not in src]

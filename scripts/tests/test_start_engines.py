@@ -270,14 +270,13 @@ def test_engine_export_list_covers_every_var_the_engines_read():
     # 就又回到「.env 配了不生效」——这类缺口没有报错，只能靠集合包含关系钉住。
     read = set()
     for rel in (
-        "python-services/kg_service/kg_store.py",
-        # 8002 退役后知识库的实读点就在 deepgraph_rag 的这两个模块里。
-        # 退役副本 rag_service/ 已物理删除，扫描清单随之收敛，避免守着一个不存在的路径。
-        "python-services/deepgraph_rag/knowledge_engine.py",
-        "python-services/deepgraph_rag/knowledge_api.py",
-        "python-services/fine_tune_service/ft_llm.py",
-        "python-services/fine_tune_service/lora_engine.py",
-        "python-services/fine_tune_service/lora_service.py",
+        "python-services/src/aicourse_engine/kg/store.py",
+        # 知识库的实读点在包化后的 engine/api 中；旧模块只剩 re-export。
+        "python-services/src/aicourse_engine/rag/knowledge_base/engine.py",
+        "python-services/src/aicourse_engine/rag/knowledge_base/api.py",
+        "python-services/src/aicourse_engine/finetune/llm.py",
+        "python-services/src/aicourse_engine/finetune/engine.py",
+        "python-services/src/aicourse_engine/finetune/api.py",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         read |= set(re.findall(r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z0-9_]+)""", src))
