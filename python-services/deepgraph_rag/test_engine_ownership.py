@@ -20,7 +20,7 @@ import pytest
 import backend
 import config
 
-_HERE = Path(__file__).resolve().parent
+_HERE = Path(config.__file__).resolve().parent
 
 # 常见「看起来像真实口令」的硬编码形态：键值对里直接写死字符串
 _HARDCODED_PASSWORD = re.compile(
