@@ -1,7 +1,7 @@
 package com.aicourse.application.knowledge;
 
 import com.aicourse.entity.ChapterKnowledgePoint;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamPaperStatus;
 import com.aicourse.entity.KnowledgePoint;
@@ -10,7 +10,7 @@ import com.aicourse.entity.Task;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ChapterKnowledgePointService;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.ResourceService;

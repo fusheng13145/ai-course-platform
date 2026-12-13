@@ -2,12 +2,12 @@ package com.aicourse.application.knowledge;
 
 import com.aicourse.dto.KnowledgeExtractionApplyDTO;
 import com.aicourse.entity.ChapterKnowledgePoint;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.ChapterKnowledgePointService;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.KnowledgePointRelationService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.vo.KnowledgeExtractionPreviewVO;

@@ -46,7 +46,7 @@ class CourseControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.CourseApprovalService courseApprovalService;
     @MockitoBean
-    private com.aicourse.service.CourseDefinitionService courseDefinitionService;
+    private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
     @MockitoBean
     private UserService userService;
 

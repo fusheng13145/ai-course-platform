@@ -5,14 +5,14 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseDefinition;
+import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.entity.Question;
 import com.aicourse.course.model.Semester;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseMapper;
 import com.aicourse.mapper.QuestionMapper;
-import com.aicourse.service.CourseDefinitionService;
+import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.service.CourseService;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;

@@ -2,7 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.common.StorageLayout;
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.FileUploadSession;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
@@ -96,7 +96,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     private CourseEnrollmentService courseEnrollmentService;
     // 资源归属章节：上传与绑定接口新增的校验依赖
     @MockitoBean
-    private com.aicourse.service.CourseChapterService courseChapterService;
+    private com.aicourse.course.domain.CourseChapterService courseChapterService;
     // B-13㉑：ResourceController 新增的版本服务依赖，@WebMvcTest 需显式 mock
     @MockitoBean
     private ResourceVersionService resourceVersionService;
@@ -444,7 +444,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
 
     private ResourceUploadController directUploadController(ResourceService rs, CourseService cs,
                                                             CourseEnrollmentService es) {
-        return new ResourceUploadController(rs, cs, mock(com.aicourse.service.CourseChapterService.class),
+        return new ResourceUploadController(rs, cs, mock(com.aicourse.course.domain.CourseChapterService.class),
                 mock(com.aicourse.service.ResourceVersionService.class), fileStorageService,
                 mock(com.aicourse.service.FileUploadSessionService.class),
                 mock(com.aicourse.service.FileVirusScanService.class), accessSupport(cs, es),

@@ -1,13 +1,13 @@
 package com.aicourse.service.component.teacher;
 
 import com.aicourse.constant.SubmissionStatus;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.mapper.TeachingClassMapper;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;

@@ -1,13 +1,13 @@
 package com.aicourse.controller;
 
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.service.AnalyticsService;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.service.CourseService;
@@ -91,7 +91,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TeacherControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.CourseDefinitionService courseDefinitionService;
+    private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
 
     @MockitoBean
     private com.aicourse.security.AdminScopeGuard adminScopeGuard;

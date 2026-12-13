@@ -1,14 +1,14 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.CourseDefinitionSaveDTO;
+import com.aicourse.course.api.dto.CourseDefinitionSaveDTO;
 import com.aicourse.vo.CurriculumVOs;
-import com.aicourse.entity.CourseDefinition;
+import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.CourseDefinitionService;
+import com.aicourse.course.domain.CourseDefinitionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

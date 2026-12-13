@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 但每次审计都靠脚本现扫，说明这件事没有结构性保障。本用例把它变成编译期之后的硬约束：
  * 控件层一旦再绑实体，测试直接变红。</p>
  *
- * <p><b>判定口径</b>：遍历 {@code controller/} 下所有 {@code @RequestBody}，取到类型简单名后：</p>
+ * <p><b>判定口径</b>：遍历全包 {@code *Controller.java}（B4 后按域分散在 {@code <domain>/api}）的 {@code @RequestBody}，取到类型简单名后：</p>
  * <ol>
  *   <li>类型是 {@code entity/} 下的类 → <b>违规</b>（无论服务层是否覆盖）；</li>
  *   <li>类型既不是包装类型（{@code Map}/{@code List}/{@code String}…）、也不是 {@code dto/} 下的类、
@@ -46,9 +46,9 @@ class ControllerContractGuardTest {
     /** 源码根（测试工作目录是 backend/）。 */
     private static final Path SOURCE_ROOT = Path.of("src", "main", "java");
 
-    private static final Path CONTROLLER_DIR = SOURCE_ROOT.resolve("com/aicourse/controller");
-    private static final Path ENTITY_DIR = SOURCE_ROOT.resolve("com/aicourse/entity");
-    private static final Path DTO_DIR = SOURCE_ROOT.resolve("com/aicourse/dto");
+    private static final Path JAVA_ROOT = SOURCE_ROOT.resolve("com/aicourse");
+    private static final Path ENTITY_DIR = JAVA_ROOT.resolve("entity");
+    private static final Path DTO_DIR = JAVA_ROOT.resolve("dto");
 
     /** {@code @RequestBody} 后面的类型（跳过 @Valid 等注解）。 */
     private static final Pattern REQUEST_BODY = Pattern.compile(
@@ -102,7 +102,8 @@ class ControllerContractGuardTest {
     @Test
     @DisplayName("控制器不得用 @RequestBody 直接接收实体")
     void noEntityInRequestBody() throws IOException {
-        Set<String> entityNames = simpleNames(ENTITY_DIR);
+        Set<String> entityNames = new LinkedHashSet<>(simpleNames(ENTITY_DIR));
+        entityNames.addAll(simpleNamesUnder("model"));
         assertFalse(entityNames.isEmpty(), "未扫到实体类，扫描口径可能失效: " + ENTITY_DIR.toAbsolutePath());
 
         List<String> violations = new ArrayList<>();
@@ -127,7 +128,8 @@ class ControllerContractGuardTest {
     @Test
     @DisplayName("控制器入参类型必须是 DTO、包装类型或本文件内声明的嵌套类")
     void requestBodyTypesAreDtoOrWrapper() throws IOException {
-        Set<String> dtoNames = simpleNames(DTO_DIR);
+        Set<String> dtoNames = new LinkedHashSet<>(simpleNames(DTO_DIR));
+        dtoNames.addAll(simpleNamesUnder("dto"));
         List<String> violations = new ArrayList<>();
         for (Path file : controllerFiles()) {
             String source = Files.readString(file, StandardCharsets.UTF_8);
@@ -172,10 +174,21 @@ class ControllerContractGuardTest {
     // ---------------------------------------------------------------- helpers
 
     private static List<Path> controllerFiles() throws IOException {
-        assertTrue(Files.isDirectory(CONTROLLER_DIR), "控制器目录不存在: " + CONTROLLER_DIR.toAbsolutePath());
-        try (Stream<Path> files = Files.list(CONTROLLER_DIR)) {
-            return files.filter(p -> p.toString().endsWith(".java")).toList();
+        assertTrue(Files.isDirectory(JAVA_ROOT), "Java 源码根不存在: " + JAVA_ROOT.toAbsolutePath());
+        try (Stream<Path> files = Files.walk(JAVA_ROOT)) {
+            return files.filter(p -> p.toString().endsWith("Controller.java")).toList();
         }
+    }
+
+    /** 全包内名为 {@code dirName} 的目录下所有 {@code *.java} 的简单类名（B4 后 dto/model 按域分散）。 */
+    private static Set<String> simpleNamesUnder(String dirName) throws IOException {
+        Set<String> names = new LinkedHashSet<>();
+        try (Stream<Path> dirs = Files.walk(JAVA_ROOT)) {
+            for (Path dir : dirs.filter(p -> Files.isDirectory(p) && p.getFileName().toString().equals(dirName)).toList()) {
+                names.addAll(simpleNames(dir));
+            }
+        }
+        return names;
     }
 
     /** 目录下 {@code *.java} 的简单类名。 */

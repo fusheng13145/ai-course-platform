@@ -1,7 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;

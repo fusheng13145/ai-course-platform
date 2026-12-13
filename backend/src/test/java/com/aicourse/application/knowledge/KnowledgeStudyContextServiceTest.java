@@ -1,7 +1,7 @@
 package com.aicourse.application.knowledge;
 
 import com.aicourse.entity.ChapterKnowledgePoint;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.KnowledgePointRelation;
 import com.aicourse.entity.Question;
@@ -9,7 +9,7 @@ import com.aicourse.entity.Resource;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.KnowledgeAccessSupport;
 import com.aicourse.service.ChapterKnowledgePointService;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.KnowledgePointRelationService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.QuestionService;

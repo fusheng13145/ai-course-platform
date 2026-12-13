@@ -3,7 +3,7 @@ package com.aicourse.application.teacher;
 import com.aicourse.entity.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.TeacherAccessGuard;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,6 @@
-package com.aicourse.dto;
+package com.aicourse.course.api.dto;
 
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

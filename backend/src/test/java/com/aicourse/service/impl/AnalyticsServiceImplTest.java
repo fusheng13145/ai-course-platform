@@ -5,9 +5,11 @@ import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.CourseChapterService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

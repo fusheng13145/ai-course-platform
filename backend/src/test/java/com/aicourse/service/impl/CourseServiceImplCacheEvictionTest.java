@@ -66,7 +66,7 @@ class CourseServiceImplCacheEvictionTest {
                     new com.aicourse.service.component.org.CourseDefaultTeachingClassSync(teachingClassMapper),
                     org.mockito.Mockito.mock(com.aicourse.course.domain.SemesterService.class),
                     questionMapper,
-                    org.mockito.Mockito.mock(com.aicourse.service.CourseDefinitionService.class),
+                    org.mockito.Mockito.mock(com.aicourse.course.domain.CourseDefinitionService.class),
                     org.mockito.Mockito.mock(com.aicourse.service.UserService.class));
             ReflectionTestUtils.setField(service, "baseMapper", courseMapper);
             return service;

@@ -2,7 +2,7 @@ package com.aicourse.controller;
 
 import com.aicourse.entity.Resource;
 import com.aicourse.security.ResourceAccessSupport;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.ResourceService;

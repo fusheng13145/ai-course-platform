@@ -8,7 +8,9 @@ import com.aicourse.service.component.analytics.TeachingAnalyticsComponent;
 import com.aicourse.constant.SubmissionStatus;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.vo.CourseRiskPredictionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;

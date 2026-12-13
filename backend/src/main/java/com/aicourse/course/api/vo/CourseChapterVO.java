@@ -1,6 +1,6 @@
-package com.aicourse.vo;
+package com.aicourse.course.api.vo;
 
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import lombok.Data;
 
 import java.time.LocalDateTime;

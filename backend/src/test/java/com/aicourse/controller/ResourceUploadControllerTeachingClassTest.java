@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ResourceAccessSupport;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.FileUploadSessionService;

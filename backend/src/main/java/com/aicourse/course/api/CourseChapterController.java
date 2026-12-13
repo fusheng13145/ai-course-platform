@@ -1,4 +1,4 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,12 +8,12 @@ import com.aicourse.security.AccessSupport;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.dto.ChapterReorderDTO;
-import com.aicourse.dto.CourseChapterSaveDTO;
+import com.aicourse.course.api.dto.CourseChapterSaveDTO;
 import com.aicourse.entity.Course;
-import com.aicourse.vo.CourseChapterVO;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.api.vo.CourseChapterVO;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.TeacherCourseService;

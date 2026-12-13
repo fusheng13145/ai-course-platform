@@ -1,6 +1,6 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.CourseDefinition;
+import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
 import lombok.Data;

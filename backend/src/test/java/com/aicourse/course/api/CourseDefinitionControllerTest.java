@@ -1,8 +1,9 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
-import com.aicourse.entity.CourseDefinition;
+import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.CourseDefinitionService;
+import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.service.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

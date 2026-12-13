@@ -52,7 +52,7 @@ class DiscussionServiceImplTest {
     @Mock private CourseAccessControl courseAccessControl;
     // V46：发起人姓名批量解析与话题关联章节的归属校验
     @Mock private com.aicourse.service.UserService userService;
-    @Mock private com.aicourse.service.CourseChapterService chapterService;
+    @Mock private com.aicourse.course.domain.CourseChapterService chapterService;
     @Mock private com.aicourse.service.GradeService gradeService;
     @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @InjectMocks private DiscussionServiceImpl service;
@@ -461,7 +461,7 @@ class DiscussionServiceImplTest {
     void createTopic_rejectsForeignChapter() {
         DiscussionTopic t = topic(null, null);
         t.setChapterId(66L);
-        com.aicourse.entity.CourseChapter foreign = new com.aicourse.entity.CourseChapter();
+        com.aicourse.course.model.CourseChapter foreign = new com.aicourse.course.model.CourseChapter();
         foreign.setId(66L);
         foreign.setCourseId(2L);
         when(chapterService.getById(66L)).thenReturn(foreign);

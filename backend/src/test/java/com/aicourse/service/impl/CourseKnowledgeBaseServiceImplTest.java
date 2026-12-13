@@ -1,10 +1,10 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.RAGService;
 import com.aicourse.service.ResourceService;

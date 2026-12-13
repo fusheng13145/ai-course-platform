@@ -1,8 +1,9 @@
-package com.aicourse.controller;
-import com.aicourse.controller.CourseChapterController;
+package com.aicourse.course.api;
+import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.api.CourseChapterController;
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.model.CourseChapter;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.TeacherCourseService;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourseChapterControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.CourseChapterService chapterService;
+    private com.aicourse.course.domain.CourseChapterService chapterService;
     @MockitoBean
     private com.aicourse.service.CourseService courseService;
     @MockitoBean

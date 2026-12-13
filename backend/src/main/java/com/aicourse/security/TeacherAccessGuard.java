@@ -2,11 +2,11 @@ package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseService;
 import com.aicourse.service.QuestionService;

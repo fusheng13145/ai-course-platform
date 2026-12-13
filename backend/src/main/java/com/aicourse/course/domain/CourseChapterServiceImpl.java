@@ -1,4 +1,4 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.event.CourseCorpusChangedEvent;
@@ -6,11 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseChapterMapper;
+import com.aicourse.course.infrastructure.CourseChapterMapper;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.context.ApplicationEventPublisher;

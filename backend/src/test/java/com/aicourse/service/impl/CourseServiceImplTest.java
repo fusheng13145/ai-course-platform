@@ -46,7 +46,7 @@ class CourseServiceImplTest {
     private QuestionMapper questionMapper;
 
     @Mock
-    private com.aicourse.service.CourseDefinitionService definitionService;
+    private com.aicourse.course.domain.CourseDefinitionService definitionService;
 
     @Mock
     private com.aicourse.service.UserService userService;
@@ -201,7 +201,7 @@ class CourseServiceImplTest {
         teacher.setRole("TEACHER");
         when(userService.getById(7L)).thenReturn(teacher);
 
-        com.aicourse.entity.CourseDefinition definition = new com.aicourse.entity.CourseDefinition();
+        com.aicourse.course.model.CourseDefinition definition = new com.aicourse.course.model.CourseDefinition();
         definition.setId(10L);
         definition.setCode("CS101");
         definition.setName("计算机导论");

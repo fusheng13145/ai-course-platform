@@ -2,12 +2,12 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.Course;
-import com.aicourse.entity.CourseChapter;
+import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
-import com.aicourse.service.CourseChapterService;
+import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseCorpusVersionService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseKnowledgeBaseService;
