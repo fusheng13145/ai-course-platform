@@ -1,9 +1,9 @@
 package com.aicourse.assessment.domain.grade;
 
-import com.aicourse.entity.ClassroomQuizActivity;
-import com.aicourse.entity.ClassroomQuizAnswer;
-import com.aicourse.mapper.ClassroomQuizActivityMapper;
-import com.aicourse.mapper.ClassroomQuizAnswerMapper;
+import com.aicourse.learning.model.ClassroomQuizActivity;
+import com.aicourse.learning.model.ClassroomQuizAnswer;
+import com.aicourse.learning.infrastructure.ClassroomQuizActivityMapper;
+import com.aicourse.learning.infrastructure.ClassroomQuizAnswerMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Component;
 

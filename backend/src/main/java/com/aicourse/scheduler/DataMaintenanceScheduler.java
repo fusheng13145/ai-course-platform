@@ -1,15 +1,15 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.entity.LearningRecord;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.entity.UserSession;
 import com.aicourse.entity.VerificationCode;
-import com.aicourse.entity.VideoWatchSession;
-import com.aicourse.mapper.LearningRecordMapper;
+import com.aicourse.learning.model.VideoWatchSession;
+import com.aicourse.learning.infrastructure.LearningRecordMapper;
 import com.aicourse.mapper.OperationLogMapper;
 import com.aicourse.mapper.UserSessionMapper;
 import com.aicourse.mapper.VerificationCodeMapper;
-import com.aicourse.mapper.VideoWatchSessionMapper;
+import com.aicourse.learning.infrastructure.VideoWatchSessionMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

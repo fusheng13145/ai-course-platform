@@ -2,7 +2,7 @@ package com.aicourse.knowledge.api.vo;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.entity.Note;
+import com.aicourse.learning.model.Note;
 import lombok.Data;
 
 import java.math.BigDecimal;

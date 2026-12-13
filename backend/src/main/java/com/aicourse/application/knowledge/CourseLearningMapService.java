@@ -15,7 +15,7 @@ import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.vo.CourseLearningMapVO;
+import com.aicourse.learning.model.CourseLearningMapVO;
 import com.aicourse.vo.ResourceVOs;
 import com.aicourse.course.api.vo.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

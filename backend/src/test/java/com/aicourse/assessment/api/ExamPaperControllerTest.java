@@ -7,7 +7,7 @@ import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.security.ActivityVisibilityGuard;
-import com.aicourse.service.ActivityTargetService;
+import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.ExamSessionService;

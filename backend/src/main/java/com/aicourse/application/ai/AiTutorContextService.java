@@ -7,7 +7,7 @@ import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.vo.CourseLearningMapVO;
+import com.aicourse.learning.model.CourseLearningMapVO;
 import com.aicourse.vo.ResourceVOs;
 import com.aicourse.course.api.vo.TaskVO;
 import org.springframework.security.core.Authentication;

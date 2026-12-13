@@ -1,12 +1,13 @@
 package com.aicourse.application.course;
 
+import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.ActivityTargetService;
+import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.api.vo.TaskVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -169,7 +170,7 @@ class TaskApplicationServiceTest {
                 .when(activityVisibilityGuard).assertNotAdmin(teacher);
 
         BusinessException e = assertThrows(BusinessException.class,
-                () -> service.updateTargets(1L, new com.aicourse.dto.ActivityTargetDTO(), teacher));
+                () -> service.updateTargets(1L, new com.aicourse.learning.api.dto.ActivityTargetDTO(), teacher));
         assertEquals(ApiCode.FORBIDDEN, e.getCode());
         verify(taskService, never()).getById(1L);
     }

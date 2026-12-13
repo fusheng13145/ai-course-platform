@@ -1,19 +1,20 @@
 package com.aicourse.controller;
+import com.aicourse.learning.domain.LearningRecommendationService;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.controller.AIController;
 import com.aicourse.entity.AiChatMessage;
 import com.aicourse.entity.AiChatSession;
-import com.aicourse.entity.LearningPath;
+import com.aicourse.learning.model.LearningPath;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AiChatSessionService;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.LearningPathService;
-import com.aicourse.service.LearningRecordService;
+import com.aicourse.learning.domain.LearningPathService;
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.vo.QaAnswerVO;
 import com.aicourse.vo.QaSourceVO;
 import com.aicourse.vo.QaStreamVO;
@@ -67,11 +68,11 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.AnalyticsService analyticsService;
     @MockitoBean
-    private com.aicourse.service.LearningPathService learningPathService;
+    private com.aicourse.learning.domain.LearningPathService learningPathService;
     @MockitoBean
     private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
     @MockitoBean
-    private com.aicourse.service.LearningRecordService learningRecordService;
+    private com.aicourse.learning.domain.LearningRecordService learningRecordService;
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
@@ -81,7 +82,7 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @MockitoBean
-    private com.aicourse.service.LearningRecommendationService learningRecommendationService;
+    private com.aicourse.learning.domain.LearningRecommendationService learningRecommendationService;
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
 

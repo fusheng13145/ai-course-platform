@@ -1,11 +1,12 @@
 package com.aicourse.knowledge.domain;
 
+import com.aicourse.learning.model.MasteryVO;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
-import com.aicourse.service.component.learning.KnowledgeMasteryComponent;
+import com.aicourse.learning.domain.KnowledgeMasteryComponent;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -265,12 +266,12 @@ class KnowledgePointServiceTest {
         KnowledgePoint p2 = point(2L, "p2", 2);
         KnowledgePoint p4 = point(4L, "p4", 4);
         when(mapper.selectList(any())).thenReturn(List.of(p3, p1, p2, p4));
-        com.aicourse.vo.MasteryVO good = mastery(80, true, 2, 3);
-        com.aicourse.vo.MasteryVO weak = mastery(40, true, 1, 3);
-        com.aicourse.vo.MasteryVO noScore = mastery(null, true, 1, 3);
+        com.aicourse.learning.model.MasteryVO good = mastery(80, true, 2, 3);
+        com.aicourse.learning.model.MasteryVO weak = mastery(40, true, 1, 3);
+        com.aicourse.learning.model.MasteryVO noScore = mastery(null, true, 1, 3);
         when(masteryComponent.evaluate(anyList(), eq(1L))).thenReturn(
                 Map.of(1L, good, 2L, weak, 3L, noScore,
-                        4L, com.aicourse.vo.MasteryVO.unknown(2, "无证据")));
+                        4L, com.aicourse.learning.model.MasteryVO.unknown(2, "无证据")));
 
         List<Map<String, Object>> snapshot = service.masterySnapshot(1L, List.of(100L), 2);
         assertEquals(2, snapshot.size());
@@ -294,8 +295,8 @@ class KnowledgePointServiceTest {
         return p;
     }
 
-    private com.aicourse.vo.MasteryVO mastery(Integer score, boolean answered, int answeredCount, int total) {
-        com.aicourse.vo.MasteryVO vo = new com.aicourse.vo.MasteryVO();
+    private com.aicourse.learning.model.MasteryVO mastery(Integer score, boolean answered, int answeredCount, int total) {
+        com.aicourse.learning.model.MasteryVO vo = new com.aicourse.learning.model.MasteryVO();
         vo.setScore(score == null ? null : java.math.BigDecimal.valueOf(score));
         vo.setAnswered(answered);
         vo.setAnsweredQuestions(answeredCount);

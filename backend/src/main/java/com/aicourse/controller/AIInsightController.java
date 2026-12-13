@@ -10,7 +10,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.LearningRecommendationService;
+import com.aicourse.learning.domain.LearningRecommendationService;
 import com.aicourse.common.AiCallContext;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.tags.Tag;

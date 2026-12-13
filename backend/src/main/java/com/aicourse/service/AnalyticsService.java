@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import com.aicourse.vo.CourseRiskPredictionVO;
+import com.aicourse.learning.model.CourseRiskPredictionVO;
 
 /**
  * 数据统计分析业务接口

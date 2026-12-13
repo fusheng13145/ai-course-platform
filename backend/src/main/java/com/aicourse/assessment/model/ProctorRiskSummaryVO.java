@@ -1,5 +1,6 @@
 package com.aicourse.assessment.model;
 
+import com.aicourse.learning.model.VoteResultVO;
 import lombok.Data;
 
 import java.util.Map;

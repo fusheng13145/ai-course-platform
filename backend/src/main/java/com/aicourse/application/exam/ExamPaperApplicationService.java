@@ -1,9 +1,10 @@
 package com.aicourse.application.exam;
 
+import com.aicourse.learning.domain.KnowledgeMasteryComponent;
 import com.aicourse.common.ActivityTargetsPayload;
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.ActivityTargetDTO;
+import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.dto.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
@@ -19,7 +20,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
 import com.aicourse.security.RoleUtil;
-import com.aicourse.service.ActivityTargetService;
+import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;

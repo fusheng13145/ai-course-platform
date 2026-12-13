@@ -1,5 +1,6 @@
 package com.aicourse.util;
 
+import com.aicourse.learning.model.Vote;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.entity.User;
 import jakarta.servlet.http.HttpServletResponse;

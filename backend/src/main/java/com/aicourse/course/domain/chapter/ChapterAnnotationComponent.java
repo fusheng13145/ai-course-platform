@@ -2,10 +2,10 @@ package com.aicourse.course.domain.chapter;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.ChapterAnnotationSaveDTO;
-import com.aicourse.entity.ChapterAnnotation;
+import com.aicourse.course.model.ChapterAnnotation;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ChapterAnnotationMapper;
+import com.aicourse.course.infrastructure.ChapterAnnotationMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

@@ -18,7 +18,7 @@ import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.knowledge.api.vo.KnowledgeStudyContextVO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
-import com.aicourse.vo.MasteryVO;
+import com.aicourse.learning.model.MasteryVO;
 import com.aicourse.vo.ResourceVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;

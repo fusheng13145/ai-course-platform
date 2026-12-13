@@ -2,11 +2,11 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.LearningPathDTO;
+import com.aicourse.learning.api.dto.LearningPathDTO;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.exception.LLMUnavailableException;
 import com.aicourse.security.AIAccessSupport;
-import com.aicourse.service.LearningPathService;
+import com.aicourse.learning.domain.LearningPathService;
 import com.aicourse.common.AiCallContext;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

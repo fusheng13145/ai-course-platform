@@ -1,5 +1,7 @@
 package com.aicourse.assessment.domain.exam;
 
+import com.aicourse.learning.domain.WrongQuestionService;
+import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.Question;
 

@@ -2,10 +2,10 @@ package com.aicourse.course.domain.chapter;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.ChapterAnnotationSaveDTO;
-import com.aicourse.entity.ChapterAnnotation;
+import com.aicourse.course.model.ChapterAnnotation;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ChapterAnnotationMapper;
+import com.aicourse.course.infrastructure.ChapterAnnotationMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

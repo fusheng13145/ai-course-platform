@@ -1,5 +1,6 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;
 
@@ -32,7 +33,7 @@ import org.springframework.data.redis.core.ValueOperations;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.ExamPaper;
-import com.aicourse.entity.LearningRecord;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.entity.User;
@@ -55,7 +56,7 @@ class AdminAnalyticsComponentTest {
     private com.aicourse.assessment.domain.ExamPaperService examPaperService;
     private com.aicourse.assessment.domain.SubmissionService submissionService;
     private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
-    private com.aicourse.service.LearningRecordService learningRecordService;
+    private com.aicourse.learning.domain.LearningRecordService learningRecordService;
     private com.aicourse.course.domain.TaskService taskService;
     private ObjectMapper objectMapper;
 
@@ -80,7 +81,7 @@ class AdminAnalyticsComponentTest {
         examPaperService = mock(com.aicourse.assessment.domain.ExamPaperService.class);
         submissionService = mock(com.aicourse.assessment.domain.SubmissionService.class);
         enrollmentService = mock(com.aicourse.enrollment.domain.CourseEnrollmentService.class);
-        learningRecordService = mock(com.aicourse.service.LearningRecordService.class);
+        learningRecordService = mock(com.aicourse.learning.domain.LearningRecordService.class);
         taskService = mock(com.aicourse.course.domain.TaskService.class);
         objectMapper = new ObjectMapper();
     }

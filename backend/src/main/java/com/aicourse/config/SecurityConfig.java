@@ -1,5 +1,7 @@
 package com.aicourse.config;
 
+import com.aicourse.learning.api.LearningPathController;
+import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.security.JwtAuthenticationEntryPoint;
 import com.aicourse.security.JwtRequestFilter;

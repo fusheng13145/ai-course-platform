@@ -1,13 +1,18 @@
 package com.aicourse.controller;
+import com.aicourse.learning.domain.ClassroomActivityService;
+import com.aicourse.learning.domain.ClassroomQuizService;
+import com.aicourse.learning.model.ClassroomActivityVOs;
+import com.aicourse.learning.model.ClassroomQuizVOs;
+import com.aicourse.learning.model.VoteResultVO;
 import com.aicourse.controller.ControllerTestBase;
 
 import com.aicourse.controller.InteractionController;
-import com.aicourse.entity.SignIn;
-import com.aicourse.entity.SignInRecord;
-import com.aicourse.entity.Vote;
-import com.aicourse.entity.VoteRecord;
-import com.aicourse.service.SignInService;
-import com.aicourse.service.VoteService;
+import com.aicourse.learning.model.SignIn;
+import com.aicourse.learning.model.SignInRecord;
+import com.aicourse.learning.model.Vote;
+import com.aicourse.learning.model.VoteRecord;
+import com.aicourse.learning.domain.SignInService;
+import com.aicourse.learning.domain.VoteService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -32,13 +37,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class InteractionControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.SignInService signInService;
+    private com.aicourse.learning.domain.SignInService signInService;
     @MockitoBean
-    private com.aicourse.service.VoteService voteService;
+    private com.aicourse.learning.domain.VoteService voteService;
     @MockitoBean
-    private com.aicourse.service.ClassroomActivityService classroomActivityService;
+    private com.aicourse.learning.domain.ClassroomActivityService classroomActivityService;
     @MockitoBean
-    private com.aicourse.service.ClassroomQuizService classroomQuizService;
+    private com.aicourse.learning.domain.ClassroomQuizService classroomQuizService;
 
     // ===================== 签到（教师/管理员） =====================
 
@@ -411,7 +416,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @DisplayName("GET /interaction/vote/1/result - 查询投票结果返回200，计数字段透传")
     void voteResult_authorized_passes_security() throws Exception {
         when(voteService.result(eq(1L)))
-                .thenReturn(new com.aicourse.vo.VoteResultVO(5L, java.util.Collections.emptyMap(), java.util.Collections.emptyList(), "SINGLE"));
+                .thenReturn(new com.aicourse.learning.model.VoteResultVO(5L, java.util.Collections.emptyMap(), java.util.Collections.emptyList(), "SINGLE"));
         mockMvc.perform(get("/interaction/vote/1/result").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
@@ -513,7 +518,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /interaction/rush - 教师发起抢答返回200")
     void createRush_ok() throws Exception {
-        com.aicourse.vo.ClassroomActivityVOs.RushVO vo = new com.aicourse.vo.ClassroomActivityVOs.RushVO();
+        com.aicourse.learning.model.ClassroomActivityVOs.RushVO vo = new com.aicourse.learning.model.ClassroomActivityVOs.RushVO();
         vo.setId(8L);
         vo.setQuestion("题目");
         vo.setStatus("OPEN");
@@ -539,7 +544,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /interaction/rush/1/buzz - 学生抢答返回胜者")
     void buzz_ok() throws Exception {
-        com.aicourse.vo.ClassroomActivityVOs.RushVO vo = new com.aicourse.vo.ClassroomActivityVOs.RushVO();
+        com.aicourse.learning.model.ClassroomActivityVOs.RushVO vo = new com.aicourse.learning.model.ClassroomActivityVOs.RushVO();
         vo.setId(1L);
         vo.setWinnerId(1L);
         vo.setWinnerName("张三");
@@ -554,8 +559,8 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /interaction/random-student - 教师随机选人返回学生")
     void randomStudent_ok() throws Exception {
-        com.aicourse.vo.ClassroomActivityVOs.RandomStudentVO vo =
-                new com.aicourse.vo.ClassroomActivityVOs.RandomStudentVO();
+        com.aicourse.learning.model.ClassroomActivityVOs.RandomStudentVO vo =
+                new com.aicourse.learning.model.ClassroomActivityVOs.RandomStudentVO();
         vo.setStudentId(5L);
         vo.setName("李四");
         when(classroomActivityService.pickRandomStudent(eq(3L), eq(1L), any())).thenReturn(vo);
@@ -572,7 +577,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /interaction/quiz - 教师发起随堂练习返回200")
     void createQuiz_ok() throws Exception {
-        com.aicourse.vo.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.vo.ClassroomQuizVOs.ActivityVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.learning.model.ClassroomQuizVOs.ActivityVO();
         vo.setId(21L);
         vo.setTitle("第4章 随堂练习");
         vo.setStatus("OPEN");
@@ -602,12 +607,12 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /interaction/quiz/course/3/student - 学生取题不含答案")
     void listQuizForStudent_hidesAnswer() throws Exception {
-        com.aicourse.vo.ClassroomQuizVOs.StudentActivityVO activity =
-                new com.aicourse.vo.ClassroomQuizVOs.StudentActivityVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.StudentActivityVO activity =
+                new com.aicourse.learning.model.ClassroomQuizVOs.StudentActivityVO();
         activity.setId(21L);
         activity.setTitle("第4章 随堂练习");
         activity.setSubmitted(false);
-        com.aicourse.vo.ClassroomQuizVOs.QuestionVO question = new com.aicourse.vo.ClassroomQuizVOs.QuestionVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.QuestionVO question = new com.aicourse.learning.model.ClassroomQuizVOs.QuestionVO();
         question.setId(101L);
         question.setContent("题干");
         activity.setQuestions(List.of(question));
@@ -623,7 +628,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /interaction/quiz/21/submit - 学生提交返回即时得分")
     void submitQuiz_ok() throws Exception {
-        com.aicourse.vo.ClassroomQuizVOs.SubmitResultVO vo = new com.aicourse.vo.ClassroomQuizVOs.SubmitResultVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.SubmitResultVO vo = new com.aicourse.learning.model.ClassroomQuizVOs.SubmitResultVO();
         vo.setActivityId(21L);
         vo.setScore(new java.math.BigDecimal("5"));
         vo.setFullScore(new java.math.BigDecimal("10"));
@@ -650,7 +655,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /interaction/quiz/21/close - 教师结束并返回 CLOSED")
     void closeQuiz_ok() throws Exception {
-        com.aicourse.vo.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.vo.ClassroomQuizVOs.ActivityVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.ActivityVO vo = new com.aicourse.learning.model.ClassroomQuizVOs.ActivityVO();
         vo.setId(21L);
         vo.setStatus("CLOSED");
         when(classroomQuizService.close(eq(21L), eq(1L), any())).thenReturn(vo);
@@ -671,7 +676,7 @@ class InteractionControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /interaction/quiz/21/distribution - 教师看分布")
     void quizDistribution_ok() throws Exception {
-        com.aicourse.vo.ClassroomQuizVOs.DistributionVO vo = new com.aicourse.vo.ClassroomQuizVOs.DistributionVO();
+        com.aicourse.learning.model.ClassroomQuizVOs.DistributionVO vo = new com.aicourse.learning.model.ClassroomQuizVOs.DistributionVO();
         vo.setActivityId(21L);
         vo.setSubmittedCount(2);
         vo.setNotSubmittedCount(1);

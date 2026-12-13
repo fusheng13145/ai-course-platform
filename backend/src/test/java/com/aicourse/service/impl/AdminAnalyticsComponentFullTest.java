@@ -3,12 +3,12 @@ import com.aicourse.service.component.analytics.AdminAnalyticsComponent;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.entity.LearningRecord;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.entity.User;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
-import com.aicourse.service.LearningRecordService;
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.service.UserService;

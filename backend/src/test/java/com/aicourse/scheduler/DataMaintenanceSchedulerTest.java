@@ -1,10 +1,12 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.mapper.LearningRecordMapper;
+import com.aicourse.learning.model.LearningRecord;
+import com.aicourse.learning.model.VideoWatchSession;
+import com.aicourse.learning.infrastructure.LearningRecordMapper;
 import com.aicourse.mapper.OperationLogMapper;
 import com.aicourse.mapper.UserSessionMapper;
 import com.aicourse.mapper.VerificationCodeMapper;
-import com.aicourse.mapper.VideoWatchSessionMapper;
+import com.aicourse.learning.infrastructure.VideoWatchSessionMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -71,7 +73,7 @@ class DataMaintenanceSchedulerTest {
         // 时把参数值落入 paramNameValuePairs（供 runCleanup_usesDocumentedRetentionCutoffs 断言时间阈值）。
         for (Class<?> e : new Class<?>[]{com.aicourse.entity.VerificationCode.class,
                 com.aicourse.entity.UserSession.class, com.aicourse.entity.OperationLog.class,
-                com.aicourse.entity.LearningRecord.class, com.aicourse.entity.VideoWatchSession.class}) {
+                com.aicourse.learning.model.LearningRecord.class, com.aicourse.learning.model.VideoWatchSession.class}) {
             TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), e);
         }
     }
@@ -263,13 +265,13 @@ class DataMaintenanceSchedulerTest {
                 "操作日志截止应≈now-90d，实际=" + olCutoff);
 
         // 学习记录 / 观看会话：保留 180 天
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.LearningRecord>> lrCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.learning.model.LearningRecord>> lrCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(learningRecordMapper).delete(lrCap.capture());
         LocalDateTime lrCutoff = extractCutoff((AbstractWrapper<?, ?, ?>) lrCap.getValue());
         assertTrue(Duration.between(after.minusDays(180), lrCutoff).abs().compareTo(Duration.ofMinutes(5)) < 0,
                 "学习记录截止应≈now-180d，实际=" + lrCutoff);
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.VideoWatchSession>> vwCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.learning.model.VideoWatchSession>> vwCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(videoWatchSessionMapper).delete(vwCap.capture());
         LocalDateTime vwCutoff = extractCutoff((AbstractWrapper<?, ?, ?>) vwCap.getValue());
@@ -321,14 +323,14 @@ class DataMaintenanceSchedulerTest {
         assertTrue(olSql.contains("created_at <"), "操作日志应按 created_at 早于阈值删除，实际 SQL=" + olSql);
 
         // 学习记录：按 created_at
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.LearningRecord>> lrCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.learning.model.LearningRecord>> lrCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(learningRecordMapper).delete(lrCap.capture());
         String lrSql = sqlSegment(lrCap.getValue());
         assertTrue(lrSql.contains("created_at <"), "学习记录应按 created_at 早于阈值删除，实际 SQL=" + lrSql);
 
         // 观看会话：该表没有 created_at，保留策略只能落在 started_at 上（写错列会直接抛 SQL 异常或漏删）
-        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.VideoWatchSession>> vwCap =
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.learning.model.VideoWatchSession>> vwCap =
                 ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(videoWatchSessionMapper).delete(vwCap.capture());
         String vwSql = sqlSegment(vwCap.getValue());

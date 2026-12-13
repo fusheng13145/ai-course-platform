@@ -2,7 +2,7 @@ package com.aicourse.knowledge.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
-import com.aicourse.vo.MasteryVO;
+import com.aicourse.learning.model.MasteryVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.math.BigDecimal;

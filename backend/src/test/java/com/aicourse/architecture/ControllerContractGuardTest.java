@@ -1,5 +1,9 @@
 package com.aicourse.architecture;
 
+import com.aicourse.learning.api.dto.SignInSaveDTO;
+import com.aicourse.learning.api.dto.VoteCastDTO;
+import com.aicourse.learning.api.dto.VoteSaveDTO;
+import com.aicourse.learning.api.dto.WrongQuestionUpdateDTO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

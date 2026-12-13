@@ -2,7 +2,7 @@ package com.aicourse.assessment.api;
 
 import com.aicourse.application.exam.ExamPaperApplicationService;
 import com.aicourse.common.ApiResponse;
-import com.aicourse.dto.ActivityTargetDTO;
+import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -1,4 +1,5 @@
 package com.aicourse.assessment.api;
+import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.controller.QuestionAiController;
 
 import com.aicourse.controller.ControllerTestBase;
@@ -76,7 +77,7 @@ class QuestionControllerTest extends ControllerTestBase {
     @MockitoBean
     private CourseAccessControl courseAccessControl;
     @MockitoBean
-    private com.aicourse.service.QuestionPracticeService questionPracticeService;
+    private com.aicourse.learning.domain.QuestionPracticeService questionPracticeService;
 
     /** L1-07：追溯用例层单独打桩，控制器只验证路由与响应封装。 */
     @MockitoBean

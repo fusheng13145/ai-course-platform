@@ -14,7 +14,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.ExamPaperAccessControl;
-import com.aicourse.service.ActivityTargetService;
+import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;

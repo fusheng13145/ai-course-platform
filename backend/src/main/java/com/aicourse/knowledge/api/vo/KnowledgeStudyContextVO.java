@@ -1,5 +1,5 @@
 package com.aicourse.knowledge.api.vo;
-import com.aicourse.vo.MasteryVO;
+import com.aicourse.learning.model.MasteryVO;
 import com.aicourse.vo.ResourceVOs;
 
 import lombok.Data;

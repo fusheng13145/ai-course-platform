@@ -6,7 +6,7 @@ import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
-import com.aicourse.service.component.learning.KnowledgeMasteryComponent;
+import com.aicourse.learning.domain.KnowledgeMasteryComponent;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

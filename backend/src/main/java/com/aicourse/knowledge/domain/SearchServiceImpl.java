@@ -2,11 +2,11 @@ package com.aicourse.knowledge.domain;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.entity.Note;
+import com.aicourse.learning.model.Note;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.service.NoteService;
+import com.aicourse.learning.domain.NoteService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.knowledge.domain.SearchService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

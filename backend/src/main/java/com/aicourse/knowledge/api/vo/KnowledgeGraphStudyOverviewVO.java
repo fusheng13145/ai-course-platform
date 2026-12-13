@@ -1,5 +1,6 @@
 package com.aicourse.knowledge.api.vo;
 
+import com.aicourse.learning.model.MasteryVO;
 import lombok.Data;
 
 import java.math.BigDecimal;

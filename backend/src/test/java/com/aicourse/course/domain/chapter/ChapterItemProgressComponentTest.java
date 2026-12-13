@@ -1,18 +1,20 @@
 package com.aicourse.course.domain.chapter;
 
+import com.aicourse.learning.domain.LearningRecordService;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.common.ApiCode;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.entity.VideoLearningRecord;
+import com.aicourse.learning.model.VideoLearningRecord;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.VideoLearningRecordService;
+import com.aicourse.learning.domain.VideoLearningRecordService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -72,7 +74,7 @@ class ChapterItemProgressComponentTest {
     @Mock private CourseChapterService chapterService;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
-    @Mock private com.aicourse.service.LearningRecordService learningRecordService;
+    @Mock private com.aicourse.learning.domain.LearningRecordService learningRecordService;
     @InjectMocks private ChapterItemProgressComponent component;
 
     @BeforeEach
@@ -255,10 +257,10 @@ class ChapterItemProgressComponentTest {
 
         component.report(STUDENT, COURSE, 5L, dwell(600));
 
-        ArgumentCaptor<com.aicourse.entity.LearningRecord> captor =
-                ArgumentCaptor.forClass(com.aicourse.entity.LearningRecord.class);
+        ArgumentCaptor<com.aicourse.learning.model.LearningRecord> captor =
+                ArgumentCaptor.forClass(com.aicourse.learning.model.LearningRecord.class);
         verify(learningRecordService).save(captor.capture());
-        com.aicourse.entity.LearningRecord record = captor.getValue();
+        com.aicourse.learning.model.LearningRecord record = captor.getValue();
         assertEquals(ChapterItemProgressComponent.MAX_FIRST_DWELL_SECONDS, record.getDuration(),
                 "学习时长只认服务端入账后的增量，不是客户端上报值");
         assertEquals(STUDENT, record.getUserId());
@@ -272,7 +274,7 @@ class ChapterItemProgressComponentTest {
     void studyTimeAccumulatesIntoSingleDailyRow() {
         item(ChapterItem.TYPE_PAGE, true, null);
         when(progressMapper.selectOne(any())).thenReturn(null);
-        com.aicourse.entity.LearningRecord existing = new com.aicourse.entity.LearningRecord();
+        com.aicourse.learning.model.LearningRecord existing = new com.aicourse.learning.model.LearningRecord();
         existing.setId(9L);
         existing.setDuration(30);
         when(learningRecordService.getOne(any(), eq(false))).thenReturn(existing);

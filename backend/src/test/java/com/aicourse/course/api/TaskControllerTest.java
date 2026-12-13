@@ -5,7 +5,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.ActivityVisibilityGuard;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.ActivityTargetService;
+import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.model.Task;

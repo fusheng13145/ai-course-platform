@@ -1,9 +1,10 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.SignIn;
-import com.aicourse.entity.SignInRecord;
-import com.aicourse.entity.Vote;
-import com.aicourse.entity.VoteRecord;
+import com.aicourse.learning.domain.SignInServiceImpl;
+import com.aicourse.learning.model.SignIn;
+import com.aicourse.learning.model.SignInRecord;
+import com.aicourse.learning.model.Vote;
+import com.aicourse.learning.model.VoteRecord;
 import lombok.Data;
 
 import java.time.LocalDateTime;

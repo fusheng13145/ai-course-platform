@@ -8,7 +8,7 @@ import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.WrongQuestionService;
+import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.exam.ExamSessionShuffleComponent;
 import com.aicourse.assessment.model.AutoGradeResultVO;
 import com.fasterxml.jackson.core.type.TypeReference;

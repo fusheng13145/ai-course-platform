@@ -4,7 +4,7 @@ import com.aicourse.common.PagedResponse;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.QuestionAccessSupport;
-import com.aicourse.service.QuestionPracticeService;
+import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;
 import com.aicourse.assessment.model.QuestionStatsVO;

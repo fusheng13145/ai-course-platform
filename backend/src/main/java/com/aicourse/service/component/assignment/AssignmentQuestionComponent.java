@@ -5,7 +5,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.service.AssignmentQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.WrongQuestionService;
+import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.question.QuestionGradingComponent;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

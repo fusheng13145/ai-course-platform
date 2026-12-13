@@ -15,7 +15,7 @@ import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.knowledge.api.vo.KnowledgeStudyContextVO;
-import com.aicourse.vo.MasteryVO;
+import com.aicourse.learning.model.MasteryVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

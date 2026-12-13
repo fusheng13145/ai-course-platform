@@ -1,5 +1,6 @@
 package com.aicourse.assessment.domain;
 
+import com.aicourse.learning.domain.WrongQuestionServiceImpl;
 import com.aicourse.knowledge.domain.KnowledgePointServiceImpl;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.slf4j.Logger;

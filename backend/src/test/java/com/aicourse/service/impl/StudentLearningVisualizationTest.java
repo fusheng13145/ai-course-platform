@@ -1,21 +1,23 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.learning.domain.StudentLearningServiceImpl;
+import com.aicourse.learning.domain.StudentTodoComponent;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.LearningRecord;
-import com.aicourse.entity.WrongQuestion;
+import com.aicourse.learning.model.LearningRecord;
+import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamSessionService;
-import com.aicourse.service.LearningRecordService;
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.service.NotificationService;
-import com.aicourse.service.SignInService;
+import com.aicourse.learning.domain.SignInService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.student.StudentDashboardComponent;
-import com.aicourse.service.component.student.StudentVisualizationComponent;
+import com.aicourse.learning.domain.WrongQuestionService;
+import com.aicourse.learning.domain.StudentDashboardComponent;
+import com.aicourse.learning.domain.StudentVisualizationComponent;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +60,7 @@ class StudentLearningVisualizationTest {
     @Mock private AnalyticsService analyticsService;
     @Mock private LearningRecordService learningRecordService;
     @Mock private WrongQuestionService wrongQuestionService;
-    @Mock private com.aicourse.service.component.student.StudentTodoComponent todoComponent;
+    @Mock private com.aicourse.learning.domain.StudentTodoComponent todoComponent;
 
     private StudentLearningServiceImpl service;
 

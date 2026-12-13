@@ -1,5 +1,6 @@
 package com.aicourse.vo;
 
+import com.aicourse.learning.model.VoteResultVO;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 

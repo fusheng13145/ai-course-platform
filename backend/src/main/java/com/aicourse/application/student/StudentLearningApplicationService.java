@@ -1,25 +1,29 @@
 package com.aicourse.application.student;
 
+import com.aicourse.learning.api.LearningRecordController;
+import com.aicourse.learning.api.StudentController;
+import com.aicourse.learning.model.LearningProgressVOs;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.entity.WrongQuestion;
+import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.enrollment.domain.TeachingClassService;
-import com.aicourse.service.LearningRecordService;
-import com.aicourse.service.WrongQuestionService;
+import com.aicourse.learning.domain.LearningRecordService;
+import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.vo.CourseDetailVO;
 import com.aicourse.vo.CourseVOs;
 import com.aicourse.assessment.model.SubmissionVO;
 import com.aicourse.course.api.vo.TaskVO;
 import com.aicourse.enrollment.model.TeachingClassOptionVO;
-import com.aicourse.vo.WrongQuestionVOs;
+import com.aicourse.learning.model.WrongQuestionVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
@@ -170,10 +174,10 @@ public class StudentLearningApplicationService {
     // ==================== 学习记录 ====================
 
     /** 我的学习记录（3E-05E：从 LearningRecordController 下移，原口径仅按 userId、无排序）。 */
-    public List<com.aicourse.vo.LearningProgressVOs.RecordVO> myRecords(Long userId) {
-        return com.aicourse.vo.LearningProgressVOs.RecordVO.from(
-                learningRecordService.list(new LambdaQueryWrapper<com.aicourse.entity.LearningRecord>()
-                        .eq(com.aicourse.entity.LearningRecord::getUserId, userId)));
+    public List<com.aicourse.learning.model.LearningProgressVOs.RecordVO> myRecords(Long userId) {
+        return com.aicourse.learning.model.LearningProgressVOs.RecordVO.from(
+                learningRecordService.list(new LambdaQueryWrapper<com.aicourse.learning.model.LearningRecord>()
+                        .eq(com.aicourse.learning.model.LearningRecord::getUserId, userId)));
     }
 
     // ==================== 错题本分页出参 ====================

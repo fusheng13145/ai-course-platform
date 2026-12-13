@@ -1,5 +1,6 @@
 package com.aicourse.assessment.api;
 
+import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.controller.QuestionAiController;
 
 import com.aicourse.controller.ControllerTestBase;
@@ -64,7 +65,7 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.security.CourseAccessControl courseAccessControl;
     @MockitoBean
-    private com.aicourse.service.QuestionPracticeService questionPracticeService;
+    private com.aicourse.learning.domain.QuestionPracticeService questionPracticeService;
 
     /** L1-07：本类不触达追溯端点，仅为满足控制器构造依赖。 */
     @MockitoBean

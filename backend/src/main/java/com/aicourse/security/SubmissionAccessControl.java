@@ -1,5 +1,6 @@
 package com.aicourse.security;
 
+import com.aicourse.learning.api.StudentController;
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;

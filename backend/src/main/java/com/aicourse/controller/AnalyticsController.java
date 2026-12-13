@@ -15,7 +15,7 @@ import com.aicourse.service.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
-import com.aicourse.vo.CourseRiskPredictionVO;
+import com.aicourse.learning.model.CourseRiskPredictionVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

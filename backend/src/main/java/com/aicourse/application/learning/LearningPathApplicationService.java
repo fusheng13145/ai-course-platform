@@ -1,10 +1,11 @@
 package com.aicourse.application.learning;
 
-import com.aicourse.entity.LearningPath;
-import com.aicourse.entity.LearningPathNode;
-import com.aicourse.service.LearningPathNodeService;
-import com.aicourse.service.LearningPathService;
-import com.aicourse.vo.LearningPathVOs;
+import com.aicourse.learning.api.LearningPathController;
+import com.aicourse.learning.model.LearningPath;
+import com.aicourse.learning.model.LearningPathNode;
+import com.aicourse.learning.domain.LearningPathNodeService;
+import com.aicourse.learning.domain.LearningPathService;
+import com.aicourse.learning.model.LearningPathVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 

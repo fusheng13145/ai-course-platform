@@ -1,11 +1,12 @@
 package com.aicourse.controller;
 
+import com.aicourse.learning.api.LearningPathController;
 import com.aicourse.application.learning.LearningPathApplicationService;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.LearningPathNodeService;
-import com.aicourse.service.LearningPathService;
+import com.aicourse.learning.domain.LearningPathNodeService;
+import com.aicourse.learning.domain.LearningPathService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

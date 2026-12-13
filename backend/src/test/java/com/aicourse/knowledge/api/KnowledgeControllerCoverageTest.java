@@ -16,7 +16,7 @@ import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.knowledge.model.KnowledgeGraphDataVO;
-import com.aicourse.vo.MasteryVO;
+import com.aicourse.learning.model.MasteryVO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

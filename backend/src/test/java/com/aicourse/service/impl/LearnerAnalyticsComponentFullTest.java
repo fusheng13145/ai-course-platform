@@ -5,9 +5,9 @@ import com.aicourse.assessment.domain.*;
 import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.entity.LearningRecord;
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
-import com.aicourse.service.LearningRecordService;
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

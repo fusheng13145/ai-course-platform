@@ -24,7 +24,9 @@ class OpenApiTagCoverageTest {
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
         scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
 
-        var controllers = scanner.findCandidateComponents("com.aicourse.controller");
+        // B4 域切片后控制器迁出 com.aicourse.controller，扫描根改为 com.aicourse，
+        // 否则「零控制器/少控制器也全绿」。数量下限仍防止扫描范围写错。
+        var controllers = scanner.findCandidateComponents("com.aicourse");
         assertThat(controllers).as("控制器扫描结果").hasSizeGreaterThan(50);
 
         for (var bean : controllers) {

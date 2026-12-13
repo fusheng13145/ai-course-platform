@@ -1,7 +1,8 @@
 package com.aicourse.util;
 
+import com.aicourse.learning.domain.WrongQuestionServiceImpl;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.entity.WrongQuestion;
+import com.aicourse.learning.model.WrongQuestion;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;

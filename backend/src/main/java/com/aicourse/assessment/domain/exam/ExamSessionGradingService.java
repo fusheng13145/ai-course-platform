@@ -1,5 +1,7 @@
 package com.aicourse.assessment.domain.exam;
 
+import com.aicourse.learning.domain.WrongQuestionServiceImpl;
+import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.assessment.model.*;
 
 import com.aicourse.constant.ExamSessionStatus;
@@ -12,7 +14,7 @@ import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.aicourse.assessment.domain.QuestionService;
-import com.aicourse.service.WrongQuestionService;
+import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.exam.ExamSessionShuffleComponent;
 import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.util.WrongQuestionSnapshotUtil;

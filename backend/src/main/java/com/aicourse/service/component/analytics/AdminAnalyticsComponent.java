@@ -1,5 +1,6 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;
 
@@ -32,7 +33,7 @@ import com.aicourse.common.RoleConstants;
 import com.aicourse.service.UserService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;
-import com.aicourse.service.LearningRecordService;
+import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

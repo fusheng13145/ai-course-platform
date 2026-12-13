@@ -1,4 +1,5 @@
 package com.aicourse.service.impl;
+import com.aicourse.learning.domain.LearningRiskService;
 import com.aicourse.enrollment.model.*;
 import com.aicourse.enrollment.domain.*;
 
@@ -29,7 +30,7 @@ import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.assessment.domain.ExamPaperService;
-import com.aicourse.vo.CourseRiskPredictionVO;
+import com.aicourse.learning.model.CourseRiskPredictionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
