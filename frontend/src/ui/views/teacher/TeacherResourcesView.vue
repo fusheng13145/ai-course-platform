@@ -74,6 +74,13 @@
               浏览 {{ statsOf(group.courseId)?.totalViewCount ?? 0 }} · 下载
               {{ statsOf(group.courseId)?.totalDownloadCount ?? 0 }}
             </span>
+            <button
+              class="btn btn-sm btn-ghost"
+              :disabled="syncingCourseId === group.courseId"
+              @click="syncCorpus(group.courseId)"
+            >
+              {{ syncingCourseId === group.courseId ? '同步中…' : '同步知识库' }}
+            </button>
             <button class="btn btn-sm btn-ghost" @click="openUpload(group.courseId)">
               上传资源
             </button>
@@ -291,6 +298,7 @@ import {
   getResourceAccessStats,
   getResourceList,
   getResourceStats,
+  rebuildCourseCorpus,
 } from '@/api/resource'
 import { getTeachingClasses } from '@/api/teachingClass'
 import knowledgeApi from '@/api/knowledge'
@@ -377,6 +385,7 @@ const previewOpen = ref(false)
 const previewRow = ref<{ id: number; fileName: string; fileType: string } | null>(null)
 const uploadOpen = ref(false)
 const uploadCourseId = ref(0)
+const syncingCourseId = ref(0)
 const classesByCourse = ref(new Map<number, TeachingClassOption[]>())
 
 const scopeOpen = ref(false)
@@ -600,6 +609,31 @@ async function saveScope() {
     scopeClassError.value = '班级范围保存失败；请确认教学班已启用后重试'
   } finally {
     scopeSaving.value = false
+  }
+}
+
+/** 上传只落库；教师批量上传后点一次同步，把新增资源送入 RAG 候选集。 */
+async function syncCorpus(courseId: number) {
+  if (syncingCourseId.value) return
+  syncingCourseId.value = courseId
+  try {
+    const data = unwrap(await rebuildCourseCorpus(courseId)) as Record<string, unknown> | null
+    const mode = String(data?.ragSync ?? '')
+    const stale = Number(data?.stale ?? 0)
+    if (mode === 'FAILED') {
+      toast('知识库同步失败，请稍后重试', 'danger')
+    } else if (mode === 'UNAVAILABLE') {
+      toast('知识库引擎不可用，未执行同步', 'warn')
+    } else if (mode === 'SKIPPED') {
+      toast('该课程无需同步知识库', 'warn')
+    } else {
+      toast(`知识库已同步（残留 ${Number.isFinite(stale) ? stale : 0} 条）`, 'ok')
+    }
+  } catch (err) {
+    logger.error(`同步课程 ${courseId} 知识库失败`, err)
+    toast('知识库同步失败，请稍后重试', 'danger')
+  } finally {
+    syncingCourseId.value = 0
   }
 }
 

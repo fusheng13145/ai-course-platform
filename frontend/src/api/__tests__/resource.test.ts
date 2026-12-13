@@ -61,6 +61,7 @@ const CONTRACT: Array<
     [{ params: { from: '2026-12-01', to: '2026-12-11' } }],
   ],
   ['getChapterResources', 'get', '/resources/chapter/12', [12], []],
+  ['rebuildCourseCorpus', 'post', '/resources/course/3/rebuild-corpus', [3], []],
 ]
 
 describe('resource API 契约（方法 / URL / 参数）', () => {

@@ -196,6 +196,10 @@ export const bindResourceTeachingClass = (
     ApiEnvelope<ApiData>
   >
 
+/** 手动重建课程语料并复查；上传只落库，教师用此入口把新增资源送入 RAG。 */
+export const rebuildCourseCorpus = (courseId: number | string): Promise<ApiEnvelope<ApiData>> =>
+  request.post(`/resources/course/${courseId}/rebuild-corpus`) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -217,4 +221,5 @@ export default {
   getChapterResources,
   bindResourceChapter,
   bindResourceTeachingClass,
+  rebuildCourseCorpus,
 }

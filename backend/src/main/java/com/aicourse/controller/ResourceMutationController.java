@@ -24,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -131,6 +132,13 @@ public class ResourceMutationController {
         }
         resource.setChapterId(chapterId);
         resourceService.updateById(resource);
+        // 章节绑定决定资源是否进入候选（未发布章节会被排除），落库后同步一次索引。
+        try {
+            resourceLifecycleService.reconcile(resource.getCourseId());
+        } catch (RuntimeException e) {
+            log.warn("资源章节归属变更后语料同步失败: id={}, courseId={}, reason={}",
+                    id, resource.getCourseId(), e.getMessage());
+        }
         return ApiResponse.success("章节归属已更新");
     }
 
@@ -172,6 +180,23 @@ public class ResourceMutationController {
                     id, resource.getCourseId(), e.getMessage());
         }
         return ApiResponse.success("班级可见范围已更新");
+    }
+
+    /**
+     * 手动重建课程语料并复查。
+     *
+     * <p>上传接口只落库，不阻塞在索引构建上；教师可在资源中心批量上传后点一次
+     * “同步知识库”，把新增资源送入 RAG 候选集，并拿到 stale/missing 复查结果。</p>
+     */
+    @PostMapping("/course/{courseId}/rebuild-corpus")
+    @PreAuthorize("hasRole('TEACHER')")
+    public ApiResponse<Map<String, Object>> rebuildCourseCorpus(@PathVariable Long courseId,
+                                                                Authentication auth) {
+        if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
+            return ApiResponse.error(ApiCode.FORBIDDEN, "无权同步该课程知识库");
+        }
+        Map<String, Object> result = resourceLifecycleService.reconcile(courseId);
+        return ApiResponse.success("知识库同步完成", result);
     }
 
     /**

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getResourceAccessStats: vi.fn(),
   changeLifecycle: vi.fn(),
   bindResourceTeachingClass: vi.fn(),
+  rebuildCourseCorpus: vi.fn(),
   getTeachingClasses: vi.fn(),
   getKnowledgePoints: vi.fn(),
   getResourcePoints: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@/api/resource', () => ({
   getResourceAccessStats: mocks.getResourceAccessStats,
   changeLifecycle: mocks.changeLifecycle,
   bindResourceTeachingClass: mocks.bindResourceTeachingClass,
+  rebuildCourseCorpus: mocks.rebuildCourseCorpus,
 }))
 
 vi.mock('@/api/teachingClass', () => ({
@@ -139,6 +141,10 @@ beforeEach(() => {
     }),
   )
   mocks.bindResourceTeachingClass.mockResolvedValue({ code: 200, data: null })
+  mocks.rebuildCourseCorpus.mockResolvedValue({
+    code: 200,
+    data: { ragSync: 'ENGINE', stale: 0 },
+  })
   mocks.getKnowledgePoints.mockResolvedValue({
     code: 200,
     data: [
@@ -254,6 +260,18 @@ describe('教师资源中心', () => {
 
     expect(mocks.bindResourceTeachingClass).toHaveBeenCalledWith(11, null)
     expect(mocks.toast).toHaveBeenCalledWith('班级范围已更新', 'ok')
+  })
+
+  it('课程卡片可手动同步知识库，并把复查残留数反馈给教师', async () => {
+    const wrapper = mount(TeacherResourcesView, { global: { stubs } })
+    await flushPromises()
+
+    const sync = wrapper.findAll('button').find((node) => node.text() === '同步知识库')!
+    await sync.trigger('click')
+    await flushPromises()
+
+    expect(mocks.rebuildCourseCorpus).toHaveBeenCalledWith(1)
+    expect(mocks.toast).toHaveBeenCalledWith('知识库已同步（残留 0 条）', 'ok')
   })
 
   it('类型筛选与关键字搜索只保留匹配资源', async () => {
