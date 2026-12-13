@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.LearningPathNodeController;
 import com.aicourse.entity.LearningPath;
 import com.aicourse.entity.LearningPathNode;

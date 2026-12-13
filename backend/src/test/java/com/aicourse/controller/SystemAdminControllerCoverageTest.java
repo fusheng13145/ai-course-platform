@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;

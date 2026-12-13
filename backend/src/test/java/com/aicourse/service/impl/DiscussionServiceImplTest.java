@@ -53,8 +53,8 @@ class DiscussionServiceImplTest {
     // V46：发起人姓名批量解析与话题关联章节的归属校验
     @Mock private com.aicourse.service.UserService userService;
     @Mock private com.aicourse.course.domain.CourseChapterService chapterService;
-    @Mock private com.aicourse.service.GradeService gradeService;
-    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.assessment.domain.GradeService gradeService;
+    @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @InjectMocks private DiscussionServiceImpl service;
 
     @BeforeEach
@@ -993,19 +993,19 @@ class DiscussionServiceImplTest {
         unscored.setAuthorId(4L);
         when(postMapper.selectList(any())).thenReturn(List.of(scored80, scored90, unscored));
 
-        com.aicourse.entity.GradePolicy policy = new com.aicourse.entity.GradePolicy();
+        com.aicourse.assessment.model.GradePolicy policy = new com.aicourse.assessment.model.GradePolicy();
         policy.setId(7L);
         policy.setCourseId(1L);
         when(gradeService.getPolicy(1L)).thenReturn(policy);
-        com.aicourse.vo.FinalGradeVO finalGrade = new com.aicourse.vo.FinalGradeVO();
+        com.aicourse.assessment.model.FinalGradeVO finalGrade = new com.aicourse.assessment.model.FinalGradeVO();
         finalGrade.setComponents(List.of(
-                new com.aicourse.vo.GradeComponentDetailVO("DISCUSSION_PARTICIPATION", "讨论参与",
+                new com.aicourse.assessment.model.GradeComponentDetailVO("DISCUSSION_PARTICIPATION", "讨论参与",
                         10, new java.math.BigDecimal("66.67"), new java.math.BigDecimal("6.67"), true,
                         "discussion_participation"),
-                new com.aicourse.vo.GradeComponentDetailVO("DISCUSSION", "讨论质量",
+                new com.aicourse.assessment.model.GradeComponentDetailVO("DISCUSSION", "讨论质量",
                         20, new java.math.BigDecimal("85.00"), new java.math.BigDecimal("17.00"), true,
                         "discussion_quality"),
-                new com.aicourse.vo.GradeComponentDetailVO("exam", "考试", 70,
+                new com.aicourse.assessment.model.GradeComponentDetailVO("exam", "考试", 70,
                         new java.math.BigDecimal("90"), new java.math.BigDecimal("63"), true, "exam")));
         when(gradeService.computeFinal(7L, 4L)).thenReturn(finalGrade);
 

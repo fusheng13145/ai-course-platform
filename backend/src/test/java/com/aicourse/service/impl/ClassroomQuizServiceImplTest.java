@@ -12,7 +12,7 @@ import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
+import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.service.component.question.QuestionGradingComponent;
 import com.aicourse.vo.ClassroomQuizVOs;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

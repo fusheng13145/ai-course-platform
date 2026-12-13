@@ -1,5 +1,6 @@
 package com.aicourse.vo;
 
+import com.aicourse.assessment.model.GradeComponentDetailVO;
 import lombok.Data;
 
 import java.math.BigDecimal;

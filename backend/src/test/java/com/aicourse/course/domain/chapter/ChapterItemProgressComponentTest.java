@@ -71,7 +71,7 @@ class ChapterItemProgressComponentTest {
     @Mock private VideoLearningRecordService videoLearningRecordService;
     @Mock private CourseChapterService chapterService;
     @Mock private CourseEnrollmentService enrollmentService;
-    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @Mock private com.aicourse.service.LearningRecordService learningRecordService;
     @InjectMocks private ChapterItemProgressComponent component;
 

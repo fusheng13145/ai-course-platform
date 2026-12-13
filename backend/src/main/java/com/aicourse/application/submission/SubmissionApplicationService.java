@@ -3,7 +3,7 @@ package com.aicourse.application.submission;
 import com.aicourse.common.ApiCode;
 import com.aicourse.constant.SubmissionStatus;
 import com.aicourse.dto.AssignmentSubmitDTO;
-import com.aicourse.dto.GradeDTO;
+import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.dto.SubmissionCreateDTO;
 import com.aicourse.dto.SubmissionResubmitDTO;
 import com.aicourse.entity.CourseEnrollment;

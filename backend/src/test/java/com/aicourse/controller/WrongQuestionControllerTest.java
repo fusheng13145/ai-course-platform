@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.knowledge.api.vo.KnowledgeProfileVO;
 import com.aicourse.controller.WrongQuestionController;
 import com.aicourse.entity.Question;

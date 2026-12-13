@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.common.ApiResponse;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.AuthService;

@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.assessment.model.*;
+import com.aicourse.assessment.domain.*;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,8 +19,8 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.ExamSessionService;
-import com.aicourse.service.ExamPaperService;
+import com.aicourse.assessment.domain.ExamSessionService;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.CourseEnrollmentService;
 

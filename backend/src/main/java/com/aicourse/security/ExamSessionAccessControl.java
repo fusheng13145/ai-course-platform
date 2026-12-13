@@ -3,13 +3,13 @@ package com.aicourse.security;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.ExamSessionService;
+import com.aicourse.assessment.domain.ExamPaperService;
+import com.aicourse.assessment.domain.ExamSessionService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 

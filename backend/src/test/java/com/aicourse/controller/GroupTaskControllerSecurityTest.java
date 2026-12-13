@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.service.GroupTaskService;
 import com.aicourse.vo.GroupTaskVOs;
 import org.junit.jupiter.api.Test;

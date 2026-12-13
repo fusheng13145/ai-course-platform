@@ -28,7 +28,7 @@ import org.springframework.data.redis.core.ValueOperations;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.ExamPaper;
+import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
@@ -49,7 +49,7 @@ class AdminAnalyticsComponentTest {
 
     private com.aicourse.service.UserService userService;
     private com.aicourse.course.domain.CourseService courseService;
-    private com.aicourse.service.ExamPaperService examPaperService;
+    private com.aicourse.assessment.domain.ExamPaperService examPaperService;
     private com.aicourse.service.SubmissionService submissionService;
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
     private com.aicourse.service.LearningRecordService learningRecordService;
@@ -74,7 +74,7 @@ class AdminAnalyticsComponentTest {
     void setUp() {
         userService = mock(com.aicourse.service.UserService.class);
         courseService = mock(com.aicourse.course.domain.CourseService.class);
-        examPaperService = mock(com.aicourse.service.ExamPaperService.class);
+        examPaperService = mock(com.aicourse.assessment.domain.ExamPaperService.class);
         submissionService = mock(com.aicourse.service.SubmissionService.class);
         enrollmentService = mock(com.aicourse.service.CourseEnrollmentService.class);
         learningRecordService = mock(com.aicourse.service.LearningRecordService.class);

@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.UserController;
 import com.aicourse.service.UserService;
 import com.aicourse.security.AdminScopeGuard;

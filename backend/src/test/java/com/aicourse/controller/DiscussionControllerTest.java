@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.common.ApiCode;
 import com.aicourse.controller.DiscussionController;
 import com.aicourse.entity.DiscussionPost;
@@ -490,7 +492,7 @@ class DiscussionControllerTest extends ControllerTestBase {
         stats.setPostCount(3);
         stats.setScoredPostCount(2);
         stats.setQualityScore(new java.math.BigDecimal("85.00"));
-        stats.setGradeComponents(List.of(new com.aicourse.vo.GradeComponentDetailVO(
+        stats.setGradeComponents(List.of(new com.aicourse.assessment.model.GradeComponentDetailVO(
                 "DISCUSSION", "讨论质量", 20, new java.math.BigDecimal("85.00"),
                 new java.math.BigDecimal("17.00"), true, "discussion_quality")));
         when(discussionService.studentStats(1L, 4L)).thenReturn(stats);

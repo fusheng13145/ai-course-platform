@@ -40,14 +40,14 @@ class ArchitectureTest {
     /** 控制器不得直接依赖 mapper（必须经 service 层） */
     @ArchTest
     static final ArchRule controllerShouldNotDependOnMapper =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().dependOnClassesThat().resideInAPackage("..mapper..");
 
     /** service 层不得反向依赖 controller 层 */
     @ArchTest
     static final ArchRule serviceShouldNotDependOnController =
             noClasses().that().resideInAPackage("..service..")
-                    .should().dependOnClassesThat().resideInAPackage("..controller..");
+                    .should().dependOnClassesThat().haveSimpleNameEndingWith("Controller");
 
     /** 实体不得依赖 service / controller / mapper（实体须为纯数据载体） */
     @ArchTest
@@ -65,19 +65,19 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule configShouldNotDependOnController =
             noClasses().that().resideInAPackage("..config..")
-                    .should().dependOnClassesThat().resideInAPackage("..controller..");
+                    .should().dependOnClassesThat().haveSimpleNameEndingWith("Controller");
 
     /** 安全组件不得依赖 controller（鉴权与作用域判定须可脱离 Web 入口独立测试） */
     @ArchTest
     static final ArchRule securityShouldNotDependOnController =
             noClasses().that().resideInAPackage("..security..")
-                    .should().dependOnClassesThat().resideInAPackage("..controller..");
+                    .should().dependOnClassesThat().haveSimpleNameEndingWith("Controller");
 
     /** 控制器不得直接读写 {@code User.adminScope} 字段：作用域判定必须统一经 AdminScopeGuard，
      * 防止各端点各自解释作用域语义（B-12-P-08 WP2）。 */
     @ArchTest
     static final ArchRule controllerShouldNotAccessAdminScopeField =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().accessField(User.class, "adminScope");
 
     /** service 实现类不得依赖其他 service 实现类（服务间只允许依赖接口，保持解耦）。
@@ -114,21 +114,21 @@ class ArchitectureTest {
     /** 控制器不得依赖 service 实现包（只允许依赖接口）。 */
     @ArchTest
     static final ArchRule controllerShouldNotDependOnServiceImpl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().dependOnClassesThat().resideInAPackage("com.aicourse.service.impl");
 
     /** 控制器不得直接依赖服务组件：组件是领域内部协作者，控制器只能接触接口/公共契约类型。
      * （{@code AiCallContext} 已迁至 {@code common} 以解除唯一一处例外） */
     @ArchTest
     static final ArchRule controllerShouldNotDependOnServiceComponent =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().dependOnClassesThat().resideInAPackage("..service.component..");
 
     /** 控制器不得直接依赖下游客户端（rag/kg/deepgraph/support）：HTTP 客户端只允许经
      * service/application 调用。{@code com.aicourse.integration} 根包的契约常量除外。 */
     @ArchTest
     static final ArchRule controllerShouldNotDependOnDownstreamClients =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "..integration.rag..", "..integration.kg..",
                             "..integration.deepgraph..", "..integration.support..");
@@ -137,7 +137,7 @@ class ArchitectureTest {
      * 控制器上挂事务会让「换个调用顺序」悄悄改变一致性语义（阶段3 迁移用户管理时移除了唯一一处）。 */
     @ArchTest
     static final ArchRule controllerMethodsShouldNotBeTransactional =
-            noMethods().that().areDeclaredInClassesThat().resideInAPackage("..controller..")
+            noMethods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Controller")
                     .should().beAnnotatedWith(org.springframework.transaction.annotation.Transactional.class);
 
     /** application 层不得反向依赖 web 层（controller）或持久化细节（mapper）。
@@ -162,7 +162,7 @@ class ArchitectureTest {
      * （3E-02 前 {@code SubmissionController} 独占 {@code aiGradingExecutor}，学生入口因此没有预批改）。 */
     @ArchTest
     static final ArchRule controllerShouldNotOwnAsyncExecutors =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .should().dependOnClassesThat().haveFullyQualifiedName("java.util.concurrent.Executor")
                     .orShould().dependOnClassesThat().haveFullyQualifiedName("java.util.concurrent.ExecutorService");
 
@@ -184,7 +184,7 @@ class ArchitectureTest {
      * {@code courseName} 回填全部下移到 {@code application.exam}，这里只是把「别再写回来」固定住。 */
     @ArchTest
     static final ArchRule examPaperControllersShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleNameStartingWith("ExamPaper")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
@@ -194,7 +194,7 @@ class ArchitectureTest {
      * 是为了失败时报出具体是哪个域又把 wrapper 写回来了。 */
     @ArchTest
     static final ArchRule examSessionControllersShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleNameStartingWith("ExamSession")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
@@ -204,7 +204,7 @@ class ArchitectureTest {
      * 是为了不把仍在使用 wrapper 的 {@code QuestionAiController} 一并卷入（另批处理）。 */
     @ArchTest
     static final ArchRule questionControllersShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleName("QuestionController")
                     .or().haveSimpleName("TeacherQuestionController")
                     .should().dependOnClassesThat()
@@ -230,7 +230,7 @@ class ArchitectureTest {
      * 20 处 wrapper 与报表组装下移到 {@code application.admin}。 */
     @ArchTest
     static final ArchRule adminStatisticsControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleName("AdminStatisticsController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
@@ -239,7 +239,7 @@ class ArchitectureTest {
      * 与两处分页转 VO 下移到 {@code application.student}。 */
     @ArchTest
     static final ArchRule studentControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleName("StudentController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
@@ -256,7 +256,7 @@ class ArchitectureTest {
      * 与两遍写入（父级回填）下移到 {@code application.teacher}。 */
     @ArchTest
     static final ArchRule teacherImportControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleName("TeacherImportController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
@@ -265,7 +265,7 @@ class ArchitectureTest {
      * 院系收口、关键字学生ID集解析、审核状态机与概览统计下移到各自 application 层。 */
     @ArchTest
     static final ArchRule auditAndEnrollmentControllersShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
+            noClasses().that().haveSimpleNameEndingWith("Controller")
                     .and().haveSimpleName("OperationLogController")
                     .or().haveSimpleName("KnowledgeSearchController")
                     .or().haveSimpleName("CourseEnrollmentController")

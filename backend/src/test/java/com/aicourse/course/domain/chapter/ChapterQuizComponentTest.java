@@ -66,7 +66,7 @@ class ChapterQuizComponentTest {
     @Mock private WrongQuestionService wrongQuestionService;
     @Mock private ResourceService resourceService;
     @Mock private TaskService taskService;
-    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     private ChapterQuizComponent component;
     private ChapterItem quiz;

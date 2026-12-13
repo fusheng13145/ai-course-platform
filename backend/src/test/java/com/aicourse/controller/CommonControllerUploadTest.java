@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.service.AuthService;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.exception.BusinessException;

@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.service.AIService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

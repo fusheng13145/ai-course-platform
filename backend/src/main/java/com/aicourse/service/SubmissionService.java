@@ -69,7 +69,7 @@ public interface SubmissionService extends IService<Submission> {
      * 并把分项明细回写 submission_data.rubricGrade.rows。
      */
     Submission gradeSubmissionWithRubric(Long submissionId, BigDecimal score, String feedback, Long graderId,
-                                         java.util.List<com.aicourse.dto.RubricScoreDTO> rubricScores);
+                                         java.util.List<com.aicourse.assessment.api.dto.RubricScoreDTO> rubricScores);
 
     /**
      * 教师端批改作业（/teacher/assignments/{id}/submissions/{sid} 接口业务下沉）：

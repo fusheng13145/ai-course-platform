@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.StudentController;
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.*;

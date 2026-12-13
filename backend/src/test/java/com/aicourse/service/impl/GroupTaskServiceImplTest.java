@@ -15,7 +15,7 @@ import com.aicourse.mapper.GroupTaskMapper;
 import com.aicourse.mapper.GroupTaskSubmissionMapper;
 import com.aicourse.mapper.UserMapper;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
+import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.service.component.interaction.ClassroomActivityNotifier;
 import com.aicourse.vo.GroupTaskVOs;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

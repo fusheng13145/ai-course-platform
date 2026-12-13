@@ -1,6 +1,6 @@
 package com.aicourse.service.component.submission;
 
-import com.aicourse.dto.RubricScoreDTO;
+import com.aicourse.assessment.api.dto.RubricScoreDTO;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;

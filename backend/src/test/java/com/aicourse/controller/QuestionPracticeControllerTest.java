@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.service.QuestionPracticeService;
 import com.aicourse.vo.QuestionPracticeResultVO;
 import com.aicourse.vo.QuestionPracticeVO;

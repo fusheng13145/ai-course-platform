@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.InteractionController;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;

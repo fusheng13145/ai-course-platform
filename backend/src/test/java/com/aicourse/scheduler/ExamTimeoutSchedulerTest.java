@@ -1,9 +1,9 @@
 package com.aicourse.scheduler;
 
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
-import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.ExamSessionService;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamSession;
+import com.aicourse.assessment.domain.ExamPaperService;
+import com.aicourse.assessment.domain.ExamSessionService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

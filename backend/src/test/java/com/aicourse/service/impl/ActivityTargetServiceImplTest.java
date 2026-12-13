@@ -5,7 +5,7 @@ import com.aicourse.common.ApiCode;
 import com.aicourse.course.model.TaskTeachingClass;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ExamTeachingClassMapper;
+import com.aicourse.assessment.infrastructure.ExamTeachingClassMapper;
 import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -106,11 +106,11 @@ class ActivityTargetServiceImplTest {
         service.replaceExamPaperTargets(2L, ActivityVisibility.CLASSES, List.of(11L, 11L, 12L));
 
         verify(examTeachingClassMapper).delete(any());
-        ArgumentCaptor<com.aicourse.entity.ExamTeachingClass> captor =
-                ArgumentCaptor.forClass(com.aicourse.entity.ExamTeachingClass.class);
+        ArgumentCaptor<com.aicourse.assessment.model.ExamTeachingClass> captor =
+                ArgumentCaptor.forClass(com.aicourse.assessment.model.ExamTeachingClass.class);
         verify(examTeachingClassMapper, org.mockito.Mockito.times(2)).insert(captor.capture());
         assertEquals(List.of(11L, 12L),
                 captor.getAllValues().stream()
-                        .map(com.aicourse.entity.ExamTeachingClass::getTeachingClassId).toList());
+                        .map(com.aicourse.assessment.model.ExamTeachingClass::getTeachingClassId).toList());
     }
 }

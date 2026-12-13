@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.SubmissionController;
 import com.aicourse.entity.Submission;
 import com.aicourse.service.SubmissionService;

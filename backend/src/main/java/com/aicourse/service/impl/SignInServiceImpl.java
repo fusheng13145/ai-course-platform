@@ -40,12 +40,12 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignIn> impleme
     private final CourseMapper courseMapper;
     private final SignInRecordMapper signInRecordMapper;
     private final CourseEnrollmentMapper enrollmentMapper;
-    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     private final com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
 
     public SignInServiceImpl(CourseMapper courseMapper, SignInRecordMapper signInRecordMapper,
                              CourseEnrollmentMapper enrollmentMapper,
-                             com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc,
+                             com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc,
                              com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier) {
         this.courseMapper = courseMapper;
         this.signInRecordMapper = signInRecordMapper;

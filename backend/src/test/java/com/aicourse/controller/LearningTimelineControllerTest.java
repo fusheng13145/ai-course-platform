@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.service.LearningTimelineService;
 import com.aicourse.vo.LearningTimelineVO;
 import org.junit.jupiter.api.DisplayName;

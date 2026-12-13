@@ -2,7 +2,7 @@ package com.aicourse.application.teacher;
 
 import com.aicourse.common.PageSupport;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.GradeDTO;
+import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;

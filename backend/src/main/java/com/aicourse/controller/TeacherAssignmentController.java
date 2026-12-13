@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.application.teacher.TeacherAssignmentApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.dto.GradeDTO;
+import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.vo.SubmissionVO;
 import com.aicourse.course.api.vo.TaskVO;

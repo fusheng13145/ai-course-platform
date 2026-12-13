@@ -15,11 +15,11 @@ import com.aicourse.mapper.DiscussionTopicMapper;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.DiscussionService;
-import com.aicourse.service.GradeService;
+import com.aicourse.assessment.domain.GradeService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.DiscussionStudentStatsVO;
-import com.aicourse.vo.FinalGradeVO;
-import com.aicourse.vo.GradeComponentDetailVO;
+import com.aicourse.assessment.model.FinalGradeVO;
+import com.aicourse.assessment.model.GradeComponentDetailVO;
 import com.aicourse.vo.LikePostVO;
 import com.aicourse.vo.TopicDetailVO;
 import com.aicourse.service.NotificationService;
@@ -65,7 +65,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
     private final UserService userService;
     private final CourseChapterService chapterService;
     private final GradeService gradeService;
-    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public DiscussionServiceImpl(DiscussionTopicMapper topicMapper, DiscussionPostMapper postMapper,
                                  DiscussionPostLikeMapper postLikeMapper, DiscussionReportMapper reportMapper,
@@ -74,7 +74,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                                  UserService userService,
                                  CourseChapterService chapterService,
                                  GradeService gradeService,
-                                 com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
+                                 com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.topicMapper = topicMapper;
         this.postMapper = postMapper;
         this.postLikeMapper = postLikeMapper;
@@ -778,7 +778,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 : qualitySum.divide(BigDecimal.valueOf(scored), 2, RoundingMode.HALF_UP));
 
         List<GradeComponentDetailVO> discussionComponents = new ArrayList<>();
-        com.aicourse.entity.GradePolicy policy = gradeService.getPolicy(courseId);
+        com.aicourse.assessment.model.GradePolicy policy = gradeService.getPolicy(courseId);
         if (policy != null && policy.getId() != null) {
             FinalGradeVO finalGrade = gradeService.computeFinal(policy.getId(), studentId);
             if (finalGrade.getComponents() != null) {

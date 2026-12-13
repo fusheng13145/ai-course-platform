@@ -61,11 +61,13 @@ public final class RedisObjectMapperFactory {
                 // 修复（2026-12-13，B4 W2）：knowledge 域实体/出参迁入 knowledge/model。
                 // 白名单仍按域前缀放行项目自有类型，不引入任意类反序列化。
                 .allowIfSubType("com.aicourse.knowledge.")
+                // 修复（2026-12-13，B4 W3）：assessment 域实体/得分模型迁入 assessment/model。
+                .allowIfSubType("com.aicourse.assessment.")
                 // 修复（2026-09-14，P0）：白名单原先只有 entity 包，缺失 vo 包。
                 // 由于开启的是 NON_FINAL 默认类型，VO 在**写入**缓存时会带上
                 // "@class":"com.aicourse.vo.XxxVO"，而**读取**时被 PTV 拒绝，抛
                 //   SerializationException: Could not resolve type id
-                //   'com.aicourse.vo.ExamPaperDetailVO' ... PolymorphicTypeValidator denied resolution
+                //   'com.aicourse.assessment.model.ExamPaperDetailVO' ... PolymorphicTypeValidator denied resolution
                 // 表现为：这类接口「首次调用正常、之后每次调用 500」——影响
                 //   GET /exam-papers/{id}/detail（ExamPaperDetailVO）
                 //   GET /knowledge/points/tree/{courseId}（List<KnowledgeTreeNodeVO>）

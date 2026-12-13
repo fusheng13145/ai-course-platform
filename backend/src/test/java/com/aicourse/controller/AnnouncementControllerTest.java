@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.entity.Announcement;
 import com.aicourse.security.AdminClassAccessControl;
 import com.aicourse.security.CourseAccessControl;

@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.PlagiarismCheckController;
 import com.aicourse.entity.PlagiarismCheck;
 import com.aicourse.entity.PlagiarismMatch;

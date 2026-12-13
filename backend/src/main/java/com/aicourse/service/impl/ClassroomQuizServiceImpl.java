@@ -14,7 +14,7 @@ import com.aicourse.security.CourseAccessControl;
 import com.aicourse.service.ClassroomQuizService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.WrongQuestionService;
-import com.aicourse.service.component.grade.GradeAutoRecalcComponent;
+import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.service.component.question.QuestionGradingComponent;
 import com.aicourse.util.JsonColumnNormalizer;
 import com.aicourse.vo.ClassroomQuizVOs;

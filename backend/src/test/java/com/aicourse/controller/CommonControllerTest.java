@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.common.ApiResponse;
 import com.aicourse.controller.CommonController;
 import com.aicourse.service.AuthService;

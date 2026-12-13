@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.LearningRecordController;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.service.LearningRecordService;

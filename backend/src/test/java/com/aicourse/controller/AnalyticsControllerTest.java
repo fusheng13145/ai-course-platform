@@ -1,13 +1,15 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.AnalyticsController;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.ExamPaper;
+import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.entity.User;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.ExamPaperService;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.service.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

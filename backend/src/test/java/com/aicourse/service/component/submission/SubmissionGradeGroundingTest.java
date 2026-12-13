@@ -56,7 +56,7 @@ class SubmissionGradeGroundingTest {
     @Mock private SubmissionWriteComponent writeComponent;
     @Mock private RAGService ragService;
     @Mock private KnowledgePointService knowledgePointService;
-    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     private SubmissionGradeComponent component;
 

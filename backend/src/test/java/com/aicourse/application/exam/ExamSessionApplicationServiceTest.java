@@ -1,19 +1,19 @@
 package com.aicourse.application.exam;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
 import com.aicourse.security.ExamSessionAccessControl;
-import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.ExamSessionService;
+import com.aicourse.assessment.domain.ExamPaperService;
+import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.component.exam.ExamResultVisibilityComponent;
-import com.aicourse.vo.ActiveExamSessionVO;
-import com.aicourse.vo.ExamPaperSessionVO;
-import com.aicourse.vo.ExamSessionVO;
+import com.aicourse.assessment.domain.exam.ExamResultVisibilityComponent;
+import com.aicourse.assessment.model.ActiveExamSessionVO;
+import com.aicourse.assessment.model.ExamPaperSessionVO;
+import com.aicourse.assessment.model.ExamSessionVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.entity.PlagiarismCheck;
-import com.aicourse.dto.RubricScoreDTO;
+import com.aicourse.assessment.api.dto.RubricScoreDTO;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.mapper.SubmissionMapper;

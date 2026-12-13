@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.controller.AIController;
 import com.aicourse.entity.AiChatMessage;

@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.common.PagedResponse;
 import com.aicourse.service.ModerationService;
 import com.aicourse.vo.BannedAuthorVO;

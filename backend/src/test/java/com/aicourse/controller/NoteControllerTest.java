@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.entity.Note;
 import com.aicourse.service.NoteService;
 import org.junit.jupiter.api.DisplayName;

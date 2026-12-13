@@ -2,11 +2,11 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ActivityVisibility;
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.ExamTeachingClass;
+import com.aicourse.assessment.model.ExamTeachingClass;
 import com.aicourse.course.model.TaskTeachingClass;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ExamTeachingClassMapper;
+import com.aicourse.assessment.infrastructure.ExamTeachingClassMapper;
 import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.ActivityTargetService;

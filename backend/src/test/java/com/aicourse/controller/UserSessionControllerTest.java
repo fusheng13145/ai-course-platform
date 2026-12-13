@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.UserSessionController;
 import com.aicourse.service.UserSessionService;
 import com.aicourse.entity.User;

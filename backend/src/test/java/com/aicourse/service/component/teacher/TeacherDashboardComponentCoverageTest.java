@@ -2,7 +2,7 @@ package com.aicourse.service.component.teacher;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
-import com.aicourse.entity.ExamPaper;
+import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
@@ -11,7 +11,7 @@ import com.aicourse.service.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.ExamPaperService;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;

@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.OperationLogController;
 import com.aicourse.service.OperationLogService;
 import com.aicourse.entity.OperationLog;

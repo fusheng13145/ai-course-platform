@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.ReminderController;
 import com.aicourse.entity.Reminder;
 import com.aicourse.service.ReminderService;

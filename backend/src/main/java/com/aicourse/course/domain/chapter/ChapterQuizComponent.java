@@ -59,7 +59,7 @@ public class ChapterQuizComponent {
     private final QuestionService questionService;
     private final WrongQuestionService wrongQuestionService;
     private final com.aicourse.service.component.question.QuestionGradingComponent grading;
-    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
 
     public ChapterQuizComponent(ChapterItemManageComponent manage,
                                 ChapterItemProgressComponent progressComponent,
@@ -68,7 +68,7 @@ public class ChapterQuizComponent {
                                 QuestionService questionService,
                                 WrongQuestionService wrongQuestionService,
                                 com.aicourse.service.component.question.QuestionGradingComponent grading,
-                                com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
+                                com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc) {
         this.manage = manage;
         this.progressComponent = progressComponent;
         this.view = view;

@@ -19,7 +19,7 @@ import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.ExamPaperService;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.dto.PeerReviewConfigDTO;
 import com.aicourse.dto.PeerReviewSubmitDTO;
 import com.aicourse.service.PeerReviewService;

@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.SystemConfigController;
 import com.aicourse.service.EmailService;
 import com.aicourse.service.SystemConfigService;

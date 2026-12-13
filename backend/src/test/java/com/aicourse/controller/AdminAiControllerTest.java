@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.AdminAiController;
 import com.aicourse.llm.RoutingLLMProvider;
 import org.junit.jupiter.api.DisplayName;

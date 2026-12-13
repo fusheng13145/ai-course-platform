@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.PermissionController;
 import com.aicourse.service.PermissionService;
 import com.aicourse.service.UserService;

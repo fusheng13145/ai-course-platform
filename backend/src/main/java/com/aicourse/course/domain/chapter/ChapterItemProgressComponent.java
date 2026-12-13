@@ -63,7 +63,7 @@ public class ChapterItemProgressComponent {
     private final VideoLearningRecordService videoLearningRecordService;
     private final CourseChapterService chapterService;
     private final CourseEnrollmentService enrollmentService;
-    private final com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    private final com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     private final LearningRecordService learningRecordService;
 
     public ChapterItemProgressComponent(ChapterItemManageComponent manage,
@@ -72,7 +72,7 @@ public class ChapterItemProgressComponent {
                                         VideoLearningRecordService videoLearningRecordService,
                                         CourseChapterService chapterService,
                                         CourseEnrollmentService enrollmentService,
-                                        com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc,
+                                        com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc,
                                         LearningRecordService learningRecordService) {
         this.manage = manage;
         this.itemMapper = itemMapper;

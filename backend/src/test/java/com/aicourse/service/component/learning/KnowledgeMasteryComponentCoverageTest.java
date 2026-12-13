@@ -1,15 +1,15 @@
 package com.aicourse.service.component.learning;
 
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamQuestion;
-import com.aicourse.entity.ExamSession;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamQuestion;
+import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.WrongQuestion;
-import com.aicourse.mapper.ExamPaperMapper;
-import com.aicourse.mapper.ExamQuestionMapper;
-import com.aicourse.mapper.ExamSessionMapper;
+import com.aicourse.assessment.infrastructure.ExamPaperMapper;
+import com.aicourse.assessment.infrastructure.ExamQuestionMapper;
+import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointRelationMapper;
 import com.aicourse.service.QuestionService;

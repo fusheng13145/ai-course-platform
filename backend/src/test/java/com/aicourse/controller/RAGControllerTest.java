@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.controller.RAGController;
 import com.aicourse.service.RAGService;

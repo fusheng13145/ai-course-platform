@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.LearningPathController;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.LearningPath;

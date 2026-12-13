@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.assessment.model.*;
+import com.aicourse.assessment.domain.*;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,8 +49,8 @@ public class TeachingAnalyticsComponent {
     private final CourseAnalyticsComponent courseAnalytics;
     private final com.aicourse.mapper.AdminClassMapper adminClassMapper;
     private final com.aicourse.mapper.TeachingClassMapper teachingClassMapper;
-    private final com.aicourse.service.ExamPaperService examPaperService;
-    private final com.aicourse.service.ExamSessionService examSessionService;
+    private final com.aicourse.assessment.domain.ExamPaperService examPaperService;
+    private final com.aicourse.assessment.domain.ExamSessionService examSessionService;
 
     public TeachingAnalyticsComponent(
             CourseService courseService,
@@ -58,8 +61,8 @@ public class TeachingAnalyticsComponent {
             CourseAnalyticsComponent courseAnalytics,
             com.aicourse.mapper.AdminClassMapper adminClassMapper,
             com.aicourse.mapper.TeachingClassMapper teachingClassMapper,
-            com.aicourse.service.ExamPaperService examPaperService,
-            com.aicourse.service.ExamSessionService examSessionService
+            com.aicourse.assessment.domain.ExamPaperService examPaperService,
+            com.aicourse.assessment.domain.ExamSessionService examSessionService
     ) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;

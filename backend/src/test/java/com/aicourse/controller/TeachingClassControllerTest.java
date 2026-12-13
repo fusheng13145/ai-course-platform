@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;

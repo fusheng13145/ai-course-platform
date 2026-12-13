@@ -1,4 +1,7 @@
 package com.aicourse.service.impl;
+import com.aicourse.assessment.model.*;
+import com.aicourse.assessment.domain.*;
+
 import com.aicourse.service.component.analytics.AdminAnalyticsComponent;
 import com.aicourse.service.component.analytics.CourseAnalyticsComponent;
 import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
@@ -19,6 +22,8 @@ import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
+import com.aicourse.assessment.domain.ExamSessionService;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.vo.CourseRiskPredictionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;

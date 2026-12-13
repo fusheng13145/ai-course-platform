@@ -5,7 +5,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.BatchReturnDTO;
 import com.aicourse.dto.EssayDTO;
-import com.aicourse.dto.GradeDTO;
+import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.dto.SubmissionCreateDTO;
 import com.aicourse.dto.SubmissionResubmitDTO;
 

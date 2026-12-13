@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.common.StorageLayout;
 import com.aicourse.controller.ResourceController;
 import com.aicourse.service.FileStorageService;

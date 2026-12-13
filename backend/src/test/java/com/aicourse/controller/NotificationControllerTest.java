@@ -1,4 +1,6 @@
 package com.aicourse.controller;
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.controller.NotificationController;
 import com.aicourse.service.NotificationService;
 import com.aicourse.entity.Notification;

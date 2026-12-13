@@ -1,4 +1,7 @@
 package com.aicourse.service.impl;
+import com.aicourse.assessment.model.*;
+import com.aicourse.assessment.domain.*;
+
 import com.aicourse.service.component.analytics.LearnerAnalyticsComponent;
 
 import com.aicourse.entity.*;

@@ -3,7 +3,7 @@ package com.aicourse.security;
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.ExamPaper;
+import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

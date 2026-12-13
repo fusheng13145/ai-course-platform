@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.service.LLMFineTuneService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

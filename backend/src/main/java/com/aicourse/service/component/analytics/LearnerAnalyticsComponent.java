@@ -1,5 +1,8 @@
 package com.aicourse.service.component.analytics;
 
+import com.aicourse.assessment.model.*;
+import com.aicourse.assessment.domain.*;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

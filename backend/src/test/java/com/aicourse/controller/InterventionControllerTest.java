@@ -1,5 +1,7 @@
 package com.aicourse.controller;
 
+import com.aicourse.controller.ControllerTestBase;
+
 import com.aicourse.dto.InterventionCreateDTO;
 import com.aicourse.service.InterventionService;
 import com.aicourse.vo.InterventionPracticeQuestionVO;

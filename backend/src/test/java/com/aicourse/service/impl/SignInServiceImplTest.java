@@ -40,7 +40,7 @@ class SignInServiceImplTest {
     @Mock private SignInMapper signInMapper;
     @Mock private CourseMapper courseMapper;
     @Mock private SignInRecordMapper signInRecordMapper;
-    @Mock private com.aicourse.service.component.grade.GradeAutoRecalcComponent gradeAutoRecalc;
+    @Mock private com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent gradeAutoRecalc;
     @Mock private com.aicourse.service.component.interaction.ClassroomActivityNotifier activityNotifier;
     @Mock private CourseEnrollmentMapper enrollmentMapper;
     @InjectMocks private SignInServiceImpl service;

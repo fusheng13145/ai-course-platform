@@ -1,8 +1,8 @@
 package com.aicourse.vo;
 
 import com.aicourse.course.model.CourseDefinition;
-import com.aicourse.entity.GradeItem;
-import com.aicourse.entity.GradePolicy;
+import com.aicourse.assessment.model.GradeItem;
+import com.aicourse.assessment.model.GradePolicy;
 import lombok.Data;
 
 import java.math.BigDecimal;

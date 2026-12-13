@@ -2,10 +2,10 @@ package com.aicourse.scheduler;
 
 import com.aicourse.constant.ExamSessionStatus;
 
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
-import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.ExamSessionService;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamSession;
+import com.aicourse.assessment.domain.ExamPaperService;
+import com.aicourse.assessment.domain.ExamSessionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;

@@ -1,17 +1,17 @@
 package com.aicourse.service.component.org;
 
-import com.aicourse.entity.ExamPaper;
-import com.aicourse.entity.ExamSession;
-import com.aicourse.entity.GradeItem;
-import com.aicourse.entity.GradePolicy;
+import com.aicourse.assessment.model.ExamPaper;
+import com.aicourse.assessment.model.ExamSession;
+import com.aicourse.assessment.model.GradeItem;
+import com.aicourse.assessment.model.GradePolicy;
 import com.aicourse.course.model.Task;
-import com.aicourse.mapper.ExamSessionMapper;
-import com.aicourse.mapper.GradeItemMapper;
-import com.aicourse.mapper.GradePolicyMapper;
-import com.aicourse.service.ExamPaperService;
+import com.aicourse.assessment.infrastructure.ExamSessionMapper;
+import com.aicourse.assessment.infrastructure.GradeItemMapper;
+import com.aicourse.assessment.infrastructure.GradePolicyMapper;
+import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.component.exam.ExamSessionLifecycleComponent;
-import com.aicourse.service.impl.GradeServiceImpl;
+import com.aicourse.assessment.domain.exam.ExamSessionLifecycleComponent;
+import com.aicourse.assessment.domain.GradeServiceImpl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;

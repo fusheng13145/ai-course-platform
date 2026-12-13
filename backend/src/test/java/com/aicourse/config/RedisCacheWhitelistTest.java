@@ -1,13 +1,13 @@
 package com.aicourse.config;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.entity.ExamPaper;
+import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.RolePermission;
-import com.aicourse.vo.ExamPaperDetailVO;
+import com.aicourse.assessment.model.ExamPaperDetailVO;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
-import com.aicourse.vo.ProctorThresholdVO;
+import com.aicourse.assessment.model.ProctorThresholdVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
