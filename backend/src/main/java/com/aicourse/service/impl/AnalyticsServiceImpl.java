@@ -12,6 +12,10 @@ import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.service.*;
+import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
+import com.aicourse.course.infrastructure.ChapterItemMapper;
+import com.aicourse.course.model.ChapterItemProgress;
+import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
@@ -59,8 +63,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final UserService userService;
     private final CourseEnrollmentService enrollmentService;
     private final TaskService taskService;
-    private final com.aicourse.mapper.ChapterItemMapper chapterItemMapper;
-    private final com.aicourse.mapper.ChapterItemProgressMapper chapterItemProgressMapper;
+    private final com.aicourse.course.infrastructure.ChapterItemMapper chapterItemMapper;
+    private final com.aicourse.course.infrastructure.ChapterItemProgressMapper chapterItemProgressMapper;
     private final SubmissionService submissionService;
     private final ExamSessionService examSessionService;
     private final ExamPaperService examPaperService;
@@ -75,8 +79,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             UserService userService,
             CourseEnrollmentService enrollmentService,
             TaskService taskService,
-            com.aicourse.mapper.ChapterItemMapper chapterItemMapper,
-            com.aicourse.mapper.ChapterItemProgressMapper chapterItemProgressMapper,
+            com.aicourse.course.infrastructure.ChapterItemMapper chapterItemMapper,
+            com.aicourse.course.infrastructure.ChapterItemProgressMapper chapterItemProgressMapper,
             SubmissionService submissionService,
             ExamSessionService examSessionService,
             ExamPaperService examPaperService,

@@ -1,5 +1,6 @@
 package com.aicourse.util;
 
+import com.aicourse.course.api.CourseKnowledgeBaseController;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.TextNode;

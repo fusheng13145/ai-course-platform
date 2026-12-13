@@ -1,14 +1,14 @@
 package com.aicourse.service.component.question;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.ChapterItem;
+import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.Course;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.Question;
 import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.ChapterItemMapper;
+import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.course.infrastructure.TaskMapper;

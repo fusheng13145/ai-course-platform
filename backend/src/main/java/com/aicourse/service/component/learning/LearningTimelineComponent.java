@@ -1,7 +1,7 @@
 package com.aicourse.service.component.learning;
 
-import com.aicourse.entity.ChapterItem;
-import com.aicourse.entity.ChapterItemProgress;
+import com.aicourse.course.model.ChapterItem;
+import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.entity.ChapterQuizAttempt;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.ExamPaper;
@@ -11,8 +11,8 @@ import com.aicourse.entity.ResourceAccessLog;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.entity.VideoWatchSession;
-import com.aicourse.mapper.ChapterItemMapper;
-import com.aicourse.mapper.ChapterItemProgressMapper;
+import com.aicourse.course.infrastructure.ChapterItemMapper;
+import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.mapper.ChapterQuizAttemptMapper;
 import com.aicourse.course.infrastructure.CourseChapterMapper;
 import com.aicourse.mapper.ExamPaperMapper;

@@ -5,7 +5,7 @@ import com.aicourse.entity.OperationLog;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.OperationLogService;
 import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.ResourceService;

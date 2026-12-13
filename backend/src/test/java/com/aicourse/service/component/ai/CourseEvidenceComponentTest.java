@@ -5,7 +5,7 @@ import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.User;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.RAGService;
 import com.aicourse.service.UserService;

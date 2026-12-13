@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.common.ApiCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.RAGService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

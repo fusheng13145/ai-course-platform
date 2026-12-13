@@ -9,7 +9,7 @@ import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieva
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphSource;
 import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
 import com.aicourse.integration.rag.RagContract.RagSource;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.DeepGraphRagService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.RAGService;

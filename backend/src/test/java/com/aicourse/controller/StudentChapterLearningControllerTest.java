@@ -2,10 +2,10 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.ChapterAnnotationSaveDTO;
-import com.aicourse.dto.ChapterItemProgressDTO;
+import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.ChapterLearningService;
+import com.aicourse.course.domain.chapter.ChapterLearningService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

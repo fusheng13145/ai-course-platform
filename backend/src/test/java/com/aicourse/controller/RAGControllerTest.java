@@ -1,4 +1,5 @@
 package com.aicourse.controller;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.controller.RAGController;
 import com.aicourse.service.RAGService;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class RAGControllerTest extends ControllerTestBase {
 
     /** SC-03d：学生视角的文档白名单依赖；切片测试只验路由与信封透传。 */
     @MockitoBean
-    private com.aicourse.service.CourseKnowledgeBaseService courseKnowledgeBaseService;
+    private com.aicourse.course.domain.CourseKnowledgeBaseService courseKnowledgeBaseService;
 
     @Test
     @DisplayName("POST /rag/ask - 已认证用户问答返回 code=200 且答案透传")

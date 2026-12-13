@@ -12,7 +12,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.common.AdminScope;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.RAGService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

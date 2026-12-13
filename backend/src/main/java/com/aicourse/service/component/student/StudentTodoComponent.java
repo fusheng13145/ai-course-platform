@@ -1,8 +1,8 @@
 package com.aicourse.service.component.student;
 
 import com.aicourse.constant.SubmissionStatus;
-import com.aicourse.entity.ChapterItem;
-import com.aicourse.entity.ChapterItemProgress;
+import com.aicourse.course.model.ChapterItem;
+import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
@@ -12,8 +12,8 @@ import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.entity.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.mapper.ChapterItemMapper;
-import com.aicourse.mapper.ChapterItemProgressMapper;
+import com.aicourse.course.infrastructure.ChapterItemMapper;
+import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

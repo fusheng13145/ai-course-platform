@@ -70,7 +70,7 @@ class SubmissionServiceImplTest {
     @Mock private SubmissionMapper submissionMapper;
     @Mock private RAGService ragService;
     @Mock private KnowledgePointService knowledgePointService;
-    @Mock private com.aicourse.service.component.chapter.ChapterItemProgressComponent chapterItemProgressComponent;
+    @Mock private com.aicourse.course.domain.chapter.ChapterItemProgressComponent chapterItemProgressComponent;
 
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
 

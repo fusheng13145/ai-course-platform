@@ -2,10 +2,10 @@ package com.aicourse.controller;
 
 import com.aicourse.common.ApiResponse;
 import com.aicourse.dto.ChapterAnnotationSaveDTO;
-import com.aicourse.dto.ChapterItemProgressDTO;
+import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.dto.ChapterQuizSubmitDTO;
 import com.aicourse.security.AccessSupport;
-import com.aicourse.service.ChapterLearningService;
+import com.aicourse.course.domain.chapter.ChapterLearningService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;

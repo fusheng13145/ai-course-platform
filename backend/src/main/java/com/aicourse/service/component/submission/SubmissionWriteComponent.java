@@ -8,7 +8,7 @@ import com.aicourse.course.model.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.SubmissionMapper;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.service.component.chapter.ChapterItemProgressComponent;
+import com.aicourse.course.domain.chapter.ChapterItemProgressComponent;
 import com.aicourse.service.component.org.TeachingClassSnapshotResolver;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;

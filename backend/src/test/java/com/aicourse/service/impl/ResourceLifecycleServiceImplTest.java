@@ -2,7 +2,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.service.CourseKnowledgeBaseService;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.service.ResourceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -12,7 +12,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.UserService;
-import com.aicourse.service.component.chapter.ChapterOutlineComponent;
+import com.aicourse.course.domain.chapter.ChapterOutlineComponent;
 import com.aicourse.service.component.learning.KnowledgeMasteryComponent;
 import com.aicourse.vo.KnowledgeGraphStudyOverviewVO;
 import com.aicourse.vo.MasteryVO;

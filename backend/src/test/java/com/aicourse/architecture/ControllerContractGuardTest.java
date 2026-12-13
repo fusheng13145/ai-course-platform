@@ -126,21 +126,24 @@ class ControllerContractGuardTest {
     }
 
     @Test
-    @DisplayName("控制器入参类型必须是 DTO、包装类型或本文件内声明的嵌套类")
+    @DisplayName("控制器入参类型必须是 DTO、命令模型、包装类型或本文件内声明的嵌套类")
     void requestBodyTypesAreDtoOrWrapper() throws IOException {
-        Set<String> dtoNames = new LinkedHashSet<>(simpleNames(DTO_DIR));
-        dtoNames.addAll(simpleNamesUnder("dto"));
+        Set<String> payloadNames = new LinkedHashSet<>(simpleNames(DTO_DIR));
+        payloadNames.addAll(simpleNamesUnder("dto"));
+        // B4：领域命令对象显式归 model/command，允许作为 @RequestBody；
+        // 若同一简单名在 model 中是实体，上一条 noEntityInRequestBody 会先判红。
+        payloadNames.addAll(simpleNamesUnder("command"));
         List<String> violations = new ArrayList<>();
         for (Path file : controllerFiles()) {
             String source = Files.readString(file, StandardCharsets.UTF_8);
             Matcher matcher = REQUEST_BODY.matcher(source);
             while (matcher.find()) {
                 String type = lastSegment(matcher.group(1));
-                if (WRAPPER_TYPES.contains(type) || dtoNames.contains(type) || declaresNested(source, type)) {
+                if (WRAPPER_TYPES.contains(type) || payloadNames.contains(type) || declaresNested(source, type)) {
                     continue;
                 }
                 violations.add(file.getFileName() + ":" + lineOf(source, matcher.start())
-                        + " 的入参类型 " + type + " 既不是 dto 也不是包装类型");
+                        + " 的入参类型 " + type + " 既不是 dto/命令模型也不是包装类型");
             }
         }
         assertTrue(violations.isEmpty(),
