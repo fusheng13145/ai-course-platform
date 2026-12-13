@@ -52,8 +52,8 @@ public final class ContractPaths {
     public static final String FT_DEFAULT_BASE_URL = "http://localhost:8600";
 
     /**
-     * DeepGraph RAG：是否启用文档图谱 RAG 能力（deepgraph_rag，由 Engine Hub 承载，默认 false → 不参与问答链）。
-     * <p>该服务由 {@code python-services/deepgraph_rag/} 提供，经 {@code api_server.py}
+     * DeepGraph RAG：是否启用文档图谱 RAG 能力（document_graph，由 Engine Hub 承载，默认 false → 不参与问答链）。
+     * <p>该服务由 {@code python-services/src/aicourse_engine/rag/document_graph/} 提供，经 {@code routes.py}
      * 暴露契约，作为 8002 知识点语料检索之外的<b>第二检索源</b>
      * （整篇课程文档的 FAISS+BM25 混合召回 + Neo4j GraphRAG 关系上下文 + HyDE/重排）。</p>
      */

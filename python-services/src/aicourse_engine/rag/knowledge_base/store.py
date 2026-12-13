@@ -7,6 +7,8 @@ import threading
 from pathlib import Path
 from typing import Optional
 
+from ...data_paths import legacy_knowledge_dir, resolve_data_dir
+
 STORE_VERSION = "1.1"
 
 _LOCK = threading.RLock()
@@ -29,15 +31,13 @@ class StoreCorruptedError(RuntimeError):
 
 
 def data_dir() -> Path:
-    """数据目录：`RAG_DATA_DIR` 显式指定优先，否则沿用旧 `deepgraph_rag/data/knowledge`。
+    """数据目录：显式 `RAG_DATA_DIR` > 统一根 `AICOURSE_ENGINE_DATA_DIR` >
+    `python-services/data/knowledge`（目录已存在时）> 旧 `deepgraph_rag/data/knowledge`。
 
-    **为什么不默认切到新包目录**：已有 4178 语料、FAISS 索引与文档 JSON 都在旧目录；
-    迁移期只搬代码不搬数据，避免一个“看起来更合理”的默认路径让全部索引失效。
+    统一根与旧目录的裁决集中在 `aicourse_engine.data_paths`；存量部署不设新变量时
+    仍读旧目录，保证 4178 语料与索引不失效。
     """
-    override = os.getenv("RAG_DATA_DIR")
-    if override:
-        return Path(override)
-    return Path(__file__).resolve().parents[4] / "deepgraph_rag" / "data" / "knowledge"
+    return resolve_data_dir(("RAG_DATA_DIR",), "knowledge", legacy_knowledge_dir())
 
 
 def course_dir(course_id: int) -> Path:

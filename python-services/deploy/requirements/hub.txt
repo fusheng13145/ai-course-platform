@@ -10,11 +10,11 @@
 #   · neo4j==6.3.1 满足 deepgraph 的 `>=5.26,<7`
 #   · torch==2.11.0（ft 与 deepgraph 共用一份 CPU wheel）
 #
-# 注意：torch 的 CPU 源必须先装（见 Dockerfile 的 TORCH_CPU_INDEX 段），
+# 注意：torch 的 CPU 源必须先装（见 deploy/Dockerfile.hub 的 TORCH_CPU_INDEX 段），
 # 否则 pip 会拉 CUDA 系依赖（>2GB）。
 
--r ../kg_service/requirements.txt
--r ../deepgraph_rag/requirements.txt
--r ../deepgraph_rag/requirements-platform.txt
--r ../fine_tune_service/requirements.txt
--r ../fine_tune_service/requirements-engine.txt
+-r kg.txt
+-r rag.txt
+-r rag-platform.txt
+-r finetune.txt
+-r finetune-engine.txt

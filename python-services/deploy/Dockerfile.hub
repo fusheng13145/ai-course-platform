@@ -1,0 +1,51 @@
+# ============================================================
+# Engine Hub 镜像（单端口 8600）：KG + DeepGraph / 知识库 RAG + LoRA
+#
+# 构建上下文必须是 python-services/（不是本目录）：
+#   docker build -f deploy/Dockerfile.hub -t aicourse/engine-hub:local python-services/
+#
+# 与旧 engine_hub/Dockerfile 的差别：不再 COPY 四个旧顶层目录，只 COPY
+# `src/aicourse_engine` 包；运行入口改为 `aicourse_engine.runtime.hub:app`。
+# HTTP 路径、认证、降级语义与 8600 单口完全不变。
+# ============================================================
+FROM python:3.11.9-slim-bookworm
+
+ARG TORCH_CPU_INDEX=https://download.pytorch.org/whl/cpu
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TZ=Asia/Shanghai \
+    PYTHONPATH=/app/src \
+    DG_DATA_DIR=/app/data \
+    RAG_DATA_DIR=/app/data/rag \
+    FT_DATA_DIR=/app/data/ft \
+    HF_HOME=/models/hf \
+    ENGINE_HUB_PORT=8600
+
+WORKDIR /app
+
+# ---- 依赖：统一 requirements 目录的并集（hub.txt 用 -r 引用同目录清单）----
+COPY deploy/requirements/ /app/req/
+
+RUN set -e; for f in kg.txt rag.txt rag-platform.txt finetune.txt finetune-engine.txt hub.txt; do \
+      test -s "/app/req/$f" || { echo "missing or empty /app/req/$f"; exit 1; }; done \
+ && pip install --upgrade pip \
+ && pip install --no-cache-dir "torch==2.11.0+cpu" --index-url ${TORCH_CPU_INDEX} \
+ && pip install --no-cache-dir -r /app/req/hub.txt
+
+# ---- 只复制包实现；旧顶层目录不再是运行依赖 ----
+COPY src/ /app/src/
+COPY pyproject.toml /app/pyproject.toml
+
+RUN mkdir -p /app/data /app/data/rag /app/data/ft \
+ && useradd --create-home --uid 10001 app \
+ && chown -R app:app /app
+USER app
+
+EXPOSE 8600
+
+HEALTHCHECK --interval=30s --timeout=8s --start-period=180s --retries=5 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8600/health', timeout=6).status == 200 else 1)"
+
+CMD ["python", "-m", "uvicorn", "aicourse_engine.runtime.hub:app", "--host", "0.0.0.0", "--port", "8600"]

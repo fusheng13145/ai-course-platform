@@ -5,8 +5,8 @@
 
 1. **文件名只由内容身份决定**：`sha1(文档名)[:16]` 做前缀，避免中文/空格/斜杠
    文件名在 Windows 与容器里出现非法路径。
-2. **不依赖 Streamlit**：只认 `DG_DATA_DIR` 环境变量或包内 `data/` 目录，
-   进程与请求之间没有隐式会话状态。
+2. **不依赖 Streamlit**：只认 `DG_DATA_DIR` / `AICOURSE_ENGINE_DATA_DIR` 或
+   `aicourse_engine.data_paths` 的旧目录回退，进程与请求之间没有隐式会话状态。
 3. **读取一律容错**：文件缺失/损坏返回 None 或空表，由上层按「无数据」降级，
    绝不用异常打断接口。
 """
@@ -18,17 +18,25 @@ import json
 import os
 import re
 import shutil
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# 迁移期保持既有落盘根不变：仍指向 python-services/deepgraph_rag（而不是新包目录），
+from ....data_paths import legacy_deepgraph_dir, resolve_data_dir
+
+# 迁移期保持既有落盘根不变：旧目录仍在时继续读 `python-services/deepgraph_rag/data`，
 # 避免 FAISS / 文档 / 图谱数据被搬到一个“看起来更合理”的新路径后全部失效。
-_HERE = str(Path(__file__).resolve().parents[5] / "deepgraph_rag")
+# 统一根 `AICOURSE_ENGINE_DATA_DIR`（或已存在的 `python-services/data/deepgraph`）优先，
+# 由 `aicourse_engine.data_paths` 单点裁决。
+_HERE = legacy_deepgraph_dir()
 
 
 def _resolve_data_dir() -> str:
-    configured = (os.getenv("DG_DATA_DIR") or os.getenv("DEEPGRAPH_DATA_DIR") or "").strip()
-    return configured or os.path.join(_HERE, "data")
+    return str(
+        resolve_data_dir(
+            ("DG_DATA_DIR", "DEEPGRAPH_DATA_DIR"),
+            "deepgraph",
+            _HERE,
+        )
+    )
 
 
 # 模块常量：api_server 会在非 ASCII 安装路径下重定位这些常量（属部署配置）

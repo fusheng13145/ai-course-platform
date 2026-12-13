@@ -99,7 +99,7 @@ python scripts/audit-stats.py
 2. **学生薄弱点诊断必须基于图谱**——由答题记录映射到图谱节点，不得随机或规则写死。
 3. **AI 问答须结合知识库精准回答且防幻觉**——基于课程知识库/图谱；不确定时**如实说不知道**，不得编造。
 
-> 当前 **R-C1 未达标**：`python-services/kg_service/irem.py:13` 自述"不得表述为已实现的、有效的 IREM 能力"；`/api/v1/graph/ingest` 是快照写入而非抽取。**任何"图谱已构建"的表述都是越线**。
+> 当前 **R-C1 未达标**：`python-services/src/aicourse_engine/kg/irem.py:13` 自述"不得表述为已实现的、有效的 IREM 能力"；`/api/v1/graph/ingest` 是快照写入而非抽取。**任何"图谱已构建"的表述都是越线**。
 
 ---
 
@@ -164,7 +164,7 @@ python scripts/audit-stats.py
 | **B3** | 双引擎优先 Python | `application.yaml` + `RAGServiceImpl` + `HttpRagProvider` + `CourseKnowledgeBaseServiceImpl` + 新增 `RagEngineModeTest`；**26/26 测试绿** |
 | **B4** | HyDE + Cross-Encoder | `rag_engine.py` v1.1：HyDE（假设答案替换向量查询）+ `bge-reranker-base` 重排；**79/79 测试绿**；实测 `retrieval=HYDE`、`rerank_score=0.7545`；顺带修复 D1（pyarrow 16.1→24.0） |
 | **B5** | 计网语料入库 | 样例课 **4178《计算机网络》**（`CN202`，8 章 / 5 名选课学生，2026-11-14 建）已灌 **10 篇 / 49 chunks**；`rag_corpus.json` course_id 4007→4178；`/retrieve` 命中 score 1.0、`/ask` 走本地 Ollama 生成 10 条来源，均实测 |
-| **B6** | KG 真实构建（IPA + IREM） | 新增 `kg_service/ipa.py`（论文两阶段抽取：学习者抽术语+证据 / 专家命名+说明，`_reconcile` 保证不丢条目）与 `kg_service/irem.py:classify_pairs`（论文五类 INCLUDES/PREREQUISITE/SAME/SIBLING/OTHER）；驱动脚本 `scripts/extract-kg.py`、`scripts/extract-relations.py`。实测 4178 十篇→27 段→**166 候选**，抽检后 16 条入库 → 知识点 **43→59**、Neo4j **59 节点/55 边**；关系 57→58（**全库口径**：4178 单课 54→55，另 3 条为课程 1 的 Python 关系；新增 1 条 SAME 揭示“TCP/IP四层体系结构≡TCP/IP体系结构”重复点）。**kg_service 61 passed** |
+| **B6** | KG 真实构建（IPA + IREM） | 新增 `src/aicourse_engine/kg/ipa.py`（论文两阶段抽取：学习者抽术语+证据 / 专家命名+说明，`_reconcile` 保证不丢条目）与 `src/aicourse_engine/kg/irem.py:classify_pairs`（论文五类 INCLUDES/PREREQUISITE/SAME/SIBLING/OTHER）；驱动脚本 `scripts/extract-kg.py`、`scripts/extract-relations.py`。实测 4178 十篇→27 段→**166 候选**，抽检后 16 条入库 → 知识点 **43→59**、Neo4j **59 节点/55 边**；关系 57→58（**全库口径**：4178 单课 54→55，另 3 条为课程 1 的 Python 关系；新增 1 条 SAME 揭示“TCP/IP四层体系结构≡TCP/IP体系结构”重复点）。**kg 61 passed** |
 | **B7** | 三指标可自动测部分 | 新增 `evaluation/retrieval-hit-eval.py`；实测 4178 top_k=5：10 题、召回 **10/10=100%**、关键词命中 **9/10=90%**、0 失败。`calibration/kg-annotation-4178.md`（59 知识点 + 55 关系 = 114 条，A/B/C 三人标注栏）与 `satisfaction-survey-4178.md`（10 题 5 级量表）**待真人填**。**90% 是规则化近似（关键词出现在 top-5 正文），不等于人工判定「答案正确」** |
 | **B8** | A-1 越权 / V-1 删盘 / V-2 可见性 | `CourseAccessControl` 4 处 `isAdmin` 直返改为 `AdminScopeGuard.assertCourseAccess`，`readableCourseIds` 按 `collegeId` 收本院（空值回退教师学院）；新增 `common/UploadPaths`（穿越防护 + 兼容 `/uploads/x` 与 `uploads/x` 两种落库形态；**该类已于后续批次随仓库 `uploads/` 目录移除，存储路径口径唯一由 `StorageLayout` 承担**），`ModerationServiceImpl` 删库行后 `deleteQuietly`；`ResourceController` 上传 `visibleToAll` 改 `FALSE`，存量 12 条全收紧（`12/0/12`）。**31/31 测试绿**（17 + 5 + 9） |
 | **B9** | 工程收口 | ①`@Transactional` 实测 **250 处**，真实缺口 **6 处**（非 73）已补 `rollbackFor`，Mapper 接口上 3 处无效注解跳过；②`rag_engine.reset_store()` 注释如实化（原写「清空并重建」实则不删盘）；③**I-1 503 契约化**：`ContractPaths.isUnavailable(JsonNode)` 为判定唯一来源，Python `/retrieve` `/ask` 主降级改 **HTTP 503**，Java `isServiceUnavailable` 命中 503 不重试直接降级。**Python 79 passed / 后端编译 OK / 实测 9999→503、4178→200+5 条** |

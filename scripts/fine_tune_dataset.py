@@ -37,8 +37,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "python-services" / "fine_tune_service"))
-import lora_engine as le  # noqa: E402
+sys.path.insert(0, str(REPO / "python-services" / "src"))
+from aicourse_engine.finetune import engine as le  # noqa: E402
 
 _SENT = re.compile(r"(?<=[。！？；!?;])")
 LETTERS = "ABCDEFGHIJ"

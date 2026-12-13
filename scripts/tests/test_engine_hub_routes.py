@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Engine Hub 前缀覆盖守卫。
 
-为什么需要：端口统一后 `engine_hub/hub.py` 成为**所有 Python 引擎的唯一入口**，
+为什么需要：端口统一后 `src/aicourse_engine/runtime/hub.py` 成为**所有 Python 引擎的唯一入口**，
 它按 `/api/v1/<segment>` 前缀分发。Java 契约（ContractPaths.java）声明了哪些 segment，
 hub 就必须有对应前缀——否则请求打进来 404，而：
 - Java 侧契约测试全绿（它只 mock HTTP 客户端，不知道 hub 的分发表）；

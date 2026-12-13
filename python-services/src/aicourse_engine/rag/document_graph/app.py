@@ -109,7 +109,7 @@ def create_app() -> FastAPI:
         return routes._degrade(f"未处理异常：{type(exc).__name__}: {exc}")
 
     app.include_router(routes.router)
-    # 兼容旧测试/旧入口：`deepgraph_rag/api_server.py` 以路由模块为补丁面，同时需要 `.app`。
+    # 兼容旧测试/旧入口：历史 `deepgraph_rag.api_server` 以路由模块为补丁面，同时需要 `.app`。
     routes.app = app
     return app
 

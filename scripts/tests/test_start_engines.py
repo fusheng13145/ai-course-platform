@@ -298,9 +298,9 @@ def test_engine_export_list_covers_every_var_the_engines_read():
 
 
 def test_uvicorn_command_uses_current_interpreter_and_loopback_only():
-    cmd = eng.uvicorn_command("hub:app", 8600, python_exe=r"C:\py\python.exe")
+    cmd = eng.uvicorn_command("aicourse_engine.runtime.hub:app", 8600, python_exe=r"C:\py\python.exe")
     assert cmd[:3] == [r"C:\py\python.exe", "-m", "uvicorn"]
-    assert "hub:app" in cmd
+    assert "aicourse_engine.runtime.hub:app" in cmd
     # 两个引擎都无鉴权，绑 0.0.0.0 等于把图谱写接口开放到局域网
     assert "127.0.0.1" in cmd and "--host" in cmd
     assert "0.0.0.0" not in cmd
@@ -315,7 +315,7 @@ def test_venv_python_points_at_the_hub_capable_venv():
     """
     path = eng.venv_python("hub", exists=lambda p: True, probe_hub=lambda p: True)
     assert path is not None
-    assert str(ROOT / "python-services" / "engine_hub") in path
+    assert str(ROOT / "python-services" / "fine_tune_service") in path
     if os.name == "nt":
         assert path.endswith(r".venv\Scripts\python.exe")
     else:  # pragma: no cover - 本机为 Windows，这里只是不炸
@@ -333,7 +333,7 @@ def test_venv_python_checks_the_file_system_with_a_file_test(tmp_path):
     拿它判 `python.exe` 会恒为 False —— 启动器就会一直静默回落到系统解释器（2026-11-13 实测踩中）。
     """
     sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
-    exe = tmp_path.joinpath("python-services", "engine_hub", ".venv", *sub)
+    exe = tmp_path.joinpath("python-services", "fine_tune_service", ".venv", *sub)
     exe.parent.mkdir(parents=True)
     exe.write_text("", encoding="utf-8")
     assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: True) == str(exe)
@@ -350,7 +350,7 @@ def test_engine_python_is_the_shared_decision_both_launchers_use():
 def test_hub_venv_skips_candidates_without_heavy_deps(tmp_path):
     """回归：只判目录存在会选中 `kg_service\\.venv`（缺 requests/numpy/torch），
     hub 起来后 KG/DeepGraph/知识库全部 import 失败、端口却正常——静默降级。
-    这里用探测函数模拟「第一个候选缺依赖、第二个齐全」。"""
+    这里用探测函数模拟「候选一缺依赖、候选二齐全」。"""
     sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
     for name in ("kg_service", "fine_tune_service"):
         exe = tmp_path.joinpath("python-services", name, ".venv", *sub)

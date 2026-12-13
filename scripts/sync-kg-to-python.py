@@ -2,7 +2,7 @@
 """
 知识图谱同步：MySQL(ai_course_platform) -> EngineHub :8600 的 KG 能力（Neo4j 后端）
 ==============================================================================
-Java 端知识点 ID 以 MySQL 为权威，本脚本按 ID 对齐推送（kg_service 的
+Java 端知识点 ID 以 MySQL 为权威，本脚本按 ID 对齐推送（KG 能力的
 POST /api/v1/graph/nodes 支持显式 id），使 Java 端 `knowledge-graph.enabled=true`
 时 path/plan、subgraph 能命中真实图引擎。
 

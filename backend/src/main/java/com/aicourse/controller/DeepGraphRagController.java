@@ -32,7 +32,7 @@ import java.util.Locale;
 /**
  * DeepGraph RAG（文档图谱检索增强）控制器。
  * <p>
- * 对接 {@code python-services/deepgraph_rag}（8501 逻辑端口；Engine Hub 部署时走 8600）。
+ * 对接 {@code python-services/src/aicourse_engine/rag/document_graph/}（8501 逻辑端口；Engine Hub 部署时走 8600）。
  * 与 {@link RAGController}（知识点语料库，原 8002 已并入同进程）互补：
  * 本控制器治理<b>整篇课程文档</b>的入库、检索、章节图谱与学习路径。
  * 问答主链（{@code /ai/qa/*}）已自动合并本引擎召回，无需前端改造；

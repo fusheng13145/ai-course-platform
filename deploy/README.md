@@ -64,9 +64,9 @@ docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-com
 | --- | --- | --- |
 | `backend/Dockerfile` + `backend/.dockerignore` | 后端镜像（Maven 构建 → JRE 运行，UID 10001） | Docker 的 `.dockerignore` 只从**构建上下文根目录**读取；`COPY pom.xml` / `COPY src` 也相对上下文。搬到 `deploy/` 会同时破坏忽略规则与复制路径。 |
 | `frontend/Dockerfile` + `frontend/.dockerignore` | 前端镜像（Vite 构建 → nginx 运行） | 同上；运行期配置 `frontend/nginx.conf` 也被 Dockerfile 复制。 |
-| `python-services/engine_hub/Dockerfile` | EngineHub 单口镜像（:8600，承载 KG / DeepGraph+RAG / LoRA） | 构建上下文是 `python-services/`，Dockerfile 里按 `kg_service/...`、`deepgraph_rag/...` 复制源码；Compose 已用 `dockerfile: engine_hub/Dockerfile` 指向它。 |
+| `python-services/deploy/Dockerfile.hub` + `python-services/deploy/requirements/` | EngineHub 单口镜像（:8600，承载 KG / DeepGraph+RAG / LoRA） | 构建上下文仍是 `python-services/`；镜像只 COPY `src/aicourse_engine` 包，依赖清单统一在 `deploy/requirements/`（`hub.txt` 用 `-r` 引用同目录五份清单）。Compose 已用 `dockerfile: deploy/Dockerfile.hub` 指向它。 |
 
-`python-services/{kg_service,fine_tune_service,deepgraph_rag}/Dockerfile*` 是已退役三端口服务的旧镜像定义，当前编排不引用；未在本批删除，避免超出“Docker 资产收敛”范围。
+`python-services/{kg_service,fine_tune_service,engine_hub,deepgraph_rag}/` 旧目录不再承载运行代码；`Dockerfile*` 与 `requirements*.txt` 已迁入 `python-services/deploy/`，剩余目录只保留既有 `.venv` 与运行数据（C4 收口时只删除跟踪文件，不动物理数据）。
 
 ---
 

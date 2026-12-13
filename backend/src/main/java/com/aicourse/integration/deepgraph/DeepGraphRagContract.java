@@ -8,8 +8,8 @@ import java.util.List;
 /**
  * DeepGraph RAG 集成契约（文档图谱检索增强；逻辑端口 8501，Engine Hub 部署时走 8600）。
  * <p>
- * 对接 {@code python-services/deepgraph_rag/}（本项目自研引擎，由
- * {@code api_server.py} 暴露契约）。与知识点语料 RAG（原 8002，现与其同进程）互补而非替代：
+ * 对接 {@code python-services/src/aicourse_engine/rag/document_graph/}（本项目自研引擎，由
+ * {@code routes.py} 暴露契约）。与知识点语料 RAG（原 8002，现与其同进程）互补而非替代：
  * 8002 面向知识点语料（structured corpus）的 BM25+向量+RRF+HyDE+重排混合检索；
  * 8501 面向<b>整篇课程文档</b>（PDF/DOCX/TXT 原文入库）的 FAISS+BM25 混合召回、
  * Neo4j GraphRAG 关系上下文、HyDE 查询扩展与 Cross-Encoder 重排。

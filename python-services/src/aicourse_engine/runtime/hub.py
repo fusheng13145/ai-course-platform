@@ -23,8 +23,8 @@
    `aicourse_engine.*.app`，不再依赖旧目录的模块平铺。
 
 用法：
-    python -m uvicorn hub:app --host 0.0.0.0 --port 8600     # 在 python-services/engine_hub 下
-    python -m uvicorn aicourse_engine.runtime.hub:app --port 8600
+    cd python-services/src
+    python -m uvicorn aicourse_engine.runtime.hub:app --host 0.0.0.0 --port 8600
 """
 
 from __future__ import annotations

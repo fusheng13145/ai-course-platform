@@ -460,18 +460,18 @@ services:
   # 【2026-11-24 端口统一】原先 kg(8001) / deepgraph+知识库(8501) / ft(8003) 各占一个端口、
   # 各一个容器；现由一个 uvicorn 进程承载全部能力，对外只有 8600 一个口。
   #
-  # 合并方式（详见 python-services/engine_hub/hub.py 头注）：
+  # 合并方式（详见 python-services/src/aicourse_engine/runtime/hub.py 头注）：
   #   · 按**原始 path 前缀**把请求交给各子 app 的 ASGI 可调用对象，前缀不剥离 →
   #     契约路径一字不变，Java 侧只改 host:port（KG_BASE_URL/RAG_BASE_URL/FT_BASE_URL）；
   #   · 不复制 Route，因此各子 app 自己的 `@middleware("http")`（X-Internal-Key 内部认证）
   #     与 exception_handler（503 降级体/422/存储损坏降级体）原样生效；
-  #   · 三套 requirements 并集装在同一镜像（engine_hub/requirements-hub.txt 用 -r 引用三份，
+  #   · 三套 requirements 并集装在同一镜像（python-services/deploy/requirements/hub.txt 用 -r 引用五份，
   #     版本号只有一处事实源）。
   # legacy 三端口编排已于 2026-12-04 退役：本服务是唯一引擎入口，不保留回滚 profile。
   engine-hub:
     build:
       context: ../python-services
-      dockerfile: engine_hub/Dockerfile
+      dockerfile: deploy/Dockerfile.hub
     image: aicourse/engine-hub:local
     container_name: aicourse-engine-hub
     # 资源上限：合并后三套模型（torch + faiss + cross-encoder + jieba/BM25）在同一进程，

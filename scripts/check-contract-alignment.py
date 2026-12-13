@@ -46,18 +46,13 @@ CONTRACT_PATHS = os.path.join(
 PS_DIR = os.path.join(ROOT, "python-services")
 SNAPSHOT_PATH = os.path.join(ROOT, "scripts", "contract-snapshot.json")
 
-# 四套引擎的路由声明文件（知识库的 9 个端点用 APIRouter 挂在 deepgraph 的 app 上）
-PY_ROUTE_GLOBS = (
-    os.path.join(PS_DIR, "deepgraph_rag", "api_server.py"),
-    os.path.join(PS_DIR, "deepgraph_rag", "knowledge_api.py"),
-)
+# 四套引擎的路由声明文件（全部在 src/aicourse_engine 包内）
+PY_ROUTE_GLOBS = ()
 PY_ROUTE_DIR_GLOBS = (
     os.path.join(PS_DIR, "src", "aicourse_engine", "kg", "*.py"),
     os.path.join(PS_DIR, "src", "aicourse_engine", "finetune", "*.py"),
     os.path.join(PS_DIR, "src", "aicourse_engine", "rag", "knowledge_base", "*.py"),
     os.path.join(PS_DIR, "src", "aicourse_engine", "rag", "document_graph", "*.py"),
-    os.path.join(PS_DIR, "kg_service", "*.py"),
-    os.path.join(PS_DIR, "fine_tune_service", "*.py"),
 )
 
 JAVA_CONST_RE = re.compile(r'public static final String ([A-Z0-9_]+)\s*=\s*"(/api/[^"]*)"')

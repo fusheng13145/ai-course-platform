@@ -56,8 +56,9 @@ PORTS = {"neo4j": 7687, HUB_SERVICE: HUB_PORT}
 HUB_CAPABILITIES = ("kg", "deepgraph", "rag", "ft")
 # `--only` 接受能力名，但进程只有一个：四者统一解析到 hub。
 CAPABILITY_ALIASES = {name: HUB_SERVICE for name in HUB_CAPABILITIES}
-# hub 需要三套重依赖同装：按此顺序找现成 venv（engine_hub 一般没有，落 deepgraph_rag）
-HUB_VENV_CANDIDATES = ("engine_hub", "deepgraph_rag", "kg_service", "fine_tune_service")
+# hub 需要三套重依赖同装：按此顺序找现成 venv（fine_tune_service 是当前唯一齐全的）
+# "." 表示 python-services/.venv —— 新机推荐位置；旧目录 venv 仅作存量兼容。
+HUB_VENV_CANDIDATES = ("fine_tune_service", ".", "deepgraph_rag", "kg_service", "engine_hub")
 HUB_REQUIRED_MODULES = ("requests", "numpy", "torch", "faiss")
 
 # Neo4j 是仓库外的本机单机安装（§18.5）。首选 .env 的 NEO4J_HOME，其次本机已知路径；
@@ -73,9 +74,11 @@ DEFAULT_NEO4J_HOMES = (
 )
 
 DEFAULT_EMBED_MODEL = "BAAI/bge-small-zh-v1.5"
-SERVICE_DIRS = {HUB_SERVICE: "engine_hub"}
+# 工作目录是包根 python-services/src；uvicorn 从该目录直接 import aicourse_engine。
+SERVICE_DIRS = {HUB_SERVICE: "src"}
 # hub 一个进程挂载四套前缀（/api/v1/graph|deepgraph|rag|fine-tune），是唯一入口。
-APP_MODULES = {HUB_SERVICE: "hub:app"}
+APP_MODULES = {HUB_SERVICE: "aicourse_engine.runtime.hub:app"}
+LOG_DIR = ROOT / "logs"
 
 # DR-63：引擎进程没有 dotenv，只调 os.getenv（kg_store.py:36/312-323、rag_engine.py:101-634）。
 # 因此「写在 .env 里」不等于「会生效」——只有在下面这份名单里的键才会被导出到子进程。
@@ -86,7 +89,7 @@ _CAPABILITY_EXPORTS = {
     # X-Internal-Key——启动器必须透传，否则 .env 配了钥匙、引擎却收不到（DR-63 同型盲区，
     # scripts/tests/test_start_engines.py 的导出名单护栏已钉住该漂移）。
     "kg": ("INTERNAL_API_KEY", "NEO4J_USERNAME", "NEO4J_PASSWORD", "NEO4J_DATABASE",
-           "PROJECT_NAMESPACE", "KG_BACKEND"),
+           "PROJECT_NAMESPACE", "KG_BACKEND", "AICOURSE_ENGINE_DATA_DIR"),
     # LoRA 微调（原 8003，现 hub 内）。键名依据 lora_service.py / lora_engine.py / ft_llm.py
     # 的 os.getenv 实读点；DR-63 同型盲区——不导出则 .env 里配了也不生效。
     # **故意不导出 FT_ENGINE_READY**：它是 CI 用的「不启动训练线程」开关，生产误配成 1
@@ -122,6 +125,8 @@ _CAPABILITY_EXPORTS = {
     # DEEPSEEK_API_KEY 走 api_key 通道（见 engine_env），占位值一律不转；
     # CROSS_ENCODER_MODEL 允许用平台缓存的中文重排模型覆盖默认英文模型。
     "deepgraph": (
+        "DG_DATA_DIR",
+        "DEEPGRAPH_DATA_DIR",
         "LLM_PROVIDER",
         "MODEL",
         "DEEPSEEK_MODEL",
@@ -522,7 +527,9 @@ def start_engine(service: str, env: dict) -> bool:
     python_exe = engine_python(service)
     print(f"[INFO] {service} 解释器：{python_exe}")
     cmd = uvicorn_command(APP_MODULES[service], PORTS[service], python_exe)
-    spawn_detached(cmd, workdir, env, workdir / f"{service}-engine.log")
+    log_path = LOG_DIR / f"{service}-engine.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    spawn_detached(cmd, workdir, env, log_path)
     return wait_for_engine(service)
 
 

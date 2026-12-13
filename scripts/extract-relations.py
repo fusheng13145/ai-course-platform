@@ -23,9 +23,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KG_DIR = ROOT / "python-services" / "kg_service"
-sys.path.insert(0, str(KG_DIR))
-import irem  # noqa: E402
+sys.path.insert(0, str(ROOT / "python-services" / "src"))
+from aicourse_engine.kg import irem  # noqa: E402
 
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b-instruct")
