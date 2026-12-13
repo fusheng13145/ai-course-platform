@@ -1,5 +1,6 @@
 package com.aicourse.config;
 
+import com.aicourse.governance.model.OperationLog;
 import org.apache.ibatis.cache.CacheKey;
 import org.apache.ibatis.executor.Executor;
 import org.apache.ibatis.mapping.BoundSql;

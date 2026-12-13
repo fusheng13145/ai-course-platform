@@ -1,12 +1,12 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.OperationLog;
+import com.aicourse.governance.model.OperationLog;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
-import com.aicourse.service.OperationLogService;
+import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.service.ResourceLifecycleService;
 import com.aicourse.service.ResourceService;
 import com.fasterxml.jackson.databind.JsonNode;

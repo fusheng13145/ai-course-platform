@@ -7,7 +7,7 @@ import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
-import com.aicourse.service.SystemService;
+import com.aicourse.governance.domain.SystemService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.analytics.model.CourseStatisticsVO;
 import com.aicourse.analytics.model.StatisticsOverviewVO;

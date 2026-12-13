@@ -1,5 +1,6 @@
 package com.aicourse.entity;
 
+import com.aicourse.governance.domain.ModerationServiceImpl;
 import lombok.Data;
 
 import com.baomidou.mybatisplus.annotation.IdType;

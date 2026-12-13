@@ -2,11 +2,11 @@ package com.aicourse.assessment.domain;
 
 import com.aicourse.assessment.model.ProctorEvent;
 import com.aicourse.assessment.model.ProctorSession;
-import com.aicourse.entity.SystemConfig;
+import com.aicourse.governance.model.SystemConfig;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ProctorEventMapper;
 import com.aicourse.assessment.infrastructure.ProctorSessionMapper;
-import com.aicourse.service.SystemConfigService;
+import com.aicourse.governance.domain.SystemConfigService;
 import com.aicourse.assessment.model.ProctorRiskSummaryVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

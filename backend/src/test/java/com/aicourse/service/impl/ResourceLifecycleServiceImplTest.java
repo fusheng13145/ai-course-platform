@@ -1,5 +1,7 @@
 package com.aicourse.service.impl;
 
+import com.aicourse.governance.domain.OperationLogService;
+import com.aicourse.governance.model.OperationLog;
 import com.aicourse.entity.Resource;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
@@ -29,7 +31,7 @@ class ResourceLifecycleServiceImplTest {
     @Mock
     private CourseKnowledgeBaseService courseKnowledgeBaseService;
     @Mock
-    private com.aicourse.service.OperationLogService operationLogService;
+    private com.aicourse.governance.domain.OperationLogService operationLogService;
 
     private ResourceLifecycleServiceImpl service;
 
@@ -155,7 +157,7 @@ class ResourceLifecycleServiceImplTest {
 
         service.transition(24L, "OFFLINE", "学期结束", 7L);
 
-        var captor = org.mockito.ArgumentCaptor.forClass(com.aicourse.entity.OperationLog.class);
+        var captor = org.mockito.ArgumentCaptor.forClass(com.aicourse.governance.model.OperationLog.class);
         verify(operationLogService).save(captor.capture());
         var saved = captor.getValue();
         assertEquals("ResourceLifecycle", saved.getModule());

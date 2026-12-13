@@ -1,5 +1,6 @@
 package com.aicourse.communication.model;
 
+import com.aicourse.governance.domain.ModerationServiceImpl;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;

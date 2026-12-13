@@ -1,10 +1,11 @@
 package com.aicourse.application.admin;
 
+import com.aicourse.governance.api.OperationLogController;
 import com.aicourse.common.PagedResponse;
-import com.aicourse.entity.OperationLog;
+import com.aicourse.governance.model.OperationLog;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.OperationLogService;
-import com.aicourse.vo.OperationLogVO;
+import com.aicourse.governance.domain.OperationLogService;
+import com.aicourse.governance.model.OperationLogVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;

@@ -1,8 +1,9 @@
 package com.aicourse.llm;
 
+import com.aicourse.governance.model.SystemConfig;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.service.SystemConfigService;
+import com.aicourse.governance.domain.SystemConfigService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -180,7 +181,7 @@ public class RoutingLLMProvider implements LLMProvider {
         if (provider == null || provider.isBlank()) return;
         String existing = systemConfigService.getConfigValue(CFG_PROVIDER);
         if (existing == null) {
-            com.aicourse.entity.SystemConfig cfg = new com.aicourse.entity.SystemConfig();
+            com.aicourse.governance.model.SystemConfig cfg = new com.aicourse.governance.model.SystemConfig();
             cfg.setConfigKey(CFG_PROVIDER);
             cfg.setConfigValue(provider.trim().toLowerCase());
             cfg.setConfigGroup("ai");

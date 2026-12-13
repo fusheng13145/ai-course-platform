@@ -1,5 +1,6 @@
 package com.aicourse.identity.api;
 
+import com.aicourse.governance.domain.SysMonitorComponent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

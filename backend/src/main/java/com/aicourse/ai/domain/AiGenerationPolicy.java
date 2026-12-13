@@ -1,7 +1,7 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.ai.domain.AiGenerationRestrictionService;
-import com.aicourse.service.component.sys.SysConfigComponent;
+import com.aicourse.governance.domain.SysConfigComponent;
 import org.springframework.stereotype.Component;
 
 /**

@@ -1,8 +1,8 @@
 package com.aicourse.application.admin;
 
-import com.aicourse.entity.OperationLog;
+import com.aicourse.governance.model.OperationLog;
 import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.service.OperationLogService;
+import com.aicourse.governance.domain.OperationLogService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

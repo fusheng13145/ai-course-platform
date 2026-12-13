@@ -1,5 +1,6 @@
 package com.aicourse.assessment.domain;
 
+import com.aicourse.governance.model.SystemConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,7 +10,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ProctorEventMapper;
 import com.aicourse.assessment.infrastructure.ProctorSessionMapper;
 import com.aicourse.assessment.domain.ProctorService;
-import com.aicourse.service.SystemConfigService;
+import com.aicourse.governance.domain.SystemConfigService;
 import com.aicourse.assessment.model.ProctorRiskSummaryVO;
 import com.aicourse.assessment.model.ProctorThresholdVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -274,7 +275,7 @@ public class ProctorServiceImpl extends ServiceImpl<ProctorSessionMapper, Procto
         int v = value != null ? value : def;
         String existing = systemConfigService.getConfigValue(key);
         if (existing == null) {
-            com.aicourse.entity.SystemConfig cfg = new com.aicourse.entity.SystemConfig();
+            com.aicourse.governance.model.SystemConfig cfg = new com.aicourse.governance.model.SystemConfig();
             cfg.setConfigKey(key);
             cfg.setConfigValue(String.valueOf(v));
             cfg.setConfigGroup("proctor");

@@ -1,8 +1,8 @@
 package com.aicourse.llm;
 
-import com.aicourse.entity.SystemConfig;
+import com.aicourse.governance.model.SystemConfig;
 import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.service.SystemConfigService;
+import com.aicourse.governance.domain.SystemConfigService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

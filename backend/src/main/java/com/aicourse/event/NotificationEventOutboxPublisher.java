@@ -1,5 +1,6 @@
 package com.aicourse.event;
 
+import com.aicourse.communication.domain.NotificationOutboxDispatcher;
 import com.aicourse.communication.model.NotificationEventOutbox;
 import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
