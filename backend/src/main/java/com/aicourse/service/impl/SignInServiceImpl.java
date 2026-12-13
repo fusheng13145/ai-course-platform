@@ -5,13 +5,13 @@ import com.aicourse.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.SignIn;
 import com.aicourse.entity.SignInRecord;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseEnrollmentMapper;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.SignInMapper;
 import com.aicourse.mapper.SignInRecordMapper;
 import com.aicourse.service.SignInService;

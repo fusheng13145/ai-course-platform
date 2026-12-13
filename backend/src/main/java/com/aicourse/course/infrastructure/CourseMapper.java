@@ -1,6 +1,6 @@
-package com.aicourse.mapper;
+package com.aicourse.course.infrastructure;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

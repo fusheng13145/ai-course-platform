@@ -26,7 +26,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.LearningRecord;
@@ -48,7 +48,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 class AdminAnalyticsComponentTest {
 
     private com.aicourse.service.UserService userService;
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
     private com.aicourse.service.ExamPaperService examPaperService;
     private com.aicourse.service.SubmissionService submissionService;
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
@@ -73,7 +73,7 @@ class AdminAnalyticsComponentTest {
     @BeforeEach
     void setUp() {
         userService = mock(com.aicourse.service.UserService.class);
-        courseService = mock(com.aicourse.service.CourseService.class);
+        courseService = mock(com.aicourse.course.domain.CourseService.class);
         examPaperService = mock(com.aicourse.service.ExamPaperService.class);
         submissionService = mock(com.aicourse.service.SubmissionService.class);
         enrollmentService = mock(com.aicourse.service.CourseEnrollmentService.class);

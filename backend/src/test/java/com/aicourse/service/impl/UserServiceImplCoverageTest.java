@@ -2,7 +2,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.entity.AdminClass;
 import com.aicourse.entity.College;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Major;
 import com.aicourse.entity.School;
@@ -11,7 +11,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.AdminClassMapper;
 import com.aicourse.mapper.CollegeMapper;
 import com.aicourse.mapper.CourseEnrollmentMapper;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.MajorMapper;
 import com.aicourse.mapper.SchoolMapper;
 import com.aicourse.mapper.UserMapper;

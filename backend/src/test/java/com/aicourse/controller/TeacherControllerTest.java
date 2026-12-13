@@ -1,6 +1,6 @@
 package com.aicourse.controller;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Submission;
@@ -9,7 +9,7 @@ import com.aicourse.service.AnalyticsService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseApprovalService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.SubmissionService;

@@ -4,7 +4,7 @@ import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.service.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;

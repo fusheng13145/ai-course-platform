@@ -1,6 +1,6 @@
 package com.aicourse.config;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.Question;

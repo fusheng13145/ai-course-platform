@@ -1,8 +1,8 @@
 package com.aicourse.application.course;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.dto.CourseSaveDTO;
-import com.aicourse.entity.Course;
+import com.aicourse.course.api.dto.CourseSaveDTO;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.exception.BusinessException;
@@ -10,7 +10,7 @@ import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.service.CourseApprovalService;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.vo.CourseStatsVO;
 import com.aicourse.vo.CourseVOs;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

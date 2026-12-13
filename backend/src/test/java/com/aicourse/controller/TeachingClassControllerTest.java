@@ -68,7 +68,7 @@ class TeachingClassControllerTest extends ControllerTestBase {
     void teacherCanList() throws Exception {
         TeachingClass teachingClass = new TeachingClass();
         teachingClass.setId(30L);
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(1L);
         course.setTeacherId(100L);
         when(teachingClassAccessControl.assertCanViewCourseClasses(eq(1L), any())).thenReturn(course);

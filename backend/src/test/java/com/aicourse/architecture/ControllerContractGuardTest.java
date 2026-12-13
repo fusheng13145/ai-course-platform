@@ -152,9 +152,10 @@ class ControllerContractGuardTest {
     void dtoMustNotCarryServerSideFields() throws Exception {
         List<String> violations = new ArrayList<>();
         for (Map.Entry<String, Set<String>> entry : FORBIDDEN_DTO_FIELDS.entrySet()) {
-            Path src = DTO_DIR.resolve(entry.getKey() + ".java");
-            assertTrue(Files.exists(src), "DTO 已不存在（护栏条目过期）: " + src);
-            Class<?> clazz = Class.forName("com.aicourse.dto." + entry.getKey());
+            Path src = findSourceByName(entry.getKey());
+            assertTrue(src != null, "DTO 已不存在（护栏条目过期）: " + entry.getKey());
+            String packageName = packageOf(src);
+            Class<?> clazz = Class.forName(packageName + "." + entry.getKey());
             Set<String> present = new LinkedHashSet<>();
             for (Field field : clazz.getDeclaredFields()) {
                 if (!Modifier.isStatic(field.getModifiers())) {
@@ -178,6 +179,22 @@ class ControllerContractGuardTest {
         try (Stream<Path> files = Files.walk(JAVA_ROOT)) {
             return files.filter(p -> p.toString().endsWith("Controller.java")).toList();
         }
+    }
+
+    /** 全包按文件名找源码（B4 后 DTO 分散在各域 api/dto）。 */
+    private static Path findSourceByName(String simpleName) throws IOException {
+        String fileName = simpleName + ".java";
+        try (Stream<Path> files = Files.walk(JAVA_ROOT)) {
+            return files.filter(p -> p.getFileName().toString().equals(fileName)).findFirst().orElse(null);
+        }
+    }
+
+    /** 读取源码的 package 声明。 */
+    private static String packageOf(Path file) throws IOException {
+        Matcher matcher = Pattern.compile("^\\s*package\\s+([\\w.]+);")
+                .matcher(Files.readString(file, StandardCharsets.UTF_8));
+        assertTrue(matcher.find(), "源码缺少 package 声明: " + file);
+        return matcher.group(1);
     }
 
     /** 全包内名为 {@code dirName} 的目录下所有 {@code *.java} 的简单类名（B4 后 dto/model 按域分散）。 */

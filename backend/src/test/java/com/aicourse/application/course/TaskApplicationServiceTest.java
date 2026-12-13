@@ -60,7 +60,7 @@ class TaskApplicationServiceTest {
     private ActivityVisibilityGuard activityVisibilityGuard;
     private ActivityTargetService activityTargetService;
     private com.aicourse.service.SubmissionService submissionService;
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
 
     private TaskApplicationService service;
     private Authentication teacher;
@@ -72,7 +72,7 @@ class TaskApplicationServiceTest {
         activityVisibilityGuard = mock(ActivityVisibilityGuard.class);
         activityTargetService = mock(ActivityTargetService.class);
         submissionService = mock(com.aicourse.service.SubmissionService.class);
-        courseService = mock(com.aicourse.service.CourseService.class);
+        courseService = mock(com.aicourse.course.domain.CourseService.class);
         service = new TaskApplicationService(taskService, courseAccessControl,
                 activityVisibilityGuard, activityTargetService, submissionService, courseService,
                 // 题目化作业协作者（取题/判分），此处传 mock 保持既有断言口径
@@ -329,10 +329,10 @@ class TaskApplicationServiceTest {
         rowPython.put("cnt", 1L);
         when(submissionService.listMaps(ArgumentMatchers.<Wrapper<com.aicourse.entity.Submission>>any()))
                 .thenReturn(List.of(rowMath, rowPython));
-        com.aicourse.entity.Course pythonCourse = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course pythonCourse = new com.aicourse.course.model.Course();
         pythonCourse.setId(3L);
         pythonCourse.setName("Python 程序设计");
-        com.aicourse.entity.Course mathCourse = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course mathCourse = new com.aicourse.course.model.Course();
         mathCourse.setId(9L);
         mathCourse.setName("线性代数");
         when(courseService.listByIds(any())).thenReturn(List.of(pythonCourse, mathCourse));

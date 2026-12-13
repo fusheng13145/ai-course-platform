@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.aicourse.constant.ExamSessionStatus;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Course;
 import com.aicourse.service.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.ExamSessionService;
 import com.aicourse.service.ExamPaperService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.CourseEnrollmentService;
 
 /**

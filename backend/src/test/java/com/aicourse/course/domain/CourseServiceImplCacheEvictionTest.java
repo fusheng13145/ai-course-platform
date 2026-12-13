@@ -1,8 +1,8 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
-import com.aicourse.mapper.CourseMapper;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.model.Course;
+import com.aicourse.course.infrastructure.CourseMapper;
+import com.aicourse.course.domain.CourseService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

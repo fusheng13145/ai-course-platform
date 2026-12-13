@@ -1,9 +1,9 @@
 package com.aicourse.service.component.student;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.WrongQuestion;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.WrongQuestionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

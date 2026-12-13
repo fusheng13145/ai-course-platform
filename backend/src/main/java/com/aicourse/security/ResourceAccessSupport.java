@@ -1,10 +1,10 @@
 package com.aicourse.security;
 
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.Resource;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

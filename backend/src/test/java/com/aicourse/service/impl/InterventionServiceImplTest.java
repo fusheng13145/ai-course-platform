@@ -2,14 +2,14 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.dto.InterventionCreateDTO;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.InterventionRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.InterventionRecordMapper;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.LearningRiskService;
 import com.aicourse.service.NotificationService;
 import com.aicourse.service.QuestionService;

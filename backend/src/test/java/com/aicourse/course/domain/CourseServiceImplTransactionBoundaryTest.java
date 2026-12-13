@@ -1,6 +1,6 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;

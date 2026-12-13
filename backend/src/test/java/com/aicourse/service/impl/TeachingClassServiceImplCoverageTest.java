@@ -1,6 +1,6 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.User;
@@ -8,7 +8,7 @@ import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseEnrollmentMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.security.TeachingClassAccessControl;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.TeachingClassMemberVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

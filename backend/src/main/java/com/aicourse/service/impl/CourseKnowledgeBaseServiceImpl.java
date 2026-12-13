@@ -1,7 +1,7 @@
 package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Resource;
@@ -11,7 +11,7 @@ import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseCorpusVersionService;
 import com.aicourse.service.CourseEnrollmentService;
 import com.aicourse.service.CourseKnowledgeBaseService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.RAGService;
 import com.aicourse.service.ResourceService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

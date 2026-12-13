@@ -1,12 +1,12 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.entity.Question;
 import com.aicourse.course.model.Semester;
 import com.aicourse.entity.User;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.QuestionMapper;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.course.domain.SemesterService;

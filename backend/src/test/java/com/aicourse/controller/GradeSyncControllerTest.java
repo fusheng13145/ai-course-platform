@@ -1,8 +1,8 @@
 package com.aicourse.controller;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.GradePolicy;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.GradeService;
 import com.aicourse.service.GradeAggregationService;
 import com.aicourse.vo.GradeSyncResultVO;

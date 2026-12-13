@@ -8,7 +8,7 @@ import com.aicourse.mapper.AdminClassMapper;
 import com.aicourse.security.AdminClassAccessControl;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import com.aicourse.vo.AdvisorClassProfileVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -170,10 +170,10 @@ class AdvisorServiceImplTest {
         when(adminClassAccessControl.assertAdminClassAdvisor(6L, 9L)).thenReturn(adminClass(6L, 9L));
         when(userService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<User>>any()))
                 .thenReturn(List.of(student(1L)));
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(3L);
         course.setName("计算机网络");
-        when(courseService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.entity.Course>>any()))
+        when(courseService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<com.aicourse.course.model.Course>>any()))
                 .thenReturn(List.of(course));
         when(enrollmentService.list(ArgumentMatchers.<com.baomidou.mybatisplus.core.conditions.Wrapper<CourseEnrollment>>any()))
                 .thenReturn(List.of(

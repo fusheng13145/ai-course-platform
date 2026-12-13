@@ -1,10 +1,10 @@
 package com.aicourse.security;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.TaskMapper;
 import com.aicourse.mapper.TaskTeachingClassMapper;
 import com.aicourse.service.SubmissionService;

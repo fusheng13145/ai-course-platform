@@ -1,14 +1,14 @@
 package com.aicourse.application.student;
 
 import com.aicourse.common.PagedResponse;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Submission;
 import com.aicourse.entity.Task;
 import com.aicourse.entity.WrongQuestion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SubmissionService;
 import com.aicourse.service.TaskService;
 import com.aicourse.service.TeachingClassService;

@@ -6,6 +6,7 @@ import com.aicourse.entity.UserSession;
 import com.aicourse.entity.VerificationCode;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.*;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.common.ClientInfo;
 import com.aicourse.util.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;

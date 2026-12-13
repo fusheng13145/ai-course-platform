@@ -1,8 +1,8 @@
-package com.aicourse.service.impl;
+package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.course.domain.CourseChapterService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

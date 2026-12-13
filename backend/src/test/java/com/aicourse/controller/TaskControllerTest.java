@@ -47,7 +47,7 @@ class TaskControllerTest extends ControllerTestBase {
     @MockitoBean
     private ActivityTargetService activityTargetService;
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
     /** 题目化作业组件：TaskApplicationService 构造器依赖，缺失会让整个 WebMvc 上下文起不来。 */
     @MockitoBean
     private com.aicourse.service.component.assignment.AssignmentQuestionComponent assignmentQuestionComponent;

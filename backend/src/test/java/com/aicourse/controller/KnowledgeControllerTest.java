@@ -59,7 +59,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     @MockitoBean
     private CourseEnrollmentService courseEnrollmentService;
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
     @MockitoBean
     private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
@@ -330,7 +330,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /knowledge/points/1/prerequisite-guard - WARN 只提示不锁")
     void prerequisiteGuard_warnDoesNotBlock() throws Exception {
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(1L);
         course.setPrerequisiteMode("WARN");
         when(courseService.getById(1L)).thenReturn(course);
@@ -355,7 +355,7 @@ class KnowledgeControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /knowledge/points/1/prerequisite-guard - LOCK 未掌握时 blocked=true")
     void prerequisiteGuard_lockBlocksWhenPrerequisiteUnmastered() throws Exception {
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(1L);
         course.setPrerequisiteMode("LOCK");
         when(courseService.getById(1L)).thenReturn(course);

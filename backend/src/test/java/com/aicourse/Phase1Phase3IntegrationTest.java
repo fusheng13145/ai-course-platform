@@ -1,9 +1,9 @@
 package com.aicourse;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.Semester;
 import com.aicourse.entity.User;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.service.UserService;
 import com.aicourse.service.KnowledgePointService;

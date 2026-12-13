@@ -214,8 +214,7 @@ class ArchitectureTest {
      * 与 8 处「取任务 + 课程管理权」守卫下移到 {@code application.course}。 */
     @ArchTest
     static final ArchRule taskControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
-                    .and().haveSimpleName("TaskController")
+            noClasses().that().haveSimpleName("TaskController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
 
@@ -223,8 +222,7 @@ class ArchitectureTest {
      * 归属/学院两级守卫与分页转 VO 下移到 {@code application.course}。 */
     @ArchTest
     static final ArchRule courseControllerShouldNotUseQueryDsl =
-            noClasses().that().resideInAPackage("..controller..")
-                    .and().haveSimpleName("CourseController")
+            noClasses().that().haveSimpleName("CourseController")
                     .should().dependOnClassesThat()
                     .haveFullyQualifiedName("com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper");
 

@@ -1,6 +1,6 @@
 package com.aicourse.service.component.org;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

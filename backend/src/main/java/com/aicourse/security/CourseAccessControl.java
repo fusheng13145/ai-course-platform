@@ -2,14 +2,14 @@ package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.Task;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;

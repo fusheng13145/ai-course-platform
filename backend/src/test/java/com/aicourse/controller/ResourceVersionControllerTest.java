@@ -31,7 +31,7 @@ class ResourceVersionControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.service.ResourceService resourceService;
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
 
     @MockitoBean
     private AdminScopeGuard adminScopeGuard;

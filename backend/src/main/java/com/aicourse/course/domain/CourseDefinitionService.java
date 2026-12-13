@@ -1,6 +1,6 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.baomidou.mybatisplus.extension.service.IService;
 

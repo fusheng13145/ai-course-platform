@@ -4,7 +4,7 @@ import com.aicourse.common.ApiResponse;
 import com.aicourse.security.AccessSupport;
 import com.aicourse.dto.TeachingClassCreateDTO;
 import com.aicourse.dto.TeachingClassUpdateDTO;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.security.TeachingClassAccessControl;

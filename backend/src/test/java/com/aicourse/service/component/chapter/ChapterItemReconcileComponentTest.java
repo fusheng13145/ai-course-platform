@@ -1,13 +1,13 @@
 package com.aicourse.service.component.chapter;
 
 import com.aicourse.entity.ChapterItem;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Resource;
 import com.aicourse.entity.Task;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.course.domain.CourseChapterService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.TaskService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

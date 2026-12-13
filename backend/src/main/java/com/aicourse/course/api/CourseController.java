@@ -1,10 +1,10 @@
-package com.aicourse.controller;
+package com.aicourse.course.api;
 
 import com.aicourse.application.course.CourseApplicationService;
 import com.aicourse.common.ApiResponse;
 import com.aicourse.common.PagedResponse;
 import com.aicourse.dto.CourseRejectDTO;
-import com.aicourse.dto.CourseSaveDTO;
+import com.aicourse.course.api.dto.CourseSaveDTO;
 import com.aicourse.vo.CourseStatsVO;
 import com.aicourse.vo.CourseVOs;
 import io.swagger.v3.oas.annotations.Operation;

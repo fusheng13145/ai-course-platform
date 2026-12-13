@@ -54,6 +54,10 @@ public final class RedisObjectMapperFactory {
         // 业务不受影响，攻击面收敛到业务实体范围。
         PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
                 .allowIfSubType("com.aicourse.entity.")
+                // 修复（2026-12-13，B4）：域切片后实体/出参迁出 entity/vo 平包，
+                // 缓存里会出现 "@class":"com.aicourse.course.model.Course"。
+                // 白名单按域前缀放行，仍是项目自有类型，不引入任意类反序列化。
+                .allowIfSubType("com.aicourse.course.")
                 // 修复（2026-09-14，P0）：白名单原先只有 entity 包，缺失 vo 包。
                 // 由于开启的是 NON_FINAL 默认类型，VO 在**写入**缓存时会带上
                 // "@class":"com.aicourse.vo.XxxVO"，而**读取**时被 PTV 拒绝，抛

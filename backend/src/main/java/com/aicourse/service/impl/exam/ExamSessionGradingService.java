@@ -3,6 +3,7 @@ package com.aicourse.service.impl.exam;
 import com.aicourse.constant.ExamSessionStatus;
 
 import com.aicourse.entity.*;
+import com.aicourse.course.model.Course;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.ExamSessionMapper;
 import com.aicourse.service.ExamPaperService;

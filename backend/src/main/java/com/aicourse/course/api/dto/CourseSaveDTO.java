@@ -1,6 +1,6 @@
-package com.aicourse.dto;
+package com.aicourse.course.api.dto;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

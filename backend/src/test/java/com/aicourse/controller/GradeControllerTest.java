@@ -1,9 +1,9 @@
 package com.aicourse.controller;
 import com.aicourse.controller.GradeController;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.GradeItem;
 import com.aicourse.entity.GradePolicy;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.GradeService;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.vo.FinalGradeVO;
@@ -446,7 +446,7 @@ class GradeControllerTest extends ControllerTestBase {
     @DisplayName("GET /grade/report/course/{id}/export - CSV 含 BOM、表头、姓名与总评，未评分维度留空")
     void exportCourseReport_csv() throws Exception {
         when(courseService.getById(7L)).thenReturn(course(7L, 20L));
-        com.aicourse.entity.Course named = course(7L, 20L);
+        com.aicourse.course.model.Course named = course(7L, 20L);
         named.setName("计算机网络");
         when(courseService.getById(7L)).thenReturn(named);
 

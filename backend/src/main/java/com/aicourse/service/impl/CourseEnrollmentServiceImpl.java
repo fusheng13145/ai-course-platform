@@ -5,15 +5,15 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.common.EnrollmentSource;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.mapper.CourseEnrollmentMapper;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.TeachingClassMapper;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.vo.JoinableCourseVO;
 import com.aicourse.vo.PendingEnrollmentVO;
 import com.aicourse.vo.TeachingClassOptionVO;

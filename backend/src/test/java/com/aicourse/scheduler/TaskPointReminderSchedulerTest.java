@@ -2,12 +2,12 @@ package com.aicourse.scheduler;
 
 import com.aicourse.entity.ChapterItem;
 import com.aicourse.entity.ChapterItemProgress;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.mapper.ChapterItemMapper;
 import com.aicourse.mapper.ChapterItemProgressMapper;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.service.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

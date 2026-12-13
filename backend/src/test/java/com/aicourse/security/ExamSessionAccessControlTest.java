@@ -1,11 +1,11 @@
 package com.aicourse.security;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamSession;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.ExamPaperService;
 import com.aicourse.service.ExamSessionService;
 import org.junit.jupiter.api.Test;

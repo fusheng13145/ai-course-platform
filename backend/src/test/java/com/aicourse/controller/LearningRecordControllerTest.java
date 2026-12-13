@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LearningRecordControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
 
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;

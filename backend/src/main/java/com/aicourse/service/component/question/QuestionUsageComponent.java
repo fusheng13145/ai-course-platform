@@ -2,7 +2,7 @@ package com.aicourse.service.component.question;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.ChapterItem;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.ExamPaper;
 import com.aicourse.entity.ExamQuestion;
 import com.aicourse.entity.Question;
@@ -13,7 +13,7 @@ import com.aicourse.mapper.ExamPaperMapper;
 import com.aicourse.mapper.ExamQuestionMapper;
 import com.aicourse.mapper.TaskMapper;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.vo.QuestionUsagesVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

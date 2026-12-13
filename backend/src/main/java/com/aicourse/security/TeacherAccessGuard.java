@@ -1,14 +1,14 @@
 package com.aicourse.security;
 
 import com.aicourse.common.ApiCode;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.entity.Question;
 import com.aicourse.entity.Task;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.QuestionService;
 import com.aicourse.service.TaskService;
 import org.springframework.security.core.Authentication;

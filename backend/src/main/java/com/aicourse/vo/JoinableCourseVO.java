@@ -1,6 +1,6 @@
 package com.aicourse.vo;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import lombok.Data;
 
 import java.util.List;

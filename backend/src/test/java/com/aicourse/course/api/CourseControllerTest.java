@@ -1,11 +1,12 @@
-package com.aicourse.controller;
-import com.aicourse.controller.CourseController;
-import com.aicourse.entity.Course;
+package com.aicourse.course.api;
+import com.aicourse.controller.ControllerTestBase;
+import com.aicourse.course.api.CourseController;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseApprovalRecord;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.User;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.UserService;
 import com.aicourse.security.AdminScopeGuard;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -40,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourseControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService enrollmentService;
     @MockitoBean

@@ -3,7 +3,7 @@ package com.aicourse.controller;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.SystemService;
 import com.aicourse.service.UserService;
 import com.aicourse.service.UserSessionService;

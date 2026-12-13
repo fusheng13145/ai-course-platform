@@ -1,11 +1,11 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.event.CourseCorpusChangedEvent;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseChapterMapper;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

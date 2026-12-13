@@ -1,12 +1,12 @@
 package com.aicourse.service.impl;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.entity.LearningRecord;
 import com.aicourse.entity.Question;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.LearningRecordService;
 import com.aicourse.service.QuestionService;

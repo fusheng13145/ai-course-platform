@@ -2,7 +2,7 @@ package com.aicourse.security;
 
 import com.aicourse.common.AdminScope;
 import com.aicourse.common.RoleConstants;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.User;
 import com.aicourse.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

@@ -35,14 +35,14 @@ public class AdvisorServiceImpl implements AdvisorService {
     private final AdminScopeGuard adminScopeGuard;
     private final UserService userService;
     private final CourseEnrollmentService enrollmentService;
-    private final com.aicourse.service.CourseService courseService;
+    private final com.aicourse.course.domain.CourseService courseService;
 
     public AdvisorServiceImpl(AdminClassMapper adminClassMapper,
                               AdminClassAccessControl adminClassAccessControl,
                               AdminScopeGuard adminScopeGuard,
                               UserService userService,
                               CourseEnrollmentService enrollmentService,
-                              com.aicourse.service.CourseService courseService) {
+                              com.aicourse.course.domain.CourseService courseService) {
         this.adminClassMapper = adminClassMapper;
         this.adminClassAccessControl = adminClassAccessControl;
         this.adminScopeGuard = adminScopeGuard;
@@ -148,12 +148,12 @@ public class AdvisorServiceImpl implements AdvisorService {
                 .in(CourseEnrollment::getStudentId, studentIds)
                 .eq(CourseEnrollment::getApprovalStatus, "APPROVED")
                 .eq(CourseEnrollment::getIsActive, true));
-        Map<Long, String> courseNames = courseService.list(new LambdaQueryWrapper<com.aicourse.entity.Course>()
-                        .in(com.aicourse.entity.Course::getId,
+        Map<Long, String> courseNames = courseService.list(new LambdaQueryWrapper<com.aicourse.course.model.Course>()
+                        .in(com.aicourse.course.model.Course::getId,
                                 enrollments.stream().map(CourseEnrollment::getCourseId)
                                         .distinct().toList()))
                 .stream().collect(java.util.stream.Collectors.toMap(
-                        com.aicourse.entity.Course::getId, com.aicourse.entity.Course::getName, (a, b) -> a));
+                        com.aicourse.course.model.Course::getId, com.aicourse.course.model.Course::getName, (a, b) -> a));
 
         List<java.util.Map<String, Object>> alerts = new java.util.ArrayList<>();
         for (CourseEnrollment enrollment : enrollments) {

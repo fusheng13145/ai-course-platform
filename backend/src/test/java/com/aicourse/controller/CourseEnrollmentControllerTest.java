@@ -1,10 +1,10 @@
 package com.aicourse.controller;
 import com.aicourse.controller.CourseEnrollmentController;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.security.TeachingClassAccessControl;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.entity.CourseEnrollment;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;

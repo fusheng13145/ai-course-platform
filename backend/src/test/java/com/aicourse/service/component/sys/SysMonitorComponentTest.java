@@ -3,7 +3,7 @@ package com.aicourse.service.component.sys;
 import com.aicourse.entity.LoginLog;
 import com.aicourse.entity.OperationLog;
 import com.aicourse.health.PythonServicesHealthIndicator;
-import com.aicourse.mapper.CourseMapper;
+import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.mapper.KnowledgePointMapper;
 import com.aicourse.mapper.LoginLogMapper;
 import com.aicourse.mapper.QuestionMapper;
@@ -245,9 +245,9 @@ class SysMonitorComponentTest {
         assertEquals(0L, empty.get("supportedCourses"));
         assertEquals(0L, empty.get("knowledgeBaseSize"));
 
-        com.aicourse.entity.Course c1 = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course c1 = new com.aicourse.course.model.Course();
         c1.setId(1L);
-        com.aicourse.entity.Course c2 = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course c2 = new com.aicourse.course.model.Course();
         c2.setId(2L);
         when(courseMapper.selectList(any())).thenReturn(List.of(c1, c2));
         when(userMapper.selectCount(any())).thenReturn(8L);

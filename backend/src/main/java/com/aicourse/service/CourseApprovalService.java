@@ -1,6 +1,6 @@
 package com.aicourse.service;
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseApprovalRecord;
 
 import java.util.List;

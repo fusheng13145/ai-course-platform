@@ -2,7 +2,7 @@ package com.aicourse.service.impl;
 
 import com.aicourse.common.ApiCode;
 import com.aicourse.entity.AdminClass;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.TeachingClass;
 import com.aicourse.entity.TeachingClassAdminClass;

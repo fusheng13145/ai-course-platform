@@ -3,7 +3,7 @@ import com.aicourse.common.StorageLayout;
 import com.aicourse.controller.ResourceController;
 import com.aicourse.service.FileStorageService;
 import com.aicourse.service.ResourceService;
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.Resource;
 import com.aicourse.vo.ChapterResourceTreeVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -45,7 +45,7 @@ class ResourceControllerTest extends ControllerTestBase {
 
     // 修复 P1-6：ResourceController 新增课程归属校验依赖，@WebMvcTest 需显式 mock
     @MockitoBean
-    private com.aicourse.service.CourseService courseService;
+    private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
     private com.aicourse.service.CourseEnrollmentService courseEnrollmentService;
     // 资源归属章节：上传与绑定接口新增的校验依赖
@@ -458,7 +458,7 @@ class ResourceControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("PATCH /resources/1/lifecycle - 教师下线返回200，透传 ragSync 与 stale")
     void changeLifecycle_teacher_returns_sync() throws Exception {
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(1L);
         course.setTeacherId(1L);
         when(courseService.getById(1L)).thenReturn(course);
@@ -490,7 +490,7 @@ class ResourceControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("DELETE /resources/1 - 删除后触发课程语料同步")
     void deleteResource_triggersCorpusReconcile() throws Exception {
-        com.aicourse.entity.Course course = new com.aicourse.entity.Course();
+        com.aicourse.course.model.Course course = new com.aicourse.course.model.Course();
         course.setId(1L);
         course.setTeacherId(1L);
         when(courseService.getById(1L)).thenReturn(course);

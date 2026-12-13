@@ -1,13 +1,13 @@
 package com.aicourse.service.impl;
 
 
-import com.aicourse.entity.Course;
+import com.aicourse.course.model.Course;
 import com.aicourse.entity.CourseEnrollment;
 import com.aicourse.entity.KnowledgePoint;
 import com.aicourse.service.AIService;
 import com.aicourse.service.AnalyticsService;
 import com.aicourse.service.CourseEnrollmentService;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.KnowledgePointService;
 import com.aicourse.service.LearningRecommendationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

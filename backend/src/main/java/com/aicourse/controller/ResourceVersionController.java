@@ -11,7 +11,7 @@ import com.aicourse.entity.ResourceVersion;
 import com.aicourse.exception.BusinessException;
 import com.aicourse.security.AdminScopeGuard;
 import com.aicourse.security.CourseAccessControl;
-import com.aicourse.service.CourseService;
+import com.aicourse.course.domain.CourseService;
 import com.aicourse.service.ResourceService;
 import com.aicourse.service.ResourceVersionService;
 import org.springframework.security.access.prepost.PreAuthorize;
