@@ -2,6 +2,8 @@
 
 守卫本身不做真实文件系统写入；这里用纯函数构造“人造违规”，
 证明每条规则确实能抓住目标形态，而不是只会在空集合上返回绿。
+测试与其它脚本守卫同套件（`python -m pytest scripts/tests -q`），
+保证守卫改动与测试改动在同一轮 CI/本地门禁里被一起执行。
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "check-structure.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "ci" / "check-structure.py"
 
 
 def load_module():
@@ -114,3 +116,27 @@ def test_resource_size_exception_is_explicit(mod, tmp_path):
         tmp_path, [big, other, "backend/src/main/resources/ok.txt"]
     )
     assert [v.path for v in violations] == [other]
+
+
+VALID_BACKEND = [
+    "backend/src/main/java/com/aicourse/shared/config/SecurityConfig.java",
+    "backend/src/main/java/com/aicourse/knowledge/domain/LocalKnowledgeGraphProvider.java",
+]
+INVALID_SHARED = "backend/src/main/java/com/aicourse/shared/api/CommonController.java"
+INVALID_TOP = "backend/src/main/java/com/aicourse/integration/rag/HttpRagProvider.java"
+
+
+def test_backend_package_valid_shape_has_no_violation(mod):
+    assert mod.backend_package_violations(VALID_BACKEND) == []
+
+
+def test_backend_package_flags_shared_api(mod):
+    violations = mod.backend_package_violations(VALID_BACKEND + [INVALID_SHARED])
+    assert [v.rule for v in violations] == ["backend-package"]
+    assert violations[0].path == INVALID_SHARED
+
+
+def test_backend_package_flags_top_level_technical_package(mod):
+    violations = mod.backend_package_violations([INVALID_TOP])
+    assert [v.rule for v in violations] == ["backend-package"]
+    assert violations[0].path == INVALID_TOP
