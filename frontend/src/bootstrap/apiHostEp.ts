@@ -1,8 +1,8 @@
 import { setApiHost } from '@/api/apiHost'
 import { setOverlayHost } from '@/bootstrap/overlayHost'
-import { appRouter } from '@/ui/router'
-import { toast } from '@/ui/composables/ui'
-import { confirmWith } from '@/ui/composables/confirm'
+import { appRouter } from '@/app/router'
+import { toast } from '@/design/composables/ui'
+import { confirmWith } from '@/design/composables/confirm'
 
 /**
  * 的 HTTP 与浮层宿主：提示走 toast，导航走 router，确认走 弹层。

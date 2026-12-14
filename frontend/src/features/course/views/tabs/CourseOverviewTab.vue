@@ -1,0 +1,429 @@
+<template>
+  <div class="course-overview">
+    <div v-if="loadError" class="callout danger" data-testid="overview-error">
+      <span>加载失败</span>
+      <p>{{ loadError }}</p>
+      <button class="btn btn-sm" :disabled="loading" @click="load">重试</button>
+    </div>
+    <div v-else-if="empty" class="callout" data-testid="overview-empty">
+      <span>暂无数据</span>
+    </div>
+    <div v-else-if="loading" class="empty-state compact" data-testid="overview-loading">
+      <b>正在加载总览…</b>
+    </div>
+
+    <div v-if="role === 'admin'" class="callout" data-testid="overview-admin-readonly">
+      <span>管理员只读</span>
+    </div>
+
+    <div class="course-facts-strip" aria-label="课程数据">
+      <div v-for="fact in factStrip" :key="fact.label" class="course-fact">
+        <small>{{ fact.label }}</small>
+        <b
+          >{{ fact.value }}<u v-if="fact.unit">{{ fact.unit }}</u></b
+        >
+      </div>
+    </div>
+
+    <nav v-if="role !== 'admin'" class="course-entries" aria-label="课程学习入口">
+      <button
+        v-for="entry in studyEntries"
+        :key="entry.tab"
+        class="course-entry"
+        type="button"
+        @click="goTab(entry.tab)"
+      >
+        <small>{{ entry.label }}</small>
+        <b>{{ entry.value }}</b>
+        <span>{{ entry.note }}</span>
+      </button>
+    </nav>
+
+    <div class="course-overview-cols">
+      <!-- 2026-12-06：删除原先与「课程信息」并排的两行卡（已发布章节 / 起始章节）。
+           它的两条读数在别处已各有一处：章节数在上方数据条与「章节与资料」入口，
+           起始章节在「章节导览」第一条；并排时它比右卡矮 100px，在内容区中间留下大块空白。
+           现把两条并入「课程信息」键值表，信息不丢，空白消失。 -->
+      <section class="card course-facts-card">
+        <header class="card-head">
+          <div>
+            <h2>课程信息</h2>
+          </div>
+        </header>
+        <div class="mini-defs">
+          <div v-for="fact in courseFacts" :key="fact.label">
+            <span>{{ fact.label }}</span
+            ><b>{{ fact.value }}</b>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section v-if="descriptionText" class="card course-description">
+      <header class="card-head">
+        <div>
+          <h2>课程简介</h2>
+        </div>
+      </header>
+      <p>{{ descriptionText }}</p>
+    </section>
+
+    <section v-if="chapterPreview.length" class="card course-outline">
+      <header class="card-head">
+        <div>
+          <h2>章节导览</h2>
+        </div>
+        <button class="text-btn" @click="goTab('chapters')">全部章节 <Icon name="arrow" /></button>
+      </header>
+      <ol class="overview-outline-list">
+        <li v-for="(chapter, index) in chapterPreview" :key="chapter.key">
+          <NumberBadge :value="index + 1" />
+          <span>{{ chapter.title }}</span>
+        </li>
+      </ol>
+      <p v-if="chapterRemaining > 0" class="overview-outline-more">
+        另有 {{ chapterRemaining }} 个章节
+      </p>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import chapterApi from '@/api/chapter'
+import knowledgeApi from '@/api/knowledge'
+import { pickList, unwrap } from '@/utils/response'
+import { chaptersOf, examsOf, resourcesOf, tasksOf, type LearningMap } from '@/utils/learningMap'
+import Icon from '../../../../design/components/Icon.vue'
+import type { Role } from '../../../../app/navigation/nav'
+import { approvalLabel } from '../../../../shared/utils/resourceFiles'
+import NumberBadge from '../../../../design/components/NumberBadge.vue'
+
+interface CourseLike {
+  name?: string
+  code?: string
+  semester?: string
+  credits?: number | null
+  category?: string
+  status?: string
+  approvalStatus?: string
+  teacher?: string
+  description?: string
+}
+
+interface ChapterRow {
+  key: string
+  title: string
+}
+
+const props = defineProps<{
+  courseId: number
+  role: Role
+  course: CourseLike | null
+}>()
+
+const router = useRouter()
+
+const loading = ref(false)
+const loadError = ref('')
+const empty = ref(false)
+const chapterCount = ref<number | null>(null)
+const chapterRows = ref<ChapterRow[]>([])
+const firstChapter = ref('')
+const learningMap = ref<LearningMap | null>(null)
+/** 课程切换时丢弃先发后至的旧响应，避免把上一门课读数落到当前页 */
+let loadToken = 0
+
+const chapterCountText = computed(() =>
+  chapterCount.value == null ? '--' : `${chapterCount.value} 节`,
+)
+
+const approvalText = computed(() =>
+  props.course?.approvalStatus ? approvalLabel(props.course.approvalStatus) : '--',
+)
+
+const courseFacts = computed(() => [
+  { label: '学期', value: props.course?.semester || '--' },
+  { label: '课程编号', value: props.course?.code || '--' },
+  { label: '学分', value: props.course?.credits == null ? '--' : String(props.course.credits) },
+  { label: '课程性质', value: props.course?.category || '--' },
+  { label: '授课教师', value: props.course?.teacher || '--' },
+  { label: '状态', value: approvalText.value },
+  { label: '已发布章节', value: chapterCountText.value },
+  { label: '起始章节', value: firstChapter.value || '--' },
+])
+
+const descriptionText = computed(() => String(props.course?.description || '').trim())
+
+const chapterPreview = computed(() => chapterRows.value.slice(0, 8))
+const chapterRemaining = computed(() =>
+  Math.max(0, chapterRows.value.length - chapterPreview.value.length),
+)
+
+const factStrip = computed(() => [
+  {
+    label: '章节',
+    value: chapterCount.value ?? '--',
+    unit: chapterCount.value == null ? '' : '个',
+  },
+  {
+    label: '学分',
+    value: props.course?.credits ?? '--',
+    unit: props.course?.credits == null ? '' : '分',
+  },
+  { label: '学期', value: props.course?.semester || '--' },
+  { label: '课程性质', value: props.course?.category || '--' },
+])
+
+/** 学习入口把章节、图谱、作业、考试放到同一层，避免课程空间里各自为政。 */
+const studyEntries = computed(() => {
+  const map = learningMap.value
+  const chapterTotal = chaptersOf(map).length || chapterCount.value || 0
+  return [
+    {
+      tab: 'chapters',
+      label: '章节与资料',
+      value: chapterTotal,
+      note: `${resourcesOf(map).length} 份资料`,
+    },
+    {
+      tab: 'graph',
+      label: '知识图谱',
+      value: chaptersOf(map).filter((chapter) => (chapter.knowledgeChapterIds ?? []).length).length,
+      note: '个章节已接图谱',
+    },
+    { tab: 'tasks', label: '作业', value: tasksOf(map).length, note: '本章作业可从图谱节点进入' },
+    { tab: 'exams', label: '考试', value: examsOf(map).length, note: '课程考试' },
+  ]
+})
+
+function goTab(tab: string) {
+  router.push(`/${props.role}/courses/${props.courseId}/${tab}`)
+}
+
+async function fetchChapters(): Promise<Array<Record<string, unknown>>> {
+  const payload = unwrap(await chapterApi.getChapters(props.courseId))
+  return pickList(payload) as Array<Record<string, unknown>>
+}
+
+async function fetchLearningMap() {
+  try {
+    learningMap.value = (unwrap(await knowledgeApi.getLearningMap(props.courseId)) ||
+      null) as LearningMap | null
+  } catch {
+    learningMap.value = null
+  }
+}
+
+async function load() {
+  const token = ++loadToken
+  loadError.value = ''
+  empty.value = false
+  chapterCount.value = null
+  chapterRows.value = []
+  firstChapter.value = ''
+  learningMap.value = null
+  // 管理员课程空间没有课程级数据面，只展示课程档案
+  if (props.role === 'admin') return
+  if (!props.courseId) {
+    empty.value = true
+    return
+  }
+
+  loading.value = true
+  const chapterResult = await Promise.allSettled([fetchChapters()])
+  if (token !== loadToken) return
+  loading.value = false
+
+  if (chapterResult[0].status === 'rejected') {
+    loadError.value = '总览暂不可用：章节读数加载失败。'
+    return
+  }
+
+  const chapters = chapterResult[0].value
+  void fetchLearningMap()
+  chapterCount.value = chapters.length
+  chapterRows.value = chapters.map((row, index) => {
+    const title = String(row.title ?? row.name ?? '').trim()
+    return {
+      key: String(row.id ?? row.chapterId ?? index),
+      title: title || `第 ${index + 1} 章`,
+    }
+  })
+  firstChapter.value = chapterRows.value[0]?.title || ''
+  empty.value = chapters.length === 0 && !descriptionText.value
+}
+
+watch(() => [props.courseId, props.role] as const, load, { immediate: true })
+</script>
+
+<style scoped>
+.course-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.course-facts-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.course-fact {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-tile);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+.course-fact small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.course-fact b {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.course-fact b u {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.course-entries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.course-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--white-line);
+  border-radius: var(--r-card);
+  background: var(--glass-2);
+  box-shadow: var(--sh-card);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.course-entry:hover {
+  border-color: var(--line-strong);
+  background: var(--glass-ctl);
+}
+
+.course-entry small {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.course-entry b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.course-entry span {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+/* 单列：两张并排卡里较矮的一张会在内容区中间留下大块空白 */
+.course-overview-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* 栅格与字号由 app.css 的 .mini-defs 唯一承担（2026-12-06 已改 4 列 × 2 行）；
+   本处只补长值截断，避免课程名过长把格撑开。 */
+.mini-defs span {
+  white-space: nowrap;
+}
+
+.mini-defs b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-description p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.overview-outline-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-outline-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.overview-outline-list li span {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-outline-more {
+  margin: 10px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .course-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .course-facts-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-outline-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

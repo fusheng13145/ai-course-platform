@@ -129,7 +129,7 @@ const purify = DOMPurify
  * profile `USE_PROFILES:{html:true}`（实测放行 `<form action>`＋`<input name>` 与
  * `style="background:url(...)"`），`Table`／`LegalView` 用本地内联白名单，而这份
  * 统一配置全仓零消费方＝治理是死配置。自此**白名单只在这里定义**，位点只选档位，
- * 配置由 `src/ui/__tests__/xssSurface.test.ts` 静态扫描钉住（新增位点或位点里
+ * 配置由 `src/design/__tests__/xssSurface.test.ts` 静态扫描钉住（新增位点或位点里
  * 重新 import dompurify 即判红）。
  */
 interface Profile {
@@ -147,7 +147,7 @@ const READER: Profile = { tags: BASE_ALLOWED_TAGS, attrs: BASE_ALLOWED_ATTR }
  * 与处置前该位点的本地配置逐条对照：标签集**一字未动**
  * （`b/small/span/i/strong/br/time`，其中 `time` 不在基表内，按原样保留，不借"统一"放大）；
  * 属性由 `class,style` 收到只剩 `class`——`style` 是被排除的项，不是被放大的项，
- * 且实测 `src/ui/data/**` 与 `nav.ts` 的单元格内容里 `style=` 命中为 0，收掉不改变任何渲染。
+ * 且实测 `src/app/navigation/data/**` 与 `nav.ts` 的单元格内容里 `style=` 命中为 0，收掉不改变任何渲染。
  */
 const TABLE: Profile = {
   tags: ['b', 'small', 'span', 'i', 'strong', 'br', 'time'],

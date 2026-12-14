@@ -2,7 +2,7 @@ import { reactive, watch } from 'vue'
 import type { Ref } from 'vue'
 import { checkPlagiarism, getPlagiarismResult } from '@/api/submission'
 import { unwrap } from '@/utils/response'
-import type { Toast } from '@/ui/composables/ui'
+import type { Toast } from '@/design/composables/ui'
 
 /**
  * 批阅页查重读数（2026-11-07 P3 批次：查重结果进批阅页）。
