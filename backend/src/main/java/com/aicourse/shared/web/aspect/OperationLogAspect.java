@@ -35,6 +35,17 @@ import java.util.Optional;
 @Slf4j
 public class OperationLogAspect {
 
+    /**
+     * 审计切点：所有以 {@code Controller} 结尾的 REST 控制器。
+     *
+     * <p>2026-12-14 修复：原表达式写死已不存在的 {@code com.aicourse.controller..*}。
+     * B4 结构迁移把控制器拆到 {@code com.aicourse.<域>.api} 后，切点静默失配——
+     * 编译、单测、接口都正常，只有“操作日志”这一列悄悄不再写入。
+     * 现改为按类名后缀匹配，结构再迁移也不会因包路径变化而失效；
+     * 单测 {@code OperationLogAspectPointcutTest} 用正/负样本钉住。</p>
+     */
+    public static final String CONTROLLER_POINTCUT = "execution(* com.aicourse..*Controller.*(..))";
+
     private final OperationLogService operationLogService;
     /**
      * 审计 IP 单一来源（DR-66 收口口径）：与限流键/登录节流共用同一
@@ -51,7 +62,7 @@ public class OperationLogAspect {
         this.clientIpResolver = clientIpResolver;
     }
 
-    @Around("execution(* com.aicourse.controller..*.*(..))")
+    @Around(OperationLogAspect.CONTROLLER_POINTCUT)
     public Object aroundController(ProceedingJoinPoint joinPoint) throws Throwable {
         HttpServletRequest request = getCurrentRequest();
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
