@@ -63,7 +63,8 @@
 1. 文档图谱节点/关系管理 API（若产品确认需要；蓝图只改会话内存，未持久化，不能直接照搬）。
 2. `fine_tuning/service.py` 的用例拆分已在 N7 完成：配置/依赖、状态表、语料来源、数据集、
    任务状态机、训练、推理、权重导出各自独立，`service.py` 只做门面重导出；语料策略（`corpus`）
-   已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
+   已在 N11 按用例拆为 `settings` / `embedding` / `index_runtime` / `rerank` / `hyde` / `search` /
+   `generation` / `graph`，`llm.py` 继续只负责传输与可用性，`service.py` 只做门面重导出。
 3. 多文件上传的批量事务边界与失败补偿。
 
 **本批已完成的结构动作**：检索归并为一个能力（`retrieval`，策略分为 `corpus` / `docgraph`），
@@ -74,7 +75,8 @@ BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index`
 策略差异只剩参数与开关；存量 `chunks.json + index.faiss` 与 LangChain FAISS 目录作为
 只读适配器保留，新写入支持统一快照 `chunks.json + vectors.npy + meta.json`。
 已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由；
-同一守卫也锁定 `fine_tuning/service.py` 只能做门面重导出，实现模块不得反向依赖门面。
+同一守卫也锁定 `fine_tuning/service.py` 与 `retrieval/corpus/service.py` 只能做门面重导出，
+实现模块不得反向依赖门面。
 
 **仍需后续批次补齐**：文档图谱节点/关系管理 API。文档图谱检索的 `document_names`
 白名单已在 N8 贯通 HTTP 契约与统一内核（空列表 fail-closed，旧单数 `document_name` 兼容）。

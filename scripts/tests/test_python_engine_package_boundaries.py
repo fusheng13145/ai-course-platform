@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -95,6 +96,30 @@ def test_composition_root_routes_point_at_new_package() -> None:
     assert len(routes) >= 4, f"组合根路由解析失败，只找到 {len(routes)} 条"
     bad = [(prefix, module) for prefix, module in routes if not module.startswith("aicourse_ai.")]
     assert not bad, f"组合根仍指向旧模块：{bad}"
+
+
+def test_corpus_service_is_a_thin_facade() -> None:
+    """`retrieval/corpus/service.py` 只允许门面重导出 + `reset_store` 编排，不得重新长实现。"""
+    service = SRC / "retrieval" / "corpus" / "service.py"
+    text = service.read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    defs = [node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    assert defs == ["reset_store"], f"corpus/service.py 又出现实现函数：{defs}"
+    assert not any(isinstance(node, ast.ClassDef) for node in tree.body), "corpus/service.py 又出现类定义"
+    assert "__all__" in text, "语料门面缺少导出清单"
+
+    offenders = []
+    scanned = 0
+    for path in (SRC / "retrieval" / "corpus").glob("*.py"):
+        if path.name in {"api.py", "service.py"}:
+            continue
+        scanned += 1
+        body = path.read_text(encoding="utf-8")
+        if re.search(r"(?:from\s+|import\s+)\.?\s*import\s+service", body):
+            offenders.append(path.name)
+    # 阳性对照：语料包除 api/service 外确实还有实现模块，避免空集假绿。
+    assert scanned >= 8, f"corpus 实现模块只扫到 {scanned} 个"
+    assert not offenders, f"语料实现模块反向依赖门面：{offenders}"
 
 
 def test_fine_tuning_service_is_a_thin_facade() -> None:

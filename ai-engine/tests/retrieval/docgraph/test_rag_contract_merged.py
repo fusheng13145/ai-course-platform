@@ -22,6 +22,8 @@ from fastapi.testclient import TestClient
 from aicourse_ai.retrieval.app import app as retrieval_app
 from aicourse_ai.retrieval.docgraph import api as api_server
 from aicourse_ai.retrieval.corpus import api as knowledge_api
+from aicourse_ai.retrieval.corpus import embedding as corpus_embedding
+from aicourse_ai.retrieval.corpus import llm as rag_llm
 from aicourse_ai.retrieval.corpus import service as rag_engine
 
 # 测试正文里 `import rag_service` + `rag_service._engine_ready_for` 的桩化必须命中合并实现，
@@ -97,7 +99,7 @@ def test_health_reports_rejected_llm_credential(monkeypatch):
     class _AuthError(Exception):
         response = _Resp()
 
-    rag_engine._record_llm_failure(_AuthError())
+    rag_llm.record_failure(_AuthError())
     with TestClient(app) as c:
         llm = c.get("/api/v1/rag/health").json()["llm"]
         assert llm["configured"] is True
@@ -107,7 +109,7 @@ def test_health_reports_rejected_llm_credential(monkeypatch):
         assert c.get("/api/v1/rag/health").json()["engine"]["hyde"]["llm_ready"] is False
 
     # 真实成功（例如密钥轮换后重启并调用成功）必须恢复可用，不能永久卡死
-    rag_engine._record_llm_success()
+    rag_llm.record_success()
     assert rag_engine.llm_health()["available"] is True
 
     # 网关把鉴权失败包装成 550：只看状态码会漏判，响应体含 Authentication 也必须判凭据拒绝
@@ -118,7 +120,7 @@ def test_health_reports_rejected_llm_credential(monkeypatch):
     class _GatewayError(Exception):
         response = _GatewayResp()
 
-    rag_engine._record_llm_failure(_GatewayError())
+    rag_llm.record_failure(_GatewayError())
     assert rag_engine.llm_health()["auth_rejected"] is True
 
 
@@ -510,8 +512,8 @@ def test_engine_runtime_failure_degrades_gracefully(monkeypatch):
     def _boom_search(*args, **kwargs):
         raise RuntimeError("embedding failed at runtime (offline / missing / version mismatch)")
 
-    # _get_model 抛错：覆盖建索引路径（build_course_index -> _embed -> _get_model）
-    monkeypatch.setattr(rag_engine, "_get_model", _boom)
+    # get_model 抛错：覆盖建索引路径（build_course_index -> embed_texts -> get_model）
+    monkeypatch.setattr(corpus_embedding, "get_model", _boom)
     # search 抛错：覆盖检索路径（_engine_ready_for 为真后即调用 search）
     monkeypatch.setattr(rag_engine, "search", _boom_search)
 

@@ -53,9 +53,9 @@ _ENGINE_MARKERS = (
 
 
 def test_engine_source_markers_present():
-    src_path = Path(knowledge_engine.__file__)
-    src_paths = [src_path, src_path.with_name("store.py")]
-    src = "\n".join(p.read_text(encoding="utf-8") for p in src_paths if p.exists())
+    corpus_dir = Path(knowledge_engine.__file__).parent
+    src_paths = sorted(corpus_dir.glob("*.py"))
+    src = "\n".join(p.read_text(encoding="utf-8") for p in src_paths)
     missing = [m for m in _ENGINE_MARKERS if m not in src]
     assert not missing, f"知识库引擎实现标记丢失（疑似降级重写）: {missing}"
     # 混合检索三件套必须仍在对引擎的调用面上（BM25 + 向量 + RRF 融合）

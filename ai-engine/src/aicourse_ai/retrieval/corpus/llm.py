@@ -1,7 +1,7 @@
 """知识库生成后端：LLM 端点、云端/本地调用与运行期可用性。
 
-检索与索引留在 ``service.py``；本模块只负责“把上下文交给哪个模型、失败如何记录”。
-这样路由与检索测试可以替换传输层，而不用触碰索引状态。
+检索与索引在 `search` / `index_runtime`；本模块只负责“把上下文交给哪个模型、
+失败如何记录”。这样路由与生成测试可以替换传输层，而不用触碰索引状态。
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ _LLM_LAST_ERROR_AT = 0.0
 _LLM_LAST_OK_AT = 0.0
 
 
-def _record_llm_failure(exc: Exception) -> None:
+def record_failure(exc: Exception) -> None:
     """记录云端调用失败；401/403 或响应体明示鉴权失败时视为凭据被拒。"""
     global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT
     response = getattr(exc, "response", None)
@@ -47,7 +47,7 @@ def _record_llm_failure(exc: Exception) -> None:
         _LLM_LAST_ERROR_AT = time.time()
 
 
-def _record_llm_success() -> None:
+def record_success() -> None:
     """云端生成真实成功：清除凭据失败与最近错误。Ollama 兜底成功不得调用本函数。"""
     global _LLM_AUTH_REJECTED, _LLM_LAST_ERROR, _LLM_LAST_ERROR_AT, _LLM_LAST_OK_AT
     with _LLM_STATE_LOCK:
@@ -84,7 +84,7 @@ def llm_chat_url() -> str:
     return base + "/chat/completions"
 
 
-def _call_deepseek(api_key: str, question: str, contexts: str) -> Optional[str]:
+def call_deepseek(api_key: str, question: str, contexts: str) -> Optional[str]:
     import httpx
 
     model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
@@ -137,7 +137,7 @@ def ollama_chat_url() -> str:
     return base + "/api/chat"
 
 
-def _trust_env_for(base_url: str) -> bool:
+def trust_env_for(base_url: str) -> bool:
     """本机回环地址绕过系统代理；远程服务保留代理支持。"""
     from urllib.parse import urlparse
 
@@ -146,10 +146,10 @@ def _trust_env_for(base_url: str) -> bool:
 
 
 def ollama_trust_env() -> bool:
-    return _trust_env_for(os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
+    return trust_env_for(os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"))
 
 
-def _call_ollama(question: str, contexts: str) -> Optional[str]:
+def call_ollama(question: str, contexts: str) -> Optional[str]:
     """调用 Ollama `/api/chat`，只取最终答案；thinking 不进入正式答案。"""
     import httpx
 

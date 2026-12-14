@@ -11,6 +11,9 @@ from fastapi.testclient import TestClient
 from aicourse_ai.retrieval.app import app as retrieval_app
 from aicourse_ai.retrieval.docgraph import api as api_server
 from aicourse_ai.retrieval.corpus import api as knowledge_api
+from aicourse_ai.retrieval.corpus import hyde as corpus_hyde
+from aicourse_ai.retrieval.corpus import index_runtime as corpus_index
+from aicourse_ai.retrieval.corpus import search as corpus_search
 from aicourse_ai.retrieval.corpus import service as ke
 from aicourse_ai.retrieval.docgraph.pipeline.retrieval import retrieve_documents
 from aicourse_ai.retrieval.docgraph.query_service import _request_document_names
@@ -36,13 +39,12 @@ def _runtime():
 def fake_search(monkeypatch):
     """把 search 的外部依赖换成确定性桩，只验证权限过滤链路。"""
     runtime = _runtime()
-    monkeypatch.setattr(ke, "engine_available", lambda: True)
-    monkeypatch.setattr(ke, "_load_store", lambda: None)
-    monkeypatch.setattr(ke, "_INDEX_META", {4178: {"indexed_chunks": 3}})
-    monkeypatch.setattr(ke, "_load_course_runtime", lambda course_id: runtime)
-    monkeypatch.setattr(ke, "_hyde_generate", lambda query: "")
-    monkeypatch.setattr(ke, "rerank_enabled", lambda: False)
-    monkeypatch.setattr(ke, "_SEARCH_CACHE_TTL", 60.0)
+    monkeypatch.setattr(corpus_search.settings, "engine_available", lambda: True)
+    monkeypatch.setattr(corpus_index, "INDEX_META", {4178: {"indexed_chunks": 3}})
+    monkeypatch.setattr(corpus_index, "load_course_runtime", lambda course_id: runtime)
+    monkeypatch.setattr(corpus_hyde, "generate", lambda query: "")
+    monkeypatch.setattr(corpus_search.settings, "rerank_enabled", lambda: False)
+    monkeypatch.setattr(corpus_search, "_CACHE_TTL", 60.0)
     # 模拟 BM25 排名：B 班排第一，A 班第二/第三。若先截断再过滤，A 班会被挤出。
     monkeypatch.setattr(
         kernel_index, "bm25_rank",
@@ -51,11 +53,11 @@ def fake_search(monkeypatch):
             if allowed_indices is None or i in allowed_indices
         ][:pool],
     )
-    with ke._SEARCH_CACHE_LOCK:
-        ke._SEARCH_CACHE.clear()
+    with corpus_search._LOCK:
+        corpus_search._CACHE.clear()
     yield runtime
-    with ke._SEARCH_CACHE_LOCK:
-        ke._SEARCH_CACHE.clear()
+    with corpus_search._LOCK:
+        corpus_search._CACHE.clear()
 
 
 def test_filter_before_topk_keeps_visible_document(fake_search):

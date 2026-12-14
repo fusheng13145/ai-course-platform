@@ -113,13 +113,14 @@ def test_explicit_ollama_skips_cloud(backend_mod, monkeypatch):
 
 
 def test_generate_answer_falls_back_to_ollama_on_401(monkeypatch):
-    """knowledge_engine 有自己的 _call_deepseek/_call_ollama，不能只看 backend.call_llm。"""
+    """语料生成层用自己的 call_deepseek/call_ollama，不能只看 docgraph 的 call_llm。"""
+    from aicourse_ai.retrieval.corpus import llm as rag_llm
     from aicourse_ai.retrieval.corpus import service as ke
 
     monkeypatch.setenv("AI_PROVIDER", "deepseek")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
-    monkeypatch.setattr(ke, "_call_deepseek", lambda *a, **k: (_ for _ in ()).throw(FakeHttpError(401)))
-    monkeypatch.setattr(ke, "_call_ollama", lambda *a, **k: "local-answer")
+    monkeypatch.setattr(rag_llm, "call_deepseek", lambda *a, **k: (_ for _ in ()).throw(FakeHttpError(401)))
+    monkeypatch.setattr(rag_llm, "call_ollama", lambda *a, **k: "local-answer")
 
     contexts = [{"document_name": "进程与线程", "snippet": "进程是资源分配单位，线程是调度单位。"}]
     answer, mode = ke.generate_answer("进程和线程的区别？", contexts)
@@ -129,15 +130,16 @@ def test_generate_answer_falls_back_to_ollama_on_401(monkeypatch):
 
 def test_generate_answer_timeout_stays_extractive(monkeypatch):
     import httpx
+    from aicourse_ai.retrieval.corpus import llm as rag_llm
     from aicourse_ai.retrieval.corpus import service as ke
 
     monkeypatch.setenv("AI_PROVIDER", "deepseek")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     monkeypatch.setattr(
-        ke, "_call_deepseek",
+        rag_llm, "call_deepseek",
         lambda *a, **k: (_ for _ in ()).throw(httpx.ReadTimeout("slow")),
     )
-    monkeypatch.setattr(ke, "_call_ollama", lambda *a, **k: "local-answer")
+    monkeypatch.setattr(rag_llm, "call_ollama", lambda *a, **k: "local-answer")
 
     contexts = [{"document_name": "进程与线程", "snippet": "进程是资源分配单位，线程是调度单位。"}]
     answer, mode = ke.generate_answer("进程和线程的区别？", contexts)

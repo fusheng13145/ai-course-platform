@@ -47,9 +47,17 @@ ai-engine/
 │  │  │  └─ search.py                # 权限→双路召回→融合→重排编排
 │  │  ├─ corpus/                     # 策略 A：课程语料检索（/api/v1/rag）
 │  │  │  ├─ api.py
-│  │  │  ├─ service.py               # 索引、召回、重排、生成编排
+│  │  │  ├─ service.py               # 纯门面重导出（唯一实现：下面各用例模块）
+│  │  │  ├─ settings.py              # 环境开关、模型名、可选依赖可用性
+│  │  │  ├─ embedding.py             # 向量模型接入与批量编码
+│  │  │  ├─ index_runtime.py         # 建索引/课程热缓存/清理
+│  │  │  ├─ rerank.py                # Cross-Encoder 重排与降级
+│  │  │  ├─ hyde.py                  # 假设答案生成、缓存与熔断
+│  │  │  ├─ search.py                # 白名单→双路召回→融合→重排
+│  │  │  ├─ generation.py            # LLM/抽取式/UNAVAILABLE 三态生成
+│  │  │  ├─ graph.py                 # GraphRAG 增强召回
 │  │  │  ├─ llm.py                   # 云端/本地 LLM 传输与可用性状态
-│  │  │  ├─ retrieval.py             # BM25 / 向量 / 权限过滤
+│  │  │  ├─ retrieval.py             # 兼容出口，实现在 kernel
 │  │  │  ├─ chunking.py
 │  │  │  └─ store.py                 # 课程文档持久化
 │  │  └─ docgraph/                   # 策略 B：文档图增强检索（/api/v1/deepgraph）
@@ -160,6 +168,9 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
   → `retrieve_documents` 与统一内核；空列表 fail-closed，旧的单数 `document_name` 继续兼容。
 - 三个能力子应用共用的内部认证、健康探针豁免与未处理异常 503 信封已收口到 `core/http.py`；
   微调子应用此前缺失通用异常兜底，现与 KG/检索一致，不再把裸 500 交给 Java 侧重试。
+- 语料检索的 842 行单体服务已按用例拆开：`settings`（配置/依赖）、`embedding`（模型与编码）、
+  `index_runtime`（索引生命周期与课程热缓存）、`rerank`、`hyde`、`search`、`generation`、`graph`、
+  `llm`；`service.py` 只做门面重导出与 `reset_store` 编排。包边界守卫同样拒绝实现长回门面。
 
 尚未完成、需后续批次：
 

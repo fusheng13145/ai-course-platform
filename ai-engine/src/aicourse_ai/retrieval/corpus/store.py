@@ -93,12 +93,12 @@ def quarantine_corrupt(path: Path) -> Path:
     return target
 
 
-def _atomic_write_text(path: Path, text: str) -> None:
+def atomic_write_text(path: Path, text: str) -> None:
     """先写临时文件再 os.replace 原子替换，避免进程崩溃留下半截 JSON。"""
-    _atomic_write_bytes(path, text.encode("utf-8"))
+    atomic_write_bytes(path, text.encode("utf-8"))
 
 
-def _atomic_write_bytes(path: Path, payload: bytes) -> None:
+def atomic_write_bytes(path: Path, payload: bytes) -> None:
     """字节级原子替换落盘（先写临时文件、flush/fsync 再 os.replace）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
@@ -117,7 +117,7 @@ def _atomic_write_bytes(path: Path, payload: bytes) -> None:
 
 
 def save_store() -> None:
-    _atomic_write_text(
+    atomic_write_text(
         docs_path(),
         json.dumps(
             {

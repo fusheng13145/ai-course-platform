@@ -9,7 +9,7 @@ from __future__ import annotations
 class StoreCorruptedError(RuntimeError):
     """任务/数据集存储损坏且无法解析时抛出。
 
-    语义同 rag_engine.StoreCorruptedError：上层不得把它当"无数据"静默处理。
+    语义同 `retrieval/corpus/store.py` 的 `StoreCorruptedError`：上层不得把它当"无数据"静默处理。
     """
 
 

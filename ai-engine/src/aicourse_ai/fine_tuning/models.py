@@ -41,7 +41,7 @@ def base_model_snapshot(hf_id: str) -> Optional[Path]:
 
 
 def base_model_cached(hf_id: str) -> bool:
-    """基座模型是否已本地缓存（**不触发联网**，语义同 rag_engine.embed_model_cached）。"""
+    """基座模型是否已本地缓存（**不触发联网**，语义同 `retrieval/corpus/settings.py` 的 `embed_model_cached`）。"""
     return base_model_snapshot(hf_id) is not None
 
 
