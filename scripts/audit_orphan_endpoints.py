@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTROLLER_DIR = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse" / "controller"
+CONTROLLER_DIR = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse"
 SEARCH_DIRS = [ROOT / "frontend" / "src", ROOT / "frontend" / "e2e", ROOT / "scripts" / "e2e"]
 
 MAPPING_RE = re.compile(r'@(Get|Post|Put|Delete|Patch)Mapping\s*(?:\(\s*(?:value\s*=\s*)?"([^"]*)"|$)')

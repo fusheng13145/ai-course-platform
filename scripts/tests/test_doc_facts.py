@@ -127,7 +127,7 @@ def test_demo_accounts_default_matches_java_fallback():
     """
     yaml_default = audit_stats.parse_yaml_defaults(
         ROOT / "backend/src/main/resources/application.yaml")["DEMO_ACCOUNTS_ENABLED"]
-    java = (ROOT / "backend/src/main/java/com/aicourse/config/"
+    java = (ROOT / "backend/src/main/java/com/aicourse/shared/config/"
             "DemoAccountHardeningInitializer.java").read_text(encoding="utf-8")
     assert f"${{app.demo-accounts.enabled:{yaml_default}}}" in java, (
         "application.yaml 的 DEMO_ACCOUNTS_ENABLED 缺省与 @Value 兜底不一致：改一处必须同批改另一处"

@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HUB = ROOT / "ai-engine" / "src" / "aicourse_ai" / "app.py"
-CONTRACT = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse" / "integration" / "ContractPaths.java"
+CONTRACT = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse" / "shared" / "web" / "ContractPaths.java"
 
 HUB_PREFIX_RE = re.compile(r'\("(/api/v1/[^"]+)",\s*"[^"]+",\s*"[^"]+"\)')
 JAVA_PATH_RE = re.compile(r'public static final String [A-Z0-9_]+\s*=\s*"(/api/v1/([^"/]+)[^"]*)"')

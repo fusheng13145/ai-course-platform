@@ -42,7 +42,7 @@ FALLBACK_REQUIRED = [
     "GRAFANA_ADMIN_PASSWORD",
 ]
 
-# 与 backend/src/main/java/com/aicourse/util/PasswordPolicy.java 一致的镜像正则。
+# 与 backend/src/main/java/com/aicourse/shared/security/PasswordPolicy.java 一致的镜像正则。
 PASSWORD_POLICY = re.compile(
     r"""^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[~!@#$%^&*()_+\-={}\[\]:;"'<>,.?/\\|`]).{8,32}$"""
 )

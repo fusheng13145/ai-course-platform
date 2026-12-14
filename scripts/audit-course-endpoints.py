@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """课程域端点对象级权限静态审计。
 
-用途：把 ``backend/src/main/java/com/aicourse/controller`` 下的 HTTP 映射与
+用途：把 ``backend/src/main/java/com/aicourse`` 下所有 ``*Controller.java`` 的 HTTP 映射与
 ACL 调用点抽出来，生成可复跑的端点矩阵，回答两个问题：
 
 1. 课程域（课程/章节/资源/RAG/任务/考试/成绩/提交/学情）还有哪些端点
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTROLLER_DIR = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse" / "controller"
+CONTROLLER_DIR = ROOT / "backend" / "src" / "main" / "java" / "com" / "aicourse"
 DEFAULT_OUTPUT = ROOT / "data" / "security-audit" / "course-endpoints.md"
 
 # 课程内容域：这些控制器的端点若没有对象级 ACL 信号，优先人工复核。
@@ -188,7 +188,7 @@ def collect(directory: Path) -> List[Dict[str, Any]]:
     if not directory.is_dir():
         raise FileNotFoundError(f"controller 目录不存在：{directory}")
     rows: List[Dict[str, Any]] = []
-    for path in sorted(directory.glob("*.java")):
+    for path in sorted(directory.rglob("*Controller.java")):
         rows.extend(audit_file(path))
     return sorted(rows, key=lambda r: (r["controller"], r["path"], r["http"], r["java_method"]))
 

@@ -292,19 +292,25 @@ def audit() -> dict:
     d["backend_main_java"] = len(walk_files(os.path.join(BACK, "src/main/java"), lambda f: f.endswith(".java")))
     d["backend_test_java"] = len(walk_files(os.path.join(BACK, "src/test/java"), lambda f: f.endswith(".java")))
     d["controller_files"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse"), lambda f: f.endswith("Controller.java")))
-    svc = os.path.join(BACK, "src/main/java/com/aicourse/service")
-    d["service_top_java"] = len([f for f in os.listdir(svc) if f.endswith(".java")])
-    d["service_component_java"] = len(walk_files(os.path.join(svc, "component"), lambda f: f.endswith(".java")))
-    d["service_component_domains"] = len([x for x in os.listdir(os.path.join(svc, "component")) if os.path.isdir(os.path.join(svc, "component", x))])
-    d["service_impl_java"] = len(walk_files(os.path.join(svc, "impl"), lambda f: f.endswith(".java")))
-    d["mapper_java"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse/mapper"), lambda f: f.endswith(".java")))
-    ent_dir = os.path.join(BACK, "src/main/java/com/aicourse/entity")
-    ent_files = walk_files(ent_dir, lambda f: f.endswith(".java"))
+    java_root = os.path.join(BACK, "src/main/java/com/aicourse")
+    # B4 后领域服务/组件/实现分散在各域 domain/，Mapper 在 infrastructure/，实体在 model/。
+    # 计数只认语义后缀与 @TableName，不再锚定已删除的 service/mapper/entity 顶层目录。
+    service_files = walk_files(java_root, lambda f: f.endswith("Service.java"))
+    d["service_top_java"] = len([p for p in service_files if "interface " in read(p)])
+    component_files = walk_files(java_root, lambda f: f.endswith("Component.java"))
+    d["service_component_java"] = len(component_files)
+    d["service_component_domains"] = len({
+        os.path.relpath(p, java_root).split(os.sep)[0] for p in component_files
+    })
+    d["service_impl_java"] = len(walk_files(java_root, lambda f: f.endswith("ServiceImpl.java")))
+    d["mapper_java"] = len(walk_files(java_root, lambda f: f.endswith("Mapper.java")))
+    ent_files = [p for p in walk_files(java_root, lambda f: f.endswith(".java"))
+                 if "@TableName" in read(p)]
     d["entity_java"] = len(ent_files)
     d["entity_java_excl_enum"] = len([p for p in ent_files
                                       if not re.search(r"\b(enum|interface)\b", read(p))])
-    d["dto_star_dto_java"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse/dto"), lambda f: f.endswith("DTO.java")))
-    d["vo_star_vo_java"] = len(walk_files(os.path.join(BACK, "src/main/java/com/aicourse/vo"), lambda f: f.endswith("VO.java")))
+    d["dto_star_dto_java"] = len(walk_files(java_root, lambda f: f.endswith("DTO.java")))
+    d["vo_star_vo_java"] = len(walk_files(java_root, lambda f: f.endswith("VO.java")))
 
     # ---------------- 数据表（严格 CREATE TABLE 行计数） ----------------
     index_sql = read(os.path.join(BACK, "src/main/resources/index.sql"))
@@ -604,12 +610,12 @@ LABELS = {
     "backend_main_java": "后端 main .java（文件计数）",
     "backend_test_java": "后端 test .java（文件计数）",
     "controller_files": "`*Controller.java`（全包）",
-    "service_top_java": "service/ 顶层 .java（非递归，全部为接口）",
-    "service_component_java": "service/component/ .java（9 域子包合计）",
-    "service_component_domains": "service/component/ 域子包数",
-    "service_impl_java": "service/impl/ .java",
-    "mapper_java": "mapper/ .java",
-    "entity_java": "entity/ .java（文件计数）",
+    "service_top_java": "领域服务接口 `*Service.java`（全包）",
+    "service_component_java": "领域组件 `*Component.java`（全包）",
+    "service_component_domains": "含领域组件的域数",
+    "service_impl_java": "领域服务实现 `*ServiceImpl.java`（全包）",
+    "mapper_java": "`*Mapper.java`（全包）",
+    "entity_java": "`@TableName` 实体（全包，文件计数）",
     "entity_java_excl_enum": "entity/ 实体类（排除 enum/interface）",
     "dto_star_dto_java": "dto/ *DTO.java",
     "vo_star_vo_java": "vo/ *VO.java",

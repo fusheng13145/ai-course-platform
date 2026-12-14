@@ -41,7 +41,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTRACT_PATHS = os.path.join(
-    ROOT, "backend", "src", "main", "java", "com", "aicourse", "integration", "ContractPaths.java"
+    ROOT, "backend", "src", "main", "java", "com", "aicourse", "shared", "web", "ContractPaths.java"
 )
 ENGINE_DIR = os.path.join(ROOT, "ai-engine")
 SNAPSHOT_PATH = os.path.join(ROOT, "scripts", "contract-snapshot.json")

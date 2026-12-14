@@ -12,7 +12,7 @@
 口令策略边界（2026-09-16 实测核实，**不要混用同一套规则**）
 ============================================================================
 只有 APP_ADMIN_INITIAL_PASSWORD 受后端统一密码策略 PasswordPolicy 约束
-（backend/src/main/java/com/aicourse/util/PasswordPolicy.java:19-20：
+（backend/src/main/java/com/aicourse/shared/security/PasswordPolicy.java:19-20：
  8-32 位，且**必须同时含**大写字母、小写字母、数字、特殊字符），
 由 AdminSeedPasswordInitializer.java:61 在启动期校验，不合规即 fail-fast **拒绝启动**。
 
@@ -50,11 +50,11 @@ PASSWORD_POLICY = re.compile(
 
 # ---------------------------------------------------------------------------
 # 单一事实来源：Java 端的 PasswordPolicy。
-# 实际路径经核实为 com/aicourse/util/PasswordPolicy.java（**不是** com/aicourse/common/…）。
+# 实际路径为 com/aicourse/shared/security/PasswordPolicy.java（**不是** com/aicourse/common/…）。
 # --self-check 会定位该文件、抽出正则、与上面的 Python 镜像做逐字比对，防两侧静默漂移。
 # ---------------------------------------------------------------------------
 POLICY_JAVA = (REPO / "backend" / "src" / "main" / "java"
-               / "com" / "aicourse" / "util" / "PasswordPolicy.java")
+               / "com" / "aicourse" / "shared" / "security" / "PasswordPolicy.java")
 POLICY_JAVA_SEARCH_ROOT = REPO / "backend" / "src" / "main" / "java"
 # 捕获 Java 源码里 Pattern.compile("…") 的字面量（含内部转义序列）
 _JAVA_PATTERN_COMPILE = re.compile(r'Pattern\.compile\(\s*"((?:[^"\\]|\\.)*)"\s*\)')
