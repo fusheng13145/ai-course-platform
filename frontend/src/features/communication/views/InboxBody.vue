@@ -220,7 +220,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'
-import teacherApi from '@/shared/api/teacher'
+import courseTeacherApi from '@/features/course/api/teacher'
+import assessmentTeacherApi from '@/features/assessment/api/teacher'
 import taskApi from '@/features/assessment/api/task'
 import examApi from '@/features/assessment/api/exam'
 import userApi from '@/features/admin/api/user'
@@ -386,7 +387,7 @@ async function loadShared(seq: number) {
 
   let courseRows: CourseRow[] = []
   try {
-    const payload = unwrap<unknown>(await teacherApi.getMyCourseSummaries())
+    const payload = unwrap<unknown>(await courseTeacherApi.getMyCourseSummaries())
     const rows = Array.isArray(payload) ? payload : pickList<Dict>(payload)
     courseRows = rows.filter(isDict).map((row) => ({
       id: num(row.courseId ?? row.id) ?? 0,
@@ -406,7 +407,7 @@ async function loadShared(seq: number) {
   const [assignmentResults, paperResults, sessionResult, studentResult] = await Promise.all([
     Promise.allSettled(
       courseIds.map((courseId) =>
-        fetchAllPages<Dict>((page, size) => teacherApi.getAssignments({ courseId, page, size })),
+        fetchAllPages<Dict>((page, size) => assessmentTeacherApi.getAssignments({ courseId, page, size })),
       ),
     ),
     Promise.allSettled(courseIds.map((courseId) => examApi.getAllExamPapersByCourse(courseId))),
@@ -558,3 +559,5 @@ onMounted(() => {
   font-weight: 550;
 }
 </style>
+
+

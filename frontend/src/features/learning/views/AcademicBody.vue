@@ -193,7 +193,7 @@ const ACADEMIC_TABS = [
 const active = ref<(typeof ACADEMIC_TABS)[number]['key']>('grades')
 import { useUi } from '../../../design/composables/ui'
 import type { Metric } from '../../../app/navigation/nav'
-import studentApi from '@/shared/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
 import { unwrap } from '@/shared/utils/response'
 import { formatDate } from '@/shared/utils/datetime'
 import {
@@ -437,7 +437,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const payload = unwrap<unknown>(await studentApi.getGrades())
+    const payload = unwrap<unknown>(await assessmentStudentApi.getGrades())
     applyPayload(payload)
   } catch (reason) {
     logger.error('加载学生成绩失败', reason)

@@ -163,7 +163,8 @@ import Icon from '../../../design/components/Icon.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
 import type { Metric } from '../../../app/navigation/nav'
-import studentApi from '@/shared/api/student'
+import courseStudentApi from '@/features/course/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
 import taskApi from '@/features/assessment/api/task'
 import { useAuthStore } from '@/shared/stores/auth'
 import { pickList, unwrap } from '@/shared/utils/response'
@@ -476,9 +477,9 @@ async function load() {
   completedLimit.value = 10
 
   const [pendingRes, completedRes, courseRes] = await Promise.allSettled([
-    studentApi.getPendingAssignments(),
-    studentApi.getCompletedAssignments(),
-    studentApi.getAllMyCourses(),
+    assessmentStudentApi.getPendingAssignments(),
+    assessmentStudentApi.getCompletedAssignments(),
+    courseStudentApi.getAllMyCourses(),
   ])
 
   if (courseRes.status === 'fulfilled') {

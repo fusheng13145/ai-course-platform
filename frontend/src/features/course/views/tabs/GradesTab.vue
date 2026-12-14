@@ -170,7 +170,7 @@
 import { computed, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
 import type { Role } from '../../../../app/navigation/nav'
-import studentApi from '@/shared/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
 import submissionApi from '@/features/assessment/api/submission'
 import gradeApi from '@/features/assessment/api/grade'
 import { unwrap } from '@/shared/utils/response'
@@ -422,7 +422,7 @@ async function loadStudentGrades() {
   feedbackNotice.value = ''
   feedbackBySubmission.value = {}
   try {
-    const body = unwrap(await studentApi.getGrades()) as {
+    const body = unwrap(await assessmentStudentApi.getGrades()) as {
       courses?: GradeCoursePayload[]
     } | null
     const courses = Array.isArray(body?.courses) ? (body?.courses as GradeCoursePayload[]) : []

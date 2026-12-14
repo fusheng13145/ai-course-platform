@@ -21,7 +21,7 @@ const toast = vi.hoisted(() => vi.fn())
 const confirm = vi.hoisted(() => vi.fn())
 
 vi.mock('@/features/learning/api/learningRecord', () => learningApi)
-vi.mock('@/shared/api/student', () => studentApi)
+vi.mock('@/features/course/api/student', () => ({ ...studentApi, default: studentApi }))
 vi.mock('@/features/assessment/api/wrongQuestion', () => wrongApi)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 vi.mock('../../../design/composables/confirm', () => ({ confirmWith: confirm }))

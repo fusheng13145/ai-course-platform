@@ -196,7 +196,7 @@ import { computed, onMounted, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import { useUi } from '../../../../design/composables/ui'
-import { getCourseClasses } from '@/shared/api/teacher'
+import { getCourseClasses } from '@/features/course/api/teacher'
 import {
   generateTeachingClassInvite,
   getTeachingClassInvite,
@@ -544,3 +544,4 @@ onMounted(loadClasses)
   height: 16px;
 }
 </style>
+

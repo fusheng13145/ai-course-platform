@@ -62,9 +62,9 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/features/course/api/chapter', () => ({ default: mocks.stubs.chapter }))
-vi.mock('@/shared/api/teacher', () => ({ default: mocks.stubs.teacher }))
+vi.mock('@/features/course/api/teacher', () => ({ default: mocks.stubs.teacher }))
 vi.mock('@/features/resource/api/resource', () => ({ default: mocks.stubs.resource }))
-vi.mock('@/shared/api/student', () => ({ default: mocks.stubs.student }))
+vi.mock('@/features/assessment/api/student', () => ({ ...mocks.stubs.student, default: mocks.stubs.student }))
 vi.mock('@/features/course/api/teachingClass', () => ({
   getTeachingClasses: mocks.stubs.teaching.getTeachingClasses,
 }))

@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 const studentApi = vi.hoisted(() => ({ getAssignmentDetail: vi.fn() }))
-vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/assessment/api/student', () => ({ ...studentApi, default: studentApi }))
 
 const submissionApi = vi.hoisted(() => ({
   submitTask: vi.fn(),

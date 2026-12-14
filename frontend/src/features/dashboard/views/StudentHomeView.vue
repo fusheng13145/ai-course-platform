@@ -198,7 +198,7 @@ import { useUi } from '../../../design/composables/ui'
 import { getCourseCatalog, getCourses, loadStudentDashboard, type CourseCard } from '../../course/api/index'
 import aiApi from '@/features/ai/api/ai'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
-import { getStudentTodos } from '@/shared/api/student'
+import { getStudentTodos } from '@/features/learning/api/student'
 import { pickList, unwrap } from '@/shared/utils/response'
 import logger from '@/shared/utils/logger'
 

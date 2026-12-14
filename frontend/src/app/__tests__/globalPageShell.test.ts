@@ -51,7 +51,10 @@ const uiState = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/course/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/features/assessment/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/features/learning/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/features/analytics/api/student', () => ({ ...studentApi, default: studentApi }))
 vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
 vi.mock('@/shared/api/auth', () => ({ default: authApi }))
 vi.mock('@/features/admin/api/user', () => ({ default: userApi, ...userApi }))
@@ -250,7 +253,9 @@ const openApi = vi.hoisted(() => {
     })
   return { teacher: stub(), exam: stub() }
 })
-vi.mock('@/shared/api/teacher', () => ({ default: openApi.teacher }))
+vi.mock('@/features/course/api/teacher', () => ({ default: openApi.teacher }))
+vi.mock('@/features/assessment/api/teacher', () => ({ default: openApi.teacher }))
+vi.mock('@/features/analytics/api/teacher', () => ({ default: openApi.teacher }))
 vi.mock('@/features/assessment/api/exam', () => ({ default: openApi.exam }))
 
 describe('全局页壳层：收件箱不留空控件', () => {

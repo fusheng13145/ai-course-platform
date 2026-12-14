@@ -13,8 +13,9 @@ const learningPathApi = vi.hoisted(() => ({
 }))
 const aiApi = vi.hoisted(() => ({ generateLearningPath: vi.fn() }))
 
-vi.mock('@/shared/api/student', () => ({
+vi.mock('@/features/course/api/student', () => ({
   getAllMyCourses: studentApi.getAllMyCourses,
+  default: studentApi,
 }))
 vi.mock('@/features/learning/api/learningPath', () => ({ default: learningPathApi }))
 vi.mock('@/features/ai/api/ai', () => ({ default: aiApi }))

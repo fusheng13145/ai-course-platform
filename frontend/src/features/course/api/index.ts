@@ -1,5 +1,5 @@
-import teacherApi from '@/shared/api/teacher'
-import studentApi from '@/shared/api/student'
+import courseTeacherApi from '@/features/course/api/teacher'
+import learningStudentApi from '@/features/learning/api/student'
 import courseApi from '@/features/course/api/course'
 import adminApi from '@/features/admin/api/admin'
 import analyticsApi from '@/features/analytics/api/analytics'
@@ -71,13 +71,13 @@ function normalizeCard(raw: Record<string, unknown>): CourseCard {
 export async function loadCourses(role: Role): Promise<CourseCard[]> {
   try {
     if (role === 'teacher') {
-      const payload = unwrap<unknown>(await teacherApi.getMyCourseSummaries())
+      const payload = unwrap<unknown>(await courseTeacherApi.getMyCourseSummaries())
       const rows = Array.isArray(payload) ? payload : pickList(payload)
       return rows.map((row) => normalizeCard(row as Record<string, unknown>))
     }
     if (role === 'student') {
       const payload = unwrap<{ courses?: Record<string, unknown>[] }>(
-        await studentApi.getStudentDashboard(),
+        await learningStudentApi.getStudentDashboard(),
       )
       return (payload?.courses || []).map(normalizeCard)
     }
@@ -118,7 +118,7 @@ export async function getCourseCatalog(): Promise<CourseCard[]> {
 export async function loadCourse(role: Role, id: number): Promise<CourseDetail | null> {
   try {
     const response =
-      role === 'teacher' ? await teacherApi.getCourseDetail(id) : await courseApi.getCourseById(id)
+      role === 'teacher' ? await courseTeacherApi.getCourseDetail(id) : await courseApi.getCourseById(id)
     const raw = (unwrap<Record<string, unknown>>(response) || {}) as Record<string, unknown>
     if (!raw || !Object.keys(raw).length) return null
     return {
@@ -141,7 +141,7 @@ export async function loadCourse(role: Role, id: number): Promise<CourseDetail |
 
 export async function loadStudentDashboard(): Promise<Record<string, unknown> | null> {
   try {
-    return unwrap<Record<string, unknown>>(await studentApi.getStudentDashboard()) || null
+    return unwrap<Record<string, unknown>>(await learningStudentApi.getStudentDashboard()) || null
   } catch {
     return null
   }
@@ -289,3 +289,4 @@ export async function loadCourseNotifications(
     return []
   }
 }
+

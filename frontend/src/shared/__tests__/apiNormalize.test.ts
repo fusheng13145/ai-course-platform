@@ -11,13 +11,13 @@ const api = vi.hoisted(() => ({
   getNotificationList: vi.fn(),
 }))
 
-vi.mock('@/shared/api/teacher', () => ({
+vi.mock('@/features/course/api/teacher', () => ({
   default: {
     getMyCourseSummaries: api.getMyCourseSummaries,
     getCourseDetail: api.getCourseDetail,
   },
 }))
-vi.mock('@/shared/api/student', () => ({ default: { getStudentDashboard: api.getStudentDashboard } }))
+vi.mock('@/features/learning/api/student', () => ({ ...{ getStudentDashboard: api.getStudentDashboard }, default: { getStudentDashboard: api.getStudentDashboard } }))
 vi.mock('@/features/course/api/course', () => ({
   default: { getAllCourses: api.getAllCourses, getCourseById: api.getCourseById },
 }))

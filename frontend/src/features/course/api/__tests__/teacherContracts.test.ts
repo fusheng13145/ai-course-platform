@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import * as teacherApi from '@/shared/api/teacher'
+import * as courseApi from '@/features/course/api/teacher'
+import * as assessmentApi from '@/features/assessment/api/teacher'
+import * as analyticsApi from '@/features/analytics/api/teacher'
+
+const apis = { ...courseApi, ...assessmentApi, ...analyticsApi }
 
 /**
  * 教师端 API 契约测试（2026-10-04）
@@ -33,7 +37,7 @@ const QUESTION_BODY = { content: '题干', type: 'SINGLE_CHOICE' }
 
 /** 契约表：[导出名, HTTP 方法, 期望 URL, 调用实参, 期望传给 request 的完整实参] */
 const CONTRACT: Array<
-  [keyof typeof teacherApi, 'get' | 'post' | 'put' | 'delete', string, unknown[], unknown[]]
+  [string, 'get' | 'post' | 'put' | 'delete', string, unknown[], unknown[]]
 > = [
   ['createCourse', 'post', '/teacher/courses', [COURSE_BODY], [COURSE_BODY]],
   [
@@ -151,7 +155,7 @@ describe('teacher API 契约（方法 / URL / 参数）', () => {
     it(`${String(name)} 走 ${method.toUpperCase()} ${url}`, async () => {
       const spy = spyOf[method]
       // 契约表按「当前实现」锁定；这里统一转成 any 以避开动态索引的类型噪声
-      const fn = (teacherApi as unknown as Record<string, Function>)[name as string]
+      const fn = (apis as unknown as Record<string, Function>)[name]
       expect(typeof fn).toBe('function')
 
       await fn(...callArgs)
@@ -162,13 +166,13 @@ describe('teacher API 契约（方法 / URL / 参数）', () => {
   }
 
   it('默认参数：查询类接口不传 params 时仍发送空对象（URL 不带 query）', async () => {
-    await teacherApi.getMyCourses()
+    await courseApi.getMyCourses()
     expect(mocks.get).toHaveBeenCalledWith('/teacher/courses', { params: {} })
 
-    await teacherApi.getTeacherDashboard()
+    await analyticsApi.getTeacherDashboard()
     expect(mocks.get).toHaveBeenLastCalledWith('/teacher/dashboard/overview')
 
-    await teacherApi.getTeacherDashboardAiOverview()
+    await analyticsApi.getTeacherDashboardAiOverview()
     expect(mocks.get).toHaveBeenLastCalledWith('/teacher/dashboard/ai-overview')
   })
 })
@@ -186,7 +190,7 @@ describe('teacher.getCourseClasses - 教学班维度聚合', () => {
       ],
     })
 
-    const list = await teacherApi.getCourseClasses(3)
+    const list = await courseApi.getCourseClasses(3)
 
     expect(mocks.get).toHaveBeenCalledWith('/teacher/courses/3/classes')
     expect(list).toEqual([
@@ -214,15 +218,14 @@ describe('teacher.getCourseClasses - 教学班维度聚合', () => {
   it('接口返回非数组时返回空列表，不抛异常', async () => {
     mocks.get.mockResolvedValue({ data: null })
 
-    await expect(teacherApi.getCourseClasses(3)).resolves.toEqual([])
+    await expect(courseApi.getCourseClasses(3)).resolves.toEqual([])
   })
 })
 
 describe('teacher 模块导出完整性', () => {
-  it('默认导出应包含全部具名接口，避免调用方 `(await import(...)).default.xxx` 取到 undefined', () => {
-    const named = Object.keys(teacherApi).filter((k) => k !== 'default')
-    const defaultKeys = Object.keys(teacherApi.default as object)
-    const missing = named.filter((k) => !defaultKeys.includes(k))
-    expect(missing).toEqual([])
+  it.each([courseApi, assessmentApi, analyticsApi])('每个域模块的默认导出覆盖全部具名接口', (mod) => {
+    const named = Object.keys(mod).filter((k) => k !== 'default')
+    const defaultKeys = Object.keys(mod.default as object)
+    expect(named.filter((k) => !defaultKeys.includes(k))).toEqual([])
   })
 })

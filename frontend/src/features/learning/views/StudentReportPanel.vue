@@ -160,7 +160,9 @@ import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'
 import authApi from '@/shared/api/auth'
-import studentApi from '@/shared/api/student'
+import courseStudentApi from '@/features/course/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
+import analyticsStudentApi from '@/features/analytics/api/student'
 import { unwrap } from '@/shared/utils/response'
 import { formatDate } from '@/shared/utils/datetime'
 import { openTranscript, type TranscriptCourse, type TranscriptProfile } from '@/features/learning/utils/transcript'
@@ -435,9 +437,9 @@ async function load() {
     const [profileResponse, gradesResponse, coursesPayload, visualizationResponse] =
       await Promise.all([
         authApi.getCurrentUser().catch(() => null),
-        studentApi.getGrades(),
-        studentApi.getAllMyCourses().catch(() => []),
-        studentApi.getVisualizationData().catch(() => null),
+        assessmentStudentApi.getGrades(),
+        courseStudentApi.getAllMyCourses().catch(() => []),
+        analyticsStudentApi.getVisualizationData().catch(() => null),
       ])
 
     const profileBody = unwrap<Profile>(profileResponse)

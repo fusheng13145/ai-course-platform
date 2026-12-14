@@ -309,7 +309,7 @@ import FilePicker from '../../../design/components/FilePicker.vue'
 import PeerReviewStudentPanel from '../../course/views/tabs/PeerReviewStudentPanel.vue'
 import type { PickedFile } from '../../../design/components/FilePicker.vue'
 import { useRoot } from '../../../design/composables/useRoot'
-import studentApi from '@/shared/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
 import submissionApi from '@/features/assessment/api/submission'
 import commonApi from '@/shared/api/common'
 import taskApi from '@/features/assessment/api/task'
@@ -608,7 +608,7 @@ async function load() {
   loadError.value = ''
   try {
     const [detailRes, mySubmissions, questionRows] = await Promise.all([
-      studentApi.getAssignmentDetail(taskId),
+      assessmentStudentApi.getAssignmentDetail(taskId),
       // 草稿不在详情 VO 里兜底时，从「我的提交」里补：草稿不算正式提交，只用于回填内容
       submissionApi.getAllMySubmissions().catch(() => []),
       // 题目与正文同批到位：避免「题目还没到就提交」把题目化作业提交成纯文本

@@ -33,7 +33,7 @@ vi.mock('vue-router', () => ({
 const studentApi = vi.hoisted(() => ({
   getGrades: vi.fn(),
 }))
-vi.mock('@/shared/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/features/assessment/api/student', () => ({ ...studentApi, default: studentApi }))
 
 const submissionApi = vi.hoisted(() => ({
   getAllMySubmissions: vi.fn(),

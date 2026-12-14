@@ -297,7 +297,7 @@ import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import ChapterItemEditor from './ChapterItemEditor.vue'
 import { useUi } from '../../../../design/composables/ui'
 import chapterApi from '@/features/course/api/chapter'
-import teachingApi from '@/shared/api/teacher'
+import courseTeacherApi from '@/features/course/api/teacher'
 import resourceApi from '@/features/resource/api/resource'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
 import { unwrap, pickList } from '@/shared/utils/response'
@@ -447,7 +447,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const body = unwrap(await teachingApi.getChapterTree(props.courseId))
+    const body = unwrap(await courseTeacherApi.getChapterTree(props.courseId))
     const list = pickList<ChapterNode>(body)
     tree.value = list
     list.forEach((node) => openSet.add(node.id))
@@ -876,3 +876,4 @@ watch(
   text-decoration: underline;
 }
 </style>
+

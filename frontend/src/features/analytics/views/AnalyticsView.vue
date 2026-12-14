@@ -71,7 +71,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHead from '../../../design/components/PageHead.vue'
 import Stat from '../../../design/components/Stat.vue'
-import teacherApi from '@/shared/api/teacher'
+import analyticsTeacherApi from '@/features/analytics/api/teacher'
 import { unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
@@ -170,7 +170,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const data = unwrap<TeacherDashboard>(await teacherApi.getTeacherDashboard())
+    const data = unwrap<TeacherDashboard>(await analyticsTeacherApi.getTeacherDashboard())
     if (!data || typeof data !== 'object' || data.error) {
       dashboard.value = null
       error.value = '学情数据加载失败'
@@ -345,3 +345,5 @@ onMounted(load)
   }
 }
 </style>
+
+

@@ -190,7 +190,7 @@
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'
-import { getAllMyCourses } from '@/shared/api/student'
+import { getAllMyCourses } from '@/features/course/api/student'
 import learningPathApi from '@/features/learning/api/learningPath'
 import aiApi from '@/features/ai/api/ai'
 import { unwrap } from '@/shared/utils/response'

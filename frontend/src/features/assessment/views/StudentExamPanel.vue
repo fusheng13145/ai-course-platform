@@ -242,7 +242,7 @@ import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
 import { useStudentExams } from '@/features/assessment/composables/useStudentExams'
 import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
-import studentApi from '@/shared/api/student'
+import courseStudentApi from '@/features/course/api/student'
 
 const props = defineProps<{ courseId?: number | null }>()
 const { toast } = useUi()
@@ -387,7 +387,7 @@ onMounted(async () => {
   if (props.courseId != null) return
   try {
     const map = new Map<number, string>()
-    for (const row of (await studentApi.getAllMyCourses()) as Record<string, unknown>[]) {
+    for (const row of (await courseStudentApi.getAllMyCourses()) as Record<string, unknown>[]) {
       const id = Number(row?.courseId ?? row?.id)
       const name = String(row?.name ?? row?.courseName ?? '').trim()
       if (Number.isFinite(id) && id > 0 && name) map.set(id, name)

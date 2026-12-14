@@ -42,13 +42,17 @@ vi.mock('../../course/api/index', () => ({
   getCourseCatalog: vi.fn(async () => []),
 }))
 
-vi.mock('@/shared/api/teacher', () => ({
+vi.mock('@/features/analytics/api/teacher', () => ({
   default: {
     getTeacherDashboard: mocks.getTeacherDashboard,
     getTeacherDashboardAiOverview: mocks.getTeacherDashboardAiOverview,
-    getMyCourseSummaries: mocks.getMyCourseSummaries,
-    getAssignments: mocks.getAssignments,
   },
+}))
+vi.mock('@/features/course/api/teacher', () => ({
+  default: { getMyCourseSummaries: mocks.getMyCourseSummaries },
+}))
+vi.mock('@/features/assessment/api/teacher', () => ({
+  default: { getAssignments: mocks.getAssignments },
 }))
 
 vi.mock('@/features/assessment/api/task', () => ({

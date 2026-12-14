@@ -45,7 +45,8 @@ const authStore = vi.hoisted(() => ({ mirrorUserForNewTab: vi.fn() }))
 
 const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
 
-vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/course/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/features/learning/api/student', () => ({ ...studentApi, default: studentApi }))
 vi.mock('@/features/course/api/chapter', () => chapterApi)
 vi.mock('../api/index', () => dataApi)
 vi.mock('@/shared/stores/auth', () => ({ useAuthStore: () => authStore }))

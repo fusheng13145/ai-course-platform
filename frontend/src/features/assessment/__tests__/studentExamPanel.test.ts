@@ -29,9 +29,7 @@ vi.mock('@/features/assessment/api/exam', () => ({
 const studentApi = vi.hoisted(() => ({
   getAllMyCourses: vi.fn(),
 }))
-vi.mock('@/shared/api/student', () => ({
-  default: studentApi,
-}))
+vi.mock('@/features/course/api/student', () => ({ ...studentApi, default: studentApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({

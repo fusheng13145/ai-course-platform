@@ -478,7 +478,7 @@ import type { Role } from '../../../../app/navigation/nav'
 import taskApi from '@/features/assessment/api/task'
 import chapterApi from '@/features/course/api/chapter'
 import submissionApi from '@/features/assessment/api/submission'
-import studentApi from '@/shared/api/student'
+import assessmentStudentApi from '@/features/assessment/api/student'
 import commonApi from '@/shared/api/common'
 import { unwrap, pickList } from '@/shared/utils/response'
 import { safeUrl } from '@/shared/utils/safeUrl'
@@ -791,7 +791,7 @@ const submitBlockedHint = computed(() => {
 })
 
 async function fetchStudentDetail(taskId: number) {
-  const response = await studentApi.getAssignmentDetail(taskId)
+  const response = await assessmentStudentApi.getAssignmentDetail(taskId)
   return unwrap<{ assignment?: Record<string, unknown>; submission?: Record<string, unknown> }>(
     response,
   )

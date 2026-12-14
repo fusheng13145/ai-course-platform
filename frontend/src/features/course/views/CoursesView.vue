@@ -438,7 +438,7 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
 import SkeletonBlock from '../../../design/components/SkeletonBlock.vue'
-import studentApi from '@/shared/api/student'
+import courseStudentApi from '@/features/course/api/student'
 import {
   createCourseDefinition,
   deleteCourse,
@@ -625,7 +625,7 @@ function open(id: number) {
 /** 可加入课程由服务端判定，前端不再拉全量课程目录自行过滤。 */
 async function refreshJoinable() {
   try {
-    const payload = unwrap<unknown>(await studentApi.getJoinableCourses())
+    const payload = unwrap<unknown>(await courseStudentApi.getJoinableCourses())
     const rows = pickList<Record<string, unknown>>(payload)
     joinable.value = rows
       .map((row) => ({
@@ -659,7 +659,7 @@ async function refreshPending() {
     return
   }
   try {
-    const payload = unwrap<unknown>(await studentApi.getPendingEnrollments())
+    const payload = unwrap<unknown>(await courseStudentApi.getPendingEnrollments())
     pendingApplications.value = pickList<PendingApplication>(payload)
   } catch {
     pendingApplications.value = []
@@ -691,7 +691,7 @@ async function enrollWithSection(courseId: number, teachingClassId: unknown) {
   joining.value = true
   try {
     const result = unwrap<{ approvalStatus?: string }>(
-      await studentApi.enrollCourse(courseId, teachingClassId as number | string),
+      await courseStudentApi.enrollCourse(courseId, teachingClassId as number | string),
     )
     if (result?.approvalStatus === 'PENDING') {
       toast('已提交申请，等待教师审核', 'ok')
@@ -715,7 +715,7 @@ async function enrollWithSection(courseId: number, teachingClassId: unknown) {
 async function withdrawPending(item: PendingApplication) {
   if (item.courseId == null) return
   try {
-    await studentApi.unenrollCourse(item.courseId)
+    await courseStudentApi.unenrollCourse(item.courseId)
     toast('已撤回申请', 'ok')
     await Promise.all([refreshPending(), refreshJoinable()])
   } catch (error) {
@@ -734,7 +734,7 @@ async function joinByInvite() {
   inviteJoining.value = true
   inviteError.value = ''
   try {
-    const result = unwrap<{ approvalStatus?: string }>(await studentApi.enrollByInviteCode(code))
+    const result = unwrap<{ approvalStatus?: string }>(await courseStudentApi.enrollByInviteCode(code))
     if (result?.approvalStatus === 'PENDING') {
       toast('已提交申请，等待教师审核', 'ok')
     } else {
@@ -765,7 +765,7 @@ async function runDrop() {
   try {
     // 后端契约：StudentController.unenrollCourse —— DELETE /student/courses/{courseId}/enroll，
     // 路径参数、无请求体；成功后 GET /student/courses 不再返回该课。
-    await studentApi.unenrollCourse(course.id)
+    await courseStudentApi.unenrollCourse(course.id)
     toast('已退选课程', 'ok')
     dropOpen.value = false
     dropTarget.value = null

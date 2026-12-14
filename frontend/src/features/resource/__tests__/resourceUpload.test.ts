@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
   getTeachingClasses: vi.fn(),
 }))
 
-vi.mock('@/shared/api/teacher', () => ({
+vi.mock('@/features/course/api/teacher', () => ({
   default: { getChapterTree: api.getChapterTree },
 }))
 vi.mock('@/features/course/api/chapter', () => ({

@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import logger from '@/shared/utils/logger'
 import examApi from '@/features/assessment/api/exam'
-import studentApi from '@/shared/api/student'
+import courseStudentApi from '@/features/course/api/student'
 import { pickList, unwrap } from '@/shared/utils/response'
 
 /**
@@ -103,7 +103,7 @@ export function useStudentExamList() {
       // 全局模式：拉取已选课程，供「未选课」预禁用（课程内模式由课程空间门禁保证，不重复查）
       if (courseIdFilter.value == null) {
         try {
-          const courses = await studentApi.getAllMyCourses()
+          const courses = await courseStudentApi.getAllMyCourses()
           enrolledCourseIds.value = new Set(
             (Array.isArray(courses) ? courses : [])
               .map((c: { id?: unknown }) => Number(c?.id))

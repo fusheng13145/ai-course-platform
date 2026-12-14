@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import * as studentApi from '@/shared/api/student'
+import * as courseApi from '@/features/course/api/student'
+import * as assessmentApi from '@/features/assessment/api/student'
+import * as learningApi from '@/features/learning/api/student'
+import * as analyticsApi from '@/features/analytics/api/student'
+
+const apis = { ...courseApi, ...assessmentApi, ...learningApi, ...analyticsApi }
 
 /**
  * 学生端 API 契约测试（2026-10-04）
@@ -109,7 +114,7 @@ describe('student API 契约（方法 / URL / 参数）', () => {
 
   for (const [name, method, url, callArgs, requestArgs] of CONTRACT) {
     it(`${name} 走 ${method.toUpperCase()} ${url}`, async () => {
-      const fn = (studentApi as unknown as Record<string, Function>)[name]
+      const fn = (apis as unknown as Record<string, Function>)[name]
       expect(typeof fn).toBe('function')
       await fn(...callArgs)
       const spy = spyOf[method]
@@ -132,7 +137,7 @@ describe('student.getAllMyCourses - 完整课程目录', () => {
         data: { list: [{ id: 2, name: '课程二' }], total: 101 },
       })
 
-    await expect(studentApi.getAllMyCourses()).resolves.toEqual([
+    await expect(courseApi.getAllMyCourses()).resolves.toEqual([
       { id: 1, name: '课程一' },
       { id: 2, name: '课程二' },
     ])
@@ -146,9 +151,12 @@ describe('student.getAllMyCourses - 完整课程目录', () => {
 })
 
 describe('student 模块导出完整性', () => {
-  it('默认导出覆盖全部具名接口', () => {
-    const named = Object.keys(studentApi).filter((k) => k !== 'default')
-    const defaultKeys = Object.keys(studentApi.default as object)
-    expect(named.filter((k) => !defaultKeys.includes(k))).toEqual([])
-  })
+  it.each([courseApi, assessmentApi, learningApi, analyticsApi])(
+    '每个域模块的默认导出覆盖全部具名接口',
+    (mod) => {
+      const named = Object.keys(mod).filter((k) => k !== 'default')
+      const defaultKeys = Object.keys(mod.default as object)
+      expect(named.filter((k) => !defaultKeys.includes(k))).toEqual([])
+    },
+  )
 })

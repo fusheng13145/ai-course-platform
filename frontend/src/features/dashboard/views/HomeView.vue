@@ -171,7 +171,7 @@ import {
   type Notification,
 } from '../../course/api/index'
 import { pickList, unwrap } from '@/shared/utils/response'
-import teacherApi from '@/shared/api/teacher'
+import analyticsTeacherApi from '@/features/analytics/api/teacher'
 import taskApi from '@/features/assessment/api/task'
 import examApi from '@/features/assessment/api/exam'
 import courseApi from '@/features/course/api/course'
@@ -752,7 +752,7 @@ async function loadStudentHome(seq: number) {
 
 async function loadTeacherHome(seq: number) {
   const [dashResult, pendingResult] = await Promise.allSettled([
-    teacherApi.getTeacherDashboard(),
+    analyticsTeacherApi.getTeacherDashboard(),
     taskApi.getPendingGrading(),
     fetchFeed(),
   ])
@@ -1100,3 +1100,5 @@ onMounted(loadHome)
   }
 }
 </style>
+
+

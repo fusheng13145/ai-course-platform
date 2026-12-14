@@ -46,7 +46,7 @@ const discussionNamed = vi.hoisted(() => ({
 vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
 vi.mock('@/features/course/api/chapter', () => ({ default: chapterApi }))
 vi.mock('@/features/assessment/api/submission', () => ({ default: submissionApi }))
-vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/assessment/api/student', () => ({ ...studentApi, default: studentApi }))
 vi.mock('@/shared/api/common', () => ({ default: commonApi }))
 vi.mock('@/features/communication/api/discussion', () => ({
   default: discussionApi,
