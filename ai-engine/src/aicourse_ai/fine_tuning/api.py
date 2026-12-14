@@ -6,7 +6,8 @@ LoRA 微调 HTTP 路由（``APIRouter``）
 CI 护栏 job `python-fine-tune-contract`（`pytest -q`，含 `test_ft_contract.py`）守护该契约，
 替换/演进引擎逻辑时不得破坏端点路径与响应结构。
 
-引擎实现在 `engine.py`（数据集登记、LoRA/PEFT 训练、adapter 导出与推理）：
+引擎实现由 `service.py` 门面重导出（数据集登记、LoRA/PEFT 训练、adapter 导出与推理），
+具体用例在 `datasets` / `tasks` / `training` / `inference` / `artifacts`：
 - 重依赖（torch/transformers/peft/datasets）**懒加载**，缺失时 `/health` 如实报
   `engine_available=false` + `deps_missing`，训练与推理按手册 §38 降级；
 - 降级体走 HTTP 200 + `code=503` / `mode=UNAVAILABLE`：Java 端只对非 5xx 原样透传响应体；

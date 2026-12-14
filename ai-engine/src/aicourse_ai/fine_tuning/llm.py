@@ -12,7 +12,7 @@
 任何非法取值都不静默回落：`/health` 如实报告 `provider`，`/infer` 返回
 `mode=UNAVAILABLE, code=503` 并说明非法值，避免把「配置错了」伪装成「已切换」。
 
-调用口径与 `rag_service/rag_engine.py::_call_ollama` 保持一致：`/api/chat`、
+调用口径与 `retrieval/corpus/llm.py::_call_ollama` 保持一致：`/api/chat`、
 `message.content` 才是正式答案，思考模型的 `message.thinking` 只用于空值诊断、
 不拼接进答案；`OLLAMA_THINK` 仅接受 true/false。只有标准库（urllib），不新增依赖。
 """

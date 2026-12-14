@@ -1,7 +1,7 @@
 """微调引擎的原子落盘与损坏隔离工具。
 
-与 ``rag_engine.py`` 同源：先写临时文件、flush/fsync 后再 ``os.replace``，避免进程
-崩溃留下半截 JSON；损坏文件改名保留供排查，不直接删除。
+与 ``retrieval/corpus/store.py`` 的原子落盘语义一致：先写临时文件、flush/fsync 后再
+``os.replace``，避免进程崩溃留下半截 JSON；损坏文件改名保留供排查，不直接删除。
 """
 from __future__ import annotations
 

@@ -62,19 +62,9 @@ from .training import _TrainingCancelled, _format_sample, run_training, start_tr
 # 仓库根：兼容既有导入方（派生语料的默认回落路径在 `corpus` 内实现）
 REPO_ROOT = corpus.REPO_ROOT
 
-# 旧私有名的门面别名：外部若仍按 `service._xxx` 引用，语义保持不变。
-# 注意：monkeypatch 应打到底层模块（`state._today_str` / `corpus._corpus_dir_or_none` /
-# `config.engine_available`），打门面别名不会传导到实现——这是拆分后唯一需要调整的测试面。
-_today_str = state._today_str
-_corpus_dir_or_none = corpus.corpus_dir_or_none
-_repo_corpus_path = corpus.repo_corpus_path
-_docs_to_text = corpus.docs_to_text
-_load_store = state.load_store
-_save_datasets = state.save_datasets
-_save_tasks = state.save_tasks
-_datasets_path = state.datasets_path
-_tasks_path = state.tasks_path
-_data_dir = state.data_dir
+# 门面不复制私有实现名。测试与调用方要打补丁，必须落到实现模块：
+# `state._today_str` / `corpus.corpus_dir_or_none` / `config.engine_available`。
+# 在门面上挂别名再打补丁不会传导到实现，只会制造“看起来生效”的假绿。
 
 __all__ = [
     "ENGINE_VERSION", "ConfigError", "StoreCorruptedError", "UnknownModelError",

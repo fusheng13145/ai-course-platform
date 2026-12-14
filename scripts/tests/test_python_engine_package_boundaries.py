@@ -97,6 +97,27 @@ def test_composition_root_routes_point_at_new_package() -> None:
     assert not bad, f"组合根仍指向旧模块：{bad}"
 
 
+def test_fine_tuning_service_is_a_thin_facade() -> None:
+    """`service.py` 只能重导出，不能重新长出实现；实现模块也不得反向依赖门面。"""
+    service = SRC / "fine_tuning" / "service.py"
+    text = service.read_text(encoding="utf-8")
+    assert "def " not in text and "class " not in text, "fine_tuning/service.py 又出现实现定义"
+    assert "__all__" in text, "门面缺少导出清单，外部看不到能力边界"
+
+    offenders = []
+    scanned = 0
+    for path in (SRC / "fine_tuning").glob("*.py"):
+        if path.name in {"api.py", "app.py", "service.py"}:
+            continue
+        scanned += 1
+        body = path.read_text(encoding="utf-8")
+        if re.search(r"(?:from\s+|import\s+)\.?\s*import\s+service", body):
+            offenders.append(path.name)
+    # 阳性对照：除 api/app/service 外确实还有实现模块，避免空集假绿。
+    assert scanned >= 8, f"fine_tuning 实现模块只扫到 {scanned} 个"
+    assert not offenders, f"实现模块反向依赖门面：{offenders}"
+
+
 def test_document_graph_routes_do_not_own_process_state() -> None:
     """路由层不得重新长回管道缓存/重排器；这些状态必须留在应用模块（阳性对照见下）。"""
     api = SRC / "retrieval" / "docgraph" / "api.py"
