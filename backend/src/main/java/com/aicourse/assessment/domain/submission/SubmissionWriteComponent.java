@@ -1,11 +1,11 @@
 package com.aicourse.assessment.domain.submission;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.JsonUtils;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.JsonUtils;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.domain.chapter.ChapterItemProgressComponent;

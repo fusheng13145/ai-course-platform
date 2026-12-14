@@ -1,14 +1,14 @@
 package com.aicourse.identity.domain;
 
-import com.aicourse.common.ClientInfo;
+import com.aicourse.shared.security.ClientInfo;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.UserSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.domain.VerificationCodeService;
-import com.aicourse.util.JwtUtils;
+import com.aicourse.shared.security.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

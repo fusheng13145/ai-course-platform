@@ -1,19 +1,19 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.RoleConstants;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.RoleConstants;
+import com.aicourse.shared.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.ProctorEventReportDTO;
 import com.aicourse.assessment.model.ProctorEvent;
 import com.aicourse.assessment.model.ProctorSession;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ExamSessionAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ExamSessionAccessControl;
 import com.aicourse.assessment.domain.ProctorService;
 import com.aicourse.assessment.model.ProctorRiskSummaryVO;
 import com.aicourse.assessment.model.ProctorVOs;

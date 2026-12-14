@@ -1,10 +1,10 @@
 package com.aicourse.identity.api;
 
 import com.aicourse.application.teacher.TeacherImportApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.util.ExcelUtil;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.persistence.ExcelUtil;
 import com.aicourse.identity.model.TeacherImportResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

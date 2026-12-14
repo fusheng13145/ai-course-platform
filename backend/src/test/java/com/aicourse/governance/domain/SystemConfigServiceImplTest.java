@@ -1,7 +1,7 @@
 package com.aicourse.governance.domain;
 
 import com.aicourse.governance.model.SystemConfig;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.governance.infrastructure.SystemConfigMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

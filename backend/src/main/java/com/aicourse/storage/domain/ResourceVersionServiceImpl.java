@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.storage.model.ResourceVersion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.infrastructure.ResourceVersionMapper;
 import com.aicourse.storage.domain.ResourceVersionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

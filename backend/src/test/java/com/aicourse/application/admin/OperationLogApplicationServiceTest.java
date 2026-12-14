@@ -1,7 +1,7 @@
 package com.aicourse.application.admin;
 
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.governance.domain.OperationLogService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -52,11 +52,11 @@ class OperationLogApplicationServiceTest {
     @Test
     @DisplayName("查询日志-先校级校验，否则不查库")
     void queryLogsAssertsSchoolOnlyFirst() {
-        org.mockito.Mockito.doThrow(new com.aicourse.exception.BusinessException(
-                        com.aicourse.common.ApiCode.FORBIDDEN, "仅校级"))
+        org.mockito.Mockito.doThrow(new com.aicourse.shared.web.exception.BusinessException(
+                        com.aicourse.shared.web.ApiCode.FORBIDDEN, "仅校级"))
                 .when(adminScopeGuard).assertSchoolOnly();
 
-        org.junit.jupiter.api.Assertions.assertThrows(com.aicourse.exception.BusinessException.class,
+        org.junit.jupiter.api.Assertions.assertThrows(com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.queryLogs(1, 15, null, null, null, null));
 
         verify(operationLogService, never()).page(any(), any());

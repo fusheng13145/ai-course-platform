@@ -204,7 +204,7 @@ class LearningPathServiceImplTest {
     @DisplayName("advanceToNextStage 路径不存在抛异常")
     void advance_null() {
         when(learningPathMapper.selectById(any())).thenReturn(null);
-        assertThrows(com.aicourse.exception.BusinessException.class, () -> service.advanceToNextStage(1L));
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class, () -> service.advanceToNextStage(1L));
     }
 
     @Test
@@ -255,7 +255,7 @@ class LearningPathServiceImplTest {
     void pausePath_notActive() {
         LearningPath p = new LearningPath(); p.setId(1L); p.setStatus("COMPLETED");
         when(learningPathMapper.selectById(any())).thenReturn(p);
-        assertThrows(com.aicourse.exception.BusinessException.class, () -> service.pausePath(1L));
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class, () -> service.pausePath(1L));
     }
 
     @Test
@@ -319,7 +319,7 @@ class LearningPathServiceImplTest {
     void generatePath_existingActive() {
         LearningPath active = new LearningPath(); active.setId(9L);
         when(learningPathMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(active);
-        assertThrows(com.aicourse.exception.BusinessException.class,
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.generatePath(1L, 1L, "n", "g"));
     }
 
@@ -328,7 +328,7 @@ class LearningPathServiceImplTest {
     void generatePath_noRoot() {
         when(learningPathMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(null);
         when(knowledgePointService.getRootPoints(1L)).thenReturn(List.of());
-        assertThrows(com.aicourse.exception.BusinessException.class,
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.generatePath(1L, 1L, "n", "g"));
     }
 

@@ -1,22 +1,22 @@
 package com.aicourse.learning.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.JsonUtils;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.JsonUtils;
 import com.aicourse.learning.model.ClassroomQuizActivity;
 import com.aicourse.learning.model.ClassroomQuizAnswer;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.ClassroomQuizActivityMapper;
 import com.aicourse.learning.infrastructure.ClassroomQuizAnswerMapper;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.learning.domain.ClassroomQuizService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.assessment.domain.question.QuestionGradingComponent;
-import com.aicourse.util.JsonColumnNormalizer;
+import com.aicourse.shared.persistence.JsonColumnNormalizer;
 import com.aicourse.learning.model.ClassroomQuizVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -206,7 +206,7 @@ public class ClassroomQuizServiceImpl
             throw new BusinessException(ApiCode.BAD_REQUEST, "课程ID不能为空");
         }
         courseAccessControl.assertCanReadCourse(courseId, auth);
-        Long userId = com.aicourse.security.AccessSupport.requirePrincipalId(auth);
+        Long userId = com.aicourse.shared.security.AccessSupport.requirePrincipalId(auth);
         List<ClassroomQuizActivity> activities = this.list(new LambdaQueryWrapper<ClassroomQuizActivity>()
                 .eq(ClassroomQuizActivity::getCourseId, courseId)
                 .orderByDesc(ClassroomQuizActivity::getStartedAt));
@@ -234,7 +234,7 @@ public class ClassroomQuizServiceImpl
                                                   Integer timeSpent, Authentication auth) {
         ClassroomQuizActivity activity = requireActivity(id);
         courseAccessControl.assertCanReadCourse(activity.getCourseId(), auth);
-        Long userId = com.aicourse.security.AccessSupport.requirePrincipalId(auth);
+        Long userId = com.aicourse.shared.security.AccessSupport.requirePrincipalId(auth);
         if (!ClassroomQuizActivity.STATUS_OPEN.equals(activity.getStatus())) {
             throw new BusinessException("随堂练习已结束，不能再提交");
         }

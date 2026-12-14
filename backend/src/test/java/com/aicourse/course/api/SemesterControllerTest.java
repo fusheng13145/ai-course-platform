@@ -2,7 +2,7 @@ package com.aicourse.course.api;
 
 import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.course.model.Semester;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.course.domain.SemesterService;
 import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.DisplayName;

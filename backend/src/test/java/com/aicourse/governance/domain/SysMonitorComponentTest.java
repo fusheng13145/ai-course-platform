@@ -2,7 +2,7 @@ package com.aicourse.governance.domain;
 
 import com.aicourse.identity.model.LoginLog;
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.health.PythonServicesHealthIndicator;
+import com.aicourse.shared.web.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.identity.infrastructure.LoginLogMapper;

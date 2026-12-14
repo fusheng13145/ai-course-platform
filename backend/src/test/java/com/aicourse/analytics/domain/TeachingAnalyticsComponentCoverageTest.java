@@ -1,6 +1,6 @@
 package com.aicourse.analytics.domain;
 
-import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;

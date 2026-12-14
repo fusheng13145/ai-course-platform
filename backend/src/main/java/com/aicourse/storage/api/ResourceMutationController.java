@@ -1,7 +1,7 @@
 package com.aicourse.storage.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.storage.api.dto.ResourceChapterDTO;
 import com.aicourse.storage.api.dto.ResourceLifecycleDTO;
 import com.aicourse.storage.api.dto.ResourceTeachingClassDTO;
@@ -9,7 +9,7 @@ import com.aicourse.storage.api.dto.ResourceVisibilityDTO;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.ResourceLifecycleService;

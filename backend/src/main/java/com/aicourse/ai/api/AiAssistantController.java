@@ -1,6 +1,6 @@
 package com.aicourse.ai.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.ai.model.command.AiAssistantRequest;
 import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.ai.model.AiAssistantVO;

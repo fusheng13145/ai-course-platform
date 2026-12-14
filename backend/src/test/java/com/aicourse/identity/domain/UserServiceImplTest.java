@@ -4,7 +4,7 @@ import com.aicourse.identity.model.UserStatsVO;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.identity.infrastructure.UserMapper;

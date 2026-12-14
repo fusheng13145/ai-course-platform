@@ -1,7 +1,7 @@
 package com.aicourse.identity.api;
 
 import com.aicourse.identity.model.College;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.command.AdminClassMemberBatchDTO;
 import com.aicourse.identity.model.command.OrgAdminClassDTO;
 import com.aicourse.identity.model.command.OrgCollegeDTO;

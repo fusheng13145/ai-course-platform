@@ -1,15 +1,15 @@
 package com.aicourse.identity.api;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.course.api.vo.CourseChapterVO;
 import com.aicourse.course.model.CourseVOs;
 import com.aicourse.course.api.dto.CourseChapterSaveDTO;
 import com.aicourse.course.api.dto.CourseSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.TeacherAccessGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.TeacherAccessGuard;
 import com.aicourse.course.domain.CourseApprovalService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;

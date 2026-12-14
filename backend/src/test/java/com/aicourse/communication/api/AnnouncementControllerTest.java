@@ -4,9 +4,9 @@ import com.aicourse.communication.model.NoticeVOs;
 import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.communication.model.Announcement;
-import com.aicourse.security.AdminClassAccessControl;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.TeachingClassAccessControl;
+import com.aicourse.shared.security.AdminClassAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.TeachingClassAccessControl;
 import com.aicourse.communication.domain.AnnouncementService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;

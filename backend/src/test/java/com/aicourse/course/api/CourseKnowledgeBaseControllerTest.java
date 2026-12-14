@@ -25,7 +25,7 @@ class CourseKnowledgeBaseControllerTest extends ControllerTestBase {
     private CourseKnowledgeBaseService courseKnowledgeBaseService;
 
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @Test
     @DisplayName("GET /rag/course/1/lifecycle - 教师读取生命周期检查，stale 字段透传")
@@ -97,7 +97,7 @@ class CourseKnowledgeBaseControllerTest extends ControllerTestBase {
     @DisplayName("POST /rag/course/1/build - 课程不存在时业务异常返回 404")
     void build_course_not_found_returns_404() throws Exception {
         when(courseKnowledgeBaseService.buildFromCourse(99L))
-                .thenThrow(new com.aicourse.exception.BusinessException(404, "课程不存在或已被删除"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException(404, "课程不存在或已被删除"));
 
         mockMvc.perform(post("/rag/course/99/build").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isNotFound())

@@ -7,17 +7,17 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.communication.model.DiscussionVOs;
 import com.aicourse.communication.api.dto.DiscussionPostSaveDTO;
 import com.aicourse.communication.api.dto.DiscussionReportDTO;
 import com.aicourse.communication.api.dto.DiscussionScoreDTO;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionTopic;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.communication.domain.DiscussionService;
 import com.aicourse.communication.model.LikePostVO;
 import com.aicourse.communication.model.TopicDetailVO;
@@ -28,7 +28,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.security.RoleConstants;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.aicourse.communication.api.dto.DiscussionTopicSaveDTO;
 

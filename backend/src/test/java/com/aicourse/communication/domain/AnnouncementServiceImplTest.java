@@ -2,7 +2,7 @@ package com.aicourse.communication.domain;
 
 import com.aicourse.communication.api.AnnouncementController;
 import com.aicourse.communication.model.NoticeVOs;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.communication.model.Announcement;
 import com.aicourse.communication.model.AnnouncementAttachment;
@@ -12,7 +12,7 @@ import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.course.model.Task;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.communication.infrastructure.AnnouncementAttachmentMapper;
 import com.aicourse.communication.infrastructure.AnnouncementReadMapper;

@@ -6,8 +6,8 @@ import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
@@ -97,12 +97,12 @@ class KnowledgeStudyContextServiceTest {
         when(knowledgeAccessSupport.requirePoint(ARP_ID)).thenReturn(arp);
         when(courseAccessControl.isStudent(auth)).thenReturn(true);
         when(auth.getPrincipal()).thenReturn(88L);
-        doThrow(new com.aicourse.exception.BusinessException(
-                com.aicourse.common.ApiCode.FORBIDDEN, "请先掌握先修知识点：IP地址"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(
+                com.aicourse.shared.web.ApiCode.FORBIDDEN, "请先掌握先修知识点：IP地址"))
                 .when(knowledgePointApplicationService)
                 .assertPrerequisitesSatisfied(eq(ARP_ID), eq(88L), eq(auth));
 
-        assertThrows(com.aicourse.exception.BusinessException.class, () -> service.build(ARP_ID, auth));
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class, () -> service.build(ARP_ID, auth));
     }
 
     @Test

@@ -2,8 +2,8 @@ package com.aicourse.application.teacher;
 
 import com.aicourse.identity.model.TeacherImportResultVO;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.TeacherAccessGuard;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.TeacherAccessGuard;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;
@@ -67,11 +67,11 @@ class TeacherImportApplicationServiceTest {
     void importQuestionsAuthorizesAllBeforeSaving() {
         List<Question> questions = List.of(question(1L, "A"), question(2L, "B"));
         // lenient：第 1 题有权、正常通过；第 2 题无权抛 403（避免 strict stubbing 误判参数不匹配）
-        org.mockito.Mockito.lenient().doThrow(new com.aicourse.exception.BusinessException(
-                        com.aicourse.common.ApiCode.FORBIDDEN, "无权"))
+        org.mockito.Mockito.lenient().doThrow(new com.aicourse.shared.web.exception.BusinessException(
+                        com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权"))
                 .when(courseAccessControl).assertCanManageCourseForWrite(eq(2L), any());
 
-        org.junit.jupiter.api.Assertions.assertThrows(com.aicourse.exception.BusinessException.class,
+        org.junit.jupiter.api.Assertions.assertThrows(com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.importQuestions(questions, auth));
 
         verify(questionService, times(0)).save(any());

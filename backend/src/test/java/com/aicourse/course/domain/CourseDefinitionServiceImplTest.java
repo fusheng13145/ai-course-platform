@@ -3,7 +3,7 @@ package com.aicourse.course.domain;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseDefinitionMapper;
 import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

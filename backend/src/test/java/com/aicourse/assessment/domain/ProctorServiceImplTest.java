@@ -3,7 +3,7 @@ package com.aicourse.assessment.domain;
 import com.aicourse.assessment.model.ProctorEvent;
 import com.aicourse.assessment.model.ProctorSession;
 import com.aicourse.governance.model.SystemConfig;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ProctorEventMapper;
 import com.aicourse.assessment.infrastructure.ProctorSessionMapper;
 import com.aicourse.governance.domain.SystemConfigService;

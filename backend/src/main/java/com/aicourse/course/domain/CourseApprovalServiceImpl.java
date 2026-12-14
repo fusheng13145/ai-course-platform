@@ -1,10 +1,10 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseApprovalRecord;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseApprovalRecordMapper;
 import com.aicourse.course.domain.CourseApprovalService;
 import com.aicourse.course.domain.CourseService;

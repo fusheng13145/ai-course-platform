@@ -88,8 +88,8 @@ public final class CurriculumVOs {
          * 换 VO 时若丢掉这组注解会把数组退化成字符串，直接打断权重编辑。
          */
         @com.fasterxml.jackson.databind.annotation.JsonSerialize(
-                using = com.aicourse.common.GradeComponentsJson.Serializer.class,
-                nullsUsing = com.aicourse.common.GradeComponentsJson.NullSerializer.class)
+                using = com.aicourse.assessment.model.GradeComponentsJson.Serializer.class,
+                nullsUsing = com.aicourse.assessment.model.GradeComponentsJson.NullSerializer.class)
         private String components;
 
         private Long creatorId;

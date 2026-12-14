@@ -1,13 +1,13 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.integration.ContractPaths;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagSource;
-import com.aicourse.llm.LLMProvider;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
+import com.aicourse.ai.infrastructure.llm.LLMProvider;
 import com.aicourse.ai.domain.RAGService;
 import com.aicourse.ai.domain.AiCoreComponent;
 import com.aicourse.ai.domain.AiDialogueComponent;

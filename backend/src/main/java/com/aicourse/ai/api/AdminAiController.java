@@ -6,9 +6,9 @@ import org.slf4j.LoggerFactory;
 import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.ai.model.command.AiAssistantRequest;
-import com.aicourse.llm.RoutingLLMProvider;
+import com.aicourse.ai.domain.llm.RoutingLLMProvider;
 import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.ai.model.AdminAiCurrentVO;
 import com.aicourse.ai.model.AdminAiTestVO;
@@ -19,7 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 
 /**
  * 管理端 AI 供应商运行时热切换控制器

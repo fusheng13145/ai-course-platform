@@ -1,10 +1,10 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.JsonUtils;
+import com.aicourse.shared.persistence.JsonUtils;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

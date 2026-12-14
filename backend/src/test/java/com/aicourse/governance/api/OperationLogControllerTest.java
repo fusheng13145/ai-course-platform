@@ -5,7 +5,7 @@ import com.aicourse.governance.api.OperationLogController;
 import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.identity.model.User;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;

@@ -1,20 +1,20 @@
 package com.aicourse.knowledge.api;
 
 import com.aicourse.application.knowledge.KnowledgeExtractionApplicationService;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.knowledge.api.dto.KnowledgeExtractDTO;
 import com.aicourse.knowledge.api.dto.KnowledgeExtractionApplyDTO;
 import com.aicourse.knowledge.api.dto.KnowledgePathPlanDTO;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.integration.ContractPaths;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.common.AiCallContext;
+import com.aicourse.ai.model.AiCallContext;
 import com.aicourse.knowledge.api.vo.KnowledgeExtractionPreviewVO;
 import com.aicourse.knowledge.model.KnowledgePathPlanVO;
 import com.fasterxml.jackson.databind.JsonNode;

@@ -4,8 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.communication.model.NotificationVO;
 import com.aicourse.communication.model.NotificationPreferenceVO;
 import com.aicourse.communication.model.NotificationCursorVO;
@@ -16,7 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.communication.api.dto.NotificationSendDTO;
 import jakarta.validation.Valid;
 

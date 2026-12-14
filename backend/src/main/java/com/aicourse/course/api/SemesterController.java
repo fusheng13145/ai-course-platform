@@ -1,9 +1,9 @@
 package com.aicourse.course.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.api.dto.SemesterCreateDTO;
 import com.aicourse.course.model.Semester;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.course.domain.SemesterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

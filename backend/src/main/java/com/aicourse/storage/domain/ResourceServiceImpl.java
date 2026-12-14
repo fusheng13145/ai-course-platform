@@ -3,11 +3,11 @@ package com.aicourse.storage.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.storage.model.ResourceAccessLog;
 import com.aicourse.storage.model.ResourceVersion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.infrastructure.ResourceAccessLogMapper;
 import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.storage.domain.ResourceService;

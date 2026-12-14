@@ -1,12 +1,12 @@
 package com.aicourse.knowledge.api;
 import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.knowledge.api.KnowledgeController;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.knowledge.model.KnowledgeTreeNodeVO;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

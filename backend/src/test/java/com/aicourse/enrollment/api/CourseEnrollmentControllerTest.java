@@ -5,8 +5,8 @@ import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.enrollment.api.CourseEnrollmentController;
 import com.aicourse.course.model.Course;
-import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.security.TeachingClassAccessControl;
+import com.aicourse.shared.security.AdminScopeGuard;
+import com.aicourse.shared.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.enrollment.model.CourseEnrollment;

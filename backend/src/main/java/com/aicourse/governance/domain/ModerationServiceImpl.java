@@ -1,18 +1,18 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.PagedResponse;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.PagedResponse;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.event.CourseCorpusChangedEvent;
+import com.aicourse.course.domain.CourseCorpusChangedEvent;
 import com.aicourse.governance.domain.ModerationService;
 import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.identity.domain.UserService;

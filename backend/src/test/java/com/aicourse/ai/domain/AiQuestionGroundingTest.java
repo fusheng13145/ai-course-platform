@@ -1,9 +1,9 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagSource;
-import com.aicourse.llm.LLMProvider;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
+import com.aicourse.ai.infrastructure.llm.LLMProvider;
 import com.aicourse.ai.domain.AiCallLogService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.ai.domain.RAGService;

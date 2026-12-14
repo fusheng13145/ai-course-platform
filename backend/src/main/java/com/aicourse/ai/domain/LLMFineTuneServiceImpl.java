@@ -1,7 +1,7 @@
 package com.aicourse.ai.domain;
 
 
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.ai.domain.LLMFineTuneService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;

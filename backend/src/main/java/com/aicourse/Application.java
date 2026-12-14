@@ -7,7 +7,7 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-import com.aicourse.flowcontrol.SentinelProperties;
+import com.aicourse.shared.web.flowcontrol.SentinelProperties;
 
 /**
  * AI智能课程平台后端 启动类

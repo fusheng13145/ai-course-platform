@@ -3,7 +3,7 @@ package com.aicourse.learning.domain;
 import com.aicourse.course.model.Course;
 import com.aicourse.learning.model.SignIn;
 import com.aicourse.learning.model.SignInRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.learning.infrastructure.SignInMapper;

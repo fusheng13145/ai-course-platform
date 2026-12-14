@@ -1,9 +1,9 @@
 package com.aicourse.communication.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.OrgVOs;
 import com.aicourse.identity.model.AdminClass;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.communication.domain.AdvisorService;
 import com.aicourse.communication.model.AdvisorClassProfileVO;
 import io.swagger.v3.oas.annotations.tags.Tag;

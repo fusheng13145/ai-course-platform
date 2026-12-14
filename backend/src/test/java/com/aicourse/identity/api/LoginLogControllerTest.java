@@ -8,7 +8,7 @@ import com.aicourse.identity.api.LoginLogController;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.model.LoginLog;
 import com.aicourse.identity.model.User;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.analytics.model.DailyLoginTrendVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

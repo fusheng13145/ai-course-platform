@@ -3,14 +3,14 @@ package com.aicourse.governance.api;
 import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.governance.domain.SystemService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.application.user.UserAdminApplicationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

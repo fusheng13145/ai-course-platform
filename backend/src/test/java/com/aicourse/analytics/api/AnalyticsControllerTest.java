@@ -5,7 +5,7 @@ import com.aicourse.analytics.api.AnalyticsController;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.identity.model.User;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

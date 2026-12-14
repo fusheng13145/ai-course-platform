@@ -1,15 +1,15 @@
 package com.aicourse.application.teacher;
 
 import com.aicourse.course.api.TeacherAssignmentController;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.TeacherAccessGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.TeacherAccessGuard;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.model.SubmissionVO;

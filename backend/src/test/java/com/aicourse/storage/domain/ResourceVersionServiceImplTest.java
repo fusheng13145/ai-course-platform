@@ -1,7 +1,7 @@
 package com.aicourse.storage.domain;
 
 import com.aicourse.storage.model.ResourceVersion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.infrastructure.ResourceVersionMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

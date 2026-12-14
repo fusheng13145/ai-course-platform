@@ -1,10 +1,10 @@
 package com.aicourse.identity.domain;
 
 import com.aicourse.identity.api.AuthController;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.VerificationCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.domain.VerificationCodeService;

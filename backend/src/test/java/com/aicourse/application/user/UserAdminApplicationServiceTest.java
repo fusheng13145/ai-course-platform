@@ -2,8 +2,8 @@ package com.aicourse.application.user;
 
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import org.junit.jupiter.api.DisplayName;

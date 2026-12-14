@@ -1,6 +1,6 @@
 package com.aicourse.assessment.api.dto;
 
-import com.aicourse.common.GradeComponentsJson;
+import com.aicourse.assessment.model.GradeComponentsJson;
 import com.aicourse.assessment.model.GradePolicy;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.swagger.v3.oas.annotations.media.Schema;

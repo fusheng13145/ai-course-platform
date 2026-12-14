@@ -2,7 +2,7 @@ package com.aicourse.governance.api;
 
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.domain.ModerationService;
 import com.aicourse.governance.model.BannedAuthorVO;
 import com.aicourse.governance.model.ModerationPostVO;

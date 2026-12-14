@@ -2,14 +2,14 @@ package com.aicourse.course.domain.chapter;
 
 import com.aicourse.learning.domain.LearningRecordService;
 import com.aicourse.learning.model.LearningRecord;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.learning.model.VideoLearningRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.course.domain.CourseChapterService;

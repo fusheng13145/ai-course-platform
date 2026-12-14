@@ -1,7 +1,7 @@
 package com.aicourse.assessment.api;
 
 import com.aicourse.application.exam.ExamPaperApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.ExamPaperQuestionVO;

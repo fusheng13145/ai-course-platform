@@ -1,6 +1,6 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
 
 import java.util.Set;
 

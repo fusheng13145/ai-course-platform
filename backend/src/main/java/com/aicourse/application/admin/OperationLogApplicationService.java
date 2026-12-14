@@ -1,9 +1,9 @@
 package com.aicourse.application.admin;
 
 import com.aicourse.governance.api.OperationLogController;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.governance.model.OperationLogVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

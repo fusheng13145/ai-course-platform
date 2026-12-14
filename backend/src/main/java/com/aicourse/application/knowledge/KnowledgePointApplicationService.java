@@ -1,16 +1,16 @@
 package com.aicourse.application.knowledge;
 
 import com.aicourse.ai.api.QuestionAiController;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.knowledge.model.GraphSnapshotVersion;
 import com.aicourse.knowledge.api.dto.KnowledgePointSaveDTO;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.course.model.Course;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;

@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.learning.model.LearningPathNode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.LearningPathNodeMapper;
 import com.aicourse.learning.domain.LearningPathNodeService;
 import com.aicourse.learning.domain.LearningPathService;

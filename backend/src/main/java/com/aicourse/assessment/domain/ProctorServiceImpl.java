@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.assessment.model.ProctorEvent;
 import com.aicourse.assessment.model.ProctorSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ProctorEventMapper;
 import com.aicourse.assessment.infrastructure.ProctorSessionMapper;
 import com.aicourse.assessment.domain.ProctorService;

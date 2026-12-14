@@ -1,7 +1,7 @@
 package com.aicourse.assessment.api;
 
 import com.aicourse.application.question.QuestionKnowledgePointApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.QuestionKnowledgePointBindDTO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import io.swagger.v3.oas.annotations.Operation;

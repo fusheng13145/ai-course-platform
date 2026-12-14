@@ -1,6 +1,6 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.model.BannedAuthorVO;
 import com.aicourse.governance.model.ModerationPostVO;
 import com.aicourse.governance.model.ModerationReportVO;

@@ -1,7 +1,7 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.learning.api.dto.QuestionPracticeCheckDTO;
 import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.learning.model.QuestionPracticeResultVO;

@@ -1,9 +1,9 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

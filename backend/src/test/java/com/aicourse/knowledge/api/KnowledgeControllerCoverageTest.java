@@ -1,10 +1,10 @@
 package com.aicourse.knowledge.api;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -74,7 +74,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest({KnowledgeController.class, KnowledgeRelationController.class,
         KnowledgeSearchController.class, KnowledgeExtractionController.class})
-@Import({com.aicourse.security.KnowledgeAccessSupport.class,
+@Import({com.aicourse.shared.security.KnowledgeAccessSupport.class,
         com.aicourse.application.knowledge.KnowledgePointApplicationService.class,
         com.aicourse.application.knowledge.KnowledgeSearchApplicationService.class})
 class KnowledgeControllerCoverageTest extends ControllerTestBase {
@@ -83,7 +83,7 @@ class KnowledgeControllerCoverageTest extends ControllerTestBase {
     @MockitoBean private KnowledgePointRelationService relationService;
     @MockitoBean private AIService aiService;
     @MockitoBean private KnowledgeGraphService knowledgeGraphService;
-    @MockitoBean private com.aicourse.security.CourseAccessControl courseAccessControl;
+    @MockitoBean private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean private CourseEnrollmentService courseEnrollmentService;
     @MockitoBean private com.aicourse.course.domain.CourseService courseService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖

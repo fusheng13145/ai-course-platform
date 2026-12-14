@@ -1,7 +1,7 @@
 package com.aicourse.assessment.model;
 
 import com.aicourse.assessment.model.Question;
-import com.aicourse.util.JsonColumnNormalizer;
+import com.aicourse.shared.persistence.JsonColumnNormalizer;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;

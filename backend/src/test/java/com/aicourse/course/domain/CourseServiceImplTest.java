@@ -4,7 +4,7 @@ import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.model.User;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
@@ -173,7 +173,7 @@ class CourseServiceImplTest {
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.reopenCourse(1L, 8L, false));
-        assertEquals(com.aicourse.common.ApiCode.FORBIDDEN, ex.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.FORBIDDEN, ex.getCode());
 
         // 管理员不受教师归属限制
         when(courseMapper.update(any(Course.class), any(Wrapper.class))).thenReturn(1);

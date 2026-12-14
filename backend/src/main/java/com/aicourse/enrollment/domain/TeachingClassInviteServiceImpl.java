@@ -1,13 +1,13 @@
 package com.aicourse.enrollment.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.enrollment.model.TeachingClassInviteLog;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.TeachingClassInviteLogMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
-import com.aicourse.security.TeachingClassAccessControl;
+import com.aicourse.shared.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.enrollment.domain.TeachingClassInviteService;
 import com.aicourse.enrollment.model.TeachingClassInviteVO;

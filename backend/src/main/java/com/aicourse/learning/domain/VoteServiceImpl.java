@@ -1,8 +1,8 @@
 package com.aicourse.learning.domain;
 
 import com.aicourse.learning.model.InteractionVOs;
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,7 +10,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.learning.model.Vote;
 import com.aicourse.learning.model.VoteRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.learning.infrastructure.VoteMapper;

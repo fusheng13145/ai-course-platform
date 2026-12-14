@@ -1,6 +1,6 @@
 package com.aicourse.assessment.model;
 
-import com.aicourse.common.GradeComponentsJson;
+import com.aicourse.assessment.model.GradeComponentsJson;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.baomidou.mybatisplus.annotation.FieldFill;

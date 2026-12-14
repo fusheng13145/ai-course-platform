@@ -1,6 +1,6 @@
 package com.aicourse.application.exam;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.command.ExamQuestionBatchDTO;
@@ -11,9 +11,9 @@ import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ActivityVisibilityGuard;
-import com.aicourse.security.ExamPaperAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ActivityVisibilityGuard;
+import com.aicourse.shared.security.ExamPaperAccessControl;
 import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
@@ -270,7 +270,7 @@ class ExamPaperApplicationServiceTest {
         paper.setStatus("DRAFT");
         when(examPaperService.getById(1L)).thenReturn(paper);
 
-        assertThrows(com.aicourse.exception.BusinessException.class,
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.listQuestions(1L, student));
         verify(examQuestionService, never()).list(any(Wrapper.class));
     }

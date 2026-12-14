@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.assessment.model.ExamQuestion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamQuestionMapper;
 import com.aicourse.assessment.domain.ExamQuestionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

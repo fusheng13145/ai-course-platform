@@ -1,15 +1,15 @@
 package com.aicourse.storage.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.storage.api.dto.FileUploadDTO;
 import com.aicourse.storage.model.FileUploadSessionVO;
 import com.aicourse.storage.model.FileUploadSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.domain.FileUploadSessionService;
 import com.aicourse.storage.model.UploadProgressVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

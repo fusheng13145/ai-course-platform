@@ -2,8 +2,8 @@ package com.aicourse.course.api;
 
 import com.aicourse.identity.api.TeacherController;
 import com.aicourse.application.teacher.TeacherAssignmentApplicationService;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.assessment.model.SubmissionVO;

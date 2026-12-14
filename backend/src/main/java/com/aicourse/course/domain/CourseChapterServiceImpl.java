@@ -1,15 +1,15 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.event.CourseCorpusChangedEvent;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.course.domain.CourseCorpusChangedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseChapterMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

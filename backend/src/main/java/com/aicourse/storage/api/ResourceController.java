@@ -1,16 +1,16 @@
 package com.aicourse.storage.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.storage.model.ResourceVOs;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.ResourceService;
-import com.aicourse.util.ResourcePreviewRenderer;
+import com.aicourse.storage.domain.ResourcePreviewRenderer;
 import com.aicourse.storage.model.ChapterResourceTreeVO;
 import com.aicourse.storage.model.ResourceAccessStatsVO;
 import com.aicourse.storage.model.ResourceStatsVO;

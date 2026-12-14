@@ -2,11 +2,11 @@ package com.aicourse.assessment.api;
 
 import com.aicourse.identity.model.User;
 import com.aicourse.application.exam.ExamSessionApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.ExamManualGradeDTO;
 import com.aicourse.assessment.api.dto.ExamStartDTO;
 import com.aicourse.assessment.api.dto.ExamSubmitDTO;
-import com.aicourse.util.TrustedClientIpResolver;
+import com.aicourse.shared.security.TrustedClientIpResolver;
 import com.aicourse.assessment.model.ActiveExamSessionVO;
 import com.aicourse.assessment.model.AutoGradeResultVO;
 import com.aicourse.assessment.model.ExamPaperSessionVO;

@@ -1,7 +1,7 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.common.StorageLayout;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.persistence.StorageLayout;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
-import com.aicourse.util.SysFileUtil;
+import com.aicourse.shared.persistence.SysFileUtil;
 
 /**
  * 数据库备份协作者：备份创建（mysqldump + 安全凭据传递）、备份列表、恢复校验（路径防穿越）。

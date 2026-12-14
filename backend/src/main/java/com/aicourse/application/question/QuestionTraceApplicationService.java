@@ -1,8 +1,8 @@
 package com.aicourse.application.question;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.QuestionAccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.QuestionAccessSupport;
 import com.aicourse.assessment.domain.question.QuestionUsageComponent;
 import com.aicourse.assessment.domain.question.QuestionVersionComponent;
 import com.aicourse.assessment.model.QuestionUsagesVO;

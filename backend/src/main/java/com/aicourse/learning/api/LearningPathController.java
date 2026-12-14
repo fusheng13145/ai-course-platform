@@ -5,15 +5,15 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.learning.api.dto.LearningPathNodeSaveDTO;
 import com.aicourse.learning.api.dto.LearningPathSaveDTO;
 import com.aicourse.learning.model.LearningPath;
 import com.aicourse.learning.model.LearningPathNode;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.RoleUtil;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.RoleUtil;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.learning.domain.LearningPathNodeService;
 import com.aicourse.learning.domain.LearningPathService;

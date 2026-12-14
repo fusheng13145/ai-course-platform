@@ -89,7 +89,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         TeacherAnalyticsController.class
 })
 // 3E-03C：引入真实用例层，让既有打桩/verify 继续作用于真实编排
-@Import({com.aicourse.security.TeacherAccessGuard.class,
+@Import({com.aicourse.shared.security.TeacherAccessGuard.class,
         com.aicourse.application.question.TeacherQuestionApplicationService.class,
         com.aicourse.application.teacher.TeacherImportApplicationService.class,
         com.aicourse.application.teacher.TeacherAssignmentApplicationService.class,
@@ -100,7 +100,7 @@ class TeacherControllerCoverageTest extends ControllerTestBase {
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
 
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
 
     private static final long TEACHER_ID = 10L;
     private static final long ADMIN_ID = 90L;
@@ -126,7 +126,7 @@ class TeacherControllerCoverageTest extends ControllerTestBase {
     @MockitoBean private TeacherCourseService teachingService;
     @MockitoBean private KnowledgePointService knowledgePointService;
     /** 2026-11-13 对象级收口：/teacher/questions/import 逐题课程归属校验走 CourseAccessControl。 */
-    @MockitoBean private com.aicourse.security.CourseAccessControl courseAccessControl;
+    @MockitoBean private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @BeforeEach
     void registerEntityMetadata() {
@@ -808,7 +808,7 @@ class TeacherControllerCoverageTest extends ControllerTestBase {
     void getClassAnalytics_serviceThrowsBusinessException_wrapped() throws Exception {
         when(courseService.getById(COURSE_ID)).thenReturn(course(COURSE_ID, TEACHER_ID));
         when(analyticsService.getCourseAnalysis(COURSE_ID))
-                .thenThrow(new com.aicourse.exception.BusinessException(403, "该课程尚未发布学情"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException(403, "该课程尚未发布学情"));
 
         mockMvc.perform(get("/teacher/analytics/class/" + COURSE_ID).with(withUser(TEACHER_ID, "TEACHER")))
                 .andExpect(status().isForbidden())

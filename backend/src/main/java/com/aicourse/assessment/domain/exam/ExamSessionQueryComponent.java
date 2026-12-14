@@ -1,13 +1,13 @@
 package com.aicourse.assessment.domain.exam;
 
-import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;
@@ -216,7 +216,7 @@ public class ExamSessionQueryComponent {
                 item.put("content", question.getContent());
                 item.put("options", displayOptions(question, optionOrders.get(questionId)));
                 if (withCorrectAnswer) {
-                    item.put("correctAnswer", com.aicourse.util.JsonColumnNormalizer
+                    item.put("correctAnswer", com.aicourse.shared.persistence.JsonColumnNormalizer
                             .toPlainAnswer(question.getCorrectAnswers()));
                     item.put("explanation", question.getExplanation());
                 }

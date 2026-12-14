@@ -93,7 +93,7 @@
          由 RedisTemplate 判定“无 key”，不能改成零长度数组（否则会写出空字符串 key）。
          SpotBugs 的 PZLA 规则属通用集合/数组建议，此处按框架契约保留 null。 -->
     <Match>
-        <Class name="com.aicourse.config.NamespaceStringRedisSerializer"/>
+        <Class name="com.aicourse.shared.config.NamespaceStringRedisSerializer"/>
         <Bug pattern="PZLA_PREFER_ZERO_LENGTH_ARRAYS"/>
     </Match>
 

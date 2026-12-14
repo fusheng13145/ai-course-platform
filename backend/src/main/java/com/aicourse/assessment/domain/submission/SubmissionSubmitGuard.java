@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain.submission;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;

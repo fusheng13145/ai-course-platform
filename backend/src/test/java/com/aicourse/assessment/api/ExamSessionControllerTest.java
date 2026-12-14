@@ -4,13 +4,13 @@ import com.aicourse.identity.model.User;
 import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.assessment.api.ExamSessionController;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.ExamSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.assessment.model.ActiveExamSessionVO;
 import com.aicourse.assessment.model.AutoGradeResultVO;
-import com.aicourse.security.ExamSessionAccessControl;
+import com.aicourse.shared.security.ExamSessionAccessControl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -41,14 +41,14 @@ class ExamSessionControllerTest extends ControllerTestBase {
     private com.aicourse.assessment.domain.ExamSessionService examSessionService;
 
     @MockitoBean
-    private com.aicourse.security.ExamSessionAccessControl examSessionAccessControl;
+    private com.aicourse.shared.security.ExamSessionAccessControl examSessionAccessControl;
 
     /** 2026-11-13 对象级收口：/exam-sessions/active 按教师可读课程过滤走 CourseAccessControl。 */
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @MockitoBean
-    private com.aicourse.util.TrustedClientIpResolver clientIpResolver;
+    private com.aicourse.shared.security.TrustedClientIpResolver clientIpResolver;
 
     @MockitoBean
     private com.aicourse.assessment.domain.ExamPaperService examPaperService;

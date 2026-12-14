@@ -1,7 +1,7 @@
 package com.aicourse.course.domain.teacher;
 
 import com.aicourse.course.domain.TeacherCourseServiceImpl;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
@@ -10,7 +10,7 @@ import com.aicourse.learning.model.LearningRecord;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

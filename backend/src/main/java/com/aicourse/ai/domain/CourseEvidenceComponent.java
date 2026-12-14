@@ -1,14 +1,14 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.AiCallContext;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.ai.model.AiCallContext;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.identity.model.User;
-import com.aicourse.integration.ContractPaths;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphSource;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphSource;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.ai.domain.DeepGraphRagService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

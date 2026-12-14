@@ -1,16 +1,16 @@
 package com.aicourse.assessment.domain.submission;
 
 import com.aicourse.identity.api.TeacherController;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.JsonUtils;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.JsonUtils;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.assessment.model.command.RubricScoreDTO;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.domain.NotificationService;
@@ -231,7 +231,7 @@ public class SubmissionGradeComponent {
         // 修复 P1-1：作业批阅完成后自动通知学生（铃铛不再失效）
         try {
             notificationService.publishEvent(
-                    new com.aicourse.event.NotificationEvent.SubmissionGraded(
+                    new com.aicourse.communication.domain.NotificationEvent.SubmissionGraded(
                             submission.getStudentId(), task != null ? task.getTitle() : "", submission.getId()),
                     submission.getId() != null ? "SUBMISSION_GRADED:" + submission.getId() : null);
         } catch (RuntimeException e) {

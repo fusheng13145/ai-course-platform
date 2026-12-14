@@ -135,7 +135,7 @@ public interface AIService {
     /**
      * 学情 AI 建议：基于学情统计生成结构化学习建议 {"summary","items"}。
      * 内部完成学情 JSON 序列化、薄弱点分析与学习建议生成、结果健壮解析；
-     * LLM 未返回有效内容时抛出 {@link com.aicourse.exception.BusinessException}（与原 HTTP 行为一致）。
+     * LLM 未返回有效内容时抛出 {@link com.aicourse.shared.web.exception.BusinessException}（与原 HTTP 行为一致）。
      * @param userStats 用户学情统计数据
      * @return 结构化建议 {"summary": String, "items": [{title, detail, level}]}
      */
@@ -150,7 +150,7 @@ public interface AIService {
      * 流式 AI 对话（SSE 逐 token 推送），带课程维度检索接地。
      * <p>
      * 与 {@link #chat} 不同，本方法通过 SSE 流式返回回答内容，前端可实时渲染打字机效果。
-     * 底层委托至 {@link com.aicourse.llm.LLMProvider#stream}，请求体自动附带
+     * 底层委托至 {@link com.aicourse.ai.infrastructure.llm.LLMProvider#stream}，请求体自动附带
      * {@code "stream": true} 并逐行解析 delta.content。
      *
      * @param question 用户提问内容（会经 PromptGuard 注入中和）
@@ -176,5 +176,5 @@ public interface AIService {
      */
     QaStreamVO streamChat(String question, Long courseId,
                           java.util.List<java.util.Map<String, String>> history,
-                          com.aicourse.domain.AiAssistantRuntime assistant);
+                          com.aicourse.ai.domain.AiAssistantRuntime assistant);
 }

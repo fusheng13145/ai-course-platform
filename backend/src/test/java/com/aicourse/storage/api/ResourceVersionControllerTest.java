@@ -3,8 +3,8 @@ import com.aicourse.storage.domain.ResourceService;
 import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.storage.api.ResourceVersionController;
-import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.AdminScopeGuard;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.storage.domain.ResourceVersionService;
 import com.aicourse.storage.model.ResourceVersion;
 import com.aicourse.storage.model.Resource;

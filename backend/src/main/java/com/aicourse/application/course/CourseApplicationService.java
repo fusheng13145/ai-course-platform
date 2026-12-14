@@ -1,16 +1,16 @@
 package com.aicourse.application.course;
 
 import com.aicourse.identity.api.TeacherController;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.course.api.dto.CourseSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseApprovalService;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

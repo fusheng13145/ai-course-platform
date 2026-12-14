@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.assessment.model.PlagiarismMatch;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.PlagiarismMatchMapper;
 import com.aicourse.assessment.domain.PlagiarismMatchService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

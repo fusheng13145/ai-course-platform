@@ -1,18 +1,18 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.knowledge.model.PointType;
 import com.aicourse.knowledge.model.RelationType;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.integration.deepgraph.DisabledDeepGraphRagProvider;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphEdge;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphNode;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieveRequest;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphCourseGraphData;
-import com.aicourse.integration.deepgraph.HttpDeepGraphRagProvider;
+import com.aicourse.ai.infrastructure.deepgraph.DisabledDeepGraphRagProvider;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.CourseGraphEdge;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.CourseGraphNode;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphRetrieveRequest;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphCourseGraphData;
+import com.aicourse.ai.infrastructure.deepgraph.HttpDeepGraphRagProvider;
 import com.aicourse.ai.domain.DeepGraphRagService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;

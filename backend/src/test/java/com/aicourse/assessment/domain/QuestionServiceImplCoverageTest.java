@@ -2,7 +2,7 @@ package com.aicourse.assessment.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.ai.domain.AIService;

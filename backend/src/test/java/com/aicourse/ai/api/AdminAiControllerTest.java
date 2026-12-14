@@ -3,7 +3,7 @@ import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.ai.api.AdminAiController;
-import com.aicourse.llm.RoutingLLMProvider;
+import com.aicourse.ai.domain.llm.RoutingLLMProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminAiControllerTest extends ControllerTestBase {
 
     @MockitoBean
-    private com.aicourse.llm.RoutingLLMProvider routingLLMProvider;
+    private com.aicourse.ai.domain.llm.RoutingLLMProvider routingLLMProvider;
 
     @MockitoBean
     private com.aicourse.ai.domain.AiAssistantService aiAssistantService;

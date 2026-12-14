@@ -1,13 +1,13 @@
 package com.aicourse.course.domain;
 
 import com.aicourse.course.domain.CourseKnowledgeBaseServiceImpl;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseCorpusVersionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

@@ -5,7 +5,7 @@ import com.aicourse.identity.api.UserSessionController;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.UserSession;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

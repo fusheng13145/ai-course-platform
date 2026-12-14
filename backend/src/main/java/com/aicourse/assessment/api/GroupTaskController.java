@@ -1,6 +1,6 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.model.command.GroupTaskGradeDTO;
 import com.aicourse.assessment.model.command.GroupTaskSaveDTO;
 import com.aicourse.assessment.model.command.GroupTaskSubmissionDTO;

@@ -1,12 +1,12 @@
 package com.aicourse.identity.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.VerificationCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.domain.EmailService;
 import com.aicourse.identity.domain.VerificationCodeService;
-import com.aicourse.common.ClientInfo;
+import com.aicourse.shared.security.ClientInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;

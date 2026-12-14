@@ -1,7 +1,7 @@
 package com.aicourse.identity.domain;
 
 import com.aicourse.identity.model.UserSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.infrastructure.UserSessionMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

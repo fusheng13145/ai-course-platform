@@ -1,10 +1,10 @@
 package com.aicourse.storage.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.storage.domain.ResourceLifecycleService;

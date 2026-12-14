@@ -4,13 +4,13 @@ import com.aicourse.learning.api.LearningRecordController;
 import com.aicourse.learning.api.StudentController;
 import com.aicourse.learning.model.LearningProgressVOs;
 import com.aicourse.learning.model.LearningRecord;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.learning.model.WrongQuestion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.SubmissionService;
@@ -99,7 +99,7 @@ public class StudentLearningApplicationService {
     public CourseDetailVO courseDetail(Long userId, Long courseId) {
         Course course = courseService.getById(courseId);
         if (course == null) {
-            throw new BusinessException(com.aicourse.common.ApiCode.NOT_FOUND, "课程不存在");
+            throw new BusinessException(com.aicourse.shared.web.ApiCode.NOT_FOUND, "课程不存在");
         }
         CourseEnrollment enrollment = enrollmentService.getOne(
                 new LambdaQueryWrapper<CourseEnrollment>()
@@ -112,7 +112,7 @@ public class StudentLearningApplicationService {
     public List<TeachingClassOptionVO> availableTeachingClasses(Long courseId) {
         Course course = courseService.getById(courseId);
         if (course == null) {
-            throw new BusinessException(com.aicourse.common.ApiCode.NOT_FOUND, "课程不存在");
+            throw new BusinessException(com.aicourse.shared.web.ApiCode.NOT_FOUND, "课程不存在");
         }
         if (course.getApprovalStatus() != null && !APPROVED.equalsIgnoreCase(course.getApprovalStatus())) {
             throw new BusinessException("课程尚未通过审核，暂不可选班");

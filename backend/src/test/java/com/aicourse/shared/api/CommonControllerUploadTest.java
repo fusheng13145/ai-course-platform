@@ -6,7 +6,7 @@ import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.storage.domain.FileStorageService;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -49,7 +49,7 @@ class CommonControllerUploadTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.storage.domain.FileVirusScanService fileVirusScanService;
     @MockitoBean
-    private com.aicourse.util.ClientInfoResolver clientInfoResolver;
+    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
     /** 10A 当前学期端点（/common/semester/active）注入的学期服务 */
     @MockitoBean

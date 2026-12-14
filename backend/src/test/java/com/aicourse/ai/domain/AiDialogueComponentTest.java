@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Map;
 import com.aicourse.ai.domain.RAGService;
-import com.aicourse.common.AiCallContext;
+import com.aicourse.ai.model.AiCallContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

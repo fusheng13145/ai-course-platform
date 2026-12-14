@@ -3,7 +3,7 @@ package com.aicourse.learning.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.domain.StudentLearningService;
 import com.aicourse.learning.model.StudentTodosVO;
 import io.swagger.v3.oas.annotations.tags.Tag;

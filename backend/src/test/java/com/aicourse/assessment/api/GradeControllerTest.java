@@ -7,7 +7,7 @@ import com.aicourse.assessment.model.GradeItem;
 import com.aicourse.assessment.model.GradePolicy;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.GradeService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.assessment.model.FinalGradeVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,12 +1,12 @@
 package com.aicourse.governance.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.api.dto.ModerationActionDTO;
 import com.aicourse.governance.api.dto.ModerationBanDTO;
 import com.aicourse.governance.api.dto.ModerationReportActionDTO;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.governance.domain.ModerationService;
 import com.aicourse.governance.model.BannedAuthorVO;
 import com.aicourse.governance.model.ModerationPostVO;

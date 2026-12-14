@@ -1,14 +1,14 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

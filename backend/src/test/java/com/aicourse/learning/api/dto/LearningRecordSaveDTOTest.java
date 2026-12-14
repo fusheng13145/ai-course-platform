@@ -2,7 +2,7 @@ package com.aicourse.learning.api.dto;
 
 import com.aicourse.learning.api.dto.LearningRecordSaveDTO;
 import com.aicourse.learning.model.LearningRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +39,7 @@ class LearningRecordSaveDTOTest {
     @DisplayName("complete 被明确拒绝，并说明完成态的去向")
     void completeIsRejectedWithClearMessage() {
         BusinessException ex = assertThrows(BusinessException.class, () -> dto("complete").toEntity());
-        assertEquals(com.aicourse.common.ApiCode.BAD_REQUEST, ex.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.BAD_REQUEST, ex.getCode());
         assertEquals(true, ex.getMessage().contains("complete"), "错误信息须点名被拒的行为类型");
         assertEquals(true, ex.getMessage().contains("chapter_item_progress"), "错误信息须说明完成态的新去向");
     }

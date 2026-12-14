@@ -3,7 +3,7 @@ package com.aicourse.governance.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

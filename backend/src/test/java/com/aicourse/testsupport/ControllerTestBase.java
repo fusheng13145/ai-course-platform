@@ -1,10 +1,10 @@
 package com.aicourse.testsupport;
 
-import com.aicourse.common.AdminScope;
-import com.aicourse.config.CorsProperties;
-import com.aicourse.config.SecurityConfig;
-import com.aicourse.security.JwtAuthenticationEntryPoint;
-import com.aicourse.security.JwtRequestFilter;
+import com.aicourse.shared.security.AdminScope;
+import com.aicourse.shared.config.CorsProperties;
+import com.aicourse.shared.config.SecurityConfig;
+import com.aicourse.shared.security.JwtAuthenticationEntryPoint;
+import com.aicourse.shared.security.JwtRequestFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +70,7 @@ import static org.mockito.Mockito.doAnswer;
 @AutoConfigureMockMvc
 // RestAccessDeniedHandler 为真实 bean（非 mock）：它直接写出 403 + 业务信封，
 // 用于覆盖「已认证但权限不足」分支；若当作 mock 则默认不写响应，403 断言会退化为 200。
-@Import({SecurityConfig.class,com.aicourse.security.RestAccessDeniedHandler.class})
+@Import({SecurityConfig.class,com.aicourse.shared.security.RestAccessDeniedHandler.class})
 public abstract class ControllerTestBase {
 
     @Autowired
@@ -91,7 +91,7 @@ public abstract class ControllerTestBase {
     // 切片不创建业务 @Component，故以 @MockitoBean 兜底满足装配；preHandle 默认 stub 为放行，
     // 使 AI 配额逻辑与控制器切片测试解耦（配额本身由 AiQuotaServiceTest 专测覆盖）。
     @MockitoBean
-    protected com.aicourse.security.AiQuotaInterceptor aiQuotaInterceptor;
+    protected com.aicourse.shared.security.AiQuotaInterceptor aiQuotaInterceptor;
 
     @BeforeEach
     void stubAiQuotaInterceptorPassthrough() throws Exception {

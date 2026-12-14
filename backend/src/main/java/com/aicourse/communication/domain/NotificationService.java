@@ -1,7 +1,7 @@
 package com.aicourse.communication.domain;
 
 import com.aicourse.communication.model.Notification;
-import com.aicourse.event.NotificationEvent;
+import com.aicourse.communication.domain.NotificationEvent;
 import com.aicourse.communication.model.NotificationPreferenceVO;
 import com.aicourse.communication.model.NotificationCursorVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

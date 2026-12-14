@@ -7,7 +7,7 @@ import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.identity.model.Major;
 import com.aicourse.identity.model.School;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.identity.infrastructure.CollegeMapper;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;

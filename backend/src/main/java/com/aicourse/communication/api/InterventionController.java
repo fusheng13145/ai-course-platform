@@ -1,6 +1,6 @@
 package com.aicourse.communication.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.communication.model.command.InterventionCloseDTO;
 import com.aicourse.communication.model.command.InterventionCreateDTO;
 import com.aicourse.communication.domain.InterventionService;

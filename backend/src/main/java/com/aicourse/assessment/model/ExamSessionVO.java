@@ -98,7 +98,7 @@ public class ExamSessionVO {
         vo.setOptionOrders(session.getOptionOrders());
         vo.setIpAddress(session.getIpAddress());
         vo.setUserAgent(session.getUserAgent());
-        vo.setPendingReviewCount(com.aicourse.common.ExamScoreJson.countPending(session.getQuestionScores()));
+        vo.setPendingReviewCount(com.aicourse.assessment.model.ExamScoreJson.countPending(session.getQuestionScores()));
         vo.setCreatedAt(session.getCreatedAt());
         vo.setUpdatedAt(session.getUpdatedAt());
         vo.setTeachingClassId(session.getTeachingClassId());

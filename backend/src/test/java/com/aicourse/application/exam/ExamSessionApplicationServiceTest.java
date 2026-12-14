@@ -1,12 +1,12 @@
 package com.aicourse.application.exam;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.ExamSessionAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.ExamSessionAccessControl;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamSessionService;
 import com.aicourse.identity.domain.UserService;

@@ -1,18 +1,18 @@
 package com.aicourse.identity.domain;
 
 import com.aicourse.identity.api.AuthController;
-import com.aicourse.common.ClientInfo;
+import com.aicourse.shared.security.ClientInfo;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.domain.VerificationCodeService;
-import com.aicourse.util.ClientInfoResolver;
-import com.aicourse.util.IpUtil;
-import com.aicourse.util.JwtUtils;
-import com.aicourse.util.TrustedClientIpResolver;
-import com.aicourse.util.UserAgentUtil;
+import com.aicourse.shared.security.ClientInfoResolver;
+import com.aicourse.shared.security.IpUtil;
+import com.aicourse.shared.security.JwtUtils;
+import com.aicourse.shared.security.TrustedClientIpResolver;
+import com.aicourse.shared.security.UserAgentUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

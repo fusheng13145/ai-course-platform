@@ -1,6 +1,6 @@
 package com.aicourse.learning.domain;
 
-import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.ExamSession;

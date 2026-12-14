@@ -1,7 +1,7 @@
 package com.aicourse.storage.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.domain.FileVirusScanService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

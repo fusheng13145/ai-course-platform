@@ -47,7 +47,7 @@ class LearningPathControllerTest extends ControllerTestBase {
     @MockitoBean
     private KnowledgePointService knowledgePointService;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @BeforeEach
     void stubOwnerLookup() {

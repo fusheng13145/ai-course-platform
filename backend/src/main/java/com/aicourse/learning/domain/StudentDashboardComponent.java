@@ -8,7 +8,7 @@ import com.aicourse.learning.model.SignIn;
 import com.aicourse.learning.model.SignInRecord;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;

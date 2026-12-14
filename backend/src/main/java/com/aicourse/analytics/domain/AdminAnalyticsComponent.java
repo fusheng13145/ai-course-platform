@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.assessment.domain.SubmissionService;

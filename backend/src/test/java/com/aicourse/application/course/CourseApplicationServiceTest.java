@@ -1,12 +1,12 @@
 package com.aicourse.application.course;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.api.dto.CourseSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.enrollment.model.CourseEnrollment;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseApprovalService;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

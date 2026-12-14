@@ -1,7 +1,7 @@
 package com.aicourse.communication.domain;
 
 import com.aicourse.communication.model.NotificationEventOutbox;
-import com.aicourse.event.NotificationEvent;
+import com.aicourse.communication.domain.NotificationEvent;
 import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
 import com.aicourse.communication.domain.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

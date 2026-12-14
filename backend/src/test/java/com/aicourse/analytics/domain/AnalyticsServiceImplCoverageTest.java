@@ -1,6 +1,6 @@
 package com.aicourse.analytics.domain;
 
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.course.model.CourseChapter;

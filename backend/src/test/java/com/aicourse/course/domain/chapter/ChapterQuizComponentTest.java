@@ -1,11 +1,11 @@
 package com.aicourse.course.domain.chapter;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.learning.model.ChapterQuizAttempt;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.storage.domain.ResourceService;

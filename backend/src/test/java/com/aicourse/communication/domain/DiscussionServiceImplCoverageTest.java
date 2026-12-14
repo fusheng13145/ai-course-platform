@@ -4,11 +4,11 @@ import com.aicourse.identity.domain.UserService;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionPostLike;
 import com.aicourse.communication.model.DiscussionTopic;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostLikeMapper;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionTopicMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.communication.model.TopicDetailVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -251,7 +251,7 @@ class DiscussionServiceImplCoverageTest {
         service.reply(1L, post, 2L, "STUDENT");
 
         verify(notificationService, never()).publishEvent(
-                argThat(event -> event.type() == com.aicourse.event.NotificationEventType.DISCUSSION_MENTIONED),
+                argThat(event -> event.type() == com.aicourse.communication.domain.NotificationEventType.DISCUSSION_MENTIONED),
                 any());
     }
 

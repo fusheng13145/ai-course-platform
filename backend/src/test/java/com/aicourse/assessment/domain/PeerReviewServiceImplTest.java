@@ -1,6 +1,6 @@
 package com.aicourse.assessment.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.command.PeerReviewConfigDTO;
 import com.aicourse.assessment.model.command.PeerReviewSubmitDTO;
 import com.aicourse.assessment.model.PeerReviewAssignment;
@@ -10,11 +10,11 @@ import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.PeerReviewAssignmentMapper;
 import com.aicourse.assessment.infrastructure.PeerReviewConfigMapper;
 import com.aicourse.assessment.infrastructure.PeerReviewFlagMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskRubricService;
 import com.aicourse.course.domain.TaskService;

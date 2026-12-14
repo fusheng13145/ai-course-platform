@@ -44,7 +44,7 @@ class DeepGraphRagControllerTest extends ControllerTestBase {
     private DeepGraphRagService deepGraphRagService;
 
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @Test
     @DisplayName("POST /rag/deepgraph/course-graph/sync - 教师同步课程图谱落库透传")

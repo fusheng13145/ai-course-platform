@@ -1,14 +1,14 @@
 package com.aicourse.identity.api;
 
 import com.aicourse.identity.domain.AuthServiceImpl;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.security.AccessSupport;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.CookieUtils;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.CookieUtils;
 import com.aicourse.identity.api.dto.ChangePasswordDTO;
 import com.aicourse.identity.api.dto.ResetPasswordDTO;
 import com.aicourse.identity.api.dto.SendCodeDTO;
@@ -18,12 +18,12 @@ import com.aicourse.identity.api.dto.UserUpdateDTO;
 import com.aicourse.identity.api.dto.VerifyCodeDTO;
 import com.aicourse.identity.model.UserVO;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.util.ClientInfoResolver;
-import com.aicourse.util.JwtUtils;
+import com.aicourse.shared.security.ClientInfoResolver;
+import com.aicourse.shared.security.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

@@ -4,11 +4,11 @@ import com.aicourse.governance.domain.SysMonitorComponent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.identity.model.LoginLog;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.model.AbnormalLoginVO;
 import com.aicourse.analytics.model.DailyLoginTrendVO;

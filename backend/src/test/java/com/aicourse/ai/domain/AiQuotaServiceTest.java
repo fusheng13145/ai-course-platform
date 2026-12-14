@@ -1,7 +1,7 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataAccessException;

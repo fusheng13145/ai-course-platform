@@ -1,6 +1,6 @@
 package com.aicourse.course.domain.chapter;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.learning.model.ChapterQuizAttempt;
@@ -11,7 +11,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.course.domain.CourseChapterService;

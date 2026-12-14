@@ -1,6 +1,6 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import com.aicourse.util.SysFileUtil;
+import com.aicourse.shared.persistence.SysFileUtil;
 
 /**
  * SysLogComponent 单元测试（依赖真实目录，临时文件于测试内创建并清理）。

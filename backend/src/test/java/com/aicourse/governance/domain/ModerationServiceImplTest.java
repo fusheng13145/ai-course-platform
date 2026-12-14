@@ -2,12 +2,12 @@ package com.aicourse.governance.domain;
 
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.storage.infrastructure.ResourceMapper;
@@ -248,7 +248,7 @@ class ModerationServiceImplTest {
         assertEquals("resources", data.get("target"));
         // SC-05c：审核动作在事务内，只登记提交后同步，不能在这里直接调用外部引擎。
         assertEquals("DEFERRED", data.get("ragSync"));
-        verify(eventPublisher).publishEvent(any(com.aicourse.event.CourseCorpusChangedEvent.class));
+        verify(eventPublisher).publishEvent(any(com.aicourse.course.domain.CourseCorpusChangedEvent.class));
     }
 
     // ===================== 封禁 / 解封 =====================

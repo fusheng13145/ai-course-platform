@@ -1,11 +1,11 @@
 package com.aicourse.ai.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.UploadMagic;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.persistence.UploadMagic;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.ai.domain.DeepGraphRagService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -221,9 +221,9 @@ public class DeepGraphRagController {
     /**
      * 将服务层返回的 JSON 文本安全反序列化为 JsonNode；
      * 解析失败时回退为文本节点，保证接口永不因格式问题抛 500。
-     * <p>实现已收敛到 {@link com.aicourse.util.JsonNodeSupport}，此处仅保留调用点语义。</p>
+     * <p>实现已收敛到 {@link com.aicourse.shared.persistence.JsonNodeSupport}，此处仅保留调用点语义。</p>
      */
     private JsonNode toJson(String raw) {
-        return com.aicourse.util.JsonNodeSupport.parseOrText(raw, OBJECT_MAPPER, "DeepGraph RAG");
+        return com.aicourse.shared.persistence.JsonNodeSupport.parseOrText(raw, OBJECT_MAPPER, "DeepGraph RAG");
     }
 }

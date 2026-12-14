@@ -3,7 +3,7 @@ import com.aicourse.storage.domain.FileVirusScanService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.api.CommonController;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.storage.domain.FileStorageService;
@@ -34,7 +34,7 @@ class CommonControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.storage.domain.FileVirusScanService fileVirusScanService;
     @MockitoBean
-    private com.aicourse.util.ClientInfoResolver clientInfoResolver;
+    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
     /** 10A 当前学期端点（/common/semester/active）注入的学期服务 */
     @MockitoBean

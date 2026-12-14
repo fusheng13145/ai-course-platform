@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.aicourse.communication.model.Reminder;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.model.command.ReminderUpdateDTO;
 import com.aicourse.communication.infrastructure.ReminderMapper;
 import com.aicourse.communication.domain.NotificationService;

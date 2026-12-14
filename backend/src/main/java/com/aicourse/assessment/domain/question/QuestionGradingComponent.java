@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain.question;
 
-import com.aicourse.util.AnswerNormalizer;
-import com.aicourse.util.JsonColumnNormalizer;
+import com.aicourse.assessment.domain.AnswerNormalizer;
+import com.aicourse.shared.persistence.JsonColumnNormalizer;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;

@@ -1,10 +1,10 @@
 package com.aicourse.storage.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 
 
-import com.aicourse.common.StorageLayout;
+import com.aicourse.shared.persistence.StorageLayout;
 import com.aicourse.storage.domain.FileStorageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,10 +1,10 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.AiCallContext;
+import com.aicourse.ai.model.AiCallContext;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.identity.model.User;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.ai.domain.RAGService;

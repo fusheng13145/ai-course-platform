@@ -6,7 +6,7 @@ import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.learning.model.Vote;
 import com.aicourse.learning.model.VoteRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.learning.infrastructure.VoteMapper;

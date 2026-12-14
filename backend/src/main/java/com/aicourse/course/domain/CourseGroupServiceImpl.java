@@ -1,16 +1,16 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.course.model.CourseGroup;
 import com.aicourse.course.model.CourseGroupMember;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseGroupMapper;
 import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
 import com.aicourse.identity.infrastructure.UserMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseGroupService;
 import com.aicourse.course.model.CourseGroupVOs;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

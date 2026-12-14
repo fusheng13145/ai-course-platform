@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.model.ClassroomActivityVOs;
 import com.aicourse.learning.model.ClassroomQuizVOs;
 import com.aicourse.learning.model.InteractionVOs;

@@ -1,8 +1,8 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.integration.ContractPaths;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.aicourse.ai.model.QaAnswerVO;
 import com.aicourse.ai.model.QaSourceVO;
 import lombok.extern.slf4j.Slf4j;

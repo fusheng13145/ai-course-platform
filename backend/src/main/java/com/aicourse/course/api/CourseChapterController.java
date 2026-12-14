@@ -3,16 +3,16 @@ package com.aicourse.course.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.api.dto.ChapterReorderDTO;
 import com.aicourse.course.api.dto.CourseChapterSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.api.vo.CourseChapterVO;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
@@ -264,7 +264,7 @@ public class CourseChapterController {
             // WP9 收紧：非本人课程 fail-closed 403（原实现把「能管理」判成跳过更新、
             // 管理员反而落进更新分支——方向颠倒的存量缺陷，随只读矩阵一并纠正）
             if (!canManageCourse(chapter.getCourseId(), auth)) {
-                throw new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权调整该课程章节排序");
+                throw new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权调整该课程章节排序");
             }
             // 归档课程的教学编排同样冻结（排序也是教学写入）
             courseAccessControl.assertCourseNotArchivedById(chapter.getCourseId());

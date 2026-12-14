@@ -1,13 +1,13 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.domain.AiAssistantRuntime;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.ai.domain.AiAssistantRuntime;
 import com.aicourse.ai.model.command.AiAssistantRequest;
 import com.aicourse.ai.model.AiAssistant;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.llm.AiAssistantProviderFactory;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.ai.domain.llm.AiAssistantProviderFactory;
 import com.aicourse.ai.infrastructure.AiAssistantMapper;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.ai.domain.AiAssistantService;
 import com.aicourse.ai.domain.AiAssistantSecretCodec;
 import com.aicourse.ai.model.AiAssistantVO;

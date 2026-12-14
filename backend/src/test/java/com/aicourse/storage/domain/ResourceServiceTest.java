@@ -335,23 +335,23 @@ class ResourceServiceTest {
     @DisplayName("单资源访问统计-资源不存在404、区间倒置或超366天400")
     void getAccessStats_rejectsInvalidScope() {
         when(mapper.selectById(9L)).thenReturn(null);
-        com.aicourse.exception.BusinessException notFound = assertThrows(
-                com.aicourse.exception.BusinessException.class,
+        com.aicourse.shared.web.exception.BusinessException notFound = assertThrows(
+                com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.getAccessStats(9L, null, null));
-        assertEquals(com.aicourse.common.ApiCode.NOT_FOUND, notFound.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.NOT_FOUND, notFound.getCode());
 
         when(mapper.selectById(1L)).thenReturn(resource1);
-        com.aicourse.exception.BusinessException reversed = assertThrows(
-                com.aicourse.exception.BusinessException.class,
+        com.aicourse.shared.web.exception.BusinessException reversed = assertThrows(
+                com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.getAccessStats(1L,
                         java.time.LocalDate.of(2026, 12, 12), java.time.LocalDate.of(2026, 12, 10)));
-        assertEquals(com.aicourse.common.ApiCode.BAD_REQUEST, reversed.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.BAD_REQUEST, reversed.getCode());
 
-        com.aicourse.exception.BusinessException tooWide = assertThrows(
-                com.aicourse.exception.BusinessException.class,
+        com.aicourse.shared.web.exception.BusinessException tooWide = assertThrows(
+                com.aicourse.shared.web.exception.BusinessException.class,
                 () -> service.getAccessStats(1L,
                         java.time.LocalDate.of(2025, 1, 1), java.time.LocalDate.of(2026, 12, 11)));
-        assertEquals(com.aicourse.common.ApiCode.BAD_REQUEST, tooWide.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.BAD_REQUEST, tooWide.getCode());
     }
 
     @Test

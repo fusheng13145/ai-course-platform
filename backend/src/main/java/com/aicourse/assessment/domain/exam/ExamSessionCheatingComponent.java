@@ -2,7 +2,7 @@ package com.aicourse.assessment.domain.exam;
 
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

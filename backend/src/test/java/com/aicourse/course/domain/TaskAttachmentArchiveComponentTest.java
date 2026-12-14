@@ -1,9 +1,9 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskAttachmentArchiveService;

@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest({QuestionController.class, QuestionCommandController.class, QuestionAiController.class})
 // 3E-03C：引入真实用例层，让既有 service/ACL 打桩与 wrapper 断言继续作用于真实编排
-@Import({com.aicourse.security.QuestionAccessSupport.class,
+@Import({com.aicourse.shared.security.QuestionAccessSupport.class,
         com.aicourse.application.question.QuestionBankApplicationService.class,
         com.aicourse.application.knowledge.KnowledgePointApplicationService.class})
 class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
@@ -52,7 +52,7 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
     private com.aicourse.course.domain.CourseService courseService;
 
     @MockitoBean
-    private com.aicourse.security.KnowledgeAccessSupport knowledgeAccessSupport;
+    private com.aicourse.shared.security.KnowledgeAccessSupport knowledgeAccessSupport;
 
     @MockitoBean
     private QuestionService questionService;
@@ -64,7 +64,7 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.ai.domain.AiGenerationPolicy aiGenerationPolicy;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.learning.domain.QuestionPracticeService questionPracticeService;
 

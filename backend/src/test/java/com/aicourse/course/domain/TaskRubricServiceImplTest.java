@@ -3,7 +3,7 @@ package com.aicourse.course.domain;
 import com.aicourse.course.api.dto.TaskRubricSaveDTO;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.TaskRubricCriterionMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

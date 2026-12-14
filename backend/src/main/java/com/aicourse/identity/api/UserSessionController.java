@@ -3,10 +3,10 @@ package com.aicourse.identity.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.UserSessionVO;
 import com.aicourse.identity.model.UserSession;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.model.UserSessionStatsVO;
 import io.swagger.v3.oas.annotations.tags.Tag;

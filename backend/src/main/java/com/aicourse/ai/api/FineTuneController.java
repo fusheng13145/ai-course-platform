@@ -3,8 +3,8 @@ package com.aicourse.ai.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.ai.domain.LLMFineTuneService;
 import com.aicourse.ai.model.FineTuneHealthVO;
 import com.fasterxml.jackson.databind.JsonNode;

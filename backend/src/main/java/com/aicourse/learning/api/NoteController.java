@@ -1,12 +1,12 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.api.dto.FavoriteDTO;
 import com.aicourse.learning.model.command.NoteRequestDTO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.aicourse.learning.model.Note;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.domain.NoteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -1,10 +1,10 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.communication.domain.NotificationService;
@@ -93,8 +93,8 @@ class TaskServiceImplTest {
         assertTrue(result.getIsPublished());
         assertEquals("PUBLISHED", result.getStatus());
         // 验证通知事件被触发（即使失败也不阻塞发布）
-        ArgumentCaptor<com.aicourse.event.NotificationEvent> eventCap =
-                ArgumentCaptor.forClass(com.aicourse.event.NotificationEvent.class);
+        ArgumentCaptor<com.aicourse.communication.domain.NotificationEvent> eventCap =
+                ArgumentCaptor.forClass(com.aicourse.communication.domain.NotificationEvent.class);
         verify(notificationService).publishEvent(eventCap.capture(), eq("TASK_CREATED:1"));
         // 事件名之外的载荷是通知能否落到正确课程/任务的唯一依据：
         // courseId 丢失 -> 铃铛不知道该通知哪些选课学生；taskId/taskTitle 丢失 -> 点击无法跳转、文案为空

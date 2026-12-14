@@ -1,18 +1,18 @@
 package com.aicourse.course.domain.chapter;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.JsonUtils;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.JsonUtils;
 import com.aicourse.course.domain.chapter.ChapterItemRules;
 import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.learning.model.ChapterQuizAttempt;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.learning.domain.WrongQuestionService;
-import com.aicourse.util.AnswerNormalizer;
-import com.aicourse.util.JsonColumnNormalizer;
+import com.aicourse.assessment.domain.AnswerNormalizer;
+import com.aicourse.shared.persistence.JsonColumnNormalizer;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

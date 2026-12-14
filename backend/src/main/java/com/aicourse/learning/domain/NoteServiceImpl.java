@@ -1,10 +1,10 @@
 package com.aicourse.learning.domain;
 
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.learning.model.command.NoteRequestDTO;
 import com.aicourse.learning.model.Note;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.NoteMapper;
 import com.aicourse.learning.domain.NoteService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

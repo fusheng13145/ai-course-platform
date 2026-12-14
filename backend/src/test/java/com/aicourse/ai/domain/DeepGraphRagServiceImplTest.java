@@ -1,14 +1,14 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.ContractPaths;
 import com.alibaba.csp.sentinel.slots.block.degrade.DegradeRuleManager;
 import com.alibaba.csp.sentinel.slots.block.flow.FlowRuleManager;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphEdge;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.CourseGraphNode;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphCourseGraphData;
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.CourseGraphEdge;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.CourseGraphNode;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphCourseGraphData;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import org.mockito.ArgumentCaptor;

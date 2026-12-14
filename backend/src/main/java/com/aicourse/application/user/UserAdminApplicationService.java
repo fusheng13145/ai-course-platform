@@ -1,17 +1,17 @@
 package com.aicourse.application.user;
 
 import com.aicourse.governance.api.SystemAdminController;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;
 import com.aicourse.identity.api.dto.AdminUpdateUserDTO;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
-import com.aicourse.util.ExcelUtil;
-import com.aicourse.util.PasswordPolicy;
+import com.aicourse.shared.persistence.ExcelUtil;
+import com.aicourse.shared.security.PasswordPolicy;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;

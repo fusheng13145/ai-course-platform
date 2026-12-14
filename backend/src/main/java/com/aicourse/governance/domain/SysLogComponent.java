@@ -1,6 +1,6 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import com.aicourse.util.SysFileUtil;
+import com.aicourse.shared.persistence.SysFileUtil;
 
 /**
  * 系统日志协作者：日志文件列表与内容读取（含关键字过滤与路径防穿越）。

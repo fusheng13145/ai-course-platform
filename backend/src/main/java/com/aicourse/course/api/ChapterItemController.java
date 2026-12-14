@@ -1,13 +1,13 @@
 package com.aicourse.course.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.model.command.ChapterItemReorderDTO;
 import com.aicourse.course.model.command.ChapterItemSaveDTO;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.chapter.ChapterLearningService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.model.ChapterItemCompletionDetailVO;

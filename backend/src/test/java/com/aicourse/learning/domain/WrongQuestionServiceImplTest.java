@@ -5,7 +5,7 @@ import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.learning.model.WrongQuestion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.WrongQuestionMapper;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.domain.QuestionService;

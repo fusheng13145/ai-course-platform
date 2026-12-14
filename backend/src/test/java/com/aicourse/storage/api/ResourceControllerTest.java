@@ -7,7 +7,7 @@ import com.aicourse.storage.model.ResourceAccessStatsVO;
 import com.aicourse.storage.model.ResourceStatsVO;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.StorageLayout;
+import com.aicourse.shared.persistence.StorageLayout;
 import com.aicourse.storage.api.ResourceController;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.ResourceService;
@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 对带有 @PreAuthorize("hasAnyRole('TEACHER','ADMIN')") 的端点新增/保留 STUDENT 越权 403 测试。
  */
 @WebMvcTest({ResourceController.class, ResourceUploadController.class, ResourceMutationController.class})
-@Import(com.aicourse.security.ResourceAccessSupport.class)
+@Import(com.aicourse.shared.security.ResourceAccessSupport.class)
 class ResourceControllerTest extends ControllerTestBase {
 
     @MockitoBean
@@ -71,9 +71,9 @@ class ResourceControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService;
     // 病毒扫描：/resources/upload 落盘前 fail-closed 检查，@WebMvcTest 需显式 mock
@@ -268,8 +268,8 @@ class ResourceControllerTest extends ControllerTestBase {
     @DisplayName("GET /resources/1/access-stats - 非课程负责人返回403")
     void getResourceAccessStats_other_teacher_forbidden_403() throws Exception {
         when(resourceService.getById(1L)).thenReturn(sampleResource(1L, "课件.pdf"));
-        doThrow(new com.aicourse.exception.BusinessException(
-                com.aicourse.common.ApiCode.FORBIDDEN, "无权操作该课程"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(
+                com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权操作该课程"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
         mockMvc.perform(get("/resources/1/access-stats").with(withUser(7L, "TEACHER")))
                 .andExpect(status().isForbidden());
@@ -390,8 +390,8 @@ class ResourceControllerTest extends ControllerTestBase {
         course.setId(1L);
         course.setTeacherId(1L);
         when(courseService.getById(1L)).thenReturn(course);
-        org.mockito.Mockito.doThrow(new com.aicourse.exception.BusinessException(
-                        com.aicourse.common.ApiCode.BAD_REQUEST, "文件未通过病毒扫描（Eicar-Test-Signature），已拒绝上传"))
+        org.mockito.Mockito.doThrow(new com.aicourse.shared.web.exception.BusinessException(
+                        com.aicourse.shared.web.ApiCode.BAD_REQUEST, "文件未通过病毒扫描（Eicar-Test-Signature），已拒绝上传"))
                 .when(fileVirusScanService).scanOrThrow(
                         org.mockito.ArgumentMatchers.any(org.springframework.web.multipart.MultipartFile.class),
                         org.mockito.ArgumentMatchers.anyString());

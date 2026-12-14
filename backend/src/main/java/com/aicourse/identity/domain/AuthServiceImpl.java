@@ -1,13 +1,13 @@
 package com.aicourse.identity.domain;
 
 import com.aicourse.communication.domain.EmailService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.AuthPasswordComponent;
 import com.aicourse.identity.domain.AuthSessionComponent;
 import com.aicourse.identity.domain.AuthVerificationComponent;
-import com.aicourse.common.ClientInfo;
-import com.aicourse.util.JwtUtils;
+import com.aicourse.shared.security.ClientInfo;
+import com.aicourse.shared.security.JwtUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;

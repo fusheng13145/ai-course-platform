@@ -7,7 +7,7 @@ import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.assessment.api.SubmissionController;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.assessment.domain.SubmissionService;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,10 +29,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(SubmissionController.class)
 class SubmissionControllerTest extends ControllerTestBase {
 
-    private com.aicourse.common.PagedResponse<com.aicourse.assessment.model.SubmissionVO> pagedWith(Long id) {
+    private com.aicourse.shared.web.PagedResponse<com.aicourse.assessment.model.SubmissionVO> pagedWith(Long id) {
         com.aicourse.assessment.model.SubmissionVO vo = new com.aicourse.assessment.model.SubmissionVO();
         vo.setId(id);
-        return com.aicourse.common.PagedResponse.of(java.util.List.of(vo), 1L, 1L, 1L);
+        return com.aicourse.shared.web.PagedResponse.of(java.util.List.of(vo), 1L, 1L, 1L);
     }
 
     @MockitoBean
@@ -42,7 +42,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     private com.aicourse.application.submission.SubmissionApplicationService submissionApplicationService;
 
     @MockitoBean
-    private com.aicourse.security.SubmissionAccessControl accessControl;
+    private com.aicourse.shared.security.SubmissionAccessControl accessControl;
 
     @MockitoBean
     private com.aicourse.assessment.domain.PlagiarismCheckService plagiarismCheckService;
@@ -68,7 +68,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     private com.aicourse.communication.domain.NotificationService notificationService;
 
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     private Page<Submission> submissionPageWith(Long id) {
         Submission s = new Submission();
@@ -101,7 +101,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     @DisplayName("POST /submissions - 任务不存在时按业务异常拒绝，不落库（D4 回归）")
     void submit_taskNotFound_rejected() throws Exception {
         when(submissionApplicationService.submit(any(), any()))
-                .thenThrow(new com.aicourse.exception.BusinessException("作业任务不存在"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException("作业任务不存在"));
         mockMvc.perform(post("/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"taskId\":999}").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isBadRequest())
@@ -114,7 +114,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     @DisplayName("POST /submissions - 未发布作业被服务层拒绝（D4 回归）")
     void submit_unpublished_rejected() throws Exception {
         when(submissionApplicationService.submit(any(), any()))
-                .thenThrow(new com.aicourse.exception.BusinessException("该作业尚未发布"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException("该作业尚未发布"));
         mockMvc.perform(post("/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"taskId\":1}").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isBadRequest())
@@ -126,7 +126,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     @DisplayName("POST /submissions - 超过最大提交次数被拒绝（D4 幂等/次数防护回归）")
     void submit_exceedMaxSubmissions_rejected() throws Exception {
         when(submissionApplicationService.submit(any(), any()))
-                .thenThrow(new com.aicourse.exception.BusinessException("已达到最大提交次数限制（3次），无法再次提交"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException("已达到最大提交次数限制（3次），无法再次提交"));
         mockMvc.perform(post("/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"taskId\":1}").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isBadRequest())

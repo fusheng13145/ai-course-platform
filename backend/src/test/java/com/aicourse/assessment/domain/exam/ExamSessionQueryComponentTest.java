@@ -1,12 +1,12 @@
 package com.aicourse.assessment.domain.exam;
 
-import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.ExamPaperService;

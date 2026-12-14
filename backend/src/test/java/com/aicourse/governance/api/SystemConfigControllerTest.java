@@ -5,7 +5,7 @@ import com.aicourse.governance.api.SystemConfigController;
 import com.aicourse.communication.domain.EmailService;
 import com.aicourse.governance.domain.SystemConfigService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.governance.model.SystemConfig;
 import com.aicourse.identity.model.User;
 import org.junit.jupiter.api.DisplayName;

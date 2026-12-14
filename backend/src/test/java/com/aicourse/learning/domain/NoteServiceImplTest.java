@@ -2,7 +2,7 @@ package com.aicourse.learning.domain;
 
 import com.aicourse.learning.model.command.NoteRequestDTO;
 import com.aicourse.learning.model.Note;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.NoteMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

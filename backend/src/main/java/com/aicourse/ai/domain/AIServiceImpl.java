@@ -1,6 +1,6 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.llm.LLMProvider;
+import com.aicourse.ai.infrastructure.llm.LLMProvider;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.ai.domain.RAGService;
 import com.aicourse.ai.domain.AiCoreComponent;
@@ -85,7 +85,7 @@ public class AIServiceImpl implements AIService {
     @Override
     public QaStreamVO streamChat(String question, Long courseId,
                                  java.util.List<java.util.Map<String, String>> history,
-                                 com.aicourse.domain.AiAssistantRuntime assistant) {
+                                 com.aicourse.ai.domain.AiAssistantRuntime assistant) {
         return dialogueComponent.streamChat(question, courseId, history, assistant);
     }
 

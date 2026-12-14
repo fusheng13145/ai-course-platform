@@ -3,7 +3,7 @@ import com.aicourse.course.domain.CourseApprovalService;
 import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.model.Course;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.UserService;

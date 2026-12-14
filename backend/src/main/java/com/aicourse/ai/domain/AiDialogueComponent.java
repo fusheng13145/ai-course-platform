@@ -1,12 +1,12 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.AiCallContext;
-import com.aicourse.domain.AiAssistantRuntime;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.ai.model.AiCallContext;
+import com.aicourse.ai.domain.AiAssistantRuntime;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.integration.rag.RagContract.RagSource;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
 import com.aicourse.ai.model.QaSourceVO;
 import com.aicourse.ai.model.QaStreamVO;
 import lombok.extern.slf4j.Slf4j;

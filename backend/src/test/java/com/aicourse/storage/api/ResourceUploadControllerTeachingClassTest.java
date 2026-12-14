@@ -1,8 +1,8 @@
 package com.aicourse.storage.api;
 
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.storage.domain.FileStorageService;

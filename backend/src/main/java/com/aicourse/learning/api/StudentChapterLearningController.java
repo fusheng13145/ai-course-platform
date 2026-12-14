@@ -1,10 +1,10 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.course.domain.chapter.ChapterLearningService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

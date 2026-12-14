@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain;
 
 import com.aicourse.assessment.model.PlagiarismMatch;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.PlagiarismMatchMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

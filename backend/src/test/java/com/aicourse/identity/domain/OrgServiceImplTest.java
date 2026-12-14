@@ -1,6 +1,6 @@
 package com.aicourse.identity.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.identity.model.command.AdminClassMemberBatchDTO;
 import com.aicourse.identity.model.command.OrgAdminClassDTO;
 import com.aicourse.identity.model.command.OrgCollegeDTO;
@@ -10,13 +10,13 @@ import com.aicourse.identity.model.College;
 import com.aicourse.identity.model.Major;
 import com.aicourse.identity.model.School;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.infrastructure.AdminClassMapper;
 import com.aicourse.identity.infrastructure.CollegeMapper;
 import com.aicourse.identity.infrastructure.MajorMapper;
 import com.aicourse.identity.infrastructure.SchoolMapper;
 import com.aicourse.identity.infrastructure.UserMapper;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.model.OrgTreeNodeVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;

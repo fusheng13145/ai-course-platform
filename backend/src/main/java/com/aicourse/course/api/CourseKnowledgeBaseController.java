@@ -5,8 +5,8 @@ import com.aicourse.course.api.CourseKnowledgeBaseController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -68,9 +68,9 @@ public class CourseKnowledgeBaseController {
     /**
      * 将服务层返回的 JSON 文本安全反序列化为 JsonNode；
      * 解析失败时回退为文本节点，保证接口永不因格式问题抛 500。
-     * <p>实现已收敛到 {@link com.aicourse.util.JsonNodeSupport}，此处仅保留调用点语义。</p>
+     * <p>实现已收敛到 {@link com.aicourse.shared.persistence.JsonNodeSupport}，此处仅保留调用点语义。</p>
      */
     private JsonNode toJson(String raw) {
-        return com.aicourse.util.JsonNodeSupport.parseOrText(raw, OBJECT_MAPPER, "课程知识库");
+        return com.aicourse.shared.persistence.JsonNodeSupport.parseOrText(raw, OBJECT_MAPPER, "课程知识库");
     }
 }

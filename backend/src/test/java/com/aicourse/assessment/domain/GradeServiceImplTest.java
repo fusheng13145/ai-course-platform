@@ -3,7 +3,7 @@ package com.aicourse.assessment.domain;
 import com.aicourse.assessment.model.GradeItem;
 import com.aicourse.assessment.model.GradePolicy;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.GradeItemMapper;
 import com.aicourse.assessment.infrastructure.GradePolicyMapper;
 import com.aicourse.identity.domain.UserService;

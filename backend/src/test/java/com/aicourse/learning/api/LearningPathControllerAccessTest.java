@@ -2,8 +2,8 @@ package com.aicourse.learning.api;
 
 import com.aicourse.learning.api.LearningPathController;
 import com.aicourse.application.learning.LearningPathApplicationService;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.learning.domain.LearningPathNodeService;
 import com.aicourse.learning.domain.LearningPathService;

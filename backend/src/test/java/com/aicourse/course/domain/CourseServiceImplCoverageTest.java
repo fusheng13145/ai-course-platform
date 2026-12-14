@@ -5,7 +5,7 @@ import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.course.model.Semester;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.course.domain.CourseDefinitionService;

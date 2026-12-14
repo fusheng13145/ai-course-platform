@@ -5,17 +5,17 @@ import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.model.User;
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.UploadMagic;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.persistence.UploadMagic;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.storage.domain.FileVirusScanService;
 import com.aicourse.governance.model.FeatureItemVO;
 import com.aicourse.governance.model.FeatureRoadmapVO;
 import com.aicourse.storage.model.UploadResultVO;
 import com.aicourse.storage.domain.FileStorageService;
-import com.aicourse.util.ClientInfoResolver;
+import com.aicourse.shared.security.ClientInfoResolver;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -138,7 +138,7 @@ public class CommonController {
             @RequestParam(required = false) Long collegeId) {
         List<com.aicourse.identity.model.User> teachers = userService.list(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.aicourse.identity.model.User>()
-                        .eq(com.aicourse.identity.model.User::getRole, com.aicourse.common.RoleConstants.TEACHER)
+                        .eq(com.aicourse.identity.model.User::getRole, com.aicourse.shared.security.RoleConstants.TEACHER)
                         .eq(com.aicourse.identity.model.User::getIsActive, true)
                         .eq(collegeId != null, com.aicourse.identity.model.User::getCollegeId, collegeId)
                         .orderByAsc(com.aicourse.identity.model.User::getFullName));

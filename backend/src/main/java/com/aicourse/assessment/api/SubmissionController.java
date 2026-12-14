@@ -3,8 +3,8 @@ package com.aicourse.assessment.api;
 
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.communication.model.Reminder;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.BatchReturnDTO;
 import com.aicourse.assessment.api.dto.EssayDTO;
 import com.aicourse.assessment.api.dto.GradeDTO;
@@ -17,7 +17,7 @@ import com.aicourse.assessment.model.Submission;
 
 
 
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 
 
 import com.aicourse.assessment.domain.SubmissionService;

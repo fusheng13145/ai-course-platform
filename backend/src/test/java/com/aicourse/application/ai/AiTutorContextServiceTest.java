@@ -3,7 +3,7 @@ package com.aicourse.application.ai;
 import com.aicourse.application.knowledge.CourseLearningMapService;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.knowledge.model.KnowledgePoint;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.learning.model.CourseLearningMapVO;

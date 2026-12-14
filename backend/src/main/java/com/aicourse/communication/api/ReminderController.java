@@ -1,13 +1,13 @@
 package com.aicourse.communication.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.RoleConstants;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.RoleConstants;
+import com.aicourse.shared.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.communication.model.NoticeVOs;
 import com.aicourse.communication.model.Reminder;
 import com.aicourse.communication.domain.ReminderService;
@@ -20,7 +20,7 @@ import java.util.List;
 
 import com.aicourse.communication.model.command.ReminderCreateDTO;
 import com.aicourse.communication.model.command.ReminderUpdateDTO;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import jakarta.validation.Valid;
 
 /**
@@ -177,7 +177,7 @@ public class ReminderController {
     private void assertOwner(Long reminderId, Authentication auth) {
         Reminder reminder = reminderService.getById(reminderId);
         if (reminder == null) {
-            throw new com.aicourse.exception.BusinessException("提醒不存在");
+            throw new com.aicourse.shared.web.exception.BusinessException("提醒不存在");
         }
         boolean isAdmin = AccessSupport.isAdmin(auth);
         if (!isAdmin && !reminder.getUserId().equals((Long) auth.getPrincipal())) {

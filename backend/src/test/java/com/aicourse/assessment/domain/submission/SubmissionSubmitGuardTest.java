@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain.submission;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

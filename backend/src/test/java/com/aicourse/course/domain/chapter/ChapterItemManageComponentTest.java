@@ -1,6 +1,6 @@
 package com.aicourse.course.domain.chapter;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.domain.chapter.ChapterItemRules;
 import com.aicourse.course.model.command.ChapterItemReorderDTO;
 import com.aicourse.course.model.command.ChapterItemSaveDTO;
@@ -9,9 +9,9 @@ import com.aicourse.course.model.CourseChapter;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.storage.domain.ResourceService;

@@ -4,11 +4,11 @@ import com.aicourse.storage.api.ResourceController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.StorageLayout;
-import com.aicourse.common.UploadMagic;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.StorageLayout;
+import com.aicourse.shared.persistence.UploadMagic;
 import com.aicourse.storage.model.FileUploadSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.infrastructure.FileUploadSessionMapper;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.FileUploadSessionService;

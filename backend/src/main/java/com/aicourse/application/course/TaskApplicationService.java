@@ -1,27 +1,27 @@
 package com.aicourse.application.course;
 
 import com.aicourse.assessment.domain.submission.AssignmentQuestionComponent;
-import com.aicourse.common.ActivityVisibility;
-import com.aicourse.common.ActivityTargetsPayload;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.shared.security.ActivityVisibility;
+import com.aicourse.learning.model.ActivityTargetsPayload;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.course.api.dto.TaskSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ActivityVisibilityGuard;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ActivityVisibilityGuard;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskService;
-import com.aicourse.util.LenientDateTimeParser;
+import com.aicourse.shared.web.LenientDateTimeParser;
 import com.aicourse.analytics.model.PendingGradingItemVO;
 import com.aicourse.course.model.TaskCompletionStatsVO;
 import com.aicourse.course.model.TaskVO;
@@ -294,7 +294,7 @@ public class TaskApplicationService {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "题目不存在、已停用或不属于本课程");
             }
         }
-        task.setQuestionIds(com.aicourse.common.JsonUtils.toJson(ids));
+        task.setQuestionIds(com.aicourse.shared.persistence.JsonUtils.toJson(ids));
     }
 
     /**

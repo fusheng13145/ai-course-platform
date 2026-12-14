@@ -61,11 +61,12 @@ class ArchitectureTest {
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "com.aicourse.*.api..", "com.aicourse.*.domain..", "com.aicourse.*.infrastructure..");
 
-    /** 工具类不得依赖 service / controller / mapper（保持无状态、可独立测试） */
+    /** 共享持久化工具不得依赖上层 api/domain/infrastructure（保持无状态、可独立测试）。 */
     @ArchTest
-    static final ArchRule utilShouldNotDependOnServiceOrControllerOrMapper =
-            noClasses().that().resideInAPackage("..util..")
-                    .should().dependOnClassesThat().resideInAnyPackage("..service..", "..controller..", "..mapper..");
+    static final ArchRule sharedPersistenceUtilitiesShouldNotDependOnUpperLayers =
+            noClasses().that().resideInAPackage("com.aicourse.shared.persistence..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "com.aicourse.*.api..", "com.aicourse.*.domain..", "com.aicourse.*.infrastructure..");
 
     /** 配置类不得依赖 controller（配置只装配基础设施，不耦合业务入口） */
     @ArchTest

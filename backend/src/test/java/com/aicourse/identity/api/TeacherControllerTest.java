@@ -57,7 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         TeacherAnalyticsController.class
 })
 // 3E-03C：引入真实用例层，让既有打桩/verify 继续作用于真实编排
-@Import({com.aicourse.security.TeacherAccessGuard.class,
+@Import({com.aicourse.shared.security.TeacherAccessGuard.class,
         com.aicourse.application.question.TeacherQuestionApplicationService.class,
         com.aicourse.application.teacher.TeacherImportApplicationService.class,
         com.aicourse.application.teacher.TeacherAssignmentApplicationService.class,
@@ -68,7 +68,7 @@ class TeacherControllerTest extends ControllerTestBase {
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
 
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
 
     @MockitoBean
     private CourseService courseService;
@@ -92,7 +92,7 @@ class TeacherControllerTest extends ControllerTestBase {
     private KnowledgePointService knowledgePointService;
     /** 2026-11-13 对象级收口：/teacher/questions/import 逐题课程归属校验走 CourseAccessControl。 */
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     // ============ 归属校验桩（owner id 与 withUser(1L,...) 一致，越权校验才能放行） ============
     private Course ownerCourse() {
@@ -831,7 +831,7 @@ class TeacherControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("POST /teacher/questions/import - 向他人课程导入返回403且一条都不落库")
     void importQuestions_otherTeachersCourse_forbidden_403() throws Exception {
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
                 .when(courseAccessControl).assertCanManageCourseForWrite(eq(2L), any());
         mockMvc.perform(post("/teacher/questions/import").contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"content\":\"题干一\",\"courseId\":2}]")

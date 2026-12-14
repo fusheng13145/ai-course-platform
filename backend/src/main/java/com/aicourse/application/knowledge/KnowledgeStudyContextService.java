@@ -1,15 +1,15 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.common.KnowledgePointNameUtils;
+import com.aicourse.knowledge.domain.KnowledgePointNameUtils;
 import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;

@@ -6,7 +6,7 @@ import com.aicourse.assessment.api.ExamPaperController;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.security.ActivityVisibilityGuard;
+import com.aicourse.shared.security.ActivityVisibilityGuard;
 import com.aicourse.learning.domain.ActivityTargetService;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
@@ -55,7 +55,7 @@ class ExamPaperControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.assessment.domain.ExamSessionService examSessionService;
     @MockitoBean
-    private com.aicourse.security.ExamPaperAccessControl examPaperAccessControl;
+    private com.aicourse.shared.security.ExamPaperAccessControl examPaperAccessControl;
     @MockitoBean
     private com.aicourse.course.domain.CourseService courseService;
     @MockitoBean
@@ -364,7 +364,7 @@ class ExamPaperControllerTest extends ControllerTestBase {
         ExamPaper paper = new ExamPaper();
         paper.setId(1L);
         when(examPaperService.getById(eq(1L))).thenReturn(paper);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN,
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN,
                 "管理员仅治理只读，不得发布教学活动或修改目标教学班"))
                 .when(activityVisibilityGuard).assertNotAdmin(any());
         mockMvc.perform(post("/exam-papers/1/publish").with(withUser(1L, "ADMIN")))
@@ -539,7 +539,7 @@ class ExamPaperControllerTest extends ControllerTestBase {
         source.setId(1L);
         source.setCourseId(10L);
         when(examPaperService.getById(eq(1L))).thenReturn(source);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN,
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN,
                 "无权操作其他教师课程的试卷"))
                 .when(examPaperAccessControl).assertCanManage(any(), any());
         mockMvc.perform(post("/exam-papers/1/copy").contentType(MediaType.APPLICATION_JSON).content("{\"newTitle\":\"副本\"}")
@@ -592,7 +592,7 @@ class ExamPaperControllerTest extends ControllerTestBase {
         paper.setId(1L);
         paper.setCourseId(1L);
         when(examPaperService.getById(eq(1L))).thenReturn(paper);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN,
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN,
                 "管理员仅治理只读，不得发布教学活动或修改目标教学班"))
                 .when(activityVisibilityGuard).assertNotAdmin(any());
         mockMvc.perform(put("/exam-papers/1/targets")

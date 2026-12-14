@@ -6,11 +6,11 @@ import com.aicourse.communication.model.LikePostVO;
 import com.aicourse.communication.model.TopicDetailVO;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.communication.api.DiscussionController;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionTopic;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.domain.DiscussionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class DiscussionControllerTest extends ControllerTestBase {
      * 归属判定本身的语义由 DiscussionAccessControlTest 覆盖，这里注入默认不拦截的替身。
      */
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @Test
     @DisplayName("POST /discussion/post/{id}/report - 课程成员提交举报返回 200")

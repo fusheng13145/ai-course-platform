@@ -1,13 +1,13 @@
 package com.aicourse.ai.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.api.dto.LearningPathDTO;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.security.AIAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.shared.security.AIAccessSupport;
 import com.aicourse.learning.domain.LearningPathService;
-import com.aicourse.common.AiCallContext;
+import com.aicourse.ai.model.AiCallContext;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;

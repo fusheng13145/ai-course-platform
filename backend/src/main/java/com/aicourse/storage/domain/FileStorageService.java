@@ -1,9 +1,9 @@
 package com.aicourse.storage.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 
-import com.aicourse.common.StorageLayout;
+import com.aicourse.shared.persistence.StorageLayout;
 
 import java.io.IOException;
 import java.io.InputStream;

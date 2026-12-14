@@ -1,13 +1,13 @@
 package com.aicourse.identity.domain;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.VerificationCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.domain.VerificationCodeService;
-import com.aicourse.util.PasswordPolicy;
+import com.aicourse.shared.security.PasswordPolicy;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -81,7 +81,7 @@ public class AuthPasswordComponent {
     }
 
     // ===================== 密码复杂度验证 =====================
-    // 规则（统一收口到 com.aicourse.util.PasswordPolicy）：8-32位，大小写字母+数字+特殊字符。
+    // 规则（统一收口到 com.aicourse.shared.security.PasswordPolicy）：8-32位，大小写字母+数字+特殊字符。
     // 注册/改密/重置（手机+邮箱）/管理端创建与重置用户密码均走同一策略。
     public void validatePasswordComplexity(String password) {
         PasswordPolicy.validate(password);

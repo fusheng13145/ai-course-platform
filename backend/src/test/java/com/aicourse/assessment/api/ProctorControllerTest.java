@@ -34,7 +34,7 @@ class ProctorControllerTest extends ControllerTestBase {
      * 本切片只验路由与信封透传，替身默认不拦截；归属判定语义由 403 回归用例覆盖。
      */
     @MockitoBean
-    private com.aicourse.security.ExamSessionAccessControl examSessionAccessControl;
+    private com.aicourse.shared.security.ExamSessionAccessControl examSessionAccessControl;
 
     @Test
     @DisplayName("POST /proctor/session/start - STUDENT 开始监考返回 code=200 且字段透传")
@@ -197,7 +197,7 @@ class ProctorControllerTest extends ControllerTestBase {
         session.setId(1L);
         session.setExamSessionId(1L);
         when(proctorService.getById(1L)).thenReturn(session);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
                 .when(examSessionAccessControl).assertManageable(eq(1L), any());
 
         mockMvc.perform(get("/proctor/session/1/events").with(withUser(2L, "TEACHER")))
@@ -269,7 +269,7 @@ class ProctorControllerTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /proctor/exam/1/risk - 他课教师（无课程管理权）返回403且不查汇总")
     void risk_crossCourseTeacher_forbidden_403() throws Exception {
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
                 .when(examSessionAccessControl).assertManageable(eq(1L), any());
 
         mockMvc.perform(get("/proctor/exam/1/risk").with(withUser(2L, "TEACHER")))
@@ -391,7 +391,7 @@ class ProctorControllerTest extends ControllerTestBase {
         session.setId(1L);
         session.setExamSessionId(1L);
         when(proctorService.getById(1L)).thenReturn(session);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
                 .when(examSessionAccessControl).assertManageable(eq(1L), any());
 
         mockMvc.perform(get("/proctor/events/1").with(withUser(2L, "TEACHER")))
@@ -454,7 +454,7 @@ class ProctorControllerTest extends ControllerTestBase {
         session.setId(1L);
         session.setExamSessionId(1L);
         when(proctorService.getById(1L)).thenReturn(session);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权管理其他教师的考试"))
                 .when(examSessionAccessControl).assertManageable(eq(1L), any());
 
         mockMvc.perform(post("/proctor/events/1/review").contentType(MediaType.APPLICATION_JSON)

@@ -1,8 +1,8 @@
 package com.aicourse.analytics.api;
 
 import com.aicourse.identity.api.TeacherController;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.TeacherAccessGuard;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.TeacherAccessGuard;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.course.domain.TaskService;
 import com.aicourse.course.model.TaskCompletionStatsVO;

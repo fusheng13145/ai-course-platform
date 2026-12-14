@@ -2,8 +2,8 @@ package com.aicourse.identity.api;
 
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.domain.UserService;
@@ -46,9 +46,9 @@ class AuthPasswordControllerTest extends ControllerTestBase {
     @MockitoBean
     private UserService userService;
     @MockitoBean
-    private com.aicourse.common.CookieUtils cookieUtils;
+    private com.aicourse.shared.web.CookieUtils cookieUtils;
     @MockitoBean
-    private com.aicourse.util.ClientInfoResolver clientInfoResolver;
+    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
     private static final String CHANGE_BODY =
             "{\"oldPassword\":\"Right123!\",\"newPassword\":\"NewPass123!\",\"confirmPassword\":\"NewPass123!\"}";

@@ -3,12 +3,12 @@ package com.aicourse.enrollment.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.EnrollmentSource;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.enrollment.model.EnrollmentSource;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.CourseEnrollmentMapper;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;

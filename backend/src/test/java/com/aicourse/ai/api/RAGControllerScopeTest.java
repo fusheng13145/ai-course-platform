@@ -1,8 +1,8 @@
 package com.aicourse.ai.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseKnowledgeBaseService;
 import com.aicourse.ai.domain.RAGService;
 import org.junit.jupiter.api.DisplayName;
@@ -302,6 +302,6 @@ class RAGControllerScopeTest {
         return new UsernamePasswordAuthenticationToken(
                 5001L, null, List.of(
                         new SimpleGrantedAuthority("ROLE_ADMIN"),
-                        new SimpleGrantedAuthority(com.aicourse.common.AdminScope.AUTHORITY_COLLEGE)));
+                        new SimpleGrantedAuthority(com.aicourse.shared.security.AdminScope.AUTHORITY_COLLEGE)));
     }
 }

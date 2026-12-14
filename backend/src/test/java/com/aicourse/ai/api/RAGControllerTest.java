@@ -30,7 +30,7 @@ class RAGControllerTest extends ControllerTestBase {
      * 替身默认不拦截；归属判定语义见 RAGControllerScopeTest。
      */
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     /** SC-03d：学生视角的文档白名单依赖；切片测试只验路由与信封透传。 */
     @MockitoBean

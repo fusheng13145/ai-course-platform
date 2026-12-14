@@ -2,7 +2,7 @@ package com.aicourse.storage.domain;
 
 import com.aicourse.storage.model.UploadProgressVO;
 import com.aicourse.storage.model.FileUploadSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.infrastructure.FileUploadSessionMapper;
 import com.aicourse.storage.domain.FileVirusScanService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

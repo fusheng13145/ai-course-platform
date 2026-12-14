@@ -3,10 +3,10 @@ package com.aicourse.communication.domain;
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.infrastructure.AdminClassMapper;
-import com.aicourse.security.AdminClassAccessControl;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminClassAccessControl;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.identity.domain.UserService;
@@ -109,11 +109,11 @@ class AdvisorServiceImplTest {
     @DisplayName("非班主任查画像 403（验收 1：查他人班拒绝）")
     void classProfileNonAdvisorForbidden() {
         when(adminClassAccessControl.assertAdminClassAdvisor(6L, 8L))
-                .thenThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "只有本班班主任可以访问该班级画像"));
+                .thenThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "只有本班班主任可以访问该班级画像"));
 
         assertThatThrownBy(() -> service.classProfile(6L, 8L, false))
                 .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getCode()).isEqualTo(com.aicourse.common.ApiCode.FORBIDDEN));
+                        e -> assertThat(e.getCode()).isEqualTo(com.aicourse.shared.web.ApiCode.FORBIDDEN));
     }
 
     @Test
@@ -150,12 +150,12 @@ class AdvisorServiceImplTest {
         AdminClass otherCollege = adminClass(7L, null);
         otherCollege.setCollegeId(99L);
         when(adminClassMapper.selectById(7L)).thenReturn(otherCollege);
-        org.mockito.Mockito.doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权访问该院系数据"))
+        org.mockito.Mockito.doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权访问该院系数据"))
                 .when(adminScopeGuard).assertCollegeAccess(99L);
 
         assertThatThrownBy(() -> service.classProfile(7L, 3L, true))
                 .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getCode()).isEqualTo(com.aicourse.common.ApiCode.FORBIDDEN));
+                        e -> assertThat(e.getCode()).isEqualTo(com.aicourse.shared.web.ApiCode.FORBIDDEN));
 
         AdminClass ownCollege = adminClass(8L, null);
         ownCollege.setCollegeId(10L);

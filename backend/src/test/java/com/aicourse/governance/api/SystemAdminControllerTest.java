@@ -3,7 +3,7 @@ package com.aicourse.governance.api;
 import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.model.User;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.analytics.domain.AnalyticsService;
@@ -14,7 +14,7 @@ import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.governance.domain.SystemService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.application.user.UserAdminApplicationService;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;

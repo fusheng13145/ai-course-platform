@@ -2,12 +2,12 @@ package com.aicourse.identity.api;
 
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.CookieUtils;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.CookieUtils;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.util.JwtUtils;
+import com.aicourse.shared.security.JwtUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -52,7 +52,7 @@ class AuthCookieTest extends ControllerTestBase {
     @MockitoBean
     private JwtUtils jwtUtils;
     @MockitoBean
-    private com.aicourse.util.ClientInfoResolver clientInfoResolver;
+    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
     @Autowired
     private org.springframework.test.web.servlet.MockMvc mockMvc;

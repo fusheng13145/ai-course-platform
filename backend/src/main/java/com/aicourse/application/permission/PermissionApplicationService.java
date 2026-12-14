@@ -1,12 +1,12 @@
 package com.aicourse.application.permission;
 
 import com.aicourse.identity.api.PermissionController;
-import com.aicourse.common.AdminScope;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.security.AdminScope;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.identity.api.dto.RolePermissionSaveDTO;
 import com.aicourse.identity.model.RolePermission;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.model.RolePermissionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

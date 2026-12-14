@@ -4,7 +4,7 @@ import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.identity.api.PermissionController;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.model.RolePermission;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;

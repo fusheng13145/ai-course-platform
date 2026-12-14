@@ -11,7 +11,7 @@ import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.course.infrastructure.TaskMapper;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.aicourse.assessment.domain.SubmissionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +51,7 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.assessment.domain.PlagiarismCheckService plagiarismCheckService;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.course.domain.TaskService taskService;
     @MockitoBean
@@ -64,7 +64,7 @@ class SubmissionControllerSecurityTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.infrastructure.TaskTeachingClassMapper taskTeachingClassMapper;
     @MockitoBean
-    private com.aicourse.security.ActivityVisibilityGuard activityVisibilityGuard;
+    private com.aicourse.shared.security.ActivityVisibilityGuard activityVisibilityGuard;
     /** 真实 SubmissionApplicationService 的题目化作业契约依赖（本用例只验证越权闭环，判分不参与）。 */
     @MockitoBean
     private com.aicourse.assessment.domain.AssignmentQuestionService assignmentQuestionService;

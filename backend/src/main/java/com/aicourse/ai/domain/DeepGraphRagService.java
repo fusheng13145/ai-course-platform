@@ -1,6 +1,6 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
+import com.aicourse.ai.infrastructure.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
 
 import java.util.Set;
 

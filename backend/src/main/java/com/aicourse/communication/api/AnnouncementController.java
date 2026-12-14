@@ -1,16 +1,16 @@
 package com.aicourse.communication.api;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.identity.model.AdminClass;
 import com.aicourse.communication.model.NoticeVOs;
 import com.aicourse.communication.model.Announcement;
 import com.aicourse.communication.model.AnnouncementAttachment;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AdminClassAccessControl;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.TeachingClassAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AdminClassAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.TeachingClassAccessControl;
 import com.aicourse.communication.domain.AnnouncementService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

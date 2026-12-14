@@ -1,17 +1,17 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.AccessSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.model.PlagiarismVOs;
 import com.aicourse.assessment.model.PlagiarismCheck;
 import com.aicourse.assessment.model.PlagiarismMatch;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.assessment.model.PlagiarismCheckResultVO;

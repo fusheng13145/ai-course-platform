@@ -1,8 +1,8 @@
 package com.aicourse.application.submission;
 
 import com.aicourse.communication.model.Reminder;
-import com.aicourse.common.ApiCode;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.assessment.api.dto.AssignmentSubmitDTO;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.assessment.api.dto.SubmissionCreateDTO;
@@ -11,15 +11,15 @@ import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.assessment.model.SubmissionVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.aicourse.assessment.domain.AssignmentQuestionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.communication.domain.NotificationService;
@@ -246,8 +246,8 @@ public class SubmissionApplicationService {
         accessControl.assertManageable(submissionId, auth);
         if (grade.getRubricScores() != null && !grade.getRubricScores().isEmpty()) {
             if (grade.getQuestionScores() != null && !grade.getQuestionScores().isEmpty()) {
-                throw new com.aicourse.exception.BusinessException(
-                        com.aicourse.common.ApiCode.BAD_REQUEST, "量规给分与按题给分不能同时使用");
+                throw new com.aicourse.shared.web.exception.BusinessException(
+                        com.aicourse.shared.web.ApiCode.BAD_REQUEST, "量规给分与按题给分不能同时使用");
             }
             return submissionService.gradeSubmissionWithRubric(
                     submissionId, grade.getScore(), grade.getFeedback(), principalId(auth),
@@ -470,7 +470,7 @@ public class SubmissionApplicationService {
                 return;
             }
             Task task = submission.getTaskId() != null ? taskService.getById(submission.getTaskId()) : null;
-            notificationService.publishEvent(new com.aicourse.event.NotificationEvent.SubmissionReturned(
+            notificationService.publishEvent(new com.aicourse.communication.domain.NotificationEvent.SubmissionReturned(
                     submission.getStudentId(),
                     task != null ? task.getId() : null,
                     task != null ? task.getTitle() : "",

@@ -3,12 +3,12 @@ package com.aicourse.course.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.TaskMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.communication.domain.NotificationService;
@@ -93,7 +93,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         // 修复 P1-1：作业发布后事件入 outbox，由后台投递器异步通知选课学生
         try {
             notificationService.publishEvent(
-                    new com.aicourse.event.NotificationEvent.TaskCreated(
+                    new com.aicourse.communication.domain.NotificationEvent.TaskCreated(
                             task.getCourseId(), task.getTitle(), task.getId()),
                     task.getId() != null ? "TASK_CREATED:" + task.getId() : null);
         } catch (Exception e) {

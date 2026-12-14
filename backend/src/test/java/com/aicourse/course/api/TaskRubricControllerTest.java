@@ -3,7 +3,7 @@ import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.TaskRubricService;
 import com.aicourse.course.domain.TaskService;
 import org.junit.jupiter.api.DisplayName;

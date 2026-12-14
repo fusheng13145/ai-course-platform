@@ -1,6 +1,6 @@
 package com.aicourse.assessment.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.command.GroupTaskGradeDTO;
 import com.aicourse.assessment.model.command.GroupTaskSaveDTO;
 import com.aicourse.assessment.model.command.GroupTaskSubmissionDTO;
@@ -9,13 +9,13 @@ import com.aicourse.course.model.CourseGroupMember;
 import com.aicourse.assessment.model.GroupTask;
 import com.aicourse.assessment.model.GroupTaskSubmission;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseGroupMapper;
 import com.aicourse.course.infrastructure.CourseGroupMemberMapper;
 import com.aicourse.assessment.infrastructure.GroupTaskMapper;
 import com.aicourse.assessment.infrastructure.GroupTaskSubmissionMapper;
 import com.aicourse.identity.infrastructure.UserMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.assessment.domain.GroupTaskService;
 import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
 import com.aicourse.learning.domain.ClassroomActivityNotifier;

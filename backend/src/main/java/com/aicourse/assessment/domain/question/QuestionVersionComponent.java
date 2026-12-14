@@ -1,11 +1,11 @@
 package com.aicourse.assessment.domain.question;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.QuestionVersion;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.QuestionVersionMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionVersionVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

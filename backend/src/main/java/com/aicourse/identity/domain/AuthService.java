@@ -1,8 +1,8 @@
 package com.aicourse.identity.domain;
 
 import com.aicourse.identity.model.User;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.ClientInfo;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.ClientInfo;
 import java.util.Map;
 
 /**

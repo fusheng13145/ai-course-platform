@@ -1,13 +1,13 @@
 package com.aicourse.ai.api;
 
 import com.aicourse.ai.domain.AiGenerationPolicy;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.ai.api.dto.AiGenerationRestrictDTO;
 import com.aicourse.ai.model.AiGenerationRestriction;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.ai.domain.AiGenerationRestrictionService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.ai.model.AiGenerationRestrictionVO;

@@ -1,10 +1,10 @@
 package com.aicourse.application.question;
 
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.QuestionAccessSupport;
-import com.aicourse.security.RoleUtil;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.QuestionAccessSupport;
+import com.aicourse.shared.security.RoleUtil;
 import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;

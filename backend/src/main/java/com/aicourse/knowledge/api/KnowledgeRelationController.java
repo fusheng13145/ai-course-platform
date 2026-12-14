@@ -1,16 +1,16 @@
 package com.aicourse.knowledge.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.knowledge.api.dto.KnowledgeRelationDTO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.model.KnowledgeGraphDataVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

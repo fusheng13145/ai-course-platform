@@ -2,7 +2,7 @@ package com.aicourse.knowledge.domain;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointRelationMapper;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.knowledge.model.GraphDataLinkVO;

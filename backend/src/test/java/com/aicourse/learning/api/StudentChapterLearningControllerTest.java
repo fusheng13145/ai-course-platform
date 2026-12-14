@@ -2,11 +2,11 @@ package com.aicourse.learning.api;
 
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.command.ChapterAnnotationSaveDTO;
 import com.aicourse.course.model.command.ChapterItemProgressDTO;
 import com.aicourse.course.model.command.ChapterQuizSubmitDTO;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.domain.chapter.ChapterLearningService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

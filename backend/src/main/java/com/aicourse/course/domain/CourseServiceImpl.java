@@ -3,13 +3,13 @@ package com.aicourse.course.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseDefinition;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.course.model.Semester;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.assessment.infrastructure.QuestionMapper;
 import com.aicourse.course.domain.CourseDefinitionService;

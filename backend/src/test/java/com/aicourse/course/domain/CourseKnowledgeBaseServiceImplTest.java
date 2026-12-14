@@ -4,7 +4,7 @@ import com.aicourse.course.domain.CourseKnowledgeBaseServiceImpl;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.ai.domain.RAGService;

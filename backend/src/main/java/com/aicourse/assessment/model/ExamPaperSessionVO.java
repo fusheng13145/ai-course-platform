@@ -64,7 +64,7 @@ public class ExamPaperSessionVO {
         vo.setStatus(session.getStatus());
         vo.setTotalScore(session.getTotalScore());
         vo.setPercentage(session.getPercentage());
-        vo.setPendingReviewCount(com.aicourse.common.ExamScoreJson.countPending(session.getQuestionScores()));
+        vo.setPendingReviewCount(com.aicourse.assessment.model.ExamScoreJson.countPending(session.getQuestionScores()));
         vo.setSubmitTime(session.getSubmitTime() != null ? session.getSubmitTime().toString() : null);
         return vo;
     }

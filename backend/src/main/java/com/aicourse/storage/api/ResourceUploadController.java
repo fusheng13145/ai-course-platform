@@ -1,17 +1,17 @@
 package com.aicourse.storage.api;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.StorageLayout;
-import com.aicourse.common.UploadMagic;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.persistence.StorageLayout;
+import com.aicourse.shared.persistence.UploadMagic;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.storage.model.FileUploadSession;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.storage.model.ResourceVOs;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.storage.domain.FileStorageService;
@@ -140,7 +140,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
-        com.aicourse.security.CourseAccessControl.assertCourseNotArchived(course);
+        com.aicourse.shared.security.CourseAccessControl.assertCourseNotArchived(course);
         requireChapterInCourse(courseId, chapterId);
         requireTeachingClassInCourse(courseId, teachingClassId);
         if (file.isEmpty()) {
@@ -254,7 +254,7 @@ public class ResourceUploadController {
         if (!resourceAccessSupport.canAccessCourse(courseId, auth)) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权向该课程上传资源");
         }
-        com.aicourse.security.CourseAccessControl.assertCourseNotArchived(course);
+        com.aicourse.shared.security.CourseAccessControl.assertCourseNotArchived(course);
         requireChapterInCourse(courseId, chapterId);
         requireTeachingClassInCourse(courseId, teachingClassId);
         FileUploadSession session = fileUploadSessionService.getById(sessionId);

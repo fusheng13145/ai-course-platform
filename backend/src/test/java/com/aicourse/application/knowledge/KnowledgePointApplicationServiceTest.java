@@ -1,10 +1,10 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.KnowledgeAccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.KnowledgeAccessSupport;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.knowledge.domain.KnowledgePointService;
@@ -169,10 +169,10 @@ class KnowledgePointApplicationServiceTest {
         when(knowledgeAccessSupport.requirePoint(1L)).thenReturn(point(1L, 7L));
         when(courseEnrollmentService.hasApprovedEnrollment(5L, 7L)).thenReturn(false);
 
-        com.aicourse.exception.BusinessException ex = org.junit.jupiter.api.Assertions.assertThrows(
-                com.aicourse.exception.BusinessException.class, () -> service.calculateMastery(1L, 5L, auth));
+        com.aicourse.shared.web.exception.BusinessException ex = org.junit.jupiter.api.Assertions.assertThrows(
+                com.aicourse.shared.web.exception.BusinessException.class, () -> service.calculateMastery(1L, 5L, auth));
 
-        assertEquals(com.aicourse.common.ApiCode.FORBIDDEN, ex.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.FORBIDDEN, ex.getCode());
         verify(knowledgePointService, never()).calculateMasteryDetail(anyLong(), anyLong());
     }
 

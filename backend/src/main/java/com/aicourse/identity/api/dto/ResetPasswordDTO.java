@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotBlank;
  * 密码重置请求DTO（支持邮箱或手机号，至少其一由业务层判断）
  * 对应前端 ForgotPassword.vue 发送的 { email, code, newPassword }
  * <p>修复：密码复杂度不再由 DTO 用弱规则（6-30 字母+数字）校验，
- * 统一收口到 {@code com.aicourse.util.PasswordPolicy}（8-32 大小写+数字+特殊字符），
+ * 统一收口到 {@code com.aicourse.shared.security.PasswordPolicy}（8-32 大小写+数字+特殊字符），
  * 避免重置通道成为弱口令旁路。
  */
 @Schema(description = "密码重置请求（邮箱或手机号）")

@@ -1,6 +1,6 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.domain.AiAssistantRuntime;
+import com.aicourse.ai.domain.AiAssistantRuntime;
 import com.aicourse.ai.model.command.AiAssistantRequest;
 import com.aicourse.ai.model.AiAssistant;
 import com.aicourse.ai.model.AiAssistantVO;

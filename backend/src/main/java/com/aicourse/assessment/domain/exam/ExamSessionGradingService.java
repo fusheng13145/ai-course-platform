@@ -4,11 +4,11 @@ import com.aicourse.learning.domain.WrongQuestionServiceImpl;
 import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.assessment.model.*;
 
-import com.aicourse.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
 
 import com.aicourse.assessment.model.ExamSession;
 import com.aicourse.course.model.Course;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamSessionMapper;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.domain.ExamQuestionService;
@@ -16,7 +16,7 @@ import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.assessment.domain.exam.ExamSessionShuffleComponent;
 import com.aicourse.assessment.domain.grade.GradeAutoRecalcComponent;
-import com.aicourse.util.WrongQuestionSnapshotUtil;
+import com.aicourse.assessment.domain.WrongQuestionSnapshotUtil;
 import com.aicourse.assessment.model.AutoGradeResultVO;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

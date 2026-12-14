@@ -1,8 +1,8 @@
 package com.aicourse.course.api;
 
 import com.aicourse.application.course.TaskApplicationService;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import com.aicourse.course.api.dto.TaskCopyDTO;
 import com.aicourse.course.api.dto.TaskCreateDTO;

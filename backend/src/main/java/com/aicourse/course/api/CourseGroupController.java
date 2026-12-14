@@ -1,6 +1,6 @@
 package com.aicourse.course.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.api.dto.CourseGroupAutoDTO;
 import com.aicourse.course.api.dto.CourseGroupMembersDTO;
 import com.aicourse.course.api.dto.CourseGroupSaveDTO;

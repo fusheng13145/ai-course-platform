@@ -9,7 +9,7 @@ import com.aicourse.ai.api.AIController;
 import com.aicourse.ai.model.AiChatMessage;
 import com.aicourse.ai.model.AiChatSession;
 import com.aicourse.learning.model.LearningPath;
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.ai.domain.AiChatSessionService;
 import com.aicourse.analytics.domain.AnalyticsService;
@@ -22,9 +22,9 @@ import com.aicourse.ai.model.QaSourceVO;
 import com.aicourse.ai.model.QaStreamVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * （学生可用 AI 助教与自助学习路径）；其余 POST/PUT/DELETE /ai/** 需 TEACHER/ADMIN；GET /ai/** 任意已认证角色。
  */
 @WebMvcTest({AIController.class, AIInsightController.class, AILearningPathController.class})
-@Import({com.aicourse.security.AIAccessSupport.class,
+@Import({com.aicourse.shared.security.AIAccessSupport.class,
         com.aicourse.application.enrollment.CourseEnrollmentApplicationService.class})
 class AIControllerTest extends ControllerTestBase {
 
@@ -60,10 +60,10 @@ class AIControllerTest extends ControllerTestBase {
     private com.aicourse.identity.domain.UserService userService;
 
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
 
     @MockitoBean
-    private com.aicourse.security.TeachingClassAccessControl teachingClassAccessControl;
+    private com.aicourse.shared.security.TeachingClassAccessControl teachingClassAccessControl;
 
     @MockitoBean
     private com.aicourse.ai.domain.AIService aiService;
@@ -86,7 +86,7 @@ class AIControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.learning.domain.LearningRecommendationService learningRecommendationService;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @MockitoBean
     private com.aicourse.application.ai.AiTutorContextService tutorContextService;
@@ -209,7 +209,7 @@ class AIControllerTest extends ControllerTestBase {
                 .thenReturn(new QaStreamVO(Flux.just("答"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         List<String> frames = controller.streamChat("讲解一下", 2L, "s1", null, 101L, auth)
@@ -489,7 +489,7 @@ class AIControllerTest extends ControllerTestBase {
                 .thenReturn(new QaStreamVO(Flux.just("新", "回答"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         List<String> frames = controller.streamChat("新问题", 2L, "s1", null, null, auth)

@@ -1,12 +1,12 @@
 package com.aicourse.application.question;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.QuestionKnowledgePoint;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AccessSupport;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.assessment.domain.QuestionKnowledgePointService;
 import com.aicourse.assessment.domain.QuestionService;

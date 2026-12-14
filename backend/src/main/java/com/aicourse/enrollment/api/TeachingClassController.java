@@ -1,13 +1,13 @@
 package com.aicourse.enrollment.api;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.enrollment.api.dto.TeachingClassCreateDTO;
 import com.aicourse.enrollment.api.dto.TeachingClassUpdateDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.security.TeachingClassAccessControl;
+import com.aicourse.shared.security.AdminScopeGuard;
+import com.aicourse.shared.security.TeachingClassAccessControl;
 import com.aicourse.enrollment.domain.RosterService;
 import com.aicourse.enrollment.domain.TeachingClassInviteService;
 import com.aicourse.enrollment.domain.TeachingClassService;

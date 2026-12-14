@@ -3,7 +3,7 @@ package com.aicourse.assessment.domain.submission;
 import com.aicourse.assessment.model.PlagiarismCheck;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.course.domain.TaskService;

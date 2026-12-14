@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p><b>为什么要有这条</b>：权限判定的副本不像业务代码那样"错了能看出来"——
  * 两份 {@code isAdmin} 只要有一处放宽（漏了 null 判断、写成 {@code contains} 而不是精确匹配、
  * 或者用了错误的常量），就是一条静默越权路径，代码评审也未必抓得住。阶段 3 已把
- * 20 余处散落写法收敛到 {@link com.aicourse.security.AccessSupport}，
+ * 20 余处散落写法收敛到 {@link com.aicourse.shared.security.AccessSupport}，
  * 本用例负责让它们不会悄悄回来。</p>
  *
  * <p>白名单是<b>按文件 + 处数双向断言</b>的：某文件多出一处会红，少了一处也会红
@@ -36,29 +36,29 @@ class AccessAuthorityGuardTest {
     /** authorities 遍历的唯一合法位置。 */
     private static final Map<String, Integer> AUTHORITIES_ALLOWED = Map.of(
             // 唯一实现点：roleOf / hasRole / hasAuthority
-            "com/aicourse/security/AccessSupport.java", 6,
+            "com/aicourse/shared/security/AccessSupport.java", 6,
             // 401 响应体里拼接角色名做日志，只做 toString 展示，不参与任何判定
-            "com/aicourse/security/JwtAuthenticationEntryPoint.java", 1
+            "com/aicourse/shared/security/JwtAuthenticationEntryPoint.java", 1
     );
 
     /** {@code "ROLE_"} 字面量的唯一合法位置。 */
     private static final Map<String, Integer> ROLE_PREFIX_ALLOWED = Map.of(
             // 前缀常量 + 剥离前缀 + 拼出期望授权项
-            "com/aicourse/security/AccessSupport.java", 3,
+            "com/aicourse/shared/security/AccessSupport.java", 3,
             // ROLE_AUTHORITY_PREFIX 常量（授权项前缀，非角色解析）
-            "com/aicourse/security/AdminScopeGuard.java", 1,
+            "com/aicourse/shared/security/AdminScopeGuard.java", 1,
             // 授权项生产者：new SimpleGrantedAuthority("ROLE_" + role)
-            "com/aicourse/security/JwtRequestFilter.java", 1
+            "com/aicourse/shared/security/JwtRequestFilter.java", 1
     );
 
     /** Cookie 名称遍历的唯一合法位置。 */
     private static final Map<String, Integer> COOKIE_READ_ALLOWED = Map.of(
-            "com/aicourse/common/CookieUtils.java", 1
+            "com/aicourse/shared/web/CookieUtils.java", 1
     );
 
     /** {@code "teachingClassIds"} 字段名的唯一合法位置。 */
     private static final Map<String, Integer> TARGETS_PAYLOAD_ALLOWED = Map.of(
-            "com/aicourse/common/ActivityTargetsPayload.java", 1
+            "com/aicourse/learning/model/ActivityTargetsPayload.java", 1
     );
 
     private static final Pattern AUTHORITIES = Pattern.compile("getAuthorities\\(\\)");
@@ -108,7 +108,7 @@ class AccessAuthorityGuardTest {
         try (Stream<Path> files = Files.walk(SOURCE_ROOT)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String relative = SOURCE_ROOT.relativize(file).toString().replace('\\', '/');
-                if (!relative.startsWith("com/aicourse/controller/")) {
+                if (!relative.contains("/api/") || !relative.endsWith("Controller.java")) {
                     continue;
                 }
                 String source = Files.readString(file, StandardCharsets.UTF_8);

@@ -8,10 +8,10 @@ import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;
 import com.aicourse.assessment.api.QuestionController;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionBankStatisticsVO;
@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest({QuestionController.class, QuestionCommandController.class, QuestionAiController.class})
 // 3E-03C：引入真实用例层，让既有 service/ACL 打桩与 wrapper 断言继续作用于真实编排
-@Import({com.aicourse.security.QuestionAccessSupport.class,
+@Import({com.aicourse.shared.security.QuestionAccessSupport.class,
         com.aicourse.application.question.QuestionBankApplicationService.class,
         com.aicourse.application.knowledge.KnowledgePointApplicationService.class})
 class QuestionControllerTest extends ControllerTestBase {
@@ -65,7 +65,7 @@ class QuestionControllerTest extends ControllerTestBase {
     private com.aicourse.course.domain.CourseService courseService;
 
     @MockitoBean
-    private com.aicourse.security.KnowledgeAccessSupport knowledgeAccessSupport;
+    private com.aicourse.shared.security.KnowledgeAccessSupport knowledgeAccessSupport;
 
     @MockitoBean
     private QuestionService questionService;

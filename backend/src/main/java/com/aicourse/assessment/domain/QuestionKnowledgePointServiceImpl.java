@@ -1,6 +1,6 @@
 package com.aicourse.assessment.domain;
 
-import com.aicourse.common.KnowledgePointNameUtils;
+import com.aicourse.knowledge.domain.KnowledgePointNameUtils;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.QuestionKnowledgePoint;

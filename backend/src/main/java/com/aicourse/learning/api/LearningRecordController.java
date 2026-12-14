@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.api.dto.LearningRecordSaveDTO;
 import com.aicourse.learning.model.LearningProgressVOs;
 import com.aicourse.learning.model.LearningRecord;

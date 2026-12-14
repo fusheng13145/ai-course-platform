@@ -1,8 +1,8 @@
 package com.aicourse.learning.api.dto;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.learning.model.LearningRecord;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

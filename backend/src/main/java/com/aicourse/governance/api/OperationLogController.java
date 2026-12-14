@@ -1,8 +1,8 @@
 package com.aicourse.governance.api;
 
 import com.aicourse.application.admin.OperationLogApplicationService;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.model.OperationLogVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

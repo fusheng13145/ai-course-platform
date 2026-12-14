@@ -1,14 +1,14 @@
 package com.aicourse.communication.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.communication.model.command.InterventionCreateDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.communication.model.InterventionRecord;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.InterventionRecordMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.communication.domain.InterventionService;

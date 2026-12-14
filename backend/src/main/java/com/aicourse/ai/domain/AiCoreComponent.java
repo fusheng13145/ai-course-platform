@@ -1,10 +1,10 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.common.AiCallContext;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagSource;
-import com.aicourse.llm.LLMProvider;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.ai.model.AiCallContext;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
+import com.aicourse.ai.infrastructure.llm.LLMProvider;
 import com.aicourse.ai.domain.AiCallLogService;
 import com.aicourse.ai.model.QaSourceVO;
 import io.micrometer.core.instrument.Counter;

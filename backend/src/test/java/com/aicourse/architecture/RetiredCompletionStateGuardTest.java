@@ -89,11 +89,9 @@ class RetiredCompletionStateGuardTest {
     @Test
     @DisplayName("控制器不得挂回已下线的 6 个端点")
     void retiredEndpointsStayOffline() throws IOException {
-        Path controllerDir = SOURCE_ROOT.resolve("com/aicourse/controller");
-        assertTrue(Files.isDirectory(controllerDir), "控制器目录不存在：" + controllerDir.toAbsolutePath());
         List<String> violations = new ArrayList<>();
-        try (Stream<Path> files = Files.list(controllerDir)) {
-            for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+        try (Stream<Path> files = Files.walk(SOURCE_ROOT)) {
+            for (Path file : files.filter(p -> p.toString().endsWith("Controller.java")).toList()) {
                 // 先剥掉注释：下线说明里本来就要写清「这些路径已经不存在」，不该被判成违规
                 String source = stripComments(Files.readString(file, StandardCharsets.UTF_8));
                 for (String path : RETIRED_PATHS) {

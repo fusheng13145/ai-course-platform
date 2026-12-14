@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 学生未报名 / 教师非本课程 / 匿名 / 学生无 courseId 跨课程搜索 均须被拒。</p>
  */
 @WebMvcTest({ResourceController.class, ResourceUploadController.class, ResourceMutationController.class})
-@Import(com.aicourse.security.ResourceAccessSupport.class)
+@Import(com.aicourse.shared.security.ResourceAccessSupport.class)
 class ResourceEndpointAclTest extends ControllerTestBase {
 
     @MockitoBean
@@ -66,9 +66,9 @@ class ResourceEndpointAclTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService;
     // 病毒扫描：/resources/upload 落盘前 fail-closed 检查，@WebMvcTest 需显式 mock（默认放行）

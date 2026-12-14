@@ -1,15 +1,15 @@
 package com.aicourse.course.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.assessment.domain.SubmissionService;
 import com.aicourse.course.domain.TaskAttachmentArchiveService;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.util.JsonColumnNormalizer;
+import com.aicourse.shared.persistence.JsonColumnNormalizer;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

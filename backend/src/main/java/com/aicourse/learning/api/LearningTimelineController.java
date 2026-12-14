@@ -1,6 +1,6 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.domain.LearningTimelineService;
 import com.aicourse.learning.model.LearningTimelineVO;
 import io.swagger.v3.oas.annotations.tags.Tag;

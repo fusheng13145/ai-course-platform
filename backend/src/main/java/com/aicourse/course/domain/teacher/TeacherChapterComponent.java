@@ -1,7 +1,7 @@
 package com.aicourse.course.domain.teacher;
 
 import com.aicourse.course.domain.TeacherCourseServiceImpl;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;

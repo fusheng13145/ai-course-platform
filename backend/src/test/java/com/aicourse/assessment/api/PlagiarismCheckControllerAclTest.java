@@ -8,7 +8,7 @@ import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.course.infrastructure.TaskMapper;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
 import com.aicourse.assessment.domain.SubmissionService;
 import org.junit.jupiter.api.DisplayName;
@@ -46,12 +46,12 @@ class PlagiarismCheckControllerAclTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.enrollment.domain.CourseEnrollmentService courseEnrollmentService;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     // P0-4：SubmissionAccessControl 新增目标班行与可见性守卫两个依赖，Web 切片需显式 mock 以满足装配。
     @MockitoBean
     private com.aicourse.course.infrastructure.TaskTeachingClassMapper taskTeachingClassMapper;
     @MockitoBean
-    private com.aicourse.security.ActivityVisibilityGuard activityVisibilityGuard;
+    private com.aicourse.shared.security.ActivityVisibilityGuard activityVisibilityGuard;
 
     private PlagiarismCheck checkOf(Long id, Long submissionId) {
         PlagiarismCheck c = new PlagiarismCheck();

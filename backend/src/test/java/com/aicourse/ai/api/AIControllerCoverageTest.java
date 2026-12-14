@@ -7,8 +7,8 @@ import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.ai.model.AiChatMessage;
 import com.aicourse.ai.model.AiChatSession;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.exception.LLMUnavailableException;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
 import com.aicourse.ai.domain.AiChatSessionService;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.analytics.domain.AnalyticsService;
@@ -90,7 +90,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // 偶发 ConcurrentModificationException（CI 上复现过，本地难复现）。关掉默认打印即可消除：
 // 断言全部落在响应体上，不依赖控制台输出。
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-@Import({com.aicourse.security.AIAccessSupport.class,
+@Import({com.aicourse.shared.security.AIAccessSupport.class,
         com.aicourse.application.enrollment.CourseEnrollmentApplicationService.class})
 class AIControllerCoverageTest extends ControllerTestBase {
 
@@ -98,10 +98,10 @@ class AIControllerCoverageTest extends ControllerTestBase {
     private com.aicourse.identity.domain.UserService userService;
 
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
 
     @MockitoBean
-    private com.aicourse.security.TeachingClassAccessControl teachingClassAccessControl;
+    private com.aicourse.shared.security.TeachingClassAccessControl teachingClassAccessControl;
 
     @MockitoBean
     private AIService aiService;
@@ -122,7 +122,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
     @MockitoBean
     private KnowledgePointService knowledgePointService;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @MockitoBean
     private com.aicourse.application.ai.AiTutorContextService tutorContextService;
@@ -340,7 +340,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
     @Test
     @DisplayName("GET /ai/qa/stream - 服务编排处于 QA_STREAM 归属作用域内（流式落库快照的捕获点）")
     void streamChat_runsWithinQaStreamCallContext() throws Exception {
-        AtomicReference<com.aicourse.common.AiCallContext.Snapshot> captured =
+        AtomicReference<com.aicourse.ai.model.AiCallContext.Snapshot> captured =
                 new AtomicReference<>();
         AiChatSession session = new AiChatSession();
         session.setSessionId("s-stream-3");
@@ -351,7 +351,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
         // 服务层在该端点的真实链路里于作用域内捕获归属快照（AiDialogueComponent.streamChat），
         // 这里以 thenAnswer 原位捕获，验证控制器确实建立了 userId/courseId/scene 三元组作用域
         when(aiService.streamChat(eq("什么是闭包"), eq(7L), anyList())).thenAnswer(inv -> {
-            captured.set(com.aicourse.common.AiCallContext.capture());
+            captured.set(com.aicourse.ai.model.AiCallContext.capture());
             return new QaStreamVO(reactor.core.publisher.Flux.just("答案"), List.of());
         });
 
@@ -593,7 +593,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
                 .thenReturn(new QaStreamVO(reactor.core.publisher.Flux.just("答"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         List<String> frames = controller.streamChat("新问题", null, "history-1", null, null, auth)
@@ -621,7 +621,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
                 .when(aiChatSessionService).appendMessage("save-1", "assistant", "A");
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         List<String> frames = controller.streamChat("hi", null, "save-1", null, null, auth)
@@ -637,10 +637,10 @@ class AIControllerCoverageTest extends ControllerTestBase {
     void getSessionDetail_withoutAuth_usesNullUserId() {
         when(aiChatSessionService.getBySessionId("missing")).thenReturn(null);
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
-        Callable<com.aicourse.common.ApiResponse<Map<String, Object>>> callable =
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
+        Callable<com.aicourse.shared.web.ApiResponse<Map<String, Object>>> callable =
                 controller.getSessionDetail("missing", null);
-        assertThrows(com.aicourse.exception.BusinessException.class, callable::call);
+        assertThrows(com.aicourse.shared.web.exception.BusinessException.class, callable::call);
     }
 
     @Test
@@ -665,7 +665,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
                         reactor.core.publisher.Flux.just("A", "B", "C"), List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         // 跳过 sessionId 帧取第一个 token 后取消订阅，模拟浏览器断开
@@ -690,7 +690,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
                         List.of()));
 
         AIController controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         Authentication auth = new UsernamePasswordAuthenticationToken(1L, null, List.of());
 
         List<String> frames = controller.streamChat("hi", null, "err-1", null, null, auth)

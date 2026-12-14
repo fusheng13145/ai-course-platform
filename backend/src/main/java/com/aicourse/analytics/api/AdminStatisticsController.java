@@ -2,8 +2,8 @@ package com.aicourse.analytics.api;
 
 import com.aicourse.governance.api.SystemAdminController;
 import com.aicourse.application.admin.AdminStatisticsApplicationService;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.util.ExcelUtil;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.persistence.ExcelUtil;
 import com.aicourse.analytics.model.CourseStatisticsVO;
 import com.aicourse.analytics.model.StatisticsOverviewVO;
 import io.swagger.v3.oas.annotations.Operation;

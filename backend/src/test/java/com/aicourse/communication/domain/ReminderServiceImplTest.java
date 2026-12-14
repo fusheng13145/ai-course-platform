@@ -2,7 +2,7 @@ package com.aicourse.communication.domain;
 
 import com.aicourse.communication.model.command.ReminderUpdateDTO;
 import com.aicourse.communication.model.Reminder;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.ReminderMapper;
 import com.aicourse.communication.domain.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

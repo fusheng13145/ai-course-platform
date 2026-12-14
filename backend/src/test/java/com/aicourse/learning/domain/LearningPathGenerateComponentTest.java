@@ -1,10 +1,10 @@
 package com.aicourse.learning.domain;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.learning.model.LearningPath;
 import com.aicourse.learning.model.LearningPathNode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.LearningPathMapper;
 import com.aicourse.knowledge.domain.KnowledgePointService;
 import com.aicourse.learning.domain.LearningPathNodeService;

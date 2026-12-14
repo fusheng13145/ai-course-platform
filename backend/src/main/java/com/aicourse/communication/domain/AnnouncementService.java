@@ -95,7 +95,7 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
      * 已读只统计受众内的 {@code announcement_reads} 行，未读 = 应读 − 已读。
      * 返回已读/未读名单，供发布人判断是否需要二次提醒。</p>
      *
-     * @throws com.aicourse.exception.BusinessException 公告不存在 → 404
+     * @throws com.aicourse.shared.web.exception.BusinessException 公告不存在 → 404
      */
     com.aicourse.communication.model.NoticeVOs.AnnouncementReadStatsVO readStats(Long announcementId);
 
@@ -103,7 +103,7 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
      * 一键提醒未读（L1-09）：只对「受众 − 已读」发站内通知，发布人不提醒自己；
      * 同一公告同一自然日至多一批（dedupeKey = ANNOUNCEMENT_REMIND:{id}:{yyyy-MM-dd}）。
      *
-     * @throws com.aicourse.exception.BusinessException 公告不存在 → 404；未发布 → 400
+     * @throws com.aicourse.shared.web.exception.BusinessException 公告不存在 → 404；未发布 → 400
      */
     com.aicourse.communication.model.NoticeVOs.AnnouncementRemindResultVO remindUnread(Long announcementId);
 
@@ -127,7 +127,7 @@ public interface AnnouncementService extends com.baomidou.mybatisplus.extension.
     /**
      * 读取单条公告，非受众用户拒绝（拆包方案 WP8 验收 2：列表与详情均不可见）。
      *
-     * @throws com.aicourse.exception.BusinessException 公告不存在 → 404；非受众 → 403
+     * @throws com.aicourse.shared.web.exception.BusinessException 公告不存在 → 404；非受众 → 403
      */
     Announcement getVisible(Long id, Long userId);
 }

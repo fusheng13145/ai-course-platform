@@ -1,7 +1,7 @@
 package com.aicourse.communication.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.exception.BusinessException;
 
 
 import com.aicourse.communication.domain.EmailService;

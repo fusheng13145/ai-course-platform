@@ -176,7 +176,7 @@ class FileUploadSessionControllerTest extends ControllerTestBase {
     @DisplayName("POST /upload-sessions/1/merge - 分片不齐时返回400语义化提示而非500")
     void mergeChunks_incompleteChunks_returns_400() throws Exception {
         when(fileUploadSessionService.mergeChunks(1L, 1L))
-                .thenThrow(new com.aicourse.exception.BusinessException("分片未全部上传完成，缺失索引：[1]"));
+                .thenThrow(new com.aicourse.shared.web.exception.BusinessException("分片未全部上传完成，缺失索引：[1]"));
 
         mockMvc.perform(post("/upload-sessions/1/merge").with(withUser(1L, "STUDENT")))
                 .andExpect(status().isBadRequest())

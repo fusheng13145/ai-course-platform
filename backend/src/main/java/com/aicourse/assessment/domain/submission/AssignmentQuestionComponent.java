@@ -285,14 +285,14 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
         boolean autoReturned = false;
         if (outcome.autoFinalized()) {
             update.setScore(outcome.objectiveScoreRounded());
-            update.setStatus(com.aicourse.constant.SubmissionStatus.GRADED);
+            update.setStatus(com.aicourse.assessment.model.constant.SubmissionStatus.GRADED);
             // 客观题全自动判分同样受及格分约束：低于及格线自动退回，学生可重做。
             if (task != null && task.getPassScore() != null
                     && outcome.objectiveScoreRounded().compareTo(task.getPassScore()) < 0) {
                 autoReturned = true;
                 String returnReason = "未达到及格分 "
                         + task.getPassScore().stripTrailingZeros().toPlainString() + "，已自动退回重做";
-                update.setStatus(com.aicourse.constant.SubmissionStatus.RETURNED);
+                update.setStatus(com.aicourse.assessment.model.constant.SubmissionStatus.RETURNED);
                 update.setReturnedAt(java.time.LocalDateTime.now());
                 payload.put("autoReturned", "true");
                 payload.put("returnReason", returnReason);
@@ -329,7 +329,7 @@ public class AssignmentQuestionComponent implements AssignmentQuestionService {
             return objectMapper.writeValueAsString(payload);
         } catch (Exception e) {
             log.error("判分结果序列化失败: {}", e.getMessage());
-            throw new com.aicourse.exception.BusinessException("判分结果保存失败");
+            throw new com.aicourse.shared.web.exception.BusinessException("判分结果保存失败");
         }
     }
 

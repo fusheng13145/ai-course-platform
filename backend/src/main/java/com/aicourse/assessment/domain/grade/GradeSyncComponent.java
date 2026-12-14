@@ -1,7 +1,7 @@
 package com.aicourse.assessment.domain.grade;
 
-import com.aicourse.constant.ExamSessionStatus;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.ChapterItemProgress;
 import com.aicourse.learning.model.ChapterQuizAttempt;

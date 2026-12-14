@@ -1,18 +1,18 @@
 package com.aicourse.assessment.domain.question;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.ChapterItem;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamQuestion;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemMapper;
 import com.aicourse.assessment.infrastructure.ExamPaperMapper;
 import com.aicourse.assessment.infrastructure.ExamQuestionMapper;
 import com.aicourse.course.infrastructure.TaskMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.QuestionUsagesVO;

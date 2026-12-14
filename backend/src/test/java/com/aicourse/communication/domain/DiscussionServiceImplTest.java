@@ -11,12 +11,12 @@ import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionPostLike;
 import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.communication.model.DiscussionTopic;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostLikeMapper;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.communication.infrastructure.DiscussionTopicMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.communication.domain.DiscussionService;
 import com.aicourse.communication.domain.NotificationService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -345,7 +345,7 @@ class DiscussionServiceImplTest {
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
         page.setRecords(List.of(anonymous));
         when(topicMapper.selectPage(any(), any())).thenReturn(page);
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
 
         service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 2L, null, null, 1, 20),
@@ -386,7 +386,7 @@ class DiscussionServiceImplTest {
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 20, 1);
         page.setRecords(List.of(anonymous));
         when(topicMapper.selectPage(any(), any())).thenReturn(page);
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
 
         service.listTopics(new DiscussionService.TopicListQuery(1L, null, null, null, 1L, "MINE", null, 1, 20),
@@ -456,7 +456,7 @@ class DiscussionServiceImplTest {
     @DisplayName("重新打开-非作者学生被课程 ACL 拒绝")
     void reopenTopic_nonManager_forbidden() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, DiscussionTopic.STATUS_CLOSED));
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
 
         assertThrows(BusinessException.class, () -> service.reopenTopic(1L, auth(2L, "STUDENT")));
@@ -609,7 +609,7 @@ class DiscussionServiceImplTest {
     @DisplayName("标记精华-学生无权限抛异常")
     void markEssence_studentDenied() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any(Authentication.class));
         assertThrows(BusinessException.class, () -> service.markEssence(1L, true, auth(2L, "STUDENT")));
     }
@@ -640,7 +640,7 @@ class DiscussionServiceImplTest {
         p.setAuthorId(2L);
         when(postMapper.selectById(1L)).thenReturn(p);
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any(Authentication.class));
         assertThrows(BusinessException.class, () -> service.deletePost(1L, auth(9L, "STUDENT")));
     }
@@ -718,7 +718,7 @@ class DiscussionServiceImplTest {
     @DisplayName("关闭话题-非本课程教师被课程 ACL 拒绝 403")
     void closeTopic_teacherCrossCourseDenied() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any(Authentication.class));
 
         assertThrows(BusinessException.class, () -> service.closeTopic(1L, auth(9L, "TEACHER")));
@@ -729,7 +729,7 @@ class DiscussionServiceImplTest {
     @DisplayName("删除话题-非作者抛异常")
     void deleteTopic_noPermission() {
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "学生无权管理课程内容"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any(Authentication.class));
         assertThrows(BusinessException.class, () -> service.deleteTopic(1L, auth(9L, "STUDENT")));
     }
@@ -851,7 +851,7 @@ class DiscussionServiceImplTest {
         service.reply(1L, p, 2L, "STUDENT");
 
         verify(notificationService).publishEvent(
-                any(com.aicourse.event.NotificationEvent.class), isNull());
+                any(com.aicourse.communication.domain.NotificationEvent.class), isNull());
     }
 
     @Test
@@ -866,7 +866,7 @@ class DiscussionServiceImplTest {
         service.reply(1L, p, 2L, "STUDENT");
 
         verify(notificationService).publishEvent(
-                any(com.aicourse.event.NotificationEvent.class), isNull());
+                any(com.aicourse.communication.domain.NotificationEvent.class), isNull());
     }
 
     @Test
@@ -923,13 +923,13 @@ class DiscussionServiceImplTest {
         when(postMapper.selectById(5L)).thenReturn(post(5L));
         when(topicMapper.selectById(1L)).thenReturn(topic(1L, "OPEN"));
         Authentication student = auth(2L, "STUDENT");
-        doThrow(new BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "只有课程教师可评分"))
+        doThrow(new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "只有课程教师可评分"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), eq(student));
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.scorePost(5L, new java.math.BigDecimal("90"), student));
 
-        assertEquals(com.aicourse.common.ApiCode.FORBIDDEN, ex.getCode());
+        assertEquals(com.aicourse.shared.web.ApiCode.FORBIDDEN, ex.getCode());
         verify(postMapper, never()).update(any(), any());
     }
 

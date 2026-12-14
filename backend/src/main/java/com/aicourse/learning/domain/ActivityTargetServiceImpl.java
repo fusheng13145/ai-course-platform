@@ -1,11 +1,11 @@
 package com.aicourse.learning.domain;
 
-import com.aicourse.common.ActivityVisibility;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.security.ActivityVisibility;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.model.ExamTeachingClass;
 import com.aicourse.course.model.TaskTeachingClass;
 import com.aicourse.enrollment.model.TeachingClass;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.ExamTeachingClassMapper;
 import com.aicourse.course.infrastructure.TaskTeachingClassMapper;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;

@@ -48,11 +48,11 @@ class SilentCatchGuardTest {
 
     static {
         // 四种格式试错解析的固定控制流，最后一次失败会 throw IllegalArgumentException
-        WHITELIST.put("com/aicourse/util/LenientDateTimeParser.java", 4);
+        WHITELIST.put("com/aicourse/shared/web/LenientDateTimeParser.java", 4);
         // 答案解析回退（JSON→去引号→分隔符拆分），与 DDL 兼容口径一致，同方法其它分支已打日志
         WHITELIST.put("com/aicourse/assessment/domain/exam/ExamSessionGradingService.java", 2);
         // 同方法内已有 warn，重复记录无收益
-        WHITELIST.put("com/aicourse/exception/GlobalExceptionHandler.java", 1);
+        WHITELIST.put("com/aicourse/shared/web/exception/GlobalExceptionHandler.java", 1);
     }
 
     @Test

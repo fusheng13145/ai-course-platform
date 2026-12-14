@@ -6,7 +6,7 @@ import com.aicourse.identity.domain.AuthSessionComponent;
 import com.aicourse.identity.model.User;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.domain.AuthService;
 import com.aicourse.identity.domain.PermissionService;
 import com.aicourse.identity.domain.UserService;
@@ -40,9 +40,9 @@ class AuthControllerTest extends ControllerTestBase {
     @MockitoBean
     private UserService userService;
     @MockitoBean
-    private com.aicourse.common.CookieUtils cookieUtils;
+    private com.aicourse.shared.web.CookieUtils cookieUtils;
     @MockitoBean
-    private com.aicourse.util.ClientInfoResolver clientInfoResolver;
+    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
     @Test
     @DisplayName("登录-正常路径返回200，令牌写入HttpOnly Cookie并从响应体剥离")
@@ -73,7 +73,7 @@ class AuthControllerTest extends ControllerTestBase {
     void refresh_success() throws Exception {
         // 刷新令牌不再经请求体传递，而是从 HttpOnly Cookie（ai_course_refresh）读取，
         // 前端 JS 无法触碰，消除刷新令牌被 XSS 窃取复用的风险。
-        when(cookieUtils.readCookie(any(), eq(com.aicourse.util.JwtUtils.REFRESH_TOKEN_COOKIE)))
+        when(cookieUtils.readCookie(any(), eq(com.aicourse.shared.security.JwtUtils.REFRESH_TOKEN_COOKIE)))
                 .thenReturn("rt");
         java.util.Map<String, Object> refreshData = new java.util.HashMap<>();
         refreshData.put("token", "new-jwt-token");

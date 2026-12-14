@@ -1,16 +1,16 @@
 package com.aicourse.identity.api;
 
 import com.aicourse.identity.model.UserVO;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PagedResponse;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PagedResponse;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;
 import com.aicourse.identity.api.dto.AdminUpdateUserDTO;
 import com.aicourse.identity.api.dto.UserUpdateDTO;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.model.UserStatsVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;

@@ -1,6 +1,6 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.ContractPaths;
+import com.aicourse.shared.web.ContractPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -85,7 +85,7 @@ class RAGServiceImplTest {
         assertEquals(1, ((java.util.List<?>) ret.get("results")).size());
 
         // 类型化返回是问答主路径的判据来源：mode 必须原样透传，不能被序列化层丢掉
-        com.aicourse.integration.rag.RagContract.RagRetrievalResult typed = svc.retrieveTyped("梯度", null, 2);
+        com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult typed = svc.retrieveTyped("梯度", null, 2);
         assertEquals(ContractPaths.MODE_ENGINE, typed.mode());
         assertEquals(1, typed.results().size());
 

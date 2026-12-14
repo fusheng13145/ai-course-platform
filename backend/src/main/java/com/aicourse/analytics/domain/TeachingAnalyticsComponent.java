@@ -13,8 +13,8 @@ import com.aicourse.assessment.domain.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.constant.ExamSessionStatus;
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.ExamSessionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;

@@ -1,16 +1,16 @@
 package com.aicourse.learning.api;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.api.dto.LearningPathNodeCompleteDTO;
 import com.aicourse.learning.model.LearningPath;
 import com.aicourse.learning.model.LearningProgressVOs;
 import com.aicourse.learning.model.LearningPathNode;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.RoleUtil;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.RoleUtil;
 import com.aicourse.learning.domain.LearningPathNodeService;
 import com.aicourse.learning.domain.LearningPathService;
 import io.swagger.v3.oas.annotations.tags.Tag;

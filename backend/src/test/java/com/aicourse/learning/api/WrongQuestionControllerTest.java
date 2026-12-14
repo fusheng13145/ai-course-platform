@@ -54,7 +54,7 @@ class WrongQuestionControllerTest extends ControllerTestBase {
     void list_authorized_returns_success() throws Exception {
         // DUP-09 收敛后：控制器只转发 application 层，分页口径统一由 StudentLearningApplicationService 提供
         when(studentLearningApplicationService.wrongQuestionPage(eq(1L), eq(1L), eq(1), eq(1)))
-                .thenReturn(com.aicourse.common.PagedResponse.empty());
+                .thenReturn(com.aicourse.shared.web.PagedResponse.empty());
         mockMvc.perform(get("/wrong-questions?courseId=1&page=1&size=1").with(withUser(1L, "STUDENT", "TEACHER", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))

@@ -1,7 +1,7 @@
 package com.aicourse.application.submission;
 
 import com.aicourse.assessment.domain.submission.AssignmentQuestionComponent;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.assessment.api.dto.AssignmentSubmitDTO;
 import com.aicourse.assessment.api.dto.GradeDTO;
 import com.aicourse.assessment.api.dto.SubmissionCreateDTO;
@@ -10,9 +10,9 @@ import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.SubmissionAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.SubmissionAccessControl;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.SubmissionService;
@@ -230,7 +230,7 @@ class SubmissionApplicationServiceTest {
         assertEquals(13L, result.getId());
         verify(accessControl).assertManageable(13L, auth);
         verify(notificationService).publishEvent(org.mockito.ArgumentMatchers.argThat(event ->
-                event instanceof com.aicourse.event.NotificationEvent.SubmissionReturned e
+                event instanceof com.aicourse.communication.domain.NotificationEvent.SubmissionReturned e
                         && e.studentId().equals(77L) && e.taskId().equals(7L)
                         && "重做".equals(e.reason())), org.mockito.ArgumentMatchers.isNull());
     }

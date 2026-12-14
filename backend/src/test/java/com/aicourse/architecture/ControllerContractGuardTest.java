@@ -55,8 +55,6 @@ class ControllerContractGuardTest {
     private static final Path SOURCE_ROOT = Path.of("src", "main", "java");
 
     private static final Path JAVA_ROOT = SOURCE_ROOT.resolve("com/aicourse");
-    private static final Path ENTITY_DIR = JAVA_ROOT.resolve("entity");
-    private static final Path DTO_DIR = JAVA_ROOT.resolve("dto");
 
     /** {@code @RequestBody} 后面的类型（跳过 @Valid 等注解）。 */
     private static final Pattern REQUEST_BODY = Pattern.compile(
@@ -110,9 +108,8 @@ class ControllerContractGuardTest {
     @Test
     @DisplayName("控制器不得用 @RequestBody 直接接收实体")
     void noEntityInRequestBody() throws IOException {
-        Set<String> entityNames = new LinkedHashSet<>(simpleNames(ENTITY_DIR));
-        entityNames.addAll(simpleNamesUnder("model"));
-        assertFalse(entityNames.isEmpty(), "未扫到实体类，扫描口径可能失效: " + ENTITY_DIR.toAbsolutePath());
+        Set<String> entityNames = tableEntityNames();
+        assertFalse(entityNames.isEmpty(), "未扫到 @TableName 实体类，扫描口径可能失效");
 
         List<String> violations = new ArrayList<>();
         int scanned = 0;
@@ -136,8 +133,7 @@ class ControllerContractGuardTest {
     @Test
     @DisplayName("控制器入参类型必须是 DTO、命令模型、包装类型或本文件内声明的嵌套类")
     void requestBodyTypesAreDtoOrWrapper() throws IOException {
-        Set<String> payloadNames = new LinkedHashSet<>(simpleNames(DTO_DIR));
-        payloadNames.addAll(simpleNamesUnder("dto"));
+        Set<String> payloadNames = new LinkedHashSet<>(simpleNamesUnder("dto"));
         // B4：领域命令对象显式归 model/command，允许作为 @RequestBody；
         // 若同一简单名在 model 中是实体，上一条 noEntityInRequestBody 会先判红。
         payloadNames.addAll(simpleNamesUnder("command"));
@@ -190,6 +186,21 @@ class ControllerContractGuardTest {
         try (Stream<Path> files = Files.walk(JAVA_ROOT)) {
             return files.filter(p -> p.toString().endsWith("Controller.java")).toList();
         }
+    }
+
+    /** 全包内带 {@code @TableName} 的持久化实体简单名（B4 后分散在各域 model）。 */
+    private static Set<String> tableEntityNames() throws IOException {
+        Set<String> names = new LinkedHashSet<>();
+        try (Stream<Path> files = Files.walk(JAVA_ROOT)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String source = Files.readString(file, StandardCharsets.UTF_8);
+                if (source.contains("@TableName")) {
+                    String name = file.getFileName().toString();
+                    names.add(name.substring(0, name.length() - ".java".length()));
+                }
+            }
+        }
+        return names;
     }
 
     /** 全包按文件名找源码（B4 后 DTO 分散在各域 api/dto）。 */

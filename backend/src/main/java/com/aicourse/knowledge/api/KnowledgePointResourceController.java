@@ -1,7 +1,7 @@
 package com.aicourse.knowledge.api;
 
 import com.aicourse.application.knowledge.KnowledgePointResourceApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.knowledge.api.dto.KnowledgePointResourceBindDTO;
 import com.aicourse.knowledge.api.vo.KnowledgePointResourceBindVO;
 import com.aicourse.storage.model.ResourceVOs;

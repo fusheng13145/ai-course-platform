@@ -2,7 +2,7 @@ package com.aicourse.learning.domain;
 
 import com.aicourse.learning.model.LearningPath;
 import com.aicourse.learning.model.LearningPathNode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.learning.infrastructure.LearningPathMapper;
 import com.aicourse.learning.domain.LearningPathNodeService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;

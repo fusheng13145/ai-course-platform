@@ -1,7 +1,7 @@
 package com.aicourse.storage.api;
 
 import com.aicourse.storage.model.Resource;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.ResourceLifecycleService;

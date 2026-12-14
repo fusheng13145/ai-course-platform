@@ -2,11 +2,11 @@ package com.aicourse.ai.api;
 
 import com.aicourse.ai.domain.AiChatSessionServiceImpl;
 import com.aicourse.knowledge.domain.KnowledgePointService;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.ai.api.dto.QaAskDTO;
 import com.aicourse.ai.api.dto.QaContinueDTO;
 import com.aicourse.ai.model.AiChatSession;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.analytics.domain.AnalyticsService;
 import com.aicourse.ai.domain.AiChatSessionService;
@@ -57,7 +57,7 @@ class AIControllerSessionOwnershipTest {
     @Mock private AiChatSessionService aiChatSessionService;
     @Mock private LearningRecommendationService learningRecommendationService;
     @Mock private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
-    @Mock private com.aicourse.security.CourseAccessControl courseAccessControl;
+    @Mock private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @Mock private com.aicourse.application.ai.AiTutorContextService tutorContextService;
     @Mock private Authentication auth;
 
@@ -66,7 +66,7 @@ class AIControllerSessionOwnershipTest {
     @BeforeEach
     void setUp() {
         controller = new AIController(aiService, aiChatSessionService,
-                new com.aicourse.security.AIAccessSupport(courseAccessControl), tutorContextService);
+                new com.aicourse.shared.security.AIAccessSupport(courseAccessControl), tutorContextService);
         when(auth.getPrincipal()).thenReturn(5001L);
     }
 

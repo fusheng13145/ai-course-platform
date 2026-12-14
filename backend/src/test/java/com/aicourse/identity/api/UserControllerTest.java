@@ -4,7 +4,7 @@ import com.aicourse.testsupport.ControllerTestBase;
 
 import com.aicourse.identity.api.UserController;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.identity.model.User;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.DisplayName;

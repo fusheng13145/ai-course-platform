@@ -16,7 +16,7 @@ import com.aicourse.analytics.domain.LearnerAnalyticsComponent;
 import com.aicourse.analytics.domain.TeachingAnalyticsComponent;
 
 
-import com.aicourse.constant.SubmissionStatus;
+import com.aicourse.assessment.model.constant.SubmissionStatus;
 
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.Course;

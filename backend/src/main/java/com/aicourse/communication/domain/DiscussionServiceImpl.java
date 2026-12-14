@@ -2,19 +2,19 @@ package com.aicourse.communication.domain;
 
 import com.aicourse.analytics.model.CourseStatsVO;
 import com.aicourse.communication.model.DiscussionVOs;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionPostLike;
 import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.communication.model.DiscussionTopic;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostLikeMapper;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.communication.infrastructure.DiscussionTopicMapper;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.communication.domain.DiscussionService;
 import com.aicourse.assessment.domain.GradeService;
@@ -344,7 +344,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
                 continue;
             }
             notificationService.publishEvent(
-                    new com.aicourse.event.NotificationEvent.DiscussionMentioned(
+                    new com.aicourse.communication.domain.NotificationEvent.DiscussionMentioned(
                             mentionedId, topic.getId(), topicTitle, post.getId()),
                     post.getId() != null ? "DISCUSSION_MENTIONED:" + post.getId() + ":" + mentionedId : null);
         }
@@ -369,7 +369,7 @@ public class DiscussionServiceImpl extends ServiceImpl<DiscussionTopicMapper, Di
         String topicTitle = topic.getTitle() != null ? topic.getTitle() : "讨论";
         for (Long recipientId : recipients) {
             notificationService.publishEvent(
-                    new com.aicourse.event.NotificationEvent.DiscussionReplied(
+                    new com.aicourse.communication.domain.NotificationEvent.DiscussionReplied(
                             recipientId, topic.getId(), topicTitle, post.getId()),
                     post.getId() != null ? "DISCUSSION_REPLIED:" + post.getId() + ":" + recipientId : null);
         }

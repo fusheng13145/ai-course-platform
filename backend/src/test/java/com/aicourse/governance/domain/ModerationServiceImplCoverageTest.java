@@ -5,7 +5,7 @@ import com.aicourse.communication.model.DiscussionPost;
 import com.aicourse.communication.model.DiscussionReport;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.identity.model.User;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.storage.infrastructure.ResourceMapper;

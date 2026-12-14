@@ -1,12 +1,12 @@
 package com.aicourse.course.api;
 
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.course.api.dto.TaskRubricSaveDTO;
 import com.aicourse.course.model.Task;
 import com.aicourse.course.model.TaskRubricCriterion;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.common.ApiCode;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.TaskRubricService;
 import com.aicourse.course.domain.TaskService;
 import io.swagger.v3.oas.annotations.Operation;

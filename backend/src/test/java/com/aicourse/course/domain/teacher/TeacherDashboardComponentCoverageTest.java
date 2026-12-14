@@ -9,7 +9,7 @@ import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.ai.domain.AIService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;

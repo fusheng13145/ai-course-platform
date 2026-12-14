@@ -1,13 +1,13 @@
 package com.aicourse.governance.domain;
 
-import com.aicourse.common.JsonUtils;
+import com.aicourse.shared.persistence.JsonUtils;
 import com.aicourse.course.model.Course;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.identity.model.LoginLog;
 import com.aicourse.governance.model.OperationLog;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.identity.model.User;
-import com.aicourse.health.PythonServicesHealthIndicator;
+import com.aicourse.shared.web.health.PythonServicesHealthIndicator;
 import com.aicourse.course.infrastructure.CourseMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
 import com.aicourse.identity.infrastructure.LoginLogMapper;

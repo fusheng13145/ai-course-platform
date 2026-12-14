@@ -38,7 +38,7 @@ class CourseChapterControllerTest extends ControllerTestBase {
     private com.aicourse.course.domain.TeacherCourseService teachingService;
     /** 2026-11-13 对象级收口：章节读端点的课程归属/学生成员判定走 CourseAccessControl。 */
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.enrollment.domain.CourseEnrollmentService enrollmentService;
 
@@ -233,7 +233,7 @@ class CourseChapterControllerTest extends ControllerTestBase {
         owned.setId(1L);
         owned.setTeacherId(1L);
         when(courseService.getById(1L)).thenReturn(owned);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN,
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN,
                 "课程已结课归档，教学写入已冻结；查看、批阅与导出不受影响"))
                 .when(courseAccessControl).assertCourseNotArchivedById(1L);
 
@@ -294,7 +294,7 @@ class CourseChapterControllerTest extends ControllerTestBase {
     @DisplayName("GET /chapters/course/1 - 他课教师（无课程管理权）返回403且不查树")
     void getByCourse_crossCourseTeacher_forbidden_403() throws Exception {
         stubActiveCourse(1L, 1L);
-        doThrow(new com.aicourse.exception.BusinessException(com.aicourse.common.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "无权操作其他教师的课程"))
                 .when(courseAccessControl).assertCanManageCourse(eq(1L), any());
 
         mockMvc.perform(get("/chapters/course/1").with(withUser(9L, "TEACHER")))

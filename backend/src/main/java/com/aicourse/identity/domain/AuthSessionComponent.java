@@ -1,19 +1,19 @@
 package com.aicourse.identity.domain;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.identity.model.LoginLog;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.model.UserSession;
 import com.aicourse.identity.model.VerificationCode;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.identity.domain.LoginLogService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.identity.domain.VerificationCodeService;
-import com.aicourse.common.ClientInfo;
-import com.aicourse.util.JwtUtils;
+import com.aicourse.shared.security.ClientInfo;
+import com.aicourse.shared.security.JwtUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -285,7 +285,7 @@ public class AuthSessionComponent {
         // 修复 P1-12：刷新令牌轮换（rotation）——每次刷新生成全新 refreshToken 并作废旧值，
         // 窃取的刷新令牌最多生效一次，无法无限期接管会话。
         String newRefreshToken = UUID.randomUUID().toString().replace("-", "");
-        session.setSessionToken(com.aicourse.util.JwtUtils.sha256Hex(newToken));
+        session.setSessionToken(com.aicourse.shared.security.JwtUtils.sha256Hex(newToken));
         session.setRefreshToken(jwtUtils.sha256Hex(newRefreshToken));
         session.setLastActivity(LocalDateTime.now());
         userSessionService.updateById(session);
@@ -348,7 +348,7 @@ public class AuthSessionComponent {
                                          boolean rememberMe, LocalDateTime now, ClientInfo clientInfo) {
         UserSession session = new UserSession();
         session.setUserId(user.getId());
-        session.setSessionToken(com.aicourse.util.JwtUtils.sha256Hex(token));
+        session.setSessionToken(com.aicourse.shared.security.JwtUtils.sha256Hex(token));
         session.setRefreshToken(refreshToken);
         session.setIsActive(true);
         session.setIsCurrent(true);

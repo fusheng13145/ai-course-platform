@@ -1,12 +1,12 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.integration.ContractPaths;
-import com.aicourse.integration.rag.DisabledRagProvider;
-import com.aicourse.integration.rag.HttpRagProvider;
-import com.aicourse.integration.rag.RagContract;
-import com.aicourse.integration.rag.RagContract.RagAskRequest;
-import com.aicourse.integration.rag.RagContract.RagRetrievalResult;
-import com.aicourse.integration.rag.RagContract.RagRetrieveRequest;
+import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.ai.infrastructure.rag.DisabledRagProvider;
+import com.aicourse.ai.infrastructure.rag.HttpRagProvider;
+import com.aicourse.ai.infrastructure.rag.RagContract;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagAskRequest;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrievalResult;
+import com.aicourse.ai.infrastructure.rag.RagContract.RagRetrieveRequest;
 import com.aicourse.ai.domain.RAGService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;

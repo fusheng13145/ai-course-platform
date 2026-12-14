@@ -1,8 +1,8 @@
 package com.aicourse.ai.domain;
 
-import com.aicourse.exception.LLMUnavailableException;
-import com.aicourse.common.AiCallContext;
-import com.aicourse.llm.LLMProvider;
+import com.aicourse.shared.web.exception.LLMUnavailableException;
+import com.aicourse.ai.model.AiCallContext;
+import com.aicourse.ai.infrastructure.llm.LLMProvider;
 import com.aicourse.ai.domain.AiCallLogService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;

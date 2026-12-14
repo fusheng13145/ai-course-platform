@@ -1,7 +1,7 @@
 package com.aicourse.identity.api;
 
 import com.aicourse.application.permission.PermissionApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.identity.api.dto.RolePermissionSaveDTO;
 import com.aicourse.identity.model.RolePermissionVO;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -44,7 +44,7 @@ class GradeSyncControllerTest extends ControllerTestBase {
     private CourseService courseService;
 
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
 
     @MockitoBean
     private GradeAggregationService gradeAggregationService;

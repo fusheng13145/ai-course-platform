@@ -3,14 +3,14 @@ package com.aicourse.storage.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.AccessSupport;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.storage.model.Resource;
 import com.aicourse.storage.model.ResourceVOs;
 import com.aicourse.storage.model.ResourceVersion;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.AdminScopeGuard;
-import com.aicourse.security.CourseAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.AdminScopeGuard;
+import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.storage.domain.ResourceService;
 import com.aicourse.storage.domain.ResourceVersionService;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 import com.aicourse.storage.api.dto.ResourceVersionCreateDTO;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;

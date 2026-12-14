@@ -1,10 +1,10 @@
 package com.aicourse.application.question;
 
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.QuestionSaveDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.security.TeacherAccessGuard;
+import com.aicourse.shared.security.TeacherAccessGuard;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.TeacherQuestionVO;

@@ -3,17 +3,17 @@ package com.aicourse.assessment.api;
 import jakarta.validation.Valid;
 
 import com.aicourse.application.exam.ExamPaperApplicationService;
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.ApiResponse;
-import com.aicourse.common.PageSupport;
-import com.aicourse.common.PagedResponse;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.web.PageSupport;
+import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.model.command.AutoComposeDTO;
 import com.aicourse.assessment.api.dto.ExamPaperSaveDTO;
 import com.aicourse.assessment.model.ExamPaper;
 import com.aicourse.assessment.model.ExamPaperStatus;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ActivityVisibilityGuard;
-import com.aicourse.security.ExamPaperAccessControl;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ActivityVisibilityGuard;
+import com.aicourse.shared.security.ExamPaperAccessControl;
 import com.aicourse.assessment.domain.ExamPaperService;
 import com.aicourse.assessment.model.ExamKnowledgeAnalysisVO;
 import com.aicourse.assessment.model.ExamPaperDetailVO;
@@ -109,7 +109,7 @@ public class ExamPaperController {
         ExamPaper examPaper = examPaperService.getById(id);
         activityVisibilityGuard.assertVisibleExamPaper(examPaper, auth);
         // 学生只能看已发布试卷：草稿详情同样返回 404，避免按 id 枚举未发布试卷
-        if (!com.aicourse.security.RoleUtil.isTeacherOrAdmin(auth)
+        if (!com.aicourse.shared.security.RoleUtil.isTeacherOrAdmin(auth)
                 && !ExamPaperStatus.PUBLISHED.name().equalsIgnoreCase(examPaper.getStatus())) {
             throw new BusinessException(ApiCode.NOT_FOUND, "试卷不存在");
         }

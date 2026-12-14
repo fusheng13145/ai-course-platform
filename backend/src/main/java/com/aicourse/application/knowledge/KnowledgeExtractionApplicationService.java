@@ -1,7 +1,7 @@
 package com.aicourse.application.knowledge;
 
-import com.aicourse.common.ApiCode;
-import com.aicourse.common.JsonUtils;
+import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.persistence.JsonUtils;
 import com.aicourse.knowledge.model.PointType;
 import com.aicourse.knowledge.model.RelationType;
 import com.aicourse.knowledge.api.dto.KnowledgeExtractionApplyDTO;
@@ -9,7 +9,7 @@ import com.aicourse.knowledge.model.ChapterKnowledgePoint;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.knowledge.model.KnowledgePointRelation;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.knowledge.domain.ChapterKnowledgePointService;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.knowledge.domain.KnowledgePointRelationService;

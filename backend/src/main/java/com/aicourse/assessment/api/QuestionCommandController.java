@@ -1,12 +1,12 @@
 package com.aicourse.assessment.api;
 
 import com.aicourse.application.question.QuestionTraceApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.QuestionSaveDTO;
 import com.aicourse.assessment.model.TeacherQuestionVO;
 import com.aicourse.assessment.model.Question;
-import com.aicourse.security.CourseAccessControl;
-import com.aicourse.security.QuestionAccessSupport;
+import com.aicourse.shared.security.CourseAccessControl;
+import com.aicourse.shared.security.QuestionAccessSupport;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.identity.model.BatchImportResultVO;
 import io.swagger.v3.oas.annotations.Operation;

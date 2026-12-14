@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.aicourse.assessment.model.PlagiarismCheck;
 import com.aicourse.assessment.model.PlagiarismMatch;
 import com.aicourse.assessment.model.Submission;
-import com.aicourse.exception.BusinessException;
+import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.assessment.infrastructure.PlagiarismCheckMapper;
 import com.aicourse.assessment.infrastructure.SubmissionMapper;
 import com.aicourse.assessment.domain.PlagiarismCheckService;
@@ -24,7 +24,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.aicourse.common.ApiCode;
+import com.aicourse.shared.web.ApiCode;
 
 /**
  * 查重检测服务实现类

@@ -1,7 +1,7 @@
 package com.aicourse.governance.api;
 
-import com.aicourse.common.ApiResponse;
-import com.aicourse.security.AdminScopeGuard;
+import com.aicourse.shared.web.ApiResponse;
+import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.governance.domain.SystemService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

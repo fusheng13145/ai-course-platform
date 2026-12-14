@@ -3,8 +3,8 @@ package com.aicourse.identity.domain;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.aicourse.common.AdminScope;
-import com.aicourse.common.RoleConstants;
+import com.aicourse.shared.security.AdminScope;
+import com.aicourse.shared.security.RoleConstants;
 import com.aicourse.identity.model.RolePermission;
 import com.aicourse.identity.model.User;
 import com.aicourse.identity.infrastructure.RolePermissionMapper;

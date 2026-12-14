@@ -1,7 +1,7 @@
 package com.aicourse.knowledge.api;
 
 import com.aicourse.application.knowledge.KnowledgeSearchApplicationService;
-import com.aicourse.common.ApiResponse;
+import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.knowledge.api.vo.KnowledgeOverviewVO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;
 import io.swagger.v3.oas.annotations.tags.Tag;

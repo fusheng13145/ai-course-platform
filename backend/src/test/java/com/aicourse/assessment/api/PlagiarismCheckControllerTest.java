@@ -30,7 +30,7 @@ class PlagiarismCheckControllerTest extends ControllerTestBase {
 
     // 修复 B2：PlagiarismCheckController 新增对象级授权组件依赖，@WebMvcTest 需显式 mock
     @MockitoBean
-    private com.aicourse.security.SubmissionAccessControl submissionAccessControl;
+    private com.aicourse.shared.security.SubmissionAccessControl submissionAccessControl;
 
     // 修复 B2 残留：getStudentHistory 追加「教师—学生」归属校验，控制器新增选课服务依赖，需 mock
     @MockitoBean
@@ -201,7 +201,7 @@ class PlagiarismCheckControllerTest extends ControllerTestBase {
         check.setId(1L);
         check.setSubmissionId(5L);
         when(plagiarismCheckService.getById(1L)).thenReturn(check);
-        doThrow(new com.aicourse.exception.BusinessException(403, "无权访问该提交记录"))
+        doThrow(new com.aicourse.shared.web.exception.BusinessException(403, "无权访问该提交记录"))
                 .when(submissionAccessControl).assertReadable(eq(5L), any());
 
         mockMvc.perform(get("/plagiarism-checks/1").with(withUser(2L, "STUDENT")))

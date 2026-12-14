@@ -6,13 +6,13 @@ import com.aicourse.storage.domain.FileVirusScanService;
 import com.aicourse.storage.domain.ResourceLifecycleService;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.common.StorageLayout;
+import com.aicourse.shared.persistence.StorageLayout;
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
 import com.aicourse.storage.model.FileUploadSession;
 import com.aicourse.storage.model.Resource;
-import com.aicourse.exception.BusinessException;
-import com.aicourse.security.ResourceAccessSupport;
+import com.aicourse.shared.web.exception.BusinessException;
+import com.aicourse.shared.security.ResourceAccessSupport;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.storage.domain.FileStorageService;
@@ -91,7 +91,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 的 IOException（无法在不改生产代码前提下稳定注入磁盘故障）。所有落盘文件在用例内清理。</p>
  */
 @WebMvcTest({ResourceController.class, ResourceUploadController.class, ResourceMutationController.class})
-@Import(com.aicourse.security.ResourceAccessSupport.class)
+@Import(com.aicourse.shared.security.ResourceAccessSupport.class)
 class ResourceControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean
@@ -113,9 +113,9 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.enrollment.domain.TeachingClassService teachingClassService;
     @MockitoBean
-    private com.aicourse.security.AdminScopeGuard adminScopeGuard;
+    private com.aicourse.shared.security.AdminScopeGuard adminScopeGuard;
     @MockitoBean
-    private com.aicourse.security.CourseAccessControl courseAccessControl;
+    private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
     @MockitoBean
     private com.aicourse.storage.domain.FileUploadSessionService fileUploadSessionService;
     // 病毒扫描：/resources/upload 落盘前 fail-closed 检查，@WebMvcTest 需显式 mock（默认放行）
@@ -438,9 +438,9 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
 
     // ==================== 上传：直接调用补不可经 MVC 注入的异常面 ====================
 
-    private com.aicourse.security.ResourceAccessSupport accessSupport(CourseService cs,
+    private com.aicourse.shared.security.ResourceAccessSupport accessSupport(CourseService cs,
                                                                       CourseEnrollmentService es) {
-        return new com.aicourse.security.ResourceAccessSupport(cs, es, adminScopeGuard);
+        return new com.aicourse.shared.security.ResourceAccessSupport(cs, es, adminScopeGuard);
     }
 
     private ResourceController directController(ResourceService rs, CourseService cs,
