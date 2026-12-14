@@ -186,7 +186,7 @@ python scripts/audit-stats.py
 | 优先级 | 事项 | 去向 |
 | --- | --- | --- |
 | **P0** | 结题材料：三指标实测、数据集/标注、研究报告/测试报告/论文/软著 | `docs/当前状态与待办.md` §3 K-01–K-04 |
-| **P1** | 前端尾量：C-07 完整 e2e 连续 3 轮、P-12 XSS 处置（P-10 外层路由已于 2026-11-19 收口） | 同上 §5 |
+| **P1** | 前端尾量：已清（C-07 连续 3 轮、P-12 XSS 五项均于 2026-12-14 收口） | 同上 §5 |
 | **P1** | 目标环境上线闭环：E-01 起栈、E-03 备份异地、E-04 告警演练 | 同上 §4 |
 | **P2** | DB squash、泛化平台 / 多课程、`.git` 瘦身 | 同上 §4 |
 
@@ -415,4 +415,4 @@ python scripts/sync-kg-to-python.py <courseId>
 - 空态一行 `<b>`，错误态一行 + 重试；不写「XX 会出现在这里」。
 - 视觉：一套系统字族、四档字号（22／14／13／12）、无衬线标题；`space.css` 是唯一氛围层（浅色渐变地 + 玻璃面板 + 青绿单色 `#106f63`，整页 1380 居中、左右 22px，面板 22／卡片 16／控件 12／浮层 26／芯片 999），基础层 app/workbench 仍无渐变／辉光；动效边界——入场仅页级轻浮现，卡片悬浮 2–3px + 阴影，`prefers-reduced-motion` 统一降级。
 - 退役类名（模板出现即红）：`page-kicker`／`page-sub`／`card-kicker`／`card-sub`／`card-hint`／`ai-caveat`／`eyebrow`／`lede`／`av-*`（story／feat／motto）。
-- 守卫：`frontend/src/ui/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）。规则全文见 `docs/开发规范.md` §2.2。
+- 守卫：`frontend/src/design/__tests__/copyLaw.test.ts`（文案，含阴性对照）＋ `visualLaw.test.ts`（静态视觉）；XSS 面 `xssSurface.test.ts` ＋ `shared/utils/sanitize.test.ts`；nginx⇄后端安全头同口径 `app/__tests__/securityHeadersParity.test.ts`。规则全文见 `docs/开发规范.md` §2.2。

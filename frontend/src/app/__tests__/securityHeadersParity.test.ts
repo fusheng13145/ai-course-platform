@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -12,10 +12,27 @@ import { join } from 'node:path'
  */
 
 const NGINX = readFileSync(join('..', 'frontend', 'nginx.conf'), 'utf-8')
-const SECURITY = readFileSync(
-  join('..', 'backend', 'src', 'main', 'java', 'com', 'aicourse', 'config', 'SecurityConfig.java'),
-  'utf-8',
-)
+
+/**
+ * 按类名在 `backend/src/main/java` 下定位源文件，而不是写死包路径。
+ * 理由：B4-J2 把 `com.aicourse.config` 并到 `com.aicourse.shared.config` 后，本守卫
+ * 曾因路径写死直接抛 ENOENT（整文件红、但不是断言失败）；类会随包结构调整搬家，
+ * 类名才是稳定标识。
+ */
+function locateJavaSource(fileName: string, root = join('..', 'backend', 'src', 'main', 'java')) {
+  const queue = [root]
+  while (queue.length > 0) {
+    const dir = queue.shift()!
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) queue.push(full)
+      else if (entry.name === fileName) return full
+    }
+  }
+  throw new Error(`在 ${root} 下找不到 ${fileName}`)
+}
+
+const SECURITY = readFileSync(locateJavaSource('SecurityConfig.java'), 'utf-8')
 
 /** 取出 policyDirectives(...) 里被 + 拼接的所有字面量，按声明顺序拼回一条策略串。 */
 function cspFromJava(): string {
