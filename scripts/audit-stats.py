@@ -100,9 +100,9 @@ def read_source(path: str, label: str) -> str:
     return read(path)
 
 
-# 前端路由源：当前唯一入口是 `src/ui/router.ts`（`src/router/index.ts` 已随旧端下线摘除）。
+# 前端路由源：当前唯一入口是 `src/app/router.ts`（`src/router/index.ts` 与 `src/ui/router.ts` 为历史候选）。
 # 保留候选列表只为让「又搬了一次家」时仍能报出可读诊断，而不是猜一个路径。
-FRONT_ROUTE_SOURCES = ["src/ui/router.ts", "src/router/index.ts"]
+FRONT_ROUTE_SOURCES = ["src/app/router.ts", "src/router/index.ts", "src/ui/router.ts"]
 
 
 def strip_comment_lines(text: str) -> str:
@@ -360,7 +360,13 @@ def audit() -> dict:
     d["frontend_vue"] = len(walk_files(os.path.join(FRONT, "src"), lambda f: f.endswith(".vue")))
     d["frontend_test_ts"] = len(walk_files(os.path.join(FRONT, "src"), lambda f: f.endswith(".test.ts")))
     d["frontend_test_js"] = len(walk_files(os.path.join(FRONT, "src"), lambda f: f.endswith(".test.js")))
-    d["frontend_api_modules"] = len(walk_files(os.path.join(FRONT, "src/api"), lambda f: f.endswith(".ts") and not f.endswith(".test.ts")))
+    api_files = [
+        *glob.glob(os.path.join(FRONT, "src/shared/api/*.ts")),
+        *glob.glob(os.path.join(FRONT, "src/features/*/api/*.ts")),
+    ]
+    d["frontend_api_modules"] = len(
+        [f for f in api_files if not f.endswith(".test.ts") and "__tests__" not in f]
+    )
     # 路由条数：口径仍是「`path:` 后接引号的字面量」，与手册「前端路由 path: 条数」一一对应；
     # TS 类型签名 `path: string,` 因冒号后不是引号而天然不计入。
     route_src = next(
