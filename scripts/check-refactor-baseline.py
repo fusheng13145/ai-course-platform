@@ -39,7 +39,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE_NAME = "refactor-baseline.json"
 
-SCAN_ROOTS = ("backend/src", "frontend/src", "frontend/e2e", "python-services", "scripts")
+SCAN_ROOTS = (
+    "backend/src",
+    "frontend/src",
+    "frontend/e2e",
+    "ai-engine/src",
+    "ai-engine/tests",
+    "scripts",
+)
 EXCLUDE_DIRS = {
     "__pycache__",
     "node_modules",

@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-Q-03 双引擎收敛护栏（8501 承载 deepgraph + 原 8002 知识库）
+Q-03 检索双策略共存护栏（Hub 8600 同时承载文档图与语料）
 ==========================================================
 
-用户裁定：接受 8501 单点，但**功能只能升级不能降级**。本文件就是这条裁定的机器证据：
+用户裁定：接受单点承载，但**功能只能升级不能降级**。本文件就是这条裁定的机器证据：
 
 1. `test_engine_source_markers_present`——搬迁后的 `knowledge_engine.py` 必须保留
    混合检索（BM25+向量+RRF）、HyDE、Cross-Encoder 重排与索引生命周期的实现标记，
    从根上排除「搬迁时顺手改算法」的可能（能力降级最常见就发生在这里）。
    2026-11-25（阶段3）：退役副本 `rag_service/` 已物理删除，原先的对端逐行比对
    改为源码标记守卫（无对端文件可比的现实下，仍能钉住算法面）。
-2. `test_all_8002_routes_exist_on_merged_app`——原 8002 的 8 个 `/api/v1/rag/*`
+2. `test_all_8002_routes_exist_on_merged_app`——语料策略的 8 个 `/api/v1/rag/*`
    端点（路径+方法）逐条出现在合并 app 上（黄金清单，来自 Java `ContractPaths.RAG_*`）。
-3. `test_deepgraph_routes_unchanged`——原 8501 的 deepgraph 端点一个不少
+3. `test_deepgraph_routes_unchanged`——文档图端点在 Hub 上一个不少
    （收敛不能反向把 deepgraph 端点挤掉）。
 4. `test_merged_smoke_*`——合并 app 上知识库端点真实可用（CRUD/降级语义）。
 5. `test_two_engines_stores_are_separate`——两个引擎的语料目录互不覆盖
@@ -74,12 +74,12 @@ def test_knowledge_engine_keeps_engine_identity():
         assert hasattr(knowledge_engine, name), f"引擎搬迁丢失能力: {name}"
 
 
-# ---------------- 2/3. 端点集合：原 8002 的 8 端点全在，deepgraph 不少 ----------------
+# ---------------- 2/3. 端点集合：语料策略 8 端点全在，文档图不少 ----------------
 _HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options", "trace"}
 
-# 原 8002 的 8 个端点 × 方法 = Java `ContractPaths.RAG_*` 的权威口径，逐条点名。
+# 语料策略的 8 个端点 × 方法 = Java `ContractPaths.RAG_*` 的权威口径，逐条点名。
 # 2026-11-25（阶段3）：不再从已删除的 rag_service.py 动态取集合，改为此处写成黄金清单，
-# 任何一条在 8501 上消失都会因为「能力降级」而失败。
+# 任何一条在 Hub 上消失都会因为「能力降级」而失败。
 _RAG_GOLDEN = {
     ("/api/v1/rag/health", "GET"),
     ("/api/v1/rag/documents", "GET"),
@@ -112,10 +112,10 @@ def _api_signatures(app):
     return out
 
 
-def test_all_8002_routes_exist_on_merged_app():
+def test_all_corpus_routes_exist_on_merged_app():
     merged = _api_signatures(retrieval_app)
     missing = sorted(_RAG_GOLDEN - merged)
-    assert not missing, f"合并服务缺少原 8002 端点（能力降级）: {missing}"
+    assert not missing, f"合并服务缺少语料策略端点（能力降级）: {missing}"
     # 反向确认：/api/v1/rag 的路径集合不多不少（多出来的端点必须先改契约再改这里）
     merged_rag_paths = {p for p, _ in merged if p.startswith("/api/v1/rag")}
     assert merged_rag_paths == {p for p, _ in _RAG_GOLDEN}, (
@@ -124,7 +124,7 @@ def test_all_8002_routes_exist_on_merged_app():
 
 
 def test_deepgraph_routes_unchanged():
-    """收敛只允许在 8501 上加端点，不许动 deepgraph 既有端点。"""
+    """收敛只允许在 Hub 上加端点，不许动文档图既有端点。"""
     expected = {
         "/api/v1/deepgraph/health",
         "/api/v1/deepgraph/ingest",
@@ -156,7 +156,7 @@ def test_merged_smoke_health_reports_both_layers():
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    # engine 的 7 个键是 8002 契约面（勿加字段），数据目录信息在顶层
+    # engine 的 7 个键是语料策略契约面（勿加字段），数据目录信息在顶层
     assert set(body["engine"]) == {"available", "functional", "dep_errors", "embed_model",
                                    "version", "hyde", "rerank"}
     assert body["data_dir"], "合并后必须暴露语料落盘位置（迁移排障用）"

@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from ..core.paths import legacy_finetune_dir, resolve_data_dir
+from ..core.paths import resolve_data_dir
 from .config import ENGINE_VERSION
 from .errors import StoreCorruptedError
 from .storage import atomic_write_text, quarantine_corrupt
@@ -35,8 +35,8 @@ _CANCEL_FLAGS: dict[str, bool] = {}
 
 
 def data_dir() -> Path:
-    """数据目录：显式 `FT_DATA_DIR` > 统一根 > `data/fine_tuning` > 旧 `fine_tune_service/data`。"""
-    return resolve_data_dir(("FT_DATA_DIR",), "fine_tuning", legacy_finetune_dir())
+    """数据目录：显式 `FT_DATA_DIR` > 统一根 > 默认 `ai-engine/data/fine_tuning`。"""
+    return resolve_data_dir(("FT_DATA_DIR",), "fine_tuning")
 
 
 def now_iso() -> str:

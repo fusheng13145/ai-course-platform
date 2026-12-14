@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """AI 引擎包边界守卫（ai-engine 新布局）。
 
-为什么需要：`ai-engine` 是新的唯一实现根，旧 `python-services` 只保留为回滚基线。
-如果没有机械守卫，后续改动很容易把实现写回旧目录，或让新包反向依赖旧包，
+为什么需要：`ai-engine` 是唯一实现根；旧 `python-services` 已于 2026-12-14 删除。
+如果没有机械守卫，后续改动很容易把实现写回旧路径，或让新包反向依赖旧包，
 最终形成两套真相。
 
 本守卫只钉“结构边界”，不替代行为测试：
 
 1. 三类能力切片（knowledge_graph / retrieval / fine_tuning）与组合根必须存在；
-2. 旧包的已知入口必须不存在（不是薄 wrapper）；
+2. 旧目录必须整体不存在（不是薄 wrapper，也不是回滚基线）；
 3. `src/aicourse_ai` 内不得 import 旧 `aicourse_engine` 或旧顶层目录；
 4. 组合根 `app.py` 的 `_ROUTES` 必须全部指向新包。
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "ai-engine"
 SRC = ENGINE / "src" / "aicourse_ai"
-OLD = ROOT / "python-services" / "src" / "aicourse_engine"
+LEGACY_ROOT = ROOT / "python-services"
 
 REQUIRED_PACKAGES = (
     SRC / "app.py",
@@ -44,21 +44,6 @@ TOP_LEVEL_ALLOWED = {
     "fine_tuning",
 }
 
-REMOVED_ENTRIES = (
-    ROOT / "python-services" / "kg_service" / "kg_service.py",
-    ROOT / "python-services" / "kg_service" / "kg_store.py",
-    ROOT / "python-services" / "kg_service" / "ipa.py",
-    ROOT / "python-services" / "kg_service" / "irem.py",
-    ROOT / "python-services" / "fine_tune_service" / "lora_service.py",
-    ROOT / "python-services" / "fine_tune_service" / "lora_engine.py",
-    ROOT / "python-services" / "fine_tune_service" / "ft_llm.py",
-    ROOT / "python-services" / "engine_hub" / "hub.py",
-    ROOT / "python-services" / "deepgraph_rag" / "api_server.py",
-    ROOT / "python-services" / "deepgraph_rag" / "runtime_state.py",
-    ROOT / "python-services" / "deepgraph_rag" / "knowledge_engine.py",
-    ROOT / "python-services" / "deepgraph_rag" / "knowledge_api.py",
-)
-
 LEGACY_IMPORT_RE = re.compile(
     r"^\s*(?:from|import)\s+(aicourse_engine|kg_service|deepgraph_rag|fine_tune_service|engine_hub)(?:[.\s]|$)",
     re.MULTILINE,
@@ -71,9 +56,9 @@ def test_required_package_entrypoints_exist() -> None:
     assert not missing, f"新引擎入口缺失：{missing}"
 
 
-def test_legacy_entries_are_gone() -> None:
-    leftovers = [str(p.relative_to(ROOT)) for p in REMOVED_ENTRIES if p.exists()]
-    assert not leftovers, "旧目录入口仍在（旧包未收口）：" + "；".join(leftovers)
+def test_legacy_tree_is_gone() -> None:
+    """旧目录必须整体不存在：留一层“兼容 wrapper”就会长回第二套真相。"""
+    assert not LEGACY_ROOT.exists(), f"旧回滚目录仍在：{LEGACY_ROOT}"
 
 
 def test_new_package_does_not_import_legacy_package() -> None:

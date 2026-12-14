@@ -37,7 +37,7 @@ def test_owned_modules_do_not_import_streamlit(module):
         if line.strip() and not line.strip().startswith("#")
     ]
     assert not any(re.match(r"\s*(import|from)\s+streamlit", line) for line in code_lines), (
-        f"{module} 不得再 import streamlit：8501 是 FastAPI 服务，不需要 UI 依赖"
+        f"{module} 不得再 import streamlit：文档图子应用是 FastAPI 服务，不需要 UI 依赖"
     )
 
 

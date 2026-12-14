@@ -414,7 +414,7 @@ def test_order_detector_negative_control():
 def test_engine_subprocess_is_started_with_the_service_venv_interpreter():
     """形态守卫：一键启动器构造 uvicorn 命令时必须把服务自己的解释器传下去。
 
-    漏传就回落到 `sys.executable`（系统 Python），而重依赖只装在 `python-services/<svc>/.venv`，
+    漏传就回落到 `sys.executable`（系统 Python），而重依赖只装在 `ai-engine/.venv`，
     结果是端口在听、health 也 200、检索却恒为降级——典型静默假绿（2026-11-13 真跑踩中）。
     """
     body = function_source("start_engine")

@@ -6,7 +6,7 @@
 1. **文件名只由内容身份决定**：`sha1(文档名)[:16]` 做前缀，避免中文/空格/斜杠
    文件名在 Windows 与容器里出现非法路径。
 2. **不依赖 Streamlit**：只认 `DG_DATA_DIR` / `AICOURSE_ENGINE_DATA_DIR` 或
-   `aicourse_engine.data_paths` 的旧目录回退，进程与请求之间没有隐式会话状态。
+   `aicourse_ai.core.paths` 的默认根，进程与请求之间没有隐式会话状态。
 3. **读取一律容错**：文件缺失/损坏返回 None 或空表，由上层按「无数据」降级，
    绝不用异常打断接口。
 """
@@ -20,10 +20,9 @@ import re
 import shutil
 from typing import Any, Dict, List, Optional
 
-from aicourse_ai.core.paths import legacy_deepgraph_dir, resolve_data_dir
+from aicourse_ai.core.paths import resolve_data_dir
 # 数据根由 `aicourse_ai.core.paths` 单点裁决：显式 DG_DATA_DIR > 统一根 >
-# `ai-engine/data/document_graph` > 迁移期旧 `python-services/deepgraph_rag/data`。
-_HERE = legacy_deepgraph_dir()
+# `ai-engine/data/document_graph`。
 
 
 def _resolve_data_dir() -> str:
@@ -31,7 +30,6 @@ def _resolve_data_dir() -> str:
         resolve_data_dir(
             ("DG_DATA_DIR", "DEEPGRAPH_DATA_DIR"),
             "document_graph",
-            _HERE,
         )
     )
 

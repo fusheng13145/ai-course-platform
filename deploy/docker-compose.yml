@@ -460,18 +460,18 @@ services:
   # 【2026-11-24 端口统一】原先 kg(8001) / deepgraph+知识库(8501) / ft(8003) 各占一个端口、
   # 各一个容器；现由一个 uvicorn 进程承载全部能力，对外只有 8600 一个口。
   #
-  # 合并方式（详见 python-services/src/aicourse_engine/runtime/hub.py 头注）：
-  #   · 按**原始 path 前缀**把请求交给各子 app 的 ASGI 可调用对象，前缀不剥离 →
+  # 合并方式（详见 ai-engine/src/aicourse_ai/main.py 头注）：
+  #   · 按**原始 path 前缀**把请求交给各能力子 app 的 ASGI 可调用对象，前缀不剥离 →
   #     契约路径一字不变，Java 侧只改 host:port（KG_BASE_URL/RAG_BASE_URL/FT_BASE_URL）；
   #   · 不复制 Route，因此各子 app 自己的 `@middleware("http")`（X-Internal-Key 内部认证）
   #     与 exception_handler（503 降级体/422/存储损坏降级体）原样生效；
-  #   · 三套 requirements 并集装在同一镜像（python-services/deploy/requirements/hub.txt 用 -r 引用五份，
+  #   · 三套 requirements 并集装在同一镜像（ai-engine/deploy/requirements/all.txt 用 -r 引用，
   #     版本号只有一处事实源）。
   # legacy 三端口编排已于 2026-12-04 退役：本服务是唯一引擎入口，不保留回滚 profile。
   engine-hub:
     build:
-      context: ../python-services
-      dockerfile: deploy/Dockerfile.hub
+      context: ../ai-engine
+      dockerfile: deploy/Dockerfile
     image: aicourse/engine-hub:local
     container_name: aicourse-engine-hub
     # 资源上限：合并后三套模型（torch + faiss + cross-encoder + jieba/BM25）在同一进程，
@@ -502,10 +502,10 @@ services:
       HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
       TZ: Asia/Shanghai
-      # ---- 数据目录：三套各自落在 /app/data 下的独立子目录，互不覆盖 ----
-      DG_DATA_DIR: /app/data
-      RAG_DATA_DIR: /app/data/rag
-      FT_DATA_DIR: /app/data/ft
+      # ---- 数据目录：三能力各自落在 /app/data 下的独立子目录，互不覆盖 ----
+      DG_DATA_DIR: /app/data/document_graph
+      RAG_DATA_DIR: /app/data/knowledge_base
+      FT_DATA_DIR: /app/data/fine_tuning
       # ---- KG 能力 ----
       KG_BACKEND: ${KG_BACKEND:-neo4j}
       NEO4J_URI: bolt://neo4j:7687
@@ -531,10 +531,10 @@ services:
     ports:
       - "${ENGINE_HUB_HOST_BIND:-127.0.0.1}:${ENGINE_HUB_HOST_PORT:-8600}:8600"
     volumes:
-      - dg-data:/app/data
-      # 原 8002 的知识库语料卷：收敛后挂在 /app/data 的子目录（与 deepgraph 的索引互不覆盖）
-      - rag-data:/app/data/rag
-      - ft-data:/app/data/ft
+      - dg-data:/app/data/document_graph
+      # 知识库语料卷：与文档图、微调数据分卷，互不覆盖
+      - rag-data:/app/data/knowledge_base
+      - ft-data:/app/data/fine_tuning
       - hf-cache:/models/hf
     healthcheck:
       # 探聚合端点：三能力状态在 body.services[].ready 里如实上报（降级不隐藏）

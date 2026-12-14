@@ -7,9 +7,8 @@
 双实例分叉限流与日志，DR-36 实测）、`.env` 显式写 `KG_ENABLED=false` 却被忽略。
 起进程与等端口这些 IO 由真跑取证（见手册 §18.5），不在这里打桩假装验证。
 
-运行：`python -m pytest scripts/tests -q`（必须在仓库根执行；本仓没有
-`python-services/` 之外的聚合 pytest 运行，CI 的两个 python 作业只扫各自服务目录，
-所以本文件不会被 CI 收录——已作为缺口上报项目主，不擅自改共享的 ci.yml）。
+运行：`python -m pytest scripts/tests -q`（必须在仓库根执行；本仓的 Python 作业
+按 `ai-engine/tests` 与 `scripts/tests` 两套聚合入口跑，不再指向已删除的旧服务目录）。
 """
 
 import importlib.util
@@ -58,6 +57,22 @@ def test_parse_env_strips_comments_blank_and_quotes():
     assert parsed["NEO4J_HOME"] == "D:\\neo4j"
     assert parsed["NO_VALUE_KEY"] == ""
     assert "# comment line" not in " ".join(parsed)
+
+
+def test_engine_data_root_derives_from_the_application_root(tmp_path):
+    """运行数据只能有一个根：引擎未显式配置时必须落在 `AICOURSE_DATA_DIR/engine`。"""
+    assert eng.engine_data_root({"AICOURSE_DATA_DIR": str(tmp_path)}) == str(tmp_path / "engine")
+    # 显式引擎根优先，不被应用根覆盖
+    explicit = str(tmp_path / "custom-engine")
+    assert eng.engine_data_root(
+        {"AICOURSE_DATA_DIR": str(tmp_path), "AICOURSE_ENGINE_DATA_DIR": explicit}
+    ) == explicit
+    # 相对路径按仓库根解析，不能按引擎工作目录 `ai-engine/src` 解析
+    assert eng.engine_data_root({"AICOURSE_DATA_DIR": "./data/aicourse-platform"}) == str(
+        ROOT / "data" / "aicourse-platform" / "engine"
+    )
+    # 两个根都没有时不擅自造路径
+    assert eng.engine_data_root({}) == ""
 
 
 def test_effective_api_key_rejects_placeholder_but_accepts_real_shape():
@@ -297,9 +312,9 @@ def test_engine_export_list_covers_every_var_the_engines_read():
 
 
 def test_uvicorn_command_uses_current_interpreter_and_loopback_only():
-    cmd = eng.uvicorn_command("aicourse_engine.runtime.hub:app", 8600, python_exe=r"C:\py\python.exe")
+    cmd = eng.uvicorn_command("aicourse_ai.main:app", 8600, python_exe=r"C:\py\python.exe")
     assert cmd[:3] == [r"C:\py\python.exe", "-m", "uvicorn"]
-    assert "aicourse_engine.runtime.hub:app" in cmd
+    assert "aicourse_ai.main:app" in cmd
     # 两个引擎都无鉴权，绑 0.0.0.0 等于把图谱写接口开放到局域网
     assert "127.0.0.1" in cmd and "--host" in cmd
     assert "0.0.0.0" not in cmd
@@ -332,7 +347,7 @@ def test_venv_python_checks_the_file_system_with_a_file_test(tmp_path):
     拿它判 `python.exe` 会恒为 False —— 启动器就会一直静默回落到系统解释器（2026-11-13 实测踩中）。
     """
     sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
-    exe = tmp_path.joinpath("python-services", "fine_tune_service", ".venv", *sub)
+    exe = tmp_path.joinpath("ai-engine", ".venv", *sub)
     exe.parent.mkdir(parents=True)
     exe.write_text("", encoding="utf-8")
     assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: True) == str(exe)
@@ -346,22 +361,20 @@ def test_engine_python_is_the_shared_decision_both_launchers_use():
     assert eng.engine_python("hub") == (eng.venv_python("hub") or sys.executable)
 
 
-def test_hub_venv_skips_candidates_without_heavy_deps(tmp_path):
-    """回归：只判目录存在会选中 `kg_service\\.venv`（缺 requests/numpy/torch），
-    hub 起来后 KG/DeepGraph/知识库全部 import 失败、端口却正常——静默降级。
-    这里用探测函数模拟「候选一缺依赖、候选二齐全」。"""
+def test_hub_venv_only_uses_the_engine_owned_venv(tmp_path):
+    """旧 `python-services` 回滚目录删除后，解释器候选不得再指回去。
+
+    只判目录存在会选中缺依赖的 venv；hub 起来后 KG/检索/微调全部 import 失败、
+    端口却正常——静默降级。因此既要有依赖实测，也要把候选集合钉死在 `ai-engine/.venv`。
+    """
+    assert eng.HUB_VENV_CANDIDATES == ("ai-engine/.venv",)
     sub = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
-    for name in ("kg_service", "fine_tune_service"):
-        exe = tmp_path.joinpath("python-services", name, ".venv", *sub)
-        exe.parent.mkdir(parents=True)
-        exe.write_text("", encoding="utf-8")
+    exe = tmp_path.joinpath("ai-engine", ".venv", *sub)
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
 
-    def probe(path):
-        return "fine_tune_service" in path
-
-    chosen = eng.venv_python("hub", root=tmp_path, probe_hub=probe)
-    assert chosen and "fine_tune_service" in chosen
-    # 全部候选都缺依赖 -> None，让调用方回落启动器解释器而不是带病启动
+    assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: True) == str(exe)
+    # 解释器文件存在但依赖探测失败 -> None，让调用方回落启动器解释器而不是带病启动
     assert eng.venv_python("hub", root=tmp_path, probe_hub=lambda p: False) is None
 
 

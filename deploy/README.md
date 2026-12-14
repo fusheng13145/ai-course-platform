@@ -54,7 +54,7 @@ docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-com
 docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.ghcr.yml up -d --no-build
 ```
 
-> Compose 以“第一个 `-f` 文件所在目录”为项目目录，因此本文件里的相对路径都按 `deploy/` 解析：构建上下文是 `../backend` / `../frontend` / `../python-services`，脚本挂载是 `../scripts/...`，监控与密钥是 `./monitoring/...` / `./secrets/...`。
+> Compose 以“第一个 `-f` 文件所在目录”为项目目录，因此本文件里的相对路径都按 `deploy/` 解析：构建上下文是 `../backend` / `../frontend` / `../ai-engine`，脚本挂载是 `../scripts/...`，监控与密钥是 `./monitoring/...` / `./secrets/...`。
 
 ---
 
@@ -64,9 +64,9 @@ docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-com
 | --- | --- | --- |
 | `backend/Dockerfile` + `backend/.dockerignore` | 后端镜像（Maven 构建 → JRE 运行，UID 10001） | Docker 的 `.dockerignore` 只从**构建上下文根目录**读取；`COPY pom.xml` / `COPY src` 也相对上下文。搬到 `deploy/` 会同时破坏忽略规则与复制路径。 |
 | `frontend/Dockerfile` + `frontend/.dockerignore` | 前端镜像（Vite 构建 → nginx 运行） | 同上；运行期配置 `frontend/nginx.conf` 也被 Dockerfile 复制。 |
-| `python-services/deploy/Dockerfile.hub` + `python-services/deploy/requirements/` | EngineHub 单口镜像（:8600，承载 KG / DeepGraph+RAG / LoRA） | 构建上下文仍是 `python-services/`；镜像只 COPY `src/aicourse_engine` 包，依赖清单统一在 `deploy/requirements/`（`hub.txt` 用 `-r` 引用同目录五份清单）。Compose 已用 `dockerfile: deploy/Dockerfile.hub` 指向它。 |
+| `ai-engine/deploy/Dockerfile` + `ai-engine/deploy/requirements/` | EngineHub 单口镜像（:8600，承载 KG / 检索 / LoRA） | 构建上下文是 `ai-engine/`；镜像 COPY `src/aicourse_ai` 包，依赖清单按能力分文件，`all.txt` 用 `-r` 合并。Compose 已用 `context: ../ai-engine` + `dockerfile: deploy/Dockerfile` 指向它。 |
 
-`python-services/{kg_service,fine_tune_service,engine_hub,deepgraph_rag}/` 旧目录不再承载运行代码；`Dockerfile*` 与 `requirements*.txt` 已迁入 `python-services/deploy/`，剩余目录只保留既有 `.venv` 与运行数据（C4 收口时只删除跟踪文件，不动物理数据）。
+旧 `python-services/` 已于 2026-12-14 删除：运行数据迁入 `data/aicourse-platform/engine/{knowledge_base,document_graph,fine_tuning}`，解释器由 `ai-engine/.venv` 承担。
 
 ---
 

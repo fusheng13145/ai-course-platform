@@ -1,4 +1,4 @@
-"""8003 契约护栏：路径与字段名以 `ContractPaths.java:63-70` 与手册 §37 为准。
+"""微调能力契约护栏：路径与字段名以 `ContractPaths.java:63-70` 与手册 §37 为准。
 CI 作业 `python-fine-tune-contract` 守护本文件，演进引擎逻辑时不得破坏端点形状。"""
 import json
 from pathlib import Path

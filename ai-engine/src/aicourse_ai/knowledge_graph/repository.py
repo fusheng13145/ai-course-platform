@@ -1,7 +1,7 @@
 """
 知识图谱存储后端（Neo4j 真实引擎 / 内存基线 双实现）
 ====================================================
-为 `aicourse_engine.kg.api` 的契约端点提供两种后端：
+为 `aicourse_ai.knowledge_graph.api` 的契约端点提供两种后端：
 
 - Neo4j 后端：持久化真实图数据库（:Kp 节点 + [:RELATES] 关系），路径规划用
   Cypher shortestPath，多跳关系用变长路径；仅操作 :Kp 标签，不影响库内其他图数据。

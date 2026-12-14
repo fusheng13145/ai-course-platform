@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""DeepGraph RAG（8501）契约测试：守护端点路径、降级语义与内部认证，供 CI 护栏使用。
+"""文档图策略契约测试：守护端点路径、降级语义与内部认证，供 CI 护栏使用。
 
-运行方式：`python -m pytest ai-engine/tests/deepgraph -q`（依赖与 8002 同款轻量栈，
+运行方式：`python -m pytest ai-engine/tests/retrieval/docgraph -q`（依赖与语料策略同款轻量栈，
 重依赖缺失时引擎按 UNAVAILABLE 降级，本文件全部用例仍应全绿）。
 """
 import pytest
@@ -29,7 +29,7 @@ def test_health_shape():
     assert isinstance(engine["available"], bool)
 
 
-# ---------------- 服务间内部认证（与 8001/8002/8003 同款） ----------------
+# ---------------- 服务间内部认证（三能力共用同一守卫） ----------------
 def test_internal_auth_guard(monkeypatch):
     monkeypatch.setenv("INTERNAL_API_KEY", "secret-key")
     try:
@@ -189,7 +189,7 @@ def test_delete_missing_document_returns_404(monkeypatch):
     assert resp.status_code == 404
 
 
-# ---------------- 课程知识图谱桥接（抽取三元组 → kg_service 8001） ----------------
+# ---------------- 课程知识图谱桥接（抽取三元组 → 知识图谱能力） ----------------
 
 def test_sync_chapter_graph_to_course_kg_idempotent(monkeypatch):
     """桥接语义：按名幂等建点、三元组判重跳过、kg 不可达时整体跳过不半同步。"""

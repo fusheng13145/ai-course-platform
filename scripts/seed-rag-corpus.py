@@ -4,8 +4,8 @@ RAG 语料重放：版本控制里的语料 -> EngineHub :8600（知识库能力
 ====================================================================
 **8002 已于批次 3B-2 退役，legacy 三端口已于 2026-12-04 退役**：知识库 9 个端点
 现由 EngineHub :8600 的 `/api/v1/rag/*` 前缀承载，调用方路径零改动。
-语料落盘位置默认沿用 `python-services/deepgraph_rag/data/knowledge/`（兼容回退；可用
-`RAG_DATA_DIR` 或统一根 `AICOURSE_ENGINE_DATA_DIR` 覆盖）。
+语料落盘位置为统一运行根 `data/aicourse-platform/engine/knowledge_base/`（由
+`AICOURSE_ENGINE_DATA_DIR` 派生；`RAG_DATA_DIR` 可单独覆盖）。
 本脚本把版本控制里的语料重放到引擎，使换机器/清目录后 AI 问答仍能命中真实索引。
 
 缺省语料是"当前态"：`scripts/rag_corpus.json` 中非 4178 的文档

@@ -1,7 +1,7 @@
-"""清理 E2E 产生的测试课程与关联数据。
+"""清理 E2E / 压测产生的测试课程、定义、试卷与关联数据。
 
-只删 code 以 CS-NET-2026 开头的课程实例及本次生成的课程定义，
-7718/4178《计算机网络》示范课不在匹配范围内，绝不触碰。
+只删保留前缀明确的测试对象：`CS-NET-2026%`、`CS-NET-DEEP%`、`STRESS-%`、`E2E-%`。
+4178《计算机网络》与 CN202 真实课程不在匹配范围内，绝不触碰。
 """
 import os
 import sys
@@ -9,12 +9,18 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_verify_network_course import DB, db, db1  # noqa: E402
 
-TEST_CODE = "CS-NET-2026%"
+COURSE_PATTERNS = ("CS-NET-2026%", "CS-NET-DEEP%", "STRESS-%", "E2E-%")
+DEFINITION_PATTERNS = COURSE_PATTERNS + ("CSRF-CASE-%",)
 
-cids = [r for r in db(f"select id from {DB}.courses where code like '{TEST_CODE}'")]
-defs = [r for r in db(
-    f"select id from {DB}.course_definitions where code like '{TEST_CODE}'")]
-defs = list({d for d in defs if d})
+cids: list[str] = []
+defs: list[str] = []
+for pattern in COURSE_PATTERNS:
+    cids += [r for r in db(f"select id from {DB}.courses where code like '{pattern}'")]
+for pattern in DEFINITION_PATTERNS:
+    defs += [r for r in db(
+        f"select id from {DB}.course_definitions where code like '{pattern}'")]
+cids = list(dict.fromkeys(c for c in cids if c))
+defs = list(dict.fromkeys(d for d in defs if d))
 
 print("待清理课程:", cids)
 print("待清理课程定义:", defs)
@@ -66,13 +72,26 @@ if defs:
     dlist = ",".join(defs)
     sql.append(f"delete from {DB}.course_definitions where id in ({dlist});")
 
+# 开考/续考链每轮会新建一张 E2E 取证卷；一旦产生 exam_sessions，业务层只能归档（409），
+# 归档卷与学生成绩页的 0 分会永久回流。这里按保留前缀精确清除：先题目、会话、授课班关联，
+# 再删卷；不碰任何种子卷与真实历史卷。
+e2e_papers = [r.split("\t")[0] for r in db(
+    f"select id from {DB}.exam_papers where title like 'E2E-%'") if r and not r.startswith("<SQL_ERROR>")]
+if e2e_papers:
+    plist = ",".join(e2e_papers)
+    sql.append(f"delete from {DB}.exam_questions where exam_paper_id in ({plist});")
+    sql.append(f"delete from {DB}.exam_sessions where exam_paper_id in ({plist});")
+    sql.append(f"delete from {DB}.exam_teaching_classes where exam_paper_id in ({plist});")
+    sql.append(f"delete from {DB}.exam_papers where id in ({plist});")
+
 sql.append("set foreign_key_checks=1;")
 res = db(" ".join(sql))
 if res and res[0].startswith("<SQL_ERROR>"):
     print("清理失败:", res[0])
     sys.exit(1)
 
-print("清理后课程:", db(f"select id,code from {DB}.courses where code like '{TEST_CODE}';"))
+print("清理后课程:", db(f"select id,code from {DB}.courses order by id;"))
 print("剩余课程总数:", db1(f"select count(*) from {DB}.courses;"))
 print("4178 选课数:", db1(f"select count(*) from {DB}.course_enrollments where course_id=4178;"))
+print("剩余 E2E 取证卷:", db1(f"select count(*) from {DB}.exam_papers where title like 'E2E-%';"))
 print("剩余定义:", db(f"select id,code from {DB}.course_definitions order by id;"))

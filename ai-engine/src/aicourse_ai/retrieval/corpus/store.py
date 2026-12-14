@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Optional
 
-from ...core.paths import legacy_knowledge_dir, resolve_data_dir
+from ...core.paths import resolve_data_dir
 
 STORE_VERSION = "1.1"
 
@@ -32,12 +32,8 @@ class StoreCorruptedError(RuntimeError):
 
 def data_dir() -> Path:
     """数据目录：显式 `RAG_DATA_DIR` > 统一根 `AICOURSE_ENGINE_DATA_DIR` >
-    `python-services/data/knowledge`（目录已存在时）> 旧 `deepgraph_rag/data/knowledge`。
-
-    统一根与旧目录的裁决集中在 `aicourse_engine.data_paths`；存量部署不设新变量时
-    仍读旧目录，保证 4178 语料与索引不失效。
-    """
-    return resolve_data_dir(("RAG_DATA_DIR",), "knowledge_base", legacy_knowledge_dir())
+    默认 `ai-engine/data/knowledge_base`。"""
+    return resolve_data_dir(("RAG_DATA_DIR",), "knowledge_base")
 
 
 def course_dir(course_id: int) -> Path:

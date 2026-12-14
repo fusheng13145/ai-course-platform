@@ -14,8 +14,8 @@ LoRA 真实微调引擎（PEFT 低秩适配：数据集构建 → 训练 → 导
 - 基座模型默认**离线**：`base_model_cached()` 只做本地缓存判定（不触发联网），
   未缓存即诚实失败；仅 `FT_ALLOW_DOWNLOAD=1` 才允许首次联网拉取。
 - 存储为文件持久化（数据集表 + 任务表 + 样本目录 + adapter + zip），目录由
-  `FT_DATA_DIR` 指定；未设时按统一数据路径回退旧
-  `python-services/fine_tune_service/data/`（已 gitignore，迁移期不搬数据），测试可用该变量隔离。
+  `FT_DATA_DIR` 指定；未设时走统一根 `AICOURSE_ENGINE_DATA_DIR/fine_tuning`，
+  再缺省为 `ai-engine/data/fine_tuning`，测试可用该变量隔离。
 
 训练口径（loss 掩码取舍，显式记录）：采 completion-only 整理器
 （`DataCollatorForLanguageModeling(mlm=False)`）对「指令+回答」**整段**计损失，

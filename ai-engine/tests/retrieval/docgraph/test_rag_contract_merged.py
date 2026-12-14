@@ -1,15 +1,15 @@
 """
-RAG 知识库契约测试（原 8002，现挂 8501）
+RAG 知识库契约测试（语料策略，Hub 8600）
 ==========================================
 守卫 `ContractPaths.RAG_*`（Java 侧 RAGServiceImpl 的 8 个端点契约：路径 + JSON 形状 + 降级语义）。
 
-⚠️ 本测试只守契约，不改断言。被测对象固定为合并服务 `deepgraph_rag/api_server.py`（8501），
-实现位于 `knowledge_api.py` / `knowledge_engine.py`。
+⚠️ 本测试只守契约，不改断言。被测对象固定为 Hub 内的语料子应用，
+实现位于 `retrieval/corpus/`。
 
 本地运行：
     python -m pytest ai-engine/tests/deepgraph/test_rag_contract_merged.py -q
 
-背景：8002 独立服务已在批次 3B-2 退役，本文件随实现一起搬入 deepgraph_rag；
+背景：语料策略独立服务已退役，本文件随实现一起搬入 `retrieval/corpus`；
 平台侧删除了退役副本 `rag_service/`，原先的 `RAG_CONTRACT_APP` 双模式开关不再是选项。
 """
 

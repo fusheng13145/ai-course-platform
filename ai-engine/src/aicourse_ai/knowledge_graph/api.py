@@ -1,6 +1,6 @@
 """知识图谱 HTTP 路由（``APIRouter``）。
 
-路径、方法、状态码、响应字段与旧 ``python-services/kg_service/kg_service.py`` 完全一致。
+路径、方法、状态码、响应字段与平台既有 ` /api/v1/graph/* ` 契约完全一致。
 本模块只定义路由，不在 import 时创建 FastAPI 应用；应用装配见 ``app.py``。
 """
 from __future__ import annotations

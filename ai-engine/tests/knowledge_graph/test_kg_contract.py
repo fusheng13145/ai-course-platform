@@ -1,16 +1,16 @@
 """
-知识图谱服务（8001）契约冒烟测试
+知识图谱能力契约冒烟测试
 ========================================
 验证 docs/项目手册.md（第八部分）关键端点的契约正确性，与 Java 端
 `KnowledgeGraphServiceImpl` / `HttpKnowledgeGraphProvider` 的下游调用对齐。
 使用 FastAPI TestClient 内嵌运行，不依赖外部端口，CI 中稳定快速。
 
-本测试守卫**契约（端点路径 + JSON 形状）**；演进存储后端（kg_store.py：
+本测试守卫**契约（端点路径 + JSON 形状）**；演进存储后端（repository.py：
 Neo4j 真实引擎 / 内存基线）时须保持这些端点与响应结构不变。
 
 本地运行：
-    pip install -r python-services/requirements.txt pytest
-    python -m pytest ai-engine/tests/kg/test_kg_contract.py -q
+    pip install -r ai-engine/deploy/requirements/all.txt pytest
+    python -m pytest ai-engine/tests/knowledge_graph/test_kg_contract.py -q
 """
 
 import os

@@ -1,6 +1,6 @@
 # AI Engine
 
-`ai-engine` 是 AI 助教平台唯一在用的 Python 引擎。它替代 `python-services` 的多目录布局，
+`ai-engine` 是 AI 助教平台唯一在用的 Python 引擎。旧 `python-services` 的多目录布局已于 2026-12-14 删除。
 用**一个进程、一个端口、三个能力切片**承载全部 AI 能力，HTTP 契约保持不变。
 
 ## 1. 设计目标
@@ -135,18 +135,25 @@ ai-engine/
 
 ## 5. 运行
 
+本地解释器固定为 `ai-engine/.venv`（启动器只认这一个候选，缺失时如实告警）。
+本机重依赖已装在系统 Python 3.11，venv 用 `--system-site-packages` 复用，避免再复制数 GB 的
+torch/faiss；换机器或生产镜像按 `deploy/requirements/all.txt` 全量安装。
+
 ```powershell
+python -m venv --system-site-packages ai-engine\.venv   # 已有重依赖的本机
+# 全新环境：python -m venv ai-engine\.venv; ai-engine\.venv\Scripts\pip install -r ai-engine\deploy\requirements\all.txt
 $env:PYTHONPATH = "ai-engine/src"
-python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
+ai-engine\.venv\Scripts\python.exe -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
 ```
 
 健康检查：`GET /health`（汇总，`kg` / `retrieval` / `ft` 三项）。
 
-## 6. 迁移状态
+## 6. 迁移状态（已完成，2026-12-14）
 
-新引擎与旧 `python-services` **并行存在**。启动器、契约扫描器、脚本入口已切到
-`ai-engine/src/aicourse_ai`；旧目录只作为回滚基线，不再参与启动。在全部契约测试、
-真实 8600 启动冒烟与 Java 端联调通过前，不删除旧目录。
+旧 `python-services` 已删除，启动器、契约扫描器、脚本入口、Compose 与文档全部指向
+`ai-engine/`；运行数据已迁入 `data/aicourse-platform/engine/{knowledge_base,document_graph,fine_tuning}`。
+仓库不再保留回滚目录，守卫 `scripts/tests/test_python_engine_package_boundaries.py`
+会直接判红。
 
 已完成的结构动作：
 

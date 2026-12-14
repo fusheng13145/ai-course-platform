@@ -53,8 +53,8 @@ public final class ContractPaths {
 
     /**
      * DeepGraph RAG：是否启用文档图谱 RAG 能力（document_graph，由 Engine Hub 承载，默认 false → 不参与问答链）。
-     * <p>该服务由 {@code python-services/src/aicourse_engine/rag/document_graph/} 提供，经 {@code routes.py}
-     * 暴露契约，作为 8002 知识点语料检索之外的<b>第二检索源</b>
+     * <p>该服务由 {@code ai-engine/src/aicourse_ai/retrieval/docgraph/} 提供，经 {@code api.py}
+     * 暴露契约，作为语料策略之外的<b>第二种检索策略</b>
      * （整篇课程文档的 FAISS+BM25 混合召回 + Neo4j GraphRAG 关系上下文 + HyDE/重排）。</p>
      */
     public static final String DEEPGRAPH_ENABLED = "deepgraph-rag.enabled";

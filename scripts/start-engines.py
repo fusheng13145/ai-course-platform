@@ -62,15 +62,10 @@ CAPABILITY_ALIASES = {
     "deepgraph": HUB_SERVICE,
     "rag": HUB_SERVICE,
 }
-# hub 需要三套重依赖同装：按此顺序找现成 venv。
-# 新引擎优先用自己的 `ai-engine/.venv`；迁移期允许复用旧
-# `python-services/fine_tune_service/.venv`（当前唯一齐全），避免为了目录整洁重装数 GB 依赖。
+# hub 需要三套重依赖同装：解释器只在引擎自有 venv 里找。
+# 旧 `python-services` 回滚目录已删除，不得再把候选指回去。
 HUB_VENV_CANDIDATES = (
     "ai-engine/.venv",
-    "python-services/fine_tune_service/.venv",
-    "python-services/.venv",
-    "python-services/deepgraph_rag/.venv",
-    "python-services/kg_service/.venv",
 )
 HUB_REQUIRED_MODULES = ("requests", "numpy", "torch", "faiss")
 
@@ -357,8 +352,8 @@ def venv_python(service: str, *, root: Path = ROOT, exists=default_file_exists,
     """hub 的 venv 解释器；不存在返回 None，由调用方回落当前解释器。
 
     为什么不能直接用 `sys.executable`：重依赖（sentence-transformers / torch / faiss）
-    只装在 `python-services/<service>/.venv` 里，而启动器通常由系统 Python 跑。
-    用系统解释器起 hub，三套能力会因缺包 import 失败——端口在听、健康检查也 200，
+    只在引擎自己的 `ai-engine/.venv` 里声明，而启动器通常由另一套 Python 跑。
+    用缺包的解释器起 hub，三套能力会因缺包 import 失败——端口在听、健康检查也 200，
     但检索永远是空/占位，这类失败没有任何报错，只能靠解释器路径本身钉住。
     venv 缺失是**如实上报**的降级，不是静默换解释器。
 
@@ -549,11 +544,34 @@ def start_engine(service: str, env: dict) -> bool:
 # ------------------------------------------------------------------ 状态与主流程
 
 
+def engine_data_root(env: dict) -> str:
+    """统一根的派生规则：未显式配置引擎根时，落在 `AICOURSE_DATA_DIR/engine`。
+
+    为什么必须在这里派生：后端、MinIO、上传与引擎是同一套部署，运行数据只应有一个根。
+    只让引擎读自己的默认 `ai-engine/data` 会让同一台机器出现第二个数据根，备份与迁移
+    必然漏一侧。显式 `AICOURSE_ENGINE_DATA_DIR` 永远优先；相对路径按仓库根解析，
+    不能按 `ai-engine/src` 的工作目录解析，否则会落到包目录里。
+    """
+    explicit = (env.get("AICOURSE_ENGINE_DATA_DIR") or "").strip()
+    if explicit:
+        return explicit
+    app_root = (env.get("AICOURSE_DATA_DIR") or "").strip()
+    if not app_root:
+        return ""
+    root = Path(app_root).expanduser()
+    if not root.is_absolute():
+        root = ROOT / root
+    return str(root / "engine")
+
+
 def merged_env() -> dict:
     env = dict(os.environ)
     dotenv = ROOT / ".env"
     if dotenv.exists():
         env.update(parse_env(dotenv.read_text(encoding="utf-8", errors="replace")))
+    derived = engine_data_root(env)
+    if derived:
+        env["AICOURSE_ENGINE_DATA_DIR"] = derived
     return env
 
 
