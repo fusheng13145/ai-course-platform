@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 
 // 浮层宿主接缝：确认走本地适配器，把「resolve=确认、reject/close=取消」翻成布尔，
 // 既有断言（确认参数、resolve(true)/reject→false）仍观察同一组调用。
-import { setOverlayHost } from '@/app/bootstrap/overlayHost'
+import { setOverlayHost } from '@/shared/hosts/overlayHost'
 setOverlayHost({
   message: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() },
   confirm: async (message, title, options) => {

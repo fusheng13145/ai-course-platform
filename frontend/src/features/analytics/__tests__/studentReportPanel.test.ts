@@ -12,7 +12,7 @@ const transcript = vi.hoisted(() => ({ openTranscript: vi.fn() }))
 const xlsxExport = vi.hoisted(() => ({ downloadWorkbook: vi.fn() }))
 const uiState = vi.hoisted(() => ({ toast: vi.fn() }))
 
-vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/shared/api/auth', () => ({ default: authApi }))
 vi.mock('@/shared/api/student', () => ({ default: studentApi }))
 vi.mock('@/shared/utils/transcript', () => transcript)
 vi.mock('@/shared/utils/xlsxExport', () => xlsxExport)

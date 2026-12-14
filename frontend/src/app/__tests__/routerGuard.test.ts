@@ -14,7 +14,7 @@ const store = vi.hoisted(() => ({
   fetchPermissions: vi.fn(async (): Promise<'ok' | 'expired' | 'unavailable'> => 'ok'),
 }))
 
-vi.mock('@/app/stores/auth', () => ({
+vi.mock('@/shared/stores/auth', () => ({
   useAuthStore: () => store,
 }))
 

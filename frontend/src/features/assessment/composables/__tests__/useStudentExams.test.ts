@@ -42,7 +42,7 @@ vi.mock('@/features/assessment/api/exam', () => ({
 
 // 浮层宿主接缝：确认走本地适配器，把「resolve=确认、reject/close=取消」翻成布尔，
 // 既有断言（提示文案、确认次数/参数）仍观察同一组 spy。
-import { setOverlayHost } from '@/app/bootstrap/overlayHost'
+import { setOverlayHost } from '@/shared/hosts/overlayHost'
 setOverlayHost({
   message: mocks.message,
   confirm: async (message, title, options) => {

@@ -1,4 +1,4 @@
-import { overlayHost } from '@/app/bootstrap/overlayHost'
+import { overlayHost } from '@/shared/hosts/overlayHost'
 import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
 
 export { buildDangerMessage, DEFAULT_RECOVERY } from '@/shared/utils/dangerMessage'

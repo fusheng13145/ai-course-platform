@@ -18,12 +18,12 @@ vi.mock('@/shared/utils/websocket', () => ({
   connect: vi.fn(() => Promise.resolve()),
   disconnect: vi.fn(),
 }))
-vi.mock('@/features/identity/api/auth', () => ({
+vi.mock('@/shared/api/auth', () => ({
   default: { login: mockLogin, logout: mockLogout, getPermissions: mockGetPermissions },
 }))
 
 // 动态导入 auth store（在 mock 之后）
-const { useAuthStore } = await import('@/app/stores/auth')
+const { useAuthStore } = await import('@/shared/stores/auth')
 
 const localStorageMock = (() => {
   let store: Record<string, unknown> = {}

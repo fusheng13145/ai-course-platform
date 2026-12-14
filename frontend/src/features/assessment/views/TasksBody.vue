@@ -165,7 +165,7 @@ import { useUi } from '../../../design/composables/ui'
 import type { Metric } from '../../../app/navigation/nav'
 import studentApi from '@/shared/api/student'
 import taskApi from '@/features/assessment/api/task'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 import { pickList, unwrap } from '@/shared/utils/response'
 import logger from '@/shared/utils/logger'
 

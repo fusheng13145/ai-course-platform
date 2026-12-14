@@ -31,7 +31,7 @@ vi.mock('@/features/assessment/api/task', () => ({
   default: { getTaskQuestions: mocks.getTaskQuestions, getTaskRubric: mocks.getTaskRubric },
 }))
 // 浮层宿主接缝：断言经同一组 message spy 观察，语义不变。
-import { setOverlayHost } from '@/app/bootstrap/overlayHost'
+import { setOverlayHost } from '@/shared/hosts/overlayHost'
 setOverlayHost({ message: mocks.message })
 
 const message = mocks.message

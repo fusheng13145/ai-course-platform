@@ -1,4 +1,4 @@
-import request from '../../../shared/api/request'
+import request from '@/shared/api/request'
 import { type ApiEnvelope, type ApiData } from '@/shared/utils/response'
 /** 用户登录 */
 export const login = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>

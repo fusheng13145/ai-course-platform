@@ -15,7 +15,7 @@ describe('API 模块 - auth.js', () => {
   })
 
   it('login 调用 POST /auth/login', async () => {
-    const authApi = (await import('@/features/identity/api/auth')).default
+    const authApi = (await import('@/shared/api/auth')).default
     const credentials = { username: 'test', password: 'pass' }
     mockRequest.post.mockResolvedValue({ data: { token: 'jwt' } })
 
@@ -24,7 +24,7 @@ describe('API 模块 - auth.js', () => {
   })
 
   it('logout 调用 POST /auth/logout', async () => {
-    const authApi = (await import('@/features/identity/api/auth')).default
+    const authApi = (await import('@/shared/api/auth')).default
     mockRequest.post.mockResolvedValue({})
 
     await authApi.logout()
@@ -32,7 +32,7 @@ describe('API 模块 - auth.js', () => {
   })
 
   it('getPermissions 调用 GET /auth/permissions', async () => {
-    const authApi = (await import('@/features/identity/api/auth')).default
+    const authApi = (await import('@/shared/api/auth')).default
     mockRequest.get.mockResolvedValue({ data: ['user:read', 'course:write'] })
 
     const result = await authApi.getPermissions()

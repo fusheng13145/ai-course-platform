@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import { overlayHost } from '@/app/bootstrap/overlayHost'
+import { overlayHost } from '@/shared/hosts/overlayHost'
 
 /** 倒计时/自动保存定时器域对外注入的动作（由编排层提供，避免域间反向依赖） */
 export interface ExamTimerHandlers {

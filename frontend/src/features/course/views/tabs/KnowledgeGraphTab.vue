@@ -1034,7 +1034,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 import Icon from '../../../../design/components/Icon.vue'
 import ChapterTreeSelect from '../../components/ChapterTreeSelect.vue'
 import KnowledgeExtractionModal from './KnowledgeExtractionModal.vue'

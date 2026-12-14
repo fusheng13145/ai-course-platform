@@ -172,8 +172,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/app/stores/auth'
-import authApi from '@/features/identity/api/auth'
+import { useAuthStore } from '@/shared/stores/auth'
+import authApi from '@/shared/api/auth'
 import { isSafeInternalRedirect } from '@/shared/utils/redirect'
 import AuthShell from './AuthShell.vue'
 import Icon from '../../../design/components/Icon.vue'

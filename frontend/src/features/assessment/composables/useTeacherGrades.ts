@@ -1,6 +1,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { overlayHost } from '@/app/bootstrap/overlayHost'
+import { overlayHost } from '@/shared/hosts/overlayHost'
 import analyticsApi from '@/features/analytics/api/analytics'
 import gradeApi from '@/features/assessment/api/grade'
 import courseApi from '@/features/course/api/course'

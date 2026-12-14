@@ -1,6 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { overlayHost } from '@/app/bootstrap/overlayHost'
+import { overlayHost } from '@/shared/hosts/overlayHost'
 import logger from '@/shared/utils/logger'
 import submissionApi from '@/features/assessment/api/submission'
 import taskApi from '@/features/assessment/api/task'

@@ -1,5 +1,5 @@
 import { setApiHost } from '@/shared/api/apiHost'
-import { setOverlayHost } from '@/app/bootstrap/overlayHost'
+import { setOverlayHost } from '@/shared/hosts/overlayHost'
 import { appRouter } from '@/app/router'
 import { toast } from '@/design/composables/ui'
 import { confirmWith } from '@/design/composables/confirm'

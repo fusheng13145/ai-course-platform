@@ -7,7 +7,7 @@
  * 这里只在装配期注册一次回调；401 真正发生时 Pinia 已完成安装。
  */
 import { setAuthResetHandler } from '@/shared/api/request'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 
 setAuthResetHandler(() => {
   useAuthStore().resetAuthState()

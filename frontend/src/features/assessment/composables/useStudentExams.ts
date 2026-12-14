@@ -1,7 +1,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { isAxiosError } from 'axios'
 import { formatTime } from '@/shared/utils/datetime'
-import { overlayHost } from '@/app/bootstrap/overlayHost'
+import { overlayHost } from '@/shared/hosts/overlayHost'
 import logger from '@/shared/utils/logger'
 import examApi from '@/features/assessment/api/exam'
 import { confirmDanger, type DangerConfirmOptions } from '@/design/composables/dangerConfirm'

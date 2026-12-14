@@ -48,7 +48,7 @@ const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
 vi.mock('@/shared/api/student', () => ({ default: studentApi }))
 vi.mock('@/features/course/api/chapter', () => chapterApi)
 vi.mock('../api/index', () => dataApi)
-vi.mock('@/app/stores/auth', () => ({ useAuthStore: () => authStore }))
+vi.mock('@/shared/stores/auth', () => ({ useAuthStore: () => authStore }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: router.push, resolve: router.resolve }) }))
 vi.mock('../../../design/composables/ui', async () => {
   const { ref } = await import('vue')

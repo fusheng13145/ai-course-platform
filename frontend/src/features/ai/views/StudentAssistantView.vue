@@ -269,7 +269,7 @@ import AssistantTurnList from './AssistantTurnList.vue'
 import type { AssistantMessage as Message } from './assistantTypes'
 import { pickList, unwrap } from '@/shared/utils/response'
 import { confirmDanger } from '@/design/composables/dangerConfirm'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 import logger from '@/shared/utils/logger'
 
 type Dict = Record<string, unknown>

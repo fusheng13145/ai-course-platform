@@ -61,7 +61,7 @@ const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({
   useUi: () => ({ toast }),
 }))
-vi.mock('@/app/stores/auth', () => ({
+vi.mock('@/shared/stores/auth', () => ({
   useAuthStore: () => ({ userId: 2 }),
 }))
 

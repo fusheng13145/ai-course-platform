@@ -121,7 +121,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 import AuthShell from './AuthShell.vue'
 import NumberBadge from '../../../design/components/NumberBadge.vue'
 import Icon from '../../../design/components/Icon.vue'

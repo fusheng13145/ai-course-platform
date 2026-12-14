@@ -2,7 +2,7 @@ import logger from '@/shared/utils/logger'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { isAxiosError } from 'axios'
-import authApi from '@/features/identity/api/auth'
+import authApi from '@/shared/api/auth'
 import { connect as wsConnect, disconnect as wsDisconnect } from '@/shared/utils/websocket'
 import { unwrap } from '@/shared/utils/response'
 

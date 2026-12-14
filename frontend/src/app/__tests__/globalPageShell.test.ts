@@ -53,7 +53,7 @@ const uiState = vi.hoisted(() => ({
 
 vi.mock('@/shared/api/student', () => ({ default: studentApi }))
 vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
-vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/shared/api/auth', () => ({ default: authApi }))
 vi.mock('@/features/admin/api/user', () => ({ default: userApi, ...userApi }))
 vi.mock('@/features/admin/api/admin', () => adminApi)
 vi.mock('@/features/admin/api/permission', () => permissionApi)

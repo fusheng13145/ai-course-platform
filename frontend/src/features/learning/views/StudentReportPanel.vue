@@ -159,7 +159,7 @@
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'
-import authApi from '@/features/identity/api/auth'
+import authApi from '@/shared/api/auth'
 import studentApi from '@/shared/api/student'
 import { unwrap } from '@/shared/utils/response'
 import { formatDate } from '@/shared/utils/datetime'

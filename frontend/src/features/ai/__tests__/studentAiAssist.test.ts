@@ -58,7 +58,7 @@ vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
 vi.mock('@/design/composables/dangerConfirm', () => dangerConfirm)
 vi.mock('@/features/knowledge/api/rag', () => ragApi)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
-vi.mock('@/app/stores/auth', () => ({
+vi.mock('@/shared/stores/auth', () => ({
   useAuthStore: () => ({ userId: 42, userName: '李昂', userAvatar: '/uploads/avatars/42.png' }),
 }))
 

@@ -405,7 +405,7 @@ import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import { useUi } from '../../../../design/composables/ui'
 import type { Role } from '../../../../app/navigation/nav'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 import discussionApi, {
   getCourseStats,
   getMyStats,

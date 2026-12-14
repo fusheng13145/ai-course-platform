@@ -5,7 +5,7 @@ const userApi = vi.hoisted(() => ({ getProfile: vi.fn() }))
 vi.mock('@/features/admin/api/user', () => ({ default: userApi }))
 
 const authApi = vi.hoisted(() => ({ updateCurrentUser: vi.fn(), changePassword: vi.fn() }))
-vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/shared/api/auth', () => ({ default: authApi }))
 
 const commonApi = vi.hoisted(() => ({ uploadFile: vi.fn() }))
 vi.mock('@/shared/api/common', () => ({ default: commonApi }))

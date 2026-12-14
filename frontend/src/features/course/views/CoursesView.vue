@@ -451,7 +451,7 @@ import { pageDef, type Role } from '../../../app/navigation/nav'
 import { useUi } from '../../../design/composables/ui'
 import { getCourses, getCourseCatalog, type CourseCard } from '../api/index'
 import { pickList, unwrap } from '@/shared/utils/response'
-import { useAuthStore } from '@/app/stores/auth'
+import { useAuthStore } from '@/shared/stores/auth'
 
 const router = useRouter()
 const { role, roleLabel, toast } = useUi()
