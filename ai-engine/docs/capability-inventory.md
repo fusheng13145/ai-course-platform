@@ -68,7 +68,8 @@
 3. 多文件上传的批量事务边界与失败补偿。
 
 **本批已完成的结构动作**：检索归并为一个能力（`retrieval`，策略分为 `corpus` / `docgraph`），
-`docgraph/api.py` 的管道状态收敛到 `pipeline_runtime.py`，入库与检索/问答用例分别拆到
+`docgraph/api.py` 的管道缓存收敛到 `pipeline_cache.py`，运行态拆为 `state.py` + `state_sync.py`，
+生成层拆到 `generation.py`，入库与检索/问答用例分别拆到
 `ingest_service.py`、`query_service.py`；路由只保留传输校验与响应组装。
 两种策略的检索内核已收敛到 `retrieval/kernel/`：`Chunk` 来源、分块/分词、嵌入、
 BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index` 只有一份实现，

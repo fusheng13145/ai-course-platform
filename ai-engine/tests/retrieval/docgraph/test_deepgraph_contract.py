@@ -66,8 +66,8 @@ def _assert_degraded(resp):
 
 def test_retrieve_degrades_without_pipeline(monkeypatch):
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {})
-    monkeypatch.setattr(api_server.pipeline_runtime, "rebuild_pipeline_from_disk", lambda cid: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {})
+    monkeypatch.setattr(api_server.pipeline_cache, "rebuild_pipeline_from_disk", lambda cid: None)
     resp = client.post("/api/v1/deepgraph/retrieve", json={"query": "三次握手", "course_id": 4178})
     body = _assert_degraded(resp)
     assert "尚未构建文档检索索引" in body["error"]
@@ -75,8 +75,8 @@ def test_retrieve_degrades_without_pipeline(monkeypatch):
 
 def test_qa_degrades_without_pipeline(monkeypatch):
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {})
-    monkeypatch.setattr(api_server.pipeline_runtime, "rebuild_pipeline_from_disk", lambda cid: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {})
+    monkeypatch.setattr(api_server.pipeline_cache, "rebuild_pipeline_from_disk", lambda cid: None)
     resp = client.post("/api/v1/deepgraph/qa", json={"question": "什么是 UDP", "course_id": 4178})
     body = _assert_degraded(resp)
     assert "尚未构建文档检索索引" in body["error"]
@@ -107,9 +107,9 @@ def test_retrieve_degrades_on_engine_runtime_error(monkeypatch):
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
     pipeline = {"ensemble": object(), "knowledge_graph": None, "reranker": None,
                 "doc_names": ["course1_x.txt"], "chunks": []}
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {1: pipeline})
-    monkeypatch.setattr(api_server.query_service, "_sync_session_state", lambda a, b: None)
-    monkeypatch.setattr(api_server.query_service, "_apply_flags", lambda flags: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {1: pipeline})
+    monkeypatch.setattr(api_server.query_service, "sync_state", lambda a, b: None)
+    monkeypatch.setattr(api_server.query_service, "apply_request_flags", lambda flags: None)
 
     def boom(*args, **kwargs):
         raise RuntimeError("embedding down")
@@ -122,7 +122,7 @@ def test_retrieve_degrades_on_engine_runtime_error(monkeypatch):
 
 # ---------------- 输入校验 ----------------
 def test_qa_answer_mode_validated(monkeypatch):
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {1: {"doc_names": ["course1_x.txt"]}})
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {1: {"doc_names": ["course1_x.txt"]}})
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
     resp = client.post(
         "/api/v1/deepgraph/qa",
@@ -453,11 +453,11 @@ def test_retrieve_does_not_fabricate_relevance_score(monkeypatch):
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
     pipeline = {"ensemble": object(), "knowledge_graph": None, "reranker": None,
                 "doc_names": ["course1_x.txt"], "chunks": []}
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {1: pipeline})
-    monkeypatch.setattr(api_server.query_service, "_sync_session_state", lambda a, b: None)
-    monkeypatch.setattr(api_server.query_service, "_apply_flags", lambda flags: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {1: pipeline})
+    monkeypatch.setattr(api_server.query_service, "sync_state", lambda a, b: None)
+    monkeypatch.setattr(api_server.query_service, "apply_request_flags", lambda flags: None)
     # 显式模拟重排模型未加载：无论本机是否安装 sentence-transformers，结果都必须是 null。
-    monkeypatch.setattr(api_server.pipeline_runtime, "reranker", lambda: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "reranker", lambda: None)
 
     class FakeDoc:
         page_content = "TCP 三次握手"
@@ -478,9 +478,9 @@ def test_retrieve_returns_real_rerank_scores(monkeypatch):
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
     pipeline = {"ensemble": object(), "knowledge_graph": None, "reranker": object(),
                 "doc_names": ["course1_x.txt"], "chunks": []}
-    monkeypatch.setattr(api_server.pipeline_runtime, "PIPELINES", {1: pipeline})
-    monkeypatch.setattr(api_server.query_service, "_sync_session_state", lambda a, b: None)
-    monkeypatch.setattr(api_server.query_service, "_apply_flags", lambda flags: None)
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {1: pipeline})
+    monkeypatch.setattr(api_server.query_service, "sync_state", lambda a, b: None)
+    monkeypatch.setattr(api_server.query_service, "apply_request_flags", lambda flags: None)
 
     class FakeDoc:
         def __init__(self, text):
@@ -495,7 +495,7 @@ def test_retrieve_returns_real_rerank_scores(monkeypatch):
             assert pairs == [["TCP", "TCP 三次握手"], ["TCP", "UDP 无连接传输"]]
             return [0.875, -1.25]  # CrossEncoder 输出为未归一化 logit，可为负
 
-    monkeypatch.setattr(api_server.pipeline_runtime, "reranker", lambda: FakeReranker())
+    monkeypatch.setattr(api_server.pipeline_cache, "reranker", lambda: FakeReranker())
     monkeypatch.setattr(api_server.query_service, "retrieve_documents", lambda *a, **k: docs)
     body = client.post(
         "/api/v1/deepgraph/retrieve", json={"query": "TCP", "course_id": 1}
@@ -513,14 +513,14 @@ def test_rerank_scores_none_when_disabled_or_unavailable(monkeypatch):
     def _must_not_load():
         pytest.fail("开关关闭时不应加载重排模型")
 
-    monkeypatch.setattr(api_server.pipeline_runtime, "STATE", {"enable_reranking": False})
-    monkeypatch.setattr(api_server.pipeline_runtime, "reranker", _must_not_load)
-    assert api_server.pipeline_runtime.rerank_scores("TCP", [FakeDoc()]) is None
+    monkeypatch.setattr(api_server.pipeline_cache, "STATE", {"enable_reranking": False})
+    monkeypatch.setattr(api_server.pipeline_cache, "reranker", _must_not_load)
+    assert api_server.pipeline_cache.rerank_scores("TCP", [FakeDoc()]) is None
 
-    monkeypatch.setattr(api_server.pipeline_runtime, "STATE", {"enable_reranking": True})
-    monkeypatch.setattr(api_server.pipeline_runtime, "reranker", lambda: None)
-    assert api_server.pipeline_runtime.rerank_scores("TCP", [FakeDoc()]) is None
-    assert api_server.pipeline_runtime.rerank_scores("TCP", []) is None
+    monkeypatch.setattr(api_server.pipeline_cache, "STATE", {"enable_reranking": True})
+    monkeypatch.setattr(api_server.pipeline_cache, "reranker", lambda: None)
+    assert api_server.pipeline_cache.rerank_scores("TCP", [FakeDoc()]) is None
+    assert api_server.pipeline_cache.rerank_scores("TCP", []) is None
 
 
 def test_rerank_scores_surfaces_model_failure_as_none(monkeypatch):
@@ -532,6 +532,6 @@ def test_rerank_scores_surfaces_model_failure_as_none(monkeypatch):
         def predict(self, pairs):
             raise RuntimeError("model exploded")
 
-    monkeypatch.setattr(api_server.pipeline_runtime, "STATE", {"enable_reranking": True})
-    monkeypatch.setattr(api_server.pipeline_runtime, "reranker", lambda: BrokenReranker())
-    assert api_server.pipeline_runtime.rerank_scores("TCP", [FakeDoc()]) is None
+    monkeypatch.setattr(api_server.pipeline_cache, "STATE", {"enable_reranking": True})
+    monkeypatch.setattr(api_server.pipeline_cache, "reranker", lambda: BrokenReranker())
+    assert api_server.pipeline_cache.rerank_scores("TCP", [FakeDoc()]) is None

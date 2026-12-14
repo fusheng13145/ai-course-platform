@@ -1,4 +1,4 @@
-"""文档图谱的进程内管道运行时。
+"""文档图谱的课程管道缓存。
 
 职责边界：只管理「课程 -> 检索管道」的缓存、惰性重排器与从磁盘重建，
 不处理 HTTP、参数校验或响应组装。路由通过本模块取管道，入库用例在写入后
@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 from . import config as graph_config
 from .naming import doc_prefix
 from .pipeline import persistence
-from .runtime import STATE
+from .state import STATE
 
 PIPELINES: Dict[int, dict] = {}
 PIPELINE_LOCK = threading.RLock()

@@ -1,11 +1,9 @@
-"""进程内运行态（本项目自有实现）
+"""docgraph 策略的进程内运行态（本项目自有实现）。
 
-检索链路原先依赖 Streamlit `session_state`；纯 FastAPI 服务，没有脚本运行
-上下文，而 `session_state` 在非 `streamlit run` 环境下行为未定义。这里改为普通 dict，
-进程内共享、可被测试直接替换。
+检索链路原先依赖 Streamlit `session_state`；纯 FastAPI 服务没有脚本运行上下文，
+这里改为普通 dict，进程内共享、可被测试直接替换。
 
-这里只保留检索链路真正需要的开关集合（HyDE / GraphRAG / 重排 / 上下文条数），
-用普通 dict 承载，进程内共享、可被测试直接替换。
+只保留检索链路真正需要的开关集合（HyDE / GraphRAG / 重排 / 上下文条数）。
 """
 
 from __future__ import annotations

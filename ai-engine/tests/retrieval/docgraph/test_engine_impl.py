@@ -2,11 +2,11 @@
 
 覆盖本项目引擎的实现面：
 
-* 落盘存储的读写与清理（`utils/persistence`）
-* 层次大纲解析、规则三元组、章节图谱兜底（`utils/build_graph`）
+* 落盘存储的读写与清理（`pipeline/persistence`）
+* 层次大纲解析、规则三元组、章节图谱兜底（`pipeline/graph_builder`）
 * 图检索召回（`retrieve_from_graph`）
-* 图谱存储的降级行为与本地兜底（`neo4j_handler`）
-* 混合检索的开关与去重/重排（`utils/retriever_pipeline`）
+* 图谱存储的降级行为与本地兜底（`graph_repository`）
+* 混合检索的开关与去重/重排（`pipeline/retrieval`）
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def test_rule_triples_extract_relations():
 
 
 def test_chapter_graph_never_empty_when_llm_down(monkeypatch):
-    from aicourse_ai.retrieval.docgraph import service as backend
+    from aicourse_ai.retrieval.docgraph import generation as backend
 
     monkeypatch.setattr(backend, "call_llm", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("llm down")))
     kg = build_chapter_knowledge_graph("内存管理", SAMPLE)

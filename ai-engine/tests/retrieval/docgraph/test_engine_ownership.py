@@ -4,7 +4,7 @@
 ==============
 守三件事，保证引擎可以独立运行、不依赖外部服务或隐式配置：
 
-1. `config.py` / `backend.py` 不依赖 Streamlit、不内置任何口令回退值。
+1. `config.py` / `generation.py` 不依赖 Streamlit、不内置任何口令回退值。
 2. 生成层四个符号由本项目实现提供（`api_server` 依赖这份契约），且全链路带超时。
 3. 实体抽取在模型不可用时必须退回规则抽取（不能因为模型掉线让图谱链路整段失效）。
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from aicourse_ai.retrieval.docgraph import service as backend
+from aicourse_ai.retrieval.docgraph import generation as backend
 from aicourse_ai.retrieval.docgraph import config
 
 _HERE = Path(config.__file__).resolve().parent
@@ -28,7 +28,7 @@ _HARDCODED_PASSWORD = re.compile(
 )
 
 
-@pytest.mark.parametrize("module", ["config.py", "service.py"])
+@pytest.mark.parametrize("module", ["config.py", "generation.py"])
 def test_owned_modules_do_not_import_streamlit(module):
     src = (_HERE / module).read_text(encoding="utf-8")
     # 文档字符串里可以提到 streamlit（说明为什么去掉），但不得出现 import

@@ -14,7 +14,7 @@ class FakeHttpError(Exception):
 
 @pytest.fixture()
 def backend_mod(monkeypatch):
-    from aicourse_ai.retrieval.docgraph import service as backend
+    from aicourse_ai.retrieval.docgraph import generation as backend
 
     monkeypatch.setattr(backend.config, "ai_provider", lambda: "deepseek")
     calls = {"cloud": 0, "local": 0}

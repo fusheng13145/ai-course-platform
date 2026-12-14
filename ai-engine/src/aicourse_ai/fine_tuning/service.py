@@ -46,7 +46,7 @@ from .config import (ENGINE_VERSION, as_dict, dep_errors, device, format_size,
                      engine_available, known_models, model_aliases, normalize_config,
                      resolve_base_model)
 from .corpus import corpus_catalog, corpus_source
-from .dataset import build_samples, validate_samples
+from .samples import build_samples, validate_samples
 from .datasets import (add_dataset, build_course_dataset, delete_dataset, get_dataset,
                        latest_dataset_id, list_datasets, load_samples)
 from .errors import ConfigError, StoreCorruptedError, UnknownModelError

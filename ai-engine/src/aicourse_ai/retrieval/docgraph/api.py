@@ -7,14 +7,14 @@
 
 包内布局：
 - ``config.py``           运行配置（只读环境变量，不内置任何凭据）
-- ``service.py``          生成层（LLM 调用 / 实体抽取 / 章节图谱入口）
+- ``generation.py``       生成层（LLM 调用 / 实体抽取 / 章节图谱入口）
 - ``graph_repository.py`` 图存储（三元组入库、上下文查询、学习路径）
 - ``pipeline/``           文档接入（persistence / ingestion / graph_builder / retrieval / chaptering）
-- ``runtime.py``          进程内运行态（替代 Streamlit session_state）
-- ``pipeline_runtime.py`` 管道缓存、重排器与运行开关
+- ``state.py``            进程内运行态（替代 Streamlit session_state）
+- ``pipeline_cache.py``   管道缓存、重排器与运行开关
 - ``ingest_service.py``   入库用例；``query_service.py`` 检索问答用例
-- ``rate_limit.py``（能力级，位于 ``..``）：服务间认证、身份/追踪透传、限流与降级信封
-- ``session_state.py`` 进程内检索开关与当前课程管道的串行投影
+- ``rate_limit.py``（能力级，位于 ``..``）：身份/追踪、限流与降级信封（认证走 core/http）
+- ``state_sync.py``       进程内检索开关与当前课程管道的串行投影
 - ``naming.py``           课程/文档命名规则；``kg_bridge.py`` 章节图谱同步到课程知识图谱
 - ``startup.py``          启动引导（数据目录、索引重建）
 
@@ -62,7 +62,7 @@ from .naming import (
     sanitize_doc_name as _sanitize_doc_name,
     source_name_for as _source_name_for,
 )
-from .runtime import STATE
+from .state import STATE
 from .kg_bridge import sync_chapter_graph_to_course_kg
 from .startup import bootstrap
 from .schemas import (
@@ -75,14 +75,14 @@ from .schemas import (
 
 # ---- 本项目自有引擎（运行面直接调用） ----
 try:
-    from . import service as chatbot_backend
+    from . import generation as chatbot_backend
     from . import config as chatbot_config
     from .graph_repository import neo4j_db
     from .pipeline import persistence
     from .pipeline.graph_builder import retrieve_from_graph
     from .pipeline.ingestion import process_documents
     from .pipeline.retrieval import retrieve_documents
-    from .service import get_provider, get_provider_name
+    from .generation import get_provider, get_provider_name
 
     HEAVY_IMPORT_ERRORS: List[str] = []
 except Exception as _import_exc:  # 重依赖缺失（CI/瘦环境）：契约端点按降级语义应答
@@ -148,11 +148,11 @@ bootstrap()
 
 # ---------------- 能力级限流/信封 + 策略内会话状态 ----------------
 from ..rate_limit import _degrade, _max_upload_bytes  # noqa: E402 - 运行期辅助
-from .session_state import _SESSION_LOCK, _sync_session_state  # noqa: E402
+from .state_sync import STATE_LOCK, sync_state  # noqa: E402
 
 
 # 管道缓存、重排器与入库/检索用例分别由独立模块持有；路由不再直接管理进程状态。
-from . import ingest_service, pipeline_runtime, query_service  # noqa: E402
+from . import ingest_service, pipeline_cache, query_service  # noqa: E402
 
 MSG_DEEPGRAPH_UNAVAILABLE = "文档图谱 RAG 引擎（deepgraph_rag）未接入或不可用"
 ANSWER_MODES = {"向量检索 + 知识图谱", "仅知识图谱", "仅向量检索", "仅大模型自身知识"}
@@ -194,11 +194,11 @@ def health():
             "model": model,
             "embeddings_model": (chatbot_config.EMBEDDINGS_MODEL if engine_available() else ""),
             "cross_encoder": (chatbot_config.CROSS_ENCODER_MODEL if engine_available() else ""),
-            "reranker_loaded": pipeline_runtime.reranker_loaded(),
+            "reranker_loaded": pipeline_cache.reranker_loaded(),
         },
         "neo4j": {"reachable": neo4j_ok, "uri": chatbot_config.NEO4J_URI},
         "ollama": {"base_url": chatbot_config.OLLAMA_BASE_URL},
-        "courses_indexed": sorted(pipeline_runtime.PIPELINES.keys()),
+        "courses_indexed": sorted(pipeline_cache.PIPELINES.keys()),
     }
 
 
@@ -210,7 +210,7 @@ def ingest(req: IngestRequest):
     if not req.content.strip():
         return _degrade("文档内容为空，未处理")
     try:
-        with _SESSION_LOCK:
+        with STATE_LOCK:
             return ingest_service.ingest_document(
                 req.course_id, req.document_name, req.content.encode("utf-8"),
                 req.build_hierarchical, req.build_global, req.build_chapter,
@@ -327,7 +327,7 @@ def delete_document(document_name: str, course_id: Optional[int] = Query(None)):
     except Exception as exc:
         print(f"[deepgraph] Neo4j 清理失败（继续）: {exc}")
     if identity_course is not None:
-        pipeline_runtime.forget(identity_course)  # 触发下次检索时按磁盘重建
+        pipeline_cache.forget(identity_course)  # 触发下次检索时按磁盘重建
     return {
         "success": True,
         "document_name": document_name,
@@ -342,13 +342,13 @@ def delete_document(document_name: str, course_id: Optional[int] = Query(None)):
 def retrieve(req: RetrieveRequest):
     if not engine_available():
         return _degrade(f"引擎依赖不可用（缺：{'；'.join(engine_dep_errors())}）")
-    pipeline = pipeline_runtime.pipeline_for(req.course_id)
+    pipeline = pipeline_cache.pipeline_for(req.course_id)
     if pipeline is None:
         return _degrade(
             f"课程 {req.course_id} 尚未构建文档检索索引，请先调用 POST /api/v1/deepgraph/ingest"
         )
     try:
-        with _SESSION_LOCK:
+        with STATE_LOCK:
             return query_service.retrieve_impl(req, pipeline)
     except Exception as exc:
         traceback.print_exc()
@@ -362,13 +362,13 @@ def qa(req: QaRequest):
         return _degrade(f"引擎依赖不可用（缺：{'；'.join(engine_dep_errors())}）")
     if req.answer_mode not in ANSWER_MODES:
         raise HTTPException(status_code=422, detail=f"answer_mode 须为 {sorted(ANSWER_MODES)} 之一")
-    pipeline = pipeline_runtime.pipeline_for(req.course_id)
+    pipeline = pipeline_cache.pipeline_for(req.course_id)
     if pipeline is None:
         return _degrade(
             f"课程 {req.course_id} 尚未构建文档检索索引，请先调用 POST /api/v1/deepgraph/ingest"
         )
     try:
-        with _SESSION_LOCK:
+        with STATE_LOCK:
             return query_service.qa_impl(req, pipeline)
     except Exception as exc:
         traceback.print_exc()
@@ -452,10 +452,10 @@ def chapter_graph(req: ChapterGraphRequest):
 def learning_path(req: LearningPathRequest):
     if not engine_available():
         return _degrade(f"引擎依赖不可用（缺：{'；'.join(engine_dep_errors())}）")
-    pipeline = pipeline_runtime.pipeline_for(req.course_id) if req.course_id is not None else None
+    pipeline = pipeline_cache.pipeline_for(req.course_id) if req.course_id is not None else None
     source_doc = ""
     if pipeline is not None:
-        _sync_session_state(req.course_id, pipeline)
+        sync_state(req.course_id, pipeline)
         doc_names = pipeline.get("doc_names") or []
         source_doc = doc_names[-1] if doc_names else ""
     try:

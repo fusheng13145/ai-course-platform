@@ -64,11 +64,11 @@ ai-engine/
 │  │     ├─ api.py
 │  │     ├─ ingest_service.py        # 入库用例：解析→切块→建索引→建图→同步
 │  │     ├─ query_service.py         # 检索/问答用例：上下文、图谱、重排、信封
-│  │     ├─ pipeline_runtime.py      # 课程管道缓存、惰性重排器、磁盘重建
-│  │     ├─ service.py               # LLM 提供方与章节图谱入口
+│  │     ├─ pipeline_cache.py          # 课程管道缓存、惰性重排器、磁盘重建
+│  │     ├─ generation.py             # LLM 提供方、实体抽取与章节图谱入口
 │  │     ├─ graph_repository.py      # 文档图谱 Neo4j 适配
-│  │     ├─ runtime.py               # 进程内运行状态
-│  │     ├─ session_state.py         # 检索开关与课程管道的串行投影
+│  │     ├─ state.py                 # 进程内运行态（检索开关与当前课程）
+│  │     ├─ state_sync.py            # 运行态串行写入与请求开关应用
 │  │     ├─ naming.py                # 文档命名规则
 │  │     ├─ kg_bridge.py             # 文档图谱 -> 课程图谱显式桥
 │  │     └─ pipeline/                # 离线处理管线
@@ -90,7 +90,7 @@ ai-engine/
 │     ├─ inference.py                # adapter 推理与缓存键
 │     ├─ artifacts.py                # 权重打包与下载元数据
 │     ├─ errors.py                   # 存储/模型/配置三类可识别错误
-│     ├─ dataset.py                  # 指令样本构建与校验
+│     ├─ samples.py                  # 指令样本构建与校验
 │     ├─ models.py                   # 基座缓存探测与本地快照加载
 │     ├─ storage.py                  # 原子写与损坏隔离
 │     └─ llm.py                      # 推理 provider 选择与外部传输
@@ -112,11 +112,13 @@ ai-engine/
 | `models.py`（KG） | `schemas.py` | 只含请求/响应模型，不是领域实体 |
 | `store.py`（KG） | `repository.py` | 它承担持久化端口，不是业务服务 |
 | `neo4j_handler.py` | `graph_repository.py` | 明确是仓储适配器 |
-| `runtime_state.py` | `runtime.py` | 进程内运行状态 |
+| `runtime_state.py` | `state.py` | 进程内运行态；`runtime` 过泛，`state` 即其唯一职责 |
 | `runtime.py` | `rate_limit.py` | 原名过泛，实际职责是认证/限流/降级 |
 | `utils/` | `pipeline/` | 去掉垃圾桶目录；管线步骤有明确输入输出 |
-| `samples.py` | `dataset.py` | 负责数据集构建，不只是“样本” |
-| `backend.py` | `service.py` | 它是能力服务入口 |
+| `dataset.py` | `samples.py` | 只做训练样本的构建与校验，不承担数据集目录管理 |
+| `backend.py` | `service.py` → `generation.py` | 后一轮按职责再次收窄：它是生成层（LLM/实体/章节图谱），不是通用服务 |
+| `session_state.py` | `state_sync.py` | 不是 Streamlit 会话，只是进程内状态的串行同步 |
+| `pipeline_runtime.py` | `pipeline_cache.py` | 实际只持有课程管道缓存与惰性重排器 |
 
 ## 4. 依赖规则
 
@@ -156,9 +158,10 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
 - 物理索引保留兼容：语料策略继续可读 `chunks.json + index.faiss`，新写入同时落统一
   快照 `chunks.json + vectors.npy + meta.json`；文档图谱继续可读 LangChain FAISS
   目录，并在内存中重建为 `HybridIndex`。这些是存量数据适配器，不是第二套算法。
-- `docgraph` 的管道状态、入库用例、检索/问答用例已从 `api.py` 拆到
-  `pipeline_runtime.py` / `ingest_service.py` / `query_service.py`；
-- 语料策略的 LLM 传输已从 `service.py` 拆到 `llm.py`；
+- `docgraph` 的管道缓存、入库用例、检索/问答用例、生成层与运行态已从 `api.py` 拆到
+  `pipeline_cache.py` / `ingest_service.py` / `query_service.py` / `generation.py` /
+  `state.py` + `state_sync.py`；
+- 语料策略的 LLM 传输已从通用服务拆到 `llm.py`；
 - `fine_tuning/service.py` 已按用例拆开：配置/依赖、状态表、语料来源、数据集、任务状态机、
   训练、推理、权重导出各自独立；`service.py` 只剩门面重导出，HTTP 契约与公开函数不变。
   门面不保留不会传导的私有别名，测试补丁面落到实现模块（`state._today_str` /

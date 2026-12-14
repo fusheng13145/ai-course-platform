@@ -27,7 +27,6 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import networkx as nx
 
-from .. import service
 from .chaptering import (
     CHAPTER_RE,
     SECTION_RE,

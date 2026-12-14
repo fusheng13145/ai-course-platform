@@ -278,7 +278,7 @@ def test_engine_export_list_covers_every_var_the_engines_read():
         "ai-engine/src/aicourse_ai/fine_tuning/app.py",
         "ai-engine/src/aicourse_ai/fine_tuning/api.py",
         "ai-engine/src/aicourse_ai/fine_tuning/models.py",
-        "ai-engine/src/aicourse_ai/fine_tuning/dataset.py",
+        "ai-engine/src/aicourse_ai/fine_tuning/samples.py",
     ):
         src = (ROOT / rel).read_text(encoding="utf-8", errors="replace")
         read |= set(re.findall(r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z0-9_]+)""", src))

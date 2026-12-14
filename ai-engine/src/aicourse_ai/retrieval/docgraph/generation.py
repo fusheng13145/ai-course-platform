@@ -4,7 +4,7 @@
 
 * `generate_llm_response(prompt, context)`  —— 组装系统提示并返回 `(答案, 提示词)`
 * `extract_entities_from_prompt(prompt)`    —— 从提问里抽实体（供图谱上下文检索）
-* `build_chapter_graph_backend(...)`        —— 章节三元组抽取（转 `utils/build_graph`）
+* `build_chapter_graph_backend(...)`        —— 章节三元组抽取（转 `pipeline/graph_builder`）
 * `get_provider()` / `get_provider_name()`  —— 供 `/health` 透出当前真实供应商
 
 设计取舍：
@@ -232,7 +232,7 @@ def build_chapter_graph_backend(
     chapter_text: str,
     progress_callback: Optional[Callable[[str, str, str], None]] = None,
 ) -> Any:
-    """章节三元组抽取：实现位于 `utils/build_graph.py`，此处只做稳定入口。"""
+    """章节三元组抽取：实现位于 `pipeline/graph_builder.py`，此处只做稳定入口。"""
     from .pipeline.graph_builder import build_chapter_knowledge_graph
 
     return build_chapter_knowledge_graph(chapter_name, chapter_text, progress_callback)

@@ -8,14 +8,14 @@ from __future__ import annotations
 from typing import List
 
 from . import config as graph_config
-from . import pipeline_runtime
-from . import service as graph_service
+from . import pipeline_cache
+from . import generation as generation_layer
 from .graph_repository import neo4j_db
 from .naming import course_doc_name, course_id_from_doc, source_name_for
 from .pipeline.retrieval import retrieve_documents
 from ..rate_limit import _degrade
-from .session_state import _apply_flags, _sync_session_state
-from .runtime import STATE
+from .state_sync import apply_request_flags, sync_state
+from .state import STATE
 
 
 def _request_document_names(req, course_id) -> list[str] | None:
@@ -48,8 +48,8 @@ def _graph_doc_names(pipeline: dict, document_names: list[str] | None) -> list[s
 
 
 def retrieve_impl(req, pipeline: dict) -> dict:
-    _sync_session_state(req.course_id, pipeline)
-    _apply_flags({
+    sync_state(req.course_id, pipeline)
+    apply_request_flags({
         "enable_hyde": req.enable_hyde,
         "enable_graph_rag": req.enable_graph_rag,
         "enable_reranking": req.enable_reranking,
@@ -65,7 +65,7 @@ def retrieve_impl(req, pipeline: dict) -> dict:
         pipeline=pipeline,
         document_names=document_names,
     )
-    scores = pipeline_runtime.rerank_scores(req.query, docs)
+    scores = pipeline_cache.rerank_scores(req.query, docs)
     results = []
     for i, doc in enumerate(docs):
         page = getattr(doc, "page_content", "") or ""
@@ -82,7 +82,7 @@ def retrieve_impl(req, pipeline: dict) -> dict:
     graph_lines: List[str] = []
     if STATE.get("enable_graph_rag", True):
         try:
-            entities = graph_service.extract_entities_from_prompt(req.query)
+            entities = generation_layer.extract_entities_from_prompt(req.query)
             if entities:
                 for name in _graph_doc_names(pipeline, document_names):
                     ctx = neo4j_db.query_graph_context(entities, name)
@@ -99,8 +99,8 @@ def retrieve_impl(req, pipeline: dict) -> dict:
 
 
 def qa_impl(req, pipeline: dict) -> dict:
-    _sync_session_state(req.course_id, pipeline)
-    _apply_flags({
+    sync_state(req.course_id, pipeline)
+    apply_request_flags({
         "enable_hyde": req.enable_hyde,
         "enable_graph_rag": req.enable_graph_rag,
         "enable_reranking": req.enable_reranking,
@@ -132,7 +132,7 @@ def qa_impl(req, pipeline: dict) -> dict:
         )
     if req.answer_mode in ("向量检索 + 知识图谱", "仅知识图谱"):
         try:
-            entities = graph_service.extract_entities_from_prompt(req.question)
+            entities = generation_layer.extract_entities_from_prompt(req.question)
             if entities:
                 for name in _graph_doc_names(pipeline, document_names):
                     ctx = neo4j_db.query_graph_context(entities, name)
@@ -151,9 +151,9 @@ def qa_impl(req, pipeline: dict) -> dict:
         parts.append("【图谱关系上下文】\n" + "\n".join(graph_lines[:40]))
     context = "\n\n".join(parts)
 
-    answer, llm_prompt = graph_service.generate_llm_response(req.question, context)
+    answer, llm_prompt = generation_layer.generate_llm_response(req.question, context)
     sources = []
-    scores = pipeline_runtime.rerank_scores(req.question, vector_docs)
+    scores = pipeline_cache.rerank_scores(req.question, vector_docs)
     for i, doc in enumerate(vector_docs):
         page = getattr(doc, "page_content", "") or ""
         if page:

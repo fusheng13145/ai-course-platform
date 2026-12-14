@@ -1,6 +1,6 @@
-"""docgraph 策略的进程内会话状态投影。
+"""docgraph 策略的进程内状态同步。
 
-检索开关与当前课程管道保存在 ``runtime.STATE``；该文件只提供串行写入与请求开关应用，
+检索开关与当前课程管道保存在 ``state.STATE``；该文件只提供串行写入与请求开关应用，
 不承载 HTTP 传输，也不被能力级中间件依赖。
 """
 
@@ -9,15 +9,15 @@ from __future__ import annotations
 import os
 import threading
 
-from .runtime import STATE
+from .state import STATE
 
-_SESSION_LOCK = threading.RLock()
+STATE_LOCK = threading.RLock()
 
 
-def _sync_session_state(course_id, pipeline) -> None:
+def sync_state(course_id, pipeline) -> None:
     """把课程管道与检索开关写进进程内运行态 STATE（无 UI 依赖）。"""
     try:
-        with _SESSION_LOCK:
+        with STATE_LOCK:
             if pipeline is not None:
                 STATE["retrieval_pipeline"] = pipeline
                 STATE["documents_loaded"] = True
@@ -32,16 +32,16 @@ def _sync_session_state(course_id, pipeline) -> None:
             STATE.setdefault("max_contexts", 3)
             STATE.setdefault("answer_mode", "向量检索 + 知识图谱")
     except Exception as exc:
-        print(f"[docgraph] session_state 同步告警（不影响检索）: {exc}")
+        print(f"[docgraph] state_sync 同步告警（不影响检索）: {exc}")
 
 
-def _apply_flags(req_flags: dict) -> None:
+def apply_request_flags(req_flags: dict) -> None:
     mapping = {
         "enable_hyde": "enable_hyde",
         "enable_graph_rag": "enable_graph_rag",
         "enable_reranking": "enable_reranking",
     }
-    with _SESSION_LOCK:
+    with STATE_LOCK:
         for req_key, state_key in mapping.items():
             value = req_flags.get(req_key)
             if value is not None:

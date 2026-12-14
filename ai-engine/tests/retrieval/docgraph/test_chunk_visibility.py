@@ -134,7 +134,7 @@ def test_http_docgraph_retrieve_accepts_document_names(monkeypatch):
     captured = []
 
     monkeypatch.setattr(api_server, "engine_available", lambda: True)
-    monkeypatch.setattr(api_server.pipeline_runtime, "pipeline_for",
+    monkeypatch.setattr(api_server.pipeline_cache, "pipeline_for",
                         lambda course_id: {"doc_names": ["course4178_A班讲义.txt"]})
 
     def fake_retrieve(req, pipeline):

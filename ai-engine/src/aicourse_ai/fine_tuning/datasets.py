@@ -8,7 +8,7 @@ from typing import Optional
 
 from . import state
 from .corpus import corpus_dir_or_none, corpus_source, repo_corpus_path
-from .dataset import build_samples, validate_samples
+from .samples import build_samples, validate_samples
 from .errors import StoreCorruptedError
 from .storage import atomic_write_text
 

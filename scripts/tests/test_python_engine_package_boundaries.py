@@ -149,10 +149,10 @@ def test_document_graph_routes_do_not_own_process_state() -> None:
     text = api.read_text(encoding="utf-8")
     for forbidden in ("_PIPELINES", "_PIPELINE_LOCK", "_RERANKER", "_rebuild_pipeline_from_disk"):
         assert forbidden not in text, f"docgraph/api.py 又持有进程状态：{forbidden}"
-    for required in ("ingest_service", "query_service", "pipeline_runtime"):
+    for required in ("ingest_service", "query_service", "pipeline_cache", "state_sync"):
         assert required in text, f"docgraph/api.py 未接入应用模块：{required}"
     # 阳性对照：应用模块确实存在，避免“文件改名后守卫恒真”。
-    for name in ("ingest_service.py", "query_service.py", "pipeline_runtime.py"):
+    for name in ("ingest_service.py", "query_service.py", "pipeline_cache.py", "state_sync.py"):
         assert (api.parent / name).is_file(), f"缺少应用模块：{name}"
 
 

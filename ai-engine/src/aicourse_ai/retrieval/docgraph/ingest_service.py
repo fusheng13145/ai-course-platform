@@ -12,13 +12,13 @@ import traceback
 from typing import Tuple
 
 from . import config as graph_config
-from . import pipeline_runtime
+from . import pipeline_cache
 from .kg_bridge import sync_chapter_graph_to_course_kg, sync_hierarchical_tree_to_course_kg
 from .naming import UploadedShim, course_doc_name
 from .pipeline.ingestion import process_documents
 from ..rate_limit import _degrade
-from .session_state import _SESSION_LOCK, _sync_session_state
-from .runtime import STATE
+from .state_sync import STATE_LOCK, sync_state
+from .state import STATE
 
 
 def ingest_document(
@@ -31,7 +31,7 @@ def ingest_document(
 ) -> dict:
     doc_name = course_doc_name(course_id, document_name)
     shim = UploadedShim(doc_name, content_bytes)
-    reranker = pipeline_runtime.reranker()
+    reranker = pipeline_cache.reranker()
     pipeline, chapters = process_documents(
         [shim],
         reranker,
@@ -48,17 +48,17 @@ def ingest_document(
         )
 
     # 统一从磁盘重建课程级管道，保证“刚入库”和“服务重启”走同一段装配代码。
-    course_pipeline = pipeline_runtime.rebuild_pipeline_from_disk(course_id)
+    course_pipeline = pipeline_cache.rebuild_pipeline_from_disk(course_id)
     if course_pipeline is None:
         course_pipeline = pipeline
         course_pipeline["doc_names"] = [doc_name]
         course_pipeline["reranker"] = reranker
-    pipeline_runtime.remember(course_id, course_pipeline)
+    pipeline_cache.remember(course_id, course_pipeline)
     try:
         STATE["current_source"] = doc_name
     except Exception:
         pass
-    _sync_session_state(course_id, course_pipeline)
+    sync_state(course_id, course_pipeline)
 
     kg = course_pipeline.get("knowledge_graph")
     hierarchical_sync = {"skipped": "not_built"}
@@ -105,7 +105,7 @@ def ingest_document_serialized(
     build_global: bool,
     build_chapter: bool,
 ) -> dict:
-    with _SESSION_LOCK:
+    with STATE_LOCK:
         return ingest_document(
             course_id,
             document_name,
