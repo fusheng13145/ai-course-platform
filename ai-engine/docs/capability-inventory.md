@@ -75,8 +75,8 @@ BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index`
 只读适配器保留，新写入支持统一快照 `chunks.json + vectors.npy + meta.json`。
 已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由。
 
-**仍需后续批次补齐**：文档图谱节点/关系管理 API；文档图谱支路的 HTTP chunk 白名单字段
-（内核 `search_index` 已支持 `document_names`，但 `RetrieveRequest`/`QaRequest` 尚未暴露）。
+**仍需后续批次补齐**：文档图谱节点/关系管理 API。文档图谱检索的 `document_names`
+白名单已在 N8 贯通 HTTP 契约与统一内核（空列表 fail-closed，旧单数 `document_name` 兼容）。
 
 ## 5. 验收口径
 

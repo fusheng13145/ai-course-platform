@@ -12,6 +12,9 @@ from aicourse_ai.retrieval.app import app as retrieval_app
 from aicourse_ai.retrieval.docgraph import api as api_server
 from aicourse_ai.retrieval.corpus import api as knowledge_api
 from aicourse_ai.retrieval.corpus import service as ke
+from aicourse_ai.retrieval.docgraph.pipeline.retrieval import retrieve_documents
+from aicourse_ai.retrieval.docgraph.query_service import _request_document_names
+from aicourse_ai.retrieval.docgraph.schemas import QaRequest, RetrieveRequest
 from aicourse_ai.retrieval.kernel import index as kernel_index
 from aicourse_ai.retrieval.kernel.index import HybridIndex
 from aicourse_ai.retrieval.kernel.source import Chunk
@@ -122,4 +125,66 @@ def test_http_retrieve_forwards_document_names(monkeypatch):
     assert ok.status_code == 200 and ok.json()["mode"] == "ENGINE"
     assert empty.status_code == 200 and empty.json()["mode"] == "ENGINE"
     assert captured == [["[资源] A班讲义.pdf"], []]
+
+
+def test_http_docgraph_retrieve_accepts_document_names(monkeypatch):
+    """HTTP 契约：文档图谱检索也要接收白名单字段，而不是只有语料策略有。"""
+    captured = []
+
+    monkeypatch.setattr(api_server, "engine_available", lambda: True)
+    monkeypatch.setattr(api_server.pipeline_runtime, "pipeline_for",
+                        lambda course_id: {"doc_names": ["course4178_A班讲义.txt"]})
+
+    def fake_retrieve(req, pipeline):
+        captured.append(req.document_names)
+        return {"results": [], "mode": "ENGINE", "code": 200}
+
+    monkeypatch.setattr(api_server.query_service, "retrieve_impl", fake_retrieve)
+
+    with TestClient(retrieval_app) as client:
+        ok = client.post("/api/v1/deepgraph/retrieve", json={
+            "query": "三次握手", "course_id": 4178, "top_k": 3,
+            "document_names": ["course4178_A班讲义.txt"],
+        })
+
+    assert ok.status_code == 200 and ok.json()["mode"] == "ENGINE"
+    assert captured == [["course4178_A班讲义.txt"]]
+
+
+def test_docgraph_kernel_retrieval_honors_document_allowlist():
+    """文档图谱的内核路径也必须按白名单先过滤候选，不能只过滤最终 topK。"""
+    chunks = [
+        Chunk(doc_name="course4178_A班讲义.txt", text="A班专属术语 三次握手"),
+        Chunk(doc_name="course4178_B班讲义.txt", text="B班公开术语 三次握手"),
+        Chunk(doc_name="course4178_C班讲义.txt", text="C班公开术语 三次握手"),
+    ]
+    pipeline = {"index": HybridIndex(chunks=chunks)}
+    flags = {"enable_hyde": False, "enable_graph_rag": False,
+             "enable_reranking": False, "max_contexts": 2}
+
+    docs = retrieve_documents("A班专属术语 三次握手", pipeline=pipeline, flags=flags,
+                              document_names=["course4178_A班讲义.txt"])
+    assert docs
+    assert {d.metadata["source"] for d in docs} == {"course4178_A班讲义.txt"}
+
+
+def test_docgraph_empty_allowlist_fails_closed():
+    chunks = [Chunk(doc_name="course4178_A班讲义.txt", text="A班讲义 三次握手")]
+    pipeline = {"index": HybridIndex(chunks=chunks)}
+    flags = {"enable_hyde": False, "enable_graph_rag": False,
+             "enable_reranking": False, "max_contexts": 2}
+
+    assert retrieve_documents("三次握手", pipeline=pipeline, flags=flags, document_names=[]) == []
+
+
+def test_docgraph_request_names_map_display_name_to_course_doc():
+    req = RetrieveRequest(query="x", course_id=4178, document_names=["A班讲义.pdf"])
+    assert _request_document_names(req, 4178) == ["course4178_A班讲义.pdf"]
+    assert _request_document_names(RetrieveRequest(query="x", course_id=4178), 4178) is None
+
+
+def test_docgraph_legacy_single_document_name_is_not_a_whitelist():
+    """旧单数 `document_name` 是来源标签，不能悄悄升级成权限过滤改变既有语义。"""
+    req = QaRequest(question="x", course_id=4178, document_name="A班讲义.pdf")
+    assert _request_document_names(req, 4178) is None
 

@@ -153,9 +153,9 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
   训练、推理、权重导出各自独立；`service.py` 只剩门面重导出，HTTP 契约与公开函数不变。
   测试中的私有补丁面随之落到实现模块（`state._today_str` / `corpus.corpus_dir_or_none` /
   `config.engine_available`），不再依赖门面别名传导。
+- 文档图谱检索已贯通 `document_names` 白名单：HTTP 字段 → `query_service` 映射为内部文档名
+  → `retrieve_documents` 与统一内核；空列表 fail-closed，旧的单数 `document_name` 继续兼容。
 
 尚未完成、需后续批次：
 
 - 文档图谱节点/关系管理 API 尚未提供（蓝图只改会话内存，不可照搬）。
-- 文档图谱支路的引擎侧 chunk 白名单尚未接入 HTTP（当前 `search_index` 已支持
-  `document_names`，但 `RetrieveRequest`/`QaRequest` 还没有该字段）。

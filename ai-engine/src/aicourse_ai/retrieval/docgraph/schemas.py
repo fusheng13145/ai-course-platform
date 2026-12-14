@@ -19,6 +19,7 @@ class RetrieveRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     course_id: Optional[int] = None
     top_k: int = Field(3, ge=1, le=10)
+    document_names: Optional[List[str]] = None
     enable_hyde: Optional[bool] = None
     enable_graph_rag: Optional[bool] = None
     enable_reranking: Optional[bool] = None
@@ -28,6 +29,7 @@ class QaRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     course_id: Optional[int] = None
     document_name: Optional[str] = None
+    document_names: Optional[List[str]] = None
     chat_history: List[dict] = []
     answer_mode: str = Field("向量检索 + 知识图谱", max_length=32)
     enable_hyde: Optional[bool] = None

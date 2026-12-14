@@ -16,10 +16,12 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, List, Optional
 
 import requests
 
+from ...kernel.source import normalize_document_names
 from .graph_builder import retrieve_from_graph
 
 _HYDE_PROMPT = (
@@ -85,7 +87,28 @@ def _rerank(query: str, docs: List[Any], reranker: Any) -> List[Any]:
         return docs
 
 
-def _kernel_documents(active: Dict[str, Any], search_query: str, top_k: int) -> Optional[List[Any]]:
+def _doc_name(doc: Any) -> str:
+    """片段来源文档名（只认 metadata，缺失即空串，不用首文档兜底）。"""
+    metadata = getattr(doc, "metadata", None) or {}
+    if not isinstance(metadata, dict):
+        return ""
+    for key in ("source", "file_name", "document_name"):
+        value = metadata.get(key)
+        if value:
+            return os.path.basename(str(value).replace("\\", "/"))
+    return ""
+
+
+def _filter_documents(docs: List[Any], document_names: Optional[List[str]]) -> List[Any]:
+    """白名单后置过滤：覆盖内核、旧 ensemble 与图谱三条来源，空列表 fail-closed。"""
+    accepted = normalize_document_names(document_names)
+    if accepted is None:
+        return docs
+    return [doc for doc in docs if _doc_name(doc) in accepted]
+
+
+def _kernel_documents(active: Dict[str, Any], search_query: str, top_k: int,
+                      document_names: Optional[List[str]] = None) -> Optional[List[Any]]:
     """统一内核检索路径；返回 None 表示该管道没有内核索引（走旧兼容路径）。"""
     index = active.get("index")
     if index is None:
@@ -111,6 +134,7 @@ def _kernel_documents(active: Dict[str, Any], search_query: str, top_k: int) -> 
 
     hits = search_index(
         index, search_query, query_vector=query_vector,
+        document_names=document_names,
         config=SearchConfig(
             top_k=max(top_k * 4, 20),
             fusion_weights=(0.4, 0.6),
@@ -134,6 +158,7 @@ def retrieve_documents(
     chat_history: str = "",
     flags: Optional[Dict[str, Any]] = None,
     pipeline: Optional[Dict[str, Any]] = None,
+    document_names: Optional[List[str]] = None,
 ) -> List[Any]:
     state = _state(flags)
     active = pipeline if pipeline is not None else state.get("retrieval_pipeline")
@@ -149,7 +174,7 @@ def retrieve_documents(
         search_query = _hyde(query, ollama_api_url, model)
 
     docs: List[Any] = []
-    kernel_docs = _kernel_documents(active, search_query, top_k)
+    kernel_docs = _kernel_documents(active, search_query, top_k, document_names)
     if kernel_docs is not None:
         docs.extend(kernel_docs)
     else:
@@ -165,7 +190,7 @@ def retrieve_documents(
         graph_docs = retrieve_from_graph(query, active.get("knowledge_graph"), top_k=top_k)
         docs.extend(graph_docs)
 
-    docs = _dedupe(docs)
+    docs = _filter_documents(_dedupe(docs), document_names)
     if state.get("enable_reranking") and active.get("reranker") is not None:
         docs = _rerank(query, docs, active.get("reranker"))
     return docs[: max(top_k, 3)]
