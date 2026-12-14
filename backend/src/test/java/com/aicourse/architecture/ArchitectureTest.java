@@ -171,14 +171,14 @@ class ArchitectureTest {
      * 一旦这一层开始直接调 {@code SubmissionWriteComponent}，3C-3 提交锁就脱离了门面事务边界。 */
     @ArchTest
     static final ArchRule submissionApplicationShouldNotTouchDomainComponents =
-            noClasses().that().resideInAPackage("..application.submission..")
-                    .should().dependOnClassesThat().resideInAPackage("..service.component..");
+            noClasses().that().haveSimpleName("SubmissionApplicationService")
+                    .should().dependOnClassesThat().haveSimpleNameEndingWith("Component");
 
     /** 作业提交用例层不得自带事务：{@code SubmissionSubmitGuard} 的锁释放挂在门面事务的同步回调上，
      * 用例层再开一层事务会把锁的释放点往后挪（同一 (taskId, studentId) 的并发窗口被拉长）。 */
     @ArchTest
     static final ArchRule submissionApplicationShouldStayNonTransactional =
-            noMethods().that().areDeclaredInClassesThat().resideInAPackage("..application.submission..")
+            noMethods().that().areDeclaredInClassesThat().haveSimpleName("SubmissionApplicationService")
                     .should().beAnnotatedWith(org.springframework.transaction.annotation.Transactional.class);
 
     /** 试卷域控制器不得再拼查询 DSL：3E-03A 已把列表条件、学生可见性过滤、教学班范围与

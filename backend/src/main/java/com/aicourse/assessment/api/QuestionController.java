@@ -1,7 +1,7 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.application.question.QuestionBankApplicationService;
-import com.aicourse.application.question.QuestionTraceApplicationService;
+import com.aicourse.assessment.application.QuestionBankApplicationService;
+import com.aicourse.assessment.application.QuestionTraceApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.model.Question;

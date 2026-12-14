@@ -13,7 +13,7 @@ import com.aicourse.assessment.model.Question;
 import com.aicourse.learning.model.WrongQuestionVOs;
 import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.shared.web.exception.BusinessException;
-import com.aicourse.application.student.StudentLearningApplicationService;
+import com.aicourse.learning.application.StudentLearningApplicationService;
 import com.aicourse.learning.domain.WrongQuestionService;
 import com.aicourse.learning.model.WrongQuestionGroupVO;
 import com.aicourse.learning.model.WrongQuestionStatsVO;

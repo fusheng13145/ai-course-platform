@@ -90,10 +90,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 // 3E-03C：引入真实用例层，让既有打桩/verify 继续作用于真实编排
 @Import({com.aicourse.shared.security.TeacherAccessGuard.class,
-        com.aicourse.application.question.TeacherQuestionApplicationService.class,
-        com.aicourse.application.teacher.TeacherImportApplicationService.class,
-        com.aicourse.application.teacher.TeacherAssignmentApplicationService.class,
-        com.aicourse.application.course.CourseApplicationService.class})
+        com.aicourse.assessment.application.TeacherQuestionApplicationService.class,
+        com.aicourse.identity.application.TeacherImportApplicationService.class,
+        com.aicourse.course.application.TeacherAssignmentApplicationService.class,
+        com.aicourse.course.application.CourseApplicationService.class})
 class TeacherControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean

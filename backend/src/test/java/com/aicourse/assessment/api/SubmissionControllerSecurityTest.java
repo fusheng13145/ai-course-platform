@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 复用 ControllerTestBase 的安全装配（withUser 注入 Long principal）。
  */
 @WebMvcTest(SubmissionController.class)
-@Import({SubmissionAccessControl.class,com.aicourse.application.submission.SubmissionApplicationService.class})
+@Import({SubmissionAccessControl.class,com.aicourse.assessment.application.SubmissionApplicationService.class})
 class SubmissionControllerSecurityTest extends ControllerTestBase {
 
     @Autowired

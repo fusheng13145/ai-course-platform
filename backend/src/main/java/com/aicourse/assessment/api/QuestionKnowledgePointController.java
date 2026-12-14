@@ -1,6 +1,6 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.application.question.QuestionKnowledgePointApplicationService;
+import com.aicourse.assessment.application.QuestionKnowledgePointApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.QuestionKnowledgePointBindDTO;
 import com.aicourse.knowledge.api.vo.KnowledgeVOs;

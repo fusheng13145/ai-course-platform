@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(StudentController.class)
 // 3E-05B：引入真实用例层（有效选课口径 / 待办判定 / VO 转换下沉后，路由测试仍然穿过真实编排）
 @org.springframework.context.annotation.Import(
-        com.aicourse.application.student.StudentLearningApplicationService.class)
+        com.aicourse.learning.application.StudentLearningApplicationService.class)
 class StudentControllerTest extends ControllerTestBase {
 
     @MockitoBean
@@ -66,7 +66,7 @@ class StudentControllerTest extends ControllerTestBase {
     private CourseAccessControl courseAccessControl;
 
     @MockitoBean
-    private com.aicourse.application.submission.SubmissionApplicationService submissionApplicationService;
+    private com.aicourse.assessment.application.SubmissionApplicationService submissionApplicationService;
 
     // ==================== 学习中心 ====================
 

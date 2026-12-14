@@ -1,9 +1,9 @@
 package com.aicourse.knowledge.api;
 
-import com.aicourse.application.knowledge.CourseLearningMapService;
-import com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService;
-import com.aicourse.application.knowledge.KnowledgePointApplicationService;
-import com.aicourse.application.knowledge.KnowledgeStudyContextService;
+import com.aicourse.knowledge.application.CourseLearningMapService;
+import com.aicourse.knowledge.application.KnowledgeGraphStudyOverviewService;
+import com.aicourse.knowledge.application.KnowledgePointApplicationService;
+import com.aicourse.knowledge.application.KnowledgeStudyContextService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.knowledge.api.dto.KnowledgePointSaveDTO;

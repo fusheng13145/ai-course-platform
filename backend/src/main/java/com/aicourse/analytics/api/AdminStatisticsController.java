@@ -1,7 +1,7 @@
 package com.aicourse.analytics.api;
 
 import com.aicourse.governance.api.SystemAdminController;
-import com.aicourse.application.admin.AdminStatisticsApplicationService;
+import com.aicourse.analytics.application.AdminStatisticsApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.persistence.ExcelUtil;
 import com.aicourse.analytics.model.CourseStatisticsVO;

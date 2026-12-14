@@ -35,11 +35,11 @@ public class FileUploadSessionController {
     private static final Logger log = LoggerFactory.getLogger(FileUploadSessionController.class);
 
     private final FileUploadSessionService fileUploadSessionService;
-    private final com.aicourse.application.storage.FileUploadSessionApplicationService
+    private final com.aicourse.storage.application.FileUploadSessionApplicationService
             fileUploadSessionApplicationService;
 
     public FileUploadSessionController(FileUploadSessionService fileUploadSessionService,
-                                          com.aicourse.application.storage.FileUploadSessionApplicationService
+                                          com.aicourse.storage.application.FileUploadSessionApplicationService
                                                   fileUploadSessionApplicationService) {
         this.fileUploadSessionService = fileUploadSessionService;
         this.fileUploadSessionApplicationService = fileUploadSessionApplicationService;

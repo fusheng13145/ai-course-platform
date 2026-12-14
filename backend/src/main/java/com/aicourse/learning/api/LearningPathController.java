@@ -40,13 +40,13 @@ public class LearningPathController {
     private final LearningPathService learningPathService;
     private final LearningPathNodeService learningPathNodeService;
     private final CourseEnrollmentService enrollmentService;
-    private final com.aicourse.application.learning.LearningPathApplicationService learningPathApplicationService;
+    private final com.aicourse.learning.application.LearningPathApplicationService learningPathApplicationService;
     private final CourseAccessControl courseAccessControl;
 
     public LearningPathController(LearningPathService learningPathService,
                                   LearningPathNodeService learningPathNodeService,
                                   CourseEnrollmentService enrollmentService,
-                                  com.aicourse.application.learning.LearningPathApplicationService
+                                  com.aicourse.learning.application.LearningPathApplicationService
                                           learningPathApplicationService,
                                   CourseAccessControl courseAccessControl) {
         this.learningPathService = learningPathService;

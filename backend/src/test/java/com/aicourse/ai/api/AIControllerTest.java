@@ -53,7 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest({AIController.class, AIInsightController.class, AILearningPathController.class})
 @Import({com.aicourse.shared.security.AIAccessSupport.class,
-        com.aicourse.application.enrollment.CourseEnrollmentApplicationService.class})
+        com.aicourse.enrollment.application.CourseEnrollmentApplicationService.class})
 class AIControllerTest extends ControllerTestBase {
 
     @MockitoBean
@@ -89,7 +89,7 @@ class AIControllerTest extends ControllerTestBase {
     private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @MockitoBean
-    private com.aicourse.application.ai.AiTutorContextService tutorContextService;
+    private com.aicourse.ai.application.AiTutorContextService tutorContextService;
 
     // ==================== 智能问答 ====================
 
@@ -170,7 +170,7 @@ class AIControllerTest extends ControllerTestBase {
         when(aiService.ragAsk(anyString(), eq(2L))).thenReturn(new QaAnswerVO("本章答案", List.of(),
                 ContractPaths.MODE_ENGINE));
         when(tutorContextService.resolve(eq(2L), eq(10L), isNull(), any())).thenReturn(
-                new com.aicourse.application.ai.AiTutorContextService.ResolvedContext(
+                new com.aicourse.ai.application.AiTutorContextService.ResolvedContext(
                         2L,
                         Map.of("chapterId", 10L, "chapterTitle", "第3章 传输层"),
                         "【课程学习上下文】\n当前章节：第3章 传输层"));
@@ -201,7 +201,7 @@ class AIControllerTest extends ControllerTestBase {
         when(aiChatSessionService.getBySessionId("s1")).thenReturn(session);
         when(aiChatSessionService.getMessages("s1")).thenReturn(Collections.emptyList());
         when(tutorContextService.resolve(eq(2L), isNull(), eq(101L), any())).thenReturn(
-                new com.aicourse.application.ai.AiTutorContextService.ResolvedContext(
+                new com.aicourse.ai.application.AiTutorContextService.ResolvedContext(
                         2L,
                         Map.of("knowledgePointId", 101L, "knowledgePointName", "TCP 拥塞控制"),
                         "【课程学习上下文】\n当前知识点：TCP 拥塞控制"));

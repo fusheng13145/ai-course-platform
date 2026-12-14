@@ -42,7 +42,7 @@ public class AIInsightController {
     private final AIService aiService;
     private final AnalyticsService analyticsService;
     private final CourseEnrollmentService courseEnrollmentService;
-    private final com.aicourse.application.enrollment.CourseEnrollmentApplicationService
+    private final com.aicourse.enrollment.application.CourseEnrollmentApplicationService
             courseEnrollmentApplicationService;
     private final KnowledgePointService knowledgePointService;
     private final LearningRecommendationService learningRecommendationService;
@@ -54,7 +54,7 @@ public class AIInsightController {
                                KnowledgePointService knowledgePointService,
                                LearningRecommendationService learningRecommendationService,
                                AIAccessSupport aiAccessSupport,
-                               com.aicourse.application.enrollment.CourseEnrollmentApplicationService
+                               com.aicourse.enrollment.application.CourseEnrollmentApplicationService
                                        courseEnrollmentApplicationService) {
         this.aiService = aiService;
         this.analyticsService = analyticsService;

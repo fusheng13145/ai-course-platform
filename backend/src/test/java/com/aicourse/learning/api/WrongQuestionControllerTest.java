@@ -34,7 +34,7 @@ class WrongQuestionControllerTest extends ControllerTestBase {
     private WrongQuestionService wrongQuestionService;
 
     @MockitoBean
-    private com.aicourse.application.student.StudentLearningApplicationService studentLearningApplicationService;
+    private com.aicourse.learning.application.StudentLearningApplicationService studentLearningApplicationService;
 
     private WrongQuestion sampleWq() {
         WrongQuestion wq = new WrongQuestion();

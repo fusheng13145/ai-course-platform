@@ -1,6 +1,6 @@
 package com.aicourse.identity.api;
 
-import com.aicourse.application.teacher.TeacherImportApplicationService;
+import com.aicourse.identity.application.TeacherImportApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.shared.web.exception.BusinessException;

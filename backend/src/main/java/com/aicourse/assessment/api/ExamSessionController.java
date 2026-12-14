@@ -1,7 +1,7 @@
 package com.aicourse.assessment.api;
 
 import com.aicourse.identity.model.User;
-import com.aicourse.application.exam.ExamSessionApplicationService;
+import com.aicourse.assessment.application.ExamSessionApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.assessment.api.dto.ExamManualGradeDTO;
 import com.aicourse.assessment.api.dto.ExamStartDTO;

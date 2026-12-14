@@ -75,8 +75,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({KnowledgeController.class, KnowledgeRelationController.class,
         KnowledgeSearchController.class, KnowledgeExtractionController.class})
 @Import({com.aicourse.shared.security.KnowledgeAccessSupport.class,
-        com.aicourse.application.knowledge.KnowledgePointApplicationService.class,
-        com.aicourse.application.knowledge.KnowledgeSearchApplicationService.class})
+        com.aicourse.knowledge.application.KnowledgePointApplicationService.class,
+        com.aicourse.knowledge.application.KnowledgeSearchApplicationService.class})
 class KnowledgeControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean private KnowledgePointService knowledgePointService;
@@ -87,10 +87,10 @@ class KnowledgeControllerCoverageTest extends ControllerTestBase {
     @MockitoBean private CourseEnrollmentService courseEnrollmentService;
     @MockitoBean private com.aicourse.course.domain.CourseService courseService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
-    @MockitoBean private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
-    @MockitoBean private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
-    @MockitoBean private com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
-    @MockitoBean private com.aicourse.application.knowledge.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
+    @MockitoBean private com.aicourse.knowledge.application.CourseLearningMapService courseLearningMapService;
+    @MockitoBean private com.aicourse.knowledge.application.KnowledgeStudyContextService knowledgeStudyContextService;
+    @MockitoBean private com.aicourse.knowledge.application.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
+    @MockitoBean private com.aicourse.knowledge.application.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
 
     @BeforeEach
     void registerEntityMetadata() {

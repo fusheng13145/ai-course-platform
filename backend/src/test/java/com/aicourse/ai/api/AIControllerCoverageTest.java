@@ -91,7 +91,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // 断言全部落在响应体上，不依赖控制台输出。
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Import({com.aicourse.shared.security.AIAccessSupport.class,
-        com.aicourse.application.enrollment.CourseEnrollmentApplicationService.class})
+        com.aicourse.enrollment.application.CourseEnrollmentApplicationService.class})
 class AIControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean
@@ -125,7 +125,7 @@ class AIControllerCoverageTest extends ControllerTestBase {
     private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
     @MockitoBean
-    private com.aicourse.application.ai.AiTutorContextService tutorContextService;
+    private com.aicourse.ai.application.AiTutorContextService tutorContextService;
 
     /**
      * 会话夹具。owner 必须显式给出：库里 ai_chat_sessions.user_id 是 NOT NULL，

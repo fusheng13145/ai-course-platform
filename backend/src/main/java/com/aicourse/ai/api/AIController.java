@@ -1,7 +1,7 @@
 package com.aicourse.ai.api;
 
 import com.aicourse.ai.domain.AiDialogueComponent;
-import com.aicourse.application.ai.AiTutorContextService;
+import com.aicourse.ai.application.AiTutorContextService;
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.persistence.JsonUtils;

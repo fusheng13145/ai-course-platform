@@ -2,7 +2,7 @@ package com.aicourse.governance.api;
 
 import com.aicourse.analytics.api.AdminStatisticsController;
 import com.aicourse.identity.domain.UserService;
-import com.aicourse.application.user.UserAdminApplicationService;
+import com.aicourse.identity.application.UserAdminApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.identity.api.dto.AdminCreateUserDTO;

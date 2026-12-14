@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(OperationLogController.class)
 @Import({AdminScopeGuard.class,
-        com.aicourse.application.admin.OperationLogApplicationService.class})
+        com.aicourse.governance.application.OperationLogApplicationService.class})
 class OperationLogControllerTest extends ControllerTestBase {
 
     @MockitoBean

@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(TaskController.class)
 // 3E-04A：引入真实用例层，让既有 service/守卫打桩与 verify 继续作用于真实编排
-@Import(com.aicourse.application.course.TaskApplicationService.class)
+@Import(com.aicourse.course.application.TaskApplicationService.class)
 class TaskControllerTest extends ControllerTestBase {
 
     @MockitoBean

@@ -43,8 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({KnowledgeController.class, KnowledgeRelationController.class,
         KnowledgeSearchController.class, KnowledgeExtractionController.class})
 @Import({KnowledgeAccessSupport.class,
-        com.aicourse.application.knowledge.KnowledgePointApplicationService.class,
-        com.aicourse.application.knowledge.KnowledgeSearchApplicationService.class})
+        com.aicourse.knowledge.application.KnowledgePointApplicationService.class,
+        com.aicourse.knowledge.application.KnowledgeSearchApplicationService.class})
 class KnowledgeControllerTest extends ControllerTestBase {
 
     @MockitoBean
@@ -63,13 +63,13 @@ class KnowledgeControllerTest extends ControllerTestBase {
     private com.aicourse.course.domain.CourseService courseService;
     // 课程学习地图：KnowledgeController 新增的聚合端点依赖
     @MockitoBean
-    private com.aicourse.application.knowledge.CourseLearningMapService courseLearningMapService;
+    private com.aicourse.knowledge.application.CourseLearningMapService courseLearningMapService;
     @MockitoBean
-    private com.aicourse.application.knowledge.KnowledgeStudyContextService knowledgeStudyContextService;
+    private com.aicourse.knowledge.application.KnowledgeStudyContextService knowledgeStudyContextService;
     @MockitoBean
-    private com.aicourse.application.knowledge.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
+    private com.aicourse.knowledge.application.KnowledgeGraphStudyOverviewService knowledgeGraphStudyOverviewService;
     @MockitoBean
-    private com.aicourse.application.knowledge.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
+    private com.aicourse.knowledge.application.KnowledgeExtractionApplicationService knowledgeExtractionApplicationService;
 
     private KnowledgePoint samplePoint() {
         KnowledgePoint p = new KnowledgePoint();

@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 该控制器无 @PreAuthorize，仅需认证，故不新增越权 403 测试。
  */
 @WebMvcTest(FileUploadSessionController.class)
-@Import({com.aicourse.application.storage.FileUploadSessionApplicationService.class})
+@Import({com.aicourse.storage.application.FileUploadSessionApplicationService.class})
 class FileUploadSessionControllerTest extends ControllerTestBase {
 
     @MockitoBean

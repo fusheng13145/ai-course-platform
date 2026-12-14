@@ -31,11 +31,11 @@ public class LearningRecordController {
     private static final Logger log = LoggerFactory.getLogger(LearningRecordController.class);
 
     private final LearningRecordService learningRecordService;
-    private final com.aicourse.application.student.StudentLearningApplicationService
+    private final com.aicourse.learning.application.StudentLearningApplicationService
             studentLearningApplicationService;
 
     public LearningRecordController(LearningRecordService learningRecordService,
-                                    com.aicourse.application.student.StudentLearningApplicationService
+                                    com.aicourse.learning.application.StudentLearningApplicationService
                                             studentLearningApplicationService) {
         this.learningRecordService = learningRecordService;
         this.studentLearningApplicationService = studentLearningApplicationService;

@@ -39,7 +39,7 @@ public class QuestionAiController {
     private final QuestionService questionService;
     private final AIService aiService;
     private final KnowledgePointService knowledgePointService;
-    private final com.aicourse.application.knowledge.KnowledgePointApplicationService
+    private final com.aicourse.knowledge.application.KnowledgePointApplicationService
             knowledgePointApplicationService;
     private final CourseAccessControl courseAccessControl;
     private final QuestionAccessSupport questionAccessSupport;
@@ -49,7 +49,7 @@ public class QuestionAiController {
                                 KnowledgePointService knowledgePointService,
                                 CourseAccessControl courseAccessControl,
                                 QuestionAccessSupport questionAccessSupport,
-                                com.aicourse.application.knowledge.KnowledgePointApplicationService
+                                com.aicourse.knowledge.application.KnowledgePointApplicationService
                                         knowledgePointApplicationService) {
         this.questionService = questionService;
         this.aiService = aiService;

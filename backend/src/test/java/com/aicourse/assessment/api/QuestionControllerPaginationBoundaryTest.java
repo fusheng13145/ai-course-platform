@@ -38,8 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({QuestionController.class, QuestionCommandController.class, QuestionAiController.class})
 // 3E-03C：引入真实用例层，让既有 service/ACL 打桩与 wrapper 断言继续作用于真实编排
 @Import({com.aicourse.shared.security.QuestionAccessSupport.class,
-        com.aicourse.application.question.QuestionBankApplicationService.class,
-        com.aicourse.application.knowledge.KnowledgePointApplicationService.class})
+        com.aicourse.assessment.application.QuestionBankApplicationService.class,
+        com.aicourse.knowledge.application.KnowledgePointApplicationService.class})
 class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
 
     @MockitoBean
@@ -70,7 +70,7 @@ class QuestionControllerPaginationBoundaryTest extends ControllerTestBase {
 
     /** L1-07：本类不触达追溯端点，仅为满足控制器构造依赖。 */
     @MockitoBean
-    private com.aicourse.application.question.QuestionTraceApplicationService questionTraceApplicationService;
+    private com.aicourse.assessment.application.QuestionTraceApplicationService questionTraceApplicationService;
 
     @ParameterizedTest(name = "page={0} size={1} -> current={2} size={3}")
     @CsvSource({

@@ -1,6 +1,6 @@
 package com.aicourse.knowledge.api;
 
-import com.aicourse.application.knowledge.KnowledgeExtractionApplicationService;
+import com.aicourse.knowledge.application.KnowledgeExtractionApplicationService;
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.knowledge.api.dto.KnowledgeExtractDTO;

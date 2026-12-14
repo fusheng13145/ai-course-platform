@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(CourseController.class)
 // 3E-04B：引入真实用例层，让既有 service/守卫打桩与 verify 继续作用于真实编排
-@Import({AdminScopeGuard.class,com.aicourse.application.course.CourseApplicationService.class})
+@Import({AdminScopeGuard.class,com.aicourse.course.application.CourseApplicationService.class})
 class CourseControllerTest extends ControllerTestBase {
 
     @MockitoBean

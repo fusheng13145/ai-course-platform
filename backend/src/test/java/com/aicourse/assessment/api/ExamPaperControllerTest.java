@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 对每个 endpoint 打桩 service 并断言 PagedResponse / 实体 / Map 字段透传，verify 确认路由委托。
  */
 @WebMvcTest({ExamPaperController.class, ExamPaperQuestionController.class, ExamPaperTargetController.class})
-@org.springframework.context.annotation.Import(com.aicourse.application.exam.ExamPaperApplicationService.class)
+@org.springframework.context.annotation.Import(com.aicourse.assessment.application.ExamPaperApplicationService.class)
 class ExamPaperControllerTest extends ControllerTestBase {
 
     @MockitoBean

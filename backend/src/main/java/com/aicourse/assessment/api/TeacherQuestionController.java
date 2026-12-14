@@ -2,7 +2,7 @@ package com.aicourse.assessment.api;
 
 import com.aicourse.identity.api.TeacherController;
 import com.aicourse.identity.api.TeacherImportController;
-import com.aicourse.application.question.TeacherQuestionApplicationService;
+import com.aicourse.assessment.application.TeacherQuestionApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.QuestionSaveDTO;

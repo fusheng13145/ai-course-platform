@@ -14,7 +14,7 @@ import com.aicourse.governance.domain.SystemService;
 import com.aicourse.identity.domain.UserService;
 import com.aicourse.identity.domain.UserSessionService;
 import com.aicourse.shared.security.AdminScopeGuard;
-import com.aicourse.application.user.UserAdminApplicationService;
+import com.aicourse.identity.application.UserAdminApplicationService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -80,7 +80,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // 3E-05A：引入真实用例层，让既有 mock 统计口径与 verify 继续作用于真实编排
 @Import({AdminScopeGuard.class,
         UserAdminApplicationService.class,
-        com.aicourse.application.admin.AdminStatisticsApplicationService.class})
+        com.aicourse.analytics.application.AdminStatisticsApplicationService.class})
 class SystemAdminControllerCoverageTest extends ControllerTestBase {
 
     @MockitoBean

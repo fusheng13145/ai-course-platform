@@ -39,7 +39,7 @@ class SubmissionControllerTest extends ControllerTestBase {
     private com.aicourse.assessment.domain.SubmissionService submissionService;
 
     @MockitoBean
-    private com.aicourse.application.submission.SubmissionApplicationService submissionApplicationService;
+    private com.aicourse.assessment.application.SubmissionApplicationService submissionApplicationService;
 
     @MockitoBean
     private com.aicourse.shared.security.SubmissionAccessControl accessControl;

@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(CourseEnrollmentController.class)
 // 3E-05D：引入真实用例层（院系收口 / 关键字学生ID集 / 审核状态机已在 application 层）
 @org.springframework.context.annotation.Import(
-        com.aicourse.application.enrollment.CourseEnrollmentApplicationService.class)
+        com.aicourse.enrollment.application.CourseEnrollmentApplicationService.class)
 class CourseEnrollmentControllerTest extends ControllerTestBase {
 
     @MockitoBean

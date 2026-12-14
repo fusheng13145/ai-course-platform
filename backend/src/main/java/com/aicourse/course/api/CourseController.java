@@ -1,6 +1,6 @@
 package com.aicourse.course.api;
 
-import com.aicourse.application.course.CourseApplicationService;
+import com.aicourse.course.application.CourseApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.course.api.dto.CourseRejectDTO;

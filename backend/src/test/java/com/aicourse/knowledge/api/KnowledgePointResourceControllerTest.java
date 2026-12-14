@@ -1,7 +1,7 @@
 package com.aicourse.knowledge.api;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.application.knowledge.KnowledgePointResourceApplicationService;
+import com.aicourse.knowledge.application.KnowledgePointResourceApplicationService;
 import com.aicourse.knowledge.api.vo.KnowledgePointResourceBindVO;
 import com.aicourse.storage.model.ResourceVOs;
 import org.junit.jupiter.api.DisplayName;

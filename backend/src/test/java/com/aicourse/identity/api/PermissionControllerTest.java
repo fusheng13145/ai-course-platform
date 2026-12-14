@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(PermissionController.class)
 @Import({AdminScopeGuard.class,
-        com.aicourse.application.permission.PermissionApplicationService.class})
+        com.aicourse.identity.application.PermissionApplicationService.class})
 class PermissionControllerTest extends ControllerTestBase {
 
     @MockitoBean

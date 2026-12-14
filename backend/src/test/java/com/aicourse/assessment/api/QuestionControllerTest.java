@@ -51,8 +51,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({QuestionController.class, QuestionCommandController.class, QuestionAiController.class})
 // 3E-03C：引入真实用例层，让既有 service/ACL 打桩与 wrapper 断言继续作用于真实编排
 @Import({com.aicourse.shared.security.QuestionAccessSupport.class,
-        com.aicourse.application.question.QuestionBankApplicationService.class,
-        com.aicourse.application.knowledge.KnowledgePointApplicationService.class})
+        com.aicourse.assessment.application.QuestionBankApplicationService.class,
+        com.aicourse.knowledge.application.KnowledgePointApplicationService.class})
 class QuestionControllerTest extends ControllerTestBase {
 
     @MockitoBean
@@ -82,7 +82,7 @@ class QuestionControllerTest extends ControllerTestBase {
 
     /** L1-07：追溯用例层单独打桩，控制器只验证路由与响应封装。 */
     @MockitoBean
-    private com.aicourse.application.question.QuestionTraceApplicationService questionTraceApplicationService;
+    private com.aicourse.assessment.application.QuestionTraceApplicationService questionTraceApplicationService;
 
     /**
      * 治理开关缺省即「允许」（与 {@code AiGenerationPolicy} 口径一致，缺省必须等于现状）：

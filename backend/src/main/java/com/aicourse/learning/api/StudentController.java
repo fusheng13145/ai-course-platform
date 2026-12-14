@@ -2,8 +2,8 @@ package com.aicourse.learning.api;
 
 import com.aicourse.course.model.CourseDetailVO;
 import com.aicourse.enrollment.model.JoinableCourseVO;
-import com.aicourse.application.student.StudentLearningApplicationService;
-import com.aicourse.application.submission.SubmissionApplicationService;
+import com.aicourse.learning.application.StudentLearningApplicationService;
+import com.aicourse.assessment.application.SubmissionApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.AssignmentSubmitDTO;

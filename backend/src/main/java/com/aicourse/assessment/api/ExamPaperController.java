@@ -2,7 +2,7 @@ package com.aicourse.assessment.api;
 
 import jakarta.validation.Valid;
 
-import com.aicourse.application.exam.ExamPaperApplicationService;
+import com.aicourse.assessment.application.ExamPaperApplicationService;
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PageSupport;

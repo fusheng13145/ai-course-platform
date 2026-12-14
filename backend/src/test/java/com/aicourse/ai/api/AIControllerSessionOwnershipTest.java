@@ -58,7 +58,7 @@ class AIControllerSessionOwnershipTest {
     @Mock private LearningRecommendationService learningRecommendationService;
     @Mock private com.aicourse.knowledge.domain.KnowledgePointService knowledgePointService;
     @Mock private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
-    @Mock private com.aicourse.application.ai.AiTutorContextService tutorContextService;
+    @Mock private com.aicourse.ai.application.AiTutorContextService tutorContextService;
     @Mock private Authentication auth;
 
     private AIController controller;

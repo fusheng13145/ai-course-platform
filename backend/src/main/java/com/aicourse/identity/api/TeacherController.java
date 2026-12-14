@@ -44,14 +44,14 @@ public class TeacherController {
     private final CourseChapterService chapterService;
     private final TeacherCourseService teachingService;
     private final TeacherAccessGuard teacherAccessGuard;
-    private final com.aicourse.application.course.CourseApplicationService courseApplicationService;
+    private final com.aicourse.course.application.CourseApplicationService courseApplicationService;
 
     public TeacherController(CourseService courseService,
                              CourseApprovalService courseApprovalService,
                              CourseChapterService chapterService,
                              TeacherCourseService teachingService,
                              TeacherAccessGuard teacherAccessGuard,
-                             com.aicourse.application.course.CourseApplicationService courseApplicationService) {
+                             com.aicourse.course.application.CourseApplicationService courseApplicationService) {
         this.courseService = courseService;
         this.courseApprovalService = courseApprovalService;
         this.chapterService = chapterService;

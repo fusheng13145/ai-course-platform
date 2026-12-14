@@ -1,6 +1,6 @@
 package com.aicourse.enrollment.api;
 
-import com.aicourse.application.enrollment.CourseEnrollmentApplicationService;
+import com.aicourse.enrollment.application.CourseEnrollmentApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.enrollment.api.dto.EnrollmentCancelDTO;

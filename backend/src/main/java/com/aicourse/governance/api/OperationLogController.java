@@ -1,6 +1,6 @@
 package com.aicourse.governance.api;
 
-import com.aicourse.application.admin.OperationLogApplicationService;
+import com.aicourse.governance.application.OperationLogApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.governance.model.OperationLogVO;

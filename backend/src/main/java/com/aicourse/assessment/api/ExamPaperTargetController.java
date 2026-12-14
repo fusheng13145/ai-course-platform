@@ -1,6 +1,6 @@
 package com.aicourse.assessment.api;
 
-import com.aicourse.application.exam.ExamPaperApplicationService;
+import com.aicourse.assessment.application.ExamPaperApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.learning.api.dto.ActivityTargetDTO;
 import io.swagger.v3.oas.annotations.Operation;

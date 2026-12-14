@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 断言 HTTP 200 + ApiResponse.code=200 + 关键字段透传（jsonPath），并 verify 路由正确委托与参数透传。
  */
 @WebMvcTest(LearningRecordController.class)
-@Import({com.aicourse.application.student.StudentLearningApplicationService.class})
+@Import({com.aicourse.learning.application.StudentLearningApplicationService.class})
 class LearningRecordControllerTest extends ControllerTestBase {
 
     @MockitoBean
