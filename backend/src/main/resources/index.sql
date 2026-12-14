@@ -2009,7 +2009,10 @@ INSERT INTO system_configs (config_key, config_value, config_group, config_type,
 ('proctor.threshold.medium', '3', 'proctor', 'NUMBER', '风险评分达到该值判定为中风险(MEDIUM)', 0, 2),
 ('proctor.weight.low', '1', 'proctor', 'NUMBER', 'LOW级事件计入风险评分的权重', 0, 3),
 ('proctor.weight.medium', '2', 'proctor', 'NUMBER', 'MEDIUM级事件计入风险评分的权重', 0, 4),
-('proctor.weight.high', '3', 'proctor', 'NUMBER', 'HIGH级事件计入风险评分的权重', 0, 5);
+('proctor.weight.high', '3', 'proctor', 'NUMBER', 'HIGH级事件计入风险评分的权重', 0, 5),
+('ai.service.enabled', 'true', 'ai', 'BOOLEAN', 'AI 服务总开关：false 时问答/生成统一返回 503（运行时生效，无需重启）', 0, 10),
+('ai.safety.enabled', 'true', 'ai', 'BOOLEAN', 'AI 提问内容策略开关：false 时不做词表拦截', 0, 11),
+('ai.safety.blocked-terms', '', 'ai', 'STRING', 'AI 提问拦截词（英文逗号/换行分隔，不区分大小写；为空不拦截）', 0, 12);
 
 -- 7. 通知数据 - 给每个学生创建欢迎通知
 INSERT INTO notifications (user_id, title, content, category, type, is_read, priority) VALUES

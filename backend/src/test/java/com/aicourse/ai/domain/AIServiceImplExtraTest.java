@@ -82,7 +82,8 @@ class AIServiceImplExtraTest {
         AiDialogueComponent dialogueComponent = new AiDialogueComponent(coreComponent, evidenceComponent);
         AiRagComponent ragComponent = new AiRagComponent(evidenceComponent, coreComponent);
         AiStructuredComponent structuredComponent = new AiStructuredComponent(coreComponent, evidenceComponent);
-        service = new AIServiceImpl(dialogueComponent, ragComponent, structuredComponent, coreComponent);
+        service = new AIServiceImpl(dialogueComponent, ragComponent, structuredComponent, coreComponent,
+                org.mockito.Mockito.mock(AiInvocationGuard.class));
         // 兜底桩（any() 合理）：只保证链路跑通，具体参数由各用例捕获断言
         when(promptGuard.neutralizeInjection(anyString())).thenAnswer(i -> i.getArgument(0));
         when(promptGuard.sanitizeOutput(anyString())).thenAnswer(i -> i.getArgument(0));

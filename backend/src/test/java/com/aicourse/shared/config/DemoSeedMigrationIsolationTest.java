@@ -186,7 +186,9 @@ class DemoSeedMigrationIsolationTest {
             // V77（2026-12-12）：班级级资源外键改 RESTRICT（约束变更）
             "V77__resource_teaching_class_restrict.sql",
             // V78（2026-12-14）：ai_model_prices —— 成本看板单价配置（新表，SC-07）
-            "V78__ai_model_prices.sql");
+            "V78__ai_model_prices.sql",
+            // V79（2026-12-14）：AI 总开关与提问内容策略配置项（仅插入 system_configs 行，SC-08）
+            "V79__ai_invocation_guard_configs.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
