@@ -254,7 +254,7 @@ def run_once(args):
     }
     out = {"meta": qa["meta"], "summary": summary, "results": rows,
            "generated_at": datetime.now().isoformat(timespec="seconds")}
-    # `evaluation/results/` 被 .gitignore 忽略，干净检出时并不存在；
+    # `tools/evaluation/results/` 被 .gitignore 忽略，干净检出时并不存在；
     # 不建目录会让整轮评测在最后一步崩溃、丢掉全部读数（2026-12-05 实测）。
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:

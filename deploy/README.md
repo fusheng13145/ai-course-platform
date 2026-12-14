@@ -16,7 +16,7 @@
 | `secrets/actuator_basic_password` | 本机文件式密钥：Prometheus 抓取后端 Actuator 的 Basic Auth 口令。内容为口令本身、**末尾不能换行**；由 `docker-compose.yml` 顶层 `secrets:` 挂到 `/run/secrets/`。 |
 | `secrets/alertmanager_smtp_password` | 本机文件式密钥：Alertmanager 邮件通道的 SMTP 授权码，同样末尾不能换行。 |
 | `monitoring/prometheus/prometheus.yml` | Prometheus 抓取配置（backend、node-exporter、prometheus 自身等 job）。 |
-| `monitoring/prometheus/alert_rules.yml` | 告警规则（9 组 14 条；阈值依据见 `calibration/ALERT_CALIBRATION_REPORT.md`）。 |
+| `monitoring/prometheus/alert_rules.yml` | 告警规则（9 组 14 条；阈值依据见 `docs/operations/tools/docs/operations/calibration/ALERT_CALIBRATION_REPORT.md`）。 |
 | `monitoring/prometheus/alertmanager.yml` | Alertmanager 路由与接收端（webhook / 邮件）；webhook 仍是占位，生产需改真实地址。 |
 | `monitoring/grafana/provisioning/datasources/datasource.yml` | Grafana 数据源：Prometheus + Loki。 |
 | `monitoring/grafana/provisioning/dashboards/dashboard.yml` | Grafana 面板供应器：从本目录加载 JSON 面板。 |

@@ -74,7 +74,7 @@ docs/
 
 **不在本目录但属于文档的**：
 - `AGENTS.md`（仓库根）：代理入口与工程纪律，保持独立，不并入本套件。
-- `calibration/*.md`：三指标标注/问卷模板，是**待填写的证据材料**，被 `evaluation/` 与测试文档引用，保留在原目录；进度见结题文档。
+- `docs/operations/calibration/*.md`：三指标标注/问卷模板与运行态证据，**证据统一归 `docs/operations`**；工具与数据集分别在 `tools/calibration/`、`tools/evaluation/`，不再把代码、数据、证据混在一个目录。
 - `data/kg-audit/**/README.md`：图谱审计原始报告，属证据，不并入。
 - 代码目录内 README：只保留"如何运行该模块"的最小说明，不写项目级文档。
 

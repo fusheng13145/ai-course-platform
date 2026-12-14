@@ -32,10 +32,10 @@ mysql-backups/
 *.sql.gz
 
 # 评测产物（含评测运行结果与 QA 记录）
-evaluation/results/
+tools/evaluation/results/
 
 # 运行日志与压测瞬时产物（体积大、无复现价值，切勿提交）
-# 注：calibration/samples.jsonl 与 calibration_data.json 为校准数据集，需入库保留
+# 注：tools/calibration/samples.jsonl 与 cases.json 为校准数据集，需入库保留
 *.log
 *.out
 
@@ -112,8 +112,8 @@ venv/
 # 运行数据（语料/索引/微调产物）全部在 data/aicourse-platform/engine，由上一条覆盖
 
 # ---- 凭据工件：curl 会话 Cookie 罐（含 HttpOnly access/refresh JWT），严禁入库 ----
-# calibration/cj.txt 曾被误提交（80553eb，令牌已过期）；历史提交仍含该文件，需另行清理
-calibration/cj.txt
+# tools/calibration/cj.txt 曾被误提交（80553eb，令牌已过期）；历史提交仍含该文件，需另行清理
+tools/calibration/cj.txt
 **/cookies.txt
 **/cookie.jar
 

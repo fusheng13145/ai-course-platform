@@ -36,11 +36,8 @@ TOP_LEVEL_ALLOWED = {
     "data",
     "tests",
     "docs",
-    # 迁移期例外（§5.8）：后续批次收敛后删除
+    # 迁移期例外（§5.8）：scripts → tools 单独立项，暂缓
     "scripts",
-    "calibration",
-    "evaluation",
-    "ops",
     # 只读基准例外：见文件头说明
     "demo-data",
 }

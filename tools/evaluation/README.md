@@ -1,6 +1,6 @@
 # evaluation · RAG 评测与回归
 
-本目录只放“怎么跑评测、怎么判回归”的最小说明；评测结果落 `calibration/`，冻结基线落 `evaluation/baselines/`。
+本目录只放“怎么跑评测、怎么判回归”的最小说明；评测结果落 `tools/calibration/`，冻结基线落 `tools/evaluation/baselines/`。
 
 ## 1. 前置
 
@@ -10,10 +10,10 @@
 ## 2. 跑一次检索评测
 
 ```bash
-python evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计算机网络 --top-k 5
+python tools/evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计算机网络 --top-k 5
 ```
 
-输出：控制台读数 + `calibration/retrieval-hit-eval-4178.json`。
+输出：控制台读数 + `tools/calibration/retrieval-hit-eval-4178.json`。
 
 口径：
 
@@ -23,22 +23,22 @@ python evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计算机
 ## 3. 判回归
 
 ```bash
-python evaluation/rag-regression.py
+python tools/evaluation/rag-regression.py
 ```
 
-- 默认基线：`evaluation/baselines/retrieval-hit-4178-baseline.json`（2026-12-05 冻结，10 题 / 召回 10/10 / 关键词 9/10 / 失败 0）。
-- 默认当前：`calibration/retrieval-hit-eval-4178.json`。
+- 默认基线：`tools/evaluation/baselines/retrieval-hit-4178-baseline.json`（2026-12-05 冻结，10 题 / 召回 10/10 / 关键词 9/10 / 失败 0）。
+- 默认当前：`tools/calibration/retrieval-hit-eval-4178.json`。
 - 判定：题目数不得减少；召回率、关键词命中率不得低于基线（`--tolerance` 可放宽比率，默认 0）；调用失败不得增加。
 - 退出码：0 无回归；1 有回归；2 输入错误。
 
 ## 4. 脏数据回流负向门禁（SC-05b）
 
 ```bash
-python evaluation/rag-dirty-corpus.py
+python tools/evaluation/rag-dirty-corpus.py
 ```
 
-- 案例：`evaluation/dirty-corpus-cases.json`。每条案例是一次“已确认脏/已下线语料”的定向查询，`forbidden_source_contains` 命中任一条来源即 FAIL。
-- 输出：控制台 PASS/FAIL + `calibration/dirty-corpus-4178.json`。
+- 案例：`tools/evaluation/dirty-corpus-cases.json`。每条案例是一次“已确认脏/已下线语料”的定向查询，`forbidden_source_contains` 命中任一条来源即 FAIL。
+- 输出：控制台 PASS/FAIL + `tools/calibration/dirty-corpus-4178.json`。
 - 退出码：0 全部通过；1 脏数据被召回或调用失败；2 输入错误。
 - 规则：每发生一次脏数据回流/下线残留，先补一条案例复现 RED，再修数据或状态，复跑转 GREEN；不得为了让门禁变绿而删案例。
 - 当前仅 1 条真实案例（`DIRTY-4178-001`），不能据此宣称“全库无脏数据”。

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _load():
     spec = importlib.util.spec_from_file_location(
-        "rag_dirty_corpus", ROOT / "evaluation" / "rag-dirty-corpus.py"
+        "rag_dirty_corpus", ROOT / "tools" / "evaluation" / "rag-dirty-corpus.py"
     )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

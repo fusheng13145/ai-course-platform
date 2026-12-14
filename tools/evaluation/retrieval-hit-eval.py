@@ -6,9 +6,9 @@
   （这是**规则化近似**，不等于人工判定的"答案正确"；R-K2 的最终结论仍以人工/标注集为准。）
 
 用法：
-    python evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计算机网络 --top-k 5
+    python tools/evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计算机网络 --top-k 5
 
-输出：控制台读数 + `calibration/retrieval-hit-eval-<courseId>.json`
+输出：控制台读数 + `tools/calibration/retrieval-hit-eval-<courseId>.json`
 """
 
 import argparse

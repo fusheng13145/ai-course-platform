@@ -31,4 +31,4 @@ exec java -Xmx2g -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active
   --ai.deepseek.base-url=http://localhost:9099/v1 \
   --ai.deepseek.api-key=mock \
   --ai.provider=deepseek \
-  > ../calibration/backend.log 2>&1
+  > ../tools/calibration/backend.log 2>&1

@@ -1,4 +1,4 @@
-"""`evaluation/evaluate.py` 的度量字段守卫。
+"""`tools/evaluation/evaluate.py` 的度量字段守卫。
 
 为什么测它：K-01 的答案正确率评测走 Java `/api/rag/retrieve`，响应字段是
 `documentName` / `snippet`；脚本曾只认 `name` / `description`，导致 recall 恒为 0
@@ -11,7 +11,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULE_PATH = ROOT / "evaluation" / "evaluate.py"
+MODULE_PATH = ROOT / "tools" / "evaluation" / "evaluate.py"
 
 
 def _load_module():

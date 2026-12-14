@@ -11,9 +11,9 @@
 - 两者都只作回归信号；R-K2 的最终结论仍需人工或标注集判定。
 
 用法：
-    python evaluation/rag-regression.py
-    python evaluation/rag-regression.py --current calibration/retrieval-hit-eval-4178.json
-    python evaluation/rag-regression.py --tolerance 0.02
+    python tools/evaluation/rag-regression.py
+    python tools/evaluation/rag-regression.py --current tools/calibration/retrieval-hit-eval-4178.json
+    python tools/evaluation/rag-regression.py --tolerance 0.02
 
 退出码：0 无回归；1 有回归；2 输入错误。
 """

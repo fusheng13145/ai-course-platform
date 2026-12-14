@@ -105,7 +105,7 @@ JWT_MIN_BYTES = 32
 #     恰好亲手制造出我们正要修的那种"生成的口令导致拒启"缺陷。故 `!` 必须排除。
 #   ⚠ 消费者 1 已随启动器合并消失，但**本池不放宽**：放宽是一次独立决策，需要
 #     ① 重新清点仍在读 `.env` 的 shell/cmd 侧用法（`docker compose` 插值，
-#     calibration/run_backend.sh 与 run_calib.sh 的 grep+read 循环，scripts/init-app-db-user.sh），
+#     tools/calibration/run_backend.sh 与 run_calib.sh 的 grep+read 循环，scripts/init-app-db-user.sh），
 #     ② 逐字符重做上面的比对并留读数。
 #     只做"少一个消费者"就顺手扩池，等于把口令强度的证据链剪断。
 #

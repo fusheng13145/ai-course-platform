@@ -8,5 +8,5 @@ while IFS='=' read -r k v; do
   export "$k=$v"
 done < <(grep -vE '^[[:space:]]*#' .env | grep -vE '^[[:space:]]*$')
 set +a
-cd calibration
+cd tools/calibration
 exec "C:/Users/ASUS/.workbuddy/binaries/python/versions/3.13.12/python.exe" run_calibration.py

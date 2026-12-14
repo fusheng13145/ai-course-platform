@@ -10,7 +10,7 @@
 # - aicourse_*：业务自定义指标（BusinessMetricsService / DimensionMetricsService / AIServiceImpl）
 #
 # 【阈值说明】阈值已于 2026-09-07 通过本机原生真实负载压测校准（等价 Prometheus 采集），
-# 详细实测依据与逐条回溯见 calibration/ALERT_CALIBRATION_REPORT.md。
+# 详细实测依据与逐条回溯见 docs/operations/tools/docs/operations/calibration/ALERT_CALIBRATION_REPORT.md。
 # 原 13 条经校准：12 条保留；HttpP99LatencyHigh 原 2s 因被 AI 路径污染先权宜调 8s，现（2026-09-07 续）
 # 已按报告 §4.3 建议拆分为两条：非 AI 路径 P99>2s（HttpP99LatencyHigh，已排除 /api/ai/*）
 # + AI 路径 P99>8s（AiP99LatencyHigh），消除 AI 长尾延迟对非 AI 路径监控的污染。

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "evaluation" / "rag-regression.py"
+SCRIPT = ROOT / "tools" / "evaluation" / "rag-regression.py"
 
 
 def _load_module():

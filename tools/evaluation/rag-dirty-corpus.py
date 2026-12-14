@@ -4,13 +4,13 @@
 
 它不是“答案正确率”评测，而是**负向召回门禁**：对每个脏语料案例发一条针对性查询，
 只要返回的来源里出现 ``forbidden_source_contains`` 中任一模式，就判 FAIL。
-案例来源：``evaluation/dirty-corpus-cases.json``，每新增一个下线/清理事故就冻结一条案例，
+案例来源：``tools/evaluation/dirty-corpus-cases.json``，每新增一个下线/清理事故就冻结一条案例，
 先复现 RED，再修数据或状态，最后复跑转 GREEN。
 
 用法：
-    python evaluation/rag-dirty-corpus.py
-    python evaluation/rag-dirty-corpus.py --base-url http://127.0.0.1:8600
-    python evaluation/rag-dirty-corpus.py --out calibration/dirty-corpus-4178.json
+    python tools/evaluation/rag-dirty-corpus.py
+    python tools/evaluation/rag-dirty-corpus.py --base-url http://127.0.0.1:8600
+    python tools/evaluation/rag-dirty-corpus.py --out tools/calibration/dirty-corpus-4178.json
 
 退出码：0 全部通过；1 有脏数据被召回/调用失败；2 输入错误。
 """
