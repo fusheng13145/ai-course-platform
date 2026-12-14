@@ -397,7 +397,7 @@ import {
   useTeacherGrades,
   type TeacherGradeRow,
   type TeacherGradesTone,
-} from '@/shared/composables/useTeacherGrades'
+} from '@/features/assessment/composables/useTeacherGrades'
 import gradeApi from '@/features/assessment/api/grade'
 import { unwrap } from '@/shared/utils/response'
 import { saveBlobFile } from '../../../shared/utils/resourceFiles'

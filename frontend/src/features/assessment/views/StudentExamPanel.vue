@@ -240,7 +240,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useStudentExams } from '@/shared/composables/useStudentExams'
+import { useStudentExams } from '@/features/assessment/composables/useStudentExams'
 import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
 import studentApi from '@/shared/api/student'
 

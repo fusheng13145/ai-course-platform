@@ -69,13 +69,13 @@ vi.mock('vue', async (importOriginal) => {
   return { ...actual, onMounted: vi.fn(), onUnmounted: vi.fn() }
 })
 
-type UseStudentExamsFn = typeof import('@/shared/composables/useStudentExams').useStudentExams
+type UseStudentExamsFn = typeof import('@/features/assessment/composables/useStudentExams').useStudentExams
 
 let useStudentExams: UseStudentExamsFn
 
 // 冷启动陷阱：首次解析 @/api/request 依赖链在本机可能超过 5s，故放宽 beforeAll 超时
 beforeAll(async () => {
-  const mod = await import('@/shared/composables/useStudentExams')
+  const mod = await import('@/features/assessment/composables/useStudentExams')
   useStudentExams = mod.useStudentExams
 }, 60000)
 

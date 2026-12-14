@@ -4,7 +4,7 @@ import {
   parseAiSuggestion,
   useSubmissionGrading,
   type Submission,
-} from '@/shared/composables/useSubmissionGrading'
+} from '@/features/assessment/composables/useSubmissionGrading'
 
 const mocks = vi.hoisted(() => ({
   gradeSubmission: vi.fn(),

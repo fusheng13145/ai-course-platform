@@ -5,9 +5,9 @@ import { overlayHost } from '@/app/bootstrap/overlayHost'
 import logger from '@/shared/utils/logger'
 import examApi from '@/features/assessment/api/exam'
 import { confirmDanger, type DangerConfirmOptions } from '@/shared/utils/dangerConfirm'
-import { useStudentExamList } from '@/shared/composables/useStudentExamList'
-import { useStudentExamSheet } from '@/shared/composables/useStudentExamSheet'
-import { useStudentExamTimers } from '@/shared/composables/useStudentExamTimers'
+import { useStudentExamList } from '@/features/assessment/composables/useStudentExamList'
+import { useStudentExamSheet } from '@/features/assessment/composables/useStudentExamSheet'
+import { useStudentExamTimers } from '@/features/assessment/composables/useStudentExamTimers'
 
 /** 服务端会话状态：进行中（对应后端 ExamSessionStatus.STARTED） */
 const SESSION_STATUS_STARTED = 'STARTED'

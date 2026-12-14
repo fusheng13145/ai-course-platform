@@ -451,12 +451,12 @@ import {
   submissionFileUrls,
   SUBMISSION_FILTER_OPTIONS,
   type Submission,
-} from '@/shared/composables/useSubmissionGrading'
+} from '@/features/assessment/composables/useSubmissionGrading'
 import Stat from '../../../../design/components/Stat.vue'
 import Modal from '../../../../design/components/Modal.vue'
 import UnsubmittedModal from './UnsubmittedModal.vue'
 import { downloadTaskAttachments } from '@/features/assessment/api/submission'
-import { usePlagiarismCheck } from '@/shared/composables/usePlagiarismCheck'
+import { usePlagiarismCheck } from '@/features/assessment/composables/usePlagiarismCheck'
 import { unwrap } from '@/shared/utils/response'
 import {
   displayAnswer,

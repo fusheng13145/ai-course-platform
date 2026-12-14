@@ -22,7 +22,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-vi.mock('@/shared/composables/useTeacherGrades', async () => {
+vi.mock('@/features/assessment/composables/useTeacherGrades', async () => {
   const { ref } = await import('vue')
   return {
     useTeacherGrades: () => ({

@@ -35,6 +35,7 @@ export default defineConfig({
         'src/shared/api/**/*.ts',
         'src/features/*/api/**/*.ts',
         'src/shared/composables/**/*.ts',
+        'src/features/*/composables/**/*.ts',
         'src/app/stores/**/*.ts',
         'src/shared/utils/**/*.ts',
         'src/app/router/**/*.ts',

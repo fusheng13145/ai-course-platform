@@ -42,7 +42,7 @@ vi.mock('@/features/assessment/api/submission', () => ({ ...submissionApi, defau
 
 const currentStudent = vi.hoisted(() => ({ value: null as unknown }))
 
-vi.mock('@/shared/composables/useTeacherGrades', async () => {
+vi.mock('@/features/assessment/composables/useTeacherGrades', async () => {
   const { ref } = await import('vue')
   return {
     useTeacherGrades: () => ({

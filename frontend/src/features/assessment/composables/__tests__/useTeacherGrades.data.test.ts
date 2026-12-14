@@ -39,7 +39,7 @@ vi.mock('xlsx', () => ({
   writeFile: vi.fn(),
 }))
 
-import { useTeacherGrades } from '@/shared/composables/useTeacherGrades'
+import { useTeacherGrades } from '@/features/assessment/composables/useTeacherGrades'
 
 function withSetup() {
   let state!: ReturnType<typeof useTeacherGrades>

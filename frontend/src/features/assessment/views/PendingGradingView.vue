@@ -255,7 +255,7 @@ import {
   useSubmissionGrading,
   submissionFileUrls,
   type Submission,
-} from '@/shared/composables/useSubmissionGrading'
+} from '@/features/assessment/composables/useSubmissionGrading'
 import { unwrap } from '@/shared/utils/response'
 import {
   displayAnswer,

@@ -26,7 +26,7 @@ vi.mock('@/shared/utils/questionTransfer', () => ({
     busy: { value: false },
   }),
 }))
-vi.mock('@/shared/composables/useQuestionBank', () => ({
+vi.mock('@/features/assessment/composables/useQuestionBank', () => ({
   resolveReviewStatus: () => 'NONE',
 }))
 vi.mock('../../../design/composables/ui', () => ({

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { mergeGradeRecords } from '@/shared/composables/useTeacherGrades'
+import { mergeGradeRecords } from '@/features/assessment/composables/useTeacherGrades'
 
 /**
  * useTeacherGrades 成绩合并逻辑单元测试
