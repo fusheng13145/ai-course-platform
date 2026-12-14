@@ -14,7 +14,7 @@ vi.mock('@/features/course/api/chapter', () => ({
     exportItemCompletionDetail: api.exportItemCompletionDetail,
   },
 }))
-vi.mock('@/shared/utils/resourceFiles', () => ({ saveBlobFile }))
+vi.mock('@/features/resource/utils/resourceFiles', () => ({ saveBlobFile }))
 vi.mock('@/design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import ChapterCompletionDrawer from '../../course/views/tabs/ChapterCompletionDrawer.vue'

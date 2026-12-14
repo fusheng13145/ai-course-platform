@@ -400,7 +400,7 @@ import {
 } from '@/features/assessment/composables/useTeacherGrades'
 import gradeApi from '@/features/assessment/api/grade'
 import { unwrap } from '@/shared/utils/response'
-import { saveBlobFile } from '../../../shared/utils/resourceFiles'
+import { saveBlobFile } from '@/features/resource/utils/resourceFiles'
 import logger from '@/shared/utils/logger'
 import type { Metric } from '../../../app/navigation/nav'
 

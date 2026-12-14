@@ -89,7 +89,7 @@ import {
 } from '@/features/learning/api/learningTimeline'
 import { unwrap } from '@/shared/utils/response'
 import { normalizeOutline, type ChapterOutline, type OutlineItem } from '@/shared/utils/chapterOutline'
-import { saveBlobFile } from '../../../../shared/utils/resourceFiles'
+import { saveBlobFile } from '@/features/resource/utils/resourceFiles'
 import { useUi } from '../../../../design/composables/ui'
 
 interface TimelineRow {

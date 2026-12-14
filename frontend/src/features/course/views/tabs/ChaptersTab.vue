@@ -302,7 +302,7 @@ import resourceApi from '@/features/resource/api/resource'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
 import { unwrap, pickList } from '@/shared/utils/response'
 import logger from '@/shared/utils/logger'
-import { downloadResourceFile } from '../../../../shared/utils/resourceFiles'
+import { downloadResourceFile } from '@/features/resource/utils/resourceFiles'
 import {
   descendantChapterIds,
   resourcesInChapters,

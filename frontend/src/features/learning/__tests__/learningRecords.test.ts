@@ -16,7 +16,7 @@ vi.mock('@/features/analytics/api/intervention', () => ({
   default: { getMyInterventions: interventionApi.getMy },
 }))
 const saveBlob = vi.hoisted(() => vi.fn())
-vi.mock('../../../shared/utils/resourceFiles', () => ({ saveBlobFile: saveBlob }))
+vi.mock('@/features/resource/utils/resourceFiles', () => ({ saveBlobFile: saveBlob }))
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 const push = vi.hoisted(() => vi.fn())

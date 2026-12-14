@@ -2,7 +2,6 @@ import logger from '@/shared/utils/logger'
 import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { apiHost, type ApiMessageHost } from '@/shared/api/apiHost'
 import { stripNestedRedirect } from '@/shared/utils/redirect'
-import { useAuthStore } from '@/app/stores/auth'
 import { disconnect as wsDisconnect } from '@/shared/utils/websocket'
 import { showLoading, hideLoading } from '@/shared/utils/loadingIndicator'
 import { getRequestKey, generateReqKey } from '@/shared/api/requestKey'
@@ -204,10 +203,17 @@ export function resetLoginRedirectDedupe() {
  * 跳转带上 `redirect`，重新登录后回到原页面 —— 与路由守卫的未登录分支同口径。
  * 例外：守卫冷启动时发起的 `/auth/permissions` 探针**不在此跳转**（见下方调用处），
  * 由守卫用 `next({path:'/login', query:{redirect}})` 作为唯一出口，避免两条导航互相取消。
+ *
+ * 登录态清理由 `app/bootstrap/authReset.ts` 在装配期注入，避免 `shared` 反向依赖 `app`。
  */
+let authResetHandler: (() => void) | null = null
+
+export function setAuthResetHandler(handler: () => void): void {
+  authResetHandler = handler
+}
+
 function handleAuthExpired() {
-  const authStore = useAuthStore()
-  authStore.resetAuthState()
+  authResetHandler?.()
   // 2026-11-14 P2-5：会话过期收尾必须断开 WebSocket——此前仅 logout() 显式断连，
   // 401 过期路径不断开，重连循环带着失效会话 Cookie 继续跑（最多 5 次）。
   wsDisconnect()

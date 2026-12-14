@@ -430,7 +430,7 @@ import {
 import { getAllMyCourses } from '@/features/course/api/course'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
 import { pickList, unwrap } from '@/shared/utils/response'
-import { createQuestionTransfer } from '@/shared/utils/questionTransfer'
+import { createQuestionTransfer } from '@/features/assessment/utils/questionTransfer'
 import { resolveReviewStatus } from '@/features/assessment/composables/useQuestionBank'
 import {
   QUESTION_DIFFICULTY_OPTIONS,

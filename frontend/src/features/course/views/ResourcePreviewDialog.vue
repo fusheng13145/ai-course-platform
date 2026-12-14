@@ -67,7 +67,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
-import { downloadResourceFile } from '../../../shared/utils/resourceFiles'
+import { downloadResourceFile } from '@/features/resource/utils/resourceFiles'
 import { useUi } from '../../../design/composables/ui'
 import { useResourcePreview, type PreviewResource } from '../../resource/composables/useResourcePreview'
 

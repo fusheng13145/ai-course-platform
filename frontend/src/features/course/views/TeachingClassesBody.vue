@@ -190,7 +190,7 @@ import {
   updateTeachingClass,
 } from '@/features/course/api/teachingClass'
 import { pickList, unwrap } from '@/shared/utils/response'
-import { approvalLabel } from '../../../shared/utils/resourceFiles'
+import { approvalLabel } from '@/features/resource/utils/resourceFiles'
 
 interface TcRow {
   id?: number | string

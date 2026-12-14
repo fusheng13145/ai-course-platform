@@ -1,8 +1,8 @@
 import { overlayHost } from '@/app/bootstrap/overlayHost'
-import { buildDangerMessage, type DangerConfirmOptions } from './dangerMessage'
+import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
 
-export { buildDangerMessage, DEFAULT_RECOVERY } from './dangerMessage'
-export type { DangerConfirmOptions } from './dangerMessage'
+export { buildDangerMessage, DEFAULT_RECOVERY } from '@/shared/utils/dangerMessage'
+export type { DangerConfirmOptions } from '@/shared/utils/dangerMessage'
 
 /**
  * 弹出规范化危险操作确认框（经浮层宿主，旧端为 Element Plus，走自研弹层）。

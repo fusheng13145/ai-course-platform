@@ -19,7 +19,7 @@ const toast = vi.hoisted(() => vi.fn())
 vi.mock('@/features/assessment/api/question', () => questionApi)
 vi.mock('@/features/course/api/course', () => courseApi)
 vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
-vi.mock('@/shared/utils/questionTransfer', () => ({
+vi.mock('@/features/assessment/utils/questionTransfer', () => ({
   createQuestionTransfer: () => ({
     handleExport: vi.fn(),
     handleImport: vi.fn(),

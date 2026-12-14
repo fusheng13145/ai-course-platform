@@ -84,7 +84,7 @@ import brandMark from '@/design/assets/brand/brand-mark.png'
 import aiApi, { type AiAssistantPayload } from '@/features/ai/api/ai'
 import { pickList, unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
-import { confirmDanger } from '@/shared/utils/dangerConfirm'
+import { confirmDanger } from '@/design/composables/dangerConfirm'
 
 const props = defineProps<{
   courseId: number

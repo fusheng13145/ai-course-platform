@@ -5,7 +5,7 @@ import { isAxiosError } from 'axios'
 import { overlayHost } from '@/app/bootstrap/overlayHost'
 import questionApi from '@/features/assessment/api/question'
 import courseApi from '@/features/course/api/course'
-import { confirmDanger } from '@/shared/utils/dangerConfirm'
+import { confirmDanger } from '@/design/composables/dangerConfirm'
 
 /**
  * 审核状态推导（2026-09-21 修复，P1-1）。

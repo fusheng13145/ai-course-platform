@@ -27,23 +27,12 @@ vi.mock('@/shared/utils/logger', () => ({
   },
 }))
 
-// 模拟 router：拦截器会读 currentRoute 以决定登录页跳转是否带 redirect
+// 跳转与提示由 apiHost 注入；HTTP 层不直接 import router
 const mockRouterPush = vi.hoisted(() => vi.fn())
 const mockRouterCurrentRoute = vi.hoisted(() => ({ value: { fullPath: '/' } }))
-vi.mock('@/router', () => ({
-  default: {
-    push: mockRouterPush,
-    currentRoute: mockRouterCurrentRoute,
-  },
-}))
 
-// 模拟 auth store
+// 登录态清理由 app 装配期注入；HTTP 层不再静态依赖 auth store
 const mockResetAuthState = vi.fn()
-vi.mock('@/app/stores/auth', () => ({
-  useAuthStore: vi.fn(() => ({
-    resetAuthState: mockResetAuthState,
-  })),
-}))
 
 // HTTP 层不再静态引 ElMessage 与旧端 router，三件外设改为宿主注入。
 // 这里用同一组 spy 注册宿主，因此既有断言（提示文案、跳转形状）语义保持不变。
@@ -63,6 +52,7 @@ describe('request.js - API 请求层', () => {
     const mod = await import('../request')
     request = mod.default
     cancelAllPendingRequests = mod.cancelAllPendingRequests
+    mod.setAuthResetHandler(mockResetAuthState)
   })
 
   beforeEach(() => {

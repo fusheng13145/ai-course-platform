@@ -83,7 +83,7 @@ import chapterApi from '@/features/course/api/chapter'
 import resourceApi from '@/features/resource/api/resource'
 import { useUi } from '../../../../design/composables/ui'
 import { unwrap } from '@/shared/utils/response'
-import { downloadResourceFile } from '../../../../shared/utils/resourceFiles'
+import { downloadResourceFile } from '@/features/resource/utils/resourceFiles'
 import { normalizeOutline, type ChapterOutline } from '@/shared/utils/chapterOutline'
 
 interface ResourceRow {

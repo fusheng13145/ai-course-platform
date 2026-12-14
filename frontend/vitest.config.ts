@@ -34,6 +34,8 @@ export default defineConfig({
       include: [
         'src/shared/api/**/*.ts',
         'src/features/*/api/**/*.ts',
+        'src/features/*/utils/**/*.ts',
+        'src/design/composables/dangerConfirm.ts',
         'src/shared/composables/**/*.ts',
         'src/features/*/composables/**/*.ts',
         'src/app/stores/**/*.ts',

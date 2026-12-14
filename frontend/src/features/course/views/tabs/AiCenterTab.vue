@@ -504,7 +504,7 @@ import resourceApi from '@/features/resource/api/resource'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import { useAuthStore } from '@/app/stores/auth'
 import { pickList, unwrap } from '@/shared/utils/response'
-import { confirmDanger } from '@/shared/utils/dangerConfirm'
+import { confirmDanger } from '@/design/composables/dangerConfirm'
 import logger from '@/shared/utils/logger'
 import {
   aiTutorChapterGraphId,

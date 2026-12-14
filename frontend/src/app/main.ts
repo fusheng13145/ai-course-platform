@@ -1,4 +1,5 @@
 import '@/app/bootstrap/apiHostEp'
+import '@/app/bootstrap/authReset'
 // 全局主题令牌必须先于任何组件样式载入，保证全站只有一套色板/圆角/间距来源
 import '../design/styles/theme.css'
 // 样式层规范链唯一注入点：theme → app → buttons → redesign → foundation →

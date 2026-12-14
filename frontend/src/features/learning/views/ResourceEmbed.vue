@@ -49,7 +49,7 @@
 import { computed, ref, watch } from 'vue'
 import { useUi } from '../../../design/composables/ui'
 import { useResourcePreview, type PreviewResource } from '../../resource/composables/useResourcePreview'
-import { downloadResourceFile } from '../../../shared/utils/resourceFiles'
+import { downloadResourceFile } from '@/features/resource/utils/resourceFiles'
 
 /** 章节学习页里的文档任务点：与预览弹窗同一套取数与类型识别，嵌在正文流里。 */
 const props = defineProps<{ resource: PreviewResource | null; active: boolean }>()

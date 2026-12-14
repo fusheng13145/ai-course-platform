@@ -97,7 +97,7 @@ import { pickList, unwrap } from '@/shared/utils/response'
 import { chaptersOf, examsOf, resourcesOf, tasksOf, type LearningMap } from '@/shared/utils/learningMap'
 import Icon from '../../../../design/components/Icon.vue'
 import type { Role } from '../../../../app/navigation/nav'
-import { approvalLabel } from '../../../../shared/utils/resourceFiles'
+import { approvalLabel } from '@/features/resource/utils/resourceFiles'
 import NumberBadge from '../../../../design/components/NumberBadge.vue'
 
 interface CourseLike {

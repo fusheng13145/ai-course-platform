@@ -25,7 +25,7 @@ vi.mock('@/shared/utils/logger', () => ({
   default: { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-import { createQuestionTransfer } from '@/shared/utils/questionTransfer'
+import { createQuestionTransfer } from '@/features/assessment/utils/questionTransfer'
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 

@@ -296,7 +296,7 @@ import { getAllCourses } from '@/features/course/api/course'
 import { QUESTION_TYPE_OPTIONS, questionTypeLabel } from '@/shared/constants/questionTypes'
 import { resolveReviewStatus } from '@/features/assessment/composables/useQuestionBank'
 import { pickList, unwrap } from '@/shared/utils/response'
-import { createQuestionTransfer } from '@/shared/utils/questionTransfer'
+import { createQuestionTransfer } from '@/features/assessment/utils/questionTransfer'
 import logger from '@/shared/utils/logger'
 import type { Metric } from '../../../app/navigation/nav'
 
