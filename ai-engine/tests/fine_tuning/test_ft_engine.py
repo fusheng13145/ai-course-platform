@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from aicourse_ai.fine_tuning import service as le
+from aicourse_ai.fine_tuning import config, corpus, service as le, state
 
 
 @pytest.fixture(autouse=True)
@@ -138,7 +138,7 @@ def test_add_and_list_datasets(tmp_path):
 
 def test_dataset_id_never_reuses_a_number_after_delete(monkeypatch):
     """按 len() 取号会在删除后撞车（覆盖幸存数据集）——序号必须是只增的按天计数器。"""
-    monkeypatch.setattr(le, "_today_str", lambda: "20261017")
+    monkeypatch.setattr(state, "_today_str", lambda: "20261017")
     a = le.add_dataset(1, [{"instruction": "q1", "output": "a1"}], source="上传")
     b = le.add_dataset(1, [{"instruction": "q2", "output": "a2"}], source="上传")
     le.delete_dataset(a["dataset_id"])
@@ -151,7 +151,7 @@ def test_dataset_id_never_reuses_a_number_after_delete(monkeypatch):
 
 def test_build_course_dataset_from_repo_corpus_is_rebuildable(tmp_path, monkeypatch):
     """语料目录缺失时回落仓库内已版本化 JSON——满足 DR-40「目录不入版本控制必须有重建路径」。"""
-    monkeypatch.setattr(le, "_corpus_dir_or_none", lambda: None)
+    monkeypatch.setattr(corpus, "corpus_dir_or_none", lambda: None)
     repo_corpus = Path(le.REPO_ROOT) / "scripts" / "rag_corpus.json"
     monkeypatch.setenv("FT_CORPUS_JSON", str(repo_corpus))
     out = le.build_course_dataset(1)
@@ -160,7 +160,7 @@ def test_build_course_dataset_from_repo_corpus_is_rebuildable(tmp_path, monkeypa
 
 
 def test_build_course_dataset_without_any_source_fails_honestly(tmp_path, monkeypatch):
-    monkeypatch.setattr(le, "_corpus_dir_or_none", lambda: None)
+    monkeypatch.setattr(corpus, "corpus_dir_or_none", lambda: None)
     monkeypatch.setenv("FT_CORPUS_JSON", str(tmp_path / "不存在.json"))
     out = le.build_course_dataset(42)
     assert out["success"] is False
@@ -175,10 +175,10 @@ def test_delete_dataset_keeps_task_records(tmp_path):
 
 
 def test_next_task_id_shape_and_daily_counter(monkeypatch):
-    monkeypatch.setattr(le, "_today_str", lambda: "20261017")
+    monkeypatch.setattr(state, "_today_str", lambda: "20261017")
     assert le.next_task_id() == "ft_20261017_001"
     assert le.next_task_id() == "ft_20261017_002"
-    monkeypatch.setattr(le, "_today_str", lambda: "20261018")   # 换日重新从 001 起
+    monkeypatch.setattr(state, "_today_str", lambda: "20261018")   # 换日重新从 001 起
     assert le.next_task_id() == "ft_20261018_001"
 
 
@@ -241,10 +241,10 @@ def test_run_training_reports_missing_deps_honestly(tmp_path, monkeypatch):
     """依赖缺失/数据集为空都必须给出可识别失败，不得伪装 running 后静默结束。"""
     ds = le.add_dataset(1, [{"instruction": "q", "output": "a"}], source="上传")
     t = le.create_task(1, "qwen-7b", le.normalize_config({"dataset_id": ds["dataset_id"]}))
-    monkeypatch.setattr(le, "engine_available", lambda: False)
+    monkeypatch.setattr(config, "engine_available", lambda: False)
     out = le.run_training(t["task_id"])
     assert out["status"] == "failed" and "依赖未安装" in out["error"]
-    monkeypatch.setattr(le, "engine_available", lambda: True)
+    monkeypatch.setattr(config, "engine_available", lambda: True)
     empty = le.create_task(2, "qwen-7b", le.normalize_config({}))
     assert le.run_training(empty["task_id"])["status"] == "failed"
 
@@ -290,7 +290,7 @@ def test_infer_without_engine_deps_is_recognizable_failure(tmp_path, monkeypatch
     ds = le.add_dataset(1, [{"instruction": "q", "output": "a"}], source="上传")
     t = le.create_task(1, "qwen-7b", le.normalize_config({"dataset_id": ds["dataset_id"]}))
     le.update_task(t["task_id"], status="completed")
-    monkeypatch.setattr(le, "engine_available", lambda: False)
+    monkeypatch.setattr(config, "engine_available", lambda: False)
     out = le.infer(t["task_id"], "什么是过拟合", {"temperature": 0.7, "max_tokens": 64})
     assert out["code"] == 503 and "requirements-engine.txt" in out["error"]
 

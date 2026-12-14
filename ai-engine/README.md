@@ -68,13 +68,22 @@ ai-engine/
 │  │        ├─ retrieval.py
 │  │        └─ persistence.py
 │  └─ fine_tuning/                   # 能力 3：LoRA 微调
-│     ├─ api.py
-│     ├─ app.py
-│     ├─ service.py                  # 数据集、任务、训练、推理
-│     ├─ dataset.py
-│     ├─ models.py
-│     ├─ storage.py
-│     └─ llm.py
+│     ├─ api.py                      # HTTP 契约（§37 八条 + 数据集/语料附加六条）
+│     ├─ app.py                      # 子应用装配与内部认证
+│     ├─ service.py                  # 用例门面：只重导出，不持有实现
+│     ├─ config.py                   # 配置校验、基座别名、重依赖可用性
+│     ├─ state.py                    # 数据集/任务表、按天序号、模型缓存、取消标志
+│     ├─ corpus.py                   # 讲义语料回落链与清单
+│     ├─ datasets.py                 # 数据集创建/派生/读取/删除
+│     ├─ tasks.py                    # 任务状态机、进度、取消
+│     ├─ training.py                 # 同步训练体与后台线程
+│     ├─ inference.py                # adapter 推理与缓存键
+│     ├─ artifacts.py                # 权重打包与下载元数据
+│     ├─ errors.py                   # 存储/模型/配置三类可识别错误
+│     ├─ dataset.py                  # 指令样本构建与校验
+│     ├─ models.py                   # 基座缓存探测与本地快照加载
+│     ├─ storage.py                  # 原子写与损坏隔离
+│     └─ llm.py                      # 推理 provider 选择与外部传输
 ├─ tests/                            # 与能力目录镜像
 └─ deploy/                           # 镜像与依赖清单
 ```
@@ -139,11 +148,14 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
   目录，并在内存中重建为 `HybridIndex`。这些是存量数据适配器，不是第二套算法。
 - `docgraph` 的管道状态、入库用例、检索/问答用例已从 `api.py` 拆到
   `pipeline_runtime.py` / `ingest_service.py` / `query_service.py`；
-- 语料策略的 LLM 传输已从 `service.py` 拆到 `llm.py`。
+- 语料策略的 LLM 传输已从 `service.py` 拆到 `llm.py`；
+- `fine_tuning/service.py` 已按用例拆开：配置/依赖、状态表、语料来源、数据集、任务状态机、
+  训练、推理、权重导出各自独立；`service.py` 只剩门面重导出，HTTP 契约与公开函数不变。
+  测试中的私有补丁面随之落到实现模块（`state._today_str` / `corpus.corpus_dir_or_none` /
+  `config.engine_available`），不再依赖门面别名传导。
 
 尚未完成、需后续批次：
 
-- `fine_tuning/service.py` 仍偏大，需按“数据集 / 任务 / 训练 / 推理”用例继续拆。
 - 文档图谱节点/关系管理 API 尚未提供（蓝图只改会话内存，不可照搬）。
 - 文档图谱支路的引擎侧 chunk 白名单尚未接入 HTTP（当前 `search_index` 已支持
   `document_names`，但 `RetrieveRequest`/`QaRequest` 还没有该字段）。

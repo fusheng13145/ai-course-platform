@@ -61,7 +61,9 @@
 
 **已识别、需后续批次补齐**：
 1. 文档图谱节点/关系管理 API（若产品确认需要；蓝图只改会话内存，未持久化，不能直接照搬）。
-2. `fine_tuning/service.py` 继续按用例拆分（数据集、任务、训练、推理）；语料策略（`corpus`）已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
+2. `fine_tuning/service.py` 的用例拆分已在 N7 完成：配置/依赖、状态表、语料来源、数据集、
+   任务状态机、训练、推理、权重导出各自独立，`service.py` 只做门面重导出；语料策略（`corpus`）
+   已把 LLM 传输拆到 `llm.py`，`service.py` 保留索引/检索/生成编排。
 3. 多文件上传的批量事务边界与失败补偿。
 
 **本批已完成的结构动作**：检索归并为一个能力（`retrieval`，策略分为 `corpus` / `docgraph`），
@@ -73,9 +75,8 @@ BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index`
 只读适配器保留，新写入支持统一快照 `chunks.json + vectors.npy + meta.json`。
 已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由。
 
-**仍需后续批次补齐**：文档图谱节点/关系管理 API；`fine_tuning/service.py` 用例拆分；
-文档图谱支路的 HTTP chunk 白名单字段（内核 `search_index` 已支持 `document_names`，
-但 `RetrieveRequest`/`QaRequest` 尚未暴露）。
+**仍需后续批次补齐**：文档图谱节点/关系管理 API；文档图谱支路的 HTTP chunk 白名单字段
+（内核 `search_index` 已支持 `document_names`，但 `RetrieveRequest`/`QaRequest` 尚未暴露）。
 
 ## 5. 验收口径
 
