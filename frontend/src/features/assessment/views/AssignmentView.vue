@@ -309,13 +309,13 @@ import FilePicker from '../../../design/components/FilePicker.vue'
 import PeerReviewStudentPanel from '../../course/views/tabs/PeerReviewStudentPanel.vue'
 import type { PickedFile } from '../../../design/components/FilePicker.vue'
 import { useRoot } from '../../../design/composables/useRoot'
-import studentApi from '@/api/student'
-import submissionApi from '@/api/submission'
-import commonApi from '@/api/common'
-import taskApi from '@/api/task'
-import { unwrap } from '@/utils/response'
-import { safeUrl } from '@/utils/safeUrl'
-import logger from '@/utils/logger'
+import studentApi from '@/shared/api/student'
+import submissionApi from '@/features/assessment/api/submission'
+import commonApi from '@/shared/api/common'
+import taskApi from '@/features/assessment/api/task'
+import { unwrap } from '@/shared/utils/response'
+import { safeUrl } from '@/shared/utils/safeUrl'
+import logger from '@/shared/utils/logger'
 import {
   displayAnswer,
   kindLabel,
@@ -326,7 +326,7 @@ import {
   scoreText,
   type AssignmentGradeRow,
   type AssignmentQuestion,
-} from '@/utils/assignmentQuestions'
+} from '@/shared/utils/assignmentQuestions'
 
 // 本页挂在 Shell 之外，自己挂主题属性，保证全局组件样式生效
 const theme = ref<'light' | 'dark'>(localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')

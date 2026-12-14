@@ -2,13 +2,13 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 const userApi = vi.hoisted(() => ({ getProfile: vi.fn() }))
-vi.mock('@/api/user', () => ({ default: userApi }))
+vi.mock('@/features/admin/api/user', () => ({ default: userApi }))
 
 const authApi = vi.hoisted(() => ({ updateCurrentUser: vi.fn(), changePassword: vi.fn() }))
-vi.mock('@/api/auth', () => ({ default: authApi }))
+vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
 
 const commonApi = vi.hoisted(() => ({ uploadFile: vi.fn() }))
-vi.mock('@/api/common', () => ({ default: commonApi }))
+vi.mock('@/shared/api/common', () => ({ default: commonApi }))
 
 const router = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => router }))

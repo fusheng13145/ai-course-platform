@@ -19,7 +19,7 @@ import {
  */
 
 const MOTION = readFileSync(join(__dirname, '../styles/motion.css'), 'utf8')
-const MAIN = readFileSync(join(__dirname, '../../main.ts'), 'utf8')
+const MAIN = readFileSync(join(__dirname, '../../app/main.ts'), 'utf8')
 const SCROLL_TOP = readFileSync(join(__dirname, '../components/ScrollTop.vue'), 'utf8')
 
 export function auditMotionCss(css: string): string[] {

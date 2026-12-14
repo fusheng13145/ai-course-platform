@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { loadingPending } from '@/utils/loadingIndicator'
+import { loadingPending } from '@/shared/utils/loadingIndicator'
 
 /**
  * 顶部加载条：真实反映「路由导航 + 在途请求」的挂起计数。

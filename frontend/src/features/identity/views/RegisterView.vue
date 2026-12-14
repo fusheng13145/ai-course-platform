@@ -172,12 +172,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import authApi from '@/api/auth'
-import { isSafeInternalRedirect } from '@/utils/redirect'
+import { useAuthStore } from '@/app/stores/auth'
+import authApi from '@/features/identity/api/auth'
+import { isSafeInternalRedirect } from '@/shared/utils/redirect'
 import AuthShell from './AuthShell.vue'
 import Icon from '../../../design/components/Icon.vue'
-import { clearCourses } from '../../course/api'
+import { clearCourses } from '../../course/api/index'
 import { useUi } from '../../../design/composables/ui'
 import { ROLE_HOME, type Role } from '../../../app/navigation/types'
 

@@ -250,11 +250,11 @@ import Modal from '../../../design/components/Modal.vue'
 import Icon from '../../../design/components/Icon.vue'
 import FilePicker from '../../../design/components/FilePicker.vue'
 import { useUi } from '../../../design/composables/ui'
-import authApi from '@/api/auth'
-import commonApi from '@/api/common'
-import userApi from '@/api/user'
-import { unwrap } from '@/utils/response'
-import safeUrl from '@/utils/safeUrl'
+import authApi from '@/features/identity/api/auth'
+import commonApi from '@/shared/api/common'
+import userApi from '@/features/admin/api/user'
+import { unwrap } from '@/shared/utils/response'
+import safeUrl from '@/shared/utils/safeUrl'
 
 interface ProfileUser {
   id?: number | string | null

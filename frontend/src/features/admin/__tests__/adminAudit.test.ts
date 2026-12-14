@@ -15,8 +15,8 @@ const opApi = vi.hoisted(() => ({
 }))
 const loginApi = vi.hoisted(() => ({ getList: vi.fn(), getStats: vi.fn() }))
 
-vi.mock('@/api/operationLog', () => ({ ...opApi, default: opApi }))
-vi.mock('@/api/loginLog', () => ({ loginLogApi: loginApi, default: loginApi }))
+vi.mock('@/features/admin/api/operationLog', () => ({ ...opApi, default: opApi }))
+vi.mock('@/features/admin/api/loginLog', () => ({ loginLogApi: loginApi, default: loginApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

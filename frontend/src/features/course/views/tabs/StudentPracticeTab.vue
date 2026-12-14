@@ -145,11 +145,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Pagination from '../../../../design/components/Pagination.vue'
-import { getCourseById } from '@/api/course'
-import { getInterventionPractice } from '@/api/intervention'
-import { checkPracticeAnswer, getPracticeQuestions } from '@/api/question'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import { getCourseById } from '@/features/course/api/course'
+import { getInterventionPractice } from '@/features/analytics/api/intervention'
+import { checkPracticeAnswer, getPracticeQuestions } from '@/features/assessment/api/question'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 interface PracticeQuestion {
   id: number

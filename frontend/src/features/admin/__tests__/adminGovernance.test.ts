@@ -21,10 +21,10 @@ const adminApi = vi.hoisted(() => ({
   getMajors: vi.fn(),
 }))
 
-vi.mock('@/api/admin', () => ({ ...adminApi, default: adminApi }))
+vi.mock('@/features/admin/api/admin', () => ({ ...adminApi, default: adminApi }))
 
 const userApi = vi.hoisted(() => ({ updateUserStatus: vi.fn() }))
-vi.mock('@/api/user', () => ({ ...userApi, default: userApi }))
+vi.mock('@/features/admin/api/user', () => ({ ...userApi, default: userApi }))
 
 const permissionApi = vi.hoisted(() => ({
   getAllPermissions: vi.fn(),
@@ -33,14 +33,14 @@ const permissionApi = vi.hoisted(() => ({
   deletePermission: vi.fn(),
   togglePermission: vi.fn(),
 }))
-vi.mock('@/api/permission', () => ({ ...permissionApi, default: permissionApi }))
+vi.mock('@/features/admin/api/permission', () => ({ ...permissionApi, default: permissionApi }))
 
 const courseApi = vi.hoisted(() => ({
   getAllCourses: vi.fn(),
   approveCourse: vi.fn(),
   rejectCourse: vi.fn(),
 }))
-vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
+vi.mock('@/features/course/api/course', () => ({ ...courseApi, default: courseApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({

@@ -2,20 +2,20 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 const studentApi = vi.hoisted(() => ({ getAssignmentDetail: vi.fn() }))
-vi.mock('@/api/student', () => ({ default: studentApi }))
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
 
 const submissionApi = vi.hoisted(() => ({
   submitTask: vi.fn(),
   getAllMySubmissions: vi.fn(),
   saveDraft: vi.fn(),
 }))
-vi.mock('@/api/submission', () => ({ default: submissionApi }))
+vi.mock('@/features/assessment/api/submission', () => ({ default: submissionApi }))
 
 const commonApi = vi.hoisted(() => ({ uploadFile: vi.fn() }))
-vi.mock('@/api/common', () => ({ default: commonApi }))
+vi.mock('@/shared/api/common', () => ({ default: commonApi }))
 
 const taskApi = vi.hoisted(() => ({ getTaskQuestions: vi.fn() }))
-vi.mock('@/api/task', () => ({ default: taskApi }))
+vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

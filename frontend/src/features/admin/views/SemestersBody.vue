@@ -167,9 +167,9 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
-import { archiveExpiredSemesters, archiveSemester, createSemester, getSemesters } from '@/api/admin'
-import { pickList, unwrap } from '@/utils/response'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
+import { archiveExpiredSemesters, archiveSemester, createSemester, getSemesters } from '@/features/admin/api/admin'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface SemesterRow {

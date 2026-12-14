@@ -34,12 +34,12 @@ const uiState = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/api/student', () => ({ default: studentApi }))
-vi.mock('@/api/task', () => ({ default: taskApi }))
-vi.mock('@/api/auth', () => ({ default: authApi }))
-vi.mock('@/api/user', () => ({ default: userApi }))
-vi.mock('@/utils/xlsxExport', () => xlsxExport)
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => authStore }))
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
+vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/features/admin/api/user', () => ({ default: userApi }))
+vi.mock('@/shared/utils/xlsxExport', () => xlsxExport)
+vi.mock('@/app/stores/auth', () => ({ useAuthStore: () => authStore }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: router.push, resolve: router.resolve }),
 }))

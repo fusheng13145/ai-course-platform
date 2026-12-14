@@ -314,8 +314,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
-import interactionApi, { type StudentClassroomQuiz } from '@/api/interaction'
-import { unwrap } from '@/utils/response'
+import interactionApi, { type StudentClassroomQuiz } from '@/features/communication/api/interaction'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../../design/composables/ui'
 
 interface SignInRow {

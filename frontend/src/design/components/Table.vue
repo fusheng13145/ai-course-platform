@@ -47,7 +47,7 @@
 import { computed, ref } from 'vue'
 import Icon from './Icon.vue'
 import type { Table } from '../../app/navigation/nav'
-import { sanitizeTableCellHtml } from '@/utils/sanitize'
+import { sanitizeTableCellHtml } from '@/shared/utils/sanitize'
 import { useUi } from '../composables/ui'
 
 const props = withDefaults(defineProps<{ table: Table }>(), {})

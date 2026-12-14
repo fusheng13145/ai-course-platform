@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
   markAllAsRead: vi.fn(),
 }))
 
-vi.mock('@/api/notification', () => ({
+vi.mock('@/features/communication/api/notification', () => ({
   default: api,
   markAsRead: api.markAsRead,
   markAllAsRead: api.markAllAsRead,

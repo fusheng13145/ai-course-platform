@@ -80,15 +80,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import chapterApi from '@/api/chapter'
-import interventionApi, { type InterventionRecord } from '@/api/intervention'
+import chapterApi from '@/features/course/api/chapter'
+import interventionApi, { type InterventionRecord } from '@/features/analytics/api/intervention'
 import {
   exportLearningTimeline,
   getLearningTimeline,
   type LearningTimelineEvent,
-} from '@/api/learningTimeline'
-import { unwrap } from '@/utils/response'
-import { normalizeOutline, type ChapterOutline, type OutlineItem } from '@/utils/chapterOutline'
+} from '@/features/learning/api/learningTimeline'
+import { unwrap } from '@/shared/utils/response'
+import { normalizeOutline, type ChapterOutline, type OutlineItem } from '@/shared/utils/chapterOutline'
 import { saveBlobFile } from '../../../../shared/utils/resourceFiles'
 import { useUi } from '../../../../design/composables/ui'
 

@@ -6,10 +6,10 @@ const chapterApi = vi.hoisted(() => ({
   getChapterQuizAttempt: vi.fn(),
   submitChapterQuiz: vi.fn(),
 }))
-vi.mock('@/api/chapter', () => ({ default: chapterApi }))
+vi.mock('@/features/course/api/chapter', () => ({ default: chapterApi }))
 
 const qaStream = vi.hoisted(() => vi.fn())
-vi.mock('@/api/ai', () => ({ qaStream }))
+vi.mock('@/features/ai/api/ai', () => ({ qaStream }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

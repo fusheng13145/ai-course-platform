@@ -405,7 +405,7 @@ import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import { useUi } from '../../../../design/composables/ui'
 import type { Role } from '../../../../app/navigation/nav'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/app/stores/auth'
 import discussionApi, {
   getCourseStats,
   getMyStats,
@@ -415,11 +415,11 @@ import discussionApi, {
   type CourseDiscussionStats,
   type DiscussionLikeResult,
   type MyDiscussionStats,
-} from '@/api/discussion'
-import chapterApi from '@/api/chapter'
-import { pickList, readTotal, unwrap } from '@/utils/response'
-import { buildDiscussionThread } from '@/utils/discussionThread'
-import logger from '@/utils/logger'
+} from '@/features/communication/api/discussion'
+import chapterApi from '@/features/course/api/chapter'
+import { pickList, readTotal, unwrap } from '@/shared/utils/response'
+import { buildDiscussionThread } from '@/shared/utils/discussionThread'
+import logger from '@/shared/utils/logger'
 
 interface Row {
   id?: number | string

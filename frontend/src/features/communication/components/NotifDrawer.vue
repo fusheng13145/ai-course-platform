@@ -48,9 +48,9 @@ import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'
 import AnnouncementDetailModal from './AnnouncementDetailModal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { loadNotifications } from '../../course/api'
-import { getNotificationsSince, markAllAsRead, markAsRead } from '@/api/notification'
-import { on } from '@/utils/websocket'
+import { loadNotifications } from '../../course/api/index'
+import { getNotificationsSince, markAllAsRead, markAsRead } from '@/features/communication/api/notification'
+import { on } from '@/shared/utils/websocket'
 
 interface Row {
   id: number | string

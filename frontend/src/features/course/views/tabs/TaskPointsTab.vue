@@ -76,9 +76,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import chapterApi from '@/api/chapter'
+import chapterApi from '@/features/course/api/chapter'
 import Icon from '../../../../design/components/Icon.vue'
-import { unwrap } from '@/utils/response'
+import { unwrap } from '@/shared/utils/response'
 import {
   chapterLearnPath,
   completionCondition,
@@ -89,7 +89,7 @@ import {
   type ChapterOutline,
   type OutlineChapter,
   type OutlineItem,
-} from '@/utils/chapterOutline'
+} from '@/shared/utils/chapterOutline'
 
 /** 学生「任务」页签：全课程任务点清单（学习通式），与目录页同一份大纲读数。 */
 const FILTERS = [

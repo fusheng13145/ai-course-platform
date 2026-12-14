@@ -6,7 +6,7 @@ import {
   uploadStatusLabel,
   uploadStatusTone,
   uploadToneToTagType,
-} from '../../../utils/uploadDisplay'
+} from '../../../shared/utils/uploadDisplay'
 
 /**
  * 上传会话的展示语义只有 uploadDisplay 一份实现，旧端与 各自做薄映射。

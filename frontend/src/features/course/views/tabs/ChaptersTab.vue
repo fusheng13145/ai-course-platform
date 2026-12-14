@@ -296,12 +296,12 @@ import ResourceUploadDialog from '../ResourceUploadDialog.vue'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import ChapterItemEditor from './ChapterItemEditor.vue'
 import { useUi } from '../../../../design/composables/ui'
-import chapterApi from '@/api/chapter'
-import teachingApi from '@/api/teacher'
-import resourceApi from '@/api/resource'
-import knowledgeApi from '@/api/knowledge'
-import { unwrap, pickList } from '@/utils/response'
-import logger from '@/utils/logger'
+import chapterApi from '@/features/course/api/chapter'
+import teachingApi from '@/shared/api/teacher'
+import resourceApi from '@/features/resource/api/resource'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { unwrap, pickList } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 import { downloadResourceFile } from '../../../../shared/utils/resourceFiles'
 import {
   descendantChapterIds,
@@ -310,8 +310,8 @@ import {
   type LearningMap,
   type LearningResource,
   type LearningTask,
-} from '@/utils/learningMap'
-import { aiTutorLocation } from '@/utils/aiTutor'
+} from '@/shared/utils/learningMap'
+import { aiTutorLocation } from '@/shared/utils/aiTutor'
 
 interface ChapterNode {
   id: number | string

@@ -31,8 +31,8 @@
 import { ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
-import submissionApi from '@/api/submission'
-import { unwrap } from '@/utils/response'
+import submissionApi from '@/features/assessment/api/submission'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../../design/composables/ui'
 
 interface UnsubmittedStudent {

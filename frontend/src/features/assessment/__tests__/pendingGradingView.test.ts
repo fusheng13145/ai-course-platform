@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   returnSubmission: vi.fn(),
 }))
 
-vi.mock('@/api/task', () => ({
+vi.mock('@/features/assessment/api/task', () => ({
   default: {
     getPendingGradingSummary: mocks.getPendingGradingSummary,
     getTaskQuestions: mocks.getTaskQuestions,
@@ -21,7 +21,7 @@ vi.mock('@/api/task', () => ({
   },
 }))
 
-vi.mock('@/api/submission', () => ({
+vi.mock('@/features/assessment/api/submission', () => ({
   default: {
     getAllTaskSubmissions: mocks.getAllTaskSubmissions,
     gradeSubmission: mocks.gradeSubmission,

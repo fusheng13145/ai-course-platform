@@ -14,13 +14,13 @@ const store = vi.hoisted(() => ({
   fetchPermissions: vi.fn(async (): Promise<'ok' | 'expired' | 'unavailable'> => 'ok'),
 }))
 
-vi.mock('@/stores/auth', () => ({
+vi.mock('@/app/stores/auth', () => ({
   useAuthStore: () => store,
 }))
 
 // 加载指示器只关心被调用，不引入真实 DOM 副作用
 const loading = vi.hoisted(() => ({ showLoading: vi.fn(), hideLoading: vi.fn() }))
-vi.mock('@/utils/loadingIndicator', () => loading)
+vi.mock('@/shared/utils/loadingIndicator', () => loading)
 
 // 懒加载视图在导航时会被真实 import，这里逐个存根，测试因此不触碰任何视图/接口
 vi.mock('../../design/Shell.vue', () => ({ default: { name: 'Shell' } }))

@@ -6,13 +6,13 @@ const api = vi.hoisted(() => ({
   getTimeline: vi.fn(),
   exportTimeline: vi.fn(),
 }))
-vi.mock('@/api/chapter', () => ({ default: { getStudentOutline: api.getStudentOutline } }))
-vi.mock('@/api/learningTimeline', () => ({
+vi.mock('@/features/course/api/chapter', () => ({ default: { getStudentOutline: api.getStudentOutline } }))
+vi.mock('@/features/learning/api/learningTimeline', () => ({
   getLearningTimeline: api.getTimeline,
   exportLearningTimeline: api.exportTimeline,
 }))
 const interventionApi = vi.hoisted(() => ({ getMy: vi.fn() }))
-vi.mock('@/api/intervention', () => ({
+vi.mock('@/features/analytics/api/intervention', () => ({
   default: { getMyInterventions: interventionApi.getMy },
 }))
 const saveBlob = vi.hoisted(() => vi.fn())

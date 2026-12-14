@@ -263,18 +263,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { getChapters } from '@/api/chapter'
-import { getResourceList } from '@/api/resource'
-import { getQuestionList } from '@/api/question'
-import { listByCourse } from '@/api/exam'
-import { getCourseReport, getGradePolicy } from '@/api/grade'
-import { getRelationGraphData } from '@/api/knowledge'
+import { getChapters } from '@/features/course/api/chapter'
+import { getResourceList } from '@/features/resource/api/resource'
+import { getQuestionList } from '@/features/assessment/api/question'
+import { listByCourse } from '@/features/assessment/api/exam'
+import { getCourseReport, getGradePolicy } from '@/features/assessment/api/grade'
+import { getRelationGraphData } from '@/features/knowledge/api/knowledge'
 import {
   getAIUsageByCourse,
   getTeachingClassMembers,
   getTeachingClassesByCourse,
-} from '@/api/admin'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 interface ChapterRow {
   id: number | string

@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
     },
     // 预热高频页面模块，降低首次导航延迟
     warmup: {
-      clientFiles: ['./src/main.ts', './src/app/App.vue'],
+      clientFiles: ['./src/app/main.ts', './src/app/App.vue'],
     },
     proxy: {
       '/api': {

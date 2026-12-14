@@ -498,21 +498,21 @@ import AiMarkdown from '../../../ai/components/AiMarkdown.vue'
 import AiAssistantBar from '../../../ai/components/AiAssistantBar.vue'
 import AiCorpusTab from './AiCorpusTab.vue'
 import { useUi } from '../../../../design/composables/ui'
-import aiApi, { type AiAssistantPayload } from '@/api/ai'
-import courseApi from '@/api/course'
-import resourceApi from '@/api/resource'
+import aiApi, { type AiAssistantPayload } from '@/features/ai/api/ai'
+import courseApi from '@/features/course/api/course'
+import resourceApi from '@/features/resource/api/resource'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
-import { useAuthStore } from '@/stores/auth'
-import { pickList, unwrap } from '@/utils/response'
-import { confirmDanger } from '@/utils/dangerConfirm'
-import logger from '@/utils/logger'
+import { useAuthStore } from '@/app/stores/auth'
+import { pickList, unwrap } from '@/shared/utils/response'
+import { confirmDanger } from '@/shared/utils/dangerConfirm'
+import logger from '@/shared/utils/logger'
 import {
   aiTutorChapterGraphId,
   aiTutorQuery,
   aiTutorTitle,
   type AiTutorContextPayload,
-} from '@/utils/aiTutor'
-import brandMark from '@/assets/brand-mark.png'
+} from '@/shared/utils/aiTutor'
+import brandMark from '@/design/assets/brand/brand-mark.png'
 
 interface Source {
   documentName?: string

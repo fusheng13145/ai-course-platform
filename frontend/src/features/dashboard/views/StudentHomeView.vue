@@ -195,12 +195,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'
 import { useUi } from '../../../design/composables/ui'
-import { getCourseCatalog, getCourses, loadStudentDashboard, type CourseCard } from '../../course/api'
-import aiApi from '@/api/ai'
-import knowledgeApi from '@/api/knowledge'
-import { getStudentTodos } from '@/api/student'
-import { pickList, unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import { getCourseCatalog, getCourses, loadStudentDashboard, type CourseCard } from '../../course/api/index'
+import aiApi from '@/features/ai/api/ai'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { getStudentTodos } from '@/shared/api/student'
+import { pickList, unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 type Dict = Record<string, unknown>
 

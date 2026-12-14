@@ -229,12 +229,12 @@ import {
   type AnnouncementAttachment,
   type AnnouncementDetail,
   type AnnouncementReadStats,
-} from '@/api/announcement'
-import taskApi from '@/api/task'
-import examApi from '@/api/exam'
-import { markAsRead } from '@/api/notification'
-import { loadCourseNotifications, type Notification } from '../../api'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/communication/api/announcement'
+import taskApi from '@/features/assessment/api/task'
+import examApi from '@/features/assessment/api/exam'
+import { markAsRead } from '@/features/communication/api/notification'
+import { loadCourseNotifications, type Notification } from '../../api/index'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 /**
  * 课程内「通知公告」页签：公告是内容本体，站内通知是提醒。

@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
 const saveBlobFile = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/chapter', () => ({
+vi.mock('@/features/course/api/chapter', () => ({
   default: {
     getItemCompletionDetail: api.getItemCompletionDetail,
     exportItemCompletionDetail: api.exportItemCompletionDetail,

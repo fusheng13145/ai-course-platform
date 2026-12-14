@@ -14,10 +14,10 @@ const api = vi.hoisted(() => ({
   updateExamPaper: vi.fn(),
 }))
 
-vi.mock('@/api/exam', () => api)
+vi.mock('@/features/assessment/api/exam', () => api)
 
 const courseApi = vi.hoisted(() => ({ getAllMyCourses: vi.fn() }))
-vi.mock('@/api/course', () => courseApi)
+vi.mock('@/features/course/api/course', () => courseApi)
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({

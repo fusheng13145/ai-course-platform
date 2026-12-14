@@ -22,14 +22,14 @@ const api = vi.hoisted(() => ({
   getScoreReport: vi.fn(),
 }))
 
-vi.mock('@/api/exam', () => ({
+vi.mock('@/features/assessment/api/exam', () => ({
   default: api,
 }))
 
 const studentApi = vi.hoisted(() => ({
   getAllMyCourses: vi.fn(),
 }))
-vi.mock('@/api/student', () => ({
+vi.mock('@/shared/api/student', () => ({
   default: studentApi,
 }))
 

@@ -98,8 +98,8 @@ import Modal from '../../../design/components/Modal.vue'
 import AnnouncementDetailModal from '../components/AnnouncementDetailModal.vue'
 import NotificationPreferenceModal from '../components/NotificationPreferenceModal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { loadNotifications, type Notification } from '../../course/api'
-import { markAllAsRead, markAsRead } from '@/api/notification'
+import { loadNotifications, type Notification } from '../../course/api/index'
+import { markAllAsRead, markAsRead } from '@/features/communication/api/notification'
 
 const { toast, role } = useUi()
 const router = useRouter()

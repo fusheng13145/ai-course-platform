@@ -45,8 +45,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { setProbeSilence } from '@/api/request'
+import { useAuthStore } from '@/app/stores/auth'
+import { setProbeSilence } from '@/shared/api/request'
 // 独立页样式层同样由 main.ts 规范链承担，避免 404/503 退回旧蓝色主题
 import Sprite from '../../design/components/Sprite.vue'
 import Icon from '../../design/components/Icon.vue'

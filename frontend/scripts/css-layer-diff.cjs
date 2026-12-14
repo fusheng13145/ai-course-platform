@@ -26,15 +26,15 @@ const FRONTEND = path.resolve(__dirname, '..')
 const ROOT = path.resolve(FRONTEND, '..')
 
 const LAYERS = [
-  'frontend/src/ui/styles/theme.css',
-  'frontend/src/ui/styles/app.css',
-  'frontend/src/ui/styles/components/buttons.css',
-  'frontend/src/ui/styles/redesign.css',
-  'frontend/src/ui/styles/foundation.css',
-  'frontend/src/ui/styles/workbench.css',
-  'frontend/src/ui/styles/auth.css',
-  'frontend/src/ui/styles/space.css',
-  'frontend/src/ui/styles/motion.css',
+  'frontend/src/design/styles/theme.css',
+  'frontend/src/design/styles/app.css',
+  'frontend/src/design/styles/components/buttons.css',
+  'frontend/src/design/styles/redesign.css',
+  'frontend/src/design/styles/foundation.css',
+  'frontend/src/design/styles/workbench.css',
+  'frontend/src/design/styles/auth.css',
+  'frontend/src/design/styles/space.css',
+  'frontend/src/design/styles/motion.css',
 ]
 
 const argv = process.argv.slice(2)

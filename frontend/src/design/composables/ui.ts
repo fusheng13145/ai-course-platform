@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/app/stores/auth'
 import { ROLE_LABEL, type Role } from '../../app/navigation/types'
 
 export interface Toast {

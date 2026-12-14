@@ -71,8 +71,8 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHead from '../../../design/components/PageHead.vue'
 import Stat from '../../../design/components/Stat.vue'
-import teacherApi from '@/api/teacher'
-import { unwrap } from '@/utils/response'
+import teacherApi from '@/shared/api/teacher'
+import { unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface CourseRow {

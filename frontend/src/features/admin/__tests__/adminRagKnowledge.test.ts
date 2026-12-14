@@ -20,8 +20,8 @@ const ragApi = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
-vi.mock('@/api/rag', () => ({ ...ragApi, default: ragApi }))
+vi.mock('@/features/course/api/course', () => ({ ...courseApi, default: courseApi }))
+vi.mock('@/features/knowledge/api/rag', () => ({ ...ragApi, default: ragApi }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import RagKnowledgePanel from '../../knowledge/views/RagKnowledgePanel.vue'

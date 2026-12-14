@@ -126,9 +126,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { applyModerationAction, applyReportAction, getModerationReports } from '@/api/admin'
-import { pickList, readTotal, unwrap } from '@/utils/response'
-import { formatDateTime } from '@/utils/datetime'
+import { applyModerationAction, applyReportAction, getModerationReports } from '@/features/admin/api/admin'
+import { pickList, readTotal, unwrap } from '@/shared/utils/response'
+import { formatDateTime } from '@/shared/utils/datetime'
 
 interface ReportRow {
   id?: number | string

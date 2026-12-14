@@ -51,13 +51,13 @@ const uiState = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/api/student', () => ({ default: studentApi }))
-vi.mock('@/api/task', () => ({ default: taskApi }))
-vi.mock('@/api/auth', () => ({ default: authApi }))
-vi.mock('@/api/user', () => ({ default: userApi, ...userApi }))
-vi.mock('@/api/admin', () => adminApi)
-vi.mock('@/api/permission', () => permissionApi)
-vi.mock('@/api/course', () => courseApi)
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
+vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/features/admin/api/user', () => ({ default: userApi, ...userApi }))
+vi.mock('@/features/admin/api/admin', () => adminApi)
+vi.mock('@/features/admin/api/permission', () => permissionApi)
+vi.mock('@/features/course/api/course', () => courseApi)
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router }))
 
 vi.mock('../../design/composables/ui', async () => {
@@ -250,8 +250,8 @@ const openApi = vi.hoisted(() => {
     })
   return { teacher: stub(), exam: stub() }
 })
-vi.mock('@/api/teacher', () => ({ default: openApi.teacher }))
-vi.mock('@/api/exam', () => ({ default: openApi.exam }))
+vi.mock('@/shared/api/teacher', () => ({ default: openApi.teacher }))
+vi.mock('@/features/assessment/api/exam', () => ({ default: openApi.exam }))
 
 describe('全局页壳层：收件箱不留空控件', () => {
   beforeEach(() => {

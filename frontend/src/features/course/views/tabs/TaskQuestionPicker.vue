@@ -170,11 +170,11 @@
 <script setup lang="ts">
 // 作业题目编辑器：题库选择 + 新建题目（选择题绑定固定答案、可关联知识图谱；简答题录题干与解析）
 import { computed, reactive, ref, watch } from 'vue'
-import questionApi from '@/api/question'
-import knowledgeApi from '@/api/knowledge'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
-import { kindLabel, questionKind, scoreText } from '@/utils/assignmentQuestions'
+import questionApi from '@/features/assessment/api/question'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
+import { kindLabel, questionKind, scoreText } from '@/shared/utils/assignmentQuestions'
 
 interface QuestionRow {
   id: number

@@ -248,15 +248,15 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import RubricScoreEditor from '../components/RubricScoreEditor.vue'
 import { useUi } from '../../../design/composables/ui'
-import taskApi from '@/api/task'
-import submissionApi from '@/api/submission'
+import taskApi from '@/features/assessment/api/task'
+import submissionApi from '@/features/assessment/api/submission'
 import {
   PENDING_STATUSES,
   useSubmissionGrading,
   submissionFileUrls,
   type Submission,
-} from '@/composables/useSubmissionGrading'
-import { unwrap } from '@/utils/response'
+} from '@/shared/composables/useSubmissionGrading'
+import { unwrap } from '@/shared/utils/response'
 import {
   displayAnswer,
   kindLabel,
@@ -264,7 +264,7 @@ import {
   questionKind,
   scoreText,
   type AssignmentGradeRow,
-} from '@/utils/assignmentQuestions'
+} from '@/shared/utils/assignmentQuestions'
 
 interface PendingTaskRow {
   courseId: number

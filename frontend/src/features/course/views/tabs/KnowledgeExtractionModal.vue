@@ -161,8 +161,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
-import knowledgeApi from '@/api/knowledge'
-import { unwrap } from '@/utils/response'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { unwrap } from '@/shared/utils/response'
 import {
   buildExtractionApplyPayload,
   extractionRelationKey,

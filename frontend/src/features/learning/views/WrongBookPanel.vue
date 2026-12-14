@@ -322,13 +322,13 @@ import {
   getMyWrongQuestions,
   markMyWrongQuestionMastered,
   removeMyWrongQuestion,
-} from '@/api/wrongQuestion'
+} from '@/features/assessment/api/wrongQuestion'
 import Modal from '../../../design/components/Modal.vue'
-import { getAllMyCourses } from '@/api/student'
-import { unwrap } from '@/utils/response'
+import { getAllMyCourses } from '@/shared/api/student'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 import { confirmWith } from '../../../design/composables/confirm'
-import logger from '@/utils/logger'
+import logger from '@/shared/utils/logger'
 
 interface WrongRow {
   id?: number | string

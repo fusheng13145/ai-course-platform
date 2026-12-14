@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   cancelUpload: vi.fn(),
 }))
 
-vi.mock('@/api/fileUpload', () => ({
+vi.mock('@/shared/api/fileUpload', () => ({
   default: api,
   listSessions: api.listSessions,
   createSession: api.createSession,

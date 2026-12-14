@@ -141,9 +141,9 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'
-import analyticsApi, { type RiskPredictionStudent } from '@/api/analytics'
-import interventionApi, { type InterventionRecord } from '@/api/intervention'
-import { unwrap } from '@/utils/response'
+import analyticsApi, { type RiskPredictionStudent } from '@/features/analytics/api/analytics'
+import interventionApi, { type InterventionRecord } from '@/features/analytics/api/intervention'
+import { unwrap } from '@/shared/utils/response'
 
 const props = defineProps<{ courseId: number }>()
 const { toast } = useUi()

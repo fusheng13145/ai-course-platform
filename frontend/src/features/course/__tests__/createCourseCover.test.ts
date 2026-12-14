@@ -17,8 +17,8 @@ const push = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
-vi.mock('@/api/common', () => ({ default: { uploadFile, getSemesters } }))
-vi.mock('@/api/course', () => ({ createCourse, createCourseDefinition, getCourseDefinitions }))
+vi.mock('@/shared/api/common', () => ({ default: { uploadFile, getSemesters } }))
+vi.mock('@/features/course/api/course', () => ({ createCourse, createCourseDefinition, getCourseDefinitions }))
 vi.mock('../../../design/composables/ui', async () => {
   const { ref } = await import('vue')
   return { useUi: () => ({ toast, role: ref('teacher') }) }

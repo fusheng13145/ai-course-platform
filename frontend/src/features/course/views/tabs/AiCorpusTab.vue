@@ -108,8 +108,8 @@ import {
   ragDeleteDocument,
   ragListDocuments,
   ragUpdateDocument,
-} from '@/api/rag'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/knowledge/api/rag'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 /**
  * 教师侧 AI 助教内的「课程语料」页签（2026-11-07 P2 批次：语料自助管理闭环）。

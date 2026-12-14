@@ -170,8 +170,8 @@ import peerReviewApi, {
   type PeerReviewAssignment,
   type PeerReviewConfig,
   type PeerReviewSummary,
-} from '@/api/peerReview'
-import { unwrap } from '@/utils/response'
+} from '@/features/assessment/api/peerReview'
+import { unwrap } from '@/shared/utils/response'
 import { toast } from '../../../../design/composables/ui'
 
 const props = defineProps<{

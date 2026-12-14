@@ -240,9 +240,9 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useStudentExams } from '@/composables/useStudentExams'
-import { buildDangerMessage, type DangerConfirmOptions } from '@/utils/dangerMessage'
-import studentApi from '@/api/student'
+import { useStudentExams } from '@/shared/composables/useStudentExams'
+import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
+import studentApi from '@/shared/api/student'
 
 const props = defineProps<{ courseId?: number | null }>()
 const { toast } = useUi()

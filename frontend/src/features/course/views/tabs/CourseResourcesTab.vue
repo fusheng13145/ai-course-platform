@@ -79,12 +79,12 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import Icon from '../../../../design/components/Icon.vue'
-import chapterApi from '@/api/chapter'
-import resourceApi from '@/api/resource'
+import chapterApi from '@/features/course/api/chapter'
+import resourceApi from '@/features/resource/api/resource'
 import { useUi } from '../../../../design/composables/ui'
-import { unwrap } from '@/utils/response'
+import { unwrap } from '@/shared/utils/response'
 import { downloadResourceFile } from '../../../../shared/utils/resourceFiles'
-import { normalizeOutline, type ChapterOutline } from '@/utils/chapterOutline'
+import { normalizeOutline, type ChapterOutline } from '@/shared/utils/chapterOutline'
 
 interface ResourceRow {
   id: number | string

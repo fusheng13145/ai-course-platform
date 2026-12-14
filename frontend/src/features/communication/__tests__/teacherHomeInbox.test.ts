@@ -35,14 +35,14 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mocks.push }),
 }))
 
-vi.mock('../../course/api', () => ({
+vi.mock('../../course/api/index', () => ({
   loadStudentDashboard: mocks.loadStudentDashboard,
   loadAdminOverview: mocks.loadAdminOverview,
   loadNotifications: mocks.loadNotifications,
   getCourseCatalog: vi.fn(async () => []),
 }))
 
-vi.mock('@/api/teacher', () => ({
+vi.mock('@/shared/api/teacher', () => ({
   default: {
     getTeacherDashboard: mocks.getTeacherDashboard,
     getTeacherDashboardAiOverview: mocks.getTeacherDashboardAiOverview,
@@ -51,22 +51,22 @@ vi.mock('@/api/teacher', () => ({
   },
 }))
 
-vi.mock('@/api/task', () => ({
+vi.mock('@/features/assessment/api/task', () => ({
   default: { getPendingGrading: mocks.getPendingGrading },
 }))
 
-vi.mock('@/api/exam', () => ({
+vi.mock('@/features/assessment/api/exam', () => ({
   default: {
     getAllExamPapersByCourse: mocks.getAllExamPapersByCourse,
     getActiveExams: mocks.getActiveExams,
   },
 }))
 
-vi.mock('@/api/course', () => ({
+vi.mock('@/features/course/api/course', () => ({
   default: { getAllCourses: mocks.getAllCourses },
 }))
 
-vi.mock('@/api/user', () => ({
+vi.mock('@/features/admin/api/user', () => ({
   default: { getTeacherStudents: mocks.getTeacherStudents },
 }))
 

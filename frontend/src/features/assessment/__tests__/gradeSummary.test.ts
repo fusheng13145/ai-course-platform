@@ -24,7 +24,7 @@ const gradeApi = vi.hoisted(() => ({
   syncCourseGrades: vi.fn(),
   getMyFinalGrade: vi.fn(),
 }))
-vi.mock('@/api/grade', () => ({ ...gradeApi, default: gradeApi }))
+vi.mock('@/features/assessment/api/grade', () => ({ ...gradeApi, default: gradeApi }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -33,16 +33,16 @@ vi.mock('vue-router', () => ({
 const studentApi = vi.hoisted(() => ({
   getGrades: vi.fn(),
 }))
-vi.mock('@/api/student', () => ({ ...studentApi, default: studentApi }))
+vi.mock('@/shared/api/student', () => ({ ...studentApi, default: studentApi }))
 
 const submissionApi = vi.hoisted(() => ({
   getAllMySubmissions: vi.fn(),
 }))
-vi.mock('@/api/submission', () => ({ ...submissionApi, default: submissionApi }))
+vi.mock('@/features/assessment/api/submission', () => ({ ...submissionApi, default: submissionApi }))
 
 const currentStudent = vi.hoisted(() => ({ value: null as unknown }))
 
-vi.mock('@/composables/useTeacherGrades', async () => {
+vi.mock('@/shared/composables/useTeacherGrades', async () => {
   const { ref } = await import('vue')
   return {
     useTeacherGrades: () => ({

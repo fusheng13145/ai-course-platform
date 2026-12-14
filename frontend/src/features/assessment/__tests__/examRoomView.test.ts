@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   getScoreReport: vi.fn(),
   autoSaveAnswers: vi.fn(),
 }))
-vi.mock('@/api/exam', () => ({ default: api }))
+vi.mock('@/features/assessment/api/exam', () => ({ default: api }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

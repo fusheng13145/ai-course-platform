@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
-import { completionCondition, type OutlineChapter, type OutlineItem } from '@/utils/chapterOutline'
+import { completionCondition, type OutlineChapter, type OutlineItem } from '@/shared/utils/chapterOutline'
 
 const props = defineProps<{
   /** 本章任务点 */

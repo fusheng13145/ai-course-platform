@@ -442,8 +442,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import taskApi from '@/api/task'
-import submissionApi from '@/api/submission'
+import taskApi from '@/features/assessment/api/task'
+import submissionApi from '@/features/assessment/api/submission'
 import {
   useSubmissionGrading,
   parseAiSuggestion,
@@ -451,13 +451,13 @@ import {
   submissionFileUrls,
   SUBMISSION_FILTER_OPTIONS,
   type Submission,
-} from '@/composables/useSubmissionGrading'
+} from '@/shared/composables/useSubmissionGrading'
 import Stat from '../../../../design/components/Stat.vue'
 import Modal from '../../../../design/components/Modal.vue'
 import UnsubmittedModal from './UnsubmittedModal.vue'
-import { downloadTaskAttachments } from '@/api/submission'
-import { usePlagiarismCheck } from '@/composables/usePlagiarismCheck'
-import { unwrap } from '@/utils/response'
+import { downloadTaskAttachments } from '@/features/assessment/api/submission'
+import { usePlagiarismCheck } from '@/shared/composables/usePlagiarismCheck'
+import { unwrap } from '@/shared/utils/response'
 import {
   displayAnswer,
   kindLabel,
@@ -465,7 +465,7 @@ import {
   questionKind,
   scoreText,
   type AssignmentGradeRow,
-} from '@/utils/assignmentQuestions'
+} from '@/shared/utils/assignmentQuestions'
 import Icon from '../../../../design/components/Icon.vue'
 import RubricScoreEditor from '../../../assessment/components/RubricScoreEditor.vue'
 import type { Metric, Role } from '../../../../app/navigation/nav'

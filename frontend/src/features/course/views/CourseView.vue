@@ -206,7 +206,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { track } from '@/utils/track'
+import { track } from '@/shared/utils/track'
 import CourseOverviewTab from './tabs/CourseOverviewTab.vue'
 import AdminReadOnlyTab from './tabs/AdminReadOnlyTab.vue'
 import GradesTab from './tabs/GradesTab.vue'
@@ -217,7 +217,7 @@ import Icon from '../../../design/components/Icon.vue'
 import ProgressRing from '../../../design/components/ProgressRing.vue'
 import { useUi } from '../../../design/composables/ui'
 import { useTypewriter } from '../../../design/composables/useTypewriter'
-import { loadCourse, getCourses, type CourseCard, type CourseDetail } from '../api'
+import { loadCourse, getCourses, type CourseCard, type CourseDetail } from '../api/index'
 
 // 非首屏页签按需加载：课程页只下载当前页签，避免一次拉入全部 tab（含 xlsx / 图谱等重依赖）。
 const GradingTab = defineAsyncComponent(() => import('./tabs/GradingTab.vue'))

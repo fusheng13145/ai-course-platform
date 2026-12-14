@@ -226,11 +226,11 @@ import { computed, reactive, ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import ChapterCompletionDrawer from './ChapterCompletionDrawer.vue'
-import chapterApi, { type ChapterItemSavePayload } from '@/api/chapter'
-import questionApi from '@/api/question'
-import taskApi from '@/api/task'
+import chapterApi, { type ChapterItemSavePayload } from '@/features/course/api/chapter'
+import questionApi from '@/features/assessment/api/question'
+import taskApi from '@/features/assessment/api/task'
 import { useUi } from '../../../../design/composables/ui'
-import { unwrap } from '@/utils/response'
+import { unwrap } from '@/shared/utils/response'
 import {
   completionCondition,
   isVideoItem,
@@ -238,7 +238,7 @@ import {
   ITEM_TYPE_LABEL,
   normalizeChapterItems,
   type OutlineItem,
-} from '@/utils/chapterOutline'
+} from '@/shared/utils/chapterOutline'
 
 /**
  * 教师端章节任务点编排（学习通式）：一章一个任务点清单，增 / 改 / 删 / 排序 / 任务点与发布开关。

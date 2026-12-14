@@ -15,7 +15,7 @@ const adminApi = vi.hoisted(() => ({
   getHealth: vi.fn(),
   updateConfig: vi.fn(),
 }))
-vi.mock('@/api/admin', () => ({ ...adminApi, default: adminApi }))
+vi.mock('@/features/admin/api/admin', () => ({ ...adminApi, default: adminApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

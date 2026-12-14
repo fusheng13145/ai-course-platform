@@ -469,10 +469,10 @@ import Modal from '../../../design/components/Modal.vue'
 import Icon from '../../../design/components/Icon.vue'
 import QuizPanel from '../../assessment/views/QuizPanel.vue'
 import { useUi } from '../../../design/composables/ui'
-import interactionApi from '@/api/interaction'
-import { getAllMyCourses } from '@/api/course'
-import { unwrap, pickList } from '@/utils/response'
-import logger from '@/utils/logger'
+import interactionApi from '@/features/communication/api/interaction'
+import { getAllMyCourses } from '@/features/course/api/course'
+import { unwrap, pickList } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 interface CourseOption {
   id: number | string

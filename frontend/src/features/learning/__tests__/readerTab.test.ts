@@ -10,8 +10,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 const chapterApi = vi.hoisted(() => ({ getStudentOutline: vi.fn() }))
 const knowledgeApi = vi.hoisted(() => ({ getStudyContext: vi.fn() }))
 
-vi.mock('@/api/chapter', () => ({ default: chapterApi }))
-vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
+vi.mock('@/features/course/api/chapter', () => ({ default: chapterApi }))
+vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
 
 const push = vi.hoisted(() => vi.fn())
 const route = vi.hoisted(() => ({ hash: '' }))

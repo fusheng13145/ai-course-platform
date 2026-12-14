@@ -228,8 +228,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useClientPagination } from '@/composables/useClientPagination'
-import { getAllCourses } from '@/api/course'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
+import { getAllCourses } from '@/features/course/api/course'
 import {
   ragAddDocument,
   ragBuildCourseKnowledgeBase,
@@ -239,8 +239,8 @@ import {
   ragListDocuments,
   ragRetrieve,
   ragUpdateDocument,
-} from '@/api/rag'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/knowledge/api/rag'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface CourseOption {

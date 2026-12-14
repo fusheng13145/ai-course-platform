@@ -175,10 +175,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
-import { useClientPagination } from '@/composables/useClientPagination'
-import { getConfigs, getHealth, updateConfig } from '@/api/admin'
-import { unwrap } from '@/utils/response'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
+import { getConfigs, getHealth, updateConfig } from '@/features/admin/api/admin'
+import { unwrap } from '@/shared/utils/response'
 
 interface ConfigRow {
   key: string

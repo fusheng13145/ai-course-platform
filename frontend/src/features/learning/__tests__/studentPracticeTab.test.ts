@@ -7,8 +7,8 @@ const questionApi = vi.hoisted(() => ({
   checkPracticeAnswer: vi.fn(),
 }))
 
-vi.mock('@/api/course', () => courseApi)
-vi.mock('@/api/question', () => questionApi)
+vi.mock('@/features/course/api/course', () => courseApi)
+vi.mock('@/features/assessment/api/question', () => questionApi)
 
 import StudentPracticeTab from '../../course/views/tabs/StudentPracticeTab.vue'
 

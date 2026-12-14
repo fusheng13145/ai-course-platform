@@ -139,10 +139,10 @@ import PageHead from '../../../design/components/PageHead.vue'
 import FilePicker from '../../../design/components/FilePicker.vue'
 import type { PickedFile } from '../../../design/components/FilePicker.vue'
 import { useUi } from '../../../design/composables/ui'
-import { createCourse, createCourseDefinition, getCourseDefinitions } from '@/api/course'
-import commonApi from '@/api/common'
-import { pickList, unwrap } from '@/utils/response'
-import { safeUrl } from '@/utils/safeUrl'
+import { createCourse, createCourseDefinition, getCourseDefinitions } from '@/features/course/api/course'
+import commonApi from '@/shared/api/common'
+import { pickList, unwrap } from '@/shared/utils/response'
+import { safeUrl } from '@/shared/utils/safeUrl'
 
 const CATEGORIES = ['编程开发', '人工智能', '数据分析', '设计创意', '其他']
 const NATURES = ['必修', '选修', '公选']

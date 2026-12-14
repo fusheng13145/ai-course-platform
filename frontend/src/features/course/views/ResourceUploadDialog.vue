@@ -71,11 +71,11 @@ import Modal from '../../../design/components/Modal.vue'
 import FilePicker from '../../../design/components/FilePicker.vue'
 import type { PickedFile } from '../../../design/components/FilePicker.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useChunkedUpload } from '@/composables/useChunkedUpload'
-import { createResourceFromUploadSession, uploadResource } from '@/api/resource'
-import { getTeachingClasses } from '@/api/teachingClass'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import { useChunkedUpload } from '@/shared/composables/useChunkedUpload'
+import { createResourceFromUploadSession, uploadResource } from '@/features/resource/api/resource'
+import { getTeachingClasses } from '@/features/course/api/teachingClass'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 const props = withDefaults(
   defineProps<{

@@ -31,9 +31,9 @@ vi.mock('../../../design/composables/ui', async () => {
     }),
   }
 })
-vi.mock('../../course/api', () => dataApi)
-vi.mock('@/api/notification', () => notificationApi)
-vi.mock('@/utils/websocket', () => ws)
+vi.mock('../../course/api/index', () => dataApi)
+vi.mock('@/features/communication/api/notification', () => notificationApi)
+vi.mock('@/shared/utils/websocket', () => ws)
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: router.push }) }))
 
 import NotifDrawer from '../components/NotifDrawer.vue'

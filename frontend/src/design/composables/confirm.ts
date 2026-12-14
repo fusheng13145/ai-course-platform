@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { OverlayConfirmOptions } from '@/bootstrap/overlayHost'
+import type { OverlayConfirmOptions } from '@/app/bootstrap/overlayHost'
 
 export interface ConfirmState {
   open: boolean

@@ -193,16 +193,16 @@ const ACADEMIC_TABS = [
 const active = ref<(typeof ACADEMIC_TABS)[number]['key']>('grades')
 import { useUi } from '../../../design/composables/ui'
 import type { Metric } from '../../../app/navigation/nav'
-import studentApi from '@/api/student'
-import { unwrap } from '@/utils/response'
-import { formatDate } from '@/utils/datetime'
+import studentApi from '@/shared/api/student'
+import { unwrap } from '@/shared/utils/response'
+import { formatDate } from '@/shared/utils/datetime'
 import {
   gradeOrderLabel,
   sortGradeItems,
   toggleGradeOrder,
   type GradeTimeOrder,
-} from '@/utils/gradeOrder'
-import logger from '@/utils/logger'
+} from '@/shared/utils/gradeOrder'
+import logger from '@/shared/utils/logger'
 
 type RawRow = Record<string, unknown>
 
@@ -481,7 +481,7 @@ async function exportGrades() {
   exporting.value = true
   try {
     const rows = gradeExportRows()
-    const { downloadXlsx } = await import('@/utils/xlsxExport')
+    const { downloadXlsx } = await import('@/shared/utils/xlsxExport')
     downloadXlsx(rows, '成绩', `学业成绩-${formatDate(new Date())}.xlsx`)
     toast('成绩已导出', 'ok')
   } catch (reason) {

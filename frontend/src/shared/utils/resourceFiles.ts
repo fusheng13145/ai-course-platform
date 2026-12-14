@@ -1,4 +1,4 @@
-import resourceApi from '@/api/resource'
+import resourceApi from '@/features/resource/api/resource'
 
 /** 保存任意 Blob 为本地文件（栏目无 createObjectURL 的环境直接跳过）。 */
 export function saveBlobFile(blob: Blob, fileName: string): void {

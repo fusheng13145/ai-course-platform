@@ -16,23 +16,23 @@ const courseApi = vi.hoisted(() => ({ getAllMyCourses: vi.fn() }))
 const knowledgeApi = vi.hoisted(() => ({ getKnowledgePoints: vi.fn() }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/question', () => questionApi)
-vi.mock('@/api/course', () => courseApi)
-vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
-vi.mock('@/utils/questionTransfer', () => ({
+vi.mock('@/features/assessment/api/question', () => questionApi)
+vi.mock('@/features/course/api/course', () => courseApi)
+vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
+vi.mock('@/shared/utils/questionTransfer', () => ({
   createQuestionTransfer: () => ({
     handleExport: vi.fn(),
     handleImport: vi.fn(),
     busy: { value: false },
   }),
 }))
-vi.mock('@/composables/useQuestionBank', () => ({
+vi.mock('@/shared/composables/useQuestionBank', () => ({
   resolveReviewStatus: () => 'NONE',
 }))
 vi.mock('../../../design/composables/ui', () => ({
   useUi: () => ({ toast, toasts: { value: [] }, dismissToast: vi.fn() }),
 }))
-vi.mock('@/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
+vi.mock('@/shared/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 import TeacherBank from '../views/TeacherBankView.vue'
 

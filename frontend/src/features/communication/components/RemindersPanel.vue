@@ -242,11 +242,11 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useClientPagination } from '@/composables/useClientPagination'
-import { cancelReminder, createReminder, getTodos, sendDue, updateReminder } from '@/api/reminder'
-import { getAllUsers } from '@/api/admin'
-import { getAllCourses } from '@/api/course'
-import { pickList, unwrap } from '@/utils/response'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
+import { cancelReminder, createReminder, getTodos, sendDue, updateReminder } from '@/features/communication/api/reminder'
+import { getAllUsers } from '@/features/admin/api/admin'
+import { getAllCourses } from '@/features/course/api/course'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface ReminderRow {

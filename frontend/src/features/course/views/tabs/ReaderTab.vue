@@ -206,11 +206,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import chapterApi from '@/api/chapter'
-import knowledgeApi from '@/api/knowledge'
+import chapterApi from '@/features/course/api/chapter'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
 import Icon from '../../../../design/components/Icon.vue'
-import { aiTutorLocation } from '@/utils/aiTutor'
-import { unwrap } from '@/utils/response'
+import { aiTutorLocation } from '@/shared/utils/aiTutor'
+import { unwrap } from '@/shared/utils/response'
 import {
   chapterLearnPath,
   filterOutline,
@@ -223,7 +223,7 @@ import {
   type ChapterOutline,
   type OutlineChapter,
   type OutlineItem,
-} from '@/utils/chapterOutline'
+} from '@/shared/utils/chapterOutline'
 
 interface PointMastery {
   score?: number | string | null

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
 }))
 
-vi.mock('@/api/interaction', () => ({
+vi.mock('@/features/communication/api/interaction', () => ({
   default: {
     getStudentSignIns: mocks.getStudentSignIns,
     getStudentVotes: mocks.getStudentVotes,

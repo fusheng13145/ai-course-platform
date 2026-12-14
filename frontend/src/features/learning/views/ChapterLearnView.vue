@@ -439,15 +439,15 @@ import Toasts from '../../../design/components/Toasts.vue'
 import ConfirmHost from '../../../design/components/ConfirmHost.vue'
 import Icon from '../../../design/components/Icon.vue'
 import SkeletonBlock from '../../../design/components/SkeletonBlock.vue'
-import chapterApi, { type ChapterItemProgressPayload } from '@/api/chapter'
-import noteApi from '@/api/note'
+import chapterApi, { type ChapterItemProgressPayload } from '@/features/course/api/chapter'
+import noteApi from '@/features/learning/api/note'
 import { useUi } from '../../../design/composables/ui'
 import { confirmWith } from '../../../design/composables/confirm'
 import { useRoot } from '../../../design/composables/useRoot'
 import { useMediaQuery } from '../../../design/composables/useMediaQuery'
-import { sanitizeHtml } from '@/utils/sanitize'
-import { unwrap } from '@/utils/response'
-import { aiTutorLocation } from '@/utils/aiTutor'
+import { sanitizeHtml } from '@/shared/utils/sanitize'
+import { unwrap } from '@/shared/utils/response'
+import { aiTutorLocation } from '@/shared/utils/aiTutor'
 import {
   chapterLearnPath,
   isVideoItem,
@@ -459,14 +459,14 @@ import {
   type ChapterItemsPayload,
   type OutlineChapter,
   type OutlineItem,
-} from '@/utils/chapterOutline'
+} from '@/shared/utils/chapterOutline'
 import {
   ANNOTATION_COLORS,
   applyAnnotationMarks,
   clearAnnotationMarks,
   selectionContext,
   type QuoteAnchor,
-} from '@/utils/textQuote'
+} from '@/shared/utils/textQuote'
 import ChapterQuizBlock from './ChapterQuizBlock.vue'
 import ResourceEmbed from './ResourceEmbed.vue'
 import DiscussionTab from '../../course/views/tabs/DiscussionTab.vue'

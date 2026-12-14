@@ -17,14 +17,14 @@ const api = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/course', () => ({
+vi.mock('@/features/course/api/course', () => ({
   getCourseById: api.getCourseById,
   completeCourse: api.completeCourse,
   reopenCourse: api.reopenCourse,
   default: { updateCourse: api.updateCourse },
 }))
-vi.mock('@/api/common', () => ({ default: { getTeachers: api.getTeachers } }))
-vi.mock('@/api/teachingClass', () => ({
+vi.mock('@/shared/api/common', () => ({ default: { getTeachers: api.getTeachers } }))
+vi.mock('@/features/course/api/teachingClass', () => ({
   getTeachingClasses: api.getTeachingClasses,
   getRosterCandidates: api.getRosterCandidates,
   getRosterSources: api.getRosterSources,

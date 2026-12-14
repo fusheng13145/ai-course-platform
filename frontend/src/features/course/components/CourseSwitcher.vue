@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
-import type { CourseCard } from '../api'
+import type { CourseCard } from '../api/index'
 
 const props = defineProps<{
   courses: CourseCard[]

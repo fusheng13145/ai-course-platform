@@ -212,8 +212,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'
-import courseApi, { completeCourse, getCourseById, reopenCourse } from '@/api/course'
-import commonApi from '@/api/common'
+import courseApi, { completeCourse, getCourseById, reopenCourse } from '@/features/course/api/course'
+import commonApi from '@/shared/api/common'
 import {
   getRosterCandidates,
   getRosterSources,
@@ -222,9 +222,9 @@ import {
   publishCourseClasses,
   assignLeadTeacher,
   resyncRoster,
-} from '@/api/teachingClass'
-import { pickList, unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+} from '@/features/course/api/teachingClass'
+import { pickList, unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 import type { Role } from '../../../../app/navigation/nav'
 
 interface CourseLike {

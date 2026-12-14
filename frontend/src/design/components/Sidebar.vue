@@ -128,7 +128,7 @@ import Icon from './Icon.vue'
 import CourseSwitcher from '../../features/course/components/CourseSwitcher.vue'
 import { useUi } from '../composables/ui'
 import { courseTabSections, navGroups } from '../../app/navigation/nav'
-import { getCourses, type CourseCard } from '../../features/course/api'
+import { getCourses, type CourseCard } from '../../features/course/api/index'
 
 const route = useRoute()
 const router = useRouter()

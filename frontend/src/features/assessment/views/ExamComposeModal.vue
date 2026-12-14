@@ -34,9 +34,9 @@
 
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import { autoComposeExamPaper } from '@/api/exam'
-import { getChapters } from '@/api/chapter'
-import { pickList, unwrap } from '@/utils/response'
+import { autoComposeExamPaper } from '@/features/assessment/api/exam'
+import { getChapters } from '@/features/course/api/chapter'
+import { pickList, unwrap } from '@/shared/utils/response'
 import Modal from '../../../design/components/Modal.vue'
 
 interface ChapterRow {

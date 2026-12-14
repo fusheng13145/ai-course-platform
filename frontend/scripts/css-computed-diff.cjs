@@ -27,15 +27,15 @@ const VIEWPORT = Number(argOf('--viewport', '1440'))
 const JSON_OUT = argv.includes('--json')
 
 const LAYERS = [
-  'src/ui/styles/theme.css',
-  'src/ui/styles/app.css',
-  'src/ui/styles/components/buttons.css',
-  'src/ui/styles/redesign.css',
-  'src/ui/styles/foundation.css',
-  'src/ui/styles/workbench.css',
-  'src/ui/styles/auth.css',
-  'src/ui/styles/space.css',
-  'src/ui/styles/motion.css',
+  'src/design/styles/theme.css',
+  'src/design/styles/app.css',
+  'src/design/styles/components/buttons.css',
+  'src/design/styles/redesign.css',
+  'src/design/styles/foundation.css',
+  'src/design/styles/workbench.css',
+  'src/design/styles/auth.css',
+  'src/design/styles/space.css',
+  'src/design/styles/motion.css',
 ]
 
 const BOX = [

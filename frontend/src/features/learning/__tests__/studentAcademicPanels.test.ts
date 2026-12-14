@@ -20,12 +20,12 @@ const wrongApi = vi.hoisted(() => ({
 const toast = vi.hoisted(() => vi.fn())
 const confirm = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/learningRecord', () => learningApi)
-vi.mock('@/api/student', () => studentApi)
-vi.mock('@/api/wrongQuestion', () => wrongApi)
+vi.mock('@/features/learning/api/learningRecord', () => learningApi)
+vi.mock('@/shared/api/student', () => studentApi)
+vi.mock('@/features/assessment/api/wrongQuestion', () => wrongApi)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 vi.mock('../../../design/composables/confirm', () => ({ confirmWith: confirm }))
-vi.mock('@/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
+vi.mock('@/shared/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 import LearningCenterPanel from '../views/LearningCenterPanel.vue'
 import WrongBookPanel from '../views/WrongBookPanel.vue'

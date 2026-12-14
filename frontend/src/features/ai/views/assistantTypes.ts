@@ -2,7 +2,7 @@
 export interface AssistantMessage {
   role: 'user' | 'ai'
   content: string
-  sources?: import('@/api/ai').QaSourcePayload[]
+  sources?: import('@/features/ai/api/ai').QaSourcePayload[]
   streaming?: boolean
   failed?: boolean
   stopped?: boolean

@@ -191,8 +191,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../../../design/composables/ui'
-import { formatDateTime } from '@/utils/datetime'
-import { unwrap } from '@/utils/response'
+import { formatDateTime } from '@/shared/utils/datetime'
+import { unwrap } from '@/shared/utils/response'
 import {
   closeGroupTask,
   createGroupTask,
@@ -209,7 +209,7 @@ import {
   type GroupTaskBoard,
   type GroupTaskGroupRow,
   type StudentGroupTask,
-} from '@/api/groupTask'
+} from '@/features/assessment/api/groupTask'
 
 const props = defineProps<{ courseId: number | string; role: string }>()
 const isTeacher = computed(() => props.role === 'teacher')

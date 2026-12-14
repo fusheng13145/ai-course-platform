@@ -101,10 +101,10 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { getHeatmap, getLearningStats, getMyLearningRecords } from '@/api/learningRecord'
-import { getAllMyCourses } from '@/api/student'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import { getHeatmap, getLearningStats, getMyLearningRecords } from '@/features/learning/api/learningRecord'
+import { getAllMyCourses } from '@/shared/api/student'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 interface StatBody {
   totalDuration?: number

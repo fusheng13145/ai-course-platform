@@ -9,14 +9,14 @@ const interventionApi = vi.hoisted(() => ({
 const analyticsApi = vi.hoisted(() => ({ risk: vi.fn() }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/intervention', () => ({
+vi.mock('@/features/analytics/api/intervention', () => ({
   default: {
     getInterventions: interventionApi.list,
     createIntervention: interventionApi.create,
     closeIntervention: interventionApi.close,
   },
 }))
-vi.mock('@/api/analytics', () => ({
+vi.mock('@/features/analytics/api/analytics', () => ({
   default: { getCourseRiskPrediction: analyticsApi.risk },
 }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

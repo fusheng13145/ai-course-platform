@@ -397,11 +397,11 @@ import {
   useTeacherGrades,
   type TeacherGradeRow,
   type TeacherGradesTone,
-} from '@/composables/useTeacherGrades'
-import gradeApi from '@/api/grade'
-import { unwrap } from '@/utils/response'
+} from '@/shared/composables/useTeacherGrades'
+import gradeApi from '@/features/assessment/api/grade'
+import { unwrap } from '@/shared/utils/response'
 import { saveBlobFile } from '../../../shared/utils/resourceFiles'
-import logger from '@/utils/logger'
+import logger from '@/shared/utils/logger'
 import type { Metric } from '../../../app/navigation/nav'
 
 const props = defineProps<{ embedCourseId?: number | string }>()

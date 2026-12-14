@@ -98,8 +98,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import interactionApi from '@/api/interaction'
-import { unwrap } from '@/utils/response'
+import interactionApi from '@/features/communication/api/interaction'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 
 interface SignInDetail {

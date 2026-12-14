@@ -16,10 +16,10 @@ const api = vi.hoisted(() => ({
   getTeachingClasses: vi.fn(),
 }))
 
-vi.mock('@/api/teacher', () => ({
+vi.mock('@/shared/api/teacher', () => ({
   default: { getChapterTree: api.getChapterTree },
 }))
-vi.mock('@/api/chapter', () => ({
+vi.mock('@/features/course/api/chapter', () => ({
   default: {
     createChapter: vi.fn(),
     updateChapter: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock('@/api/chapter', () => ({
     importChaptersExcel: vi.fn(),
   },
 }))
-vi.mock('@/api/resource', () => ({
+vi.mock('@/features/resource/api/resource', () => ({
   default: {
     getResourceList: api.getResourceList,
     uploadResource: api.uploadResource,
@@ -40,10 +40,10 @@ vi.mock('@/api/resource', () => ({
   downloadResource: api.downloadResource,
   buildUploadForm: vi.fn((data: unknown) => data),
 }))
-vi.mock('@/api/teachingClass', () => ({
+vi.mock('@/features/course/api/teachingClass', () => ({
   getTeachingClasses: api.getTeachingClasses,
 }))
-vi.mock('@/utils/logger', () => ({
+vi.mock('@/shared/utils/logger', () => ({
   default: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
 }))
 

@@ -40,8 +40,8 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
   type NotificationPreferences,
-} from '@/api/notification'
-import { unwrap } from '@/utils/response'
+} from '@/features/communication/api/notification'
+import { unwrap } from '@/shared/utils/response'
 
 type PreferenceKey = 'assignmentEnabled' | 'courseEnabled' | 'announcementEnabled'
 

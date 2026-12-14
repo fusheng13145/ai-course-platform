@@ -298,7 +298,7 @@ import {
   updateAnnouncement,
   withdrawAnnouncement,
   type AnnouncementAttachment,
-} from '@/api/announcement'
+} from '@/features/communication/api/announcement'
 import {
   getAllAnnouncements,
   getColleges,
@@ -306,9 +306,9 @@ import {
   getOrgAdminClasses,
   getTeachingClassesByCourse,
   publishAnnouncement,
-} from '@/api/admin'
-import { getCourseCatalog } from '../../course/api'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { getCourseCatalog } from '../../course/api/index'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 interface NoticeRow {
   id?: number | string

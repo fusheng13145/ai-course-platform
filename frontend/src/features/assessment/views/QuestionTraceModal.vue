@@ -89,9 +89,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
-import { getQuestionUsages, getQuestionVersions, restoreQuestionVersion } from '@/api/question'
-import { unwrap } from '@/utils/response'
-import { formatDateTime } from '@/utils/datetime'
+import { getQuestionUsages, getQuestionVersions, restoreQuestionVersion } from '@/features/assessment/api/question'
+import { unwrap } from '@/shared/utils/response'
+import { formatDateTime } from '@/shared/utils/datetime'
 import { useUi } from '../../../design/composables/ui'
 
 interface UsageItem {

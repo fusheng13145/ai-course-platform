@@ -19,9 +19,9 @@ const toast = vi.hoisted(() => vi.fn())
 const adminApi = vi.hoisted(() => ({ getAllUsers: vi.fn() }))
 const courseApi = vi.hoisted(() => ({ getAllCourses: vi.fn() }))
 
-vi.mock('@/api/reminder', () => ({ ...reminderApi, default: reminderApi }))
-vi.mock('@/api/admin', () => ({ ...adminApi }))
-vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
+vi.mock('@/features/communication/api/reminder', () => ({ ...reminderApi, default: reminderApi }))
+vi.mock('@/features/admin/api/admin', () => ({ ...adminApi }))
+vi.mock('@/features/course/api/course', () => ({ ...courseApi, default: courseApi }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import RemindersPanel from '../../communication/components/RemindersPanel.vue'

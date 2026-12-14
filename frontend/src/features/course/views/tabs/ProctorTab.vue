@@ -198,10 +198,10 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Stat from '../../../../design/components/Stat.vue'
 import Icon from '../../../../design/components/Icon.vue'
-import examApi from '@/api/exam'
-import proctorApi from '@/api/proctor'
-import { unwrap, pickList } from '@/utils/response'
-import logger from '@/utils/logger'
+import examApi from '@/features/assessment/api/exam'
+import proctorApi from '@/features/assessment/api/proctor'
+import { unwrap, pickList } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 import type { Metric } from '../../../../app/navigation/nav'
 
 interface SessionRow {

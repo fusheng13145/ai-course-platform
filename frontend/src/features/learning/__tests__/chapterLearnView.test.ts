@@ -37,8 +37,8 @@ vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ push: api.push }),
 }))
-vi.mock('@/api/chapter', () => ({ default: api.chapter }))
-vi.mock('@/api/note', () => ({ default: api.note }))
+vi.mock('@/features/course/api/chapter', () => ({ default: api.chapter }))
+vi.mock('@/features/learning/api/note', () => ({ default: api.note }))
 vi.mock('../../../design/composables/ui', async () => {
   const { toRef } = await import('vue')
   return { useUi: () => ({ role: toRef(api.state, 'role'), toast: api.toast }) }

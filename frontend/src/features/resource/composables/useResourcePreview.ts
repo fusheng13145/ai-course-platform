@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue'
-import resourceApi from '@/api/resource'
+import resourceApi from '@/features/resource/api/resource'
 
 export type PreviewKind = 'image' | 'video' | 'audio' | 'html' | 'pdf' | 'frame'
 

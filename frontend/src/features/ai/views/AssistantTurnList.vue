@@ -70,7 +70,7 @@
 
 <script setup lang="ts">
 import AiMarkdown from '../components/AiMarkdown.vue'
-import type { QaSourcePayload } from '@/api/ai'
+import type { QaSourcePayload } from '@/features/ai/api/ai'
 import type { AssistantMessage } from './assistantTypes'
 
 defineProps<{

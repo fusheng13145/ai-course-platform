@@ -12,10 +12,10 @@ const transcript = vi.hoisted(() => ({ openTranscript: vi.fn() }))
 const xlsxExport = vi.hoisted(() => ({ downloadWorkbook: vi.fn() }))
 const uiState = vi.hoisted(() => ({ toast: vi.fn() }))
 
-vi.mock('@/api/auth', () => ({ default: authApi }))
-vi.mock('@/api/student', () => ({ default: studentApi }))
-vi.mock('@/utils/transcript', () => transcript)
-vi.mock('@/utils/xlsxExport', () => xlsxExport)
+vi.mock('@/features/identity/api/auth', () => ({ default: authApi }))
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/shared/utils/transcript', () => transcript)
+vi.mock('@/shared/utils/xlsxExport', () => xlsxExport)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast: uiState.toast }) }))
 
 const PROFILE = {

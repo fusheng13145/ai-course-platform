@@ -151,7 +151,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../../../design/composables/ui'
-import { unwrap } from '@/utils/response'
+import { unwrap } from '@/shared/utils/response'
 import {
   autoAssignGroups,
   createGroup,
@@ -162,7 +162,7 @@ import {
   setGroupMembers,
   type CourseGroup,
   type GroupBoard,
-} from '@/api/courseGroup'
+} from '@/features/course/api/courseGroup'
 
 const props = defineProps<{ courseId: number | string; role: string }>()
 const isTeacher = computed(() => props.role === 'teacher')

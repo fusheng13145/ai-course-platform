@@ -20,11 +20,11 @@ const courseApi = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
-vi.mock('@/api/knowledgePointRelation', () => ({ default: relationApi }))
-vi.mock('@/api/course', () => ({ getAllMyCourses: courseApi.getAllMyCourses }))
+vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
+vi.mock('@/features/knowledge/api/knowledgePointRelation', () => ({ default: relationApi }))
+vi.mock('@/features/course/api/course', () => ({ getAllMyCourses: courseApi.getAllMyCourses }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
-vi.mock('@/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
+vi.mock('@/shared/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 import KnowledgeManagement from '../views/KnowledgeManagementView.vue'
 

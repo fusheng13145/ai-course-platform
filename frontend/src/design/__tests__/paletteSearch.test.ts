@@ -3,13 +3,13 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick, type Ref } from 'vue'
 
 const searchApi = vi.hoisted(() => ({ searchAll: vi.fn() }))
-vi.mock('@/api/search', () => ({
+vi.mock('@/shared/api/search', () => ({
   searchAll: searchApi.searchAll,
   default: { searchAll: searchApi.searchAll },
 }))
 
 const dataApi = vi.hoisted(() => ({ getCourses: vi.fn() }))
-vi.mock('../../features/course/api', () => dataApi)
+vi.mock('../../features/course/api/index', () => dataApi)
 
 const router = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', () => ({

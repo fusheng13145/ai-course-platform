@@ -51,14 +51,14 @@ const ragApi = vi.hoisted(() => ({
   ragUpdateDocument: vi.fn(),
 }))
 
-vi.mock('@/api/ai', () => ({ default: aiApi }))
-vi.mock('@/api/course', () => ({ default: courseApi }))
-vi.mock('@/api/resource', () => ({ default: resourceApi }))
-vi.mock('@/api/knowledge', () => ({ default: knowledgeApi }))
-vi.mock('@/utils/dangerConfirm', () => dangerConfirm)
-vi.mock('@/api/rag', () => ragApi)
+vi.mock('@/features/ai/api/ai', () => ({ default: aiApi }))
+vi.mock('@/features/course/api/course', () => ({ default: courseApi }))
+vi.mock('@/features/resource/api/resource', () => ({ default: resourceApi }))
+vi.mock('@/features/knowledge/api/knowledge', () => ({ default: knowledgeApi }))
+vi.mock('@/shared/utils/dangerConfirm', () => dangerConfirm)
+vi.mock('@/features/knowledge/api/rag', () => ragApi)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
-vi.mock('@/stores/auth', () => ({
+vi.mock('@/app/stores/auth', () => ({
   useAuthStore: () => ({ userId: 42, userName: '李昂', userAvatar: '/uploads/avatars/42.png' }),
 }))
 

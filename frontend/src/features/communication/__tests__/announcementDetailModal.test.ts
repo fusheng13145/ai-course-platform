@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({
   getAnnouncementDetail: vi.fn(),
   markAnnouncementRead: vi.fn().mockResolvedValue({}),
 }))
-vi.mock('@/api/announcement', () => api)
+vi.mock('@/features/communication/api/announcement', () => api)
 
 import AnnouncementDetailModal from '../components/AnnouncementDetailModal.vue'
 

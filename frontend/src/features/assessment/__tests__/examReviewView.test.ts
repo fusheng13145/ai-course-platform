@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   autoGrade: vi.fn(),
   manualGrade: vi.fn(),
 }))
-vi.mock('@/api/exam', () => ({ default: api }))
+vi.mock('@/features/assessment/api/exam', () => ({ default: api }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

@@ -160,11 +160,11 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import chapterApi from '@/api/chapter'
-import { qaStream, type QaSourcePayload } from '@/api/ai'
+import chapterApi from '@/features/course/api/chapter'
+import { qaStream, type QaSourcePayload } from '@/features/ai/api/ai'
 import { useUi } from '../../../design/composables/ui'
-import { unwrap } from '@/utils/response'
-import type { OutlineItem } from '@/utils/chapterOutline'
+import { unwrap } from '@/shared/utils/response'
+import type { OutlineItem } from '@/shared/utils/chapterOutline'
 
 /**
  * 章节测验块（学习通式）：取题不带答案，提交后才显示「我的答案 / 得分 / 正确答案 / AI讲解」。

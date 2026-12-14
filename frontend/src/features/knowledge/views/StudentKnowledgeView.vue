@@ -49,9 +49,9 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHead from '../../../design/components/PageHead.vue'
 import Icon from '../../../design/components/Icon.vue'
 import KnowledgeGraphTab from '../../course/views/tabs/KnowledgeGraphTab.vue'
-import { getCourses, type CourseCard } from '../../course/api'
+import { getCourses, type CourseCard } from '../../course/api/index'
 import { useUi } from '../../../design/composables/ui'
-import logger from '@/utils/logger'
+import logger from '@/shared/utils/logger'
 
 const route = useRoute()
 const router = useRouter()

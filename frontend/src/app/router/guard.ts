@@ -1,7 +1,7 @@
 import type { RouteLocationNormalized, Router } from 'vue-router'
-import { showLoading, hideLoading } from '@/utils/loadingIndicator'
-import { useAuthStore } from '@/stores/auth'
-import { safeRedirectTarget } from '@/utils/redirect'
+import { showLoading, hideLoading } from '@/shared/utils/loadingIndicator'
+import { useAuthStore } from '@/app/stores/auth'
+import { safeRedirectTarget } from '@/shared/utils/redirect'
 
 /** 守卫的三种跳转落点，由各端 router 自行决定（旧端走根路径，走 /**） */
 export interface GuardPaths {

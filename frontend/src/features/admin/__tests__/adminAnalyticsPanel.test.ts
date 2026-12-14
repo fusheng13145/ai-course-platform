@@ -14,7 +14,7 @@ const analyticsApi = vi.hoisted(() => ({
   getPlatformHeatmap: vi.fn(),
 }))
 
-vi.mock('@/api/analytics', () => ({ ...analyticsApi, default: analyticsApi }))
+vi.mock('@/features/analytics/api/analytics', () => ({ ...analyticsApi, default: analyticsApi }))
 
 import AdminAnalyticsPanel from '../../analytics/components/AdminAnalyticsPanel.vue'
 

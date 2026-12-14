@@ -22,7 +22,7 @@ vi.mock('@/features/course/api', () => ({
   getCourses: mocks.getCourses,
 }))
 
-vi.mock('@/api/resource', () => ({
+vi.mock('@/features/resource/api/resource', () => ({
   getResourceList: mocks.getResourceList,
   getResourceStats: mocks.getResourceStats,
   getResourceAccessStats: mocks.getResourceAccessStats,
@@ -31,16 +31,16 @@ vi.mock('@/api/resource', () => ({
   rebuildCourseCorpus: mocks.rebuildCourseCorpus,
 }))
 
-vi.mock('@/api/teachingClass', () => ({
+vi.mock('@/features/course/api/teachingClass', () => ({
   getTeachingClasses: mocks.getTeachingClasses,
 }))
 
-vi.mock('@/api/chapter', () => ({
+vi.mock('@/features/course/api/chapter', () => ({
   getTeacherOutline: mocks.getTeacherOutline,
   createChapterItem: mocks.createChapterItem,
 }))
 
-vi.mock('@/api/knowledge', () => ({
+vi.mock('@/features/knowledge/api/knowledge', () => ({
   default: {
     getKnowledgePoints: mocks.getKnowledgePoints,
     getResourcePoints: mocks.getResourcePoints,
@@ -55,7 +55,7 @@ vi.mock('@/design/composables/ui', async () => {
   }
 })
 
-vi.mock('@/utils/logger', () => ({
+vi.mock('@/shared/utils/logger', () => ({
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
 

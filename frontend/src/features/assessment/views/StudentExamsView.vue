@@ -141,9 +141,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
-import examApi from '@/api/exam'
-import logger from '@/utils/logger'
-import { unwrap, pickList } from '@/utils/response'
+import examApi from '@/features/assessment/api/exam'
+import logger from '@/shared/utils/logger'
+import { unwrap, pickList } from '@/shared/utils/response'
 
 type SessionRow = Record<string, unknown>
 type ExamRow = Record<string, unknown>

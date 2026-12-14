@@ -180,16 +180,16 @@
 import { computed, ref } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { getCourseCatalog } from '../api'
-import { getTeachingClassesByCourse, getTeachingClassMembers } from '@/api/admin'
-import { getAllUsers } from '@/api/admin'
+import { getCourseCatalog } from '../api/index'
+import { getTeachingClassesByCourse, getTeachingClassMembers } from '@/features/admin/api/admin'
+import { getAllUsers } from '@/features/admin/api/admin'
 import {
   assignLeadTeacher,
   deleteTeachingClass,
   publishCourseClasses,
   updateTeachingClass,
-} from '@/api/teachingClass'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/course/api/teachingClass'
+import { pickList, unwrap } from '@/shared/utils/response'
 import { approvalLabel } from '../../../shared/utils/resourceFiles'
 
 interface TcRow {

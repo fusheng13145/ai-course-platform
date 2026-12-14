@@ -14,8 +14,8 @@ const resourceApi = vi.hoisted(() => ({
 }))
 const chapterApi = vi.hoisted(() => ({ getStudentOutline: vi.fn() }))
 
-vi.mock('@/api/resource', () => ({ default: resourceApi }))
-vi.mock('@/api/chapter', () => ({ default: chapterApi }))
+vi.mock('@/features/resource/api/resource', () => ({ default: resourceApi }))
+vi.mock('@/features/course/api/chapter', () => ({ default: chapterApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({

@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({
   getNotificationPreferences: vi.fn(),
   updateNotificationPreferences: vi.fn(),
 }))
-vi.mock('@/api/notification', () => api)
+vi.mock('@/features/communication/api/notification', () => api)
 
 import NotificationPreferenceModal from '../components/NotificationPreferenceModal.vue'
 

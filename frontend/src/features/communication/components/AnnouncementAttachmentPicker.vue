@@ -39,9 +39,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import commonApi from '@/api/common'
-import { unwrap } from '@/utils/response'
-import type { AnnouncementAttachment } from '@/api/announcement'
+import commonApi from '@/shared/api/common'
+import { unwrap } from '@/shared/utils/response'
+import type { AnnouncementAttachment } from '@/features/communication/api/announcement'
 
 const props = withDefaults(
   defineProps<{

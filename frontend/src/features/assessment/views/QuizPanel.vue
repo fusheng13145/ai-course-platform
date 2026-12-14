@@ -163,9 +163,9 @@ import Modal from '../../../design/components/Modal.vue'
 import Icon from '../../../design/components/Icon.vue'
 import TaskQuestionPicker from '../../course/views/tabs/TaskQuestionPicker.vue'
 import { useUi } from '../../../design/composables/ui'
-import interactionApi, { type ClassroomQuizDistribution } from '@/api/interaction'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import interactionApi, { type ClassroomQuizDistribution } from '@/features/communication/api/interaction'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 const props = defineProps<{ courseId?: number | string }>()
 const emit = defineEmits<{ count: [number] }>()

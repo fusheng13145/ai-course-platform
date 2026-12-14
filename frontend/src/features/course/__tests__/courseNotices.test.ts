@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   loadCourseNotifications: vi.fn(),
 }))
 
-vi.mock('@/api/announcement', () => ({
+vi.mock('@/features/communication/api/announcement', () => ({
   listMyAnnouncements: api.listMyAnnouncements,
   listCourseAnnouncementsForAdmin: api.listCourseAnnouncementsForAdmin,
   publishCourseAnnouncement: api.publishCourseAnnouncement,
@@ -26,17 +26,17 @@ vi.mock('@/api/announcement', () => ({
   updateAnnouncement: api.updateAnnouncement,
   withdrawAnnouncement: api.withdrawAnnouncement,
 }))
-vi.mock('@/api/notification', () => ({ markAsRead: api.markAsRead }))
+vi.mock('@/features/communication/api/notification', () => ({ markAsRead: api.markAsRead }))
 const relatedApi = vi.hoisted(() => ({
   listTasks: vi.fn(),
   listExams: vi.fn(),
 }))
-vi.mock('@/api/task', () => ({ default: { listByCourse: relatedApi.listTasks } }))
-vi.mock('@/api/exam', () => ({ default: { listByCourse: relatedApi.listExams } }))
+vi.mock('@/features/assessment/api/task', () => ({ default: { listByCourse: relatedApi.listTasks } }))
+vi.mock('@/features/assessment/api/exam', () => ({ default: { listByCourse: relatedApi.listExams } }))
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
-vi.mock('../api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api')>()
+vi.mock('../api/index', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/index')>()
   return { ...actual, loadCourseNotifications: api.loadCourseNotifications }
 })
 

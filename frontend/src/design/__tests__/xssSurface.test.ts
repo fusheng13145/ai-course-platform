@@ -53,7 +53,8 @@ function inspectVHtmlSite(raw: string): string[] {
   const out: string[] = []
   if (/from\s+'dompurify'/i.test(source))
     out.push('位点自带 DOMPurify 配置（白名单必须只在 utils/sanitize 定义）')
-  if (!/from\s+'@\/utils\/sanitize'/.test(source)) out.push('位点未引用 utils/sanitize 唯一入口')
+  if (!/from\s+'@\/shared\/utils\/sanitize'/.test(source))
+    out.push('位点未引用 shared/utils/sanitize 唯一入口')
   return out
 }
 
@@ -81,12 +82,12 @@ describe('xss 面守卫 · 阴性对照', () => {
       ),
     ).toEqual([
       '位点自带 DOMPurify 配置（白名单必须只在 utils/sanitize 定义）',
-      '位点未引用 utils/sanitize 唯一入口',
+      '位点未引用 shared/utils/sanitize 唯一入口',
     ])
     // 植入：只缺唯一入口
     expect(
       inspectVHtmlSite(
-        '<template><div v-html="x"></div></template>\nimport { sanitizeHtml } from \'@/utils/sanitize\'',
+        '<template><div v-html="x"></div></template>\nimport { sanitizeHtml } from \'@/shared/utils/sanitize\'',
       ),
     ).toEqual([])
     // 植入：javascript: 伪协议
@@ -141,7 +142,7 @@ describe('xss 面守卫 · 真实树', () => {
         /from\s+'dompurify'/i.test(stripComments(readFileSync(join(srcRoot, path), 'utf8'))),
       )
     expect(hits, `DOMPurify 被多处直接调用＝白名单又开始分叉：${JSON.stringify(hits)}`).toEqual([
-      'utils/sanitize.ts',
+      'shared/utils/sanitize.ts',
     ])
   })
 

@@ -169,12 +169,12 @@ import {
   loadStudentDashboard,
   type CourseCard,
   type Notification,
-} from '../../course/api'
-import { pickList, unwrap } from '@/utils/response'
-import teacherApi from '@/api/teacher'
-import taskApi from '@/api/task'
-import examApi from '@/api/exam'
-import courseApi from '@/api/course'
+} from '../../course/api/index'
+import { pickList, unwrap } from '@/shared/utils/response'
+import teacherApi from '@/shared/api/teacher'
+import taskApi from '@/features/assessment/api/task'
+import examApi from '@/features/assessment/api/exam'
+import courseApi from '@/features/course/api/course'
 
 type Dict = Record<string, unknown>
 

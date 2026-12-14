@@ -110,7 +110,7 @@ import Icon from './Icon.vue'
 import BrandMark from './BrandMark.vue'
 import { useUi } from '../composables/ui'
 import { navGroups, ROLE_HOME, type Role } from '../../app/navigation/nav'
-import { clearCourses } from '../../features/course/api'
+import { clearCourses } from '../../features/course/api/index'
 
 const route = useRoute()
 const router = useRouter()

@@ -16,13 +16,13 @@ const gradeApi = vi.hoisted(() => ({
   getGradePolicy: vi.fn(),
   saveGradePolicy: vi.fn(),
 }))
-vi.mock('@/api/grade', () => ({ ...gradeApi, default: gradeApi }))
+vi.mock('@/features/assessment/api/grade', () => ({ ...gradeApi, default: gradeApi }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-vi.mock('@/composables/useTeacherGrades', async () => {
+vi.mock('@/shared/composables/useTeacherGrades', async () => {
   const { ref } = await import('vue')
   return {
     useTeacherGrades: () => ({

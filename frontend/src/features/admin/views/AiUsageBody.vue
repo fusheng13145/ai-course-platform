@@ -268,7 +268,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
 import {
   getAIUsageByCourse,
   getAIUsageByDay,
@@ -278,8 +278,8 @@ import {
   unrestrictAiGeneration,
   getConfigs,
   updateConfig,
-} from '@/api/admin'
-import { unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface UsageRow {

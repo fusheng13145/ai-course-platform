@@ -148,9 +148,9 @@ import Stat from '../../../design/components/Stat.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Pagination from '../../../design/components/Pagination.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useClientPagination } from '@/composables/useClientPagination'
-import plagiarismApi from '@/api/plagiarismCheck'
-import { pickList, unwrap } from '@/utils/response'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
+import plagiarismApi from '@/features/assessment/api/plagiarismCheck'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface CheckRow {

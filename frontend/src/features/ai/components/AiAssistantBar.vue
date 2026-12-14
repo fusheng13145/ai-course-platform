@@ -80,11 +80,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
 import AiAssistantForm from './AiAssistantForm.vue'
-import brandMark from '@/assets/brand-mark.png'
-import aiApi, { type AiAssistantPayload } from '@/api/ai'
-import { pickList, unwrap } from '@/utils/response'
+import brandMark from '@/design/assets/brand/brand-mark.png'
+import aiApi, { type AiAssistantPayload } from '@/features/ai/api/ai'
+import { pickList, unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
-import { confirmDanger } from '@/utils/dangerConfirm'
+import { confirmDanger } from '@/shared/utils/dangerConfirm'
 
 const props = defineProps<{
   courseId: number

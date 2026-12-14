@@ -32,7 +32,7 @@ import Toasts from './components/Toasts.vue'
 import ConfirmHost from './components/ConfirmHost.vue'
 import ScrollTop from './components/ScrollTop.vue'
 import { useUi } from './composables/ui'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/app/stores/auth'
 
 const route = useRoute()
 const {

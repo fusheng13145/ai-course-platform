@@ -13,11 +13,11 @@ const learningPathApi = vi.hoisted(() => ({
 }))
 const aiApi = vi.hoisted(() => ({ generateLearningPath: vi.fn() }))
 
-vi.mock('@/api/student', () => ({
+vi.mock('@/shared/api/student', () => ({
   getAllMyCourses: studentApi.getAllMyCourses,
 }))
-vi.mock('@/api/learningPath', () => ({ default: learningPathApi }))
-vi.mock('@/api/ai', () => ({ default: aiApi }))
+vi.mock('@/features/learning/api/learningPath', () => ({ default: learningPathApi }))
+vi.mock('@/features/ai/api/ai', () => ({ default: aiApi }))
 
 const COURSE = { id: 4178, name: '计算机网络' }
 const activePath = {

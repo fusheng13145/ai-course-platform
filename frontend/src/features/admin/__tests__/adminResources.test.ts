@@ -20,11 +20,11 @@ const toast = vi.hoisted(() => vi.fn())
 const adminApi = vi.hoisted(() => ({ getAllUsers: vi.fn() }))
 const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
 
-vi.mock('@/api/course', () => ({ ...courseApi, default: courseApi }))
-vi.mock('@/api/admin', () => ({ ...adminApi }))
-vi.mock('@/api/chapter', () => ({ ...chapterApi, default: chapterApi }))
-vi.mock('@/api/resource', () => ({ ...resourceApi, default: resourceApi }))
-vi.mock('@/api/resourceVersion', () => ({ ...versionApi, default: versionApi }))
+vi.mock('@/features/course/api/course', () => ({ ...courseApi, default: courseApi }))
+vi.mock('@/features/admin/api/admin', () => ({ ...adminApi }))
+vi.mock('@/features/course/api/chapter', () => ({ ...chapterApi, default: chapterApi }))
+vi.mock('@/features/resource/api/resource', () => ({ ...resourceApi, default: resourceApi }))
+vi.mock('@/features/resource/api/resourceVersion', () => ({ ...versionApi, default: versionApi }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import ResourceLibraryPanel from '../../resource/views/ResourceLibraryPanel.vue'

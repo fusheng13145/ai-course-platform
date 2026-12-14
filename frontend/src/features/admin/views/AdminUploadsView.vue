@@ -257,18 +257,18 @@ import FilePicker from '../../../design/components/FilePicker.vue'
 import type { PickedFile } from '../../../design/components/FilePicker.vue'
 import ResourceLibraryPanel from '../../resource/views/ResourceLibraryPanel.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
-import { useClientPagination } from '@/composables/useClientPagination'
-import { MAX_CHUNK_SIZE, useChunkedUpload } from '@/composables/useChunkedUpload'
-import uploadApi from '@/api/fileUpload'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
+import { MAX_CHUNK_SIZE, useChunkedUpload } from '@/shared/composables/useChunkedUpload'
+import uploadApi from '@/shared/api/fileUpload'
 import {
   formatUploadSize,
   pickUploadProgress,
   pickUploadSessions,
   uploadStatusLabel,
   uploadStatusTone,
-} from '@/utils/uploadDisplay'
-import { buildDangerMessage, type DangerConfirmOptions } from '@/utils/dangerMessage'
+} from '@/shared/utils/uploadDisplay'
+import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface UploadSession {

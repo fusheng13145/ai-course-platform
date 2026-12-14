@@ -10,8 +10,8 @@
 </template>
 
 <script setup lang="ts">
-import brandMarkOnLight from '@/assets/brand-mark.png'
-import brandMarkOnDark from '@/assets/brand-mark-inverse.png'
+import brandMarkOnLight from '@/design/assets/brand/brand-mark.png'
+import brandMarkOnDark from '@/design/assets/brand/brand-mark-inverse.png'
 
 withDefaults(defineProps<{ size?: number }>(), { size: 30 })
 </script>

@@ -62,9 +62,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import peerReviewApi, { type PeerReviewAssignment } from '@/api/peerReview'
-import { unwrap } from '@/utils/response'
-import { safeUrl } from '@/utils/safeUrl'
+import peerReviewApi, { type PeerReviewAssignment } from '@/features/assessment/api/peerReview'
+import { unwrap } from '@/shared/utils/response'
+import { safeUrl } from '@/shared/utils/safeUrl'
 import { toast } from '../../../../design/composables/ui'
 
 const props = defineProps<{ taskId: number }>()

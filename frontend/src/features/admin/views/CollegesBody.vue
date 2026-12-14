@@ -211,7 +211,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useClientPagination } from '@/composables/useClientPagination'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
 import {
   archiveCollege,
   archiveMajor,
@@ -221,8 +221,8 @@ import {
   getMajors,
   updateCollege,
   updateMajor,
-} from '@/api/admin'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 interface OrgRow {
   id?: number | string

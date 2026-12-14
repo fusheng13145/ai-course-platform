@@ -220,11 +220,11 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'
-import teacherApi from '@/api/teacher'
-import taskApi from '@/api/task'
-import examApi from '@/api/exam'
-import userApi from '@/api/user'
-import { fetchAllPages, pickList, unwrap } from '@/utils/response'
+import teacherApi from '@/shared/api/teacher'
+import taskApi from '@/features/assessment/api/task'
+import examApi from '@/features/assessment/api/exam'
+import userApi from '@/features/admin/api/user'
+import { fetchAllPages, pickList, unwrap } from '@/shared/utils/response'
 
 type Dict = Record<string, unknown>
 

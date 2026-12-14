@@ -43,12 +43,12 @@ const discussionNamed = vi.hoisted(() => ({
   scorePost: vi.fn(),
 }))
 
-vi.mock('@/api/task', () => ({ default: taskApi }))
-vi.mock('@/api/chapter', () => ({ default: chapterApi }))
-vi.mock('@/api/submission', () => ({ default: submissionApi }))
-vi.mock('@/api/student', () => ({ default: studentApi }))
-vi.mock('@/api/common', () => ({ default: commonApi }))
-vi.mock('@/api/discussion', () => ({
+vi.mock('@/features/assessment/api/task', () => ({ default: taskApi }))
+vi.mock('@/features/course/api/chapter', () => ({ default: chapterApi }))
+vi.mock('@/features/assessment/api/submission', () => ({ default: submissionApi }))
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/shared/api/common', () => ({ default: commonApi }))
+vi.mock('@/features/communication/api/discussion', () => ({
   default: discussionApi,
   getCourseStats: discussionNamed.getCourseStats,
   getMyStats: discussionNamed.getMyStats,
@@ -61,7 +61,7 @@ const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({
   useUi: () => ({ toast }),
 }))
-vi.mock('@/stores/auth', () => ({
+vi.mock('@/app/stores/auth', () => ({
   useAuthStore: () => ({ userId: 2 }),
 }))
 

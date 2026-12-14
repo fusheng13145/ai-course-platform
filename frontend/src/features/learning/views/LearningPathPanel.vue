@@ -190,12 +190,12 @@
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'
-import { getAllMyCourses } from '@/api/student'
-import learningPathApi from '@/api/learningPath'
-import aiApi from '@/api/ai'
-import { unwrap } from '@/utils/response'
-import { formatDate } from '@/utils/datetime'
-import logger from '@/utils/logger'
+import { getAllMyCourses } from '@/shared/api/student'
+import learningPathApi from '@/features/learning/api/learningPath'
+import aiApi from '@/features/ai/api/ai'
+import { unwrap } from '@/shared/utils/response'
+import { formatDate } from '@/shared/utils/datetime'
+import logger from '@/shared/utils/logger'
 
 interface CourseRow {
   id?: number | string

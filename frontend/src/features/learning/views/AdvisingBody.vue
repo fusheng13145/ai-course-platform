@@ -202,9 +202,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Stat from '../../../design/components/Stat.vue'
-import request from '@/api/request'
+import request from '@/shared/api/request'
 import { useUi } from '../../../design/composables/ui'
-import { pickList, unwrap } from '@/utils/response'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 interface ClassRow {
   id?: number | string

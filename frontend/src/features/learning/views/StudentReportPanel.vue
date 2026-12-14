@@ -159,13 +159,13 @@
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'
-import authApi from '@/api/auth'
-import studentApi from '@/api/student'
-import { unwrap } from '@/utils/response'
-import { formatDate } from '@/utils/datetime'
-import { openTranscript, type TranscriptCourse, type TranscriptProfile } from '@/utils/transcript'
+import authApi from '@/features/identity/api/auth'
+import studentApi from '@/shared/api/student'
+import { unwrap } from '@/shared/utils/response'
+import { formatDate } from '@/shared/utils/datetime'
+import { openTranscript, type TranscriptCourse, type TranscriptProfile } from '@/shared/utils/transcript'
 import { useUi } from '../../../design/composables/ui'
-import logger from '@/utils/logger'
+import logger from '@/shared/utils/logger'
 
 interface Profile extends TranscriptProfile {
   role?: string
@@ -469,7 +469,7 @@ async function exportReport() {
   if (exporting.value || !hasData.value) return
   exporting.value = true
   try {
-    const { downloadWorkbook } = await import('@/utils/xlsxExport')
+    const { downloadWorkbook } = await import('@/shared/utils/xlsxExport')
     const overviewRows: Record<string, unknown>[] = [
       { 项目: '姓名', 值: profileName.value },
       { 项目: '学号', 值: profile.value.studentId || '—' },

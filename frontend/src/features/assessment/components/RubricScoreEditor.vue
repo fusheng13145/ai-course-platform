@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { TaskRubricCriterion } from '@/api/task'
+import type { TaskRubricCriterion } from '@/features/assessment/api/task'
 
 const props = defineProps<{
   criteria: TaskRubricCriterion[]

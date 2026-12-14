@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/question', () => ({
+vi.mock('@/features/assessment/api/question', () => ({
   getQuestionUsages: api.getQuestionUsages,
   getQuestionVersions: api.getQuestionVersions,
   restoreQuestionVersion: api.restoreQuestionVersion,

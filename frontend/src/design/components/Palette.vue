@@ -78,8 +78,8 @@ import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import { useUi } from '../composables/ui'
 import { courseTabSections, navGroups, type Role } from '../../app/navigation/nav'
-import { getCourses } from '../../features/course/api'
-import { searchAll } from '@/api/search'
+import { getCourses } from '../../features/course/api/index'
+import { searchAll } from '@/shared/api/search'
 
 /** 关键词停顿 250ms 才打后端：Ctrl+K 面板里连打是常态，逐字请求只会浪费配额 */
 const SEARCH_DEBOUNCE_MS = 250

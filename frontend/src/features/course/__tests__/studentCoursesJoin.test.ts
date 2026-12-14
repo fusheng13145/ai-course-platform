@@ -45,10 +45,10 @@ const authStore = vi.hoisted(() => ({ mirrorUserForNewTab: vi.fn() }))
 
 const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
 
-vi.mock('@/api/student', () => ({ default: studentApi }))
-vi.mock('@/api/chapter', () => chapterApi)
-vi.mock('../api', () => dataApi)
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => authStore }))
+vi.mock('@/shared/api/student', () => ({ default: studentApi }))
+vi.mock('@/features/course/api/chapter', () => chapterApi)
+vi.mock('../api/index', () => dataApi)
+vi.mock('@/app/stores/auth', () => ({ useAuthStore: () => authStore }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: router.push, resolve: router.resolve }) }))
 vi.mock('../../../design/composables/ui', async () => {
   const { ref } = await import('vue')
@@ -57,7 +57,7 @@ vi.mock('../../../design/composables/ui', async () => {
 })
 
 import CoursesView from '../views/CoursesView.vue'
-import type { CourseCard } from '../api'
+import type { CourseCard } from '../api/index'
 
 // 课程目录（GET /courses 的可加入候选源）
 const CATALOG = [

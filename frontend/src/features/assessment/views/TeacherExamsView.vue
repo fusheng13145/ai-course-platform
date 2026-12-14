@@ -324,11 +324,11 @@ import {
   getExamStatistics,
   publishExam,
   updateExamPaper,
-} from '@/api/exam'
-import { getAllMyCourses } from '@/api/course'
-import { pickList, unwrap } from '@/utils/response'
-import { examPaperStatusView } from '@/constants/examPaperStatus'
-import { questionTypeLabel } from '@/constants/questionTypes'
+} from '@/features/assessment/api/exam'
+import { getAllMyCourses } from '@/features/course/api/course'
+import { pickList, unwrap } from '@/shared/utils/response'
+import { examPaperStatusView } from '@/shared/constants/examPaperStatus'
+import { questionTypeLabel } from '@/shared/constants/questionTypes'
 import PageHead from '../../../design/components/PageHead.vue'
 import Pagination from '../../../design/components/Pagination.vue'
 import Stat from '../../../design/components/Stat.vue'

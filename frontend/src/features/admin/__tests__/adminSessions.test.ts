@@ -13,8 +13,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 const sessionApi = vi.hoisted(() => ({ getOnlineUsers: vi.fn(), forceLogout: vi.fn() }))
 const adminApi = vi.hoisted(() => ({ getAllUsers: vi.fn() }))
 
-vi.mock('@/api/userSession', () => ({ ...sessionApi, default: sessionApi }))
-vi.mock('@/api/admin', () => ({ ...adminApi, default: adminApi }))
+vi.mock('@/features/admin/api/userSession', () => ({ ...sessionApi, default: sessionApi }))
+vi.mock('@/features/admin/api/admin', () => ({ ...adminApi, default: adminApi }))
 
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))

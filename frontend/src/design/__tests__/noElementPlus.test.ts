@@ -60,10 +60,10 @@ describe('不引入 Element Plus', () => {
 describe('消费的共用件不绑定 Element Plus', () => {
   it('useListFeedback／uploadDisplay／useChunkedUpload 的 EP 引用为 0', () => {
     const files = [
-      join(__dirname, '../../composables/useListFeedback.ts'),
-      join(__dirname, '../../composables/useClientPagination.ts'),
-      join(__dirname, '../../utils/uploadDisplay.ts'),
-      join(__dirname, '../../composables/useChunkedUpload.ts'),
+      join(__dirname, '../../shared/composables/useListFeedback.ts'),
+      join(__dirname, '../../shared/composables/useClientPagination.ts'),
+      join(__dirname, '../../shared/utils/uploadDisplay.ts'),
+      join(__dirname, '../../shared/composables/useChunkedUpload.ts'),
     ]
     const offenders = files
       .map((file) => ({
@@ -128,8 +128,11 @@ describe('依赖图里的 EP 传递边只许收缩', () => {
  * 旧端适配器放在扫描面之外（src/bootstrap/apiHostEp.ts），下线时摘一处即可。
  */
 describe('共用数据层不绑定 Element Plus 与旧端路由', () => {
-  it('src/api 与 utils/response 的静态引用为 0（扫描面非空）', () => {
-    const roots = [join(__dirname, '../../api'), join(__dirname, '../../utils/response.ts')]
+  it('shared/api 与 features 数据层对 EP 与旧路由的静态引用为 0（扫描面非空）', () => {
+    const roots = [
+      join(__dirname, '../../shared/api'),
+      join(__dirname, '../../features'),
+    ]
     const files: string[] = []
     for (const root of roots) {
       if (statSync(root).isDirectory()) files.push(...sourceFiles(root))
@@ -151,7 +154,7 @@ describe('共用数据层不绑定 Element Plus 与旧端路由', () => {
 
   it('未注册宿主时的降级不静默，且导航地址可判定（jsdom 下 assign 不可重定义，故测纯函数）', async () => {
     const { setApiHost, apiHost, isFallbackHost, fallbackLocationFor } =
-      await import('../../api/apiHost')
+      await import('../../shared/api/apiHost')
     expect(isFallbackHost(), '本用例要求宿主仍为降级态').toBe(true)
     expect(fallbackLocationFor({ path: '/login', query: { redirect: '/admin/users' } })).toBe(
       '/login?redirect=%2Fadmin%2Fusers',

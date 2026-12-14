@@ -50,8 +50,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { examPaperStatusView } from '@/constants/examPaperStatus'
-import { questionTypeLabel } from '@/constants/questionTypes'
+import { examPaperStatusView } from '@/shared/constants/examPaperStatus'
+import { questionTypeLabel } from '@/shared/constants/questionTypes'
 
 const props = defineProps<{ stats: Record<string, unknown> | null }>()
 

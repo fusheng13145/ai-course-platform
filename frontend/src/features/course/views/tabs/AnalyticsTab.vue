@@ -123,9 +123,9 @@ import Stat from '../../../../design/components/Stat.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import InterventionPanel from './InterventionPanel.vue'
 import { useUi } from '../../../../design/composables/ui'
-import analyticsApi from '@/api/analytics'
-import { getAllMyCourses } from '@/api/course'
-import logger from '@/utils/logger'
+import analyticsApi from '@/features/analytics/api/analytics'
+import { getAllMyCourses } from '@/features/course/api/course'
+import logger from '@/shared/utils/logger'
 import type { Metric } from '../../../../app/navigation/nav'
 
 const BUCKET_ORDER = [

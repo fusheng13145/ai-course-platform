@@ -380,8 +380,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
-import { useClientPagination } from '@/composables/useClientPagination'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
+import { useClientPagination } from '@/shared/composables/useClientPagination'
 import {
   archiveOrgAdminClass,
   batchOrgAdminClassMembers,
@@ -391,8 +391,8 @@ import {
   getMajors,
   getOrgAdminClasses,
   updateOrgAdminClass,
-} from '@/api/admin'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface AdminClassRow {

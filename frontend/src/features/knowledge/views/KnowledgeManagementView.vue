@@ -263,11 +263,11 @@ import PageHead from '../../../design/components/PageHead.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Icon from '../../../design/components/Icon.vue'
 import { useUi } from '../../../design/composables/ui'
-import knowledgeApi from '@/api/knowledge'
-import knowledgeRelationApi from '@/api/knowledgePointRelation'
-import { getAllMyCourses } from '@/api/course'
-import { unwrap, pickList } from '@/utils/response'
-import logger from '@/utils/logger'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import knowledgeRelationApi from '@/features/knowledge/api/knowledgePointRelation'
+import { getAllMyCourses } from '@/features/course/api/course'
+import { unwrap, pickList } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 interface Row {
   id?: number | string

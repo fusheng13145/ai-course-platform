@@ -426,12 +426,12 @@ import {
   replaceQuestionKnowledgePoints,
   reviewQuestion,
   updateQuestion,
-} from '@/api/question'
-import { getAllMyCourses } from '@/api/course'
-import knowledgeApi from '@/api/knowledge'
-import { pickList, unwrap } from '@/utils/response'
-import { createQuestionTransfer } from '@/utils/questionTransfer'
-import { resolveReviewStatus } from '@/composables/useQuestionBank'
+} from '@/features/assessment/api/question'
+import { getAllMyCourses } from '@/features/course/api/course'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { pickList, unwrap } from '@/shared/utils/response'
+import { createQuestionTransfer } from '@/shared/utils/questionTransfer'
+import { resolveReviewStatus } from '@/shared/composables/useQuestionBank'
 import {
   QUESTION_DIFFICULTY_OPTIONS,
   QUESTION_TYPE_OPTIONS,
@@ -439,7 +439,7 @@ import {
   questionDifficultyTag,
   questionTypeLabel,
   questionTypeTag,
-} from '@/constants/questionTypes'
+} from '@/shared/constants/questionTypes'
 import PageHead from '../../../design/components/PageHead.vue'
 import Pagination from '../../../design/components/Pagination.vue'
 import Stat from '../../../design/components/Stat.vue'

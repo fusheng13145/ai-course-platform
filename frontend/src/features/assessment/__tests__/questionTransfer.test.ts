@@ -14,18 +14,18 @@ const mocks = vi.hoisted(() => ({
   importQuestionsExcel: vi.fn(),
 }))
 
-vi.mock('@/api/question', () => ({
+vi.mock('@/features/assessment/api/question', () => ({
   default: {
     exportQuestionsExcel: mocks.exportQuestionsExcel,
     importQuestionsExcel: mocks.importQuestionsExcel,
   },
 }))
 
-vi.mock('@/utils/logger', () => ({
+vi.mock('@/shared/utils/logger', () => ({
   default: { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-import { createQuestionTransfer } from '@/utils/questionTransfer'
+import { createQuestionTransfer } from '@/shared/utils/questionTransfer'
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 

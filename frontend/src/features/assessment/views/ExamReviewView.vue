@@ -153,9 +153,9 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Toasts from '../../../design/components/Toasts.vue'
 import { useUi } from '../../../design/composables/ui'
-import examApi from '@/api/exam'
-import { unwrap } from '@/utils/response'
-import logger from '@/utils/logger'
+import examApi from '@/features/assessment/api/exam'
+import { unwrap } from '@/shared/utils/response'
+import logger from '@/shared/utils/logger'
 
 interface SessionRow {
   sessionId: number

@@ -299,15 +299,15 @@ import {
   getResourceList,
   getResourceStats,
   rebuildCourseCorpus,
-} from '@/api/resource'
-import { getTeachingClasses } from '@/api/teachingClass'
-import knowledgeApi from '@/api/knowledge'
-import { createChapterItem } from '@/api/chapter'
-import logger from '@/utils/logger'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/resource/api/resource'
+import { getTeachingClasses } from '@/features/course/api/teachingClass'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { createChapterItem } from '@/features/course/api/chapter'
+import logger from '@/shared/utils/logger'
+import { pickList, unwrap } from '@/shared/utils/response'
 import { downloadResourceFile } from '../../../shared/utils/resourceFiles'
 import { useUi } from '../../../design/composables/ui'
-import { getCourses, type CourseCard } from '../../course/api'
+import { getCourses, type CourseCard } from '../../course/api/index'
 
 interface ResourceRow {
   key: string

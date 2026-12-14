@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTranscriptHtml } from '@/utils/transcript'
+import { buildTranscriptHtml } from '@/shared/utils/transcript'
 
 const COURSES = [
   {

@@ -170,17 +170,17 @@
 import { computed, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
 import type { Role } from '../../../../app/navigation/nav'
-import studentApi from '@/api/student'
-import submissionApi from '@/api/submission'
-import gradeApi from '@/api/grade'
-import { unwrap } from '@/utils/response'
+import studentApi from '@/shared/api/student'
+import submissionApi from '@/features/assessment/api/submission'
+import gradeApi from '@/features/assessment/api/grade'
+import { unwrap } from '@/shared/utils/response'
 import {
   gradeOrderLabel,
   sortGradeItems,
   toggleGradeOrder,
   type GradeTimeOrder,
-} from '@/utils/gradeOrder'
-import logger from '@/utils/logger'
+} from '@/shared/utils/gradeOrder'
+import logger from '@/shared/utils/logger'
 
 const props = withDefaults(defineProps<{ role: Role; courseId?: number }>(), { courseId: 0 })
 

@@ -32,15 +32,16 @@ export default defineConfig({
       // 故关闭 clean；CI（ubuntu 裸环境）无此限制、每次全新 checkout 结果等价。
       clean: false,
       include: [
-        'src/api/**/*.ts',
-        'src/composables/**/*.ts',
-        'src/stores/**/*.ts',
-        'src/utils/**/*.ts',
-        'src/router/**/*.ts',
-        'src/config/**/*.ts',
-        'src/monitoring/**/*.ts',
+        'src/shared/api/**/*.ts',
+        'src/features/*/api/**/*.ts',
+        'src/shared/composables/**/*.ts',
+        'src/app/stores/**/*.ts',
+        'src/shared/utils/**/*.ts',
+        'src/app/router/**/*.ts',
+        'src/app/router.ts',
+        'src/app/monitoring/**/*.ts',
       ],
-      exclude: ['src/main.ts', 'src/utils/logger.ts', 'src/**/__tests__/**', 'src/**/*.d.ts'],
+      exclude: ['src/app/main.ts', 'src/shared/utils/logger.ts', 'src/**/__tests__/**', 'src/**/*.d.ts'],
       thresholds: {
         // 基线 2026-11-19 重测（103 文件 / 1238 例全绿）：
         //   lines 80.24 / statements 80.24 / functions 73.90 / branches 84.47

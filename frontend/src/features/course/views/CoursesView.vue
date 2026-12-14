@@ -438,20 +438,20 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import CourseFolderCard from '../components/CourseFolderCard.vue'
 import SkeletonBlock from '../../../design/components/SkeletonBlock.vue'
-import studentApi from '@/api/student'
+import studentApi from '@/shared/api/student'
 import {
   createCourseDefinition,
   deleteCourse,
   getCourseDefinitions,
   toggleCourseStatus,
   updateCourseDefinition,
-} from '@/api/course'
-import { getColleges } from '@/api/admin'
+} from '@/features/course/api/course'
+import { getColleges } from '@/features/admin/api/admin'
 import { pageDef, type Role } from '../../../app/navigation/nav'
 import { useUi } from '../../../design/composables/ui'
-import { getCourses, getCourseCatalog, type CourseCard } from '../api'
-import { pickList, unwrap } from '@/utils/response'
-import { useAuthStore } from '@/stores/auth'
+import { getCourses, getCourseCatalog, type CourseCard } from '../api/index'
+import { pickList, unwrap } from '@/shared/utils/response'
+import { useAuthStore } from '@/app/stores/auth'
 
 const router = useRouter()
 const { role, roleLabel, toast } = useUi()

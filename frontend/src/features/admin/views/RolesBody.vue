@@ -211,15 +211,15 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
 import {
   createPermission,
   deletePermission,
   getAllPermissions,
   togglePermission,
   updatePermission,
-} from '@/api/permission'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/admin/api/permission'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface PermissionRow {

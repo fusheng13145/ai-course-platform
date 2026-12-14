@@ -196,15 +196,15 @@ import { computed, onMounted, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'
 import { useUi } from '../../../../design/composables/ui'
-import { getCourseClasses } from '@/api/teacher'
+import { getCourseClasses } from '@/shared/api/teacher'
 import {
   generateTeachingClassInvite,
   getTeachingClassInvite,
   getTeachingClassMembers,
   revokeTeachingClassInvite,
-} from '@/api/teachingClass'
-import { cancelEnrollment } from '@/api/enrollment'
-import { pickList, unwrap } from '@/utils/response'
+} from '@/features/course/api/teachingClass'
+import { cancelEnrollment } from '@/features/enrollment/api/enrollment'
+import { pickList, unwrap } from '@/shared/utils/response'
 
 interface ClassRow {
   key: string

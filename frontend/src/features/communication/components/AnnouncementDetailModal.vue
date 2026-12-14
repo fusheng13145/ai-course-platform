@@ -42,8 +42,8 @@ import {
   getAnnouncementDetail,
   markAnnouncementRead,
   type AnnouncementDetail,
-} from '@/api/announcement'
-import { unwrap } from '@/utils/response'
+} from '@/features/communication/api/announcement'
+import { unwrap } from '@/shared/utils/response'
 
 const props = defineProps<{
   open: boolean

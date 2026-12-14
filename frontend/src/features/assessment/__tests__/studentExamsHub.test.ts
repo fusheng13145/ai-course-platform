@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }))
 
-vi.mock('@/api/exam', () => ({
+vi.mock('@/features/assessment/api/exam', () => ({
   default: {
     getAllExamPapers: mocks.getAllExamPapers,
     getMyExamSessions: mocks.getMyExamSessions,
@@ -20,7 +20,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mocks.push }),
 }))
 
-vi.mock('@/utils/logger', () => ({
+vi.mock('@/shared/utils/logger', () => ({
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
 

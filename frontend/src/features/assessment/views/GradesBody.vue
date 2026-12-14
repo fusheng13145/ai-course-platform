@@ -119,9 +119,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
-import request from '@/api/request'
+import request from '@/shared/api/request'
 import { useUi } from '../../../design/composables/ui'
-import { pickList, unwrap } from '@/utils/response'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface SummaryRow {

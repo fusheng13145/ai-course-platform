@@ -11,19 +11,19 @@ const api = vi.hoisted(() => ({
   getNotificationList: vi.fn(),
 }))
 
-vi.mock('@/api/teacher', () => ({
+vi.mock('@/shared/api/teacher', () => ({
   default: {
     getMyCourseSummaries: api.getMyCourseSummaries,
     getCourseDetail: api.getCourseDetail,
   },
 }))
-vi.mock('@/api/student', () => ({ default: { getStudentDashboard: api.getStudentDashboard } }))
-vi.mock('@/api/course', () => ({
+vi.mock('@/shared/api/student', () => ({ default: { getStudentDashboard: api.getStudentDashboard } }))
+vi.mock('@/features/course/api/course', () => ({
   default: { getAllCourses: api.getAllCourses, getCourseById: api.getCourseById },
 }))
-vi.mock('@/api/admin', () => ({ default: { getOverview: api.getOverview } }))
-vi.mock('@/api/analytics', () => ({ default: { getDashboardStats: api.getDashboardStats } }))
-vi.mock('@/api/notification', () => ({ default: { getNotificationList: api.getNotificationList } }))
+vi.mock('@/features/admin/api/admin', () => ({ default: { getOverview: api.getOverview } }))
+vi.mock('@/features/analytics/api/analytics', () => ({ default: { getDashboardStats: api.getDashboardStats } }))
+vi.mock('@/features/communication/api/notification', () => ({ default: { getNotificationList: api.getNotificationList } }))
 
 import {
   clearCourses,
@@ -31,7 +31,7 @@ import {
   loadAdminOverview,
   loadCourse,
   loadNotifications,
-} from '../../features/course/api'
+} from '../../features/course/api/index'
 
 const envelope = <T>(data: T) => ({ code: 200, message: 'ok', data })
 

@@ -121,8 +121,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
-import analyticsApi from '@/api/analytics'
-import { firstNonEmptyArray, pickList, unwrap } from '@/utils/response'
+import analyticsApi from '@/features/analytics/api/analytics'
+import { firstNonEmptyArray, pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface Overview {

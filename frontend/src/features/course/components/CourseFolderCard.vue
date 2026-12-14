@@ -9,7 +9,7 @@
  * 只为在卡里显示三行章节名；这部分信息在详情页第一章就能看到，不值得首屏这个代价。
  */
 import { computed } from 'vue'
-import type { CourseCard } from '../api'
+import type { CourseCard } from '../api/index'
 import type { Role } from '../../../app/navigation/nav'
 import Icon from '../../../design/components/Icon.vue'
 import { courseCover } from '../../../design/courseCovers'

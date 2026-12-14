@@ -1034,7 +1034,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/app/stores/auth'
 import Icon from '../../../../design/components/Icon.vue'
 import ChapterTreeSelect from '../../components/ChapterTreeSelect.vue'
 import KnowledgeExtractionModal from './KnowledgeExtractionModal.vue'
@@ -1071,10 +1071,10 @@ import {
   type StudyMetric,
   type StudyOverview,
 } from '../../../knowledge/composables/knowledgeGraphStudy'
-import knowledgeApi from '@/api/knowledge'
-import { unwrap } from '@/utils/response'
-import { getGraphPalette } from '@/utils/chartTheme'
-import logger from '@/utils/logger'
+import knowledgeApi from '@/features/knowledge/api/knowledge'
+import { unwrap } from '@/shared/utils/response'
+import { getGraphPalette } from '@/shared/utils/chartTheme'
+import logger from '@/shared/utils/logger'
 import {
   chapterIdsForKnowledgeNode,
   formatDue,
@@ -1086,8 +1086,8 @@ import {
   type LearningMap,
   type LearningResource,
   type LearningTask,
-} from '@/utils/learningMap'
-import { aiTutorLocation } from '@/utils/aiTutor'
+} from '@/shared/utils/learningMap'
+import { aiTutorLocation } from '@/shared/utils/aiTutor'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import type { Metric } from '../../../../app/navigation/nav'
 

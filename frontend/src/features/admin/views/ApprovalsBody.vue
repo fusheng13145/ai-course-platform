@@ -157,8 +157,8 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
-import { approveCourse, getAllCourses, rejectCourse } from '@/api/course'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
+import { approveCourse, getAllCourses, rejectCourse } from '@/features/course/api/course'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface CourseRow {

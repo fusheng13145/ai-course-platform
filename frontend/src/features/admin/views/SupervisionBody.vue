@@ -97,8 +97,8 @@ import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import { useUi } from '../../../design/composables/ui'
 import AdminAnalyticsPanel from '../../analytics/components/AdminAnalyticsPanel.vue'
-import request from '@/api/request'
-import { pickList, unwrap } from '@/utils/response'
+import request from '@/shared/api/request'
+import { pickList, unwrap } from '@/shared/utils/response'
 import type { Metric } from '../../../app/navigation/nav'
 
 interface SummaryRow {

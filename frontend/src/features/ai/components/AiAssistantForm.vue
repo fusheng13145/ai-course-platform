@@ -144,10 +144,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { AiAssistantPayload } from '@/api/ai'
-import commonApi from '@/api/common'
-import brandMark from '@/assets/brand-mark.png'
-import { unwrap } from '@/utils/response'
+import type { AiAssistantPayload } from '@/features/ai/api/ai'
+import commonApi from '@/shared/api/common'
+import brandMark from '@/design/assets/brand/brand-mark.png'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 
 defineProps<{

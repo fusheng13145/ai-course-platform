@@ -184,9 +184,9 @@ import {
   switchAiProvider,
   testAiProvider,
   updateAdminDefaultAssistant,
-} from '@/api/admin'
-import type { AiAssistantPayload } from '@/api/ai'
-import { unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import type { AiAssistantPayload } from '@/features/ai/api/ai'
+import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 
 interface AdminAiCurrent {

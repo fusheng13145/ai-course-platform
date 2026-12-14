@@ -91,8 +91,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
-import chapterApi, { type CompletionStatus } from '@/api/chapter'
-import { unwrap } from '@/utils/response'
+import chapterApi, { type CompletionStatus } from '@/features/course/api/chapter'
+import { unwrap } from '@/shared/utils/response'
 import { saveBlobFile } from '../../../../shared/utils/resourceFiles'
 import { useUi } from '../../../../design/composables/ui'
 

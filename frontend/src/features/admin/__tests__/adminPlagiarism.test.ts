@@ -15,7 +15,7 @@ const plagiarismApi = vi.hoisted(() => ({
 }))
 const toast = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/plagiarismCheck', () => ({ ...plagiarismApi, default: plagiarismApi }))
+vi.mock('@/features/assessment/api/plagiarismCheck', () => ({ ...plagiarismApi, default: plagiarismApi }))
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 
 import PlagiarismPanel from '../../assessment/components/PlagiarismPanel.vue'

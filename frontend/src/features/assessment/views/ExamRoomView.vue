@@ -186,10 +186,10 @@ import Modal from '../../../design/components/Modal.vue'
 import Toasts from '../../../design/components/Toasts.vue'
 import { useUi } from '../../../design/composables/ui'
 import { useRoot } from '../../../design/composables/useRoot'
-import { useStudentExams } from '@/composables/useStudentExams'
-import { buildDangerMessage, type DangerConfirmOptions } from '@/utils/dangerMessage'
-import examApi from '@/api/exam'
-import { unwrap } from '@/utils/response'
+import { useStudentExams } from '@/shared/composables/useStudentExams'
+import { buildDangerMessage, type DangerConfirmOptions } from '@/shared/utils/dangerMessage'
+import examApi from '@/features/assessment/api/exam'
+import { unwrap } from '@/shared/utils/response'
 
 // 本页挂在 Shell 之外，需要自己把主题属性（body[data-app='ui'] 等）挂上，
 // 否则 consistency.css 里的全局组件样式全部不生效

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const examApi = vi.hoisted(() => ({ autoComposeExamPaper: vi.fn() }))
-vi.mock('@/api/exam', () => examApi)
+vi.mock('@/features/assessment/api/exam', () => examApi)
 const chapterApi = vi.hoisted(() => ({ getChapters: vi.fn() }))
-vi.mock('@/api/chapter', () => chapterApi)
+vi.mock('@/features/course/api/chapter', () => chapterApi)
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 

@@ -248,16 +248,16 @@ import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
 import Pagination from '../../../design/components/Pagination.vue'
 import { useUi } from '../../../design/composables/ui'
-import { useListFeedback } from '@/composables/useListFeedback'
+import { useListFeedback } from '@/shared/composables/useListFeedback'
 import {
   createUser,
   getOrgAdminClasses,
   getUsers,
   resetUserPassword,
   updateUser,
-} from '@/api/admin'
-import { updateUserStatus } from '@/api/user'
-import { pickList, readTotal, unwrap } from '@/utils/response'
+} from '@/features/admin/api/admin'
+import { updateUserStatus } from '@/features/admin/api/user'
+import { pickList, readTotal, unwrap } from '@/shared/utils/response'
 
 interface UserRow {
   id?: number | string
