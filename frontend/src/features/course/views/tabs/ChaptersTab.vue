@@ -310,7 +310,7 @@ import {
   type LearningMap,
   type LearningResource,
   type LearningTask,
-} from '@/shared/utils/learningMap'
+} from '@/features/course/utils/learningMap'
 import { aiTutorLocation } from '@/shared/utils/aiTutor'
 
 interface ChapterNode {

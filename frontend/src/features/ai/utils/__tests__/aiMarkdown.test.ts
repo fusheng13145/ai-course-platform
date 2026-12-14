@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseAiInline, parseAiMarkdown } from '@/shared/utils/aiMarkdown'
+import { parseAiInline, parseAiMarkdown } from '@/features/ai/utils/aiMarkdown'
 
 describe('AI Markdown 解析', () => {
   it('段落与加粗/斜体/行内代码输出结构化 token', () => {

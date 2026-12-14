@@ -1073,7 +1073,7 @@ import {
 } from '../../../knowledge/composables/knowledgeGraphStudy'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
 import { unwrap } from '@/shared/utils/response'
-import { getGraphPalette } from '@/shared/utils/chartTheme'
+import { getGraphPalette } from '@/design/chartTheme'
 import logger from '@/shared/utils/logger'
 import {
   chapterIdsForKnowledgeNode,
@@ -1086,7 +1086,7 @@ import {
   type LearningMap,
   type LearningResource,
   type LearningTask,
-} from '@/shared/utils/learningMap'
+} from '@/features/course/utils/learningMap'
 import { aiTutorLocation } from '@/shared/utils/aiTutor'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import type { Metric } from '../../../../app/navigation/nav'

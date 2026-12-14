@@ -7,7 +7,7 @@ import {
   onThemeChange,
   emitThemeChange,
   THEME_CHANGE_EVENT,
-} from '@/shared/utils/chartTheme'
+} from '@/design/chartTheme'
 
 /**
  * 模拟主题环境：设置 data-theme 与 window.matchMedia，

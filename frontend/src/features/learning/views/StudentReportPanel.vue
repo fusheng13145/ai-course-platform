@@ -163,7 +163,7 @@ import authApi from '@/shared/api/auth'
 import studentApi from '@/shared/api/student'
 import { unwrap } from '@/shared/utils/response'
 import { formatDate } from '@/shared/utils/datetime'
-import { openTranscript, type TranscriptCourse, type TranscriptProfile } from '@/shared/utils/transcript'
+import { openTranscript, type TranscriptCourse, type TranscriptProfile } from '@/features/learning/utils/transcript'
 import { useUi } from '../../../design/composables/ui'
 import logger from '@/shared/utils/logger'
 

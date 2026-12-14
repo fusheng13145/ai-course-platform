@@ -26,7 +26,7 @@ vi.mock('@/features/assessment/api/task', () => ({
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('element-plus', () => ({ ElMessage: mocks.message }))
-vi.mock('@/shared/utils/chartTheme', () => ({
+vi.mock('@/design/chartTheme', () => ({
   getChartTheme: () => ({ axis: '#ddd', split: '#eee', text: '#777' }),
   monoScore: () => '#123456',
 }))

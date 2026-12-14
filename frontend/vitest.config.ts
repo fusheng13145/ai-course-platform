@@ -36,6 +36,7 @@ export default defineConfig({
         'src/features/*/api/**/*.ts',
         'src/features/*/utils/**/*.ts',
         'src/design/composables/dangerConfirm.ts',
+        'src/design/chartTheme.ts',
         'src/shared/composables/**/*.ts',
         'src/features/*/composables/**/*.ts',
         'src/shared/stores/**/*.ts',

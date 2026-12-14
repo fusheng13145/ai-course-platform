@@ -1,4 +1,4 @@
-import { formatDate } from './datetime'
+import { formatDate } from '@/shared/utils/datetime'
 
 export interface TranscriptProfile {
   fullName?: string

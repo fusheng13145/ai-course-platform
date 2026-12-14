@@ -466,7 +466,7 @@ import {
   clearAnnotationMarks,
   selectionContext,
   type QuoteAnchor,
-} from '@/shared/utils/textQuote'
+} from '@/features/learning/utils/textQuote'
 import ChapterQuizBlock from './ChapterQuizBlock.vue'
 import ResourceEmbed from './ResourceEmbed.vue'
 import DiscussionTab from '../../course/views/tabs/DiscussionTab.vue'

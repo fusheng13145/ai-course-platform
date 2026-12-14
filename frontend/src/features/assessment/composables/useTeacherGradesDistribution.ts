@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { getChartTheme, monoScore } from '@/shared/utils/chartTheme'
+import { getChartTheme, monoScore } from '@/design/chartTheme'
 
 /**
  * 教师成绩分布图（分数段柱状图）

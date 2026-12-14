@@ -418,7 +418,7 @@ import discussionApi, {
 } from '@/features/communication/api/discussion'
 import chapterApi from '@/features/course/api/chapter'
 import { pickList, readTotal, unwrap } from '@/shared/utils/response'
-import { buildDiscussionThread } from '@/shared/utils/discussionThread'
+import { buildDiscussionThread } from '@/features/course/utils/discussionThread'
 import logger from '@/shared/utils/logger'
 
 interface Row {

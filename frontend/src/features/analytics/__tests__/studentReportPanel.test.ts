@@ -14,7 +14,7 @@ const uiState = vi.hoisted(() => ({ toast: vi.fn() }))
 
 vi.mock('@/shared/api/auth', () => ({ default: authApi }))
 vi.mock('@/shared/api/student', () => ({ default: studentApi }))
-vi.mock('@/shared/utils/transcript', () => transcript)
+vi.mock('@/features/learning/utils/transcript', () => transcript)
 vi.mock('@/shared/utils/xlsxExport', () => xlsxExport)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast: uiState.toast }) }))
 

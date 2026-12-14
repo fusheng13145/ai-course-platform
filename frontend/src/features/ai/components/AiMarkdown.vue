@@ -56,7 +56,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { parseAiMarkdown } from '@/shared/utils/aiMarkdown'
+import { parseAiMarkdown } from '@/features/ai/utils/aiMarkdown'
 
 const props = defineProps<{ text: string }>()
 
