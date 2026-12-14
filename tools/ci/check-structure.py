@@ -91,6 +91,13 @@ FRONTEND_FORBIDDEN_PREFIXES = (
     "frontend/src/main.ts",
 )
 
+# 后端 Java 包形态：顶层只允许 12 个业务域/共享包；shared 只允许四个横切子目录（§5.11）。
+BACKEND_JAVA_TOP_DIRS = {
+    "ai", "analytics", "assessment", "communication", "course", "enrollment",
+    "governance", "identity", "knowledge", "learning", "shared", "storage",
+}
+BACKEND_SHARED_DIRS = {"config", "security", "web", "persistence"}
+
 # 资源目录单文件上限；seed-demo 是 Flyway 历史迁移，拆分即改 checksum，故只允许该例外。
 MAX_RESOURCE_BYTES = 2 * 1024 * 1024
 RESOURCE_SIZE_EXCEPTIONS = {
@@ -268,6 +275,39 @@ def frontend_violations(files: list[str]) -> list[Violation]:
     return out
 
 
+def backend_package_violations(files: list[str]) -> list[Violation]:
+    """后端 Java 顶层包与 shared 子目录必须符合 §5.11。"""
+    out: list[Violation] = []
+    prefix = "backend/src/main/java/com/aicourse/"
+    for path in files:
+        if not path.startswith(prefix):
+            continue
+        parts = path[len(prefix):].split("/")
+        if len(parts) < 2:
+            continue
+        top = parts[0]
+        if top not in BACKEND_JAVA_TOP_DIRS:
+            out.append(
+                Violation(
+                    "backend-package",
+                    path,
+                    "顶层只允许 12 个业务域/共享包；技术横切包不得复活",
+                )
+            )
+            continue
+        if top == "shared" and len(parts) >= 3:
+            sub = parts[1]
+            if sub not in BACKEND_SHARED_DIRS:
+                out.append(
+                    Violation(
+                        "backend-package",
+                        path,
+                        "shared 只允许 config/security/web/persistence",
+                    )
+                )
+    return out
+
+
 def check(root: Path, files: list[str]) -> list[Violation]:
     violations: list[Violation] = []
     violations += top_level_violations(files)
@@ -277,6 +317,7 @@ def check(root: Path, files: list[str]) -> list[Violation]:
     violations += resource_size_violations(root, files)
     violations += doc_violations(files)
     violations += frontend_violations(files)
+    violations += backend_package_violations(files)
     return violations
 
 

@@ -1,16 +1,11 @@
-package com.aicourse.shared.api;
-import com.aicourse.storage.domain.FileVirusScanService;
-import com.aicourse.identity.domain.UserService;
-import com.aicourse.testsupport.ControllerTestBase;
+package com.aicourse.storage.api;
 
-import com.aicourse.shared.web.ApiResponse;
-import com.aicourse.shared.api.CommonController;
-import com.aicourse.identity.domain.AuthService;
+import com.aicourse.storage.domain.FileVirusScanService;
+import com.aicourse.testsupport.ControllerTestBase;
 import com.aicourse.storage.domain.FileStorageService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -20,54 +15,15 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-/**
- * CommonController 接口测试。
- */
-@WebMvcTest(CommonController.class)
-class CommonControllerTest extends ControllerTestBase {
 
-    @MockitoBean
-    private AuthService authService;
+/** CommonUploadController 单文件上传接口测试。 */
+@WebMvcTest(CommonUploadController.class)
+class CommonUploadControllerTest extends ControllerTestBase {
 
     @MockitoBean
     private FileStorageService fileStorageService;
     @MockitoBean
-    private com.aicourse.storage.domain.FileVirusScanService fileVirusScanService;
-    @MockitoBean
-    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
-
-    /** 10A 当前学期端点（/common/semester/active）注入的学期服务 */
-    @MockitoBean
-    private com.aicourse.course.domain.SemesterService semesterService;
-    @MockitoBean
-    private com.aicourse.identity.domain.UserService userService;
-
-    // ==================== 验证码 ====================
-
-    @Test
-    @DisplayName("POST /common/verify-code - 发送验证码成功并返回 code=200")
-    void sendVerifyCode_authorized_passes_security() throws Exception {
-        when(authService.sendVerificationCode(any(), any(), any())).thenReturn(ApiResponse.success());
-
-        mockMvc.perform(post("/common/verify-code").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"student@example.com\",\"type\":\"FORGOT_PASSWORD\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200));
-
-        verify(authService).sendVerificationCode(eq("student@example.com"), eq("FORGOT_PASSWORD"), any());
-    }
-
-    @Test
-    @DisplayName("POST /common/verify-code - 邮箱为空返回 400")
-    void sendVerifyCode_emptyEmail_returns400() throws Exception {
-        mockMvc.perform(post("/common/verify-code").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"\",\"type\":\"FORGOT_PASSWORD\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(400))
-                .andExpect(jsonPath("$.message").value("邮箱不能为空"));
-    }
-
-    // ==================== 文件上传 ====================
+    private FileVirusScanService fileVirusScanService;
 
     @Test
     @DisplayName("POST /common/upload - 上传合法图片文件成功")
@@ -132,18 +88,6 @@ class CommonControllerTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(500))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("上传失败")));
-    }
-
-    // ==================== 功能路线图 ====================
-
-    @Test
-    @DisplayName("GET /common/feature-roadmap - 返回功能路线图且 code=200")
-    void featureRoadmap_authorized_passes_security() throws Exception {
-        mockMvc.perform(get("/common/feature-roadmap"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.version").value("1.0.0"))
-                .andExpect(jsonPath("$.data.features").isArray());
     }
 
 }

@@ -1,10 +1,8 @@
-package com.aicourse.shared.api;
+package com.aicourse.storage.api;
 
 import com.aicourse.storage.domain.FileVirusScanService;
-import com.aicourse.identity.domain.UserService;
 import com.aicourse.testsupport.ControllerTestBase;
 
-import com.aicourse.identity.domain.AuthService;
 import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.shared.web.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
@@ -39,23 +37,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code objectName = UUID + ext}，因此含 {@code ../} 的路径穿越文件名不会参与落盘路径，
  * 仅作为展示用 fileName 原样返回。测试捕获传入存储层的 objectName，断言其不含 {@code ..}。</p>
  */
-@WebMvcTest(CommonController.class)
-class CommonControllerUploadTest extends ControllerTestBase {
+@WebMvcTest(CommonUploadController.class)
+class CommonUploadControllerUploadTest extends ControllerTestBase {
 
-    @MockitoBean
-    private AuthService authService;
     @MockitoBean
     private FileStorageService fileStorageService;
     @MockitoBean
     private com.aicourse.storage.domain.FileVirusScanService fileVirusScanService;
-    @MockitoBean
-    private com.aicourse.shared.security.ClientInfoResolver clientInfoResolver;
 
-    /** 10A 当前学期端点（/common/semester/active）注入的学期服务 */
-    @MockitoBean
-    private com.aicourse.course.domain.SemesterService semesterService;
-    @MockitoBean
-    private com.aicourse.identity.domain.UserService userService;
 
     private static MockMultipartFile png(String name) {
         return new MockMultipartFile("files", name, "image/png",
