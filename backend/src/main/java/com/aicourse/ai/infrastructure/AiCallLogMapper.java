@@ -1,6 +1,9 @@
 package com.aicourse.ai.infrastructure;
 
 import com.aicourse.ai.model.AiCallLog;
+import com.aicourse.ai.model.AiCapacityRow;
+import com.aicourse.ai.model.AiModelCostRow;
+import com.aicourse.ai.model.AiModelDayRow;
 import com.aicourse.ai.model.AiUsageByCourseVO;
 import com.aicourse.ai.model.AiUsageByDayVO;
 import com.aicourse.ai.model.AiUsageBySceneVO;
@@ -154,4 +157,134 @@ public interface AiCallLogMapper extends BaseMapper<AiCallLog> {
     List<AiUsageBySceneVO> selectUsageBySceneForCollege(@Param("from") LocalDateTime from,
                                                         @Param("to") LocalDateTime to,
                                                         @Param("collegeId") Long collegeId);
+
+    // ==================== SC-07 成本与容量看板 ====================
+
+    /** 成本看板：按「供应商 × 模型」聚合（全校口径）。 */
+    @Select("""
+            SELECT l.provider AS provider,
+                   l.model    AS model,
+                   COUNT(*)   AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0)     AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+            GROUP BY l.provider, l.model
+            ORDER BY calls DESC, l.model ASC
+            """)
+    List<AiModelCostRow> selectCostByModel(@Param("from") LocalDateTime from,
+                                           @Param("to") LocalDateTime to);
+
+    /** 成本看板：按「供应商 × 模型」聚合，院系口径（内连接 courses，未绑定课程的调用不计入）。 */
+    @Select("""
+            SELECT l.provider AS provider,
+                   l.model    AS model,
+                   COUNT(*)   AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0)     AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            INNER JOIN courses c ON c.id = l.course_id
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+              AND c.college_id = #{collegeId}
+            GROUP BY l.provider, l.model
+            ORDER BY calls DESC, l.model ASC
+            """)
+    List<AiModelCostRow> selectCostByModelForCollege(@Param("from") LocalDateTime from,
+                                                     @Param("to") LocalDateTime to,
+                                                     @Param("collegeId") Long collegeId);
+
+    /** 成本看板：按「日 × 供应商 × 模型」聚合（全校口径）。 */
+    @Select("""
+            SELECT DATE_FORMAT(l.created_at, '%Y-%m-%d') AS day,
+                   l.provider AS provider,
+                   l.model    AS model,
+                   COUNT(*)   AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0)     AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+            GROUP BY DATE_FORMAT(l.created_at, '%Y-%m-%d'), l.provider, l.model
+            ORDER BY day ASC
+            """)
+    List<AiModelDayRow> selectCostByDayModel(@Param("from") LocalDateTime from,
+                                             @Param("to") LocalDateTime to);
+
+    /** 成本看板：按「日 × 供应商 × 模型」聚合，院系口径。 */
+    @Select("""
+            SELECT DATE_FORMAT(l.created_at, '%Y-%m-%d') AS day,
+                   l.provider AS provider,
+                   l.model    AS model,
+                   COUNT(*)   AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0)     AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            INNER JOIN courses c ON c.id = l.course_id
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+              AND c.college_id = #{collegeId}
+            GROUP BY DATE_FORMAT(l.created_at, '%Y-%m-%d'), l.provider, l.model
+            ORDER BY day ASC
+            """)
+    List<AiModelDayRow> selectCostByDayModelForCollege(@Param("from") LocalDateTime from,
+                                                       @Param("to") LocalDateTime to,
+                                                       @Param("collegeId") Long collegeId);
+
+    /** 容量看板：指定时间窗的总量/活跃用户/延迟/成功数。 */
+    @Select("""
+            SELECT COUNT(*) AS calls,
+                   COALESCE(SUM(l.prompt_tokens + l.completion_tokens), 0) AS tokens,
+                   COUNT(DISTINCT l.user_id) AS activeUsers,
+                   COALESCE(SUM(CASE WHEN l.success = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
+                   COALESCE(AVG(l.duration_ms), 0) AS avgDurationMs,
+                   COALESCE(MAX(l.duration_ms), 0) AS maxDurationMs
+            FROM ai_call_logs l
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+            """)
+    AiCapacityRow selectCapacity(@Param("from") LocalDateTime from,
+                                 @Param("to") LocalDateTime to);
+
+    /** 容量看板：院系口径（内连接 courses）。 */
+    @Select("""
+            SELECT COUNT(*) AS calls,
+                   COALESCE(SUM(l.prompt_tokens + l.completion_tokens), 0) AS tokens,
+                   COUNT(DISTINCT l.user_id) AS activeUsers,
+                   COALESCE(SUM(CASE WHEN l.success = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
+                   COALESCE(AVG(l.duration_ms), 0) AS avgDurationMs,
+                   COALESCE(MAX(l.duration_ms), 0) AS maxDurationMs
+            FROM ai_call_logs l
+            INNER JOIN courses c ON c.id = l.course_id
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+              AND c.college_id = #{collegeId}
+            """)
+    AiCapacityRow selectCapacityForCollege(@Param("from") LocalDateTime from,
+                                           @Param("to") LocalDateTime to,
+                                           @Param("collegeId") Long collegeId);
+
+    /** 容量看板：单分钟调用峰值（全校口径）。 */
+    @Select("""
+            SELECT COALESCE(MAX(t.c), 0)
+            FROM (
+                SELECT COUNT(*) AS c
+                FROM ai_call_logs l
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                GROUP BY DATE_FORMAT(l.created_at, '%Y-%m-%d %H:%i')
+            ) t
+            """)
+    Long selectPeakCallsPerMinute(@Param("from") LocalDateTime from,
+                                  @Param("to") LocalDateTime to);
+
+    /** 容量看板：单分钟调用峰值，院系口径。 */
+    @Select("""
+            SELECT COALESCE(MAX(t.c), 0)
+            FROM (
+                SELECT COUNT(*) AS c
+                FROM ai_call_logs l
+                INNER JOIN courses c ON c.id = l.course_id
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                  AND c.college_id = #{collegeId}
+                GROUP BY DATE_FORMAT(l.created_at, '%Y-%m-%d %H:%i')
+            ) t
+            """)
+    Long selectPeakCallsPerMinuteForCollege(@Param("from") LocalDateTime from,
+                                             @Param("to") LocalDateTime to,
+                                             @Param("collegeId") Long collegeId);
 }

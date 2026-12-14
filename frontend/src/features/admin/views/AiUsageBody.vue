@@ -21,6 +21,126 @@
       <Stat v-for="metric in metrics" :key="metric.label" :metric="metric" role="admin" />
     </div>
 
+    <section class="card table-card cost-card">
+      <header class="card-head">
+        <div>
+          <h2>成本与容量</h2>
+        </div>
+        <button class="btn btn-sm btn-ghost" :disabled="costLoading" @click="loadCost()">
+          {{ costLoading ? '刷新中…' : '刷新' }}
+        </button>
+      </header>
+
+      <p v-if="costError" class="callout" role="alert">{{ costError }}</p>
+
+      <template v-else-if="cost">
+        <p class="scope-line">{{ cost.collectionNote }}</p>
+        <div class="cost-kpis">
+          <div>
+            <span>近 {{ rangeDays }} 天估价</span>
+            <b>{{
+              cost.estimatedCost == null ? '未配置单价' : `¥ ${formatMoney(cost.estimatedCost)}`
+            }}</b>
+          </div>
+          <div>
+            <span>今日调用</span>
+            <b>{{ formatCount(cost.capacity?.todayCalls) }}</b>
+          </div>
+          <div>
+            <span>今日 Token</span>
+            <b>{{ formatCount(cost.capacity?.todayTokens) }}</b>
+          </div>
+          <div>
+            <span>单分钟峰值</span>
+            <b>{{ formatCount(cost.capacity?.todayPeakCallsPerMinute) }}</b>
+          </div>
+          <div>
+            <span>今日成功率</span>
+            <b>{{ formatRate(cost.capacity?.todaySuccessRate) }}</b>
+          </div>
+          <div>
+            <span>单用户日限</span>
+            <b v-if="cost.capacity?.quotaEnabled">
+              {{ cost.capacity.dailyRequestLimit }} 次 /
+              {{ formatCount(cost.capacity.dailyTokenBudget) }} tokens
+            </b>
+            <b v-else>未启用配额</b>
+          </div>
+        </div>
+
+        <p v-if="cost.unpricedModels?.length" class="scope-line">
+          未配置单价：{{ cost.unpricedModels.join('、') }}（只统计 token，不计入估价）
+        </p>
+
+        <div v-if="cost.models?.length" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th class="w-96">调用</th>
+                <th class="w-120">输入 Token</th>
+                <th class="w-120">输出 Token</th>
+                <th class="w-120">单价（元/千）</th>
+                <th class="w-120">估价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, index) in cost.models" :key="`${row.model || 'none'}-${index}`">
+                <td>{{ modelLabel(row) }}</td>
+                <td>{{ formatCount(row.calls) }}</td>
+                <td>{{ formatCount(row.promptTokens) }}</td>
+                <td>{{ formatCount(row.completionTokens) }}</td>
+                <td>
+                  {{
+                    row.priced ? `${row.inputPer1k ?? '—'} / ${row.outputPer1k ?? '—'}` : '未配置'
+                  }}
+                </td>
+                <td>
+                  {{ row.estimatedCost == null ? '—' : `¥ ${formatMoney(row.estimatedCost)}` }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty-state compact">
+          <b>近 {{ rangeDays }} 天没有调用记录</b>
+        </div>
+
+        <form class="price-form" @submit.prevent="savePrice">
+          <input
+            v-model="priceForm.model"
+            class="input"
+            placeholder="模型名（与调用日志一致）"
+            aria-label="模型名"
+          />
+          <input
+            v-model="priceForm.inputPer1k"
+            class="input"
+            type="number"
+            min="0"
+            step="0.000001"
+            placeholder="输入元/千 token"
+            aria-label="输入单价"
+          />
+          <input
+            v-model="priceForm.outputPer1k"
+            class="input"
+            type="number"
+            min="0"
+            step="0.000001"
+            placeholder="输出元/千 token"
+            aria-label="输出单价"
+          />
+          <button class="btn btn-sm btn-primary" :disabled="priceBusy || !priceForm.model.trim()">
+            {{ priceBusy ? '保存中…' : '保存单价' }}
+          </button>
+        </form>
+      </template>
+      <div v-else class="empty-state compact">
+        <b>正在加载成本与容量…</b>
+      </div>
+    </section>
+
     <section class="card table-card">
       <header class="card-head">
         <div>
@@ -273,6 +393,8 @@ import {
   getAIUsageByCourse,
   getAIUsageByDay,
   getAIUsageByScene,
+  getAICostSummary,
+  upsertAiModelPrice,
   getAiRestrictions,
   restrictAiGeneration,
   unrestrictAiGeneration,
@@ -333,6 +455,46 @@ interface RestrictionRow {
   createdAt?: string | null
 }
 
+interface CostModelRow {
+  provider?: string | null
+  model?: string | null
+  calls?: number | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  inputPer1k?: number | null
+  outputPer1k?: number | null
+  currency?: string | null
+  estimatedCost?: number | null
+  priced?: boolean
+}
+
+interface CostCapacity {
+  quotaEnabled?: boolean
+  dailyRequestLimit?: number
+  dailyTokenBudget?: number
+  quotaBackend?: string
+  todayCalls?: number
+  todayTokens?: number
+  todayActiveUsers?: number
+  todayPeakCallsPerMinute?: number
+  todayAvgDurationMs?: number
+  todayMaxDurationMs?: number
+  todaySuccessRate?: number | null
+}
+
+interface CostSummary {
+  rangeDays?: number
+  collectionNote?: string
+  calls?: number
+  promptTokens?: number
+  completionTokens?: number
+  estimatedCost?: number | null
+  pricedCalls?: number
+  unpricedModels?: string[]
+  models?: CostModelRow[]
+  capacity?: CostCapacity
+}
+
 const RANGE_OPTIONS = [7, 30, 90] as const
 
 /** ai_call_logs.scene → 中文能力名；未登记场景回退原始代码（不猜语义） */
@@ -370,6 +532,12 @@ const restrictions = ref<RestrictionRow[]>([])
 const govBusy = ref(false)
 const govError = ref('')
 const newRestriction = reactive({ userId: '', reason: '' })
+
+const cost = ref<CostSummary | null>(null)
+const costLoading = ref(false)
+const costError = ref('')
+const priceBusy = ref(false)
+const priceForm = reactive({ model: '', inputPer1k: '', outputPer1k: '' })
 
 const { loading, listError, run, emptyDescription } = useListFeedback({
   failMessage: 'AI 用量加载失败，请稍后重试。',
@@ -494,6 +662,16 @@ function formatDay(value?: string | null): string {
   return value ? String(value).slice(0, 10) : '—'
 }
 
+function formatMoney(value?: number | null): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  return Number(value).toFixed(4)
+}
+
+function modelLabel(row: CostModelRow): string {
+  if (!row.model) return '未标注模型'
+  return row.provider ? `${row.provider} / ${row.model}` : row.model
+}
+
 function errMsg(error: unknown, fallback: string): string {
   const resp = (error as { response?: { data?: { message?: string } } })?.response
   return resp?.data?.message || fallback
@@ -604,6 +782,43 @@ async function removeRestriction(userId: number) {
   }
 }
 
+async function loadCost() {
+  costLoading.value = true
+  costError.value = ''
+  try {
+    const data = unwrap<CostSummary>(await getAICostSummary({ days: rangeDays.value }))
+    cost.value = data && typeof data === 'object' ? data : null
+  } catch (error) {
+    cost.value = null
+    costError.value = errMsg(error, '成本与容量加载失败，请稍后重试')
+  } finally {
+    costLoading.value = false
+  }
+}
+
+async function savePrice() {
+  const model = priceForm.model.trim()
+  if (!model || priceBusy.value) return
+  priceBusy.value = true
+  try {
+    await upsertAiModelPrice({
+      model,
+      inputPer1k: Number(priceForm.inputPer1k || 0),
+      outputPer1k: Number(priceForm.outputPer1k || 0),
+      currency: 'CNY',
+    })
+    priceForm.model = ''
+    priceForm.inputPer1k = ''
+    priceForm.outputPer1k = ''
+    await loadCost()
+    toast('已保存模型单价', 'ok')
+  } catch (error) {
+    toast(errMsg(error, '保存模型单价失败，请稍后重试'), 'danger')
+  } finally {
+    priceBusy.value = false
+  }
+}
+
 function setRange(days: number) {
   if (days === rangeDays.value) return
   rangeDays.value = days
@@ -614,6 +829,7 @@ function reloadAll() {
   void load()
   void loadDay()
   void loadScene()
+  void loadCost()
 }
 
 onMounted(() => {
@@ -680,5 +896,36 @@ onMounted(() => {
 }
 .restrict-form .input {
   flex: 1 1 160px;
+}
+.cost-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.cost-kpis > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel-2, transparent);
+}
+.cost-kpis span {
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.cost-kpis b {
+  font-size: 14px;
+}
+.price-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.price-form .input {
+  flex: 1 1 140px;
 }
 </style>

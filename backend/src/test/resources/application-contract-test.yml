@@ -192,6 +192,8 @@ spring:
         - classpath:db/migration/V76__resource_teaching_class_scope.sql
         # V77（2026-12-12）：班级级资源外键改 RESTRICT，避免删班放大可见范围
         - classpath:db/migration/V77__resource_teaching_class_restrict.sql
+        # V78（2026-12-14）：ai_model_prices（成本看板单价配置，SC-07）
+        - classpath:db/migration/V78__ai_model_prices.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

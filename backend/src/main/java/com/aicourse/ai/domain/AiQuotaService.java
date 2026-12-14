@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -126,6 +127,21 @@ public class AiQuotaService {
             throw new BusinessException(ApiCode.TOO_MANY_REQUESTS,
                     "今日 AI 用量预算已耗尽，请明日再试或联系管理员提额。");
         }
+    }
+
+    /**
+     * 配额配置快照（容量看板用）。
+     *
+     * <p>只暴露上限与计数后端类型，不暴露任何用户维度的用量：容量面板是平台读数，
+     * 不是给管理员查某个学生今天用了多少次的入口。</p>
+     */
+    public Map<String, Object> describe() {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("enabled", enabled);
+        snapshot.put("dailyRequestLimit", dailyRequestLimit);
+        snapshot.put("dailyTokenBudget", dailyTokenBudget);
+        snapshot.put("backend", redisTemplate != null ? "redis" : "local");
+        return snapshot;
     }
 
     /** 估算字符对应 token 数：中英文混合场景保守按 1 token ≈ 1.5 字符折算。 */

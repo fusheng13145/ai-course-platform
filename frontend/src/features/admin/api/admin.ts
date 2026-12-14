@@ -285,6 +285,23 @@ export const getAIUsageByScene = (
 ): Promise<ApiEnvelope<ApiData>> =>
   request.get('/admin/statistics/ai-usage/by-scene', { params }) as Promise<ApiEnvelope<ApiData>>
 /**
+ * SC-07 成本与容量看板：token 事实 + 管理员维护单价现算的估价 + 今日容量水位。
+ * 未配置单价的模型 `estimatedCost=null`，页面不得按 0 展示。
+ */
+export const getAICostSummary = (
+  params: Record<string, unknown> = {},
+): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/admin/statistics/ai-cost', { params }) as Promise<ApiEnvelope<ApiData>>
+/** 模型单价列表（全校配置，仅校级管理员）。 */
+export const getAiModelPrices = (): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/admin/ai-model-prices') as Promise<ApiEnvelope<ApiData>>
+/** 新增/更新模型单价（按模型名 upsert）。 */
+export const upsertAiModelPrice = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/admin/ai-model-prices', data) as Promise<ApiEnvelope<ApiData>>
+/** 删除模型单价；删除后该模型重新列入未定价。 */
+export const removeAiModelPrice = (model: string): Promise<ApiEnvelope<ApiData>> =>
+  request.delete('/admin/ai-model-prices', { params: { model } }) as Promise<ApiEnvelope<ApiData>>
+/**
  * 导出函数 getAIMonitor：获取/查询数据
  */
 export const getAIMonitor = (): Promise<ApiEnvelope<ApiData>> =>
@@ -340,6 +357,10 @@ export default {
   getAIUsageByCourse,
   getAIUsageByDay,
   getAIUsageByScene,
+  getAICostSummary,
+  getAiModelPrices,
+  upsertAiModelPrice,
+  removeAiModelPrice,
   getModerationPosts,
   getModerationResources,
   getModerationReports,

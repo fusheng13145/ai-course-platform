@@ -49,6 +49,7 @@ USE ai_course_platform;
 -- ====================================================================
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS ai_model_prices;
 DROP TABLE IF EXISTS ai_generation_restrictions;
 DROP TABLE IF EXISTS ai_call_logs;
 DROP TABLE IF EXISTS semesters;
@@ -1853,6 +1854,20 @@ CREATE TABLE ai_call_logs (
     KEY idx_scene (scene) COMMENT '按场景下钻',
     KEY idx_ai_call_logs_trace_id (trace_id) COMMENT '按答案追溯ID反查调用链'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 调用日志表（跨课程 AI 统计唯一数据源，自 2026-10-13 起埋点，历史不可回填）';;
+
+-- ai_model_prices（V78，SC-07 成本看板）
+CREATE TABLE ai_model_prices (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+    model VARCHAR(128) NOT NULL COMMENT '模型名（与 ai_call_logs.model 对齐，唯一）',
+    provider VARCHAR(64) NULL COMMENT '供应商；仅用于展示，价格按模型唯一',
+    input_per_1k DECIMAL(12,6) NOT NULL DEFAULT 0 COMMENT '输入单价：元/千 token',
+    output_per_1k DECIMAL(12,6) NOT NULL DEFAULT 0 COMMENT '输出单价：元/千 token',
+    currency VARCHAR(8) NOT NULL DEFAULT 'CNY' COMMENT '币种（当前仅 CNY）',
+    updated_by BIGINT NULL COMMENT '最后修改人',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_ai_model_prices_model (model) COMMENT '模型唯一'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 模型单价（成本看板按实际 token 现算）';;
 
 -- ai_generation_restrictions（V10）
 CREATE TABLE ai_generation_restrictions (

@@ -15,6 +15,8 @@ const adminApi = vi.hoisted(() => ({
   getAIUsageByCourse: vi.fn(),
   getAIUsageByDay: vi.fn(),
   getAIUsageByScene: vi.fn(),
+  getAICostSummary: vi.fn(),
+  upsertAiModelPrice: vi.fn(),
   getAiRestrictions: vi.fn(),
   restrictAiGeneration: vi.fn(),
   unrestrictAiGeneration: vi.fn(),
@@ -112,6 +114,40 @@ beforeEach(() => {
     }),
   )
   adminApi.getAiRestrictions.mockResolvedValue(envelope([]))
+  adminApi.getAICostSummary.mockResolvedValue(
+    envelope({
+      rangeDays: 30,
+      collectionNote: COLLECTION_NOTE,
+      calls: 201,
+      promptTokens: 90000,
+      completionTokens: 38000,
+      estimatedCost: null,
+      pricedCalls: 0,
+      unpricedModels: ['deepseek / deepseek-chat'],
+      models: [
+        {
+          provider: 'deepseek',
+          model: 'deepseek-chat',
+          calls: 201,
+          promptTokens: 90000,
+          completionTokens: 38000,
+          priced: false,
+          estimatedCost: null,
+        },
+      ],
+      capacity: {
+        quotaEnabled: true,
+        dailyRequestLimit: 100,
+        dailyTokenBudget: 200000,
+        quotaBackend: 'redis',
+        todayCalls: 12,
+        todayTokens: 3400,
+        todayActiveUsers: 3,
+        todayPeakCallsPerMinute: 2,
+        todaySuccessRate: 0.9167,
+      },
+    }),
+  )
   adminApi.getConfigs.mockResolvedValue(
     envelope([{ configKey: 'ai.question-generation.teacher-enabled', value: 'true' }]),
   )
@@ -218,9 +254,12 @@ describe('管理端 AI 用量：接真与口径边界', () => {
     const wrapper = mountPage()
     await settle()
     // 只断言「按课程聚合」分区：页面还有按日/按能力/出题治理分区，各自有独立口径
-    const courseSection = wrapper.findAll('section.table-card')[0]
-    expect(courseSection.find('table').exists()).toBe(false)
-    expect(courseSection.text()).toContain('未产生 AI 调用')
+    const courseSection = wrapper
+      .findAll('section.table-card')
+      .find((node) => node.text().includes('按课程聚合'))
+    expect(courseSection, '缺少按课程聚合分区').toBeTruthy()
+    expect(courseSection!.find('table').exists()).toBe(false)
+    expect(courseSection!.text()).toContain('未产生 AI 调用')
     wrapper.unmount()
   })
 
@@ -254,6 +293,19 @@ describe('管理端 AI 用量：接真与口径边界', () => {
     const wrapper = mountPage()
     await settle()
     expect(wrapper.text()).not.toContain('示例数据')
+    wrapper.unmount()
+  })
+
+  it('成本与容量：未定价模型明确显示「未配置单价」而不是 ¥0', async () => {
+    const wrapper = mountPage()
+    await settle()
+    const text = wrapper.text()
+    expect(adminApi.getAICostSummary).toHaveBeenCalledWith({ days: 30 })
+    expect(text).toContain('成本与容量')
+    expect(text).toContain('未配置单价')
+    expect(text).toContain('deepseek / deepseek-chat')
+    expect(text).toContain('91.7%')
+    expect(text).not.toContain('¥ 0.0000')
     wrapper.unmount()
   })
 })

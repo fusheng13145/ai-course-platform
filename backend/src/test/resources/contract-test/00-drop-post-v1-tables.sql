@@ -120,4 +120,7 @@ DROP TABLE IF EXISTS peer_review_configs;
 -- V74__course_corpus_version.sql（SC-04b 语料版本）
 DROP TABLE IF EXISTS course_corpus_versions;
 
+-- V78__ai_model_prices.sql（SC-07 成本看板单价配置）
+DROP TABLE IF EXISTS ai_model_prices;
+
 SET FOREIGN_KEY_CHECKS = 1;
