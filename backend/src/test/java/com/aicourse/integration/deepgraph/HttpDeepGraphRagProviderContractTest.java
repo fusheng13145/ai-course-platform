@@ -2,6 +2,7 @@ package com.aicourse.integration.deepgraph;
 
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
+import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieveRequest;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -11,6 +12,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -99,6 +102,26 @@ class HttpDeepGraphRagProviderContractTest {
         // 不启动任何桩：连接拒绝 → 不健康（读超时/连接失败不重试，立刻返回）
         assertFalse(new HttpDeepGraphRagProvider("http://127.0.0.1:1", 1, 1, 0,
                 ContractPaths.DEEPGRAPH_HEALTH).healthCheck().healthy());
+    }
+
+    @Test
+    void retrieve_forwardsDocumentNamesWhitelist() throws Exception {
+        AtomicReference<String> captured = new AtomicReference<>();
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext(ContractPaths.DEEPGRAPH_RETRIEVE, ex -> {
+            captured.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            respond(ex, 200, "{\"mode\":\"ENGINE\",\"results\":[]}");
+        });
+        server.start();
+
+        newProvider().retrieve(new DeepGraphRetrieveRequest("q", 4178L, 3,
+                List.of("[资源] A班讲义.pdf")));
+        assertTrue(captured.get().contains("document_names"));
+        assertTrue(captured.get().contains("[资源] A班讲义.pdf"));
+
+        newProvider().retrieve(new DeepGraphRetrieveRequest("q", 4178L, 3, List.of()));
+        assertTrue(captured.get().contains("\"document_names\":[]"),
+                "空白名单必须显式发送，不能省略成不限制");
     }
 
     @Test

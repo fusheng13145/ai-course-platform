@@ -1,5 +1,9 @@
 package com.aicourse.ai.domain;
 
+import com.aicourse.common.AiCallContext;
+import com.aicourse.course.domain.CourseKnowledgeBaseService;
+import com.aicourse.identity.domain.UserService;
+import com.aicourse.identity.model.User;
 import com.aicourse.integration.ContractPaths;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphSource;
@@ -12,10 +16,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +48,10 @@ class DeepGraphEvidenceMergeTest {
     private KnowledgePointService knowledgePointService;
     @Mock
     private DeepGraphRagService deepGraphRagService;
+    @Mock
+    private UserService userService;
+    @Mock
+    private CourseKnowledgeBaseService courseKnowledgeBaseService;
 
     private CourseEvidenceComponent component;
 
@@ -161,6 +171,33 @@ class DeepGraphEvidenceMergeTest {
         List<RagSource> merged = component.retrieveWithDocuments("q", null, 5);
         assertTrue(merged.isEmpty());
         verify(deepGraphRagService, never()).retrieveTyped(any(), any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("学生视角：文档白名单必须下推给第二引擎，而不是只做后置过滤")
+    void studentWhitelist_downPushedToDeepgraph() {
+        User student = new User();
+        student.setId(4L);
+        student.setRole("STUDENT");
+        when(userService.getById(4L)).thenReturn(student);
+        when(courseKnowledgeBaseService.studentVisibleDocumentNames(4178L, 4L))
+                .thenReturn(Set.of("[资源] A班讲义.pdf"));
+        when(deepGraphRagService.retrieveTyped(eq("q"), eq(4178L), anyInt(), any()))
+                .thenReturn(deepgraphRetrieval(
+                        new DeepGraphSource(null, "A班讲义.pdf", 0.8, "A 班可见片段", "VECTOR")));
+
+        CourseEvidenceComponent scoped = new CourseEvidenceComponent(
+                ragService, knowledgePointService, deepGraphRagService,
+                userService, courseKnowledgeBaseService);
+
+        List<RagSource> merged = AiCallContext.run(4L, 4178L, "QA_ASK",
+                () -> scoped.retrieveWithDocuments("q", 4178L, 5));
+
+        ArgumentCaptor<Set<String>> captor = ArgumentCaptor.forClass(Set.class);
+        verify(deepGraphRagService).retrieveTyped(eq("q"), eq(4178L), eq(5), captor.capture());
+        assertEquals(Set.of("[资源] A班讲义.pdf"), captor.getValue());
+        assertEquals(1, merged.size(), "白名单内的文档片段必须保留");
+        assertEquals("A班讲义.pdf", merged.get(0).documentName());
     }
 
     @Test

@@ -106,6 +106,10 @@ except Exception as _import_exc:  # 重依赖缺失（CI/瘦环境）：契约�
             return {"doc_names": []}
 
         @staticmethod
+        def list_documents():
+            return []
+
+        @staticmethod
         def load_chapters(_name):
             return {}
 
@@ -183,6 +187,11 @@ def health():
         neo4j_ok = True
     except Exception:
         neo4j_ok = False
+    docs = persistence.list_documents()
+    loaded = sorted(pipeline_cache.PIPELINES.keys())
+    indexed_courses = sorted({
+        cid for cid in (_course_id_from_doc(name) for name in docs) if cid is not None
+    })
     return {
         "status": "ok",
         "namespace": os.getenv("PROJECT_NAMESPACE", "aicourse-platform"),
@@ -198,7 +207,13 @@ def health():
         },
         "neo4j": {"reachable": neo4j_ok, "uri": chatbot_config.NEO4J_URI},
         "ollama": {"base_url": chatbot_config.OLLAMA_BASE_URL},
-        "courses_indexed": sorted(pipeline_cache.PIPELINES.keys()),
+        # 磁盘事实：已入库文档数量与课程（与是否已加载进内存管道无关）。
+        # 不返回文档名清单：health 免内部认证，文件名可能含学生/班级信息；
+        # 需要逐文档排查走鉴权的 `/api/v1/deepgraph/documents?course_id=`。
+        "documents_count": len(docs),
+        "courses_indexed": indexed_courses,
+        # 进程事实：本次进程里已加载的管道键；空列表不代表磁盘无索引
+        "pipelines_loaded": loaded,
     }
 
 

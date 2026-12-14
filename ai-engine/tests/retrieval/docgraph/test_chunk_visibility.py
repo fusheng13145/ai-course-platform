@@ -185,6 +185,18 @@ def test_docgraph_request_names_map_display_name_to_course_doc():
     assert _request_document_names(RetrieveRequest(query="x", course_id=4178), 4178) is None
 
 
+def test_docgraph_request_names_strip_java_display_prefix():
+    """Java 权限层给的是 `[资源] 文件名`；文档图索引存的是原始文件名，必须先剥前缀。"""
+    req = RetrieveRequest(query="x", course_id=4178, document_names=[
+        "[资源] A班讲义.pdf",
+        "[章节] 第1章 概述",
+    ])
+    assert _request_document_names(req, 4178) == [
+        "course4178_A班讲义.pdf",
+        "course4178_第1章 概述.txt",
+    ]
+
+
 def test_docgraph_legacy_single_document_name_is_not_a_whitelist():
     """旧单数 `document_name` 是来源标签，不能悄悄升级成权限过滤改变既有语义。"""
     req = QaRequest(question="x", course_id=4178, document_name="A班讲义.pdf")

@@ -18,12 +18,23 @@ from .state_sync import apply_request_flags, sync_state
 from .state import STATE
 
 
+_DISPLAY_PREFIXES = ("[资源] ", "[章节] ", "[课程简介] ")
+
+
+def _strip_display_prefix(name: str) -> str:
+    """Java 权限层给的是展示名（`[资源] 文件.pdf`）；文档图索引存的是原始文件名。"""
+    for prefix in _DISPLAY_PREFIXES:
+        if name.startswith(prefix):
+            return name[len(prefix):].strip()
+    return name
+
+
 def _request_document_names(req, course_id) -> list[str] | None:
     """请求里的 `document_names` → 管道内部文档名。
 
-    `None` 表示不收窄；空列表保持为空（fail-closed）。未带课程前缀的展示名按
-    `course_doc_name` 映射一次。旧单数 `document_name` 只作问答的来源标签，
-    不升级成权限白名单，避免改变既有客户端语义。
+    `None` 表示不收窄；空列表保持为空（fail-closed）。展示名前缀先剥掉，未带
+    课程前缀的裸名再按 `course_doc_name` 映射一次。旧单数 `document_name` 只作
+    问答的来源标签，不升级成权限白名单，避免改变既有客户端语义。
     """
     raw = getattr(req, "document_names", None)
     if raw is None:
@@ -32,7 +43,7 @@ def _request_document_names(req, course_id) -> list[str] | None:
     for name in raw:
         if not isinstance(name, str):
             continue
-        value = name.strip()
+        value = _strip_display_prefix(name.strip())
         if not value:
             continue
         if course_id and course_id_from_doc(value) is None:

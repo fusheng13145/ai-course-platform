@@ -638,8 +638,10 @@ def describe(service: str, up: bool) -> str:
         if isinstance(graph, dict):
             engine = graph.get("engine") or {}
             parts.append(f"provider={engine.get('provider') or '?'}")
-            courses = graph.get("courses_indexed") or []
-            parts.append(f"已建索引课程={courses or '无'}")
+            docs_count = graph.get("documents_count")
+            parts.append(f"文档图文档数={docs_count if docs_count is not None else '?'}")
+            loaded = graph.get("pipelines_loaded") or []
+            parts.append(f"已加载管道={loaded or '无'}")
         return f"UP ({'，'.join(parts)})" if parts else "UP"
     if service == "rag":
         docs = probe("rag")
@@ -666,7 +668,11 @@ def describe(service: str, up: bool) -> str:
         provider = engine.get("provider") or "?"
         neo4j = (body.get("neo4j") or {}).get("reachable")
         courses = body.get("courses_indexed") or []
-        return f"UP (provider={provider}，neo4j={'up' if neo4j else 'down'}，已建索引课程={courses or '无'})"
+        docs_count = body.get("documents_count")
+        loaded = body.get("pipelines_loaded") or []
+        return (f"UP (provider={provider}，neo4j={'up' if neo4j else 'down'}，"
+                f"文档图课程={courses or '无'}，文档数={docs_count if docs_count is not None else '?'}，"
+                f"已加载管道={loaded or '无'})")
     return "UP"
 
 
@@ -706,6 +712,13 @@ def main(argv=None) -> int:
         idx += 1
 
     env = merged_env()
+    engine_root = (env.get("AICOURSE_ENGINE_DATA_DIR") or "").strip()
+    if engine_root:
+        try:
+            engine_root.encode("ascii")
+        except UnicodeEncodeError:
+            print("[WARN] 引擎数据根含非 ASCII 字符，文档图 FAISS 会回退到用户目录第二数据根；"
+                  "请在 .env 将 AICOURSE_ENGINE_DATA_DIR 指向纯 ASCII 目录")
     status = status_snapshot()
     # `--only` 接受能力名或进程名：kg/retrieval/ft 与旧别名 deepgraph/rag 都解析到 hub。
     requested = [CAPABILITY_ALIASES.get(name, name) for name in (only or ORDER)]

@@ -9,9 +9,10 @@ from .pipeline import persistence
 def relocate_data_dir_if_non_ascii() -> None:
     """FAISS 的 C++ 文件 API 在含中文的绝对路径上必然读写失败。
 
-    persistence.py 以模块常量计算数据目录——这里仅在**非 ASCII 安装路径**下把这些
-    模块常量重定位到用户目录下的 ASCII 路径（等价于把服务安装到纯 ASCII 目录，
-    属部署配置）；ASCII 路径下保持原样。
+    首选做法是在 `.env` 把 `AICOURSE_ENGINE_DATA_DIR` 显式指向纯 ASCII 目录，
+    让三能力共享一个可备份的统一根；这里只作为未配置时的最后兜底：把文档图
+    模块常量重定位到用户目录下的 ASCII 路径，并打印提示，避免把“统一根”悄悄
+    换成第二个数据根。
     """
     try:
         persistence.ensure_dirs()

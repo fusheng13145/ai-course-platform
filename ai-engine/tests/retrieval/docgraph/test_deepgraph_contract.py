@@ -19,14 +19,31 @@ def test_health_shape():
     resp = client.get("/api/v1/deepgraph/health")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "ok"
-    assert set(body.keys()) >= {"status", "engine", "neo4j", "ollama", "courses_indexed"}
+    assert set(body.keys()) >= {
+        "status", "engine", "neo4j", "ollama",
+        "documents_count", "courses_indexed", "pipelines_loaded",
+    }
     engine = body["engine"]
     assert set(engine.keys()) >= {
         "available", "dep_errors", "provider", "provider_detail", "model",
         "embeddings_model", "cross_encoder", "reranker_loaded",
     }
     assert isinstance(engine["available"], bool)
+
+
+def test_health_reports_disk_documents_not_loaded_pipelines(monkeypatch):
+    """磁盘有文档但尚未加载管道时，health 必须如实给出两组事实，不能让人误读为“无索引”。"""
+    monkeypatch.setattr(api_server.persistence, "list_documents", lambda: [
+        "course4178_教材.pdf", "course4178_实验指导.docx", "orphan.txt",
+    ])
+    monkeypatch.setattr(api_server.pipeline_cache, "PIPELINES", {})
+
+    body = client.get("/api/v1/deepgraph/health").json()
+
+    assert body["documents_count"] == 3
+    assert body["courses_indexed"] == [4178]
+    assert body["pipelines_loaded"] == []
+    assert "documents" not in body, "health 免认证，不得暴露逐文档文件名清单"
 
 
 # ---------------- 服务间内部认证（三能力共用同一守卫） ----------------

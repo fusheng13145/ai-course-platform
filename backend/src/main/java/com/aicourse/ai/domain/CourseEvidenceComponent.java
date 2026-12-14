@@ -120,7 +120,8 @@ public class CourseEvidenceComponent {
         List<RagSource> primary = retrieve(query, courseId, topK);
         Set<String> allowedNames = visibleDocumentNames(courseId);
         List<RagSource> deepgraph = filterSources(
-                deepgraphSources(query, courseId, topK, primary), allowedNames, MAX_DEEPGRAPH_SOURCES);
+                deepgraphSources(query, courseId, topK, allowedNames, primary), allowedNames,
+                MAX_DEEPGRAPH_SOURCES);
         if (deepgraph.isEmpty()) {
             return primary;
         }
@@ -154,7 +155,8 @@ public class CourseEvidenceComponent {
         List<RagSource> primaryResults = primary != null && primary.engineReady() && primary.results() != null
                 ? filterSources(primary.results(), allowedNames, topK) : List.of();
         List<RagSource> deepgraph = filterSources(
-                deepgraphSources(query, courseId, topK, primaryResults), allowedNames, MAX_DEEPGRAPH_SOURCES);
+                deepgraphSources(query, courseId, topK, allowedNames, primaryResults), allowedNames,
+                MAX_DEEPGRAPH_SOURCES);
         if (primaryResults.isEmpty() && deepgraph.isEmpty()) {
             // 主引擎应答原样透传（可能为 null/UNAVAILABLE/ENGINE 空命中），不得伪造 ENGINE
             return primary != null ? primary : new RagRetrievalResult(null,
@@ -240,15 +242,22 @@ public class CourseEvidenceComponent {
                 .toList();
     }
 
-    /** 调 8501 deepgraph_rag 检索并转成 {@link RagSource}（含去重与上限），异常/未启用一律空列表。 */
+    /**
+     * 调文档图策略检索并转成 {@link RagSource}（含去重与上限），异常/未启用一律空列表。
+     * <p>学生视角把文档白名单一并下推给引擎，让过滤发生在 topK 截断之前；Java 侧仍由
+     * {@link #filterSources} 兜底，引擎版本滞后或字段被忽略时不会放大可见范围。</p>
+     */
     private List<RagSource> deepgraphSources(String query, Long courseId, int topK,
+                                             Set<String> allowedNames,
                                              List<RagSource> existing) {
         if (deepGraphRagService == null || courseId == null
                 || query == null || query.isBlank() || topK <= 0) {
             return List.of();
         }
         try {
-            DeepGraphRetrievalResult result = deepGraphRagService.retrieveTyped(query, courseId, topK);
+            DeepGraphRetrievalResult result = allowedNames == null
+                    ? deepGraphRagService.retrieveTyped(query, courseId, topK)
+                    : deepGraphRagService.retrieveTyped(query, courseId, topK, allowedNames);
             if (result == null || !result.engineReady() || result.results() == null) {
                 return List.of();
             }

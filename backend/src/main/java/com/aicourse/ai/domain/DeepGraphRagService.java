@@ -2,6 +2,8 @@ package com.aicourse.ai.domain;
 
 import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrievalResult;
 
+import java.util.Set;
+
 /**
  * DeepGraph RAG 服务接口（检索能力的文档图策略；Engine Hub 8600）。
  * <p>
@@ -13,7 +15,7 @@ import com.aicourse.integration.deepgraph.DeepGraphRagContract.DeepGraphRetrieva
  */
 public interface DeepGraphRagService {
 
-    /** 健康检查：true 表示 8501 服务可达。 */
+    /** 健康检查：true 表示 Engine Hub 8600 的文档图策略可达。 */
     boolean healthCheck();
 
     /** 健康状态 JSON（含 enabled 与可达性，运维/前端降级提示用）。 */
@@ -25,13 +27,23 @@ public interface DeepGraphRagService {
      */
     DeepGraphRetrievalResult retrieveTyped(String query, Long courseId, int topK);
 
+    /**
+     * 带学生可见文档白名单的检索：过滤下推到引擎，发生在 topK 截断之前。
+     * <p>{@code documentNames=null} 表示不收窄（教师/管理员）；空集合表示无可见文档，
+     * 必须 fail-closed。默认实现保持旧行为，供未支持白名单的实现平滑降级。</p>
+     */
+    default DeepGraphRetrievalResult retrieveTyped(String query, Long courseId, int topK,
+                                                   Set<String> documentNames) {
+        return retrieveTyped(query, courseId, topK);
+    }
+
     /** 检索（JSON 透传，管理面板/调试用）。 */
     String retrieve(String query, Long courseId, int topK);
 
     /** 文档入库（整篇文本走原实现 process_documents 全链路），返回 JSON。 */
     String ingest(Long courseId, String documentName, String content);
 
-    /** 二进制文档入库（PDF/DOCX/TXT 原文，raw body 转发 8501），返回 JSON。 */
+    /** 二进制文档入库（PDF/DOCX/TXT 原文，raw body 转发 Engine Hub 8600），返回 JSON。 */
     String ingestFile(Long courseId, String documentName, byte[] content, String contentType);
 
     /** 课程文档列表 JSON（courseId 为空时由控制器层先做权限收口）。 */

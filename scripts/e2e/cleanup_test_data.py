@@ -62,7 +62,6 @@ if ids:
         "teaching_classes": f"course_id in ({ids})",
     }
     sql = ["set foreign_key_checks=0;"]
-    sql = ["set foreign_key_checks=0;"]
     for table, cond in conds.items():
         if cond:
             sql.append(f"delete from {DB}.{table} where {cond};")

@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
  * <p>
  * 按 {@code deepgraph-rag.enabled} 委派到契约实现：
  * <ul>
- *   <li>{@code true} → {@link HttpDeepGraphRagProvider}：HTTP 对接 Python deepgraph_rag 8501；</li>
+ *   <li>{@code true} → {@link HttpDeepGraphRagProvider}：HTTP 对接 Engine Hub 8600 的文档图策略；</li>
  *   <li>{@code false}（默认）→ {@link DisabledDeepGraphRagProvider}：返回 503，问答链静默忽略，
  *       与未集成前的行为完全一致（该服务是<b>增量</b>检索源，不改变既有 8002 主链）。</li>
  * </ul>
@@ -76,7 +76,7 @@ public class DeepGraphRagServiceImpl implements DeepGraphRagService {
                 : new DisabledDeepGraphRagProvider();
         this.knowledgePointService = knowledgePointService;
         this.knowledgePointRelationService = knowledgePointRelationService;
-        log.info("[DeepGraphRAG] engine={} baseUrl={}", enabled ? "python(8501)" : "disabled", enabled ? baseUrl : "-");
+        log.info("[DeepGraphRAG] engine={} baseUrl={}", enabled ? "python(8600)" : "disabled", enabled ? baseUrl : "-");
     }
 
     @Override
@@ -94,6 +94,13 @@ public class DeepGraphRagServiceImpl implements DeepGraphRagService {
     @Override
     public DeepGraphRetrievalResult retrieveTyped(String query, Long courseId, int topK) {
         return provider.retrieve(new DeepGraphRetrieveRequest(query, courseId, topK));
+    }
+
+    @Override
+    public DeepGraphRetrievalResult retrieveTyped(String query, Long courseId, int topK,
+                                                  Set<String> documentNames) {
+        List<String> names = documentNames == null ? null : new ArrayList<>(documentNames);
+        return provider.retrieve(new DeepGraphRetrieveRequest(query, courseId, topK, names));
     }
 
     @Override

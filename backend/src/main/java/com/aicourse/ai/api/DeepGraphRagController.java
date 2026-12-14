@@ -58,7 +58,7 @@ public class DeepGraphRagController {
         this.courseAccessControl = courseAccessControl;
     }
 
-    /** 引擎健康探测（enabled + 8501 可达性，运维与前端降级提示用）。 */
+    /** 引擎健康探测（enabled + Engine Hub 8600 可达性，运维与前端降级提示用）。 */
     @GetMapping("/health")
     public ResponseEntity<JsonNode> health() {
         // 不套 ApiResponse：健康语义对编排探针与告警最友好的形态就是裸 JSON
@@ -82,7 +82,7 @@ public class DeepGraphRagController {
 
     /**
      * 上传 PDF/DOCX/TXT 原文入库（教师/管理员，且教师须是本课程）。
-     * <p>Java 只做课程 ACL 与容器魔数校验，不把二进制文本化；字节以 raw body 转发 8501，
+     * <p>Java 只做课程 ACL 与容器魔数校验，不把二进制文本化；字节以 raw body 转发 Engine Hub 8600，
      * 由引擎侧 load_single_file 解析。限制：50MB（与 spring.servlet.multipart 对齐）。</p>
      */
     @PostMapping("/documents/upload")

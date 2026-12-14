@@ -19,7 +19,7 @@ import java.util.List;
  * <ul>
  *   <li>{@link DisabledDeepGraphRagProvider} —— 默认占位（{@code deepgraph-rag.enabled=false}），
  *       所有方法返回 503 降级，问答链自动忽略本引擎；</li>
- *   <li>{@link HttpDeepGraphRagProvider} —— 远端实现，按 {@link ContractPaths} 调用 8501 的
+ *   <li>{@link HttpDeepGraphRagProvider} —— 远端实现，按 {@link ContractPaths} 调用 Engine Hub 8600 的
  *       {@code /api/v1/deepgraph/*} 契约。</li>
  * </ul>
  * </p>
@@ -41,7 +41,7 @@ import java.util.List;
  */
 public interface DeepGraphRagContract {
 
-    /** 引擎健康检查。占位实现返回 false；启用远端时返回 8501 可达性。 */
+    /** 引擎健康检查。占位实现返回 false；启用远端时返回 Engine Hub 8600 可达性。 */
     HealthStatus healthCheck();
 
     /**
@@ -55,7 +55,7 @@ public interface DeepGraphRagContract {
 
     /**
      * 二进制文档入库（PDF/DOCX/TXT 原文，不做 Java 侧文本化）：
-     * 以 raw body POST 到 8501 的 {@code ingest-file}，解析仍由引擎侧 load_single_file 完成。
+     * 以 raw body POST 到 Engine Hub 8600 的 {@code ingest-file}，解析仍由引擎侧 load_single_file 完成。
      */
     DeepGraphIngestResult ingestFile(Long courseId, String documentName,
                                      byte[] content, String contentType);
@@ -86,7 +86,12 @@ public interface DeepGraphRagContract {
     }
 
     /** 检索请求。 */
-    record DeepGraphRetrieveRequest(String query, Long courseId, int topK) {
+    record DeepGraphRetrieveRequest(String query, Long courseId, int topK, List<String> documentNames) {
+
+        /** 兼容旧调用方（管理面板/调试）：不携带文档白名单时保持历史行为。 */
+        public DeepGraphRetrieveRequest(String query, Long courseId, int topK) {
+            this(query, courseId, topK, null);
+        }
     }
 
     /** 召回来源（引用片段；retrieval 为召回通道标记）。 */

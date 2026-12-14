@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 /**
  * DeepGraph RAG <b>HTTP 远端实现</b>（经 {@code deepgraph-rag.enabled=true} 启用）。
  * <p>
- * 按 {@link ContractPaths} 调用 Python deepgraph_rag 微服务（8501）的
+ * 按 {@link ContractPaths} 调用 Engine Hub 8600 的文档图策略
  * {@code /api/v1/deepgraph/*} 契约，复用 Sentinel 资源 {@code deepgraph:http}（流控 + 慢调用熔断）
  * 与带重试机制（读超时/连接拒绝/503 不重试，口径与 {@code HttpRagProvider} 一致——
  * 三者重试只会把问答端到端拖长）。服务不可达时由 fallback 返回 503 降级占位，
@@ -81,7 +81,7 @@ public class HttpDeepGraphRagProvider implements DeepGraphRagContract {
     }
 
     /**
-     * 把 Java 侧 traceId（{@code TraceIdFilter} 写入的 MDC 键）与当前登录身份透传到 8501。
+     * 把 Java 侧 traceId（{@code TraceIdFilter} 写入的 MDC 键）与当前登录身份透传到 Engine Hub 8600。
      * 仅用于日志关联/审计，Python 端不据此做课程权限判定；课程 ACL 仍在 Java 控制器完成。
      */
     private void applyIdentityHeaders(HttpHeaders headers) {
@@ -118,6 +118,11 @@ public class HttpDeepGraphRagProvider implements DeepGraphRagContract {
                 body.put(ContractPaths.F_COURSE_ID, request.courseId());
             }
             body.put(ContractPaths.F_TOP_K, request.topK());
+            // 学生视角的文档白名单：由 Java 权限层生成，引擎在候选截断前过滤。
+            // 空列表也要发送（语义是“无可见文档”），不能省略成不限制。
+            if (request.documentNames() != null) {
+                body.put(ContractPaths.F_DOCUMENT_NAMES, request.documentNames());
+            }
             String raw = restClient.post().uri(ContractPaths.DEEPGRAPH_RETRIEVE)
                     .headers(this::applyIdentityHeaders)
                     .body(body).retrieve().body(String.class);
@@ -507,7 +512,7 @@ public class HttpDeepGraphRagProvider implements DeepGraphRagContract {
                 } catch (Exception e) {
                     lastException = e;
                     if (DownstreamRetrySupport.isReadTimeout(e) || DownstreamRetrySupport.isConnectFailure(e) || DownstreamRetrySupport.isServiceUnavailable(e)) {
-                        // 读超时 / 连接拒绝（8501 未启动）/ HTTP 503：不重试，直接降级
+                        // 读超时 / 连接拒绝（Engine Hub 8600 未启动）/ HTTP 503：不重试，直接降级
                         break;
                     }
                     if (i < maxRetries) {
