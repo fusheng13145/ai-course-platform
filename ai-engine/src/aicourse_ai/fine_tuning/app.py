@@ -1,18 +1,15 @@
 """LoRA 微调 FastAPI 应用装配。
 
-路由契约在 ``routes.py``；本模块只负责创建 app、内部认证与存储损坏降级。
+路由契约在 ``api.py``；本模块只负责创建 app、共享 HTTP 边界与存储损坏降级。
 """
 from __future__ import annotations
 
-import os
-
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from ..core.http import install_internal_auth, install_unhandled_degrade
 from . import service as lora_engine
 from .api import router
-
-INTERNAL_KEY_HEADER = "X-Internal-Key"
 
 
 def _on_corrupt(_request, exc):
@@ -23,19 +20,9 @@ def _on_corrupt(_request, exc):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Course Fine-Tune Service", version="0.1.0")
-
-    @app.middleware("http")
-    async def _internal_auth_guard(request: Request, call_next):
-        expected = (os.getenv("INTERNAL_API_KEY") or "").strip()
-        if expected and not request.url.path.endswith("/health"):
-            if request.headers.get(INTERNAL_KEY_HEADER) != expected:
-                return JSONResponse(
-                    status_code=401,
-                    content={"code": 401, "message": "缺少或错误的 X-Internal-Key（服务间内部认证）"},
-                )
-        return await call_next(request)
-
+    install_internal_auth(app)
     app.add_exception_handler(lora_engine.StoreCorruptedError, _on_corrupt)
+    install_unhandled_degrade(app, "微调服务内部错误，已按降级契约返回")
     app.include_router(router)
     return app
 

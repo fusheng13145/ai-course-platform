@@ -10,7 +10,8 @@ from typing import Dict, List
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-INTERNAL_KEY_HEADER = "X-Internal-Key"
+from ..core.http import INTERNAL_KEY_HEADER  # noqa: F401 - 兼容既有导入面
+
 TRACE_HEADER = "X-Trace-Id"
 USER_HEADER = "X-User-Id"
 

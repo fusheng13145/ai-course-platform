@@ -14,6 +14,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from ..core.http import auth_rejection
 from . import api as routes
 from . import rate_limit as guard
 
@@ -34,28 +35,13 @@ def create_app() -> FastAPI:
             expected = (os.getenv("INTERNAL_API_KEY") or "").strip()
             auth_mode = (os.getenv("DG_INTERNAL_AUTH_MODE", "optional") or "optional").strip().lower()
             if not health:
-                if not expected:
-                    if auth_mode == "required":
-                        return JSONResponse(
-                            status_code=503,
-                            content={
-                                "code": 503,
-                                "mode": "UNAVAILABLE",
-                                "message": "服务间认证已启用但 INTERNAL_API_KEY 未配置",
-                                "error": "INTERNAL_API_KEY is required but empty",
-                                "trace_id": guard.TRACE_ID.get(),
-                            },
-                        )
-                elif request.headers.get(guard.INTERNAL_KEY_HEADER) != expected:
-                    return JSONResponse(
-                        status_code=401,
-                        content={
-                            "code": 401,
-                            "mode": "UNAVAILABLE",
-                            "message": "缺少或错误的 X-Internal-Key（服务间内部认证）",
-                            "trace_id": guard.TRACE_ID.get(),
-                        },
-                    )
+                rejection = auth_rejection(
+                    request,
+                    required=not expected and auth_mode == "required",
+                    trace_id=guard.TRACE_ID.get(),
+                )
+                if rejection is not None:
+                    return rejection
                 if guard._rate_limited(
                     guard._client_identity(request), time.monotonic(), request.url.path
                 ):

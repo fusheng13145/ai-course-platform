@@ -12,7 +12,8 @@
 3. **依赖方向单向。** `组合根 -> capability app -> capability api -> service -> core`；
    能力之间不互相 import，跨能力协作只走显式桥接模块（`docgraph/kg_bridge.py`）。
 4. **组合根只做装配。** `app.py` 只负责前缀分发、能力开关与健康汇总，不含业务逻辑；
-   检索能力的认证、限流与异常信封只在 `retrieval/app.py` 装配一次。
+   三个能力的内部认证与未处理异常信封统一在 `core/http.py`，检索的限流/trace 只在
+   `retrieval/app.py` 装配一次。
 5. **契约不变。** Java 侧仍以 `/api/v1/graph`、`/api/v1/rag`、`/api/v1/deepgraph`、
    `/api/v1/fine-tune`、`/weights` 访问，路径、字段、降级语义逐字保持。
 
@@ -24,7 +25,8 @@ ai-engine/
 │  ├─ app.py                         # 组合根：前缀分发 + 健康汇总
 │  ├─ main.py                        # uvicorn 入口 aicourse_ai.main:app
 │  ├─ core/
-│  │  └─ paths.py                    # 运行数据目录裁决（唯一事实源）
+│  │  ├─ paths.py                    # 运行数据目录裁决（唯一事实源）
+│  │  └─ http.py                     # 三能力共享：内部认证 / 健康豁免 / 503 信封
 │  ├─ knowledge_graph/               # 能力 1：课程知识图谱
 │  │  ├─ api.py
 │  │  ├─ app.py
@@ -34,8 +36,8 @@ ai-engine/
 │  │  └─ irem.py                     # 关系分类
 │  ├─ retrieval/                     # 能力 2：检索（一个能力，两种策略）
 │  │  ├─ api.py                      # 只汇总路由，不装配中间件
-│  │  ├─ app.py                      # 唯一一次装配：认证 / 限流 / trace / 信封
-│  │  ├─ rate_limit.py               # 能力级：内部认证、限流与降级信封
+│  │  ├─ app.py                      # 唯一一次装配：限流 / trace / 信封（认证走 core/http）
+│  │  ├─ rate_limit.py               # 能力级：限流、身份/追踪透传与降级信封
 │  │  ├─ kernel/                     # 两种策略共用的检索内核
 │  │  │  ├─ source.py                # Chunk/SearchHit、来源适配与权限过滤
 │  │  │  ├─ chunking.py              # 分块与 BM25 分词（参数区分策略）
@@ -69,7 +71,7 @@ ai-engine/
 │  │        └─ persistence.py
 │  └─ fine_tuning/                   # 能力 3：LoRA 微调
 │     ├─ api.py                      # HTTP 契约（§37 八条 + 数据集/语料附加六条）
-│     ├─ app.py                      # 子应用装配与内部认证
+│     ├─ app.py                      # 子应用装配（共享 HTTP 边界）
 │     ├─ service.py                  # 用例门面：只重导出，不持有实现
 │     ├─ config.py                   # 配置校验、基座别名、重依赖可用性
 │     ├─ state.py                    # 数据集/任务表、按天序号、模型缓存、取消标志
@@ -156,6 +158,8 @@ python -m uvicorn aicourse_ai.main:app --host 0.0.0.0 --port 8600
   会拒绝实现重新长回 `service.py`，也拒绝实现模块反向依赖门面。
 - 文档图谱检索已贯通 `document_names` 白名单：HTTP 字段 → `query_service` 映射为内部文档名
   → `retrieve_documents` 与统一内核；空列表 fail-closed，旧的单数 `document_name` 继续兼容。
+- 三个能力子应用共用的内部认证、健康探针豁免与未处理异常 503 信封已收口到 `core/http.py`；
+  微调子应用此前缺失通用异常兜底，现与 KG/检索一致，不再把裸 500 交给 Java 侧重试。
 
 尚未完成、需后续批次：
 
