@@ -54,8 +54,13 @@ public class SearchServiceImpl implements SearchService {
     }
 
     @Override
-    public List<Map<String, Object>> search(String keyword, List<String> types, Long userId, int limit) {
+    public List<Map<String, Object>> search(String keyword, List<String> types, Long userId, int limit,
+                                            SearchScope scope) {
         if (keyword == null || keyword.isBlank() || limit <= 0) {
+            return Collections.emptyList();
+        }
+        // fail-closed：没有显式范围说明调用方忘了传，宁可返回空也不做全库扫描。
+        if (scope == null) {
             return Collections.emptyList();
         }
         String kw = keyword.trim();
@@ -63,16 +68,20 @@ public class SearchServiceImpl implements SearchService {
         if (kwTokens.isEmpty()) {
             return Collections.emptyList();
         }
+        List<Long> courseIds = scope.courseIds();
+        // 无可见课程只掐「课程轴」的三类内容；笔记是本人私产，不随课程范围一起清零。
+        boolean noCourseContent = courseIds != null && courseIds.isEmpty();
 
         List<Hit> hits = new ArrayList<>();
-        if (types == null || types.isEmpty() || types.contains("knowledge")) {
-            hits.addAll(searchKnowledge(kw, kwTokens));
+        if (!noCourseContent && (types == null || types.isEmpty() || types.contains("knowledge"))) {
+            hits.addAll(searchKnowledge(kw, kwTokens, courseIds));
         }
-        if (types == null || types.isEmpty() || types.contains("question")) {
-            hits.addAll(searchQuestions(kw, kwTokens));
+        if (!noCourseContent && scope.allowQuestionBank()
+                && (types == null || types.isEmpty() || types.contains("question"))) {
+            hits.addAll(searchQuestions(kw, kwTokens, courseIds));
         }
-        if (types == null || types.isEmpty() || types.contains("course")) {
-            hits.addAll(searchCourses(kw, kwTokens));
+        if (!noCourseContent && (types == null || types.isEmpty() || types.contains("course"))) {
+            hits.addAll(searchCourses(kw, kwTokens, courseIds));
         }
         if (types != null && types.contains("note") && userId != null) {
             hits.addAll(searchNotes(kw, kwTokens, userId));
@@ -89,13 +98,17 @@ public class SearchServiceImpl implements SearchService {
 
     // ---------------- 分类型检索 ----------------
 
-    private List<Hit> searchKnowledge(String kw, Set<String> kwTokens) {
-        List<KnowledgePoint> list = knowledgePointService.list(
-                new LambdaQueryWrapper<KnowledgePoint>()
-                        .like(KnowledgePoint::getName, kw)
-                        .or()
-                        .like(KnowledgePoint::getDescription, kw)
-                        .orderByDesc(KnowledgePoint::getCreatedAt));
+    private List<Hit> searchKnowledge(String kw, Set<String> kwTokens, List<Long> courseIds) {
+        LambdaQueryWrapper<KnowledgePoint> wrapper = new LambdaQueryWrapper<>();
+        // 先 OR 再 AND：不分组会让 course_id 只挂到最后一个 OR 分支上，等于没过滤。
+        wrapper.and(w -> w.like(KnowledgePoint::getName, kw)
+                .or()
+                .like(KnowledgePoint::getDescription, kw));
+        if (courseIds != null) {
+            wrapper.in(KnowledgePoint::getCourseId, courseIds);
+        }
+        wrapper.orderByDesc(KnowledgePoint::getCreatedAt);
+        List<KnowledgePoint> list = knowledgePointService.list(wrapper);
         List<Hit> hits = new ArrayList<>();
         for (KnowledgePoint kp : list) {
             double nameHit = hitRate(kwTokens, tokenize(kp.getName()));
@@ -109,11 +122,14 @@ public class SearchServiceImpl implements SearchService {
         return hits;
     }
 
-    private List<Hit> searchQuestions(String kw, Set<String> kwTokens) {
-        List<Question> list = questionService.list(
-                new LambdaQueryWrapper<Question>()
-                        .like(Question::getContent, kw)
-                        .orderByDesc(Question::getCreatedAt));
+    private List<Hit> searchQuestions(String kw, Set<String> kwTokens, List<Long> courseIds) {
+        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        wrapper.like(Question::getContent, kw);
+        if (courseIds != null) {
+            wrapper.in(Question::getCourseId, courseIds);
+        }
+        wrapper.orderByDesc(Question::getCreatedAt);
+        List<Question> list = questionService.list(wrapper);
         List<Hit> hits = new ArrayList<>();
         for (Question q : list) {
             String content = stripHtml(q.getContent());
@@ -128,15 +144,18 @@ public class SearchServiceImpl implements SearchService {
         return hits;
     }
 
-    private List<Hit> searchCourses(String kw, Set<String> kwTokens) {
-        List<Course> list = courseService.list(
-                new LambdaQueryWrapper<Course>()
-                        .like(Course::getName, kw)
-                        .or()
-                        .like(Course::getCode, kw)
-                        .or()
-                        .like(Course::getDescription, kw)
-                        .orderByDesc(Course::getCreatedAt));
+    private List<Hit> searchCourses(String kw, Set<String> kwTokens, List<Long> courseIds) {
+        LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+        wrapper.and(w -> w.like(Course::getName, kw)
+                .or()
+                .like(Course::getCode, kw)
+                .or()
+                .like(Course::getDescription, kw));
+        if (courseIds != null) {
+            wrapper.in(Course::getId, courseIds);
+        }
+        wrapper.orderByDesc(Course::getCreatedAt);
+        List<Course> list = courseService.list(wrapper);
         List<Hit> hits = new ArrayList<>();
         for (Course c : list) {
             double nameHit = hitRate(kwTokens, tokenize(c.getName()));

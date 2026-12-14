@@ -19,7 +19,9 @@ public interface SearchService {
      * @param types   参与检索的类型子集（knowledge / question / course / note）
      * @param userId  当前用户ID（note 类型仅检索本人笔记）
      * @param limit   返回条数上限
+     * @param scope   可见范围（课程收窄 + 是否允许题库）；为 null 时 fail-closed 返回空
      * @return 结果列表项：{type, id, title, snippet, score}
      */
-    List<Map<String, Object>> search(String keyword, List<String> types, Long userId, int limit);
+    List<Map<String, Object>> search(String keyword, List<String> types, Long userId, int limit,
+                                     SearchScope scope);
 }

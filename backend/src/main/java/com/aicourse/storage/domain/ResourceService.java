@@ -47,6 +47,17 @@ public interface ResourceService extends IService<Resource> {
     Page<Resource> searchResources(String keyword, Long courseId, int page, int size);
 
     /**
+     * 学生视角的资源搜索：教学班范围在 SQL 层收窄，分页与 total 同口径。
+     *
+     * <p>历史实现是先按全班分页、再在内存里剔除其他教学班资源并把 {@code total} 改成
+     * 「本页可见条数」——总数为页内数、翻页还可能整页空白（SC-03 残余：搜索跨页 total 口径）。
+     * 可见规则只有一条：{@code teaching_class_id IS NULL}（全班共享）或等于本人所在教学班。</p>
+     *
+     * @param classId 学生在本课程的教学班；为 null 表示未进班，只能看全班共享资源
+     */
+    Page<Resource> searchResourcesForStudent(String keyword, Long courseId, Long classId, int page, int size);
+
+    /**
      * 按可读课程集合搜索（无显式 courseId 的管理员作用域读面）。
      * @param readableCourseIds 允许的课程ID集合；null 表示校级全平台，空集合返回空页
      */

@@ -154,12 +154,14 @@ public class ResourceController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(ApiResponse.error(ApiCode.FORBIDDEN, "无权访问该课程资源"));
         }
-        Page<Resource> result = resourceService.searchResources(keyword, courseId, page, size);
+        Page<Resource> result;
         if (resourceAccessSupport.isStudent(auth) && !resourceAccessSupport.isTeacher(auth)
                 && !resourceAccessSupport.isAdmin(auth)) {
-            List<Resource> visible = filterForStudent(result.getRecords(), courseId, auth);
-            result.setRecords(visible);
-            result.setTotal(visible.size());
+            // 学生：教学班可见性在 SQL 层收窄，避免「先分页后过滤」导致 total 只剩本页条数
+            Long classId = resourceAccessSupport.studentTeachingClassId(courseId, auth);
+            result = resourceService.searchResourcesForStudent(keyword, courseId, classId, page, size);
+        } else {
+            result = resourceService.searchResources(keyword, courseId, page, size);
         }
         return ResponseEntity.ok(ApiResponse.success(
                 PageSupport.toPage(result, ResourceVOs.ResourceVO::from)));

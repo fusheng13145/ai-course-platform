@@ -29,8 +29,11 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -208,17 +211,19 @@ class ResourceEndpointAclTest extends ControllerTestBase {
     }
 
     @Test
-    @DisplayName("searchResources：指定 courseId 且已报名学生 -> 200")
+    @DisplayName("searchResources：指定 courseId 且已报名学生 -> 走学生专用 SQL 收窄（分页与 total 同口径）")
     void search_withCourseId_studentEnrolled_ok() throws Exception {
         when(courseService.getById(COURSE_ID)).thenReturn(courseOf(TEACHER_ID));
         when(courseEnrollmentService.hasApprovedEnrollment(STUDENT_ID, COURSE_ID)).thenReturn(true);
-        when(resourceService.searchResources(eq("ppt"), eq(COURSE_ID), eq(1), eq(10)))
+        when(resourceService.searchResourcesForStudent(eq("ppt"), eq(COURSE_ID), any(), eq(1), eq(10)))
                 .thenReturn(new Page<>());
 
         mockMvc.perform(get("/resources/search").param("keyword", "ppt")
                         .param("courseId", String.valueOf(COURSE_ID))
                         .with(withUser(STUDENT_ID, "STUDENT")))
                 .andExpect(status().isOk());
+        verify(resourceService).searchResourcesForStudent(eq("ppt"), eq(COURSE_ID), any(), eq(1), eq(10));
+        verify(resourceService, never()).searchResources(any(), any(), anyInt(), anyInt());
     }
 
     // ===================== 上传对象级 ACL（#5 回归） =====================

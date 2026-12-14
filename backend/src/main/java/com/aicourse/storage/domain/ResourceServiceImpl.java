@@ -101,6 +101,23 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
     }
 
     @Override
+    public Page<Resource> searchResourcesForStudent(String keyword, Long courseId, Long classId,
+                                                    int page, int size) {
+        Page<Resource> pageParam = new Page<>(page, size);
+        LambdaQueryWrapper<Resource> queryWrapper = new LambdaQueryWrapper<Resource>()
+                .and(w -> w.like(Resource::getFileName, keyword)
+                        .or()
+                        .like(Resource::getDescription, keyword))
+                .eq(courseId != null, Resource::getCourseId, courseId)
+                .ne(Resource::getModerationStatus, Resource.MODERATION_HIDDEN)
+                // 教学班可见性下沉到 SQL：分页与 total 才是同一口径
+                .and(w -> w.isNull(Resource::getTeachingClassId)
+                        .or(classId != null, inner -> inner.eq(Resource::getTeachingClassId, classId)))
+                .orderByDesc(Resource::getUploadTime);
+        return this.page(pageParam, queryWrapper);
+    }
+
+    @Override
     public Page<Resource> searchResourcesInCourses(String keyword, List<Long> readableCourseIds,
                                                    int page, int size) {
         if (readableCourseIds != null && readableCourseIds.isEmpty()) {

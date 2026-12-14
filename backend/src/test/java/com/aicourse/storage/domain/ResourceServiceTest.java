@@ -197,6 +197,54 @@ class ResourceServiceTest {
     }
 
     @Test
+    @DisplayName("学生搜索：教学班可见性进 SQL（全班共享 + 本班），total 不再被页内过滤改写")
+    void testSearchResourcesForStudent_classScoped() {
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""),
+                Resource.class);
+        Page<Resource> mockPage = new Page<>(1, 10);
+        mockPage.setRecords(Collections.singletonList(resource1));
+        mockPage.setTotal(7);
+        when(mapper.selectPage(any(Page.class), any())).thenReturn(mockPage);
+
+        Page<Resource> result = service.searchResourcesForStudent("lecture", 100L, 55L, 1, 10);
+
+        assertEquals(7, result.getTotal());
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper> captor =
+                ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(mapper).selectPage(any(Page.class), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("teaching_class_id"), "SQL 必须含教学班条件，实际=" + sql);
+        com.baomidou.mybatisplus.core.conditions.AbstractWrapper<?, ?, ?> aw =
+                (com.baomidou.mybatisplus.core.conditions.AbstractWrapper<?, ?, ?>) captor.getValue();
+        aw.getSqlSegment();
+        assertTrue(aw.getParamNameValuePairs().containsValue(55L), "本班 ID 必须进参数");
+    }
+
+    @Test
+    @DisplayName("学生搜索：未进班（classId=null）只放行全班共享资源")
+    void testSearchResourcesForStudent_noClass_onlyShared() {
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""),
+                Resource.class);
+        when(mapper.selectPage(any(Page.class), any())).thenReturn(new Page<>(1, 10));
+
+        service.searchResourcesForStudent("lecture", 100L, null, 1, 10);
+
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper> captor =
+                ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(mapper).selectPage(any(Page.class), captor.capture());
+        com.baomidou.mybatisplus.core.conditions.AbstractWrapper<?, ?, ?> aw =
+                (com.baomidou.mybatisplus.core.conditions.AbstractWrapper<?, ?, ?>) captor.getValue();
+        aw.getSqlSegment();
+        assertTrue(aw.getParamNameValuePairs().values().stream()
+                        .noneMatch(v -> v instanceof Long && (Long) v == 55L),
+                "未进班时不应带入任何班级 ID");
+    }
+
+    @Test
     @DisplayName("资源搜索-按可读课程集合：空集合直接返回空页，不触达 Mapper")
     void testSearchResourcesInCourses_emptyScope() {
         Page<Resource> result = service.searchResourcesInCourses("lecture", List.of(), 1, 10);
