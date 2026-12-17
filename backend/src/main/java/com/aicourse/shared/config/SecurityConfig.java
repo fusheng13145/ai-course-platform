@@ -317,9 +317,11 @@ public class SecurityConfig {
                     // 学生可用的 AI 交互端点（智能问答 / 纠错 / 润色）：任意已登录角色均可调用，
                     // 不受下方「资源写操作限教师/管理员」规则约束，否则学生无法使用 AI 助教与笔记润色。
                     auth.requestMatchers(HttpMethod.POST,
-                                    "/ai/qa/ask", "/ai/qa/global/ask", "/ai/qa/continue",
+                                    "/ai/qa/ask", "/ai/qa/global/ask", "/ai/qa/continue", "/ai/qa/graph-constrained",
                                     "/ai/essay/correct", "/ai/essay/polish")
                             .authenticated();
+                    // 错题变式作答：学生写自己的掌握度，控制器校验角色与本人数据
+                    auth.requestMatchers(HttpMethod.POST, "/questions/variants/*/attempt").authenticated();
 
                     // 学习路径规划：只读图查询（本地 BFS 或 KG 引擎多跳，不写库），
                     // 学生端「学习路径」依赖该端点；不适用下方「资源写操作限教师/管理员」规则。
@@ -396,6 +398,7 @@ public class SecurityConfig {
                 "/auth/**",
                 // D-06：开放 API 由控制器校验 X-API-Key，不走 JWT 会话
                 "/open-api/v1/**",
+                "/courses/catalog/**",
                 "/common/verify-code",
                 "/common/feature-roadmap",
                 // 修复 F-01：取消 /uploads/** 免认证。静态资源此前 permitAll，任意匿名用户

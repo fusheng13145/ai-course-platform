@@ -79,6 +79,12 @@ public class ExamPaper {
      */
     private LocalDateTime endTime;
 
+    /** 入场截止：开考后多少分钟截止入场，0 表示不限（L1-03） */
+    private Integer entryDeadlineMinutes;
+
+    /** 补考成绩聚合规则：BEST / LAST（L1-03） */
+    private String makeupAggregate;
+
     /**
      * 试卷总分
      */

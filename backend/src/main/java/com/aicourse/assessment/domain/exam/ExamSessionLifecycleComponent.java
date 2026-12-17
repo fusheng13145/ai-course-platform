@@ -93,6 +93,12 @@ public class ExamSessionLifecycleComponent {
         if (examPaper.getEndTime() != null && now.isAfter(examPaper.getEndTime())) {
             throw new BusinessException("考试已结束");
         }
+        // L1-03：入场截止（开考后 N 分钟），截止后拒绝新开会话
+        Integer entryDeadline = examPaper.getEntryDeadlineMinutes();
+        if (entryDeadline != null && entryDeadline > 0 && examPaper.getStartTime() != null
+                && now.isAfter(examPaper.getStartTime().plusMinutes(entryDeadline))) {
+            throw new BusinessException(com.aicourse.shared.web.ApiCode.FORBIDDEN, "已超过入场截止时间");
+        }
 
         // R2：不再对试卷行加 FOR UPDATE。原整卷锁让同一试卷的所有学生开考串行化，
         // 把「同学生双击」的冲突成本转嫁成全场排队。并发正确性改由数据库唯一键

@@ -133,5 +133,28 @@ DROP TABLE IF EXISTS open_api_webhooks;
 DROP TABLE IF EXISTS open_api_keys;
 DROP TABLE IF EXISTS tenants;
 
+-- V83__backlog_closure.sql（5A/5B 遗留能力表）
+DROP TABLE IF EXISTS lti_score_returns;
+DROP TABLE IF EXISTS integration_sync_jobs;
+DROP TABLE IF EXISTS scorm_records;
+DROP TABLE IF EXISTS push_subscriptions;
+DROP TABLE IF EXISTS course_join_applications;
+DROP TABLE IF EXISTS course_risk_thresholds;
+DROP TABLE IF EXISTS course_operation_reports;
+DROP TABLE IF EXISTS random_student_picks;
+DROP TABLE IF EXISTS classroom_rush_participants;
+DROP TABLE IF EXISTS discussion_rules;
+DROP TABLE IF EXISTS resource_recommendation_clicks;
+DROP TABLE IF EXISTS student_mastery;
+DROP TABLE IF EXISTS question_variants;
+DROP TABLE IF EXISTS question_grading_suggestions;
+DROP TABLE IF EXISTS chapter_unlock_exemptions;
+DROP TABLE IF EXISTS chapter_quiz_sessions;
+DROP TABLE IF EXISTS exam_attendance;
+DROP TABLE IF EXISTS grade_appeals;
+DROP TABLE IF EXISTS grade_final_snapshots;
+
 SET FOREIGN_KEY_CHECKS = 1;
+
+
 

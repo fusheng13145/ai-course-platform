@@ -29,7 +29,7 @@
 from __future__ import annotations
 
 import os
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -77,6 +77,8 @@ class RagSource(BaseModel):
     # 模型不声明会被 Pydantic 静默裁掉（2026-11-15 B5 实测，Java 侧因此读不到重排分）。
     retrieval: Optional[str] = None
     rerank_score: Optional[float] = None
+    # L2-05 句级证据链：页码/字符区间/片段序号；无精确元数据时仍返回近似 char 区间并标 precise=false
+    locator: Optional[Dict[str, Any]] = None
 
 
 class RagQueryResult(BaseModel):

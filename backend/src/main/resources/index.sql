@@ -1,3 +1,9 @@
+SET FOREIGN_KEY_CHECKS=0;
+DROP TABLE IF EXISTS open_api_webhook_deliveries;
+DROP TABLE IF EXISTS open_api_keys;
+DROP TABLE IF EXISTS open_api_webhooks;
+DROP TABLE IF EXISTS tenants;
+SET FOREIGN_KEY_CHECKS=1;
 -- ====================================================================
 -- AI 智能课程平台 · 数据库初始化脚本（统一版）
 -- ====================================================================
@@ -352,7 +358,8 @@ CREATE TABLE course_definitions (
   KEY idx_course_definitions_college (college_id) COMMENT '按学院查询课程库',
   KEY idx_course_definitions_status (status) COMMENT '按状态查询课程库',
   CONSTRAINT fk_course_definitions_college FOREIGN KEY (college_id) REFERENCES colleges(id) ON DELETE SET NULL,
-  CONSTRAINT fk_course_definitions_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  CONSTRAINT fk_course_definitions_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    visibility VARCHAR(16) NOT NULL DEFAULT 'COLLEGE'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程库：跨学期稳定的课程定义';;
 
 -- courses（V28 起为开课任务/offering）
@@ -522,7 +529,10 @@ CREATE TABLE course_groups (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
     UNIQUE KEY uk_course_groups_course_name (course_id, name) COMMENT '同课程内组名唯一',
-    KEY idx_course_groups_course (course_id, sort_order) COMMENT '按课程取组'
+    KEY idx_course_groups_course (course_id, sort_order) COMMENT '按课程取组',
+    leader_id BIGINT NULL,
+    teaching_class_id BIGINT NULL,
+    max_members INT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程固定分组';;
 
 -- course_group_members（V60）
@@ -574,7 +584,8 @@ CREATE TABLE group_task_submissions (
     PRIMARY KEY (id),
     UNIQUE KEY uk_gts_task_group (task_id, group_id) COMMENT '一个组每个任务一份提交',
     KEY idx_gts_task_status (task_id, status) COMMENT '按任务统计提交',
-    KEY idx_gts_course_group (course_id, group_id) COMMENT '按课程/组取提交'
+    KEY idx_gts_course_group (course_id, group_id) COMMENT '按课程/组取提交',
+    attachment_urls JSON NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='分组任务提交';;
 
 -- knowledge_point_resources（V62）
@@ -606,7 +617,9 @@ CREATE TABLE course_chapters (
   KEY idx_course_chapters_course_id (course_id) COMMENT '课程ID索引，用于查询课程所有章节',
   KEY idx_course_chapters_parent_id (parent_id) COMMENT '父章节ID索引，用于查询子章节',
   CONSTRAINT fk_course_chapters_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-  CONSTRAINT fk_course_chapters_parent FOREIGN KEY (parent_id) REFERENCES course_chapters(id) ON DELETE CASCADE
+  CONSTRAINT fk_course_chapters_parent FOREIGN KEY (parent_id) REFERENCES course_chapters(id) ON DELETE CASCADE,
+    unlock_mode VARCHAR(16) NULL,
+    unlock_threshold DECIMAL(5,2) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程章节表';;
 
 -- course_enrollments
@@ -735,7 +748,9 @@ CREATE TABLE tasks (
   KEY idx_tasks_chapter_id (chapter_id) COMMENT '章节ID索引，用于查询章节下任务点',
   CONSTRAINT fk_tasks_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_tasks_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL,
-  CONSTRAINT fk_tasks_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL
+  CONSTRAINT fk_tasks_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL,
+    group_mode VARCHAR(16) NOT NULL DEFAULT 'INDIVIDUAL',
+    group_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务表';;
 
 -- task_teaching_classes（V15：visibility=CLASSES 时的目标教学班）
@@ -806,7 +821,8 @@ CREATE TABLE submissions (
   UNIQUE KEY uk_submissions_task_student_attempt (task_id, student_id, attempt_number) COMMENT '任务-学生-尝试次数唯一：防止并发生成重复提交记录',
   CONSTRAINT fk_submissions_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
   CONSTRAINT fk_submissions_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_submissions_grader FOREIGN KEY (grader_id) REFERENCES users(id) ON DELETE SET NULL
+  CONSTRAINT fk_submissions_grader FOREIGN KEY (grader_id) REFERENCES users(id) ON DELETE SET NULL,
+    group_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='提交记录表';;
 
 -- ── 2.5 查重与催交模块 ──
@@ -898,7 +914,9 @@ CREATE TABLE exam_papers (
   PRIMARY KEY (id),
   KEY idx_exam_papers_course_id (course_id) COMMENT '课程ID索引，用于查询课程所有试卷',
   CONSTRAINT fk_exam_papers_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-  CONSTRAINT fk_exam_papers_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE RESTRICT
+  CONSTRAINT fk_exam_papers_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE RESTRICT,
+    entry_deadline_minutes INT NOT NULL DEFAULT 0,
+    makeup_aggregate VARCHAR(16) NOT NULL DEFAULT 'BEST'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='试卷表';;
 
 -- exam_teaching_classes（V15：visibility=CLASSES 时的目标教学班）
@@ -945,7 +963,8 @@ CREATE TABLE questions (
   KEY idx_questions_source_question (source_question_id),
   CONSTRAINT fk_questions_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE RESTRICT,
   CONSTRAINT fk_questions_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
-  CONSTRAINT chk_questions_course_required CHECK (course_id IS NOT NULL OR legacy_unassigned = 1)
+  CONSTRAINT chk_questions_course_required CHECK (course_id IS NOT NULL OR legacy_unassigned = 1),
+    discrimination DECIMAL(6,3) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题库表';;
 
 -- exam_questions
@@ -991,7 +1010,9 @@ CREATE TABLE exam_sessions (
   KEY idx_exam_sessions_student_paper (student_id, exam_paper_id) COMMENT '学生-试卷联合索引：查询学生某卷最新会话与成绩列表',
   UNIQUE KEY uk_exam_sessions_student_paper_attempt (student_id, exam_paper_id, attempt_number) COMMENT '学生-试卷-考试次数唯一：防止并发开考生成重复会话',
   CONSTRAINT fk_exam_sessions_paper FOREIGN KEY (exam_paper_id) REFERENCES exam_papers(id) ON DELETE CASCADE,
-  CONSTRAINT fk_exam_sessions_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
+  CONSTRAINT fk_exam_sessions_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+    is_makeup TINYINT(1) NOT NULL DEFAULT 0,
+    makeup_of_session_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考试会话表';;
 
 -- ── 2.7 知识点与学习路径模块 ──
@@ -1239,7 +1260,10 @@ CREATE TABLE learning_paths (
   PRIMARY KEY (id),
   KEY idx_learning_paths_student_id (student_id) COMMENT '学生ID索引，用于查询学生所有学习路径',
   CONSTRAINT fk_learning_paths_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_learning_paths_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL
+  CONSTRAINT fk_learning_paths_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL,
+    available_minutes_per_day INT NULL,
+    target_knowledge_point_id BIGINT NULL,
+    mode VARCHAR(16) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学习路径表';;
 
 -- learning_path_nodes
@@ -1262,7 +1286,9 @@ CREATE TABLE learning_path_nodes (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
   CONSTRAINT fk_learning_path_nodes_path FOREIGN KEY (learning_path_id) REFERENCES learning_paths(id) ON DELETE CASCADE,
-  CONSTRAINT fk_learning_path_nodes_knowledge FOREIGN KEY (knowledge_point_id) REFERENCES knowledge_points(id) ON DELETE SET NULL
+  CONSTRAINT fk_learning_path_nodes_knowledge FOREIGN KEY (knowledge_point_id) REFERENCES knowledge_points(id) ON DELETE SET NULL,
+    target_type VARCHAR(16) NULL,
+    target_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学习路径节点表';;
 
 -- ── 2.8 学习记录模块 ──
@@ -1575,7 +1601,8 @@ CREATE TABLE sign_ins (
     KEY idx_sign_ins_status (status) COMMENT '状态索引',
     CONSTRAINT fk_sign_ins_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
     CONSTRAINT fk_sign_ins_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL,
-    CONSTRAINT fk_sign_ins_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL
+    CONSTRAINT fk_sign_ins_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL,
+    teaching_class_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂签到表';;
 
 -- sign_in_records
@@ -1624,7 +1651,8 @@ CREATE TABLE votes (
     KEY idx_votes_status (status) COMMENT '状态索引',
     CONSTRAINT fk_votes_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
     CONSTRAINT fk_votes_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL,
-    CONSTRAINT fk_votes_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL
+    CONSTRAINT fk_votes_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL,
+    teaching_class_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂投票问卷表';;
 
 -- vote_records
@@ -1657,7 +1685,11 @@ CREATE TABLE classroom_rush_activities (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发起时间',
     closed_at DATETIME NULL COMMENT '结束时间',
     PRIMARY KEY (id),
-    KEY idx_cra_course_time (course_id, created_at) COMMENT '课程-时间索引'
+    KEY idx_cra_course_time (course_id, created_at) COMMENT '课程-时间索引',
+    teaching_class_id BIGINT NULL,
+    score_rule JSON NULL,
+    round INT NOT NULL DEFAULT 1,
+    parent_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂抢答活动';;
 
 -- discussion_topics
@@ -1718,7 +1750,10 @@ CREATE TABLE discussion_posts (
     KEY idx_discussion_posts_moderation (moderation_status) COMMENT '内容审核名单检索（V11 同步）',
     CONSTRAINT fk_discussion_posts_topic FOREIGN KEY (topic_id) REFERENCES discussion_topics(id) ON DELETE CASCADE,
     CONSTRAINT fk_discussion_posts_parent FOREIGN KEY (parent_id) REFERENCES discussion_posts(id) ON DELETE CASCADE,
-    CONSTRAINT fk_discussion_posts_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_discussion_posts_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+    is_accepted TINYINT(1) NOT NULL DEFAULT 0,
+    accepted_by BIGINT NULL,
+    accepted_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程讨论回复表';;
 
 -- discussion_reports
@@ -1811,7 +1846,10 @@ CREATE TABLE grade_policies (
     UNIQUE KEY uk_grade_policy_course (course_id) COMMENT '每门课程一套默认方案',
     KEY idx_grade_policies_creator (creator_id) COMMENT '创建者索引',
     CONSTRAINT fk_grade_policies_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-    CONSTRAINT fk_grade_policies_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL
+    CONSTRAINT fk_grade_policies_creator FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL,
+    publish_status VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+    published_at DATETIME NULL,
+    freeze_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成绩方案表';;
 
 -- grade_items
@@ -2303,7 +2341,8 @@ CREATE TABLE classroom_quiz_activities (
   closed_at DATETIME NULL COMMENT '关闭时间；关闭后才进入成绩方案',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (id),
-  KEY idx_classroom_quiz_course (course_id, status, started_at) COMMENT '课程列表与成绩聚合'
+  KEY idx_classroom_quiz_course (course_id, status, started_at) COMMENT '课程列表与成绩聚合',
+    teaching_class_id BIGINT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='随堂练习活动（L1-05）';;
 
 CREATE TABLE classroom_quiz_answers (
@@ -2339,7 +2378,10 @@ CREATE TABLE peer_review_configs (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (id),
-  UNIQUE KEY uk_peer_review_config_task (task_id) COMMENT '一个任务一份配置'
+  UNIQUE KEY uk_peer_review_config_task (task_id) COMMENT '一个任务一份配置',
+    group_weight DECIMAL(5,2) NOT NULL DEFAULT 0,
+    intergroup_weight DECIMAL(5,2) NOT NULL DEFAULT 0,
+    teacher_weight DECIMAL(5,2) NOT NULL DEFAULT 90
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务自评/互评配置（L0-05）';;
 
 CREATE TABLE peer_review_assignments (
@@ -2380,7 +2422,9 @@ CREATE TABLE tenants (
     name VARCHAR(128) NOT NULL COMMENT '租户名称',
     is_active TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否启用',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    UNIQUE KEY uk_tenants_code (code)
+    UNIQUE KEY uk_tenants_code (code),
+    max_courses INT NOT NULL DEFAULT 100,
+    max_users INT NOT NULL DEFAULT 1000
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '租户（多租户扩展点）';
 
 INSERT INTO tenants (id, code, name, is_active) VALUES (1, 'default', '默认租户', 1);
@@ -2436,3 +2480,259 @@ CREATE TABLE open_api_webhook_deliveries (
     CONSTRAINT fk_open_api_delivery_webhook FOREIGN KEY (webhook_id) REFERENCES open_api_webhooks(id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '开放 API Webhook 投递记录（重试/死信）';
 
+DROP TABLE IF EXISTS grade_final_snapshots;
+CREATE TABLE grade_final_snapshots (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    policy_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    teaching_class_id BIGINT NULL,
+    total DECIMAL(8,2) NULL,
+    components JSON NULL,
+    snapshot_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_gfs_policy_student (policy_id, student_id),
+    INDEX idx_gfs_course_class (course_id, teaching_class_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS grade_appeals;
+CREATE TABLE grade_appeals (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    component VARCHAR(64) NULL,
+    reason TEXT NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    handler_id BIGINT NULL,
+    result TEXT NULL,
+    handled_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_grade_appeal_course (course_id, status),
+    INDEX idx_grade_appeal_student (student_id, course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS exam_attendance;
+CREATE TABLE exam_attendance (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    session_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PRESENT',
+    reason VARCHAR(500) NULL,
+    recorded_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_exam_attendance (session_id, student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS chapter_quiz_sessions;
+CREATE TABLE chapter_quiz_sessions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    item_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    attempt_no INT NOT NULL DEFAULT 1,
+    started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deadline_at DATETIME NOT NULL,
+    submitted_at DATETIME NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'IN_PROGRESS',
+    question_order JSON NULL,
+    option_orders JSON NULL,
+    answers JSON NULL,
+    result JSON NULL,
+    total_score DECIMAL(8,2) NULL,
+    full_score DECIMAL(8,2) NULL,
+    correct_count INT NULL,
+    question_count INT NULL,
+    time_spent INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_chapter_quiz_session (item_id, student_id, attempt_no),
+    INDEX idx_chapter_quiz_session_course (course_id, item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS chapter_unlock_exemptions;
+CREATE TABLE chapter_unlock_exemptions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    chapter_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    reason VARCHAR(255) NULL,
+    created_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_chapter_unlock_exemption (chapter_id, student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS question_grading_suggestions;
+CREATE TABLE question_grading_suggestions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    task_id BIGINT NOT NULL,
+    submission_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    question_id BIGINT NULL,
+    suggested_score DECIMAL(8,2) NULL,
+    max_score DECIMAL(8,2) NULL,
+    reason TEXT NULL,
+    evidence_quotes JSON NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    flagged TINYINT(1) NOT NULL DEFAULT 0,
+    flag_reason VARCHAR(255) NULL,
+    reviewed_by BIGINT NULL,
+    reviewed_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_qgs_submission (submission_id),
+    INDEX idx_qgs_task_status (task_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS question_variants;
+CREATE TABLE question_variants (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    source_question_id BIGINT NOT NULL,
+    variant_question_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    knowledge_point VARCHAR(255) NULL,
+    created_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_question_variant (source_question_id, variant_question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS student_mastery;
+CREATE TABLE student_mastery (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    student_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    knowledge_point_id BIGINT NOT NULL,
+    consecutive_correct INT NOT NULL DEFAULT 0,
+    status VARCHAR(16) NOT NULL DEFAULT 'TO_CONSOLIDATE',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_student_mastery (student_id, course_id, knowledge_point_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS resource_recommendation_clicks;
+CREATE TABLE resource_recommendation_clicks (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    resource_id BIGINT NOT NULL,
+    knowledge_point_id BIGINT NULL,
+    clicked_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_rrc_student_course (student_id, course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS discussion_rules;
+CREATE TABLE discussion_rules (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    min_chars INT NOT NULL DEFAULT 2,
+    max_chars INT NOT NULL DEFAULT 2000,
+    daily_post_limit INT NOT NULL DEFAULT 20,
+    duplicate_threshold DECIMAL(5,2) NOT NULL DEFAULT 0.90,
+    updated_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_discussion_rules_course (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS classroom_rush_participants;
+CREATE TABLE classroom_rush_participants (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    activity_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    round INT NOT NULL DEFAULT 1,
+    rank_no INT NOT NULL,
+    score DECIMAL(8,2) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_rush_participant (activity_id, student_id, round)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS random_student_picks;
+CREATE TABLE random_student_picks (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    teaching_class_id BIGINT NULL,
+    student_id BIGINT NOT NULL,
+    activity_id BIGINT NULL,
+    round INT NOT NULL DEFAULT 1,
+    picked_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    score DECIMAL(8,2) NULL,
+    note VARCHAR(500) NULL,
+    picked_by BIGINT NULL,
+    INDEX idx_random_pick_round (course_id, activity_id, round)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS course_operation_reports;
+CREATE TABLE course_operation_reports (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    period_type VARCHAR(16) NOT NULL,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    payload JSON NOT NULL,
+    generated_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_course_report (course_id, period_type, period_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS course_risk_thresholds;
+CREATE TABLE course_risk_thresholds (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    dimension VARCHAR(64) NOT NULL,
+    warn_value DECIMAL(8,2) NOT NULL,
+    critical_value DECIMAL(8,2) NOT NULL,
+    updated_by BIGINT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_risk_threshold (course_id, dimension)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS course_join_applications;
+CREATE TABLE course_join_applications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    reason VARCHAR(1000) NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    reviewer_id BIGINT NULL,
+    review_note VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at DATETIME NULL,
+    INDEX idx_join_application_course (course_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS push_subscriptions;
+CREATE TABLE push_subscriptions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    endpoint VARCHAR(1000) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth_secret VARCHAR(255) NOT NULL,
+    categories JSON NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_push_endpoint (endpoint(255)),
+    INDEX idx_push_user (user_id, enabled)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS scorm_records;
+CREATE TABLE scorm_records (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    item_id VARCHAR(255) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'COMPLETED',
+    completion_score DECIMAL(8,2) NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_scorm_record (course_id, student_id, item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS integration_sync_jobs;
+CREATE TABLE integration_sync_jobs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    adapter_type VARCHAR(16) NOT NULL,
+    job_type VARCHAR(16) NOT NULL,
+    course_id BIGINT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    total_rows INT NOT NULL DEFAULT 0,
+    success_rows INT NOT NULL DEFAULT 0,
+    failed_rows INT NOT NULL DEFAULT 0,
+    errors JSON NULL,
+    payload JSON NULL,
+    created_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    finished_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+DROP TABLE IF EXISTS lti_score_returns;
+CREATE TABLE lti_score_returns (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    score DECIMAL(8,2) NOT NULL,
+    max_score DECIMAL(8,2) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'QUEUED',
+    payload JSON NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

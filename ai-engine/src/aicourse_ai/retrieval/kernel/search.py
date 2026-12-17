@@ -75,12 +75,27 @@ def hits_to_results(hits: Sequence[SearchHit], snippet_chars: int = 500) -> list
     """统一结果投影；语料契约的字段名在这里保持稳定。"""
     results = []
     for hit in hits:
+        meta = hit.chunk.metadata or {}
+        char_start = meta.get("char_start", meta.get("charStart"))
+        char_end = meta.get("char_end", meta.get("charEnd"))
+        if char_start is None:
+            char_start = 0
+        if char_end is None:
+            char_end = char_start + min(len(hit.chunk.text), snippet_chars)
+        locator = {
+            "page": meta.get("page"),
+            "charStart": char_start,
+            "charEnd": char_end,
+            "chunkNo": hit.chunk.chunk_no,
+            "precise": bool(meta.get("page") is not None or meta.get("char_start") is not None or meta.get("charStart") is not None),
+        }
         item = {
             "document_id": hit.chunk.doc_id,
             "document_name": hit.chunk.doc_name,
             "relevance_score": hit.score,
             "snippet": hit.chunk.text[:snippet_chars],
             "retrieval": hit.retrieval,
+            "locator": locator,
         }
         if hit.rerank_score is not None:
             item["rerank_score"] = hit.rerank_score

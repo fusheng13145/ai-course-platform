@@ -421,6 +421,60 @@ CREATE TABLE `chapter_quiz_attempts` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `chapter_quiz_sessions`
+--
+
+DROP TABLE IF EXISTS `chapter_quiz_sessions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `chapter_quiz_sessions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `item_id` bigint NOT NULL,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `attempt_no` int NOT NULL DEFAULT '1',
+  `started_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `deadline_at` datetime NOT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'IN_PROGRESS',
+  `question_order` json DEFAULT NULL,
+  `option_orders` json DEFAULT NULL,
+  `answers` json DEFAULT NULL,
+  `result` json DEFAULT NULL,
+  `total_score` decimal(8,2) DEFAULT NULL,
+  `full_score` decimal(8,2) DEFAULT NULL,
+  `correct_count` int DEFAULT NULL,
+  `question_count` int DEFAULT NULL,
+  `time_spent` int DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_chapter_quiz_session` (`item_id`,`student_id`,`attempt_no`),
+  KEY `idx_chapter_quiz_session_course` (`course_id`,`item_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_unlock_exemptions`
+--
+
+DROP TABLE IF EXISTS `chapter_unlock_exemptions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `chapter_unlock_exemptions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `chapter_id` bigint NOT NULL,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  `created_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_chapter_unlock_exemption` (`chapter_id`,`student_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `classroom_quiz_activities`
 --
 
@@ -438,6 +492,7 @@ CREATE TABLE `classroom_quiz_activities` (
   `started_at` datetime NOT NULL COMMENT '开始时间',
   `closed_at` datetime DEFAULT NULL COMMENT '关闭时间；关闭后才进入成绩方案',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `teaching_class_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_classroom_quiz_course` (`course_id`,`status`,`started_at`) COMMENT '课程列表与成绩聚合'
 ) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='随堂练习活动（L1-05）';
@@ -485,9 +540,33 @@ CREATE TABLE `classroom_rush_activities` (
   `winner_at` datetime DEFAULT NULL COMMENT '抢答成功时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发起时间',
   `closed_at` datetime DEFAULT NULL COMMENT '结束时间',
+  `teaching_class_id` bigint DEFAULT NULL,
+  `score_rule` json DEFAULT NULL,
+  `round` int NOT NULL DEFAULT '1',
+  `parent_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_cra_course_time` (`course_id`,`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7214007 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课堂抢答活动';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `classroom_rush_participants`
+--
+
+DROP TABLE IF EXISTS `classroom_rush_participants`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `classroom_rush_participants` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `activity_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `round` int NOT NULL DEFAULT '1',
+  `rank_no` int NOT NULL,
+  `score` decimal(8,2) NOT NULL DEFAULT '0.00',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_rush_participant` (`activity_id`,`student_id`,`round`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -555,6 +634,8 @@ CREATE TABLE `course_chapters` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `unlock_exempt` tinyint(1) NOT NULL DEFAULT '0' COMMENT '顺序解锁下本章是否免锁（0-否，1-是）',
+  `unlock_mode` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `unlock_threshold` decimal(5,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_course_chapters_course_id` (`course_id`) COMMENT '课程ID索引，用于查询课程所有章节',
   KEY `idx_course_chapters_parent_id` (`parent_id`) COMMENT '父章节ID索引，用于查询子章节',
@@ -630,6 +711,7 @@ CREATE TABLE `course_definitions` (
   `created_by` bigint DEFAULT NULL COMMENT '创建人ID，关联users表',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `visibility` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'COLLEGE',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_course_definitions_code` (`code`) COMMENT '课程编号全库唯一',
   KEY `idx_course_definitions_college` (`college_id`) COMMENT '按学院查询课程库',
@@ -713,6 +795,9 @@ CREATE TABLE `course_groups` (
   `created_by` bigint DEFAULT NULL COMMENT '创建教师ID',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `leader_id` bigint DEFAULT NULL,
+  `teaching_class_id` bigint DEFAULT NULL,
+  `max_members` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_course_groups_course_name` (`course_id`,`name`) COMMENT '同课程内组名唯一',
   KEY `idx_course_groups_course` (`course_id`,`sort_order`) COMMENT '按课程取组'
@@ -745,6 +830,69 @@ CREATE TABLE `course_handover_records` (
   CONSTRAINT `fk_course_handover_operator` FOREIGN KEY (`operator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_course_handover_to` FOREIGN KEY (`to_teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程负责人移交流水，只增不改';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_join_applications`
+--
+
+DROP TABLE IF EXISTS `course_join_applications`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `course_join_applications` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `reason` varchar(1000) DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING',
+  `reviewer_id` bigint DEFAULT NULL,
+  `review_note` varchar(500) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_join_application_course` (`course_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_operation_reports`
+--
+
+DROP TABLE IF EXISTS `course_operation_reports`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `course_operation_reports` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `period_type` varchar(16) NOT NULL,
+  `period_start` date NOT NULL,
+  `period_end` date NOT NULL,
+  `payload` json NOT NULL,
+  `generated_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_course_report` (`course_id`,`period_type`,`period_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_risk_thresholds`
+--
+
+DROP TABLE IF EXISTS `course_risk_thresholds`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `course_risk_thresholds` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `dimension` varchar(64) NOT NULL,
+  `warn_value` decimal(8,2) NOT NULL,
+  `critical_value` decimal(8,2) NOT NULL,
+  `updated_by` bigint DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_risk_threshold` (`course_id`,`dimension`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -849,6 +997,9 @@ CREATE TABLE `discussion_posts` (
   `score` decimal(5,2) DEFAULT NULL COMMENT '教师评分（0-100）；NULL 表示未评分',
   `scored_by` bigint DEFAULT NULL COMMENT '评分人ID',
   `scored_at` datetime DEFAULT NULL COMMENT '评分时间',
+  `is_accepted` tinyint(1) NOT NULL DEFAULT '0',
+  `accepted_by` bigint DEFAULT NULL,
+  `accepted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_discussion_posts_topic_floor` (`topic_id`,`floor`),
   KEY `idx_discussion_posts_topic_id` (`topic_id`) COMMENT '话题ID索引',
@@ -884,6 +1035,28 @@ CREATE TABLE `discussion_reports` (
   KEY `idx_discussion_reports_post` (`post_id`) COMMENT '同帖举报聚合',
   CONSTRAINT `fk_discussion_reports_post` FOREIGN KEY (`post_id`) REFERENCES `discussion_posts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7211003 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='讨论举报表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `discussion_rules`
+--
+
+DROP TABLE IF EXISTS `discussion_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `discussion_rules` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `min_chars` int NOT NULL DEFAULT '2',
+  `max_chars` int NOT NULL DEFAULT '2000',
+  `daily_post_limit` int NOT NULL DEFAULT '20',
+  `duplicate_threshold` decimal(5,2) NOT NULL DEFAULT '0.90',
+  `updated_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_discussion_rules_course` (`course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -924,6 +1097,27 @@ CREATE TABLE `discussion_topics` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `exam_attendance`
+--
+
+DROP TABLE IF EXISTS `exam_attendance`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `exam_attendance` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `session_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PRESENT',
+  `reason` varchar(500) DEFAULT NULL,
+  `recorded_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_exam_attendance` (`session_id`,`student_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `exam_papers`
 --
 
@@ -955,6 +1149,8 @@ CREATE TABLE `exam_papers` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `visibility` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'COURSE' COMMENT '可见范围：COURSE-课程全部教学班，CLASSES-仅目标教学班',
+  `entry_deadline_minutes` int NOT NULL DEFAULT '0',
+  `makeup_aggregate` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BEST',
   PRIMARY KEY (`id`),
   KEY `idx_exam_papers_course_id` (`course_id`) COMMENT '课程ID索引，用于查询课程所有试卷',
   KEY `fk_exam_papers_creator` (`creator_id`),
@@ -1014,6 +1210,8 @@ CREATE TABLE `exam_sessions` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `teaching_class_id` bigint DEFAULT NULL COMMENT '开考时学生所在教学班快照（WP7）',
+  `is_makeup` tinyint(1) NOT NULL DEFAULT '0',
+  `makeup_of_session_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_exam_sessions_student_paper_attempt` (`student_id`,`exam_paper_id`,`attempt_number`) COMMENT '学生-试卷-考试次数唯一：防止并发开考生成重复会话',
   KEY `idx_exam_sessions_paper_id` (`exam_paper_id`) COMMENT '试卷ID索引，用于查询试卷所有考试会话',
@@ -1068,6 +1266,53 @@ CREATE TABLE `file_upload_sessions` (
   KEY `idx_file_upload_sessions_status` (`status`) COMMENT '上传状态索引',
   CONSTRAINT `fk_file_upload_sessions_uploader` FOREIGN KEY (`uploader_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7217012 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件上传会话表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `grade_appeals`
+--
+
+DROP TABLE IF EXISTS `grade_appeals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `grade_appeals` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `component` varchar(64) DEFAULT NULL,
+  `reason` text NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING',
+  `handler_id` bigint DEFAULT NULL,
+  `result` text,
+  `handled_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_grade_appeal_course` (`course_id`,`status`),
+  KEY `idx_grade_appeal_student` (`student_id`,`course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `grade_final_snapshots`
+--
+
+DROP TABLE IF EXISTS `grade_final_snapshots`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `grade_final_snapshots` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `policy_id` bigint NOT NULL,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `teaching_class_id` bigint DEFAULT NULL,
+  `total` decimal(8,2) DEFAULT NULL,
+  `components` json DEFAULT NULL,
+  `snapshot_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_gfs_policy_student` (`policy_id`,`student_id`),
+  KEY `idx_gfs_course_class` (`course_id`,`teaching_class_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1142,6 +1387,9 @@ CREATE TABLE `grade_policies` (
   `is_default` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否课程默认方案：0-否，1-是',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `publish_status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT',
+  `published_at` datetime DEFAULT NULL,
+  `freeze_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_grade_policy_course` (`course_id`) COMMENT '每门课程一套默认方案',
   KEY `idx_grade_policies_creator` (`creator_id`) COMMENT '创建者索引',
@@ -1172,6 +1420,7 @@ CREATE TABLE `group_task_submissions` (
   `graded_at` datetime DEFAULT NULL COMMENT '评分时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `attachment_urls` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_gts_task_group` (`task_id`,`group_id`) COMMENT '一个组每个任务一份提交',
   KEY `idx_gts_task_status` (`task_id`,`status`) COMMENT '按任务统计提交',
@@ -1200,6 +1449,31 @@ CREATE TABLE `group_tasks` (
   PRIMARY KEY (`id`),
   KEY `idx_group_tasks_course` (`course_id`,`status`,`created_at`) COMMENT '按课程取任务'
 ) ENGINE=InnoDB AUTO_INCREMENT=7201006 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组任务';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `integration_sync_jobs`
+--
+
+DROP TABLE IF EXISTS `integration_sync_jobs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `integration_sync_jobs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `adapter_type` varchar(16) NOT NULL,
+  `job_type` varchar(16) NOT NULL,
+  `course_id` bigint DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING',
+  `total_rows` int NOT NULL DEFAULT '0',
+  `success_rows` int NOT NULL DEFAULT '0',
+  `failed_rows` int NOT NULL DEFAULT '0',
+  `errors` json DEFAULT NULL,
+  `payload` json DEFAULT NULL,
+  `created_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `finished_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1332,6 +1606,8 @@ CREATE TABLE `learning_path_nodes` (
   `completed_at` datetime DEFAULT NULL COMMENT '完成时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `target_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `target_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_learning_path_nodes_path` (`learning_path_id`),
   KEY `fk_learning_path_nodes_knowledge` (`knowledge_point_id`),
@@ -1365,6 +1641,9 @@ CREATE TABLE `learning_paths` (
   `actual_completion_date` datetime DEFAULT NULL COMMENT '实际完成日期',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `available_minutes_per_day` int DEFAULT NULL,
+  `target_knowledge_point_id` bigint DEFAULT NULL,
+  `mode` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_learning_paths_student_id` (`student_id`) COMMENT '学生ID索引，用于查询学生所有学习路径',
   KEY `fk_learning_paths_course` (`course_id`),
@@ -1423,6 +1702,26 @@ CREATE TABLE `login_logs` (
   KEY `idx_login_logs_user_id` (`user_id`) COMMENT '用户ID索引，用于查询用户登录历史',
   KEY `idx_login_logs_created_at` (`created_at`) COMMENT '创建时间索引，用于按时间范围查询'
 ) ENGINE=InnoDB AUTO_INCREMENT=632378 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='登录日志表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `lti_score_returns`
+--
+
+DROP TABLE IF EXISTS `lti_score_returns`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lti_score_returns` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `score` decimal(8,2) NOT NULL,
+  `max_score` decimal(8,2) NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'QUEUED',
+  `payload` json DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1747,6 +2046,9 @@ CREATE TABLE `peer_review_configs` (
   `anonymous` tinyint(1) NOT NULL DEFAULT '1' COMMENT '互评是否匿名（当前恒为1）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `group_weight` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `intergroup_weight` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `teacher_weight` decimal(5,2) NOT NULL DEFAULT '90.00',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_peer_review_config_task` (`task_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='任务自评/互评配置';
@@ -1875,6 +2177,59 @@ CREATE TABLE `proctor_sessions` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `push_subscriptions`
+--
+
+DROP TABLE IF EXISTS `push_subscriptions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `push_subscriptions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `endpoint` varchar(1000) NOT NULL,
+  `p256dh` varchar(255) NOT NULL,
+  `auth_secret` varchar(255) NOT NULL,
+  `categories` json DEFAULT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_push_endpoint` (`endpoint`(255)),
+  KEY `idx_push_user` (`user_id`,`enabled`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `question_grading_suggestions`
+--
+
+DROP TABLE IF EXISTS `question_grading_suggestions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `question_grading_suggestions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `task_id` bigint NOT NULL,
+  `submission_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `question_id` bigint DEFAULT NULL,
+  `suggested_score` decimal(8,2) DEFAULT NULL,
+  `max_score` decimal(8,2) DEFAULT NULL,
+  `reason` text,
+  `evidence_quotes` json DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING',
+  `flagged` tinyint(1) NOT NULL DEFAULT '0',
+  `flag_reason` varchar(255) DEFAULT NULL,
+  `reviewed_by` bigint DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_qgs_submission` (`submission_id`),
+  KEY `idx_qgs_task_status` (`task_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `question_knowledge_points`
 --
 
@@ -1895,6 +2250,26 @@ CREATE TABLE `question_knowledge_points` (
   CONSTRAINT `fk_qkp_point` FOREIGN KEY (`knowledge_point_id`) REFERENCES `knowledge_points` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_qkp_question` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7208049 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目知识点显式绑定';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `question_variants`
+--
+
+DROP TABLE IF EXISTS `question_variants`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `question_variants` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `source_question_id` bigint NOT NULL,
+  `variant_question_id` bigint NOT NULL,
+  `course_id` bigint NOT NULL,
+  `knowledge_point` varchar(255) DEFAULT NULL,
+  `created_by` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_question_variant` (`source_question_id`,`variant_question_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1948,6 +2323,7 @@ CREATE TABLE `questions` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `legacy_unassigned` tinyint(1) NOT NULL DEFAULT '0' COMMENT '历史未归属题标记：1=迁移前遗留且 course_id 为空；0=新题或已归属题',
+  `discrimination` decimal(6,3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_questions_course_id` (`course_id`) COMMENT '课程ID索引，用于查询课程所有题目',
   KEY `idx_questions_created_by` (`created_by`) COMMENT '创建者ID索引',
@@ -1958,6 +2334,29 @@ CREATE TABLE `questions` (
   CONSTRAINT `fk_questions_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `chk_questions_course_required` CHECK (((`course_id` is not null) or (`legacy_unassigned` = 1)))
 ) ENGINE=InnoDB AUTO_INCREMENT=47180138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题库表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `random_student_picks`
+--
+
+DROP TABLE IF EXISTS `random_student_picks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `random_student_picks` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `teaching_class_id` bigint DEFAULT NULL,
+  `student_id` bigint NOT NULL,
+  `activity_id` bigint DEFAULT NULL,
+  `round` int NOT NULL DEFAULT '1',
+  `picked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `score` decimal(8,2) DEFAULT NULL,
+  `note` varchar(500) DEFAULT NULL,
+  `picked_by` bigint DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_random_pick_round` (`course_id`,`activity_id`,`round`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2005,6 +2404,25 @@ CREATE TABLE `resource_access_logs` (
   KEY `idx_ral_course_action` (`course_id`,`action`),
   KEY `idx_ral_resource` (`resource_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7221231 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程资料访问日志';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `resource_recommendation_clicks`
+--
+
+DROP TABLE IF EXISTS `resource_recommendation_clicks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `resource_recommendation_clicks` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `resource_id` bigint NOT NULL,
+  `knowledge_point_id` bigint DEFAULT NULL,
+  `clicked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_rrc_student_course` (`student_id`,`course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2116,6 +2534,26 @@ CREATE TABLE `schools` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `scorm_records`
+--
+
+DROP TABLE IF EXISTS `scorm_records`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `scorm_records` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `course_id` bigint NOT NULL,
+  `student_id` bigint NOT NULL,
+  `item_id` varchar(255) NOT NULL,
+  `status` varchar(32) NOT NULL DEFAULT 'COMPLETED',
+  `completion_score` decimal(8,2) DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_scorm_record` (`course_id`,`student_id`,`item_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `semesters`
 --
 
@@ -2193,6 +2631,7 @@ CREATE TABLE `sign_ins` (
   `closed_at` datetime DEFAULT NULL COMMENT '结束时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `teaching_class_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_sign_ins_course_id` (`course_id`) COMMENT '课程ID索引',
   KEY `idx_sign_ins_chapter_id` (`chapter_id`) COMMENT '章节ID索引',
@@ -2202,6 +2641,26 @@ CREATE TABLE `sign_ins` (
   CONSTRAINT `fk_sign_ins_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_sign_ins_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7215003 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂签到表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `student_mastery`
+--
+
+DROP TABLE IF EXISTS `student_mastery`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `student_mastery` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `student_id` bigint NOT NULL,
+  `course_id` bigint NOT NULL,
+  `knowledge_point_id` bigint NOT NULL,
+  `consecutive_correct` int NOT NULL DEFAULT '0',
+  `status` varchar(16) NOT NULL DEFAULT 'TO_CONSOLIDATE',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_student_mastery` (`student_id`,`course_id`,`knowledge_point_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2234,6 +2693,7 @@ CREATE TABLE `submissions` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `teaching_class_id` bigint DEFAULT NULL COMMENT '提交时学生所在教学班快照（WP7）：从成员关系解析，转班不漂移',
+  `group_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_submissions_task_student_attempt` (`task_id`,`student_id`,`attempt_number`) COMMENT '任务-学生-尝试次数唯一：防止并发生成重复提交记录',
   KEY `idx_submissions_task_id` (`task_id`) COMMENT '任务ID索引，用于查询任务所有提交',
@@ -2377,6 +2837,8 @@ CREATE TABLE `tasks` (
   `answer_visible_at` datetime DEFAULT NULL COMMENT '答案与解析公布时间；NULL=提交后立即可见',
   `pass_score` decimal(6,2) DEFAULT NULL COMMENT '及格分；NULL=不自动打回，低于该分自动退回',
   `question_ids` json DEFAULT NULL COMMENT '题目ID有序数组（与 chapter_items.question_ids 同构；空=纯文本作业）',
+  `group_mode` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INDIVIDUAL',
+  `group_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_tasks_course_id` (`course_id`) COMMENT '课程ID索引，用于查询课程所有任务',
   KEY `idx_tasks_creator_id` (`creator_id`) COMMENT '创建者ID索引',
@@ -2481,6 +2943,8 @@ CREATE TABLE `tenants` (
   `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '租户名称',
   `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `max_courses` int NOT NULL DEFAULT '100',
+  `max_users` int NOT NULL DEFAULT '1000',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenants_code` (`code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='租户（多租户扩展点）';
@@ -2725,6 +3189,7 @@ CREATE TABLE `votes` (
   `closed_at` datetime DEFAULT NULL COMMENT '结束时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `teaching_class_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_votes_course_id` (`course_id`) COMMENT '课程ID索引',
   KEY `idx_votes_chapter_id` (`chapter_id`) COMMENT '章节ID索引',
@@ -2776,4 +3241,4 @@ CREATE TABLE `wrong_questions` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-17 16:50:46
+-- Dump completed on 2026-12-17 17:20:39

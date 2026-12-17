@@ -75,6 +75,48 @@
       <div v-else class="empty-state compact"><b>暂无教学班</b></div>
     </section>
 
+    <section v-if="role !== 'student'" class="card">
+      <header class="card-head">
+        <div>
+          <h2>协作者与移交</h2>
+        </div>
+      </header>
+      <div v-if="collaborators.length" class="section-list">
+        <div v-for="item in collaborators" :key="String(item.id)" class="section-row">
+          <span class="section-name"
+            ><b>教师 #{{ item.userId }}</b></span
+          >
+          <button
+            v-if="role === 'teacher'"
+            class="text-btn"
+            @click="removeCollaborator(String(item.userId))"
+          >
+            移除
+          </button>
+        </div>
+      </div>
+      <div v-else class="empty-state compact"><b>暂无协作者</b></div>
+      <div v-if="role === 'teacher'" class="setting-form">
+        <label
+          ><span>添加协作者（教师 ID）</span><input v-model="collabUserId" inputmode="numeric"
+        /></label>
+        <button class="btn btn-ghost" :disabled="!collabUserId" @click="addCollaborator">
+          添加
+        </button>
+        <label
+          ><span>移交对象（教师 ID）</span><input v-model="handoverUserId" inputmode="numeric"
+        /></label>
+        <label><span>移交原因</span><input v-model="handoverReason" /></label>
+        <button
+          class="btn btn-ghost"
+          :disabled="!handoverUserId || !handoverReason"
+          @click="doHandover"
+        >
+          移交负责人
+        </button>
+      </div>
+    </section>
+
     <Modal
       v-model:open="rosterOpen"
       :title="`${rosterTarget?.name || '教学班'} · 名单`"
@@ -212,8 +254,13 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'
-import courseApi, { completeCourse, getCourseById, reopenCourse } from '@/features/course/api/course'
+import courseApi, {
+  completeCourse,
+  getCourseById,
+  reopenCourse,
+} from '@/features/course/api/course'
 import commonApi from '@/shared/api/common'
+import request from '@/shared/api/request'
 import {
   getRosterCandidates,
   getRosterSources,
@@ -562,10 +609,41 @@ async function doResync() {
   }
 }
 
+const collaborators = ref<Array<Record<string, unknown>>>([])
+const collabUserId = ref('')
+const handoverUserId = ref('')
+const handoverReason = ref('')
+
+async function loadCollaborators() {
+  const res = await request.get(`/courses/${props.courseId}/collaborators`)
+  collaborators.value = pickList(unwrap(res)) as Array<Record<string, unknown>>
+}
+async function addCollaborator() {
+  await request.post(`/courses/${props.courseId}/collaborators`, {
+    userId: Number(collabUserId.value),
+  })
+  collabUserId.value = ''
+  await loadCollaborators()
+}
+async function removeCollaborator(userId: string) {
+  await request.delete(`/courses/${props.courseId}/collaborators/${userId}`)
+  await loadCollaborators()
+}
+async function doHandover() {
+  await request.post(`/courses/${props.courseId}/handover`, {
+    toTeacherId: Number(handoverUserId.value),
+    reason: handoverReason.value,
+  })
+  handoverUserId.value = ''
+  handoverReason.value = ''
+  toast('已移交课程')
+}
+
 onMounted(async () => {
   if (props.role === 'student') return
   await fetchRecord()
   await loadSections()
+  if (props.role === 'teacher') await loadCollaborators()
 })
 </script>
 

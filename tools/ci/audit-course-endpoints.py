@@ -63,6 +63,12 @@ ACL_SIGNALS: List[tuple[str, re.Pattern[str]]] = [
     ("hasApprovedEnrollment", re.compile(r"\bhasApprovedEnrollment\s*\(")),
     ("isAdmin/isTeacher/isStudent", re.compile(r"\bis(?:Admin|Teacher|Student)\s*\(")),
     ("assertRagCourseScope", re.compile(r"\bassertRagCourseScope\s*\(")),
+    # 5A SC-03 增强：识别委托给 ApplicationService/Component 的 assert* 方法
+    ("delegated-assert", re.compile(r"\b\w*(?:Service|Component|Support)\s*\.\s*assert[A-Z]\w*\s*\(")),
+    # 5A SC-03 增强：识别查询过滤器中的对象归属条件（courseId/studentId/teacherId/collegeId）
+    ("filter-path", re.compile(r"\.(?:eq|and|apply)\s*\([^)]*(?:courseId|studentId|teacherId|collegeId|course_id|student_id)")),
+    # 5A SC-03 增强：识别统一权限校验组件方法
+    ("permission-check", re.compile(r"\b\w*(?:AccessControl|AccessSupport|PermissionGuard|ScopeGuard)\s*\.\s*\w+\s*\(")),
 ]
 
 METHOD_DEF_RE = re.compile(
