@@ -112,13 +112,17 @@ describe('stripNestedRedirect - 去掉目标里已有的 redirect 参数', () =>
   })
 })
 
-describe('safeRedirectTarget - 站内、剥嵌套、不指向登录注册页', () => {
+describe('safeRedirectTarget - 站内、剥嵌套、不指向登录注册页与错误页', () => {
   it.each([
     ['/learn/4178/7003079', '/learn/4178/7003079'],
     ['/learn/1?itemId=5', '/learn/1?itemId=5'],
     ['/login?redirect=/learn/1', ''],
     ['/register?redirect=/learn/1', ''],
     ['/login-help', ''],
+    ['/403', ''],
+    ['/503', ''],
+    ['/404', ''],
+    ['/403?redirect=/admin/home', ''],
     ['//evil.example', ''],
     ['https://evil.example', ''],
     ['javascript:alert(1)', ''],

@@ -10,7 +10,9 @@ const { mockLogin, mockLogout, mockGetPermissions } = vi.hoisted(() => ({
 }))
 
 // 模拟所有依赖
-vi.mock('@/shared/utils/logger', () => ({ default: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+vi.mock('@/shared/utils/logger', () => ({
+  default: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}))
 vi.mock('@/shared/utils/response', () => ({
   unwrap: vi.fn((r) => (r && r.data !== undefined ? r.data : r)),
 }))
@@ -96,6 +98,47 @@ describe('AuthStore', () => {
     expect(mirrored).toMatchObject({ id: 2, role: 'STUDENT' })
     // 令牌仍只走 HttpOnly Cookie，任何前端存储都不得出现
     expect(localStorageMock.getItem('token')).toBeNull()
+  })
+
+  it('本地 user 缓存缺少时间戳（旧版本残留）时初始化即清理', () => {
+    localStorageMock.setItem('user', JSON.stringify({ id: 1, username: 'stale', role: 'ADMIN' }))
+    const store = useAuthStore()
+    expect(store.isLoggedIn).toBe(false)
+    expect(localStorageMock.getItem('user')).toBeNull()
+  })
+
+  it('本地 user 缓存超过 1 天（未勾记住我）时初始化即清理', () => {
+    localStorageMock.setItem('user', JSON.stringify({ id: 1, username: 'stale', role: 'ADMIN' }))
+    localStorageMock.setItem(
+      'auth_user_cache_meta',
+      JSON.stringify({ at: Date.now() - 2 * 24 * 60 * 60 * 1000, persistent: false }),
+    )
+    const store = useAuthStore()
+    expect(store.isLoggedIn).toBe(false)
+    expect(localStorageMock.getItem('user')).toBeNull()
+  })
+
+  it('本地 user 缓存在有效期内时保留登录态', () => {
+    const cached = { id: 1, username: 'fresh', role: 'STUDENT' }
+    localStorageMock.setItem('user', JSON.stringify(cached))
+    localStorageMock.setItem(
+      'auth_user_cache_meta',
+      JSON.stringify({ at: Date.now() - 60 * 1000, persistent: false }),
+    )
+    const store = useAuthStore()
+    expect(store.isLoggedIn).toBe(true)
+    expect(store.user).toEqual(cached)
+  })
+
+  it('login 成功后写入缓存时间戳与记住我标记', async () => {
+    mockLogin.mockResolvedValue({
+      data: { token: 't', user: { id: 2, username: 'u', role: 'STUDENT' } },
+    })
+    const store = useAuthStore()
+    await store.login({ username: 'u', password: 'p', remember: false })
+    const meta = JSON.parse(String(localStorageMock.getItem('auth_user_cache_meta')))
+    expect(meta.persistent).toBe(false)
+    expect(typeof meta.at).toBe('number')
   })
 
   it('login 失败不清除已有状态', async () => {

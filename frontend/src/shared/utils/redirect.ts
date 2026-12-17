@@ -55,6 +55,21 @@ export function resolvePostAuthRedirect(redirectQuery: unknown, fallback: string
   return isSafeInternalRedirect(redirectQuery) ? (redirectQuery as string) : fallback
 }
 
+/** 登录成功后不应作为落点的站内页面：认证页自身与错误页（回去只会再次看到错误）。 */
+const AUTH_PATHS = ['/login', '/register']
+const ERROR_PATHS = ['/403', '/503', '/404']
+
+/**
+ * 判断路径是否属于“可作为登录后回跳目标”的页面。
+ * 注意：isSafeInternalRedirect 仍把 `/403` 视为安全站内路径（开放重定向判定口径不变），
+ * 这里只负责把错误页/认证页从**回跳目标**里剔除。
+ */
+function isReturnablePath(raw: string): boolean {
+  const path = raw.split('?')[0].split('#')[0]
+  if (AUTH_PATHS.some((p) => path.startsWith(p))) return false
+  return !ERROR_PATHS.some((p) => path === p || path.startsWith(`${p}/`))
+}
+
 /**
  * 剥掉跳转目标里已有的 `redirect` 查询参数。
  *
@@ -79,14 +94,13 @@ export function stripNestedRedirect(target: string): string {
 }
 
 /**
- * 登录后回跳目标：站内绝对路径 + 剥掉嵌套 redirect + 不指向登录/注册页自身。
+ * 登录后回跳目标：站内绝对路径 + 剥掉嵌套 redirect + 不指向登录/注册页
+ * 以及 403/503/404 错误页（否则登录成功后会被送回错误页并滞留在那里）。
  * 三者缺一不可——指向自身或带嵌套 redirect 都会形成自指向跳转链。
  */
 export function safeRedirectTarget(value: unknown): string {
   if (!isSafeInternalRedirect(value)) return ''
   const raw = stripNestedRedirect(value as string)
-  if (!raw) return ''
-  const path = raw.split('?')[0].split('#')[0]
-  if (path.startsWith('/login') || path.startsWith('/register')) return ''
+  if (!raw || !isReturnablePath(raw)) return ''
   return raw
 }

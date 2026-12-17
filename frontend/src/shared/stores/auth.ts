@@ -28,6 +28,35 @@ function readJson(storage: Storage, key: string) {
   }
 }
 
+/** 本地 user 缓存的写入时间与「记住我」标记，用于按后端 Cookie 同口径过期。 */
+const USER_CACHE_META_KEY = 'auth_user_cache_meta'
+const REMEMBER_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000
+
+function readUserCacheMeta(): { at: number; persistent: boolean } | null {
+  const { value } = readJson(localStorage, USER_CACHE_META_KEY)
+  if (!value || typeof value !== 'object') return null
+  const meta = value as { at?: unknown; persistent?: unknown }
+  if (typeof meta.at !== 'number' || typeof meta.persistent !== 'boolean') return null
+  return { at: meta.at, persistent: meta.persistent }
+}
+
+function writeUserCacheMeta(persistent: boolean) {
+  try {
+    localStorage.setItem(USER_CACHE_META_KEY, JSON.stringify({ at: Date.now(), persistent }))
+  } catch {
+    /* 隐私模式下写盘失败：缓存退化为仅本次会话可用 */
+  }
+}
+
+/** 本地 user 缓存是否还在与 Cookie 对齐的有效期内。 */
+function isUserCacheFresh(meta: { at: number; persistent: boolean } | null): boolean {
+  if (!meta) return false
+  const age = Date.now() - meta.at
+  const ttl = meta.persistent ? REMEMBER_TTL_MS : SESSION_TTL_MS
+  return age >= 0 && age < ttl
+}
+
 /**
  * 组合式函数 useAuthStore：封装可复用的响应式状态与逻辑
  */
@@ -48,8 +77,28 @@ export const useAuthStore = defineStore('auth', () => {
   if (rawPermLocal.dirty) localStorage.removeItem('permissions')
   if (rawPermSession.dirty) sessionStorage.removeItem('permissions')
 
-  const user = ref(rawUserLocal.value ?? rawUserSession.value ?? null)
-  const permissions = ref(rawPermLocal.value ?? rawPermSession.value ?? null)
+  // 旧会话残留治理：本地 user 缓存必须带时间戳，且不得超过对应的 Cookie 有效期
+  // （未勾「记住我」1 天、勾选 7 天，与后端 CookieUtils 的 refresh maxAge 一致）。
+  // 超期、缺时间戳（旧版本遗留）或时间戳异常时，清掉本地身份缓存，
+  // 避免 Cookie 早已失效但 localStorage 仍让前端显示为已登录。
+  let localUser = rawUserLocal.value
+  const localMeta = readUserCacheMeta()
+  let staleCacheCleared = false
+  if (localUser && !isUserCacheFresh(localMeta)) {
+    localUser = null
+    staleCacheCleared = true
+    localStorage.removeItem('user')
+    localStorage.removeItem('permissions')
+    localStorage.removeItem(USER_CACHE_META_KEY)
+    sessionStorage.removeItem('user')
+    sessionStorage.removeItem('permissions')
+  }
+
+  const sessionUser = staleCacheCleared ? null : rawUserSession.value
+  const user = ref(localUser ?? sessionUser ?? null)
+  const permissions = ref(
+    localUser || sessionUser ? (rawPermLocal.value ?? rawPermSession.value ?? null) : null,
+  )
   // 权限是否已成功加载。
   //
   // 安全收紧（P0 配套）：原实现用 `localStorage.getItem('permissions')` 的**存在性**
@@ -60,7 +109,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoading = ref(false)
   // 是否"记住我"：决定非敏感 user/permissions 的持久化介质（localStorage/sessionStorage）。
   // 令牌本身由 HttpOnly Cookie 管理，与此无关。
-  const persistent = ref(false)
+  const persistent = ref(staleCacheCleared ? false : Boolean(localMeta?.persistent))
 
   // 登录态以非敏感的 user 对象是否存在为准（真实鉴权由后端 Cookie + 对象级校验兜底）
   const isLoggedIn = computed(() => !!user.value)
@@ -104,7 +153,9 @@ export const useAuthStore = defineStore('auth', () => {
       // 直接弹回 /login。这里把非敏感 user 镜像到 localStorage，让新标签页能恢复
       // 身份；permissions 仍按「记住我」决定介质，准入仍由 Cookie 会话 + 服务端
       // /auth/permissions 结论把关（ADMIN 还额外要求本会话 permissionsLoaded）。
+      // 镜像同时写入缓存元数据，超期后下次启动会被清理，不再无限期残留。
       if (!persistent) localStorage.setItem('user', raw)
+      writeUserCacheMeta(persistent)
     }
     if (permissions.value) storage.setItem('permissions', JSON.stringify(permissions.value))
   }
@@ -121,6 +172,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!user.value) return
     try {
       localStorage.setItem('user', JSON.stringify(user.value))
+      writeUserCacheMeta(persistent.value)
     } catch {
       /* 隐私模式下 localStorage 可能抛错：新标签页会退化为需重新登录，不影响当前页 */
     }
@@ -132,10 +184,19 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refreshToken')
     localStorage.removeItem('user')
     localStorage.removeItem('permissions')
+    localStorage.removeItem(USER_CACHE_META_KEY)
     sessionStorage.removeItem('token')
     sessionStorage.removeItem('refreshToken')
     sessionStorage.removeItem('user')
     sessionStorage.removeItem('permissions')
+  }
+
+  function resetMemoryOnly() {
+    token.value = ''
+    user.value = null
+    permissions.value = null
+    permissionsLoaded.value = false
+    serverRole.value = ''
   }
 
   /**
@@ -143,12 +204,42 @@ export const useAuthStore = defineStore('auth', () => {
    * 仅清理客户端状态；后端会话 Cookie 由 /auth/logout 在后端清除。
    */
   function resetAuthState() {
-    token.value = ''
-    user.value = null
-    permissions.value = null
-    permissionsLoaded.value = false
-    serverRole.value = ''
+    resetMemoryOnly()
     clearAllStorage()
+  }
+
+  // 多标签页同步：登录态/身份以 localStorage 的 user 为准同步到本标签页内存。
+  // - 其它标签页退出或会话失效清掉 user → 本页立刻清内存态并断开实时通道；
+  // - 其它标签页登录为另一账号 → 本页更新身份并清空 permissionsLoaded/serverRole，
+  //   由下一次路由守卫向服务端重新确认权限，不再用旧身份残留渲染。
+  // 注意：storage 事件回调里绝不回写 localStorage，否则会与其它标签页的写入互相覆盖。
+  function handleStorageEvent(event: StorageEvent) {
+    if (event.storageArea && event.storageArea !== localStorage) return
+    if (event.key !== null && event.key !== 'user') return
+    if (event.key !== null && !event.newValue) {
+      resetMemoryOnly()
+      sessionStorage.removeItem('user')
+      sessionStorage.removeItem('permissions')
+      wsDisconnect()
+      return
+    }
+    if (event.key === 'user' && event.newValue) {
+      try {
+        const incoming = JSON.parse(event.newValue) as { id?: unknown; role?: unknown } | null
+        if (!incoming || typeof incoming !== 'object') return
+        const changed =
+          String(incoming.id ?? '') !== String(user.value?.id ?? '') ||
+          String(incoming.role ?? '') !== String(user.value?.role ?? '')
+        if (changed) {
+          user.value = incoming
+          permissions.value = null
+          permissionsLoaded.value = false
+          serverRole.value = ''
+        }
+      } catch {
+        /* 其它标签页写入了脏数据：忽略，等下次服务端探针清理 */
+      }
+    }
   }
 
   /**
@@ -390,6 +481,11 @@ export const useAuthStore = defineStore('auth', () => {
       wsDisconnect()
       resetAuthState()
     }
+  }
+
+  // 单页应用生命周期内只注册一次 storage 监听（每次页面加载 store 初始化一次）。
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', handleStorageEvent)
   }
 
   return {

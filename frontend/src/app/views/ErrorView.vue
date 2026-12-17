@@ -47,6 +47,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/shared/stores/auth'
 import { setProbeSilence } from '@/shared/api/request'
+import { safeRedirectTarget } from '@/shared/utils/redirect'
 // 独立页样式层同样由 main.ts 规范链承担，避免 404/503 退回旧蓝色主题
 import Sprite from '../../design/components/Sprite.vue'
 import Icon from '../../design/components/Icon.vue'
@@ -71,19 +72,7 @@ const copy = computed(() => {
   return '页面不存在'
 })
 
-const redirectTarget = computed(() => {
-  const raw = route.query.redirect
-  const value = String(raw || '')
-  if (
-    value.startsWith('/') &&
-    !value.startsWith('/login') &&
-    !value.startsWith('/register') &&
-    !value.startsWith('/503')
-  ) {
-    return value
-  }
-  return ''
-})
+const redirectTarget = computed(() => safeRedirectTarget(route.query.redirect))
 
 const checking = ref(false)
 const polls = ref(0)
@@ -149,6 +138,21 @@ function checkNow() {
 }
 
 onMounted(() => {
+  if (code.value === '403') {
+    // 403 页本身不要求登录，若本地仍有登录态（含登录后被旧 redirect 带回 /403），
+    // 必须向服务端确认会话：有效就回角色首页，失效就去登录页，
+    // 避免 Cookie 已失效或角色已确认时仍滞留在这张错误页。
+    if (!auth.isLoggedIn) return
+    auth.fetchPermissions().then((verdict) => {
+      if (verdict === 'ok') {
+        const target = auth.getDefaultRoute()
+        if (target && target !== '/403' && target !== '/login') router.replace(target)
+      } else if (verdict === 'expired') {
+        router.replace('/login')
+      }
+    })
+    return
+  }
   if (code.value !== '503') return
   setProbeSilence(true)
   if (auth.permissionsLoaded) {
