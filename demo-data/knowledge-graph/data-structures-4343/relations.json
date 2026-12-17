@@ -1,0 +1,4342 @@
+[
+  {
+    "id": 8310001,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8210001,
+    "description": "1.1 数据结构的基本概念 属于第1章 绪论",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310002,
+    "sourceId": 8211001,
+    "strength": 1.0,
+    "targetId": 8210009,
+    "description": "「数据、数据元素与数据项」归属「1.1 数据结构的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310003,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8211001,
+    "description": "「1.1 数据结构的基本概念」包含知识点「数据、数据元素与数据项」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310004,
+    "sourceId": 8211002,
+    "strength": 1.0,
+    "targetId": 8210009,
+    "description": "「逻辑结构的四种类型」归属「1.1 数据结构的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310005,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8211002,
+    "description": "「1.1 数据结构的基本概念」包含知识点「逻辑结构的四种类型」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310006,
+    "sourceId": 8211003,
+    "strength": 1.0,
+    "targetId": 8210009,
+    "description": "「存储结构的四种方式」归属「1.1 数据结构的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310007,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8211003,
+    "description": "「1.1 数据结构的基本概念」包含知识点「存储结构的四种方式」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310008,
+    "sourceId": 8211004,
+    "strength": 1.0,
+    "targetId": 8210009,
+    "description": "「数据结构三要素」归属「1.1 数据结构的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310009,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8211004,
+    "description": "「1.1 数据结构的基本概念」包含知识点「数据结构三要素」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310010,
+    "sourceId": 8211005,
+    "strength": 1.0,
+    "targetId": 8210009,
+    "description": "「抽象数据类型（ADT）」归属「1.1 数据结构的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310011,
+    "sourceId": 8210009,
+    "strength": 1.0,
+    "targetId": 8211005,
+    "description": "「1.1 数据结构的基本概念」包含知识点「抽象数据类型（ADT）」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310012,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8210001,
+    "description": "1.2 算法与复杂度分析 属于第1章 绪论",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310013,
+    "sourceId": 8211006,
+    "strength": 1.0,
+    "targetId": 8210010,
+    "description": "「算法的五个特性」归属「1.2 算法与复杂度分析」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310014,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8211006,
+    "description": "「1.2 算法与复杂度分析」包含知识点「算法的五个特性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310015,
+    "sourceId": 8211007,
+    "strength": 1.0,
+    "targetId": 8210010,
+    "description": "「时间复杂度与大 O 记号」归属「1.2 算法与复杂度分析」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310016,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8211007,
+    "description": "「1.2 算法与复杂度分析」包含知识点「时间复杂度与大 O 记号」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310017,
+    "sourceId": 8211008,
+    "strength": 1.0,
+    "targetId": 8210010,
+    "description": "「常见复杂度量级比较」归属「1.2 算法与复杂度分析」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310018,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8211008,
+    "description": "「1.2 算法与复杂度分析」包含知识点「常见复杂度量级比较」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310019,
+    "sourceId": 8211009,
+    "strength": 1.0,
+    "targetId": 8210010,
+    "description": "「空间复杂度」归属「1.2 算法与复杂度分析」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310020,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8211009,
+    "description": "「1.2 算法与复杂度分析」包含知识点「空间复杂度」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310021,
+    "sourceId": 8211010,
+    "strength": 1.0,
+    "targetId": 8210010,
+    "description": "「递归算法的复杂度分析」归属「1.2 算法与复杂度分析」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310022,
+    "sourceId": 8210010,
+    "strength": 1.0,
+    "targetId": 8211010,
+    "description": "「1.2 算法与复杂度分析」包含知识点「递归算法的复杂度分析」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310023,
+    "sourceId": 8210011,
+    "strength": 1.0,
+    "targetId": 8210002,
+    "description": "2.1 线性表的定义与顺序存储（顺序表） 属于第2章 线性表",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310024,
+    "sourceId": 8211011,
+    "strength": 1.0,
+    "targetId": 8210011,
+    "description": "「线性表的逻辑特征」归属「2.1 线性表的定义与顺序存储（顺序表）」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310025,
+    "sourceId": 8210011,
+    "strength": 1.0,
+    "targetId": 8211011,
+    "description": "「2.1 线性表的定义与顺序存储（顺序表）」包含知识点「线性表的逻辑特征」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310026,
+    "sourceId": 8211012,
+    "strength": 1.0,
+    "targetId": 8210011,
+    "description": "「顺序表的随机存取特性」归属「2.1 线性表的定义与顺序存储（顺序表）」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310027,
+    "sourceId": 8210011,
+    "strength": 1.0,
+    "targetId": 8211012,
+    "description": "「2.1 线性表的定义与顺序存储（顺序表）」包含知识点「顺序表的随机存取特性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310028,
+    "sourceId": 8211013,
+    "strength": 1.0,
+    "targetId": 8210011,
+    "description": "「顺序表的插入与删除」归属「2.1 线性表的定义与顺序存储（顺序表）」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310029,
+    "sourceId": 8210011,
+    "strength": 1.0,
+    "targetId": 8211013,
+    "description": "「2.1 线性表的定义与顺序存储（顺序表）」包含知识点「顺序表的插入与删除」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310030,
+    "sourceId": 8211014,
+    "strength": 1.0,
+    "targetId": 8210011,
+    "description": "「顺序表的动态扩容」归属「2.1 线性表的定义与顺序存储（顺序表）」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310031,
+    "sourceId": 8210011,
+    "strength": 1.0,
+    "targetId": 8211014,
+    "description": "「2.1 线性表的定义与顺序存储（顺序表）」包含知识点「顺序表的动态扩容」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310032,
+    "sourceId": 8210012,
+    "strength": 1.0,
+    "targetId": 8210002,
+    "description": "2.2 单链表 属于第2章 线性表",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310033,
+    "sourceId": 8211015,
+    "strength": 1.0,
+    "targetId": 8210012,
+    "description": "「单链表结点的结构」归属「2.2 单链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310034,
+    "sourceId": 8210012,
+    "strength": 1.0,
+    "targetId": 8211015,
+    "description": "「2.2 单链表」包含知识点「单链表结点的结构」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310035,
+    "sourceId": 8211016,
+    "strength": 1.0,
+    "targetId": 8210012,
+    "description": "「头结点的作用」归属「2.2 单链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310036,
+    "sourceId": 8210012,
+    "strength": 1.0,
+    "targetId": 8211016,
+    "description": "「2.2 单链表」包含知识点「头结点的作用」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310037,
+    "sourceId": 8211017,
+    "strength": 1.0,
+    "targetId": 8210012,
+    "description": "「头插法与尾插法建表」归属「2.2 单链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310038,
+    "sourceId": 8210012,
+    "strength": 1.0,
+    "targetId": 8211017,
+    "description": "「2.2 单链表」包含知识点「头插法与尾插法建表」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310039,
+    "sourceId": 8211018,
+    "strength": 1.0,
+    "targetId": 8210012,
+    "description": "「单链表基本操作复杂度」归属「2.2 单链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310040,
+    "sourceId": 8210012,
+    "strength": 1.0,
+    "targetId": 8211018,
+    "description": "「2.2 单链表」包含知识点「单链表基本操作复杂度」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310041,
+    "sourceId": 8210013,
+    "strength": 1.0,
+    "targetId": 8210002,
+    "description": "2.3 双链表与循环链表 属于第2章 线性表",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310042,
+    "sourceId": 8211019,
+    "strength": 1.0,
+    "targetId": 8210013,
+    "description": "「双链表结点的插入删除」归属「2.3 双链表与循环链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310043,
+    "sourceId": 8210013,
+    "strength": 1.0,
+    "targetId": 8211019,
+    "description": "「2.3 双链表与循环链表」包含知识点「双链表结点的插入删除」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310044,
+    "sourceId": 8211020,
+    "strength": 1.0,
+    "targetId": 8210013,
+    "description": "「循环链表的判空条件」归属「2.3 双链表与循环链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310045,
+    "sourceId": 8210013,
+    "strength": 1.0,
+    "targetId": 8211020,
+    "description": "「2.3 双链表与循环链表」包含知识点「循环链表的判空条件」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310046,
+    "sourceId": 8211021,
+    "strength": 1.0,
+    "targetId": 8210013,
+    "description": "「循环双链表的结构」归属「2.3 双链表与循环链表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310047,
+    "sourceId": 8210013,
+    "strength": 1.0,
+    "targetId": 8211021,
+    "description": "「2.3 双链表与循环链表」包含知识点「循环双链表的结构」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310048,
+    "sourceId": 8210014,
+    "strength": 1.0,
+    "targetId": 8210002,
+    "description": "2.4 线性表的应用 属于第2章 线性表",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310049,
+    "sourceId": 8211022,
+    "strength": 1.0,
+    "targetId": 8210014,
+    "description": "「顺序表与链表的选择原则」归属「2.4 线性表的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310050,
+    "sourceId": 8210014,
+    "strength": 1.0,
+    "targetId": 8211022,
+    "description": "「2.4 线性表的应用」包含知识点「顺序表与链表的选择原则」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310051,
+    "sourceId": 8211023,
+    "strength": 1.0,
+    "targetId": 8210014,
+    "description": "「有序表的归并」归属「2.4 线性表的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310052,
+    "sourceId": 8210014,
+    "strength": 1.0,
+    "targetId": 8211023,
+    "description": "「2.4 线性表的应用」包含知识点「有序表的归并」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310053,
+    "sourceId": 8211024,
+    "strength": 1.0,
+    "targetId": 8210014,
+    "description": "「单链表的就地逆置」归属「2.4 线性表的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310054,
+    "sourceId": 8210014,
+    "strength": 1.0,
+    "targetId": 8211024,
+    "description": "「2.4 线性表的应用」包含知识点「单链表的就地逆置」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310055,
+    "sourceId": 8211025,
+    "strength": 1.0,
+    "targetId": 8210014,
+    "description": "「快慢指针找中间结点与判环」归属「2.4 线性表的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310056,
+    "sourceId": 8210014,
+    "strength": 1.0,
+    "targetId": 8211025,
+    "description": "「2.4 线性表的应用」包含知识点「快慢指针找中间结点与判环」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310057,
+    "sourceId": 8210015,
+    "strength": 1.0,
+    "targetId": 8210003,
+    "description": "3.1 栈及其实现 属于第3章 栈与队列",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310058,
+    "sourceId": 8211026,
+    "strength": 1.0,
+    "targetId": 8210015,
+    "description": "「栈的后进先出特性」归属「3.1 栈及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310059,
+    "sourceId": 8210015,
+    "strength": 1.0,
+    "targetId": 8211026,
+    "description": "「3.1 栈及其实现」包含知识点「栈的后进先出特性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310060,
+    "sourceId": 8211027,
+    "strength": 1.0,
+    "targetId": 8210015,
+    "description": "「顺序栈的栈满与栈空判定」归属「3.1 栈及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310061,
+    "sourceId": 8210015,
+    "strength": 1.0,
+    "targetId": 8211027,
+    "description": "「3.1 栈及其实现」包含知识点「顺序栈的栈满与栈空判定」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310062,
+    "sourceId": 8211028,
+    "strength": 1.0,
+    "targetId": 8210015,
+    "description": "「链栈的实现特点」归属「3.1 栈及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310063,
+    "sourceId": 8210015,
+    "strength": 1.0,
+    "targetId": 8211028,
+    "description": "「3.1 栈及其实现」包含知识点「链栈的实现特点」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310064,
+    "sourceId": 8211029,
+    "strength": 1.0,
+    "targetId": 8210015,
+    "description": "「出栈序列的合法性（卡特兰数）」归属「3.1 栈及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310065,
+    "sourceId": 8210015,
+    "strength": 1.0,
+    "targetId": 8211029,
+    "description": "「3.1 栈及其实现」包含知识点「出栈序列的合法性（卡特兰数）」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310066,
+    "sourceId": 8210016,
+    "strength": 1.0,
+    "targetId": 8210003,
+    "description": "3.2 队列及其实现 属于第3章 栈与队列",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310067,
+    "sourceId": 8211030,
+    "strength": 1.0,
+    "targetId": 8210016,
+    "description": "「队列的先进先出特性」归属「3.2 队列及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310068,
+    "sourceId": 8210016,
+    "strength": 1.0,
+    "targetId": 8211030,
+    "description": "「3.2 队列及其实现」包含知识点「队列的先进先出特性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310069,
+    "sourceId": 8211031,
+    "strength": 1.0,
+    "targetId": 8210016,
+    "description": "「循环队列判空与判满」归属「3.2 队列及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310070,
+    "sourceId": 8210016,
+    "strength": 1.0,
+    "targetId": 8211031,
+    "description": "「3.2 队列及其实现」包含知识点「循环队列判空与判满」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310071,
+    "sourceId": 8211032,
+    "strength": 1.0,
+    "targetId": 8210016,
+    "description": "「循环队列的指针移动」归属「3.2 队列及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310072,
+    "sourceId": 8210016,
+    "strength": 1.0,
+    "targetId": 8211032,
+    "description": "「3.2 队列及其实现」包含知识点「循环队列的指针移动」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310073,
+    "sourceId": 8211033,
+    "strength": 1.0,
+    "targetId": 8210016,
+    "description": "「链队的结构特点」归属「3.2 队列及其实现」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310074,
+    "sourceId": 8210016,
+    "strength": 1.0,
+    "targetId": 8211033,
+    "description": "「3.2 队列及其实现」包含知识点「链队的结构特点」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310075,
+    "sourceId": 8210017,
+    "strength": 1.0,
+    "targetId": 8210003,
+    "description": "3.3 栈与队列的应用 属于第3章 栈与队列",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310076,
+    "sourceId": 8211034,
+    "strength": 1.0,
+    "targetId": 8210017,
+    "description": "「括号匹配」归属「3.3 栈与队列的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310077,
+    "sourceId": 8210017,
+    "strength": 1.0,
+    "targetId": 8211034,
+    "description": "「3.3 栈与队列的应用」包含知识点「括号匹配」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310078,
+    "sourceId": 8211035,
+    "strength": 1.0,
+    "targetId": 8210017,
+    "description": "「中缀表达式转后缀表达式」归属「3.3 栈与队列的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310079,
+    "sourceId": 8210017,
+    "strength": 1.0,
+    "targetId": 8211035,
+    "description": "「3.3 栈与队列的应用」包含知识点「中缀表达式转后缀表达式」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310080,
+    "sourceId": 8211036,
+    "strength": 1.0,
+    "targetId": 8210017,
+    "description": "「后缀表达式求值」归属「3.3 栈与队列的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310081,
+    "sourceId": 8210017,
+    "strength": 1.0,
+    "targetId": 8211036,
+    "description": "「3.3 栈与队列的应用」包含知识点「后缀表达式求值」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310082,
+    "sourceId": 8211037,
+    "strength": 1.0,
+    "targetId": 8210017,
+    "description": "「队列的层次遍历应用」归属「3.3 栈与队列的应用」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310083,
+    "sourceId": 8210017,
+    "strength": 1.0,
+    "targetId": 8211037,
+    "description": "「3.3 栈与队列的应用」包含知识点「队列的层次遍历应用」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310084,
+    "sourceId": 8210018,
+    "strength": 1.0,
+    "targetId": 8210004,
+    "description": "4.1 串的定义与存储结构 属于第4章 串",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310085,
+    "sourceId": 8211038,
+    "strength": 1.0,
+    "targetId": 8210018,
+    "description": "「串与子串的定义」归属「4.1 串的定义与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310086,
+    "sourceId": 8210018,
+    "strength": 1.0,
+    "targetId": 8211038,
+    "description": "「4.1 串的定义与存储结构」包含知识点「串与子串的定义」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310087,
+    "sourceId": 8211039,
+    "strength": 1.0,
+    "targetId": 8210018,
+    "description": "「主串中模式串的位置」归属「4.1 串的定义与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310088,
+    "sourceId": 8210018,
+    "strength": 1.0,
+    "targetId": 8211039,
+    "description": "「4.1 串的定义与存储结构」包含知识点「主串中模式串的位置」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310089,
+    "sourceId": 8211040,
+    "strength": 1.0,
+    "targetId": 8210018,
+    "description": "「串的定长顺序存储与堆分配存储」归属「4.1 串的定义与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310090,
+    "sourceId": 8210018,
+    "strength": 1.0,
+    "targetId": 8211040,
+    "description": "「4.1 串的定义与存储结构」包含知识点「串的定长顺序存储与堆分配存储」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310091,
+    "sourceId": 8211041,
+    "strength": 1.0,
+    "targetId": 8210018,
+    "description": "「串的模式匹配问题」归属「4.1 串的定义与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310092,
+    "sourceId": 8210018,
+    "strength": 1.0,
+    "targetId": 8211041,
+    "description": "「4.1 串的定义与存储结构」包含知识点「串的模式匹配问题」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310093,
+    "sourceId": 8210019,
+    "strength": 1.0,
+    "targetId": 8210004,
+    "description": "4.2 串的模式匹配与 KMP 算法 属于第4章 串",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310094,
+    "sourceId": 8211042,
+    "strength": 1.0,
+    "targetId": 8210019,
+    "description": "「KMP 算法的核心思想」归属「4.2 串的模式匹配与 KMP 算法」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310095,
+    "sourceId": 8210019,
+    "strength": 1.0,
+    "targetId": 8211042,
+    "description": "「4.2 串的模式匹配与 KMP 算法」包含知识点「KMP 算法的核心思想」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310096,
+    "sourceId": 8211043,
+    "strength": 1.0,
+    "targetId": 8210019,
+    "description": "「next 数组的含义与求解」归属「4.2 串的模式匹配与 KMP 算法」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310097,
+    "sourceId": 8210019,
+    "strength": 1.0,
+    "targetId": 8211043,
+    "description": "「4.2 串的模式匹配与 KMP 算法」包含知识点「next 数组的含义与求解」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310098,
+    "sourceId": 8211044,
+    "strength": 1.0,
+    "targetId": 8210019,
+    "description": "「nextval 数组的改进」归属「4.2 串的模式匹配与 KMP 算法」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310099,
+    "sourceId": 8210019,
+    "strength": 1.0,
+    "targetId": 8211044,
+    "description": "「4.2 串的模式匹配与 KMP 算法」包含知识点「nextval 数组的改进」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310100,
+    "sourceId": 8211045,
+    "strength": 1.0,
+    "targetId": 8210019,
+    "description": "「朴素匹配与 KMP 的复杂度对比」归属「4.2 串的模式匹配与 KMP 算法」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310101,
+    "sourceId": 8210019,
+    "strength": 1.0,
+    "targetId": 8211045,
+    "description": "「4.2 串的模式匹配与 KMP 算法」包含知识点「朴素匹配与 KMP 的复杂度对比」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310102,
+    "sourceId": 8210020,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.1 树的基本概念 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310103,
+    "sourceId": 8211046,
+    "strength": 1.0,
+    "targetId": 8210020,
+    "description": "「树的定义与基本术语」归属「5.1 树的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310104,
+    "sourceId": 8210020,
+    "strength": 1.0,
+    "targetId": 8211046,
+    "description": "「5.1 树的基本概念」包含知识点「树的定义与基本术语」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310105,
+    "sourceId": 8211047,
+    "strength": 1.0,
+    "targetId": 8210020,
+    "description": "「结点数与度数关系」归属「5.1 树的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310106,
+    "sourceId": 8210020,
+    "strength": 1.0,
+    "targetId": 8211047,
+    "description": "「5.1 树的基本概念」包含知识点「结点数与度数关系」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310107,
+    "sourceId": 8211048,
+    "strength": 1.0,
+    "targetId": 8210020,
+    "description": "「度为 m 的树的结点数上界」归属「5.1 树的基本概念」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310108,
+    "sourceId": 8210020,
+    "strength": 1.0,
+    "targetId": 8211048,
+    "description": "「5.1 树的基本概念」包含知识点「度为 m 的树的结点数上界」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310109,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.2 二叉树的概念与性质 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310110,
+    "sourceId": 8211049,
+    "strength": 1.0,
+    "targetId": 8210021,
+    "description": "「二叉树的定义」归属「5.2 二叉树的概念与性质」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310111,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8211049,
+    "description": "「5.2 二叉树的概念与性质」包含知识点「二叉树的定义」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310112,
+    "sourceId": 8211050,
+    "strength": 1.0,
+    "targetId": 8210021,
+    "description": "「二叉树与度为 2 的树的区别」归属「5.2 二叉树的概念与性质」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310113,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8211050,
+    "description": "「5.2 二叉树的概念与性质」包含知识点「二叉树与度为 2 的树的区别」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310114,
+    "sourceId": 8211051,
+    "strength": 1.0,
+    "targetId": 8210021,
+    "description": "「叶子数与度为 2 结点数的关系」归属「5.2 二叉树的概念与性质」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310115,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8211051,
+    "description": "「5.2 二叉树的概念与性质」包含知识点「叶子数与度为 2 结点数的关系」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310116,
+    "sourceId": 8211052,
+    "strength": 1.0,
+    "targetId": 8210021,
+    "description": "「完全二叉树的性质」归属「5.2 二叉树的概念与性质」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310117,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8211052,
+    "description": "「5.2 二叉树的概念与性质」包含知识点「完全二叉树的性质」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310118,
+    "sourceId": 8211053,
+    "strength": 1.0,
+    "targetId": 8210021,
+    "description": "「满二叉树与完全二叉树」归属「5.2 二叉树的概念与性质」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310119,
+    "sourceId": 8210021,
+    "strength": 1.0,
+    "targetId": 8211053,
+    "description": "「5.2 二叉树的概念与性质」包含知识点「满二叉树与完全二叉树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310120,
+    "sourceId": 8210022,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.3 二叉树的遍历 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310121,
+    "sourceId": 8211054,
+    "strength": 1.0,
+    "targetId": 8210022,
+    "description": "「先序、中序、后序遍历」归属「5.3 二叉树的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310122,
+    "sourceId": 8210022,
+    "strength": 1.0,
+    "targetId": 8211054,
+    "description": "「5.3 二叉树的遍历」包含知识点「先序、中序、后序遍历」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310123,
+    "sourceId": 8211055,
+    "strength": 1.0,
+    "targetId": 8210022,
+    "description": "「层序遍历」归属「5.3 二叉树的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310124,
+    "sourceId": 8210022,
+    "strength": 1.0,
+    "targetId": 8211055,
+    "description": "「5.3 二叉树的遍历」包含知识点「层序遍历」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310125,
+    "sourceId": 8211056,
+    "strength": 1.0,
+    "targetId": 8210022,
+    "description": "「由遍历序列恢复二叉树」归属「5.3 二叉树的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310126,
+    "sourceId": 8210022,
+    "strength": 1.0,
+    "targetId": 8211056,
+    "description": "「5.3 二叉树的遍历」包含知识点「由遍历序列恢复二叉树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310127,
+    "sourceId": 8211057,
+    "strength": 1.0,
+    "targetId": 8210022,
+    "description": "「中序遍历与二叉排序树的关系」归属「5.3 二叉树的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310128,
+    "sourceId": 8210022,
+    "strength": 1.0,
+    "targetId": 8211057,
+    "description": "「5.3 二叉树的遍历」包含知识点「中序遍历与二叉排序树的关系」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310129,
+    "sourceId": 8210023,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.4 线索二叉树 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310130,
+    "sourceId": 8211058,
+    "strength": 1.0,
+    "targetId": 8210023,
+    "description": "「线索二叉树的动机」归属「5.4 线索二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310131,
+    "sourceId": 8210023,
+    "strength": 1.0,
+    "targetId": 8211058,
+    "description": "「5.4 线索二叉树」包含知识点「线索二叉树的动机」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310132,
+    "sourceId": 8211059,
+    "strength": 1.0,
+    "targetId": 8210023,
+    "description": "「ltag 与 rtag 的含义」归属「5.4 线索二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310133,
+    "sourceId": 8210023,
+    "strength": 1.0,
+    "targetId": 8211059,
+    "description": "「5.4 线索二叉树」包含知识点「ltag 与 rtag 的含义」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310134,
+    "sourceId": 8211060,
+    "strength": 1.0,
+    "targetId": 8210023,
+    "description": "「中序线索二叉树找前驱与后继」归属「5.4 线索二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310135,
+    "sourceId": 8210023,
+    "strength": 1.0,
+    "targetId": 8211060,
+    "description": "「5.4 线索二叉树」包含知识点「中序线索二叉树找前驱与后继」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310136,
+    "sourceId": 8210024,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.5 树、森林与二叉树的转换 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310137,
+    "sourceId": 8211061,
+    "strength": 1.0,
+    "targetId": 8210024,
+    "description": "「左孩子右兄弟表示法」归属「5.5 树、森林与二叉树的转换」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310138,
+    "sourceId": 8210024,
+    "strength": 1.0,
+    "targetId": 8211061,
+    "description": "「5.5 树、森林与二叉树的转换」包含知识点「左孩子右兄弟表示法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310139,
+    "sourceId": 8211062,
+    "strength": 1.0,
+    "targetId": 8210024,
+    "description": "「树的遍历与二叉树遍历的对应」归属「5.5 树、森林与二叉树的转换」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310140,
+    "sourceId": 8210024,
+    "strength": 1.0,
+    "targetId": 8211062,
+    "description": "「5.5 树、森林与二叉树的转换」包含知识点「树的遍历与二叉树遍历的对应」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310141,
+    "sourceId": 8211063,
+    "strength": 1.0,
+    "targetId": 8210024,
+    "description": "「树的三种存储结构」归属「5.5 树、森林与二叉树的转换」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310142,
+    "sourceId": 8210024,
+    "strength": 1.0,
+    "targetId": 8211063,
+    "description": "「5.5 树、森林与二叉树的转换」包含知识点「树的三种存储结构」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310143,
+    "sourceId": 8211064,
+    "strength": 1.0,
+    "targetId": 8210024,
+    "description": "「森林与二叉树的转换」归属「5.5 树、森林与二叉树的转换」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310144,
+    "sourceId": 8210024,
+    "strength": 1.0,
+    "targetId": 8211064,
+    "description": "「5.5 树、森林与二叉树的转换」包含知识点「森林与二叉树的转换」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310145,
+    "sourceId": 8210025,
+    "strength": 1.0,
+    "targetId": 8210005,
+    "description": "5.6 哈夫曼树与哈夫曼编码 属于第5章 树与二叉树",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310146,
+    "sourceId": 8211065,
+    "strength": 1.0,
+    "targetId": 8210025,
+    "description": "「哈夫曼树的构造过程」归属「5.6 哈夫曼树与哈夫曼编码」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310147,
+    "sourceId": 8210025,
+    "strength": 1.0,
+    "targetId": 8211065,
+    "description": "「5.6 哈夫曼树与哈夫曼编码」包含知识点「哈夫曼树的构造过程」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310148,
+    "sourceId": 8211066,
+    "strength": 1.0,
+    "targetId": 8210025,
+    "description": "「带权路径长度 WPL」归属「5.6 哈夫曼树与哈夫曼编码」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310149,
+    "sourceId": 8210025,
+    "strength": 1.0,
+    "targetId": 8211066,
+    "description": "「5.6 哈夫曼树与哈夫曼编码」包含知识点「带权路径长度 WPL」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310150,
+    "sourceId": 8211067,
+    "strength": 1.0,
+    "targetId": 8210025,
+    "description": "「前缀编码」归属「5.6 哈夫曼树与哈夫曼编码」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310151,
+    "sourceId": 8210025,
+    "strength": 1.0,
+    "targetId": 8211067,
+    "description": "「5.6 哈夫曼树与哈夫曼编码」包含知识点「前缀编码」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310152,
+    "sourceId": 8211068,
+    "strength": 1.0,
+    "targetId": 8210025,
+    "description": "「哈夫曼编码的构造与应用」归属「5.6 哈夫曼树与哈夫曼编码」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310153,
+    "sourceId": 8210025,
+    "strength": 1.0,
+    "targetId": 8211068,
+    "description": "「5.6 哈夫曼树与哈夫曼编码」包含知识点「哈夫曼编码的构造与应用」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310154,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8210006,
+    "description": "6.1 图的基本概念与存储结构 属于第6章 图",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310155,
+    "sourceId": 8211069,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「有向图与无向图的基本术语」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310156,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211069,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「有向图与无向图的基本术语」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310157,
+    "sourceId": 8211070,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「完全图的边数公式」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310158,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211070,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「完全图的边数公式」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310159,
+    "sourceId": 8211071,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「连通图与连通分量」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310160,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211071,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「连通图与连通分量」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310161,
+    "sourceId": 8211072,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「邻接矩阵的存储与特点」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310162,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211072,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「邻接矩阵的存储与特点」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310163,
+    "sourceId": 8211073,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「邻接表的存储与特点」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310164,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211073,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「邻接表的存储与特点」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310165,
+    "sourceId": 8211074,
+    "strength": 1.0,
+    "targetId": 8210026,
+    "description": "「十字链表与邻接多重表」归属「6.1 图的基本概念与存储结构」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310166,
+    "sourceId": 8210026,
+    "strength": 1.0,
+    "targetId": 8211074,
+    "description": "「6.1 图的基本概念与存储结构」包含知识点「十字链表与邻接多重表」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310167,
+    "sourceId": 8210027,
+    "strength": 1.0,
+    "targetId": 8210006,
+    "description": "6.2 图的遍历 属于第6章 图",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310168,
+    "sourceId": 8211075,
+    "strength": 1.0,
+    "targetId": 8210027,
+    "description": "「深度优先搜索 DFS」归属「6.2 图的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310169,
+    "sourceId": 8210027,
+    "strength": 1.0,
+    "targetId": 8211075,
+    "description": "「6.2 图的遍历」包含知识点「深度优先搜索 DFS」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310170,
+    "sourceId": 8211076,
+    "strength": 1.0,
+    "targetId": 8210027,
+    "description": "「广度优先搜索 BFS」归属「6.2 图的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310171,
+    "sourceId": 8210027,
+    "strength": 1.0,
+    "targetId": 8211076,
+    "description": "「6.2 图的遍历」包含知识点「广度优先搜索 BFS」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310172,
+    "sourceId": 8211077,
+    "strength": 1.0,
+    "targetId": 8210027,
+    "description": "「DFS 与 BFS 的生成树性质」归属「6.2 图的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310173,
+    "sourceId": 8210027,
+    "strength": 1.0,
+    "targetId": 8211077,
+    "description": "「6.2 图的遍历」包含知识点「DFS 与 BFS 的生成树性质」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310174,
+    "sourceId": 8211078,
+    "strength": 1.0,
+    "targetId": 8210027,
+    "description": "「遍历的时间复杂度分析」归属「6.2 图的遍历」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310175,
+    "sourceId": 8210027,
+    "strength": 1.0,
+    "targetId": 8211078,
+    "description": "「6.2 图的遍历」包含知识点「遍历的时间复杂度分析」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310176,
+    "sourceId": 8210028,
+    "strength": 1.0,
+    "targetId": 8210006,
+    "description": "6.3 最小生成树 属于第6章 图",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310177,
+    "sourceId": 8211079,
+    "strength": 1.0,
+    "targetId": 8210028,
+    "description": "「生成树与最小生成树」归属「6.3 最小生成树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310178,
+    "sourceId": 8210028,
+    "strength": 1.0,
+    "targetId": 8211079,
+    "description": "「6.3 最小生成树」包含知识点「生成树与最小生成树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310179,
+    "sourceId": 8211080,
+    "strength": 1.0,
+    "targetId": 8210028,
+    "description": "「Prim 算法」归属「6.3 最小生成树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310180,
+    "sourceId": 8210028,
+    "strength": 1.0,
+    "targetId": 8211080,
+    "description": "「6.3 最小生成树」包含知识点「Prim 算法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310181,
+    "sourceId": 8211081,
+    "strength": 1.0,
+    "targetId": 8210028,
+    "description": "「Kruskal 算法」归属「6.3 最小生成树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310182,
+    "sourceId": 8210028,
+    "strength": 1.0,
+    "targetId": 8211081,
+    "description": "「6.3 最小生成树」包含知识点「Kruskal 算法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310183,
+    "sourceId": 8211082,
+    "strength": 1.0,
+    "targetId": 8210028,
+    "description": "「判环与并查集」归属「6.3 最小生成树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310184,
+    "sourceId": 8210028,
+    "strength": 1.0,
+    "targetId": 8211082,
+    "description": "「6.3 最小生成树」包含知识点「判环与并查集」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310185,
+    "sourceId": 8210029,
+    "strength": 1.0,
+    "targetId": 8210006,
+    "description": "6.4 最短路径 属于第6章 图",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310186,
+    "sourceId": 8211083,
+    "strength": 1.0,
+    "targetId": 8210029,
+    "description": "「Dijkstra 算法」归属「6.4 最短路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310187,
+    "sourceId": 8210029,
+    "strength": 1.0,
+    "targetId": 8211083,
+    "description": "「6.4 最短路径」包含知识点「Dijkstra 算法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310188,
+    "sourceId": 8211084,
+    "strength": 1.0,
+    "targetId": 8210029,
+    "description": "「Floyd 算法」归属「6.4 最短路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310189,
+    "sourceId": 8210029,
+    "strength": 1.0,
+    "targetId": 8211084,
+    "description": "「6.4 最短路径」包含知识点「Floyd 算法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310190,
+    "sourceId": 8211085,
+    "strength": 1.0,
+    "targetId": 8210029,
+    "description": "「Dijkstra 与 Floyd 的适用场景」归属「6.4 最短路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310191,
+    "sourceId": 8210029,
+    "strength": 1.0,
+    "targetId": 8211085,
+    "description": "「6.4 最短路径」包含知识点「Dijkstra 与 Floyd 的适用场景」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310192,
+    "sourceId": 8211086,
+    "strength": 1.0,
+    "targetId": 8210029,
+    "description": "「无权图最短路径 BFS」归属「6.4 最短路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310193,
+    "sourceId": 8210029,
+    "strength": 1.0,
+    "targetId": 8211086,
+    "description": "「6.4 最短路径」包含知识点「无权图最短路径 BFS」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310194,
+    "sourceId": 8210030,
+    "strength": 1.0,
+    "targetId": 8210006,
+    "description": "6.5 拓扑排序与关键路径 属于第6章 图",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310195,
+    "sourceId": 8211087,
+    "strength": 1.0,
+    "targetId": 8210030,
+    "description": "「拓扑排序与入度法」归属「6.5 拓扑排序与关键路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310196,
+    "sourceId": 8210030,
+    "strength": 1.0,
+    "targetId": 8211087,
+    "description": "「6.5 拓扑排序与关键路径」包含知识点「拓扑排序与入度法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310197,
+    "sourceId": 8211088,
+    "strength": 1.0,
+    "targetId": 8210030,
+    "description": "「用拓扑排序判断有向图是否有环」归属「6.5 拓扑排序与关键路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310198,
+    "sourceId": 8210030,
+    "strength": 1.0,
+    "targetId": 8211088,
+    "description": "「6.5 拓扑排序与关键路径」包含知识点「用拓扑排序判断有向图是否有环」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310199,
+    "sourceId": 8211089,
+    "strength": 1.0,
+    "targetId": 8210030,
+    "description": "「AOE 网与关键路径」归属「6.5 拓扑排序与关键路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310200,
+    "sourceId": 8210030,
+    "strength": 1.0,
+    "targetId": 8211089,
+    "description": "「6.5 拓扑排序与关键路径」包含知识点「AOE 网与关键路径」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310201,
+    "sourceId": 8211090,
+    "strength": 1.0,
+    "targetId": 8210030,
+    "description": "「事件最早/最迟发生时间与时间余量」归属「6.5 拓扑排序与关键路径」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310202,
+    "sourceId": 8210030,
+    "strength": 1.0,
+    "targetId": 8211090,
+    "description": "「6.5 拓扑排序与关键路径」包含知识点「事件最早/最迟发生时间与时间余量」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310203,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8210007,
+    "description": "7.1 查找的基本概念与线性表的查找 属于第7章 查找",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310204,
+    "sourceId": 8211091,
+    "strength": 1.0,
+    "targetId": 8210031,
+    "description": "「关键字与静态/动态查找表」归属「7.1 查找的基本概念与线性表的查找」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310205,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8211091,
+    "description": "「7.1 查找的基本概念与线性表的查找」包含知识点「关键字与静态/动态查找表」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310206,
+    "sourceId": 8211092,
+    "strength": 1.0,
+    "targetId": 8210031,
+    "description": "「平均查找长度 ASL」归属「7.1 查找的基本概念与线性表的查找」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310207,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8211092,
+    "description": "「7.1 查找的基本概念与线性表的查找」包含知识点「平均查找长度 ASL」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310208,
+    "sourceId": 8211093,
+    "strength": 1.0,
+    "targetId": 8210031,
+    "description": "「顺序查找与折半查找的 ASL」归属「7.1 查找的基本概念与线性表的查找」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310209,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8211093,
+    "description": "「7.1 查找的基本概念与线性表的查找」包含知识点「顺序查找与折半查找的 ASL」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310210,
+    "sourceId": 8211094,
+    "strength": 1.0,
+    "targetId": 8210031,
+    "description": "「折半查找判定树」归属「7.1 查找的基本概念与线性表的查找」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310211,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8211094,
+    "description": "「7.1 查找的基本概念与线性表的查找」包含知识点「折半查找判定树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310212,
+    "sourceId": 8211095,
+    "strength": 1.0,
+    "targetId": 8210031,
+    "description": "「分块查找（索引顺序查找）」归属「7.1 查找的基本概念与线性表的查找」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310213,
+    "sourceId": 8210031,
+    "strength": 1.0,
+    "targetId": 8211095,
+    "description": "「7.1 查找的基本概念与线性表的查找」包含知识点「分块查找（索引顺序查找）」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310214,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8210007,
+    "description": "7.2 二叉排序树与平衡二叉树 属于第7章 查找",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310215,
+    "sourceId": 8211096,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「二叉排序树的定义与性质」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310216,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211096,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「二叉排序树的定义与性质」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310217,
+    "sourceId": 8211097,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「二叉排序树的查找与插入」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310218,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211097,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「二叉排序树的查找与插入」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310219,
+    "sourceId": 8211098,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「二叉排序树的删除操作」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310220,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211098,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「二叉排序树的删除操作」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310221,
+    "sourceId": 8211099,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「平衡二叉树 AVL 的定义与失衡类型」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310222,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211099,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「平衡二叉树 AVL 的定义与失衡类型」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310223,
+    "sourceId": 8211100,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「AVL 树的四种旋转」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310224,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211100,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「AVL 树的四种旋转」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310225,
+    "sourceId": 8211101,
+    "strength": 1.0,
+    "targetId": 8210032,
+    "description": "「AVL 树查找效率」归属「7.2 二叉排序树与平衡二叉树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310226,
+    "sourceId": 8210032,
+    "strength": 1.0,
+    "targetId": 8211101,
+    "description": "「7.2 二叉排序树与平衡二叉树」包含知识点「AVL 树查找效率」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310227,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8210007,
+    "description": "7.3 B 树与 B+ 树 属于第7章 查找",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310228,
+    "sourceId": 8211102,
+    "strength": 1.0,
+    "targetId": 8210033,
+    "description": "「m 阶 B 树的定义与性质」归属「7.3 B 树与 B+ 树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310229,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8211102,
+    "description": "「7.3 B 树与 B+ 树」包含知识点「m 阶 B 树的定义与性质」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310230,
+    "sourceId": 8211103,
+    "strength": 1.0,
+    "targetId": 8210033,
+    "description": "「B 树的插入与分裂」归属「7.3 B 树与 B+ 树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310231,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8211103,
+    "description": "「7.3 B 树与 B+ 树」包含知识点「B 树的插入与分裂」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310232,
+    "sourceId": 8211104,
+    "strength": 1.0,
+    "targetId": 8210033,
+    "description": "「B 树的删除与合并」归属「7.3 B 树与 B+ 树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310233,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8211104,
+    "description": "「7.3 B 树与 B+ 树」包含知识点「B 树的删除与合并」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310234,
+    "sourceId": 8211105,
+    "strength": 1.0,
+    "targetId": 8210033,
+    "description": "「B+ 树与 B 树的区别」归属「7.3 B 树与 B+ 树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310235,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8211105,
+    "description": "「7.3 B 树与 B+ 树」包含知识点「B+ 树与 B 树的区别」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310236,
+    "sourceId": 8211106,
+    "strength": 1.0,
+    "targetId": 8210033,
+    "description": "「B/B+ 树的查找与应用场景」归属「7.3 B 树与 B+ 树」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310237,
+    "sourceId": 8210033,
+    "strength": 1.0,
+    "targetId": 8211106,
+    "description": "「7.3 B 树与 B+ 树」包含知识点「B/B+ 树的查找与应用场景」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310238,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8210007,
+    "description": "7.4 散列表 属于第7章 查找",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310239,
+    "sourceId": 8211107,
+    "strength": 1.0,
+    "targetId": 8210034,
+    "description": "「散列函数与散列表的基本概念」归属「7.4 散列表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310240,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8211107,
+    "description": "「7.4 散列表」包含知识点「散列函数与散列表的基本概念」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310241,
+    "sourceId": 8211108,
+    "strength": 1.0,
+    "targetId": 8210034,
+    "description": "「除留余数法」归属「7.4 散列表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310242,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8211108,
+    "description": "「7.4 散列表」包含知识点「除留余数法」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310243,
+    "sourceId": 8211109,
+    "strength": 1.0,
+    "targetId": 8210034,
+    "description": "「开放定址法与线性探测」归属「7.4 散列表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310244,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8211109,
+    "description": "「7.4 散列表」包含知识点「开放定址法与线性探测」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310245,
+    "sourceId": 8211110,
+    "strength": 1.0,
+    "targetId": 8210034,
+    "description": "「链地址法与装填因子」归属「7.4 散列表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310246,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8211110,
+    "description": "「7.4 散列表」包含知识点「链地址法与装填因子」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310247,
+    "sourceId": 8211111,
+    "strength": 1.0,
+    "targetId": 8210034,
+    "description": "「散列表查找效率分析」归属「7.4 散列表」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310248,
+    "sourceId": 8210034,
+    "strength": 1.0,
+    "targetId": 8211111,
+    "description": "「7.4 散列表」包含知识点「散列表查找效率分析」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310249,
+    "sourceId": 8210035,
+    "strength": 1.0,
+    "targetId": 8210008,
+    "description": "8.1 排序的基本概念与插入排序 属于第8章 排序",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310250,
+    "sourceId": 8211112,
+    "strength": 1.0,
+    "targetId": 8210035,
+    "description": "「排序的稳定性」归属「8.1 排序的基本概念与插入排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310251,
+    "sourceId": 8210035,
+    "strength": 1.0,
+    "targetId": 8211112,
+    "description": "「8.1 排序的基本概念与插入排序」包含知识点「排序的稳定性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310252,
+    "sourceId": 8211113,
+    "strength": 1.0,
+    "targetId": 8210035,
+    "description": "「直接插入排序」归属「8.1 排序的基本概念与插入排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310253,
+    "sourceId": 8210035,
+    "strength": 1.0,
+    "targetId": 8211113,
+    "description": "「8.1 排序的基本概念与插入排序」包含知识点「直接插入排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310254,
+    "sourceId": 8211114,
+    "strength": 1.0,
+    "targetId": 8210035,
+    "description": "「折半插入排序」归属「8.1 排序的基本概念与插入排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310255,
+    "sourceId": 8210035,
+    "strength": 1.0,
+    "targetId": 8211114,
+    "description": "「8.1 排序的基本概念与插入排序」包含知识点「折半插入排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310256,
+    "sourceId": 8211115,
+    "strength": 1.0,
+    "targetId": 8210035,
+    "description": "「希尔排序」归属「8.1 排序的基本概念与插入排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310257,
+    "sourceId": 8210035,
+    "strength": 1.0,
+    "targetId": 8211115,
+    "description": "「8.1 排序的基本概念与插入排序」包含知识点「希尔排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310258,
+    "sourceId": 8210036,
+    "strength": 1.0,
+    "targetId": 8210008,
+    "description": "8.2 交换排序 属于第8章 排序",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310259,
+    "sourceId": 8211116,
+    "strength": 1.0,
+    "targetId": 8210036,
+    "description": "「冒泡排序」归属「8.2 交换排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310260,
+    "sourceId": 8210036,
+    "strength": 1.0,
+    "targetId": 8211116,
+    "description": "「8.2 交换排序」包含知识点「冒泡排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310261,
+    "sourceId": 8211117,
+    "strength": 1.0,
+    "targetId": 8210036,
+    "description": "「快速排序的划分过程」归属「8.2 交换排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310262,
+    "sourceId": 8210036,
+    "strength": 1.0,
+    "targetId": 8211117,
+    "description": "「8.2 交换排序」包含知识点「快速排序的划分过程」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310263,
+    "sourceId": 8211118,
+    "strength": 1.0,
+    "targetId": 8210036,
+    "description": "「快速排序的复杂度与稳定性」归属「8.2 交换排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310264,
+    "sourceId": 8210036,
+    "strength": 1.0,
+    "targetId": 8211118,
+    "description": "「8.2 交换排序」包含知识点「快速排序的复杂度与稳定性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310265,
+    "sourceId": 8211119,
+    "strength": 1.0,
+    "targetId": 8210036,
+    "description": "「快速排序的优化」归属「8.2 交换排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310266,
+    "sourceId": 8210036,
+    "strength": 1.0,
+    "targetId": 8211119,
+    "description": "「8.2 交换排序」包含知识点「快速排序的优化」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310267,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8210008,
+    "description": "8.3 选择排序与堆排序 属于第8章 排序",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310268,
+    "sourceId": 8211120,
+    "strength": 1.0,
+    "targetId": 8210037,
+    "description": "「简单选择排序」归属「8.3 选择排序与堆排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310269,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8211120,
+    "description": "「8.3 选择排序与堆排序」包含知识点「简单选择排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310270,
+    "sourceId": 8211121,
+    "strength": 1.0,
+    "targetId": 8210037,
+    "description": "「大根堆与大顶堆的定义」归属「8.3 选择排序与堆排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310271,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8211121,
+    "description": "「8.3 选择排序与堆排序」包含知识点「大根堆与大顶堆的定义」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310272,
+    "sourceId": 8211122,
+    "strength": 1.0,
+    "targetId": 8210037,
+    "description": "「向下调整与建初堆」归属「8.3 选择排序与堆排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310273,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8211122,
+    "description": "「8.3 选择排序与堆排序」包含知识点「向下调整与建初堆」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310274,
+    "sourceId": 8211123,
+    "strength": 1.0,
+    "targetId": 8210037,
+    "description": "「堆的插入与删除」归属「8.3 选择排序与堆排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310275,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8211123,
+    "description": "「8.3 选择排序与堆排序」包含知识点「堆的插入与删除」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310276,
+    "sourceId": 8211124,
+    "strength": 1.0,
+    "targetId": 8210037,
+    "description": "「堆排序的复杂度与稳定性」归属「8.3 选择排序与堆排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310277,
+    "sourceId": 8210037,
+    "strength": 1.0,
+    "targetId": 8211124,
+    "description": "「8.3 选择排序与堆排序」包含知识点「堆排序的复杂度与稳定性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310278,
+    "sourceId": 8210038,
+    "strength": 1.0,
+    "targetId": 8210008,
+    "description": "8.4 归并排序与基数排序 属于第8章 排序",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310279,
+    "sourceId": 8211125,
+    "strength": 1.0,
+    "targetId": 8210038,
+    "description": "「归并排序的合并操作」归属「8.4 归并排序与基数排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310280,
+    "sourceId": 8210038,
+    "strength": 1.0,
+    "targetId": 8211125,
+    "description": "「8.4 归并排序与基数排序」包含知识点「归并排序的合并操作」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310281,
+    "sourceId": 8211126,
+    "strength": 1.0,
+    "targetId": 8210038,
+    "description": "「二路归并排序的复杂度与稳定性」归属「8.4 归并排序与基数排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310282,
+    "sourceId": 8210038,
+    "strength": 1.0,
+    "targetId": 8211126,
+    "description": "「8.4 归并排序与基数排序」包含知识点「二路归并排序的复杂度与稳定性」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310283,
+    "sourceId": 8211127,
+    "strength": 1.0,
+    "targetId": 8210038,
+    "description": "「基数排序（LSD）的原理与复杂度」归属「8.4 归并排序与基数排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310284,
+    "sourceId": 8210038,
+    "strength": 1.0,
+    "targetId": 8211127,
+    "description": "「8.4 归并排序与基数排序」包含知识点「基数排序（LSD）的原理与复杂度」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310285,
+    "sourceId": 8211128,
+    "strength": 1.0,
+    "targetId": 8210038,
+    "description": "「基于比较的排序下界」归属「8.4 归并排序与基数排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310286,
+    "sourceId": 8210038,
+    "strength": 1.0,
+    "targetId": 8211128,
+    "description": "「8.4 归并排序与基数排序」包含知识点「基于比较的排序下界」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310287,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8210008,
+    "description": "8.5 外部排序 属于第8章 排序",
+    "relationType": "CONTAINS_CHAPTER",
+    "isQuarantined": false,
+    "rawRelationType": "包含章节"
+  },
+  {
+    "id": 8310288,
+    "sourceId": 8211129,
+    "strength": 1.0,
+    "targetId": 8210039,
+    "description": "「外部排序的基本流程」归属「8.5 外部排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310289,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8211129,
+    "description": "「8.5 外部排序」包含知识点「外部排序的基本流程」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310290,
+    "sourceId": 8211130,
+    "strength": 1.0,
+    "targetId": 8210039,
+    "description": "「多路归并与归并趟数」归属「8.5 外部排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310291,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8211130,
+    "description": "「8.5 外部排序」包含知识点「多路归并与归并趟数」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310292,
+    "sourceId": 8211131,
+    "strength": 1.0,
+    "targetId": 8210039,
+    "description": "「败者树」归属「8.5 外部排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310293,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8211131,
+    "description": "「8.5 外部排序」包含知识点「败者树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310294,
+    "sourceId": 8211132,
+    "strength": 1.0,
+    "targetId": 8210039,
+    "description": "「置换-选择排序」归属「8.5 外部排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310295,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8211132,
+    "description": "「8.5 外部排序」包含知识点「置换-选择排序」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310296,
+    "sourceId": 8211133,
+    "strength": 1.0,
+    "targetId": 8210039,
+    "description": "「最佳归并树」归属「8.5 外部排序」",
+    "relationType": "BELONGS_TO",
+    "isQuarantined": false,
+    "rawRelationType": "属于"
+  },
+  {
+    "id": 8310297,
+    "sourceId": 8210039,
+    "strength": 1.0,
+    "targetId": 8211133,
+    "description": "「8.5 外部排序」包含知识点「最佳归并树」",
+    "relationType": "CONTAINS",
+    "isQuarantined": false,
+    "rawRelationType": "包含"
+  },
+  {
+    "id": 8310298,
+    "sourceId": 8211001,
+    "strength": 0.7,
+    "targetId": 8211002,
+    "description": "掌握「数据、数据元素与数据项」是学习「逻辑结构的四种类型」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310299,
+    "sourceId": 8211002,
+    "strength": 0.7,
+    "targetId": 8211003,
+    "description": "掌握「逻辑结构的四种类型」是学习「存储结构的四种方式」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310300,
+    "sourceId": 8211003,
+    "strength": 0.7,
+    "targetId": 8211004,
+    "description": "掌握「存储结构的四种方式」是学习「数据结构三要素」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310301,
+    "sourceId": 8211004,
+    "strength": 0.7,
+    "targetId": 8211005,
+    "description": "掌握「数据结构三要素」是学习「抽象数据类型（ADT）」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310302,
+    "sourceId": 8211006,
+    "strength": 0.7,
+    "targetId": 8211007,
+    "description": "掌握「算法的五个特性」是学习「时间复杂度与大 O 记号」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310303,
+    "sourceId": 8211007,
+    "strength": 0.7,
+    "targetId": 8211008,
+    "description": "掌握「时间复杂度与大 O 记号」是学习「常见复杂度量级比较」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310304,
+    "sourceId": 8211007,
+    "strength": 0.7,
+    "targetId": 8211009,
+    "description": "掌握「时间复杂度与大 O 记号」是学习「空间复杂度」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310305,
+    "sourceId": 8211009,
+    "strength": 0.7,
+    "targetId": 8211010,
+    "description": "掌握「空间复杂度」是学习「递归算法的复杂度分析」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310306,
+    "sourceId": 8211011,
+    "strength": 0.7,
+    "targetId": 8211012,
+    "description": "掌握「线性表的逻辑特征」是学习「顺序表的随机存取特性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310307,
+    "sourceId": 8211012,
+    "strength": 0.7,
+    "targetId": 8211013,
+    "description": "掌握「顺序表的随机存取特性」是学习「顺序表的插入与删除」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310308,
+    "sourceId": 8211013,
+    "strength": 0.7,
+    "targetId": 8211014,
+    "description": "掌握「顺序表的插入与删除」是学习「顺序表的动态扩容」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310309,
+    "sourceId": 8211015,
+    "strength": 0.7,
+    "targetId": 8211016,
+    "description": "掌握「单链表结点的结构」是学习「头结点的作用」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310310,
+    "sourceId": 8211016,
+    "strength": 0.7,
+    "targetId": 8211017,
+    "description": "掌握「头结点的作用」是学习「头插法与尾插法建表」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310311,
+    "sourceId": 8211015,
+    "strength": 0.7,
+    "targetId": 8211018,
+    "description": "掌握「单链表结点的结构」是学习「单链表基本操作复杂度」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310312,
+    "sourceId": 8211020,
+    "strength": 0.7,
+    "targetId": 8211021,
+    "description": "掌握「循环链表的判空条件」是学习「循环双链表的结构」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310313,
+    "sourceId": 8211026,
+    "strength": 0.7,
+    "targetId": 8211027,
+    "description": "掌握「栈的后进先出特性」是学习「顺序栈的栈满与栈空判定」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310314,
+    "sourceId": 8211026,
+    "strength": 0.7,
+    "targetId": 8211028,
+    "description": "掌握「栈的后进先出特性」是学习「链栈的实现特点」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310315,
+    "sourceId": 8211026,
+    "strength": 0.7,
+    "targetId": 8211029,
+    "description": "掌握「栈的后进先出特性」是学习「出栈序列的合法性（卡特兰数）」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310316,
+    "sourceId": 8211030,
+    "strength": 0.7,
+    "targetId": 8211031,
+    "description": "掌握「队列的先进先出特性」是学习「循环队列判空与判满」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310317,
+    "sourceId": 8211031,
+    "strength": 0.7,
+    "targetId": 8211032,
+    "description": "掌握「循环队列判空与判满」是学习「循环队列的指针移动」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310318,
+    "sourceId": 8211030,
+    "strength": 0.7,
+    "targetId": 8211033,
+    "description": "掌握「队列的先进先出特性」是学习「链队的结构特点」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310319,
+    "sourceId": 8211035,
+    "strength": 0.7,
+    "targetId": 8211036,
+    "description": "掌握「中缀表达式转后缀表达式」是学习「后缀表达式求值」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310320,
+    "sourceId": 8211038,
+    "strength": 0.7,
+    "targetId": 8211039,
+    "description": "掌握「串与子串的定义」是学习「主串中模式串的位置」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310321,
+    "sourceId": 8211038,
+    "strength": 0.7,
+    "targetId": 8211041,
+    "description": "掌握「串与子串的定义」是学习「串的模式匹配问题」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310322,
+    "sourceId": 8211042,
+    "strength": 0.7,
+    "targetId": 8211043,
+    "description": "掌握「KMP 算法的核心思想」是学习「next 数组的含义与求解」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310323,
+    "sourceId": 8211043,
+    "strength": 0.7,
+    "targetId": 8211044,
+    "description": "掌握「next 数组的含义与求解」是学习「nextval 数组的改进」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310324,
+    "sourceId": 8211042,
+    "strength": 0.7,
+    "targetId": 8211045,
+    "description": "掌握「KMP 算法的核心思想」是学习「朴素匹配与 KMP 的复杂度对比」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310325,
+    "sourceId": 8211046,
+    "strength": 0.7,
+    "targetId": 8211047,
+    "description": "掌握「树的定义与基本术语」是学习「结点数与度数关系」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310326,
+    "sourceId": 8211047,
+    "strength": 0.7,
+    "targetId": 8211048,
+    "description": "掌握「结点数与度数关系」是学习「度为 m 的树的结点数上界」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310327,
+    "sourceId": 8211049,
+    "strength": 0.7,
+    "targetId": 8211050,
+    "description": "掌握「二叉树的定义」是学习「二叉树与度为 2 的树的区别」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310328,
+    "sourceId": 8211049,
+    "strength": 0.7,
+    "targetId": 8211051,
+    "description": "掌握「二叉树的定义」是学习「叶子数与度为 2 结点数的关系」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310329,
+    "sourceId": 8211049,
+    "strength": 0.7,
+    "targetId": 8211053,
+    "description": "掌握「二叉树的定义」是学习「满二叉树与完全二叉树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310330,
+    "sourceId": 8211053,
+    "strength": 0.7,
+    "targetId": 8211052,
+    "description": "掌握「满二叉树与完全二叉树」是学习「完全二叉树的性质」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310331,
+    "sourceId": 8211054,
+    "strength": 0.7,
+    "targetId": 8211056,
+    "description": "掌握「先序、中序、后序遍历」是学习「由遍历序列恢复二叉树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310332,
+    "sourceId": 8211054,
+    "strength": 0.7,
+    "targetId": 8211057,
+    "description": "掌握「先序、中序、后序遍历」是学习「中序遍历与二叉排序树的关系」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310333,
+    "sourceId": 8211058,
+    "strength": 0.7,
+    "targetId": 8211059,
+    "description": "掌握「线索二叉树的动机」是学习「ltag 与 rtag 的含义」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310334,
+    "sourceId": 8211059,
+    "strength": 0.7,
+    "targetId": 8211060,
+    "description": "掌握「ltag 与 rtag 的含义」是学习「中序线索二叉树找前驱与后继」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310335,
+    "sourceId": 8211061,
+    "strength": 0.7,
+    "targetId": 8211062,
+    "description": "掌握「左孩子右兄弟表示法」是学习「树的遍历与二叉树遍历的对应」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310336,
+    "sourceId": 8211061,
+    "strength": 0.7,
+    "targetId": 8211064,
+    "description": "掌握「左孩子右兄弟表示法」是学习「森林与二叉树的转换」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310337,
+    "sourceId": 8211065,
+    "strength": 0.7,
+    "targetId": 8211066,
+    "description": "掌握「哈夫曼树的构造过程」是学习「带权路径长度 WPL」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310338,
+    "sourceId": 8211067,
+    "strength": 0.7,
+    "targetId": 8211068,
+    "description": "掌握「前缀编码」是学习「哈夫曼编码的构造与应用」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310339,
+    "sourceId": 8211069,
+    "strength": 0.7,
+    "targetId": 8211070,
+    "description": "掌握「有向图与无向图的基本术语」是学习「完全图的边数公式」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310340,
+    "sourceId": 8211072,
+    "strength": 0.7,
+    "targetId": 8211073,
+    "description": "掌握「邻接矩阵的存储与特点」是学习「邻接表的存储与特点」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310341,
+    "sourceId": 8211073,
+    "strength": 0.7,
+    "targetId": 8211074,
+    "description": "掌握「邻接表的存储与特点」是学习「十字链表与邻接多重表」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310342,
+    "sourceId": 8211075,
+    "strength": 0.7,
+    "targetId": 8211076,
+    "description": "掌握「深度优先搜索 DFS」是学习「广度优先搜索 BFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310343,
+    "sourceId": 8211076,
+    "strength": 0.7,
+    "targetId": 8211077,
+    "description": "掌握「广度优先搜索 BFS」是学习「DFS 与 BFS 的生成树性质」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310344,
+    "sourceId": 8211077,
+    "strength": 0.7,
+    "targetId": 8211078,
+    "description": "掌握「DFS 与 BFS 的生成树性质」是学习「遍历的时间复杂度分析」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310345,
+    "sourceId": 8211079,
+    "strength": 0.7,
+    "targetId": 8211080,
+    "description": "掌握「生成树与最小生成树」是学习「Prim 算法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310346,
+    "sourceId": 8211079,
+    "strength": 0.7,
+    "targetId": 8211081,
+    "description": "掌握「生成树与最小生成树」是学习「Kruskal 算法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310347,
+    "sourceId": 8211082,
+    "strength": 0.7,
+    "targetId": 8211081,
+    "description": "掌握「判环与并查集」是学习「Kruskal 算法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310348,
+    "sourceId": 8211083,
+    "strength": 0.7,
+    "targetId": 8211084,
+    "description": "掌握「Dijkstra 算法」是学习「Floyd 算法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310349,
+    "sourceId": 8211084,
+    "strength": 0.7,
+    "targetId": 8211085,
+    "description": "掌握「Floyd 算法」是学习「Dijkstra 与 Floyd 的适用场景」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310350,
+    "sourceId": 8211087,
+    "strength": 0.7,
+    "targetId": 8211088,
+    "description": "掌握「拓扑排序与入度法」是学习「用拓扑排序判断有向图是否有环」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310351,
+    "sourceId": 8211087,
+    "strength": 0.7,
+    "targetId": 8211089,
+    "description": "掌握「拓扑排序与入度法」是学习「AOE 网与关键路径」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310352,
+    "sourceId": 8211089,
+    "strength": 0.7,
+    "targetId": 8211090,
+    "description": "掌握「AOE 网与关键路径」是学习「事件最早/最迟发生时间与时间余量」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310353,
+    "sourceId": 8211091,
+    "strength": 0.7,
+    "targetId": 8211092,
+    "description": "掌握「关键字与静态/动态查找表」是学习「平均查找长度 ASL」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310354,
+    "sourceId": 8211092,
+    "strength": 0.7,
+    "targetId": 8211093,
+    "description": "掌握「平均查找长度 ASL」是学习「顺序查找与折半查找的 ASL」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310355,
+    "sourceId": 8211093,
+    "strength": 0.7,
+    "targetId": 8211094,
+    "description": "掌握「顺序查找与折半查找的 ASL」是学习「折半查找判定树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310356,
+    "sourceId": 8211096,
+    "strength": 0.7,
+    "targetId": 8211097,
+    "description": "掌握「二叉排序树的定义与性质」是学习「二叉排序树的查找与插入」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310357,
+    "sourceId": 8211097,
+    "strength": 0.7,
+    "targetId": 8211098,
+    "description": "掌握「二叉排序树的查找与插入」是学习「二叉排序树的删除操作」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310358,
+    "sourceId": 8211096,
+    "strength": 0.7,
+    "targetId": 8211099,
+    "description": "掌握「二叉排序树的定义与性质」是学习「平衡二叉树 AVL 的定义与失衡类型」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310359,
+    "sourceId": 8211099,
+    "strength": 0.7,
+    "targetId": 8211100,
+    "description": "掌握「平衡二叉树 AVL 的定义与失衡类型」是学习「AVL 树的四种旋转」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310360,
+    "sourceId": 8211100,
+    "strength": 0.7,
+    "targetId": 8211101,
+    "description": "掌握「AVL 树的四种旋转」是学习「AVL 树查找效率」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310361,
+    "sourceId": 8211102,
+    "strength": 0.7,
+    "targetId": 8211103,
+    "description": "掌握「m 阶 B 树的定义与性质」是学习「B 树的插入与分裂」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310362,
+    "sourceId": 8211103,
+    "strength": 0.7,
+    "targetId": 8211104,
+    "description": "掌握「B 树的插入与分裂」是学习「B 树的删除与合并」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310363,
+    "sourceId": 8211102,
+    "strength": 0.7,
+    "targetId": 8211105,
+    "description": "掌握「m 阶 B 树的定义与性质」是学习「B+ 树与 B 树的区别」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310364,
+    "sourceId": 8211105,
+    "strength": 0.7,
+    "targetId": 8211106,
+    "description": "掌握「B+ 树与 B 树的区别」是学习「B/B+ 树的查找与应用场景」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310365,
+    "sourceId": 8211107,
+    "strength": 0.7,
+    "targetId": 8211108,
+    "description": "掌握「散列函数与散列表的基本概念」是学习「除留余数法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310366,
+    "sourceId": 8211107,
+    "strength": 0.7,
+    "targetId": 8211109,
+    "description": "掌握「散列函数与散列表的基本概念」是学习「开放定址法与线性探测」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310367,
+    "sourceId": 8211107,
+    "strength": 0.7,
+    "targetId": 8211110,
+    "description": "掌握「散列函数与散列表的基本概念」是学习「链地址法与装填因子」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310368,
+    "sourceId": 8211109,
+    "strength": 0.7,
+    "targetId": 8211111,
+    "description": "掌握「开放定址法与线性探测」是学习「散列表查找效率分析」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310369,
+    "sourceId": 8211110,
+    "strength": 0.7,
+    "targetId": 8211111,
+    "description": "掌握「链地址法与装填因子」是学习「散列表查找效率分析」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310370,
+    "sourceId": 8211113,
+    "strength": 0.7,
+    "targetId": 8211114,
+    "description": "掌握「直接插入排序」是学习「折半插入排序」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310371,
+    "sourceId": 8211113,
+    "strength": 0.7,
+    "targetId": 8211115,
+    "description": "掌握「直接插入排序」是学习「希尔排序」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310372,
+    "sourceId": 8211117,
+    "strength": 0.7,
+    "targetId": 8211118,
+    "description": "掌握「快速排序的划分过程」是学习「快速排序的复杂度与稳定性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310373,
+    "sourceId": 8211118,
+    "strength": 0.7,
+    "targetId": 8211119,
+    "description": "掌握「快速排序的复杂度与稳定性」是学习「快速排序的优化」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310374,
+    "sourceId": 8211121,
+    "strength": 0.7,
+    "targetId": 8211122,
+    "description": "掌握「大根堆与大顶堆的定义」是学习「向下调整与建初堆」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310375,
+    "sourceId": 8211122,
+    "strength": 0.7,
+    "targetId": 8211123,
+    "description": "掌握「向下调整与建初堆」是学习「堆的插入与删除」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310376,
+    "sourceId": 8211122,
+    "strength": 0.7,
+    "targetId": 8211124,
+    "description": "掌握「向下调整与建初堆」是学习「堆排序的复杂度与稳定性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310377,
+    "sourceId": 8211125,
+    "strength": 0.7,
+    "targetId": 8211126,
+    "description": "掌握「归并排序的合并操作」是学习「二路归并排序的复杂度与稳定性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310378,
+    "sourceId": 8211129,
+    "strength": 0.7,
+    "targetId": 8211130,
+    "description": "掌握「外部排序的基本流程」是学习「多路归并与归并趟数」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310379,
+    "sourceId": 8211130,
+    "strength": 0.7,
+    "targetId": 8211131,
+    "description": "掌握「多路归并与归并趟数」是学习「败者树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310380,
+    "sourceId": 8211129,
+    "strength": 0.7,
+    "targetId": 8211132,
+    "description": "掌握「外部排序的基本流程」是学习「置换-选择排序」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310381,
+    "sourceId": 8211129,
+    "strength": 0.7,
+    "targetId": 8211133,
+    "description": "掌握「外部排序的基本流程」是学习「最佳归并树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310382,
+    "sourceId": 8211007,
+    "strength": 0.75,
+    "targetId": 8211013,
+    "description": "掌握「时间复杂度与大 O 记号」是学习「顺序表的插入与删除」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310383,
+    "sourceId": 8211012,
+    "strength": 0.75,
+    "targetId": 8211093,
+    "description": "掌握「顺序表的随机存取特性」是学习「顺序查找与折半查找的 ASL」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310384,
+    "sourceId": 8211015,
+    "strength": 0.75,
+    "targetId": 8211028,
+    "description": "掌握「单链表结点的结构」是学习「链栈的实现特点」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310385,
+    "sourceId": 8211017,
+    "strength": 0.75,
+    "targetId": 8211024,
+    "description": "掌握「头插法与尾插法建表」是学习「单链表的就地逆置」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310386,
+    "sourceId": 8211011,
+    "strength": 0.75,
+    "targetId": 8211026,
+    "description": "掌握「线性表的逻辑特征」是学习「栈的后进先出特性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310387,
+    "sourceId": 8211011,
+    "strength": 0.75,
+    "targetId": 8211030,
+    "description": "掌握「线性表的逻辑特征」是学习「队列的先进先出特性」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310388,
+    "sourceId": 8211026,
+    "strength": 0.75,
+    "targetId": 8211075,
+    "description": "掌握「栈的后进先出特性」是学习「深度优先搜索 DFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310389,
+    "sourceId": 8211030,
+    "strength": 0.75,
+    "targetId": 8211076,
+    "description": "掌握「队列的先进先出特性」是学习「广度优先搜索 BFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310390,
+    "sourceId": 8211055,
+    "strength": 0.75,
+    "targetId": 8211076,
+    "description": "掌握「层序遍历」是学习「广度优先搜索 BFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310391,
+    "sourceId": 8211049,
+    "strength": 0.75,
+    "targetId": 8211096,
+    "description": "掌握「二叉树的定义」是学习「二叉排序树的定义与性质」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310392,
+    "sourceId": 8211097,
+    "strength": 0.75,
+    "targetId": 8211099,
+    "description": "掌握「二叉排序树的查找与插入」是学习「平衡二叉树 AVL 的定义与失衡类型」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310393,
+    "sourceId": 8211065,
+    "strength": 0.75,
+    "targetId": 8211068,
+    "description": "掌握「哈夫曼树的构造过程」是学习「哈夫曼编码的构造与应用」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310394,
+    "sourceId": 8211073,
+    "strength": 0.75,
+    "targetId": 8211075,
+    "description": "掌握「邻接表的存储与特点」是学习「深度优先搜索 DFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310395,
+    "sourceId": 8211072,
+    "strength": 0.75,
+    "targetId": 8211083,
+    "description": "掌握「邻接矩阵的存储与特点」是学习「Dijkstra 算法」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310396,
+    "sourceId": 8211071,
+    "strength": 0.75,
+    "targetId": 8211079,
+    "description": "掌握「连通图与连通分量」是学习「生成树与最小生成树」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310397,
+    "sourceId": 8211052,
+    "strength": 0.75,
+    "targetId": 8211121,
+    "description": "掌握「完全二叉树的性质」是学习「大根堆与大顶堆的定义」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310398,
+    "sourceId": 8211094,
+    "strength": 0.75,
+    "targetId": 8211099,
+    "description": "掌握「折半查找判定树」是学习「平衡二叉树 AVL 的定义与失衡类型」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310399,
+    "sourceId": 8211076,
+    "strength": 0.75,
+    "targetId": 8211086,
+    "description": "掌握「广度优先搜索 BFS」是学习「无权图最短路径 BFS」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310400,
+    "sourceId": 8211030,
+    "strength": 0.75,
+    "targetId": 8211037,
+    "description": "掌握「队列的先进先出特性」是学习「队列的层次遍历应用」的前提",
+    "relationType": "PREREQUISITE",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310401,
+    "sourceId": 8211013,
+    "strength": 0.5,
+    "targetId": 8211018,
+    "description": "「顺序表的插入与删除」与「单链表基本操作复杂度」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310402,
+    "sourceId": 8211012,
+    "strength": 0.5,
+    "targetId": 8211018,
+    "description": "「顺序表的随机存取特性」与「单链表基本操作复杂度」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310403,
+    "sourceId": 8211027,
+    "strength": 0.5,
+    "targetId": 8211031,
+    "description": "「顺序栈的栈满与栈空判定」与「循环队列判空与判满」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310404,
+    "sourceId": 8211043,
+    "strength": 0.5,
+    "targetId": 8211044,
+    "description": "「next 数组的含义与求解」与「nextval 数组的改进」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310405,
+    "sourceId": 8211054,
+    "strength": 0.5,
+    "targetId": 8211055,
+    "description": "「先序、中序、后序遍历」与「层序遍历」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310406,
+    "sourceId": 8211049,
+    "strength": 0.5,
+    "targetId": 8211058,
+    "description": "「二叉树的定义」与「线索二叉树的动机」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310407,
+    "sourceId": 8211058,
+    "strength": 0.5,
+    "targetId": 8211060,
+    "description": "「线索二叉树的动机」与「中序线索二叉树找前驱与后继」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310408,
+    "sourceId": 8211046,
+    "strength": 0.5,
+    "targetId": 8211061,
+    "description": "「树的定义与基本术语」与「左孩子右兄弟表示法」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310409,
+    "sourceId": 8211062,
+    "strength": 0.5,
+    "targetId": 8211054,
+    "description": "「树的遍历与二叉树遍历的对应」与「先序、中序、后序遍历」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310410,
+    "sourceId": 8211065,
+    "strength": 0.5,
+    "targetId": 8211133,
+    "description": "「哈夫曼树的构造过程」与「最佳归并树」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310411,
+    "sourceId": 8211066,
+    "strength": 0.5,
+    "targetId": 8211068,
+    "description": "「带权路径长度 WPL」与「哈夫曼编码的构造与应用」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310412,
+    "sourceId": 8211072,
+    "strength": 0.5,
+    "targetId": 8211073,
+    "description": "「邻接矩阵的存储与特点」与「邻接表的存储与特点」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310413,
+    "sourceId": 8211083,
+    "strength": 0.5,
+    "targetId": 8211080,
+    "description": "「Dijkstra 算法」与「Prim 算法」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310414,
+    "sourceId": 8211083,
+    "strength": 0.5,
+    "targetId": 8211084,
+    "description": "「Dijkstra 算法」与「Floyd 算法」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310415,
+    "sourceId": 8211080,
+    "strength": 0.5,
+    "targetId": 8211081,
+    "description": "「Prim 算法」与「Kruskal 算法」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310416,
+    "sourceId": 8211087,
+    "strength": 0.5,
+    "targetId": 8211088,
+    "description": "「拓扑排序与入度法」与「用拓扑排序判断有向图是否有环」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310417,
+    "sourceId": 8211089,
+    "strength": 0.5,
+    "targetId": 8211090,
+    "description": "「AOE 网与关键路径」与「事件最早/最迟发生时间与时间余量」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310418,
+    "sourceId": 8211117,
+    "strength": 0.5,
+    "targetId": 8211116,
+    "description": "「快速排序的划分过程」与「冒泡排序」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310419,
+    "sourceId": 8211124,
+    "strength": 0.5,
+    "targetId": 8211118,
+    "description": "「堆排序的复杂度与稳定性」与「快速排序的复杂度与稳定性」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310420,
+    "sourceId": 8211112,
+    "strength": 0.5,
+    "targetId": 8211118,
+    "description": "「排序的稳定性」与「快速排序的复杂度与稳定性」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310421,
+    "sourceId": 8211112,
+    "strength": 0.5,
+    "targetId": 8211124,
+    "description": "「排序的稳定性」与「堆排序的复杂度与稳定性」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310422,
+    "sourceId": 8211127,
+    "strength": 0.5,
+    "targetId": 8211112,
+    "description": "「基数排序（LSD）的原理与复杂度」与「排序的稳定性」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310423,
+    "sourceId": 8211125,
+    "strength": 0.5,
+    "targetId": 8211023,
+    "description": "「归并排序的合并操作」与「有序表的归并」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310424,
+    "sourceId": 8211125,
+    "strength": 0.5,
+    "targetId": 8211126,
+    "description": "「归并排序的合并操作」与「二路归并排序的复杂度与稳定性」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310425,
+    "sourceId": 8211109,
+    "strength": 0.5,
+    "targetId": 8211110,
+    "description": "「开放定址法与线性探测」与「链地址法与装填因子」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310426,
+    "sourceId": 8211095,
+    "strength": 0.5,
+    "targetId": 8211093,
+    "description": "「分块查找（索引顺序查找）」与「顺序查找与折半查找的 ASL」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310427,
+    "sourceId": 8211113,
+    "strength": 0.5,
+    "targetId": 8211114,
+    "description": "「直接插入排序」与「折半插入排序」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310428,
+    "sourceId": 8211098,
+    "strength": 0.5,
+    "targetId": 8211097,
+    "description": "「二叉排序树的删除操作」与「二叉排序树的查找与插入」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310429,
+    "sourceId": 8211102,
+    "strength": 0.5,
+    "targetId": 8211099,
+    "description": "「m 阶 B 树的定义与性质」与「平衡二叉树 AVL 的定义与失衡类型」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310430,
+    "sourceId": 8211123,
+    "strength": 0.5,
+    "targetId": 8211122,
+    "description": "「堆的插入与删除」与「向下调整与建初堆」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310431,
+    "sourceId": 8211021,
+    "strength": 0.5,
+    "targetId": 8211019,
+    "description": "「循环双链表的结构」与「双链表结点的插入删除」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310432,
+    "sourceId": 8211041,
+    "strength": 0.5,
+    "targetId": 8211042,
+    "description": "「串的模式匹配问题」与「KMP 算法的核心思想」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310433,
+    "sourceId": 8211132,
+    "strength": 0.5,
+    "targetId": 8211131,
+    "description": "「置换-选择排序」与「败者树」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  },
+  {
+    "id": 8310434,
+    "sourceId": 8211116,
+    "strength": 0.5,
+    "targetId": 8211120,
+    "description": "「冒泡排序」与「简单选择排序」常结合考查与应用",
+    "relationType": "RELATED",
+    "isQuarantined": false,
+    "rawRelationType": null
+  }
+]

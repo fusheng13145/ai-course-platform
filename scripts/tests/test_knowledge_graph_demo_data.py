@@ -166,3 +166,68 @@ def test_every_manifest_content_hash_matches_disk():
     for name, metadata in manifest["files"].items():
         actual = hashlib.sha256((PACKAGE / name).read_bytes()).hexdigest()
         assert actual == metadata["sha256"], name
+
+
+# ---------------------------------------------------------------------------
+# SC-10：第二门课数据包（《数据结构》DS202 / courseId=4343）
+# 校验/导入工具按 manifest 识别数据包身份，不再把课程编号写死为 4178。
+# ---------------------------------------------------------------------------
+DS_PACKAGE = ROOT / "demo-data" / "knowledge-graph" / "data-structures-4343"
+
+
+def test_second_course_package_validates_with_its_own_identity():
+    report = kg.validate_package(DS_PACKAGE)
+    assert report["ok"], report["errors"]
+    assert Path(report["package"]).name == "data-structures-4343"
+    assert report["sourceCourseId"] == 4343
+    assert report["counts"]["chapters"] == 39
+    assert report["counts"]["knowledgePoints"] == 172
+    assert report["counts"]["relations"] == 434
+    assert report["counts"]["chapterPoints"] == 336
+
+
+def test_validate_rejects_package_directory_name_mismatch(tmp_path):
+    import shutil
+
+    dst = tmp_path / "renamed-package"
+    shutil.copytree(DS_PACKAGE, dst)
+    report = kg.validate_package(dst)
+    assert not report["ok"]
+    assert any("数据包名称与目录名不一致" in message for message in report["errors"])
+
+
+def test_validate_rejects_course_id_mismatch_between_manifest_and_course(tmp_path):
+    import shutil
+
+    dst = tmp_path / DS_PACKAGE.name
+    shutil.copytree(DS_PACKAGE, dst)
+    manifest_path = dst / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["source"]["courseId"] = 9999
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    report = kg.validate_package(dst)
+    assert not report["ok"]
+    assert any("manifest.source.courseId 不一致" in message for message in report["errors"])
+    assert any("存在不属于课程 9999" in message for message in report["errors"])
+
+
+def test_second_course_package_keeps_descriptions_and_keys_inside_privacy_bounds():
+    for name in ("knowledge-points.json", "relations.json"):
+        rows = json.loads((DS_PACKAGE / name).read_text(encoding="utf-8"))
+        assert all(len(str(row.get("description") or "")) <= 500 for row in rows), name
+    forbidden = {
+        "teacherid", "teacher_id", "userid", "user_id", "studentid", "student_id",
+        "password", "token", "grade", "score", "conversation",
+    }
+    payloads = [
+        json.loads((DS_PACKAGE / name).read_text(encoding="utf-8"))
+        for name in (
+            "course.json", "chapters.json", "knowledge-points.json",
+            "relations.json", "chapter-points.json",
+        )
+    ]
+    found = {
+        key for payload in payloads for key in _walk_keys(payload)
+        if kg._normalise_key(key) in forbidden
+    }
+    assert not found

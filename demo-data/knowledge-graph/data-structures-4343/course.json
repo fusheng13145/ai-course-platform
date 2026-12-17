@@ -1,0 +1,14 @@
+{
+  "id": 4343,
+  "code": "DS202",
+  "name": "数据结构",
+  "year": 2026,
+  "status": "ACTIVE",
+  "credits": 4.0,
+  "category": "计算机",
+  "semester": "2026-2027-1",
+  "difficulty": "中等",
+  "description": "面向计算机类专业的核心课程：围绕抽象数据类型与算法分析，系统学习线性表、栈与队列、串、树与二叉树、图、查找与排序八大主题的逻辑结构、存储实现与典型算法，强调时空复杂度分析与应用选型；结合知识图谱支持 AI 答疑、学习路径规划与薄弱点诊断。",
+  "approvalStatus": "APPROVED",
+  "questionPracticeEnabled": 1
+}

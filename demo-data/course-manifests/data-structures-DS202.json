@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "courses": [
+    {
+      "key": "data-structures",
+      "code": "DS202",
+      "name": "数据结构",
+      "description": "以抽象数据类型为主线、C 风格伪代码为载体的数据结构核心课程：覆盖线性表、栈与队列、串、树与二叉树、图、查找与排序八大主题，强调逻辑结构、存储结构与基本运算的时间与空间复杂度分析；配套章节讲义语料、知识图谱、作业与题库，支持 AI 答疑与学习路径规划。",
+      "credits": 4.0,
+      "category": "计算机",
+      "difficulty": "中等",
+      "semesterId": 2,
+      "plannedSections": 1,
+      "enrollmentType": "FREE",
+      "maxStudents": 60
+    }
+  ]
+}

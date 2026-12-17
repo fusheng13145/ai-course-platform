@@ -592,14 +592,22 @@ def validate_package(package: Path = DEFAULT_PACKAGE) -> dict[str, Any]:
         return {"ok": False, "errors": errors, "counts": {}}
     if manifest.get("schema") != SCHEMA_VERSION:
         errors.append(f"不支持的数据包 schema：{manifest.get('schema')}")
-    if manifest.get("package") != PACKAGE_NAME:
-        errors.append(f"数据包名称不是 {PACKAGE_NAME}")
-    if course.get("id") != SOURCE_COURSE_ID:
-        errors.append("course.json 的课程 ID 不是 4178")
-    if any(row.get("courseId") != SOURCE_COURSE_ID for row in chapters):
-        errors.append("存在不属于课程 4178 的平台章节")
-    if any(row.get("courseId") != SOURCE_COURSE_ID for row in points):
-        errors.append("存在不属于课程 4178 的知识点")
+    # 身份取 manifest（名称=目录名，课程 ID=source.courseId），不再写死 4178
+    pkg_name = str(manifest.get("package") or "").strip()
+    if pkg_name != package.name:
+        errors.append(f"数据包名称与目录名不一致：{pkg_name or '(空)'} != {package.name}")
+    src = manifest.get("source") if isinstance(manifest.get("source"), dict) else {}
+    pkg_course = src.get("courseId")
+    if not isinstance(pkg_course, int) or isinstance(pkg_course, bool):
+        errors.append("manifest.source.courseId 缺失或不是整数")
+        pkg_course = None
+    if pkg_course is not None:
+        if course.get("id") != pkg_course:
+            errors.append(f"course.json 的课程 ID 与 manifest.source.courseId 不一致：{course.get('id')} != {pkg_course}")
+        if any(row.get("courseId") != pkg_course for row in chapters):
+            errors.append(f"存在不属于课程 {pkg_course} 的平台章节")
+        if any(row.get("courseId") != pkg_course for row in points):
+            errors.append(f"存在不属于课程 {pkg_course} 的知识点")
 
     duplicate_ids = {
         "chapters": _duplicate_values(chapters, "id"),
@@ -715,7 +723,7 @@ def validate_package(package: Path = DEFAULT_PACKAGE) -> dict[str, Any]:
         "errors": errors,
         "package": str(package),
         "schema": manifest.get("schema"),
-        "sourceCourseId": SOURCE_COURSE_ID,
+        "sourceCourseId": pkg_course,
         "counts": actual_counts,
         "relationIdCount": len(relation_ids),
     }
