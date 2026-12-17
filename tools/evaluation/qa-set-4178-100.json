@@ -1,0 +1,1988 @@
+{
+  "meta": {
+    "title": "《计算机网络》AI 助教 RAG 评测集（100 题）",
+    "course_id": 4178,
+    "course": "计算机网络",
+    "total": 100,
+    "built": "2026-12-17",
+    "provenance": "CN-001~CN-010 取自 tools/evaluation/qa-set.json 既有题；CN-011~CN-100 为 AI 依教材 9 章起草（origin=ai_draft）",
+    "review_required": true,
+    "note": "本评测集尚未经真人命题/审题复核（human_reviewed 全为 false）。AI 起草题只可用于内部回归与预标注，不得对外称为真人标注评测集，也不得据此宣称三指标达标。"
+  },
+  "chapter_counts": {
+    "第1章 网络概述与体系结构": 10,
+    "第2章 物理层": 10,
+    "第3章 数据链路层与以太网": 10,
+    "第4章 网络层": 18,
+    "第5章 运输层": 16,
+    "第6章 应用层": 11,
+    "第7章 网络安全": 9,
+    "第8章 互联网上的音频/视频服务": 6,
+    "第9章 无线网络和移动网络": 8,
+    "综合应用": 2
+  },
+  "questions": [
+    {
+      "id": "CN-001",
+      "course": "计算机网络",
+      "domain": "体系结构",
+      "difficulty": "easy",
+      "question": "OSI 参考模型分为哪七层？",
+      "reference_answer": "OSI 七层模型自下而上：物理层、数据链路层、网络层、传输层、会话层、表示层、应用层。每层为上层提供服务并屏蔽下层实现细节。TCP/IP 四层模型将其简化为：网络接口层、网际层、传输层、应用层。",
+      "keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "传输层",
+        "应用层"
+      ],
+      "chapter": "第4章 网络层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-002",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "medium",
+      "question": "TCP 三次握手的过程是什么？为什么需要三次而不是两次？",
+      "reference_answer": "第一次：客户端发送 SYN 报文；第二次：服务端回复 SYN+ACK；第三次：客户端发送 ACK 确认。需要三次是因为要确认双方的收发能力都正常，且防止失效的旧连接请求突然到达服务端导致建立错误连接（两次握手无法让服务端确认客户端收到了自己的 SYN）。",
+      "keywords": [
+        "SYN",
+        "ACK",
+        "三次握手",
+        "收发能力",
+        "失效连接"
+      ],
+      "chapter": "第5章 运输层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-003",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "easy",
+      "question": "TCP 和 UDP 的主要区别是什么？",
+      "reference_answer": "TCP 是面向连接的可靠传输协议，提供流量控制、拥塞控制、按序交付，但开销大、有延迟；UDP 是无连接的不可靠传输协议，不保证交付顺序与完整性，但开销小、延迟低。TCP 适用于文件传输、网页浏览；UDP 适用于视频直播、语音通话、DNS 查询等实时性要求高的场景。",
+      "keywords": [
+        "面向连接",
+        "可靠",
+        "拥塞控制",
+        "无连接",
+        "实时"
+      ],
+      "chapter": "第5章 运输层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-004",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "HTTP 与 HTTPS 的区别是什么？",
+      "reference_answer": "HTTPS 在 HTTP 与 TCP 之间加入了 TLS/SSL 层，提供加密传输（机密性）、证书认证（身份真实性）与完整性校验。HTTPS 默认端口 443，HTTP 默认端口 80。HTTPS 能防止中间人窃听和篡改，代价是握手开销与计算开销。",
+      "keywords": [
+        "TLS",
+        "SSL",
+        "加密",
+        "证书",
+        "443"
+      ],
+      "chapter": "第7章 网络安全",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-005",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "什么是子网掩码？如何计算一个 IP 地址所在的子网？",
+      "reference_answer": "子网掩码用于划分网络位和主机位，与 IP 地址按位与即可得到网络地址。例如 192.168.1.130/26 的子网掩码为 255.255.255.192，网络地址为 192.168.1.128，该子网有 2^(32-26)-2=62 个可用主机地址。",
+      "keywords": [
+        "子网掩码",
+        "按位与",
+        "网络地址",
+        "主机位",
+        "CIDR"
+      ],
+      "chapter": "第4章 网络层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-006",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "DNS 域名解析的大致流程是什么？",
+      "reference_answer": "DNS 将域名解析为 IP 地址。流程：先查本地缓存与 hosts 文件，再递归/迭代查询本地域名服务器，本地服务器依次询问根域名服务器、顶级域名服务器、权威域名服务器，最终返回 IP 并缓存。查询默认使用 UDP 53 端口。",
+      "keywords": [
+        "域名",
+        "IP地址",
+        "根服务器",
+        "权威服务器",
+        "缓存"
+      ],
+      "chapter": "第6章 应用层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-007",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "medium",
+      "question": "TCP 四次挥手的过程是什么？为什么断开连接需要四次？",
+      "reference_answer": "第一次：主动方发送 FIN；第二次：被动方回复 ACK；第三次：被动方发送 FIN（数据发完后）；第四次：主动方回复 ACK。需要四次是因为 TCP 是全双工通信，双方需要各自独立关闭发送通道；被动方收到 FIN 后可能还有数据未发送完，不能立即关闭。",
+      "keywords": [
+        "FIN",
+        "ACK",
+        "四次挥手",
+        "全双工",
+        "TIME_WAIT"
+      ],
+      "chapter": "第5章 运输层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-008",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "路由器与交换机的区别是什么？",
+      "reference_answer": "交换机工作在数据链路层（二层），基于 MAC 地址转发帧，用于同一局域网内设备互联；路由器工作在网络层（三层），基于 IP 地址转发数据包，用于连接不同网络并执行路由选择。路由器还承担 NAT、防火墙等功能。",
+      "keywords": [
+        "数据链路层",
+        "MAC地址",
+        "网络层",
+        "IP地址",
+        "路由选择"
+      ],
+      "chapter": "第4章 网络层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-009",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "hard",
+      "question": "TCP 拥塞控制的机制有哪些？",
+      "reference_answer": "拥塞控制主要包括：慢启动（cwnd 指数增长至慢启动阈值）、拥塞避免（cwnd 线性增长）、快速重传（收到 3 个重复 ACK 立即重传）、快速恢复。配合拥塞窗口 cwnd 与接收窗口 rwnd 取较小者作为发送窗口。现代实现还有 Reno、Cubic、BBR 等算法。",
+      "keywords": [
+        "慢启动",
+        "拥塞避免",
+        "快速重传",
+        "快速恢复",
+        "拥塞窗口"
+      ],
+      "chapter": "第5章 运输层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-010",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "hard",
+      "question": "ARP 协议的作用是什么？",
+      "reference_answer": "ARP（地址解析协议）将 IP 地址解析为 MAC 地址。主机发送数据前先在局域网广播 ARP 请求，目标主机回发 ARP 响应，随后缓存映射关系（ARP 表）并定期老化。只适用于同一广播域，跨网段通信需经网关。",
+      "keywords": [
+        "ARP",
+        "IP地址",
+        "MAC地址",
+        "广播",
+        "缓存"
+      ],
+      "chapter": "第4章 网络层",
+      "origin": "existing",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-011",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "电路交换与分组交换的主要区别是什么？",
+      "reference_answer": "电路交换需先建立连接并独占线路资源，实时性好但线路利用率低；分组交换采用存储转发，按需共享带宽，利用率高但可能排队产生时延。",
+      "keywords": [
+        "电路交换",
+        "分组交换",
+        "存储转发",
+        "独占",
+        "利用率"
+      ],
+      "source": "教材第1章 交换技术",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-012",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "计算机网络按覆盖范围可分为哪几类？",
+      "reference_answer": "按覆盖范围分为广域网 WAN、城域网 MAN、局域网 LAN 和个人区域网 PAN。",
+      "keywords": [
+        "广域网",
+        "城域网",
+        "局域网",
+        "个人区域网"
+      ],
+      "source": "教材第1章 计算机网络分类",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-013",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "什么是网络协议？协议的三要素是什么？",
+      "reference_answer": "网络协议是为进行数据交换而建立的规则、标准或约定；三要素是语法、语义和同步（时序）。",
+      "keywords": [
+        "语法",
+        "语义",
+        "同步",
+        "时序"
+      ],
+      "source": "教材第1章 协议",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-014",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "计算机网络的常用性能指标有哪些？",
+      "reference_answer": "速率、带宽、吞吐量、时延、时延带宽积、往返时间 RTT、利用率等。",
+      "keywords": [
+        "速率",
+        "带宽",
+        "吞吐量",
+        "时延",
+        "RTT"
+      ],
+      "source": "教材第1章 性能指标",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-015",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "网络时延由哪几部分组成？",
+      "reference_answer": "总时延 = 发送时延 + 传播时延 + 处理时延 + 排队时延。",
+      "keywords": [
+        "发送时延",
+        "传播时延",
+        "处理时延",
+        "排队时延"
+      ],
+      "source": "教材第1章 时延",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-016",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "什么是时延带宽积？它表示什么含义？",
+      "reference_answer": "时延带宽积 = 传播时延 × 带宽，表示链路中可以容纳的比特数，即发送方发出第一个比特到收到确认前链路中已注入的比特量。",
+      "keywords": [
+        "传播时延",
+        "带宽",
+        "比特",
+        "链路"
+      ],
+      "source": "教材第1章 时延带宽积",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-017",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "体系结构",
+      "difficulty": "medium",
+      "question": "OSI 七层模型与 TCP/IP 四层模型的对应关系是什么？",
+      "reference_answer": "TCP/IP 应用层对应 OSI 的应用层、表示层、会话层；传输层对应传输层；网际层对应网络层；网络接口层对应物理层和数据链路层。",
+      "keywords": [
+        "应用层",
+        "传输层",
+        "网际层",
+        "网络接口层",
+        "对应"
+      ],
+      "source": "教材第1章 体系结构",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-018",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "体系结构",
+      "difficulty": "medium",
+      "question": "五层协议体系结构中各层的主要功能是什么？",
+      "reference_answer": "物理层传输比特流；数据链路层以帧为单位传输并提供差错检测；网络层负责分组转发与路由；传输层提供端到端进程通信；应用层直接为用户应用提供服务。",
+      "keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "传输层",
+        "应用层"
+      ],
+      "source": "教材第1章 五层体系结构",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-019",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "什么是数据的封装与解封装？",
+      "reference_answer": "数据在发送方自上而下经过各层时逐层添加首部（必要时加尾部）称为封装；接收方自下而上逐层剥去首部和尾部称为解封装。",
+      "keywords": [
+        "封装",
+        "解封装",
+        "首部",
+        "尾部",
+        "逐层"
+      ],
+      "source": "教材第1章 数据封装",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-020",
+      "chapter": "第1章 网络概述与体系结构",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "客户-服务器模式与对等（P2P）模式有什么区别？",
+      "reference_answer": "客户-服务器模式由中心服务器提供服务，便于集中管理但服务器易成瓶颈；P2P 模式中各主机地位对等、可直接交互，扩展性好但管理困难。",
+      "keywords": [
+        "客户",
+        "服务器",
+        "对等",
+        "P2P",
+        "扩展性"
+      ],
+      "source": "教材第1章 网络应用模型",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-021",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "奈奎斯特准则与香农公式分别描述了什么问题？",
+      "reference_answer": "奈奎斯特准则给出理想无噪声低通信道的最高码元速率 2W Baud 与极限数据率 2W·log2(V)；香农公式给出有噪声信道的极限信息传输速率 C = W·log2(1+S/N)。",
+      "keywords": [
+        "奈奎斯特",
+        "香农",
+        "信噪比",
+        "带宽",
+        "极限速率"
+      ],
+      "source": "教材第2章 信道容量",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-022",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "码元与比特是什么关系？",
+      "reference_answer": "码元是承载信息的基本离散波形；若一个码元有 V 种状态（V=2^n），则一个码元可携带 n 个比特的信息。",
+      "keywords": [
+        "码元",
+        "比特",
+        "离散",
+        "波形",
+        "状态"
+      ],
+      "source": "教材第2章 码元",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-023",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "常见的导引型传输媒体有哪些？",
+      "reference_answer": "常见的导引型传输媒体有双绞线、同轴电缆和光纤。",
+      "keywords": [
+        "双绞线",
+        "同轴电缆",
+        "光纤"
+      ],
+      "source": "教材第2章 传输媒体",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-024",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "双绞线为什么要把两根导线绞合在一起？",
+      "reference_answer": "两根导线绞合可减小相邻导线之间的电磁干扰，绞合度越高抗干扰能力越强。",
+      "keywords": [
+        "双绞线",
+        "绞合",
+        "电磁干扰",
+        "抗干扰"
+      ],
+      "source": "教材第2章 双绞线",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-025",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "光纤传输有哪些主要优点？",
+      "reference_answer": "光纤频带宽、通信容量大、传输损耗小、抗电磁干扰、保密性好，适合远距离高速传输。",
+      "keywords": [
+        "带宽",
+        "损耗",
+        "抗干扰",
+        "保密",
+        "远距离"
+      ],
+      "source": "教材第2章 光纤",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-026",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "频分复用、时分复用、波分复用和码分复用有什么区别？",
+      "reference_answer": "频分复用按频带划分信道；时分复用按时间片轮流占用；波分复用利用光纤中不同波长的光载波；码分复用用相互正交的码片序列区分用户。",
+      "keywords": [
+        "频分复用",
+        "时分复用",
+        "波分复用",
+        "码分复用",
+        "正交码"
+      ],
+      "source": "教材第2章 信道复用",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-027",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "什么是基带传输与频带传输？",
+      "reference_answer": "基带传输直接传送数字信号（如以太网）；频带传输先把数字信号调制到模拟载波上再传输。",
+      "keywords": [
+        "基带",
+        "频带",
+        "调制",
+        "载波"
+      ],
+      "source": "教材第2章 数据传输方式",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-028",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "常见的宽带接入技术有哪些？",
+      "reference_answer": "常见宽带接入技术包括 ADSL（电话线）、HFC（有线电视网）、FTTH（光纤到户）以及无线接入等。",
+      "keywords": [
+        "ADSL",
+        "HFC",
+        "FTTH",
+        "光纤",
+        "无线接入"
+      ],
+      "source": "教材第2章 宽带接入",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-029",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "曼彻斯特编码有什么特点？",
+      "reference_answer": "曼彻斯特编码在每个比特周期中间都有电平跃变，跃变既表示数据又携带时钟同步信息；编码效率只有 50%，传统以太网采用。",
+      "keywords": [
+        "曼彻斯特",
+        "跃变",
+        "同步",
+        "时钟",
+        "以太网"
+      ],
+      "source": "教材第2章 编码",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-030",
+      "chapter": "第2章 物理层",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "香农公式说明了什么？",
+      "reference_answer": "香农公式 C = W·log2(1+S/N) 表明信道极限传输速率由带宽 W 与信噪比 S/N 决定；带宽或信噪比越大，极限速率越高，实际速率达不到该上限。",
+      "keywords": [
+        "香农",
+        "带宽",
+        "信噪比",
+        "极限速率"
+      ],
+      "source": "教材第2章 香农公式",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-031",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "封装成帧与透明传输常用的方法是什么？",
+      "reference_answer": "用 SOH/EOT 等控制字符做帧定界；透明传输可通过字节填充（插入转义字符 ESC）或零比特填充（连续 5 个 1 后插入 0）实现。",
+      "keywords": [
+        "帧定界",
+        "SOH",
+        "EOT",
+        "字节填充",
+        "零比特填充"
+      ],
+      "source": "教材第3章 封装成帧",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-032",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "CRC 差错检测的基本原理是什么？",
+      "reference_answer": "发送方把数据看作多项式，除以约定的生成多项式得到余数作为 FCS 附在帧尾；接收方用同一生成多项式去除，余数为 0 则认为无差错，但不能保证绝对无漏检。",
+      "keywords": [
+        "CRC",
+        "生成多项式",
+        "余数",
+        "FCS",
+        "差错检测"
+      ],
+      "source": "教材第3章 CRC",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-033",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "PPP 协议有哪些主要特点？",
+      "reference_answer": "PPP 是面向字节的点对点链路层协议，帧以 0x7E 定界，含地址、控制、协议和 FCS 字段；只做差错检测、不提供可靠传输和流量控制，支持多种网络层协议。",
+      "keywords": [
+        "PPP",
+        "面向字节",
+        "帧",
+        "FCS",
+        "不可靠"
+      ],
+      "source": "教材第3章 PPP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-034",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "CSMA/CD 的工作过程可以概括为哪几步？",
+      "reference_answer": "先听后发、边听边发、冲突停发、随机退避重发；以争用期 2τ 作为检测冲突的时间窗口，采用二进制指数退避算法。",
+      "keywords": [
+        "先听后发",
+        "边听边发",
+        "冲突",
+        "退避",
+        "争用期"
+      ],
+      "source": "教材第3章 CSMA/CD",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-035",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "以太网 MAC 地址的格式与作用是什么？",
+      "reference_answer": "MAC 地址共 48 位（6 字节），前 3 字节为组织唯一标识符 OUI，后 3 字节由厂商分配；用于数据链路层局域网帧的寻址。",
+      "keywords": [
+        "MAC地址",
+        "48位",
+        "帧",
+        "寻址",
+        "OUI"
+      ],
+      "source": "教材第3章 MAC地址",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-036",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "以太网交换机的自学习过程是怎样的？",
+      "reference_answer": "交换机收到帧后先记录源 MAC 地址与入端口的映射；再按目的 MAC 地址查转发表，查到则从对应端口转发，查不到则广播；表项有老化时间。",
+      "keywords": [
+        "自学习",
+        "转发表",
+        "源MAC",
+        "广播",
+        "老化"
+      ],
+      "source": "教材第3章 交换机",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-037",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "什么是 VLAN？它有什么作用？",
+      "reference_answer": "VLAN（虚拟局域网）通过 802.1Q 标签把一个物理局域网逻辑划分为多个广播域，可隔离广播、提高安全性并便于按部门管理。",
+      "keywords": [
+        "VLAN",
+        "广播域",
+        "802.1Q",
+        "标签",
+        "隔离"
+      ],
+      "source": "教材第3章 VLAN",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-038",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "以太网交换机有哪几种交换方式？",
+      "reference_answer": "存储转发（收完整帧再校验转发）、直通交换（读目的 MAC 即转发）、碎片丢弃（帧长小于 64 字节丢弃）三种。",
+      "keywords": [
+        "存储转发",
+        "直通",
+        "碎片丢弃"
+      ],
+      "source": "教材第3章 交换机",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-039",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "数据链路层的三个基本问题是什么？",
+      "reference_answer": "封装成帧、透明传输和差错检测。",
+      "keywords": [
+        "封装成帧",
+        "透明传输",
+        "差错检测"
+      ],
+      "source": "教材第3章 数据链路层",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-040",
+      "chapter": "第3章 数据链路层与以太网",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "什么是冲突域和广播域？",
+      "reference_answer": "冲突域是可能发生冲突的站点集合，同一冲突域共享介质；广播域是能收到同一广播帧的范围。交换机隔离冲突域，路由器（以及 VLAN）隔离广播域。",
+      "keywords": [
+        "冲突域",
+        "广播域",
+        "交换机",
+        "路由器",
+        "VLAN"
+      ],
+      "source": "教材第3章 冲突域与广播域",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-041",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 协议有哪些主要特点？",
+      "reference_answer": "无连接、尽最大努力交付、不可靠、以数据报为单位、首部固定 20 字节、支持分片与重组。",
+      "keywords": [
+        "无连接",
+        "尽最大努力",
+        "不可靠",
+        "数据报",
+        "分片"
+      ],
+      "source": "教材第4章 IP协议",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-042",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "A、B、C 类 IP 地址的范围和默认掩码分别是什么？",
+      "reference_answer": "A 类 1.0.0.0–126.255.255.255，默认掩码 /8；B 类 128.0.0.0–191.255.255.255，默认掩码 /16；C 类 192.0.0.0–223.255.255.255，默认掩码 /24。",
+      "keywords": [
+        "A类",
+        "B类",
+        "C类",
+        "范围",
+        "默认掩码"
+      ],
+      "source": "教材第4章 分类IP地址",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-043",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "私有 IP 地址段有哪些？",
+      "reference_answer": "私有地址包括 10.0.0.0/8、172.16.0.0/12、192.168.0.0/16，只在内网使用，访问公网需经 NAT 转换。",
+      "keywords": [
+        "10.0.0.0",
+        "172.16.0.0",
+        "192.168.0.0",
+        "私有地址",
+        "NAT"
+      ],
+      "source": "教材第4章 私有地址",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-044",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "什么是 CIDR？路由聚合有什么作用？",
+      "reference_answer": "CIDR 是无类别域间路由，用斜线记法 a.b.c.d/x 表示无类别网络前缀；把网络前缀相同的多条路由聚合成一条可减小路由表规模。",
+      "keywords": [
+        "CIDR",
+        "前缀",
+        "斜线记法",
+        "路由聚合",
+        "路由表"
+      ],
+      "source": "教材第4章 CIDR",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-045",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 地址与硬件地址（MAC 地址）有什么关系？",
+      "reference_answer": "IP 地址是网络层使用的逻辑地址，MAC 地址是数据链路层使用的物理地址；跨网段转发时源 IP 与目的 IP 保持不变，而 MAC 地址逐跳改写为当前链路两端地址。",
+      "keywords": [
+        "逻辑地址",
+        "物理地址",
+        "逐跳",
+        "MAC地址",
+        "不变"
+      ],
+      "source": "教材第4章 IP与MAC",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-046",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 数据报首部有哪些关键字段？",
+      "reference_answer": "关键字段包括版本、首部长度、总长度、标识、标志、片偏移、生存时间 TTL、协议、首部检验和、源 IP 地址、目的 IP 地址。",
+      "keywords": [
+        "首部长度",
+        "标识",
+        "TTL",
+        "协议",
+        "检验和"
+      ],
+      "source": "教材第4章 IP数据报格式",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-047",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 数据报分片与重组的过程是什么？",
+      "reference_answer": "当数据报长度超过链路 MTU 时，路由器按 MTU 将其分成若干片，各片有相同标识，片偏移以 8 字节为单位，MF=1 表示后面还有分片，DF=1 表示禁止分片；重组在目的主机进行。",
+      "keywords": [
+        "分片",
+        "重组",
+        "MTU",
+        "标识",
+        "片偏移",
+        "MF"
+      ],
+      "source": "教材第4章 IP分片",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-048",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "什么是最大传送单元 MTU？",
+      "reference_answer": "MTU 是数据链路层帧的数据字段可承载的最大字节数，以太网常见 MTU 为 1500 字节。",
+      "keywords": [
+        "MTU",
+        "1500",
+        "帧",
+        "数据字段"
+      ],
+      "source": "教材第4章 MTU",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-049",
+      "chapter": "第4章 网络层",
+      "domain": "路由协议",
+      "difficulty": "medium",
+      "question": "RIP 与 OSPF 有哪些主要区别？",
+      "reference_answer": "RIP 是距离向量协议，以跳数为度量（最大 15 跳），周期性交换整张路由表，适合小网络；OSPF 是链路状态协议，使用 Dijkstra 算法计算最短路径，支持 CIDR、多区域，收敛快，适合较大网络。",
+      "keywords": [
+        "距离向量",
+        "链路状态",
+        "跳数",
+        "Dijkstra",
+        "区域"
+      ],
+      "source": "教材第4章 路由算法与协议",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-050",
+      "chapter": "第4章 网络层",
+      "domain": "路由协议",
+      "difficulty": "medium",
+      "question": "BGP 协议的作用是什么？",
+      "reference_answer": "BGP 是边界网关协议，用于自治系统之间交换网络可达性信息，基于 TCP 179 端口，采用路径向量方式选择较好路由。",
+      "keywords": [
+        "BGP",
+        "自治系统",
+        "路径向量",
+        "TCP",
+        "179"
+      ],
+      "source": "教材第4章 BGP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-051",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "路由器转发 IP 数据报的基本流程是什么？",
+      "reference_answer": "路由器提取目的 IP 地址，在路由表中按最长前缀匹配查找下一跳；TTL 减 1 并重新计算首部检验和，改写链路层首部后从对应端口转发。",
+      "keywords": [
+        "路由表",
+        "最长前缀匹配",
+        "下一跳",
+        "TTL",
+        "逐跳"
+      ],
+      "source": "教材第4章 IP转发",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-052",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "ICMP 报文分为哪两类？",
+      "reference_answer": "ICMP 报文分为差错报告报文（终点不可达、时间超过、参数问题等）和询问报文（回送请求/应答、时间戳请求/应答等），ping 使用回送请求和应答。",
+      "keywords": [
+        "差错报告",
+        "询问",
+        "回送",
+        "ping"
+      ],
+      "source": "教材第4章 ICMP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-053",
+      "chapter": "第4章 网络层",
+      "domain": "路由协议",
+      "difficulty": "hard",
+      "question": "距离向量路由算法为什么会产生路由环路？有哪些对策？",
+      "reference_answer": "距离向量算法坏消息传播慢，节点依据过时信息互相指向导致环路。对策有：限制最大跳数 16 即不可达、水平分割、毒性逆转、触发更新。",
+      "keywords": [
+        "环路",
+        "坏消息",
+        "水平分割",
+        "毒性逆转",
+        "触发更新"
+      ],
+      "source": "教材第4章 路由环路",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-054",
+      "chapter": "第4章 网络层",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "NAT 的工作原理是什么？",
+      "reference_answer": "NAT 在专用网与互联网边界路由器上，把内部私有源地址（和端口）转换为公网地址（和端口）并维护映射表，返回报文到来时按表逆向转换；端口复用的形式称 NAPT。",
+      "keywords": [
+        "私有地址",
+        "公网地址",
+        "端口复用",
+        "转换表",
+        "NAPT"
+      ],
+      "source": "教材第4章 NAT",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-055",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "运输层的主要功能是什么？",
+      "reference_answer": "运输层为运行在不同主机上的应用进程提供端到端逻辑通信，并通过端口实现复用与分用。",
+      "keywords": [
+        "端到端",
+        "复用",
+        "分用",
+        "进程"
+      ],
+      "source": "教材第5章 运输层功能",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-056",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "端口号的作用与分类是什么？",
+      "reference_answer": "端口号用于标识主机中的应用进程，共 16 位；分为熟知端口（0–1023）、登记端口（1024–49151）和短暂端口（49152–65535）。",
+      "keywords": [
+        "端口号",
+        "16位",
+        "熟知端口",
+        "登记端口",
+        "短暂端口"
+      ],
+      "source": "教材第5章 端口",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-057",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "UDP 协议有哪些主要特点？",
+      "reference_answer": "UDP 无连接、尽最大努力交付、面向报文（保留报文边界）、无拥塞控制、首部仅 8 字节，支持一对一、一对多和多对多通信。",
+      "keywords": [
+        "无连接",
+        "面向报文",
+        "8字节",
+        "无拥塞控制"
+      ],
+      "source": "教材第5章 UDP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-058",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "TCP 协议有哪些主要特点？",
+      "reference_answer": "TCP 面向连接、提供可靠交付、面向字节流、全双工通信、每端有发送和接收缓存，提供流量控制与拥塞控制，首部固定 20 字节。",
+      "keywords": [
+        "面向连接",
+        "字节流",
+        "可靠",
+        "全双工",
+        "流量控制"
+      ],
+      "source": "教材第5章 TCP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-059",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 报文段首部有哪些关键字段？各起什么作用？",
+      "reference_answer": "关键字段：序号（字节流编号）、确认号（期望收到下一字节序号）、数据偏移（首部长度）、控制位（SYN/ACK/FIN/RST/PSH/URG）、窗口（接收窗口 rwnd）、检验和、紧急指针。",
+      "keywords": [
+        "序号",
+        "确认号",
+        "SYN",
+        "窗口",
+        "数据偏移"
+      ],
+      "source": "教材第5章 TCP报文段",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-060",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 如何实现可靠传输？",
+      "reference_answer": "TCP 利用序号与确认（累积确认）、超时重传、收到 3 个重复 ACK 的快速重传、首部检验和等机制保证可靠、按序、无重复地交付字节流。",
+      "keywords": [
+        "序号",
+        "确认",
+        "超时重传",
+        "快速重传",
+        "累积确认"
+      ],
+      "source": "教材第5章 TCP可靠传输",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-061",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 的流量控制与拥塞控制有什么区别？",
+      "reference_answer": "流量控制是点对点的，由接收方通过 rwnd 限制发送方速率以匹配接收能力；拥塞控制是全局性的，由发送方通过 cwnd 根据网络拥塞程度调整发送窗口；实际发送窗口取 min(rwnd, cwnd)。",
+      "keywords": [
+        "流量控制",
+        "拥塞控制",
+        "rwnd",
+        "cwnd",
+        "全局"
+      ],
+      "source": "教材第5章 流量控制与拥塞控制",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-062",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 的慢开始与拥塞避免算法是如何工作的？",
+      "reference_answer": "连接建立或超时后 cwnd 从 1 MSS 开始，慢开始阶段每收到一个确认 cwnd 翻倍（指数增长）直到 ssthresh；之后进入拥塞避免，cwnd 每轮线性加 1；超时则 ssthresh 减半、cwnd 重置为 1。",
+      "keywords": [
+        "慢开始",
+        "拥塞避免",
+        "ssthresh",
+        "指数增长",
+        "线性增长"
+      ],
+      "source": "教材第5章 拥塞控制",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-063",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "什么是快速重传与快速恢复？",
+      "reference_answer": "发送方收到 3 个重复 ACK 时立即重传丢失报文段（快速重传）；随后进入快速恢复，把 ssthresh 与 cwnd 减半后进入拥塞避免线性增长，而不必等到超时。",
+      "keywords": [
+        "重复ACK",
+        "快重传",
+        "快恢复",
+        "3个"
+      ],
+      "source": "教材第5章 拥塞控制",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-064",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 主动关闭连接的一方为什么需要 TIME-WAIT 状态？",
+      "reference_answer": "主动关闭方在最后一次发送 ACK 后进入 TIME_WAIT，等待 2MSL，确保最后一个 ACK 能到达对端并对端正常关闭，同时让旧连接的残留报文在网络中消逝，避免影响新连接。",
+      "keywords": [
+        "TIME_WAIT",
+        "2MSL",
+        "ACK",
+        "旧报文"
+      ],
+      "source": "教材第5章 TCP连接释放",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-065",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "什么是 TCP 的滑动窗口机制？",
+      "reference_answer": "发送方为每个连接维护发送窗口，窗口内的字节可在未收到确认时连续发送；收到确认后窗口向前滑动。接收方通过通告 rwnd 调整窗口大小，实现流量控制。",
+      "keywords": [
+        "发送窗口",
+        "滑动",
+        "连续发送",
+        "确认",
+        "rwnd"
+      ],
+      "source": "教材第5章 滑动窗口",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-066",
+      "chapter": "第5章 运输层",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "什么是运输层的复用与分用？",
+      "reference_answer": "复用是发送方不同应用进程都可使用同一个运输层协议传输数据；分用是接收方运输层根据端口号把数据交付给正确的应用进程。",
+      "keywords": [
+        "复用",
+        "分用",
+        "应用进程",
+        "端口"
+      ],
+      "source": "教材第5章 复用与分用",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-067",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "DNS 查询使用 UDP 还是 TCP？",
+      "reference_answer": "DNS 域名查询默认使用 UDP 53 端口；当报文过长或进行区域传送时使用 TCP 53 端口。",
+      "keywords": [
+        "UDP",
+        "TCP",
+        "53",
+        "区域传送"
+      ],
+      "source": "教材第6章 DNS",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-068",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "FTP 为什么使用控制连接和数据连接两个连接？",
+      "reference_answer": "FTP 把命令控制与数据传输分离：控制连接使用 21 端口并在整个会话期间保持；数据连接使用 20 端口（主动模式）或服务器随机端口（被动模式），仅在传输文件时建立。",
+      "keywords": [
+        "控制连接",
+        "数据连接",
+        "21",
+        "20",
+        "被动模式"
+      ],
+      "source": "教材第6章 FTP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-069",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "电子邮件系统由哪些部分组成？使用哪些协议？",
+      "reference_answer": "由用户代理、邮件服务器和邮件协议组成；发送邮件用 SMTP（TCP 25），接收邮件用 POP3（110，下载后删除）或 IMAP（143，服务器端管理）。",
+      "keywords": [
+        "用户代理",
+        "邮件服务器",
+        "SMTP",
+        "POP3",
+        "IMAP"
+      ],
+      "source": "教材第6章 电子邮件",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-070",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "DHCP 的工作过程是什么？",
+      "reference_answer": "客户端以广播方式发送 DHCP 发现报文，服务器回应提供报文，客户端再发送请求报文，服务器返回确认报文并分配 IP 地址与租期；后续可续租或释放。",
+      "keywords": [
+        "DHCP",
+        "发现",
+        "提供",
+        "请求",
+        "确认",
+        "租期"
+      ],
+      "source": "教材第6章 DHCP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-071",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "HTTP 请求报文的结构和常用方法是什么？",
+      "reference_answer": "请求报文由请求行（方法、URL、版本）、首部行、空行和实体主体组成；常用方法有 GET、POST、PUT、DELETE、HEAD 等。",
+      "keywords": [
+        "请求行",
+        "首部",
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "source": "教材第6章 HTTP报文",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-072",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "HTTP 状态码分为哪几类？常见状态码有哪些？",
+      "reference_answer": "1xx 信息、2xx 成功（200 OK）、3xx 重定向（301/302/304）、4xx 客户端错误（400/403/404）、5xx 服务器错误（500/502/503）。",
+      "keywords": [
+        "200",
+        "301",
+        "404",
+        "500",
+        "状态码"
+      ],
+      "source": "教材第6章 HTTP状态码",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-073",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "HTTP 是无状态协议，系统如何保存会话状态？",
+      "reference_answer": "HTTP 本身不保存请求间状态；可用 Cookie 在客户端保存标识，或在服务端保存 Session 并通过 Cookie/token 关联会话，也可用 Token 等机制。",
+      "keywords": [
+        "无状态",
+        "Cookie",
+        "Session",
+        "会话",
+        "token"
+      ],
+      "source": "教材第6章 HTTP无状态",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-074",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "什么是 URL？它的一般格式是什么？",
+      "reference_answer": "URL 是统一资源定位符，用于唯一标识并定位网络资源；一般格式为 协议://主机:端口/路径?查询#片段。",
+      "keywords": [
+        "URL",
+        "协议",
+        "主机",
+        "路径",
+        "端口"
+      ],
+      "source": "教材第6章 URL",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-075",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "万维网中 HTML 与超链接的作用是什么？",
+      "reference_answer": "HTML 是超文本标记语言，用于描述网页结构与内容；超链接用 URL 指向其他资源，浏览器解析 HTML 并渲染页面，用户可点击链接跳转。",
+      "keywords": [
+        "HTML",
+        "超文本",
+        "超链接",
+        "URL",
+        "浏览器"
+      ],
+      "source": "教材第6章 万维网",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-076",
+      "chapter": "第6章 应用层",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "CDN 内容分发网络的基本原理是什么？",
+      "reference_answer": "CDN 将源站内容缓存到离用户较近的边缘节点，通过全局负载均衡调度用户访问合适的边缘节点，从而降低时延并减轻源站压力。",
+      "keywords": [
+        "边缘节点",
+        "就近",
+        "调度",
+        "源站",
+        "缓存"
+      ],
+      "source": "教材第6章 CDN",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-077",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "easy",
+      "question": "对称加密与非对称加密有什么区别？",
+      "reference_answer": "对称加密加解密使用相同密钥，速度快但密钥分发困难；非对称加密使用公钥/私钥对，密钥管理方便但速度慢；实际系统常采用混合加密。",
+      "keywords": [
+        "对称",
+        "非对称",
+        "公钥",
+        "私钥",
+        "混合"
+      ],
+      "source": "教材第7章 加密技术",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-078",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "数字签名有什么作用？如何实现？",
+      "reference_answer": "数字签名用于保证报文完整性、身份认证和不可否认性：发送方用私钥对报文摘要签名，接收方用发送方公钥验证签名。",
+      "keywords": [
+        "摘要",
+        "私钥",
+        "公钥",
+        "完整性",
+        "不可否认"
+      ],
+      "source": "教材第7章 数字签名",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-079",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "数字证书与 CA 的作用是什么？",
+      "reference_answer": "CA 用自身私钥为包含用户身份与公钥的证书签名；通信方用 CA 公钥验证证书签名，从而确认公钥确实属于声称的身份，解决公钥真实性信任问题。",
+      "keywords": [
+        "CA",
+        "证书",
+        "公钥",
+        "签名",
+        "信任"
+      ],
+      "source": "教材第7章 数字证书",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-080",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "TLS 握手阶段完成哪些工作？",
+      "reference_answer": "TLS 握手协商协议版本与密码套件、验证服务器证书（可选客户端证书）、交换密钥材料生成会话密钥，之后使用对称加密进行安全通信。",
+      "keywords": [
+        "密码套件",
+        "证书",
+        "会话密钥",
+        "对称加密"
+      ],
+      "source": "教材第7章 TLS",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-081",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "防火墙有哪些类型？基本原理是什么？",
+      "reference_answer": "包过滤防火墙按规则检查 IP 地址、端口与协议；状态检测防火墙跟踪连接状态；应用级网关/代理在应用层检查并转发；此外还有下一代防火墙等。",
+      "keywords": [
+        "包过滤",
+        "状态检测",
+        "应用网关",
+        "代理",
+        "规则"
+      ],
+      "source": "教材第7章 防火墙",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-082",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "easy",
+      "question": "常见的网络攻击类型有哪些？",
+      "reference_answer": "常见的有窃听、篡改、重放、拒绝服务（DoS/DDoS）、中间人攻击、ARP 欺骗、SQL 注入、恶意代码等。",
+      "keywords": [
+        "窃听",
+        "篡改",
+        "重放",
+        "拒绝服务",
+        "中间人"
+      ],
+      "source": "教材第7章 网络安全威胁",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-083",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "HTTPS 是如何保证通信安全的？",
+      "reference_answer": "HTTPS = HTTP over TLS：握手阶段用证书认证服务器并协商会话密钥，之后用对称加密保证机密性，并用 MAC/AEAD 保证完整性；默认端口 443。",
+      "keywords": [
+        "TLS",
+        "证书",
+        "对称加密",
+        "完整性",
+        "443"
+      ],
+      "source": "教材第7章 HTTPS",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-084",
+      "chapter": "第7章 网络安全",
+      "domain": "网络安全",
+      "difficulty": "hard",
+      "question": "什么是 VPN？IPSec 提供哪些能力？",
+      "reference_answer": "VPN 利用公网建立加密隧道连接私有网络；IPSec 在网络层提供认证头 AH（完整性/认证）与封装安全载荷 ESP（加密与认证），支持传输模式和隧道模式。",
+      "keywords": [
+        "VPN",
+        "隧道",
+        "IPSec",
+        "AH",
+        "ESP"
+      ],
+      "source": "教材第7章 VPN/IPSec",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-085",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "实时音频/视频传输对网络有哪些要求？",
+      "reference_answer": "要求带宽足够、端到端时延小、时延抖动小、丢包率低；实时媒体常由 UDP/RTP 承载，可容忍少量丢包但不能容忍大时延与抖动。",
+      "keywords": [
+        "时延",
+        "抖动",
+        "带宽",
+        "UDP",
+        "RTP"
+      ],
+      "source": "教材第8章 实时音视频",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-086",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "RTP 与 RTCP 分别起什么作用？",
+      "reference_answer": "RTP 用于承载实时媒体数据，首部含序号、时间戳、同步源标识与载荷类型；RTCP 传输控制信息，提供质量反馈、媒体同步与参与者管理。",
+      "keywords": [
+        "RTP",
+        "RTCP",
+        "时间戳",
+        "序号",
+        "质量反馈"
+      ],
+      "source": "教材第8章 RTP/RTCP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-087",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "什么是服务质量 QoS？常见的保障机制有哪些？",
+      "reference_answer": "QoS 是对带宽、时延、抖动、丢包等指标的服务保障；机制包括资源预留（RSVP）、区分服务（DiffServ 按 DSCP 分类转发）、流量整形与队列调度等。",
+      "keywords": [
+        "QoS",
+        "带宽",
+        "时延",
+        "RSVP",
+        "DiffServ"
+      ],
+      "source": "教材第8章 QoS",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-088",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "什么是流媒体？HTTP 流媒体有什么特点？",
+      "reference_answer": "流媒体指边下载边播放的媒体传输方式，不必等整个文件下载完；HTTP 流媒体（如 HLS、DASH）把媒体切分为分段通过 HTTP 分发，能根据网络状况切换码率。",
+      "keywords": [
+        "流媒体",
+        "分段",
+        "HLS",
+        "DASH",
+        "HTTP"
+      ],
+      "source": "教材第8章 流媒体",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-089",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "VoIP 的基本原理是什么？",
+      "reference_answer": "VoIP 将语音信号采样、量化、编码压缩（如 G.711、Opus）后封装为 RTP/UDP/IP 报文在 IP 网络上传输，接收端解封装、解码并播放。",
+      "keywords": [
+        "VoIP",
+        "采样",
+        "编码",
+        "RTP",
+        "UDP"
+      ],
+      "source": "教材第8章 VoIP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-090",
+      "chapter": "第8章 互联网上的音频/视频服务",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "拥塞与时延抖动有什么区别？",
+      "reference_answer": "拥塞是网络负载超过转发能力导致排队增加、时延增大甚至丢包；抖动是同一数据流各分组端到端时延的变化程度（时延方差），即使平均时延不高也可能影响实时业务。",
+      "keywords": [
+        "拥塞",
+        "排队",
+        "丢包",
+        "抖动",
+        "时延变化"
+      ],
+      "source": "教材第8章 拥塞与抖动",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-091",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "802.11 无线局域网由哪些基本元素组成？",
+      "reference_answer": "由无线站点 STA、接入点 AP、基本服务集 BSS、扩展服务集 ESS 以及分布式系统 DS 等组成；站点通过 AP 接入并与有线网互联。",
+      "keywords": [
+        "AP",
+        "BSS",
+        "ESS",
+        "无线站点",
+        "分布式系统"
+      ],
+      "source": "教材第9章 802.11",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-092",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "medium",
+      "question": "802.11 为什么使用 CSMA/CA 而不是 CSMA/CD？",
+      "reference_answer": "无线信道中信号衰减大、存在隐藏站问题，站点难以可靠地边发边检测冲突，因此采用碰撞避免：发送前监听、随机退避，并用 ACK 确认与可选 RTS/CTS 预约信道。",
+      "keywords": [
+        "CSMA/CA",
+        "隐藏站",
+        "碰撞避免",
+        "ACK",
+        "RTS",
+        "CTS"
+      ],
+      "source": "教材第9章 CSMA/CA",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-093",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "什么是无线局域网中的隐藏站问题？如何缓解？",
+      "reference_answer": "两个站点彼此听不到对方信号、却都能到达同一 AP，若同时发送会在 AP 处发生冲突，即隐藏站问题；可通过 RTS/CTS 握手预约信道来缓解。",
+      "keywords": [
+        "隐藏站",
+        "AP",
+        "冲突",
+        "RTS",
+        "CTS"
+      ],
+      "source": "教材第9章 隐藏站",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-094",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "移动网络",
+      "difficulty": "medium",
+      "question": "移动 IP 的基本原理是什么？",
+      "reference_answer": "移动主机移动到外地网络后获得转交地址 COA，归属代理截获发往其永久地址的分组并通过隧道转发到外地代理，再由外地代理交付主机，从而保持通信不中断。",
+      "keywords": [
+        "移动IP",
+        "归属代理",
+        "外地代理",
+        "转交地址",
+        "隧道"
+      ],
+      "source": "教材第9章 移动IP",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-095",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "移动网络",
+      "difficulty": "easy",
+      "question": "蜂窝移动通信网络大致经历了哪些代际？各代主要特点是什么？",
+      "reference_answer": "1G 模拟语音；2G 数字语音（GSM）；3G 支持移动数据业务；4G（LTE）全 IP 网络、高速数据；5G 提供更高带宽、更低时延和更大连接密度。",
+      "keywords": [
+        "2G",
+        "3G",
+        "4G",
+        "5G",
+        "LTE"
+      ],
+      "source": "教材第9章 蜂窝网络",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-096",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "hard",
+      "question": "802.11 帧分为哪几类？",
+      "reference_answer": "802.11 帧分为管理帧（如认证、关联、信标）、控制帧（RTS、CTS、ACK）和数据帧三类。",
+      "keywords": [
+        "管理帧",
+        "控制帧",
+        "数据帧",
+        "RTS",
+        "ACK"
+      ],
+      "source": "教材第9章 802.11帧",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-097",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "medium",
+      "question": "无线局域网中常见的接入认证与加密机制有哪些？",
+      "reference_answer": "WPA/WPA2/WPA3 基于 802.11i 安全框架，使用 802.1X/EAP 认证与 AES-CCMP/GCMP 加密；早期 WEP 存在严重缺陷已不安全。",
+      "keywords": [
+        "WPA2",
+        "WPA3",
+        "802.1X",
+        "AES",
+        "WEP"
+      ],
+      "source": "教材第9章 无线安全",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-098",
+      "chapter": "第9章 无线网络和移动网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "蓝牙属于哪类网络？主要特点是什么？",
+      "reference_answer": "蓝牙属于个人区域网（PAN）技术，工作在 2.4GHz 频段，短距离、低功耗、低成本，可组成微微网（piconet）连接耳机、外设等设备。",
+      "keywords": [
+        "蓝牙",
+        "2.4GHz",
+        "微微网",
+        "低功耗",
+        "PAN"
+      ],
+      "source": "教材第9章 蓝牙",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-099",
+      "chapter": "综合应用",
+      "domain": "综合",
+      "difficulty": "hard",
+      "question": "在浏览器中输入 URL 到页面显示，通常会涉及哪些网络协议与步骤？",
+      "reference_answer": "大致步骤：DNS 解析域名得到 IP → ARP 解析网关 MAC → IP 路由转发 → TCP 三次握手建立连接 → TLS 握手（HTTPS 时）→ 发送 HTTP 请求并接收响应 → 浏览器解析 HTML 并渲染页面。",
+      "keywords": [
+        "DNS",
+        "ARP",
+        "IP",
+        "TCP",
+        "TLS",
+        "HTTP"
+      ],
+      "source": "综合（第4/5/6/7章）",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    },
+    {
+      "id": "CN-100",
+      "chapter": "综合应用",
+      "domain": "综合",
+      "difficulty": "medium",
+      "question": "排查网络故障时常用的分层方法和工具有哪些？",
+      "reference_answer": "按物理层→数据链路层→网络层→传输层→应用层逐层排查；常用 ping、traceroute/tracert、ipconfig/ifconfig、netstat、telnet、Wireshark 等工具定位连通性、路由、端口与协议问题。",
+      "keywords": [
+        "分层",
+        "ping",
+        "traceroute",
+        "Wireshark",
+        "netstat"
+      ],
+      "source": "综合",
+      "course": "计算机网络",
+      "course_id": 4178,
+      "origin": "ai_draft",
+      "human_reviewed": false
+    }
+  ]
+}
