@@ -190,7 +190,9 @@ class DemoSeedMigrationIsolationTest {
             // V79（2026-12-14）：AI 总开关与提问内容策略配置项（仅插入 system_configs 行，SC-08）
             "V79__ai_invocation_guard_configs.sql",
             // V80（2026-12-17）：course_collaborators / course_handover_records —— 课程交接与协作（新表，SC-09）
-            "V80__course_collaboration_handover.sql");
+            "V80__course_collaboration_handover.sql",
+            // V81（2026-12-17）：questions 审核流与跨课程迁移（加列，D-03）
+            "V81__question_review_and_migration.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
@@ -274,3 +276,4 @@ class DemoSeedMigrationIsolationTest {
         return names;
     }
 }
+

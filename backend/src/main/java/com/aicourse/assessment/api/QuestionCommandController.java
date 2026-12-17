@@ -76,13 +76,58 @@ public class QuestionCommandController {
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Operation(summary = "审核题目")
     public ApiResponse<Void> review(@PathVariable Long id,
-                                    @Valid @RequestBody Map<String, Boolean> body,
+                                    @Valid @RequestBody Map<String, Object> body,
                                     Authentication auth) {
         Question existing = questionAccessSupport.requireQuestion(id);
         courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
-        boolean approved = body.getOrDefault("approved", true);
-        questionService.reviewQuestion(id, approved);
+        boolean approved = parseApproved(body);
+        Object rawNote = body == null ? null : body.get("note");
+        String note = rawNote == null ? null : String.valueOf(rawNote);
+        questionService.reviewQuestion(id, approved, note, (Long) auth.getPrincipal());
         return ApiResponse.success(approved ? "审核通过" : "已拒绝", null);
+    }
+
+    /** 提交审核：教师把 DRAFT / REJECTED 题目提交待审。 */
+    @PostMapping("/{id}/submit-review")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "提交题目审核")
+    public ApiResponse<TeacherQuestionVO> submitReview(@PathVariable Long id, Authentication auth) {
+        Question existing = questionAccessSupport.requireQuestion(id);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
+        Question submitted = questionService.submitReview(id, (Long) auth.getPrincipal());
+        questionTraceApplicationService.recordAfterWrite(id, auth);
+        return ApiResponse.success("已提交审核", TeacherQuestionVO.from(submitted));
+    }
+
+    /** 跨课程迁移：把题目复制到目标课程，草稿态二次审核，并记录来源题。 */
+    @PostMapping("/{id}/migrate")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "跨课程迁移题目")
+    public ApiResponse<TeacherQuestionVO> migrate(@PathVariable Long id,
+                                                  @RequestBody Map<String, Object> body,
+                                                  Authentication auth) {
+        Question existing = questionAccessSupport.requireQuestion(id);
+        courseAccessControl.assertCanManageCourseForWrite(existing.getCourseId(), auth);
+        Object rawTarget = body == null ? null : body.get("targetCourseId");
+        if (rawTarget == null) {
+            throw new com.aicourse.shared.web.exception.BusinessException("targetCourseId 不能为空");
+        }
+        Long targetCourseId = rawTarget instanceof Number n ? n.longValue() : Long.valueOf(String.valueOf(rawTarget));
+        courseAccessControl.assertCanManageCourseForWrite(targetCourseId, auth);
+        Question migrated = questionService.migrateQuestion(id, targetCourseId, (Long) auth.getPrincipal());
+        questionTraceApplicationService.recordAfterWrite(migrated.getId(), auth);
+        return ApiResponse.success("迁移成功", TeacherQuestionVO.from(migrated));
+    }
+
+    private static boolean parseApproved(Map<String, Object> body) {
+        if (body == null || !body.containsKey("approved")) {
+            return true;
+        }
+        Object raw = body.get("approved");
+        if (raw instanceof Boolean b) {
+            return b;
+        }
+        return Boolean.parseBoolean(String.valueOf(raw));
     }
 
     /**

@@ -253,7 +253,7 @@ class QuestionControllerTest extends ControllerTestBase {
         mockMvc.perform(post("/questions/1/review").contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}").with(withUser(1L, "TEACHER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
-        verify(questionService).reviewQuestion(eq(1L), eq(true));
+        verify(questionService).reviewQuestion(eq(1L), eq(true), any(), eq(1L));
     }
 
     @Test
@@ -752,7 +752,7 @@ class QuestionControllerTest extends ControllerTestBase {
                         .content("{\"approved\":true}")
                         .with(withUser(1L, "TEACHER")))
                 .andExpect(status().isForbidden());
-        verify(questionService, never()).reviewQuestion(anyLong(), anyBoolean());
+        verify(questionService, never()).reviewQuestion(anyLong(), anyBoolean(), any(), any());
     }
 
     @Test

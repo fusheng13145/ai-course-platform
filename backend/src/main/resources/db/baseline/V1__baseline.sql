@@ -1,3 +1,8 @@
+-- MySQL dump 10.13  Distrib 8.4.6, for Win64 (x86_64)
+--
+-- Host: localhost    Database: ai_course_platform
+-- ------------------------------------------------------
+-- Server version	8.4.6
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -9,6 +14,11 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Table structure for table `admin_classes`
+--
+
 DROP TABLE IF EXISTS `admin_classes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -37,6 +47,11 @@ CREATE TABLE `admin_classes` (
   CONSTRAINT `fk_admin_classes_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='行政班：学生归属与班主任工作对象，不绑定课程';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_assistants`
+--
+
 DROP TABLE IF EXISTS `ai_assistants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -64,6 +79,11 @@ CREATE TABLE `ai_assistants` (
   KEY `idx_ai_assistant_owner` (`owner_user_id`,`enabled`,`updated_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 助手配置（默认助手全局一致，个人助手仅创建者可见）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_call_logs`
+--
+
 DROP TABLE IF EXISTS `ai_call_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -89,6 +109,11 @@ CREATE TABLE `ai_call_logs` (
   KEY `idx_ai_call_logs_trace_id` (`trace_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=543 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 调用日志表（跨课程 AI 统计唯一数据源，自 2026-10-13 起埋点，历史不可回填）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_chat_messages`
+--
+
 DROP TABLE IF EXISTS `ai_chat_messages`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -107,6 +132,11 @@ CREATE TABLE `ai_chat_messages` (
   KEY `idx_ai_chat_messages_trace_id` (`trace_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7025318 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI对话消息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_chat_sessions`
+--
+
 DROP TABLE IF EXISTS `ai_chat_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -126,6 +156,11 @@ CREATE TABLE `ai_chat_sessions` (
   KEY `idx_course_id` (`course_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7024138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI对话会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_generation_restrictions`
+--
+
 DROP TABLE IF EXISTS `ai_generation_restrictions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -140,6 +175,11 @@ CREATE TABLE `ai_generation_restrictions` (
   KEY `idx_ai_generation_restrictions_created` (`created_at`) COMMENT '按加入时间排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='教师 AI 出题限制名单（2026-10-13 新增，角色矩阵④修订）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ai_model_prices`
+--
+
 DROP TABLE IF EXISTS `ai_model_prices`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -156,6 +196,11 @@ CREATE TABLE `ai_model_prices` (
   UNIQUE KEY `uk_ai_model_prices_model` (`model`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 模型单价（成本看板按实际 token 现算）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `announcement_attachments`
+--
+
 DROP TABLE IF EXISTS `announcement_attachments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -172,6 +217,11 @@ CREATE TABLE `announcement_attachments` (
   CONSTRAINT `fk_announcement_attachments_announcement` FOREIGN KEY (`announcement_id`) REFERENCES `announcements` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7210004 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公告附件';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `announcement_reads`
+--
+
 DROP TABLE IF EXISTS `announcement_reads`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -187,6 +237,11 @@ CREATE TABLE `announcement_reads` (
   CONSTRAINT `fk_announcement_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7227024 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公告独立已读记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `announcements`
+--
+
 DROP TABLE IF EXISTS `announcements`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -218,6 +273,11 @@ CREATE TABLE `announcements` (
   KEY `idx_announcements_related` (`related_type`,`related_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7209009 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告表（WP8，扇出到 notifications）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_annotations`
+--
+
 DROP TABLE IF EXISTS `chapter_annotations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -241,6 +301,11 @@ CREATE TABLE `chapter_annotations` (
   CONSTRAINT `fk_chapter_annotations_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7219021 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='章节图文标注';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_item_progress`
+--
+
 DROP TABLE IF EXISTS `chapter_item_progress`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -267,6 +332,11 @@ CREATE TABLE `chapter_item_progress` (
   CONSTRAINT `fk_chapter_item_progress_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7217855 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='章节任务点学习进度';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_items`
+--
+
 DROP TABLE IF EXISTS `chapter_items`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -299,6 +369,11 @@ CREATE TABLE `chapter_items` (
   CONSTRAINT `fk_chapter_items_chapter` FOREIGN KEY (`chapter_id`) REFERENCES `course_chapters` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7204471 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='章节任务点';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_knowledge_points`
+--
+
 DROP TABLE IF EXISTS `chapter_knowledge_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -314,6 +389,11 @@ CREATE TABLE `chapter_knowledge_points` (
   CONSTRAINT `fk_chapter_knowledge_point` FOREIGN KEY (`knowledge_point_id`) REFERENCES `knowledge_points` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7005568 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='章节知识点关联表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `chapter_quiz_attempts`
+--
+
 DROP TABLE IF EXISTS `chapter_quiz_attempts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -339,6 +419,11 @@ CREATE TABLE `chapter_quiz_attempts` (
   CONSTRAINT `fk_chapter_quiz_attempts_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7218061 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='章节测验作答';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `classroom_quiz_activities`
+--
+
 DROP TABLE IF EXISTS `classroom_quiz_activities`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -357,6 +442,11 @@ CREATE TABLE `classroom_quiz_activities` (
   KEY `idx_classroom_quiz_course` (`course_id`,`status`,`started_at`) COMMENT '课程列表与成绩聚合'
 ) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='随堂练习活动（L1-05）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `classroom_quiz_answers`
+--
+
 DROP TABLE IF EXISTS `classroom_quiz_answers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -377,6 +467,11 @@ CREATE TABLE `classroom_quiz_answers` (
   CONSTRAINT `fk_classroom_quiz_answer_activity` FOREIGN KEY (`activity_id`) REFERENCES `classroom_quiz_activities` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='随堂练习作答（L1-05）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `classroom_rush_activities`
+--
+
 DROP TABLE IF EXISTS `classroom_rush_activities`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -394,6 +489,11 @@ CREATE TABLE `classroom_rush_activities` (
   KEY `idx_cra_course_time` (`course_id`,`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7214007 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课堂抢答活动';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `colleges`
+--
+
 DROP TABLE IF EXISTS `colleges`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -411,6 +511,11 @@ CREATE TABLE `colleges` (
   CONSTRAINT `fk_colleges_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学院';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_approval_records`
+--
+
 DROP TABLE IF EXISTS `course_approval_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -430,6 +535,11 @@ CREATE TABLE `course_approval_records` (
   CONSTRAINT `fk_course_approval_records_operator` FOREIGN KEY (`operator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=324 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程审批流水，只增不改';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_chapters`
+--
+
 DROP TABLE IF EXISTS `course_chapters`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -452,6 +562,11 @@ CREATE TABLE `course_chapters` (
   CONSTRAINT `fk_course_chapters_parent` FOREIGN KEY (`parent_id`) REFERENCES `course_chapters` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8200040 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程章节表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_collaborators`
+--
+
 DROP TABLE IF EXISTS `course_collaborators`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -470,6 +585,11 @@ CREATE TABLE `course_collaborators` (
   CONSTRAINT `fk_course_collaborators_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程协作者（可编辑课程内容，不享有负责人治理权）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_corpus_versions`
+--
+
 DROP TABLE IF EXISTS `course_corpus_versions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -483,6 +603,11 @@ CREATE TABLE `course_corpus_versions` (
   UNIQUE KEY `uk_corpus_version_course` (`course_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程语料版本（知识库构建指纹）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_definitions`
+--
+
 DROP TABLE IF EXISTS `course_definitions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -514,6 +639,11 @@ CREATE TABLE `course_definitions` (
   CONSTRAINT `fk_course_definitions_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=130 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程库：跨学期稳定的课程定义';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_enrollments`
+--
+
 DROP TABLE IF EXISTS `course_enrollments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -546,6 +676,11 @@ CREATE TABLE `course_enrollments` (
   CONSTRAINT `fk_course_enrollments_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7026765 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程选课表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_group_members`
+--
+
 DROP TABLE IF EXISTS `course_group_members`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -562,6 +697,11 @@ CREATE TABLE `course_group_members` (
   KEY `idx_cgm_course` (`course_id`) COMMENT '按课程取成员'
 ) ENGINE=InnoDB AUTO_INCREMENT=7200161 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组学生';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_groups`
+--
+
 DROP TABLE IF EXISTS `course_groups`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -578,6 +718,11 @@ CREATE TABLE `course_groups` (
   KEY `idx_course_groups_course` (`course_id`,`sort_order`) COMMENT '按课程取组'
 ) ENGINE=InnoDB AUTO_INCREMENT=7200011 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程固定分组';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `course_handover_records`
+--
+
 DROP TABLE IF EXISTS `course_handover_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -601,6 +746,11 @@ CREATE TABLE `course_handover_records` (
   CONSTRAINT `fk_course_handover_to` FOREIGN KEY (`to_teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程负责人移交流水，只增不改';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `courses`
+--
+
 DROP TABLE IF EXISTS `courses`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -651,6 +801,11 @@ CREATE TABLE `courses` (
   CONSTRAINT `fk_courses_teacher` FOREIGN KEY (`teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=4344 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `discussion_post_likes`
+--
+
 DROP TABLE IF EXISTS `discussion_post_likes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -667,6 +822,11 @@ CREATE TABLE `discussion_post_likes` (
   CONSTRAINT `fk_discussion_post_likes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7018131 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程讨论回复点赞记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `discussion_posts`
+--
+
 DROP TABLE IF EXISTS `discussion_posts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -700,6 +860,11 @@ CREATE TABLE `discussion_posts` (
   CONSTRAINT `fk_discussion_posts_topic` FOREIGN KEY (`topic_id`) REFERENCES `discussion_topics` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7017289 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程讨论回复表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `discussion_reports`
+--
+
 DROP TABLE IF EXISTS `discussion_reports`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -720,6 +885,11 @@ CREATE TABLE `discussion_reports` (
   CONSTRAINT `fk_discussion_reports_post` FOREIGN KEY (`post_id`) REFERENCES `discussion_posts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7211003 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='讨论举报表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `discussion_topics`
+--
+
 DROP TABLE IF EXISTS `discussion_topics`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -752,6 +922,11 @@ CREATE TABLE `discussion_topics` (
   CONSTRAINT `fk_discussion_topics_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7017084 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程讨论话题表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `exam_papers`
+--
+
 DROP TABLE IF EXISTS `exam_papers`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -787,6 +962,11 @@ CREATE TABLE `exam_papers` (
   CONSTRAINT `fk_exam_papers_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=7207122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='试卷表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `exam_questions`
+--
+
 DROP TABLE IF EXISTS `exam_questions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -804,6 +984,11 @@ CREATE TABLE `exam_questions` (
   CONSTRAINT `fk_exam_questions_question` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7207350 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='试卷题目表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `exam_sessions`
+--
+
 DROP TABLE IF EXISTS `exam_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -838,6 +1023,11 @@ CREATE TABLE `exam_sessions` (
   CONSTRAINT `fk_exam_sessions_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7008842 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考试会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `exam_teaching_classes`
+--
+
 DROP TABLE IF EXISTS `exam_teaching_classes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -853,6 +1043,11 @@ CREATE TABLE `exam_teaching_classes` (
   CONSTRAINT `fk_exam_teaching_class_tc` FOREIGN KEY (`teaching_class_id`) REFERENCES `teaching_classes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='试卷目标教学班：visibility=CLASSES 时的可见/可做范围';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `file_upload_sessions`
+--
+
 DROP TABLE IF EXISTS `file_upload_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -874,6 +1069,11 @@ CREATE TABLE `file_upload_sessions` (
   CONSTRAINT `fk_file_upload_sessions_uploader` FOREIGN KEY (`uploader_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7217012 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件上传会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `grade_item_changes`
+--
+
 DROP TABLE IF EXISTS `grade_item_changes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -894,6 +1094,11 @@ CREATE TABLE `grade_item_changes` (
   KEY `idx_gic_item` (`item_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='成绩手动调整留痕';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `grade_items`
+--
+
 DROP TABLE IF EXISTS `grade_items`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -920,6 +1125,11 @@ CREATE TABLE `grade_items` (
   CONSTRAINT `fk_grade_items_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7014992 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成绩明细项表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `grade_policies`
+--
+
 DROP TABLE IF EXISTS `grade_policies`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -939,6 +1149,11 @@ CREATE TABLE `grade_policies` (
   CONSTRAINT `fk_grade_policies_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=580038 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='成绩方案表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `group_task_submissions`
+--
+
 DROP TABLE IF EXISTS `group_task_submissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -963,6 +1178,11 @@ CREATE TABLE `group_task_submissions` (
   KEY `idx_gts_course_group` (`course_id`,`group_id`) COMMENT '按课程/组取提交'
 ) ENGINE=InnoDB AUTO_INCREMENT=7201151 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='分组任务提交';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `group_tasks`
+--
+
 DROP TABLE IF EXISTS `group_tasks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -981,6 +1201,11 @@ CREATE TABLE `group_tasks` (
   KEY `idx_group_tasks_course` (`course_id`,`status`,`created_at`) COMMENT '按课程取任务'
 ) ENGINE=InnoDB AUTO_INCREMENT=7201006 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程分组任务';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `intervention_records`
+--
+
 DROP TABLE IF EXISTS `intervention_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1006,6 +1231,11 @@ CREATE TABLE `intervention_records` (
   KEY `idx_intervention_due` (`status`,`follow_up_at`) COMMENT '待复核扫描'
 ) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学情干预记录（L1-11）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `knowledge_point_relations`
+--
+
 DROP TABLE IF EXISTS `knowledge_point_relations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1026,6 +1256,11 @@ CREATE TABLE `knowledge_point_relations` (
   CONSTRAINT `fk_knowledge_relations_target` FOREIGN KEY (`target_id`) REFERENCES `knowledge_points` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8310435 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识点关系表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `knowledge_point_resources`
+--
+
 DROP TABLE IF EXISTS `knowledge_point_resources`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1044,6 +1279,11 @@ CREATE TABLE `knowledge_point_resources` (
   CONSTRAINT `fk_kpr_resource` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识点资源挂接';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `knowledge_points`
+--
+
 DROP TABLE IF EXISTS `knowledge_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1067,6 +1307,11 @@ CREATE TABLE `knowledge_points` (
   CONSTRAINT `fk_knowledge_points_parent` FOREIGN KEY (`parent_id`) REFERENCES `knowledge_points` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8211134 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识点表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `learning_path_nodes`
+--
+
 DROP TABLE IF EXISTS `learning_path_nodes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1094,6 +1339,11 @@ CREATE TABLE `learning_path_nodes` (
   CONSTRAINT `fk_learning_path_nodes_path` FOREIGN KEY (`learning_path_id`) REFERENCES `learning_paths` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7213155 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学习路径节点表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `learning_paths`
+--
+
 DROP TABLE IF EXISTS `learning_paths`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1122,6 +1372,11 @@ CREATE TABLE `learning_paths` (
   CONSTRAINT `fk_learning_paths_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7213010 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学习路径表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `learning_records`
+--
+
 DROP TABLE IF EXISTS `learning_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1143,6 +1398,11 @@ CREATE TABLE `learning_records` (
   CONSTRAINT `fk_learning_records_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7220191 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学习记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `login_logs`
+--
+
 DROP TABLE IF EXISTS `login_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1164,6 +1424,11 @@ CREATE TABLE `login_logs` (
   KEY `idx_login_logs_created_at` (`created_at`) COMMENT '创建时间索引，用于按时间范围查询'
 ) ENGINE=InnoDB AUTO_INCREMENT=632378 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='登录日志表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `majors`
+--
+
 DROP TABLE IF EXISTS `majors`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1181,6 +1446,11 @@ CREATE TABLE `majors` (
   CONSTRAINT `fk_majors_college` FOREIGN KEY (`college_id`) REFERENCES `colleges` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='专业';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notes`
+--
+
 DROP TABLE IF EXISTS `notes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1201,6 +1471,11 @@ CREATE TABLE `notes` (
   KEY `idx_notes_knowledge_point_id` (`knowledge_point_id`) COMMENT '知识点ID索引，用于查询知识点相关笔记'
 ) ENGINE=InnoDB AUTO_INCREMENT=7214031 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户笔记与收藏表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notification_event_outbox`
+--
+
 DROP TABLE IF EXISTS `notification_event_outbox`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1220,6 +1495,11 @@ CREATE TABLE `notification_event_outbox` (
   KEY `idx_outbox_status_next` (`status`,`next_attempt_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=378 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知事件 outbox';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notification_preferences`
+--
+
 DROP TABLE IF EXISTS `notification_preferences`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1233,6 +1513,11 @@ CREATE TABLE `notification_preferences` (
   CONSTRAINT `fk_notification_preferences_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知分类免打扰偏好';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notification_unread_state`
+--
+
 DROP TABLE IF EXISTS `notification_unread_state`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1245,6 +1530,11 @@ CREATE TABLE `notification_unread_state` (
   CONSTRAINT `fk_notification_unread_state_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户通知未读计数与游标';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notifications`
+--
+
 DROP TABLE IF EXISTS `notifications`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1271,6 +1561,11 @@ CREATE TABLE `notifications` (
   CONSTRAINT `fk_notifications_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=371099 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `notifications_archive`
+--
+
 DROP TABLE IF EXISTS `notifications_archive`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1295,6 +1590,11 @@ CREATE TABLE `notifications_archive` (
   KEY `idx_archive_user_time` (`user_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知归档表（90天前）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `operation_logs`
+--
+
 DROP TABLE IF EXISTS `operation_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1322,6 +1622,11 @@ CREATE TABLE `operation_logs` (
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=427877 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作日志表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `peer_review_assignments`
+--
+
 DROP TABLE IF EXISTS `peer_review_assignments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1346,6 +1651,11 @@ CREATE TABLE `peer_review_assignments` (
   KEY `idx_peer_review_submission` (`task_id`,`submission_id`,`status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3238 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='任务自评/互评分派与评价记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `peer_review_configs`
+--
+
 DROP TABLE IF EXISTS `peer_review_configs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1363,6 +1673,11 @@ CREATE TABLE `peer_review_configs` (
   UNIQUE KEY `uk_peer_review_config_task` (`task_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='任务自评/互评配置';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `peer_review_flags`
+--
+
 DROP TABLE IF EXISTS `peer_review_flags`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1376,6 +1691,11 @@ CREATE TABLE `peer_review_flags` (
   UNIQUE KEY `uk_peer_review_flag` (`assignment_id`,`flag_type`)
 ) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='互评质量异常标记';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `plagiarism_checks`
+--
+
 DROP TABLE IF EXISTS `plagiarism_checks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1398,6 +1718,11 @@ CREATE TABLE `plagiarism_checks` (
   CONSTRAINT `fk_plagiarism_checks_submission` FOREIGN KEY (`submission_id`) REFERENCES `submissions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7212005 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='查重记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `plagiarism_matches`
+--
+
 DROP TABLE IF EXISTS `plagiarism_matches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1416,6 +1741,11 @@ CREATE TABLE `plagiarism_matches` (
   CONSTRAINT `fk_plagiarism_matches_check` FOREIGN KEY (`plagiarism_check_id`) REFERENCES `plagiarism_checks` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7213009 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='查重匹配表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `proctor_events`
+--
+
 DROP TABLE IF EXISTS `proctor_events`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1438,6 +1768,11 @@ CREATE TABLE `proctor_events` (
   CONSTRAINT `fk_proctor_events_session` FOREIGN KEY (`proctor_session_id`) REFERENCES `proctor_sessions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7210113 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='监考风险事件表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `proctor_sessions`
+--
+
 DROP TABLE IF EXISTS `proctor_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1460,6 +1795,11 @@ CREATE TABLE `proctor_sessions` (
   CONSTRAINT `fk_proctor_sessions_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7210009 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='在线监考会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `question_knowledge_points`
+--
+
 DROP TABLE IF EXISTS `question_knowledge_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1478,6 +1818,11 @@ CREATE TABLE `question_knowledge_points` (
   CONSTRAINT `fk_qkp_question` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7208049 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目知识点显式绑定';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `question_versions`
+--
+
 DROP TABLE IF EXISTS `question_versions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1494,6 +1839,11 @@ CREATE TABLE `question_versions` (
   CONSTRAINT `fk_question_versions_question` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题目版本快照';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `questions`
+--
+
 DROP TABLE IF EXISTS `questions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1512,6 +1862,11 @@ CREATE TABLE `questions` (
   `course_id` bigint DEFAULT NULL COMMENT '课程ID，关联courses表',
   `created_by` bigint DEFAULT NULL COMMENT '创建者ID，关联users表',
   `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否有效：0-无效，1-有效',
+  `review_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APPROVED' COMMENT '审核状态：DRAFT/PENDING/APPROVED/REJECTED',
+  `review_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审核意见',
+  `reviewed_by` bigint DEFAULT NULL COMMENT '审核人 users.id',
+  `reviewed_at` datetime DEFAULT NULL COMMENT '审核时间',
+  `source_question_id` bigint DEFAULT NULL COMMENT '迁移来源题目ID（questions.id）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `legacy_unassigned` tinyint(1) NOT NULL DEFAULT '0' COMMENT '历史未归属题标记：1=迁移前遗留且 course_id 为空；0=新题或已归属题',
@@ -1519,11 +1874,18 @@ CREATE TABLE `questions` (
   KEY `idx_questions_course_id` (`course_id`) COMMENT '课程ID索引，用于查询课程所有题目',
   KEY `idx_questions_created_by` (`created_by`) COMMENT '创建者ID索引',
   KEY `idx_questions_course_type` (`course_id`,`type`),
+  KEY `idx_questions_review_status` (`review_status`),
+  KEY `idx_questions_source_question` (`source_question_id`),
   CONSTRAINT `fk_questions_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_questions_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `chk_questions_course_required` CHECK (((`course_id` is not null) or (`legacy_unassigned` = 1)))
 ) ENGINE=InnoDB AUTO_INCREMENT=47180138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='题库表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `reminders`
+--
+
 DROP TABLE IF EXISTS `reminders`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1546,6 +1908,11 @@ CREATE TABLE `reminders` (
   CONSTRAINT `fk_reminders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7215021 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='催交提醒表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `resource_access_logs`
+--
+
 DROP TABLE IF EXISTS `resource_access_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1561,6 +1928,11 @@ CREATE TABLE `resource_access_logs` (
   KEY `idx_ral_resource` (`resource_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7221231 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程资料访问日志';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `resource_versions`
+--
+
 DROP TABLE IF EXISTS `resource_versions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1581,6 +1953,11 @@ CREATE TABLE `resource_versions` (
   CONSTRAINT `fk_resource_versions_resource` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7205204 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资源版本表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `resources`
+--
+
 DROP TABLE IF EXISTS `resources`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1614,6 +1991,11 @@ CREATE TABLE `resources` (
   CONSTRAINT `fk_resources_uploader` FOREIGN KEY (`uploader_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7205100 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学资源表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `role_permissions`
+--
+
 DROP TABLE IF EXISTS `role_permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1635,6 +2017,11 @@ CREATE TABLE `role_permissions` (
   UNIQUE KEY `uk_role_permissions_role_scope_key` (`role`,`scope`,`permission_key`)
 ) ENGINE=InnoDB AUTO_INCREMENT=370114 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='角色权限表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `schools`
+--
+
 DROP TABLE IF EXISTS `schools`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1649,6 +2036,11 @@ CREATE TABLE `schools` (
   UNIQUE KEY `uk_schools_code` (`code`) COMMENT '学校编码唯一索引'
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学校根（单校部署，一行）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `semesters`
+--
+
 DROP TABLE IF EXISTS `semesters`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1666,6 +2058,11 @@ CREATE TABLE `semesters` (
   KEY `idx_semesters_status_end` (`status`,`end_date`) COMMENT '归档过期学期的扫描索引'
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学期注册表（2026-10-13 新增，角色矩阵①②）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `sign_in_records`
+--
+
 DROP TABLE IF EXISTS `sign_in_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1692,6 +2089,11 @@ CREATE TABLE `sign_in_records` (
   CONSTRAINT `fk_sign_in_records_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7215161 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='签到记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `sign_ins`
+--
+
 DROP TABLE IF EXISTS `sign_ins`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1723,6 +2125,11 @@ CREATE TABLE `sign_ins` (
   CONSTRAINT `fk_sign_ins_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7215003 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂签到表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `submissions`
+--
+
 DROP TABLE IF EXISTS `submissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1761,6 +2168,11 @@ CREATE TABLE `submissions` (
   CONSTRAINT `fk_submissions_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7015350 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='提交记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `system_configs`
+--
+
 DROP TABLE IF EXISTS `system_configs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1780,6 +2192,11 @@ CREATE TABLE `system_configs` (
   KEY `idx_system_configs_group` (`config_group`) COMMENT '配置分组索引，用于按分组查询'
 ) ENGINE=InnoDB AUTO_INCREMENT=380111 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统配置表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `task_completions`
+--
+
 DROP TABLE IF EXISTS `task_completions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1807,6 +2224,11 @@ CREATE TABLE `task_completions` (
   KEY `idx_tc_student_course` (`student_id`,`course_id`) COMMENT '学生-课程联合索引：课程进度聚合与学习中心查询'
 ) ENGINE=InnoDB AUTO_INCREMENT=7011321 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务点完成记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `task_rubric_criteria`
+--
+
 DROP TABLE IF EXISTS `task_rubric_criteria`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1823,6 +2245,11 @@ CREATE TABLE `task_rubric_criteria` (
   KEY `idx_rubric_task` (`task_id`,`sort_order`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7201213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务评分量规分项';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `task_teaching_classes`
+--
+
 DROP TABLE IF EXISTS `task_teaching_classes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1838,6 +2265,11 @@ CREATE TABLE `task_teaching_classes` (
   CONSTRAINT `fk_task_teaching_class_tc` FOREIGN KEY (`teaching_class_id`) REFERENCES `teaching_classes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务目标教学班：visibility=CLASSES 时的可见/可做范围';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `tasks`
+--
+
 DROP TABLE IF EXISTS `tasks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1876,6 +2308,11 @@ CREATE TABLE `tasks` (
   CONSTRAINT `fk_tasks_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7010288 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `teaching_class_admin_classes`
+--
+
 DROP TABLE IF EXISTS `teaching_class_admin_classes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1896,6 +2333,11 @@ CREATE TABLE `teaching_class_admin_classes` (
   CONSTRAINT `fk_tc_admin_class_tc` FOREIGN KEY (`teaching_class_id`) REFERENCES `teaching_classes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7225012 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班—行政班来源关系；一个教学班可来自多个行政班';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `teaching_class_invite_logs`
+--
+
 DROP TABLE IF EXISTS `teaching_class_invite_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1913,6 +2355,11 @@ CREATE TABLE `teaching_class_invite_logs` (
   KEY `idx_tcil_code` (`invite_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7224007 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='教学班邀请码操作与使用留痕';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `teaching_classes`
+--
+
 DROP TABLE IF EXISTS `teaching_classes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1942,6 +2389,11 @@ CREATE TABLE `teaching_classes` (
   CONSTRAINT `fk_teaching_classes_lead` FOREIGN KEY (`lead_teacher_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=211 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教学班：课程下的开课单元，一个主讲';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `textbook_chapters`
+--
+
 DROP TABLE IF EXISTS `textbook_chapters`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1965,6 +2417,11 @@ CREATE TABLE `textbook_chapters` (
   KEY `idx_textbook_platform` (`course_id`,`platform_chapter_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教材章节主表（K-05：4178 计算机网络第8版 9 章）';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `user_sessions`
+--
+
 DROP TABLE IF EXISTS `user_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1992,6 +2449,11 @@ CREATE TABLE `user_sessions` (
   CONSTRAINT `fk_user_sessions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=622011 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `users`
+--
+
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2043,6 +2505,11 @@ CREATE TABLE `users` (
   CONSTRAINT `ck_users_gender` CHECK (((`gender` is null) or (`gender` in (_utf8mb4'MALE',_utf8mb4'FEMALE',_utf8mb4'OTHER'))))
 ) ENGINE=InnoDB AUTO_INCREMENT=2161 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `verification_codes`
+--
+
 DROP TABLE IF EXISTS `verification_codes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2062,6 +2529,11 @@ CREATE TABLE `verification_codes` (
   KEY `idx_verification_codes_expires_at` (`expires_at`) COMMENT '过期时间索引，用于清理过期验证码'
 ) ENGINE=InnoDB AUTO_INCREMENT=630139 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='验证码表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `video_learning_records`
+--
+
 DROP TABLE IF EXISTS `video_learning_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2086,6 +2558,11 @@ CREATE TABLE `video_learning_records` (
   CONSTRAINT `fk_video_learning_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7222061 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频学习记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `video_watch_sessions`
+--
+
 DROP TABLE IF EXISTS `video_watch_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2105,6 +2582,11 @@ CREATE TABLE `video_watch_sessions` (
   CONSTRAINT `fk_video_watch_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7223121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频观看会话表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `vote_records`
+--
+
 DROP TABLE IF EXISTS `vote_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2125,6 +2607,11 @@ CREATE TABLE `vote_records` (
   CONSTRAINT `fk_vote_records_vote` FOREIGN KEY (`vote_id`) REFERENCES `votes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=7016646 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='投票记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `votes`
+--
+
 DROP TABLE IF EXISTS `votes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2152,6 +2639,11 @@ CREATE TABLE `votes` (
   CONSTRAINT `fk_votes_creator` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=7216002 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课堂投票问卷表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `wrong_questions`
+--
+
 DROP TABLE IF EXISTS `wrong_questions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2188,3 +2680,4 @@ CREATE TABLE `wrong_questions` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+-- Dump completed on 2026-12-17 16:38:38

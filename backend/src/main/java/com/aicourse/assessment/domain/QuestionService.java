@@ -51,6 +51,15 @@ public interface QuestionService extends com.baomidou.mybatisplus.extension.serv
      */
     void reviewQuestion(Long questionId, boolean approved);
 
+    /** 带审核意见与审核人的审核（D-03 审核流）。 */
+    Question reviewQuestion(Long questionId, boolean approved, String note, Long reviewerId);
+
+    /** 提交审核：DRAFT / REJECTED -> PENDING。 */
+    Question submitReview(Long questionId, Long actorId);
+
+    /** 跨课程迁移：复制题目到目标课程（草稿态），并保留来源题ID与显式知识点绑定。 */
+    Question migrateQuestion(Long sourceQuestionId, Long targetCourseId, Long operatorId);
+
     /**
      * 复制题目（创建变式题）
      * @param sourceQuestionId 源题目ID
@@ -175,3 +184,4 @@ public interface QuestionService extends com.baomidou.mybatisplus.extension.serv
      */
     int batchImport(List<Question> questions, Long createdBy);
 }
+

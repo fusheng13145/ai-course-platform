@@ -93,6 +93,26 @@ public class Question {
     @TableField("is_active")
     private Boolean isActive;
 
+    /** 审核状态：DRAFT / PENDING / APPROVED / REJECTED */
+    @TableField("review_status")
+    private String reviewStatus;
+
+    /** 审核意见 */
+    @TableField("review_note")
+    private String reviewNote;
+
+    /** 审核人 users.id */
+    @TableField("reviewed_by")
+    private Long reviewedBy;
+
+    /** 审核时间 */
+    @TableField("reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    /** 迁移来源题目ID（跨课程复制时记录） */
+    @TableField("source_question_id")
+    private Long sourceQuestionId;
+
     /**
      * 记录创建时间（自动填充）
      */

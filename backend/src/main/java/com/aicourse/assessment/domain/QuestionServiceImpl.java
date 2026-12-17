@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -85,6 +86,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
         if (question.getIsActive() == null) {
             question.setIsActive(true);
+        }
+        if (question.getReviewStatus() == null || question.getReviewStatus().isBlank()) {
+            question.setReviewStatus("DRAFT");
         }
         this.save(question);
         questionKnowledgePointService.syncByExactNames(question, question.getCreatedBy());
@@ -375,12 +379,84 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     // 避免跨课程、跨题目的详情缓存（questionDetail）被无辜击穿；详情缓存由 updateCorrectRate 精确失效。
     @CacheEvict(value = "questionSearch", allEntries = true)
     public void reviewQuestion(Long questionId, boolean approved) {
+        reviewQuestion(questionId, approved, null, null);
+    }
+
+    /**
+     * 带审核意见与审核人的审核（D-03 审核流）：通过置 APPROVED 并启用，拒绝置 REJECTED 并停用。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "questionSearch", allEntries = true)
+    public Question reviewQuestion(Long questionId, boolean approved, String note, Long reviewerId) {
         Question question = this.getById(questionId);
         if (question == null) {
             throw new BusinessException("题目不存在");
         }
+        if (note != null && note.length() > 500) {
+            throw new BusinessException("审核意见不能超过 500 字");
+        }
+        question.setReviewStatus(approved ? "APPROVED" : "REJECTED");
+        question.setReviewNote(note);
+        question.setReviewedBy(reviewerId);
+        question.setReviewedAt(LocalDateTime.now());
         question.setIsActive(approved);
         this.updateById(question);
+        return question;
+    }
+
+    /** 提交审核：DRAFT / REJECTED -> PENDING；已通过审核的题目不允许重复提交。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "questionSearch", allEntries = true)
+    public Question submitReview(Long questionId, Long actorId) {
+        Question question = this.getById(questionId);
+        if (question == null) {
+            throw new BusinessException("题目不存在");
+        }
+        if ("APPROVED".equals(question.getReviewStatus())) {
+            throw new BusinessException("审核已通过的题目无需重复提交");
+        }
+        question.setReviewStatus("PENDING");
+        this.updateById(question);
+        return question;
+    }
+
+    /**
+     * 跨课程迁移（D-03）：把源题复制到目标课程草稿态，保留来源题ID与知识点名称，重新走审核流。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "questionSearch", allEntries = true)
+    public Question migrateQuestion(Long sourceQuestionId, Long targetCourseId, Long operatorId) {
+        log.info("迁移题目");
+        Question source = this.getById(sourceQuestionId);
+        if (source == null) {
+            throw new BusinessException("源题目不存在");
+        }
+        requireCourseId(targetCourseId);
+        if (targetCourseId.equals(source.getCourseId())) {
+            throw new BusinessException("目标课程不能与源课程相同");
+        }
+        Question copy = new Question();
+        copy.setCourseId(targetCourseId);
+        copy.setType(source.getType());
+        copy.setContent(source.getContent());
+        copy.setOptions(source.getOptions());
+        copy.setCorrectAnswers(source.getCorrectAnswers());
+        copy.setDifficulty(source.getDifficulty());
+        copy.setScore(source.getScore());
+        copy.setKnowledgePoints(source.getKnowledgePoints());
+        copy.setExplanation(source.getExplanation());
+        copy.setCreatedBy(operatorId);
+        copy.setUsageCount(0);
+        copy.setCorrectRate(BigDecimal.ZERO);
+        copy.setIsActive(true);
+        copy.setReviewStatus("DRAFT");
+        copy.setSourceQuestionId(sourceQuestionId);
+        this.save(copy);
+        questionKnowledgePointService.syncByExactNames(copy, operatorId);
+        return copy;
     }
 
     /**
@@ -415,6 +491,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         copy.setUsageCount(0);
         copy.setCorrectRate(BigDecimal.ZERO);
         copy.setIsActive(true);
+        copy.setReviewStatus("DRAFT");
 
         this.save(copy);
         questionKnowledgePointService.syncByExactNames(copy, copy.getCreatedBy());

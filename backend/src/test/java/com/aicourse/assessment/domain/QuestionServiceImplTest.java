@@ -647,4 +647,49 @@ class QuestionServiceImplTest {
         List<Question> r = service.getErrorProneQuestions(10L, 500);
         assertEquals(1, r.size());
     }
+
+    // ===================== D-03 审核流与迁移 =====================
+
+    @Test
+    @DisplayName("submitReview：草稿题提交为 PENDING；已通过题禁止重复提交")
+    void submitReview_okAndGuard() {
+        sample.setReviewStatus("DRAFT");
+        Question r = service.submitReview(100L, 7L);
+        assertEquals("PENDING", r.getReviewStatus());
+
+        sample.setReviewStatus("APPROVED");
+        assertThrows(BusinessException.class, () -> service.submitReview(100L, 7L));
+    }
+
+    @Test
+    @DisplayName("reviewQuestion 带意见：通过置 APPROVED/审核人/时间，意见超长拒绝")
+    void reviewWithNote_okAndGuard() {
+        sample.setReviewStatus("PENDING");
+        Question r = service.reviewQuestion(100L, true, "内容准确", 9L);
+        assertEquals("APPROVED", r.getReviewStatus());
+        assertEquals("内容准确", r.getReviewNote());
+        assertEquals(9L, r.getReviewedBy());
+        assertNotNull(r.getReviewedAt());
+        assertTrue(r.getIsActive());
+
+        assertThrows(BusinessException.class, () -> service.reviewQuestion(100L, false, "x".repeat(501), 9L));
+    }
+
+    @Test
+    @DisplayName("migrateQuestion：跨课程复制为草稿并记录来源题；同课程/缺目标拒绝")
+    void migrateQuestion_copyAndGuards() {
+        Question source = q(100L, "SINGLE", new BigDecimal("5"), "TCP");
+        source.setContent("TCP 三次握手");
+        when(questionMapper.selectById(100L)).thenReturn(source);
+
+        Question created = service.migrateQuestion(100L, 200L, 9L);
+        assertEquals(200L, created.getCourseId());
+        assertEquals("DRAFT", created.getReviewStatus());
+        assertEquals(100L, created.getSourceQuestionId());
+        assertEquals(9L, created.getCreatedBy());
+        assertEquals("TCP 三次握手", created.getContent());
+        verify(questionMapper).insert(created);
+
+        assertThrows(BusinessException.class, () -> service.migrateQuestion(100L, 10L, 9L));
+    }
 }
