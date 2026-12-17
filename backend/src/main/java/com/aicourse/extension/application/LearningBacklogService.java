@@ -268,7 +268,9 @@ public class LearningBacklogService {
                 .orElseThrow(() -> new BusinessException("活动不存在"));
         Long courseId = ((Number) act.get("course_id")).longValue();
         access.assertCanManageCourse(courseId, auth);
-        Long tcId = num(body.get("teachingClassId"));
+        Long tcId = body.containsKey("teachingClassId")
+                ? num(body.get("teachingClassId"))
+                : (act.get("teaching_class_id") == null ? null : ((Number) act.get("teaching_class_id")).longValue());
         if (tcId != null) {
             Integer ok = jdbc.queryForObject("SELECT COUNT(*) FROM teaching_classes WHERE id=? AND course_id=?", Integer.class, tcId, courseId);
             if (ok == null || ok == 0) throw new BusinessException("教学班不属于该课程");
@@ -299,7 +301,7 @@ public class LearningBacklogService {
             row.put("teachingClassId", tcId); row.put("name", c.get("name"));
             row.put("enrolled", count("SELECT COUNT(*) FROM course_enrollments WHERE course_id=? AND teaching_class_id=? AND approval_status='APPROVED' AND is_active=1", courseId, tcId));
             row.put("signIns", activityTotal("SELECT COUNT(*) FROM sign_in_records r JOIN sign_ins s ON s.id=r.sign_in_id WHERE s.course_id=? AND s.teaching_class_id=?", courseId, tcId));
-            row.put("signInPresent", activityTotal("SELECT COUNT(*) FROM sign_in_records r JOIN sign_ins s ON s.id=r.sign_in_id WHERE s.course_id=? AND s.teaching_class_id=? AND r.status='SIGNED'", courseId, tcId));
+            row.put("signInPresent", activityTotal("SELECT COUNT(*) FROM sign_in_records r JOIN sign_ins s ON s.id=r.sign_in_id WHERE s.course_id=? AND s.teaching_class_id=? AND r.status IN ('SIGNED','LATE')", courseId, tcId));
             row.put("votes", activityTotal("SELECT COUNT(*) FROM vote_records r JOIN votes v ON v.id=r.vote_id WHERE v.course_id=? AND v.teaching_class_id=?", courseId, tcId));
             row.put("rushes", activityTotal("SELECT COUNT(*) FROM classroom_rush_activities WHERE course_id=? AND teaching_class_id=?", courseId, tcId));
             row.put("quizzes", activityTotal("SELECT COUNT(*) FROM classroom_quiz_activities WHERE course_id=? AND teaching_class_id=?", courseId, tcId));

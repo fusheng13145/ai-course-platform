@@ -88,3 +88,28 @@ def test_l1_06_service_missing_404_resume_questions_timeout_persist_and_distribu
     assert "@Transactional(noRollbackFor = BusinessException.class)" in text
     assert 'out.put("distribution", distribution)' in text
     assert 'out.put("enrolledCount", enrolled.size())' in text
+
+
+def test_l1_14_activity_drill_script_contract():
+    path = OPS / "l1-14-activity-drill.py"
+    text = path.read_text(encoding="utf-8")
+    ast.parse(text)
+    for token in (
+        "/stats/by-class",
+        "/interaction/signin/",
+        "/interaction/vote/",
+        "/interaction/rush/",
+        "change-preserves-class-and-notifies-class",
+        "move-class-then-notify-only-new-class",
+        "rush-update-without-started-column",
+        "cleanup_temp_course",
+    ):
+        assert token in text, f"L1-14 演练缺少：{token}"
+
+
+def test_l1_14_service_preserves_class_and_counts_late_present():
+    svc = ROOT / "backend/src/main/java/com/aicourse/extension/application/LearningBacklogService.java"
+    text = svc.read_text(encoding="utf-8")
+    assert 'body.containsKey("teachingClassId")' in text
+    assert "act.get(\"teaching_class_id\") == null ? null" in text
+    assert "r.status IN ('SIGNED','LATE')" in text
