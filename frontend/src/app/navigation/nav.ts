@@ -13,6 +13,7 @@ const PATHS: Record<Role, Record<string, string>> = {
     academic: '/student/academic',
     exams: '/student/exams',
     messages: '/student/messages',
+    extensions: '/student/extensions',
     profile: '/student/profile',
   },
   teacher: {
@@ -32,6 +33,7 @@ const PATHS: Record<Role, Record<string, string>> = {
     advisingAlerts: '/teacher/advising/alerts',
     advisingNotices: '/teacher/advising/notices',
     messages: '/teacher/messages',
+    extensions: '/teacher/extensions',
     profile: '/teacher/profile',
   },
   admin: {
@@ -57,6 +59,7 @@ const PATHS: Record<Role, Record<string, string>> = {
     audit: '/admin/audit',
     sessions: '/admin/sessions',
     system: '/admin/system',
+    extensions: '/admin/extensions',
     profile: '/admin/profile',
   },
 }
@@ -244,6 +247,10 @@ const STUDENT_PAGES: Record<string, PageDef> = {
     title: 'AI 助教',
     special: 'assistant',
   },
+  extensions: {
+    title: '扩展能力',
+    special: 'extensions',
+  },
 }
 
 const TEACHER_PAGES: Record<string, PageDef> = {
@@ -310,6 +317,10 @@ const TEACHER_PAGES: Record<string, PageDef> = {
   profile: {
     title: '个人中心',
     special: 'profile',
+  },
+  extensions: {
+    title: '扩展能力',
+    special: 'extensions',
   },
 }
 
