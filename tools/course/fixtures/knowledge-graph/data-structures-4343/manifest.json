@@ -8,7 +8,7 @@
     "courseName": "数据结构",
     "courseCode": "DS202"
   },
-  "generatedAt": "2026-12-17T07:17:15Z",
+  "generatedAt": "2026-12-17T07:44:33Z",
   "generator": "tools/course/template.py",
   "privacy": {
     "containsTeacherOrStudentIdentity": false,
@@ -62,7 +62,7 @@
     },
     "README.md": {
       "records": 1,
-      "sha256": "45a610fdc5664a682b89c48249a7f8eaf1bfc9929bdf43cb53b968e7106f2268"
+      "sha256": "7f560f89b6de287d57523843397dd87b15199133d574d9ca1fefe0275123320f"
     }
   },
   "knownIssues": []

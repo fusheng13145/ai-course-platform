@@ -148,7 +148,7 @@ class SysBackupComponentTest {
             SysBackupComponent c = newComponent();
             assertThrows(BusinessException.class, () -> c.restoreBackup("missing.sql", null, false));
             // P0-2B 后 valid.sql 会真实执行 mysql——单元环境无凭据/无 mysql 客户端，
-            // 改为钉隔离前缀护栏（演练执行取证走 scripts/restore-mysql.sh，PRD §13 外部项）
+            // 改为钉隔离前缀护栏（演练执行取证走 tools/ops/restore-mysql.sh，PRD §13 外部项）
             BusinessException ex = assertThrows(BusinessException.class,
                     () -> c.restoreBackup("valid.sql", "not_isolated_db", false));
             assertTrue(ex.getMessage().contains("前缀"), "应拒绝非隔离目标库，实际=" + ex.getMessage());

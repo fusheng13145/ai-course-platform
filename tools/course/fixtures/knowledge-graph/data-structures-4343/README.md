@@ -33,7 +33,7 @@ python tools/course/cli.py import --package tools/course/fixtures/knowledge-grap
 ```
 
 导入只新增或更新本数据包中的图谱记录，不删除目标课程已有数据；目标课程须先存在
-（建课清单 `tools/course/fixtures/course-manifests/data-structures-DS202.json`，可交给 `python scripts/batch-ops.py plan|apply`）。
+（建课清单 `tools/course/fixtures/course-manifests/data-structures-DS202.json`，可交给 `python tools/ops/batch-ops.py plan|apply`）。
 导入完成后由课程负责人调用 `POST /knowledge/ingest?courseId=4343` 把 MySQL 快照同步到图谱存储，
 再调用 `POST /rag/course/4343/build` 重建该课程语料。
 整条建课链路可用 `python tools/course/cli.py pipeline plan|apply|verify --source tools/course/fixtures/course-sources/data-structures-DS202.json` 串联。

@@ -28,7 +28,7 @@ import { join, relative, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-/** 前端源码根：仓库根下的 frontend/src（脚本放在仓库根 scripts/） */
+/** 前端源码根：仓库根下的 frontend/src（脚本放在 tools/ci/） */
 const SRC = join(ROOT, 'frontend', 'src')
 /** e2e 与 index.html 也要计入引用：仓库规定「类名在 src、e2e、index.html
  *  中全部零引用才可删」，漏掉这两处会误删被测试用到的类。 */
