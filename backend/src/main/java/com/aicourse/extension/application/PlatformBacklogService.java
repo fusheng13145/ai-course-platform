@@ -432,12 +432,14 @@ public class PlatformBacklogService {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("courseId", courseId);
                 row.put("updated", true);
-                row.put("beforeTeacherId", record.getFromTeacherId() == null ? 0L : record.getFromTeacherId());
+                Long fromTeacherId = record.getFromTeacherId();
+                row.put("beforeTeacherId", fromTeacherId == null ? Long.valueOf(0L) : fromTeacherId);
                 row.put("teacherId", teacherId);
                 row.put("recordId", record.getId());
                 row.put("transferredClasses", record.getTransferredClasses());
                 results.add(row);
             } catch (BusinessException e) {
+                log.debug("批量移交课程失败 courseId={} teacherId={}", courseId, teacherId, e);
                 results.add(Map.of("courseId", courseId, "updated", false, "reason", e.getMessage()));
             }
         }

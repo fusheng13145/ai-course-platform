@@ -75,6 +75,7 @@ public class GradeBacklogService {
             try {
                 components = mapper.writeValueAsString(row.getComponents() == null ? List.of() : row.getComponents());
             } catch (Exception e) {
+                log.debug("成绩快照分项序列化失败，回退空数组", e);
                 components = "[]";
             }
             BigDecimal total = row.getFinalScore() == null ? BigDecimal.ZERO : row.getFinalScore();
