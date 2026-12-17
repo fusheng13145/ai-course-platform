@@ -8,8 +8,8 @@
     "courseName": "数据结构",
     "courseCode": "DS202"
   },
-  "generatedAt": "2026-12-17T03:37:49Z",
-  "generator": "SC-10 data-structures authoring script (scripts/knowledge-graph-demo-data.py schema)",
+  "generatedAt": "2026-12-17T04:11:22Z",
+  "generator": "tools/course/template.py",
   "privacy": {
     "containsTeacherOrStudentIdentity": false,
     "containsAccountsOrSessions": false,
@@ -42,7 +42,7 @@
   "files": {
     "course.json": {
       "records": 1,
-      "sha256": "e57aad14122f3addff51569b0af92461b4aa4db020ac551f009c5020a81fcf3f"
+      "sha256": "bc312e7314677c2851cd273908dd945992b7da0acc70b671c20f76faeb356328"
     },
     "chapters.json": {
       "records": 39,
@@ -62,7 +62,7 @@
     },
     "README.md": {
       "records": 1,
-      "sha256": "39d77e5d4706d32ce00a800d706707f36ef66e30c3f2cf9f642f89782c43b0b3"
+      "sha256": "e16bac418449f6b2bd0ed6001081136260dc6014408513d7c97cc1d02a75d8ff"
     }
   },
   "knownIssues": []
