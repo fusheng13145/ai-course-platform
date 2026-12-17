@@ -1,5 +1,7 @@
 package com.aicourse.extension.application;
 
+import com.aicourse.course.domain.CourseCollaborationService;
+import com.aicourse.course.model.CourseHandoverRecord;
 import com.aicourse.extension.support.FakeJdbc;
 import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.shared.web.exception.BusinessException;
@@ -21,7 +23,8 @@ import static org.mockito.Mockito.*;
 class PlatformBacklogServiceTest {
     private final FakeJdbc jdbc = new FakeJdbc();
     private final CourseAccessControl access = mock(CourseAccessControl.class);
-    private final PlatformBacklogService service = new PlatformBacklogService(jdbc, access, new ObjectMapper());
+    private final CourseCollaborationService collaboration = mock(CourseCollaborationService.class);
+    private final PlatformBacklogService service = new PlatformBacklogService(jdbc, access, new ObjectMapper(), collaboration);
     private final Authentication teacher = new UsernamePasswordAuthenticationToken(2L, null,
             List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
     private final Authentication student = new UsernamePasswordAuthenticationToken(4L, null,
@@ -40,7 +43,7 @@ class PlatformBacklogServiceTest {
         assertEquals(1, service.catalog(" ", null, "").size());
         assertEquals(1, service.catalog(null, null, null).size());
 
-        PlatformBacklogService emptyService = new PlatformBacklogService(new FakeJdbc(), access, new ObjectMapper());
+        PlatformBacklogService emptyService = new PlatformBacklogService(new FakeJdbc(), access, new ObjectMapper(), collaboration);
         assertThrows(BusinessException.class, () -> emptyService.catalogDetail(1L));
         jdbc.onList("FROM course_definitions d LEFT JOIN colleges", List.of(map("id", 1L)));
         jdbc.onList("FROM courses WHERE definition_id=?", List.of(map("id", 2L)));
@@ -214,7 +217,7 @@ class PlatformBacklogServiceTest {
                 .onObject("FROM course_enrollments WHERE course_id=? AND student_id=? AND is_active=1", 1)
                 .onMap("FROM integration_sync_jobs", map("id", 5L))
                 .updateResult(0);
-        PlatformBacklogService service2 = new PlatformBacklogService(jdbc2, access, new ObjectMapper());
+        PlatformBacklogService service2 = new PlatformBacklogService(jdbc2, access, new ObjectMapper(), collaboration);
         assertEquals("FAILED", service2.syncGrades(1L, Map.of("adapter", "FILE",
                 "rows", List.of(Map.of("studentNo", "S1", "score", 80))), teacher).get("status"));
     }
@@ -268,18 +271,32 @@ class PlatformBacklogServiceTest {
     @Test
     void batchAdminOperationsCoverBranches() {
         assertThrows(BusinessException.class, () -> service.batchTransferTeachers(Map.of("items", List.of()), teacher));
-        jdbc.onList("FROM courses WHERE id=?", List.of(map("id", 1L, "teacher_id", null)));
-        jdbc.onObject("FROM users WHERE id=? AND role='TEACHER'", 1);
+        CourseHandoverRecord record = new CourseHandoverRecord();
+        record.setId(55L);
+        record.setFromTeacherId(9L);
+        record.setToTeacherId(2L);
+        record.setTransferredClasses(2);
+        when(collaboration.handover(1L, 2L, "管理员跨教师批处理", 2L)).thenReturn(record);
         Map<String, Object> batch = service.batchTransferTeachers(Map.of("items", List.of(
                 Map.of(), Map.of("courseId", 1L, "teacherId", 2L))), teacher);
         assertEquals(1L, batch.get("updated"));
-        jdbc.onList("FROM courses WHERE id=?", List.of(map("id", 1L, "teacher_id", 9L)));
-        assertNotNull(service.batchTransferTeachers(Map.of("items", List.of(Map.of("courseId", 1L, "teacherId", 2L))), teacher));
-        jdbc.onList("FROM courses WHERE id=?", List.of());
-        assertNotNull(service.batchTransferTeachers(Map.of("items", List.of(Map.of("courseId", 1L, "teacherId", 2L))), teacher));
-        jdbc.onList("FROM courses WHERE id=?", List.of(map("id", 1L, "teacher_id", 9L)));
-        jdbc.onObject("FROM users WHERE id=? AND role='TEACHER'", 0);
-        assertNotNull(service.batchTransferTeachers(Map.of("items", List.of(Map.of("courseId", 1L, "teacherId", 2L))), teacher));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> results = (List<Map<String, Object>>) batch.get("results");
+        assertEquals(true, results.get(1).get("updated"));
+        assertEquals(9L, results.get(1).get("beforeTeacherId"));
+        assertEquals(55L, results.get(1).get("recordId"));
+        assertEquals(2, results.get(1).get("transferredClasses"));
+        verify(collaboration).handover(1L, 2L, "管理员跨教师批处理", 2L);
+
+        when(collaboration.handover(2L, 9L, "管理员跨教师批处理", 2L))
+                .thenThrow(new BusinessException("只能指派本院教师为新负责人"));
+        Map<String, Object> failed = service.batchTransferTeachers(Map.of(
+                "items", List.of(Map.of("courseId", 2L, "teacherId", 9L))), teacher);
+        assertEquals(0L, failed.get("updated"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> failedRows = (List<Map<String, Object>>) failed.get("results");
+        assertEquals(false, failedRows.get(0).get("updated"));
+        assertEquals("只能指派本院教师为新负责人", failedRows.get(0).get("reason"));
 
         assertThrows(BusinessException.class, () -> service.autoWithdrawRoster(Map.of(), teacher));
         jdbc.onList("FROM course_enrollments ce JOIN users u", List.of(map("id", 1L, "student_id", 4L)));

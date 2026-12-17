@@ -1,5 +1,7 @@
 package com.aicourse.extension.application;
 
+import com.aicourse.course.domain.CourseCollaborationService;
+import com.aicourse.course.model.CourseHandoverRecord;
 import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.exception.BusinessException;
@@ -36,12 +38,15 @@ public class PlatformBacklogService {
     private final JdbcTemplate jdbc;
     private final CourseAccessControl access;
     private final ObjectMapper mapper;
+    private final CourseCollaborationService collaboration;
     private final Map<String, Object[]> dashboardCache = new ConcurrentHashMap<>();
 
-    public PlatformBacklogService(JdbcTemplate jdbc, CourseAccessControl access, ObjectMapper mapper) {
+    public PlatformBacklogService(JdbcTemplate jdbc, CourseAccessControl access, ObjectMapper mapper,
+                                  CourseCollaborationService collaboration) {
         this.jdbc = jdbc;
         this.access = access;
         this.mapper = mapper;
+        this.collaboration = collaboration;
     }
 
     // ===================== L3-02 课程门户 =====================
@@ -405,20 +410,36 @@ public class PlatformBacklogService {
 
     // ===================== 5A SC-06 管理员批处理残余 =====================
 
-    @Transactional
+    /**
+     * 跨教师批处理：逐门课复用 {@link CourseCollaborationService#handover}，
+     * 同事务把课程负责人与教学班主讲一起转走、清理目标人的协作者冗余行、落移交流水和缓存失效；
+     * 任一门课校验失败只记该行失败，不拖垮同批其他课程。
+     */
     public Map<String, Object> batchTransferTeachers(Map<String, Object> body, Authentication auth) {
         List<Map<String, Object>> items = body.get("items") instanceof List<?> l ? l.stream().map(this::castMap).toList() : List.of();
         if (items.isEmpty()) throw new BusinessException("items 不能为空");
+        Long operatorId = auth != null && auth.getPrincipal() instanceof Number n ? n.longValue() : null;
         List<Map<String, Object>> results = new ArrayList<>();
         for (Map<String, Object> it : items) {
             Long courseId = num(it.get("courseId")), teacherId = num(it.get("teacherId"));
-            if (courseId == null || teacherId == null) { results.add(Map.of("courseId", String.valueOf(courseId), "updated", false, "reason", "缺少 courseId/teacherId")); continue; }
-            Map<String, Object> course = jdbc.queryForList("SELECT id,teacher_id FROM courses WHERE id=?", courseId).stream().findFirst().orElse(null);
-            if (course == null) { results.add(Map.of("courseId", courseId, "updated", false, "reason", "课程不存在")); continue; }
-            Integer teacherOk = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=? AND role='TEACHER' AND deleted=0 AND is_active=1", Integer.class, teacherId);
-            if (teacherOk == null || teacherOk == 0) { results.add(Map.of("courseId", courseId, "updated", false, "reason", "目标教师不存在或已停用")); continue; }
-            jdbc.update("UPDATE courses SET teacher_id=?, updated_at=NOW() WHERE id=?", teacherId, courseId);
-            results.add(Map.of("courseId", courseId, "updated", true, "beforeTeacherId", course.get("teacher_id") == null ? 0 : course.get("teacher_id"), "teacherId", teacherId));
+            if (courseId == null || teacherId == null) {
+                results.add(Map.of("courseId", String.valueOf(courseId), "updated", false, "reason", "缺少 courseId/teacherId"));
+                continue;
+            }
+            try {
+                CourseHandoverRecord record = collaboration.handover(
+                        courseId, teacherId, "管理员跨教师批处理", operatorId);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("courseId", courseId);
+                row.put("updated", true);
+                row.put("beforeTeacherId", record.getFromTeacherId() == null ? 0L : record.getFromTeacherId());
+                row.put("teacherId", teacherId);
+                row.put("recordId", record.getId());
+                row.put("transferredClasses", record.getTransferredClasses());
+                results.add(row);
+            } catch (BusinessException e) {
+                results.add(Map.of("courseId", courseId, "updated", false, "reason", e.getMessage()));
+            }
         }
         return Map.of("requested", items.size(), "updated", results.stream().filter(r -> Boolean.TRUE.equals(r.get("updated"))).count(), "results", results);
     }

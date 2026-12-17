@@ -1058,7 +1058,7 @@ export const BODY_FIELDS: Record<string, FieldDef[]> = {
     F('courseId', '课程', 'select', { source: 'globalCourses', required: true }),
   ],
   'admin-batch-recycle': [
-    F('definitionIds', '课程定义 ID（逗号分隔）', 'numberList', { default: '7' }),
+    F('definitionIds', '课程定义 ID（逗号分隔）', 'numberList', { default: '', required: true }),
   ],
   'admin-tenant-quota-set': [
     F('maxCourses', '课程上限', 'number', { default: '10' }),

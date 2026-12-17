@@ -76,7 +76,7 @@
           >
             <span>{{ field.label }}</span>
             <select v-if="field.kind === 'select'" v-model="state(action)[field.key]" class="input">
-              <option v-if="!field.required" value="">不指定</option>
+              <option value="">{{ field.required ? '请选择' : '不指定' }}</option>
               <option
                 v-for="opt in fieldOptions(action, field)"
                 :key="opt.value"
@@ -504,11 +504,13 @@ function defaultValue(field: FieldDef): unknown {
 
 function ensureDefaults(action: ActionDef) {
   const s = state(action)
+  const isQuery = action.method === 'GET'
   for (const param of action.params || []) {
     if (param.key === 'courseId' && fixedCourseId.value) {
       s[param.key] = fixedCourseId.value
       continue
     }
+    if (!isQuery) continue
     const opts = paramOptions(action, param)
     if (!opts.length) continue
     const cur = String(s[param.key] ?? '')
@@ -516,6 +518,10 @@ function ensureDefaults(action: ActionDef) {
       s[param.key] = opts[0].value
     }
   }
+  // 写操作绝不替用户挑第一个选项：课程/教师/学生/定义等 ID 一旦默认选中，
+  // 一次误点就会改到真实对象（如批处理把 4178 直接移交给第一个教师）。
+  // 只有查询动作保留首项预选以便快速查看；写操作依赖显式选择或字段自身 default。
+  if (!isQuery) return
   for (const field of fieldsFor(action)) {
     const opts = fieldOptions(action, field)
     if (!opts.length) continue
