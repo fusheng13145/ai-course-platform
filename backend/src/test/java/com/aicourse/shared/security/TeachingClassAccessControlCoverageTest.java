@@ -40,13 +40,14 @@ class TeachingClassAccessControlCoverageTest {
     @Mock private UserService userService;
     @Mock private TeachingClassMapper teachingClassMapper;
     @Mock private AdminScopeGuard adminScopeGuard;
+    @Mock private com.aicourse.course.domain.CourseCollaborationService collaborationService;
 
     private TeachingClassAccessControl control;
 
     @BeforeEach
     void setUp() {
         control = new TeachingClassAccessControl(courseService, userService,
-                teachingClassMapper, adminScopeGuard);
+                teachingClassMapper, adminScopeGuard, new CourseTeacherPolicy(userService), collaborationService);
         lenient().when(adminScopeGuard.isCollegeAdmin()).thenReturn(false);
     }
 

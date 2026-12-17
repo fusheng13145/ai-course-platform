@@ -1,7 +1,6 @@
 package com.aicourse.enrollment.api;
 
 import com.aicourse.shared.web.ApiResponse;
-import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.enrollment.api.dto.TeachingClassCreateDTO;
 import com.aicourse.enrollment.api.dto.TeachingClassUpdateDTO;
 import com.aicourse.course.model.Course;
@@ -60,8 +59,8 @@ public class TeachingClassController {
     public ApiResponse<List<TeachingClassVOs.ClassVO>> listByCourse(@PathVariable Long courseId, Authentication auth) {
         Course course = teachingClassAccessControl.assertCanViewCourseClasses(courseId, auth);
         List<TeachingClass> classes = teachingClassService.listByCourse(courseId);
-        // 非课程负责人（例如仅是本课程某教学班主讲）只返回本人教学班，避免全课程枚举。
-        if (!AccessSupport.isAdmin(auth) && !Objects.equals(course.getTeacherId(), (Long) auth.getPrincipal())) {
+        // 非课程负责人/协作者（例如仅是本课程某教学班主讲）只返回本人教学班，避免全课程枚举。
+        if (!teachingClassAccessControl.canViewAllCourseClasses(course, auth)) {
             Long userId = (Long) auth.getPrincipal();
             classes = classes.stream()
                     .filter(c -> Objects.equals(c.getLeadTeacherId(), userId))

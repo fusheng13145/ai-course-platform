@@ -74,6 +74,7 @@ class TeachingClassControllerTest extends ControllerTestBase {
         course.setId(1L);
         course.setTeacherId(100L);
         when(teachingClassAccessControl.assertCanViewCourseClasses(eq(1L), any())).thenReturn(course);
+        when(teachingClassAccessControl.canViewAllCourseClasses(eq(course), any())).thenReturn(true);
         when(teachingClassService.listByCourse(1L)).thenReturn(List.of(teachingClass));
 
         mockMvc.perform(withUser(get("/teaching-classes/course/1"), 100L, "TEACHER"))

@@ -40,6 +40,8 @@ class CourseAccessControlTest {
     private com.aicourse.enrollment.infrastructure.TeachingClassMapper teachingClassMapper;
     @Mock
     private AdminScopeGuard adminScopeGuard;
+    @Mock
+    private com.aicourse.course.domain.CourseCollaborationService collaborationService;
     @InjectMocks
     private CourseAccessControl accessControl;
 
@@ -298,5 +300,42 @@ class CourseAccessControlTest {
     void static_archive_guard_ignores_missing_course() {
         CourseAccessControl.assertCourseNotArchived(null);
         accessControl.assertCourseNotArchivedById(null);
+    }
+
+    // ---------- V80 / SC-09：课程协作者（内容编辑面） ----------
+
+    @Test
+    void collaborator_can_manage_and_read_course_content() {
+        when(courseService.getById(1L)).thenReturn(course(1L, 7L));
+        when(collaborationService.isCollaborator(1L, 8L)).thenReturn(true);
+
+        accessControl.assertCanManageCourse(1L, auth(8L, "TEACHER"));
+        accessControl.assertCanManageCourseForWrite(1L, auth(8L, "TEACHER"));
+        accessControl.assertCanReadCourse(1L, auth(8L, "TEACHER"));
+        assertTrue(accessControl.canAccessCourse(1L, 8L));
+    }
+
+    @Test
+    void collaborator_flag_only_applies_to_listed_course() {
+        when(courseService.getById(1L)).thenReturn(course(1L, 7L));
+        when(collaborationService.isCollaborator(1L, 8L)).thenReturn(false);
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> accessControl.assertCanManageCourse(1L, auth(8L, "TEACHER")));
+        assertEquals(ApiCode.FORBIDDEN, ex.getCode());
+    }
+
+    @Test
+    void readable_course_ids_include_collaborated_courses_for_teacher() {
+        when(courseService.list(any(Wrapper.class))).thenReturn(List.of(course(1L, 7L)));
+        when(collaborationService.collaboratedCourseIds(7L)).thenReturn(List.of(5L));
+        assertEquals(List.of(1L, 5L), accessControl.readableCourseIds(auth(7L, "TEACHER")));
+    }
+
+    @Test
+    void isCollaborator_handles_null_arguments_and_delegates() {
+        assertFalse(accessControl.isCollaborator(null, 8L));
+        assertFalse(accessControl.isCollaborator(1L, null));
+        when(collaborationService.isCollaborator(1L, 8L)).thenReturn(true);
+        assertTrue(accessControl.isCollaborator(1L, 8L));
     }
 }

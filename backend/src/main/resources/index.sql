@@ -117,6 +117,8 @@ DROP TABLE IF EXISTS course_group_members;
 DROP TABLE IF EXISTS course_groups;
 DROP TABLE IF EXISTS group_task_submissions;
 DROP TABLE IF EXISTS group_tasks;
+DROP TABLE IF EXISTS course_handover_records;
+DROP TABLE IF EXISTS course_collaborators;
 DROP TABLE IF EXISTS course_approval_records;
 DROP TABLE IF EXISTS course_enrollments;
 -- V46：章节任务点学习流（先子后父）
@@ -416,6 +418,40 @@ CREATE TABLE course_approval_records (
   CONSTRAINT fk_course_approval_records_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_course_approval_records_operator FOREIGN KEY (operator_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程审批流水，只增不改';;
+
+-- course_collaborators（V80，SC-09 课程协作：可编辑课程内容，不享有负责人治理权）
+CREATE TABLE course_collaborators (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  course_id BIGINT NOT NULL COMMENT '课程ID',
+  user_id BIGINT NOT NULL COMMENT '协作者用户ID（仅教师账号）',
+  granted_by BIGINT NULL COMMENT '授予人（课程负责人/管理员）',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '授权时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_course_collaborators_course_user (course_id, user_id) COMMENT '课程-协作者唯一',
+  KEY idx_course_collaborators_user (user_id) COMMENT '按协作者反查课程',
+  CONSTRAINT fk_course_collaborators_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_course_collaborators_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_course_collaborators_grantor FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程协作者（可编辑课程内容，不享有负责人治理权）';;
+
+-- course_handover_records（V80，SC-09 负责人移交流水）
+CREATE TABLE course_handover_records (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  course_id BIGINT NOT NULL COMMENT '课程ID',
+  from_teacher_id BIGINT NOT NULL COMMENT '移交前负责人',
+  to_teacher_id BIGINT NOT NULL COMMENT '移交后负责人',
+  reason VARCHAR(500) NULL COMMENT '移交原因',
+  transferred_classes INT NOT NULL DEFAULT 0 COMMENT '随移交给新负责人的教学班数量',
+  operator_id BIGINT NULL COMMENT '操作人（负责人本人或管理员）',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '移交时间',
+  PRIMARY KEY (id),
+  KEY idx_course_handover_course (course_id, created_at) COMMENT '按课程查移交历史',
+  KEY idx_course_handover_to (to_teacher_id) COMMENT '按新负责人反查',
+  CONSTRAINT fk_course_handover_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_course_handover_from FOREIGN KEY (from_teacher_id) REFERENCES users(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_course_handover_to FOREIGN KEY (to_teacher_id) REFERENCES users(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_course_handover_operator FOREIGN KEY (operator_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程负责人移交流水，只增不改';;
 
 -- teaching_classes（V14 / WP4 教学班）
 CREATE TABLE teaching_classes (

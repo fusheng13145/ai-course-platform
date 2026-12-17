@@ -123,4 +123,8 @@ DROP TABLE IF EXISTS course_corpus_versions;
 -- V78__ai_model_prices.sql（SC-07 成本看板单价配置）
 DROP TABLE IF EXISTS ai_model_prices;
 
+-- V80__course_collaboration_handover.sql（SC-09 课程协作者与负责人移交流水；先子后父）
+DROP TABLE IF EXISTS course_handover_records;
+DROP TABLE IF EXISTS course_collaborators;
+
 SET FOREIGN_KEY_CHECKS = 1;

@@ -57,6 +57,7 @@ class CourseApplicationServiceTest {
     private CourseApprovalService courseApprovalService;
     private CourseDefinitionService definitionService;
     private AdminScopeGuard adminScopeGuard;
+    private com.aicourse.course.domain.CourseCollaborationService collaborationService;
 
     private CourseApplicationService service;
     private Authentication teacher;
@@ -69,8 +70,9 @@ class CourseApplicationServiceTest {
         courseApprovalService = mock(CourseApprovalService.class);
         definitionService = mock(CourseDefinitionService.class);
         adminScopeGuard = mock(AdminScopeGuard.class);
+        collaborationService = mock(com.aicourse.course.domain.CourseCollaborationService.class);
         service = new CourseApplicationService(courseService, enrollmentService, courseApprovalService,
-                definitionService, adminScopeGuard);
+                definitionService, adminScopeGuard, collaborationService);
         teacher = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
         admin = new UsernamePasswordAuthenticationToken(9L, "n/a",

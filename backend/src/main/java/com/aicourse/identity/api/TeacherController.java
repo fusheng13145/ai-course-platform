@@ -85,11 +85,11 @@ public class TeacherController {
         return ApiResponse.success(courseApplicationService.teacherCourses(page, size, userId));
     }
 
-    /** 获取课程详情（需课程归属校验） */
+    /** 获取课程详情（内容编辑面：负责人或课程协作者） */
     @GetMapping("/courses/{courseId}")
     @Operation(summary = "获取课程详情")
     public ApiResponse<CourseVOs.CourseVO> getCourseDetail(@PathVariable Long courseId, Authentication auth) {
-        teacherAccessGuard.assertCourseOwner(courseId, auth);
+        teacherAccessGuard.assertCourseContentManage(courseId, auth);
         Course course = courseService.getById(courseId);
         if (course == null) {
             throw new BusinessException("课程不存在");
@@ -118,13 +118,13 @@ public class TeacherController {
         return ApiResponse.success("删除成功", null);
     }
 
-    /** 为指定课程新增章节（需课程归属校验） */
+    /** 为指定课程新增章节（内容编辑面：负责人或课程协作者） */
     @PostMapping("/courses/{courseId}/chapters")
     @Operation(summary = "添加课程章节")
     public ApiResponse<CourseChapterVO> addChapter(@PathVariable Long courseId,
                                                   @Valid @RequestBody CourseChapterSaveDTO dto,
                                                   Authentication auth) {
-        teacherAccessGuard.assertCourseOwner(courseId, auth);
+        teacherAccessGuard.assertCourseContentManage(courseId, auth);
         // 入参收 DTO：id/时间戳不接受客户端传入，归属课程以路径参数为准
         CourseChapter chapter = dto.toEntity();
         chapter.setCourseId(courseId);
@@ -132,14 +132,14 @@ public class TeacherController {
         return ApiResponse.success("章节添加成功", CourseChapterVO.from(chapter));
     }
 
-    /** 更新课程章节（需课程归属校验） */
+    /** 更新课程章节（内容编辑面：负责人或课程协作者） */
     @PutMapping("/courses/{courseId}/chapters/{chapterId}")
     @Operation(summary = "更新课程章节")
     public ApiResponse<CourseChapterVO> updateChapter(@PathVariable Long courseId,
                                                      @PathVariable Long chapterId,
                                                      @Valid @RequestBody CourseChapterSaveDTO dto,
                                                      Authentication auth) {
-        teacherAccessGuard.assertCourseOwner(courseId, auth);
+        teacherAccessGuard.assertCourseContentManage(courseId, auth);
         teacherAccessGuard.assertChapterBelongsToCourse(courseId, chapterId);
         CourseChapter chapter = dto.toEntity();
         chapter.setId(chapterId);
@@ -148,13 +148,13 @@ public class TeacherController {
         return ApiResponse.success("章节更新成功", CourseChapterVO.from(chapterService.getById(chapterId)));
     }
 
-    /** 删除课程章节（需课程归属校验） */
+    /** 删除课程章节（内容编辑面：负责人或课程协作者） */
     @DeleteMapping("/courses/{courseId}/chapters/{chapterId}")
     @Operation(summary = "删除课程章节")
     public ApiResponse<Void> deleteChapter(@PathVariable Long courseId,
                                             @PathVariable Long chapterId,
                                             Authentication auth) {
-        teacherAccessGuard.assertCourseOwner(courseId, auth);
+        teacherAccessGuard.assertCourseContentManage(courseId, auth);
         teacherAccessGuard.assertChapterBelongsToCourse(courseId, chapterId);
         chapterService.removeById(chapterId);
         return ApiResponse.success("章节删除成功", null);

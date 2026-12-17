@@ -48,6 +48,9 @@ class CourseChapterServiceImplTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private CourseCollaborationService collaborationService;
+
     private CourseChapterServiceImpl service;
 
     private Course course;
@@ -56,7 +59,7 @@ class CourseChapterServiceImplTest {
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Course.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), CourseChapter.class);
-        service = new CourseChapterServiceImpl(courseService, eventPublisher);
+        service = new CourseChapterServiceImpl(courseService, eventPublisher, collaborationService);
         ReflectionTestUtils.setField(service, "baseMapper", courseChapterMapper);
         when(courseChapterMapper.updateById(any(CourseChapter.class))).thenReturn(1);
 

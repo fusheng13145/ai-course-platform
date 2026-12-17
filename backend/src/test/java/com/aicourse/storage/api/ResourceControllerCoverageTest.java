@@ -440,7 +440,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
 
     private com.aicourse.shared.security.ResourceAccessSupport accessSupport(CourseService cs,
                                                                       CourseEnrollmentService es) {
-        return new com.aicourse.shared.security.ResourceAccessSupport(cs, es, adminScopeGuard);
+        return new com.aicourse.shared.security.ResourceAccessSupport(cs, es, adminScopeGuard, courseAccessControl);
     }
 
     private ResourceController directController(ResourceService rs, CourseService cs,

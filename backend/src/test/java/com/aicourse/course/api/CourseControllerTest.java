@@ -50,6 +50,8 @@ class CourseControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
     @MockitoBean
+    private com.aicourse.course.domain.CourseCollaborationService courseCollaborationService;
+    @MockitoBean
     private UserService userService;
 
     @BeforeEach
@@ -615,5 +617,127 @@ class CourseControllerTest extends ControllerTestBase {
         assertNull(captor.getValue().getApprovalStatus());
         assertNull(captor.getValue().getApprovedBy());
         assertNull(captor.getValue().getSemester());
+    }
+
+    // ==================== V80 / SC-09：课程协作者与负责人移交 ====================
+
+    @Test
+    @DisplayName("GET /courses/1/collaborators - 负责人查询协作者列表，字段透传")
+    void collaborators_ownerLists() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+        com.aicourse.course.model.CourseCollaborator row = new com.aicourse.course.model.CourseCollaborator();
+        row.setId(5L);
+        row.setCourseId(1L);
+        row.setUserId(8L);
+        row.setGrantedBy(2L);
+        when(courseCollaborationService.listCollaborators(1L)).thenReturn(List.of(row));
+
+        mockMvc.perform(get("/courses/1/collaborators").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(5))
+                .andExpect(jsonPath("$.data[0].userId").value(8));
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/collaborators - 负责人添加协作者，委托服务并回显")
+    void addCollaborator_ownerAdds() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+        com.aicourse.course.model.CourseCollaborator row = new com.aicourse.course.model.CourseCollaborator();
+        row.setId(6L);
+        row.setCourseId(1L);
+        row.setUserId(8L);
+        row.setGrantedBy(2L);
+        when(courseCollaborationService.addCollaborator(1L, 8L, 2L)).thenReturn(row);
+
+        mockMvc.perform(post("/courses/1/collaborators").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":8}").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userId").value(8));
+        verify(courseCollaborationService).addCollaborator(1L, 8L, 2L);
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/collaborators - 缺少 userId 被参数校验拒绝（400）")
+    void addCollaborator_missingUserId_badRequest() throws Exception {
+        mockMvc.perform(post("/courses/1/collaborators").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(courseCollaborationService);
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/collaborators - 非负责人 403，不触碰协作者服务")
+    void addCollaborator_nonOwner_forbidden() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+
+        mockMvc.perform(post("/courses/1/collaborators").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":8}").with(withUser(9L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(courseCollaborationService);
+    }
+
+    @Test
+    @DisplayName("DELETE /courses/1/collaborators/8 - 负责人移除协作者")
+    void removeCollaborator_ownerRemoves() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+
+        mockMvc.perform(delete("/courses/1/collaborators/8").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk());
+        verify(courseCollaborationService).removeCollaborator(1L, 8L);
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/handover - 负责人移交，回显流水与转班数")
+    void handover_ownerHandsOver() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+        com.aicourse.course.model.CourseHandoverRecord record = new com.aicourse.course.model.CourseHandoverRecord();
+        record.setId(9L);
+        record.setCourseId(1L);
+        record.setFromTeacherId(2L);
+        record.setToTeacherId(8L);
+        record.setReason("工作调整");
+        record.setTransferredClasses(3);
+        when(courseCollaborationService.handover(1L, 8L, "工作调整", 2L)).thenReturn(record);
+
+        mockMvc.perform(post("/courses/1/handover").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"toTeacherId\":8,\"reason\":\"工作调整\"}").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.toTeacherId").value(8))
+                .andExpect(jsonPath("$.data.transferredClasses").value(3));
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/handover - 协作者不能移交（403）")
+    void handover_collaboratorForbidden() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+
+        mockMvc.perform(post("/courses/1/handover").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"toTeacherId\":8}").with(withUser(7L, "TEACHER")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(courseCollaborationService);
+    }
+
+    @Test
+    @DisplayName("POST /courses/1/handover - 缺少 toTeacherId 被参数校验拒绝（400）")
+    void handover_missingTarget_badRequest() throws Exception {
+        mockMvc.perform(post("/courses/1/handover").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("GET /courses/1/handover-records - 负责人查询移交流水")
+    void handoverRecords_ownerLists() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course(1L, 2L));
+        com.aicourse.course.model.CourseHandoverRecord record = new com.aicourse.course.model.CourseHandoverRecord();
+        record.setId(9L);
+        record.setCourseId(1L);
+        record.setFromTeacherId(2L);
+        record.setToTeacherId(8L);
+        when(courseCollaborationService.listHandoverRecords(1L)).thenReturn(List.of(record));
+
+        mockMvc.perform(get("/courses/1/handover-records").with(withUser(2L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].toTeacherId").value(8));
     }
 }

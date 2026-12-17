@@ -2,10 +2,8 @@ package com.aicourse.assessment.application;
 
 import com.aicourse.shared.web.PagedResponse;
 import com.aicourse.assessment.api.dto.QuestionSaveDTO;
-import com.aicourse.course.model.Course;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.shared.security.TeacherAccessGuard;
-import com.aicourse.course.domain.CourseService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.model.TeacherQuestionVO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -49,7 +47,6 @@ import static org.mockito.Mockito.when;
 class TeacherQuestionApplicationServiceTest {
 
     private QuestionService questionService;
-    private CourseService courseService;
     private TeacherAccessGuard teacherAccessGuard;
 
     private TeacherQuestionApplicationService service;
@@ -59,9 +56,8 @@ class TeacherQuestionApplicationServiceTest {
     @BeforeEach
     void setUp() {
         questionService = mock(QuestionService.class);
-        courseService = mock(CourseService.class);
         teacherAccessGuard = mock(TeacherAccessGuard.class);
-        service = new TeacherQuestionApplicationService(questionService, courseService, teacherAccessGuard);
+        service = new TeacherQuestionApplicationService(questionService, teacherAccessGuard);
         teacher = new UsernamePasswordAuthenticationToken(7L, "n/a",
                 List.of(new SimpleGrantedAuthority("ROLE_TEACHER")));
         admin = new UsernamePasswordAuthenticationToken(9L, "n/a",
@@ -82,17 +78,15 @@ class TeacherQuestionApplicationServiceTest {
 
         assertEquals(7L, vo.getCreatedBy().longValue());
         InOrder order = inOrder(teacherAccessGuard, questionService);
-        order.verify(teacherAccessGuard).assertCourseOwner(eq(3L), any());
+        order.verify(teacherAccessGuard).assertCourseContentManage(eq(3L), any());
         order.verify(questionService).createQuestion(ArgumentMatchers.any(Question.class));
     }
 
     @Test
-    @DisplayName("列表：非管理员且不指定课程时，范围收敛为「本人课程 ∪ 本人创建」")
+    @DisplayName("列表：非管理员且不指定课程时，范围收敛为「可编辑课程 ∪ 本人创建」")
     void pageQuestions_nonAdminWithoutCourse_scopesToOwnCoursesOrOwnCreated() {
-        Course own = new Course();
-        own.setId(3L);
         when(teacherAccessGuard.isAdmin(teacher)).thenReturn(false);
-        when(courseService.list(ArgumentMatchers.<Wrapper<Course>>any())).thenReturn(List.of(own));
+        when(teacherAccessGuard.contentEditableCourseIds(7L)).thenReturn(List.of(3L));
         when(questionService.page(any(), ArgumentMatchers.<Wrapper<Question>>any()))
                 .thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<Question>());
 
@@ -102,7 +96,7 @@ class TeacherQuestionApplicationServiceTest {
         ArgumentCaptor<Wrapper<Question>> captor = ArgumentCaptor.forClass(Wrapper.class);
         verify(questionService).page(any(), captor.capture());
         Collection<Object> params = wrapperParams(captor.getValue());
-        assertTrue(params.contains(3L), "本人课程需进 IN，实际=" + params);
+        assertTrue(params.contains(3L), "可编辑课程需进 IN，实际=" + params);
         assertTrue(params.contains(7L), "createdBy 需进条件，实际=" + params);
     }
 
@@ -115,22 +109,22 @@ class TeacherQuestionApplicationServiceTest {
 
         service.pageQuestions(1, 10, null, null, null, admin);
 
-        verify(courseService, never()).list(ArgumentMatchers.<Wrapper<Course>>any());
+        verify(teacherAccessGuard, never()).contentEditableCourseIds(any());
         ArgumentCaptor<Wrapper<Question>> captor = ArgumentCaptor.forClass(Wrapper.class);
         verify(questionService).page(any(), captor.capture());
         assertTrue(wrapperParams(captor.getValue()).isEmpty(), "管理员不应带任何过滤值");
     }
 
     @Test
-    @DisplayName("列表：指定课程时先校验归属，且范围不再叠加 createdBy")
+    @DisplayName("列表：指定课程时先校验内容编辑权，且范围不再叠加 createdBy")
     void pageQuestions_withCourse_checksOwnerOnly() {
         when(questionService.page(any(), ArgumentMatchers.<Wrapper<Question>>any()))
                 .thenReturn(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<Question>());
 
         service.pageQuestions(1, 10, 3L, "SINGLE", null, teacher);
 
-        verify(teacherAccessGuard).assertCourseOwner(eq(3L), any());
-        verify(courseService, never()).list(ArgumentMatchers.<Wrapper<Course>>any());
+        verify(teacherAccessGuard).assertCourseContentManage(eq(3L), any());
+        verify(teacherAccessGuard, never()).contentEditableCourseIds(any());
         verify(teacherAccessGuard, never()).isAdmin(any());
     }
 
@@ -152,7 +146,7 @@ class TeacherQuestionApplicationServiceTest {
         assertEquals(1L, captor.getValue().getId().longValue());
         assertEquals(3L, captor.getValue().getCourseId().longValue());
         InOrder order = inOrder(teacherAccessGuard, questionService);
-        order.verify(teacherAccessGuard).assertQuestionOwner(eq(1L), any());
+        order.verify(teacherAccessGuard).assertQuestionContentManage(eq(1L), any());
         order.verify(questionService).getById(1L);
     }
 
@@ -162,7 +156,7 @@ class TeacherQuestionApplicationServiceTest {
         service.deleteQuestion(1L, teacher);
 
         InOrder order = inOrder(teacherAccessGuard, questionService);
-        order.verify(teacherAccessGuard).assertQuestionOwner(eq(1L), any());
+        order.verify(teacherAccessGuard).assertQuestionContentManage(eq(1L), any());
         order.verify(questionService).removeById(1L);
     }
 
@@ -172,11 +166,11 @@ class TeacherQuestionApplicationServiceTest {
         when(questionService.list(ArgumentMatchers.<Wrapper<Question>>any())).thenReturn(List.of());
 
         service.exportQuestions(3L, teacher);
-        verify(teacherAccessGuard).assertCourseOwner(eq(3L), any());
+        verify(teacherAccessGuard).assertCourseContentManage(eq(3L), any());
         verify(questionService).list(ArgumentMatchers.<Wrapper<Question>>any());
 
         service.exportQuestions(null, teacher);
-        verify(teacherAccessGuard).assertCourseOwner(eq(3L), any());  // 仍只有一次（未新增）
+        verify(teacherAccessGuard).assertCourseContentManage(eq(3L), any());  // 仍只有一次（未新增）
     }
 
     @Test
@@ -187,7 +181,7 @@ class TeacherQuestionApplicationServiceTest {
         when(questionService.getById(1L)).thenReturn(q);
 
         assertEquals(1L, service.questionDetail(1L, teacher).getId().longValue());
-        verify(teacherAccessGuard).assertQuestionOwner(eq(1L), any());
+        verify(teacherAccessGuard).assertQuestionContentManage(eq(1L), any());
     }
 
     // ------------------------------------------------ helpers

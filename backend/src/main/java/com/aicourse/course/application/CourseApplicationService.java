@@ -12,6 +12,7 @@ import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.shared.security.AccessSupport;
 import com.aicourse.shared.security.AdminScopeGuard;
 import com.aicourse.course.domain.CourseApprovalService;
+import com.aicourse.course.domain.CourseCollaborationService;
 import com.aicourse.course.domain.CourseDefinitionService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
@@ -57,17 +58,20 @@ public class CourseApplicationService {
     private final CourseApprovalService courseApprovalService;
     private final CourseDefinitionService definitionService;
     private final AdminScopeGuard adminScopeGuard;
+    private final CourseCollaborationService collaborationService;
 
     public CourseApplicationService(CourseService courseService,
                                     CourseEnrollmentService enrollmentService,
                                     CourseApprovalService courseApprovalService,
                                     CourseDefinitionService definitionService,
-                                    AdminScopeGuard adminScopeGuard) {
+                                    AdminScopeGuard adminScopeGuard,
+                                    CourseCollaborationService collaborationService) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
         this.courseApprovalService = courseApprovalService;
         this.definitionService = definitionService;
         this.adminScopeGuard = adminScopeGuard;
+        this.collaborationService = collaborationService;
     }
 
     // ===================== 查询 =====================
@@ -78,10 +82,10 @@ public class CourseApplicationService {
      * <p>学院过滤口径（V13 起按 {@code courses.college_id}）：院系管理员强制本院，显式请求他院 403；
      * 校级管理员可按参数筛学院。</p>
      */
-    /** 教师本人课程分页（3E-05E：从 TeacherController#getCourses 下移，原口径仅按 teacherId）。 */
+    /** 教师本人课程分页（3E-05E：从 TeacherController#getCourses 下移，原口径仅按 teacherId；
+     *  V80 / SC-09 起并集「作为协作者参与的课程」，否则协作者在教师端课程中心看不到要建设的课）。 */
     public PagedResponse<CourseVOs.CourseVO> teacherCourses(long page, long size, Long teacherId) {
-        Page<Course> coursePage = courseService.page(Page.of(page, size),
-                new LambdaQueryWrapper<Course>().eq(Course::getTeacherId, teacherId));
+        Page<Course> coursePage = courseService.page(Page.of(page, size), editableCoursesQuery(teacherId));
         return PagedResponse.of(coursePage.getRecords().stream().map(CourseVOs.CourseVO::from).toList(),
                 coursePage.getTotal(), coursePage.getCurrent(), coursePage.getSize());
     }
@@ -164,13 +168,22 @@ public class CourseApplicationService {
                 CourseVOs.EnrollmentVO::from);
     }
 
-    /** 当前教师创建的课程。 */
+    /** 当前教师创建的课程（V80 / SC-09 起并集「作为协作者参与的课程」）。 */
     public PagedResponse<CourseVOs.CourseVO> myCourses(Authentication auth, long page, long size) {
         Long userId = (Long) auth.getPrincipal();
-        LambdaQueryWrapper<Course> queryWrapper = new LambdaQueryWrapper<Course>()
-                .eq(Course::getTeacherId, userId);
-        return PageSupport.toPage(courseService.page(Page.of(page, size), queryWrapper),
+        return PageSupport.toPage(courseService.page(Page.of(page, size), editableCoursesQuery(userId)),
                 CourseVOs.CourseVO::from);
+    }
+
+    /** 教师可编辑内容（或负责治理）的课程查询：本人负责 ∪ 本人协作（V80 / SC-09）。 */
+    private LambdaQueryWrapper<Course> editableCoursesQuery(Long teacherId) {
+        LambdaQueryWrapper<Course> queryWrapper = new LambdaQueryWrapper<Course>()
+                .eq(Course::getTeacherId, teacherId);
+        List<Long> collaborated = collaborationService.collaboratedCourseIds(teacherId);
+        if (collaborated != null && !collaborated.isEmpty()) {
+            queryWrapper.or().in(Course::getId, collaborated);
+        }
+        return queryWrapper;
     }
 
     /** 课程学生名单（教师仅限本人课程）。 */
@@ -309,6 +322,53 @@ public class CourseApplicationService {
         assertCourseOwner(id, auth);
         return CourseVOs.CourseVO.from(
                 courseApprovalService.resubmit(id, (Long) auth.getPrincipal()));
+    }
+
+    // ===================== 协作与移交（V80 / SC-09） =====================
+    //
+    // 权限口径：协作者名单与移交都是「负责人专属治理」，只有课程负责人或管理员可操作；
+    // 协作者本人（只拿内容编辑权）不在此列。
+
+    /** 课程协作者列表（负责人或管理员）。 */
+    public List<CourseVOs.CollaboratorVO> collaborators(Long id, Authentication auth) {
+        assertCourseOwner(id, auth);
+        return collaborationService.listCollaborators(id).stream()
+                .map(CourseVOs.CollaboratorVO::from)
+                .toList();
+    }
+
+    /** 添加课程协作者（负责人或管理员；目标须为同院教师账号；重复添加幂等）。 */
+    public CourseVOs.CollaboratorVO addCollaborator(Long id, Long userId, Authentication auth) {
+        assertCourseOwner(id, auth);
+        return CourseVOs.CollaboratorVO.from(
+                collaborationService.addCollaborator(id, userId, (Long) auth.getPrincipal()));
+    }
+
+    /** 移除课程协作者（负责人或管理员；幂等）。 */
+    public void removeCollaborator(Long id, Long userId, Authentication auth) {
+        assertCourseOwner(id, auth);
+        collaborationService.removeCollaborator(id, userId);
+    }
+
+    /**
+     * 课程负责人移交（负责人或管理员）。
+     *
+     * <p>同事务完成：课程负责人变更、原负责人任主讲的该课程教学班改由新负责人主讲、
+     * 追加移交流水、清理课程缓存。图谱/语料/章节/选课都按 {@code course_id} 挂载，
+     * 不随负责人变更搬动，学生选课与学习记录不受影响。</p>
+     */
+    public CourseVOs.HandoverRecordVO handover(Long id, Long toTeacherId, String reason, Authentication auth) {
+        assertCourseOwner(id, auth);
+        return CourseVOs.HandoverRecordVO.from(
+                collaborationService.handover(id, toTeacherId, reason, (Long) auth.getPrincipal()));
+    }
+
+    /** 课程移交流水（负责人或管理员，按时间正序）。 */
+    public List<CourseVOs.HandoverRecordVO> handoverRecords(Long id, Authentication auth) {
+        assertCourseOwner(id, auth);
+        return collaborationService.listHandoverRecords(id).stream()
+                .map(CourseVOs.HandoverRecordVO::from)
+                .toList();
     }
 
     // ===================== 内部：权限与转换 =====================

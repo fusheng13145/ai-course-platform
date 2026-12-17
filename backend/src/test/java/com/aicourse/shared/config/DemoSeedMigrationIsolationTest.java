@@ -188,7 +188,9 @@ class DemoSeedMigrationIsolationTest {
             // V78（2026-12-14）：ai_model_prices —— 成本看板单价配置（新表，SC-07）
             "V78__ai_model_prices.sql",
             // V79（2026-12-14）：AI 总开关与提问内容策略配置项（仅插入 system_configs 行，SC-08）
-            "V79__ai_invocation_guard_configs.sql");
+            "V79__ai_invocation_guard_configs.sql",
+            // V80（2026-12-17）：course_collaborators / course_handover_records —— 课程交接与协作（新表，SC-09）
+            "V80__course_collaboration_handover.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

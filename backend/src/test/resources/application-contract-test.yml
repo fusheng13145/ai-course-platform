@@ -195,6 +195,8 @@ spring:
         # V78（2026-12-14）：ai_model_prices（成本看板单价配置，SC-07）
         - classpath:db/migration/V78__ai_model_prices.sql
         - classpath:db/migration/V79__ai_invocation_guard_configs.sql
+        # V80（2026-12-17）：course_collaborators / course_handover_records（课程交接与协作，SC-09）
+        - classpath:db/migration/V80__course_collaboration_handover.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

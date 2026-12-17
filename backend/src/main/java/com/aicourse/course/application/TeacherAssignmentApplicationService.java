@@ -61,7 +61,7 @@ public class TeacherAssignmentApplicationService {
         Task task = dto.toEntity();
         task.setCreatorId((Long) auth.getPrincipal());
         if (task.getCourseId() != null) {
-            teacherAccessGuard.assertCourseOwner(task.getCourseId(), auth);
+            teacherAccessGuard.assertCourseContentManage(task.getCourseId(), auth);
         }
         if (task.getIsPublished() == null) {
             task.setIsPublished(false);
@@ -88,9 +88,9 @@ public class TeacherAssignmentApplicationService {
         return PageSupport.toPage(taskPage, TaskVO::from);
     }
 
-    /** 作业详情（需作业归属校验）。 */
+    /** 作业详情（内容编辑面：负责人或课程协作者）。 */
     public TaskVO detail(Long assignmentId, Authentication auth) {
-        teacherAccessGuard.assertTaskOwner(assignmentId, auth);
+        teacherAccessGuard.assertTaskContentManage(assignmentId, auth);
         Task task = taskService.getById(assignmentId);
         if (task == null) {
             throw new BusinessException("作业不存在");
@@ -98,16 +98,16 @@ public class TeacherAssignmentApplicationService {
         return TaskVO.from(task);
     }
 
-    /** 更新作业（需作业归属校验；不改写创建人与发布状态）。 */
+    /** 更新作业（内容编辑面；不改写创建人与发布状态）。 */
     public TaskVO update(Long assignmentId, TaskSaveDTO dto, Authentication auth) {
-        teacherAccessGuard.assertTaskOwner(assignmentId, auth);
+        teacherAccessGuard.assertTaskContentManage(assignmentId, auth);
         Task updated = taskService.updateTaskById(assignmentId, dto.toEntity());
         return TaskVO.from(updated);
     }
 
-    /** 删除作业（需作业归属校验）。 */
+    /** 删除作业（内容编辑面）。 */
     public void delete(Long assignmentId, Authentication auth) {
-        teacherAccessGuard.assertTaskOwner(assignmentId, auth);
+        teacherAccessGuard.assertTaskContentManage(assignmentId, auth);
         taskService.removeById(assignmentId);
     }
 
@@ -130,9 +130,9 @@ public class TeacherAssignmentApplicationService {
         return SubmissionVO.from(submission);
     }
 
-    /** 发布作业（需作业归属校验）。 */
+    /** 发布作业（内容编辑面：负责人或课程协作者）。 */
     public TaskVO publish(Long assignmentId, Authentication auth) {
-        teacherAccessGuard.assertTaskOwner(assignmentId, auth);
+        teacherAccessGuard.assertTaskContentManage(assignmentId, auth);
         return TaskVO.from(taskService.publishTask(assignmentId));
     }
 

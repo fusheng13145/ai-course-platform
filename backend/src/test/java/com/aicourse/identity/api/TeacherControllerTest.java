@@ -94,6 +94,10 @@ class TeacherControllerTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.shared.security.CourseAccessControl courseAccessControl;
 
+    /** 2026-12-17 SC-09：课程协作与移交（CourseApplicationService / TeacherAccessGuard 构造依赖）。 */
+    @MockitoBean
+    private com.aicourse.course.domain.CourseCollaborationService courseCollaborationService;
+
     // ============ 归属校验桩（owner id 与 withUser(1L,...) 一致，越权校验才能放行） ============
     private Course ownerCourse() {
         Course c = new Course();

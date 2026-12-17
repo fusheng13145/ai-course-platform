@@ -27,12 +27,15 @@ class ResourceAccessSupportTest {
     private CourseEnrollmentService courseEnrollmentService;
     @Mock
     private AdminScopeGuard adminScopeGuard;
+    @Mock
+    private CourseAccessControl courseAccessControl;
 
     private ResourceAccessSupport support;
 
     @BeforeEach
     void setUp() {
-        support = new ResourceAccessSupport(courseService, courseEnrollmentService, adminScopeGuard);
+        support = new ResourceAccessSupport(courseService, courseEnrollmentService, adminScopeGuard,
+                courseAccessControl);
     }
 
     private Authentication studentAuth() {

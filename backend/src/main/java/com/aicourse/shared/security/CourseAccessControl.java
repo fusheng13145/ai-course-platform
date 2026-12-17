@@ -10,6 +10,7 @@ import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.enrollment.infrastructure.TeachingClassMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
+import com.aicourse.course.domain.CourseCollaborationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,9 @@ import java.util.Objects;
 /**
  * 课程内容的对象级授权：课程归属、选课关系与任务读权限。
  * 控制器在进入写操作或读取任务正文前调用，避免只做角色校验造成跨教师/跨课程越权。
+ *
+ * <p>「能管课程内容」的教师侧身份有三类（V80 / SC-09 起）：课程负责人、本课程教学班主讲、
+ * 课程协作者（{@code course_collaborators}，仅内容编辑权，不含治理权）。</p>
  */
 @Component
 public class CourseAccessControl {
@@ -29,15 +33,18 @@ public class CourseAccessControl {
     private final CourseEnrollmentService enrollmentService;
     private final TeachingClassMapper teachingClassMapper;
     private final AdminScopeGuard adminScopeGuard;
+    private final CourseCollaborationService collaborationService;
 
     public CourseAccessControl(CourseService courseService,
                                CourseEnrollmentService enrollmentService,
                                TeachingClassMapper teachingClassMapper,
-                               AdminScopeGuard adminScopeGuard) {
+                               AdminScopeGuard adminScopeGuard,
+                               CourseCollaborationService collaborationService) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
         this.teachingClassMapper = teachingClassMapper;
         this.adminScopeGuard = adminScopeGuard;
+        this.collaborationService = collaborationService;
     }
 
     public void assertCanManageCourse(Long courseId, Authentication auth) {
@@ -51,8 +58,9 @@ public class CourseAccessControl {
             return;
         }
         if (!principalId(auth).equals(course.getTeacherId())
-                && !isCourseSectionLead(course.getId(), principalId(auth))) {
-            throw new BusinessException(ApiCode.FORBIDDEN, "无权操作该课程（需为课程负责人或本课程教学班主讲）");
+                && !isCourseSectionLead(course.getId(), principalId(auth))
+                && !isCollaborator(course.getId(), principalId(auth))) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "无权操作该课程（需为课程负责人、本课程教学班主讲或课程协作者）");
         }
     }
 
@@ -100,13 +108,14 @@ public class CourseAccessControl {
             return;
         }
         if (!userId.equals(course.getTeacherId())
-                && !isCourseSectionLead(course.getId(), userId)) {
-            throw new BusinessException(ApiCode.FORBIDDEN, "无权查看该课程内容（需为课程负责人或本课程教学班主讲）");
+                && !isCourseSectionLead(course.getId(), userId)
+                && !isCollaborator(course.getId(), userId)) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "无权查看该课程内容（需为课程负责人、本课程教学班主讲或课程协作者）");
         }
     }
 
     /**
-     * 是否属于课程受众（课程负责人 / 教学班主讲 / 已审批选课学生）。
+     * 是否属于课程受众（课程负责人 / 教学班主讲 / 课程协作者 / 已审批选课学生）。
      * 用于「@提及必须在本课程范围内」，避免跨课程骚扰；管理员不在此列（管理员不是讨论受众）。
      */
     public boolean canAccessCourse(Long courseId, Long userId) {
@@ -119,7 +128,21 @@ public class CourseAccessControl {
         }
         return userId.equals(course.getTeacherId())
                 || enrollmentService.hasApprovedEnrollment(userId, courseId)
-                || isCourseSectionLead(courseId, userId);
+                || isCourseSectionLead(courseId, userId)
+                || isCollaborator(courseId, userId);
+    }
+
+    /** 该用户是否是该课程的协作者（V80 / SC-09：内容编辑权，不含负责人治理权）。 */
+    public boolean isCollaborator(Long courseId, Long userId) {
+        if (courseId == null || userId == null) {
+            return false;
+        }
+        return collaborationService.isCollaborator(courseId, userId);
+    }
+
+    /** 该用户作为课程协作者的课程ID集合（V80 / SC-09：用于内容可见范围并集）。 */
+    public List<Long> collaboratedCourseIds(Long userId) {
+        return collaborationService.collaboratedCourseIds(userId);
     }
 
     public void assertCanReadTask(Task task, Authentication auth) {
@@ -191,6 +214,8 @@ public class CourseAccessControl {
                     .map(TeachingClass::getCourseId)
                     .filter(Objects::nonNull)
                     .forEach(ids::add);
+            // V80 / SC-09：协作者与负责人一样可读该课程内容（仅内容面，治理权不随此列扩展）
+            ids.addAll(collaborationService.collaboratedCourseIds(userId));
             return ids.stream().distinct().toList();
         }
         return List.of();

@@ -57,6 +57,7 @@ class ActivityVisibilityGuardCoverageTest {
     @Mock private ExamTeachingClassMapper examTeachingClassMapper;
     @Mock private AdminScopeGuard adminScopeGuard;
     @Mock private CourseAccessControl courseAccessControl;
+    @Mock private com.aicourse.course.domain.CourseCollaborationService collaborationService;
 
     private ActivityVisibilityGuard guard;
 
@@ -74,7 +75,8 @@ class ActivityVisibilityGuardCoverageTest {
     @BeforeEach
     void setUp() {
         TeachingClassAccessControl teachingClassAccessControl =
-                new TeachingClassAccessControl(courseService, userService, teachingClassMapper, adminScopeGuard);
+                new TeachingClassAccessControl(courseService, userService, teachingClassMapper, adminScopeGuard,
+                        new CourseTeacherPolicy(userService), collaborationService);
         guard = new ActivityVisibilityGuard(courseService, enrollmentService, teachingClassMapper,
                 taskTeachingClassMapper, examTeachingClassMapper, adminScopeGuard, courseAccessControl,
                 teachingClassAccessControl);

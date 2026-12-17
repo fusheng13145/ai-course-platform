@@ -3,6 +3,8 @@ package com.aicourse.course.api;
 import com.aicourse.course.application.CourseApplicationService;
 import com.aicourse.shared.web.ApiResponse;
 import com.aicourse.shared.web.PagedResponse;
+import com.aicourse.course.api.dto.CourseCollaboratorDTO;
+import com.aicourse.course.api.dto.CourseHandoverDTO;
 import com.aicourse.course.api.dto.CourseRejectDTO;
 import com.aicourse.course.api.dto.CourseSaveDTO;
 import com.aicourse.analytics.model.CourseStatsVO;
@@ -182,6 +184,71 @@ public class CourseController {
     public ApiResponse<List<CourseVOs.ApprovalRecordVO>> approvalRecords(
             @Parameter(description = "课程ID") @PathVariable Long id, Authentication auth) {
         return ApiResponse.success(courseApplicationService.approvalRecords(id, auth));
+    }
+
+    // ===================== 课程协作与移交（V80 / SC-09） =====================
+
+    /**
+     * 查询课程协作者列表（课程负责人或管理员）
+     */
+    @GetMapping("/{id}/collaborators")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "获取课程协作者列表", description = "课程负责人或管理员查询可共同建设课程内容的协作者")
+    public ApiResponse<List<CourseVOs.CollaboratorVO>> collaborators(
+            @Parameter(description = "课程ID") @PathVariable Long id, Authentication auth) {
+        return ApiResponse.success(courseApplicationService.collaborators(id, auth));
+    }
+
+    /**
+     * 添加课程协作者（课程负责人或管理员；目标须为同院教师）
+     */
+    @PostMapping("/{id}/collaborators")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "添加课程协作者", description = "负责人或管理员添加同院教师为协作者，可编辑课程内容（不含课程治理）")
+    public ApiResponse<CourseVOs.CollaboratorVO> addCollaborator(
+            @Parameter(description = "课程ID") @PathVariable Long id,
+            @Valid @RequestBody CourseCollaboratorDTO dto, Authentication auth) {
+        return ApiResponse.success("已添加协作者",
+                courseApplicationService.addCollaborator(id, dto.getUserId(), auth));
+    }
+
+    /**
+     * 移除课程协作者（课程负责人或管理员）
+     */
+    @DeleteMapping("/{id}/collaborators/{userId}")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "移除课程协作者", description = "负责人或管理员撤销协作者的内容编辑权")
+    public ApiResponse<Void> removeCollaborator(
+            @Parameter(description = "课程ID") @PathVariable Long id,
+            @Parameter(description = "被移除用户ID") @PathVariable Long userId,
+            Authentication auth) {
+        courseApplicationService.removeCollaborator(id, userId, auth);
+        return ApiResponse.success("已移除协作者", null);
+    }
+
+    /**
+     * 移交课程负责人（课程负责人或管理员）
+     */
+    @PostMapping("/{id}/handover")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "移交课程负责人",
+            description = "同事务变更课程负责人并转移原负责人主讲的教学班，留下移交流水；学生选课与学习记录不变")
+    public ApiResponse<CourseVOs.HandoverRecordVO> handover(
+            @Parameter(description = "课程ID") @PathVariable Long id,
+            @Valid @RequestBody CourseHandoverDTO dto, Authentication auth) {
+        return ApiResponse.success("已移交课程",
+                courseApplicationService.handover(id, dto.getToTeacherId(), dto.getReason(), auth));
+    }
+
+    /**
+     * 查询课程移交流水（课程负责人或管理员）
+     */
+    @GetMapping("/{id}/handover-records")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Operation(summary = "获取课程移交流水", description = "按时间正序返回课程负责人变更记录")
+    public ApiResponse<List<CourseVOs.HandoverRecordVO>> handoverRecords(
+            @Parameter(description = "课程ID") @PathVariable Long id, Authentication auth) {
+        return ApiResponse.success(courseApplicationService.handoverRecords(id, auth));
     }
 
     /**

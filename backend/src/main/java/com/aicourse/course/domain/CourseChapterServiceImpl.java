@@ -30,16 +30,20 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
 
     private final CourseService courseService;
     private final ApplicationEventPublisher eventPublisher;
+    private final CourseCollaborationService collaborationService;
 
     public CourseChapterServiceImpl(CourseService courseService,
-                                    ApplicationEventPublisher eventPublisher) {
+                                    ApplicationEventPublisher eventPublisher,
+                                    CourseCollaborationService collaborationService) {
         this.courseService = courseService;
         this.eventPublisher = eventPublisher;
+        this.collaborationService = collaborationService;
     }
 
     /**
      * 课程管理权限校验（语义与原 CourseChapterController.canManageCourse 一致）：
-     * 管理员放行；否则课程必须存在且 operatorId 为授课教师，否则抛「无权管理该课程」。
+     * 管理员放行；否则课程必须存在且 operatorId 为授课教师或课程协作者（V80 / SC-09），
+     * 否则抛「无权管理该课程」。
      *
      * <p>本类只承载章节写操作（增/改/删），因此在这里一并判「课程是否已结课归档」——
      * 归档课程不允许再调整章节结构，读面走 ChapterItemController 的 outline 不受影响。</p>
@@ -47,7 +51,10 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
     private void assertCanManageCourse(Long courseId, Long operatorId, boolean isAdmin) {
         Course course = courseService.getById(courseId);
         if (!isAdmin) {
-            if (course == null || !operatorId.equals(course.getTeacherId())) {
+            boolean editable = course != null
+                    && (operatorId.equals(course.getTeacherId())
+                    || collaborationService.isCollaborator(courseId, operatorId));
+            if (!editable) {
                 throw new BusinessException(ApiCode.FORBIDDEN, "无权管理该课程");
             }
         }

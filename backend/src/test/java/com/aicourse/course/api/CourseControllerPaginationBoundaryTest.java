@@ -51,6 +51,8 @@ class CourseControllerPaginationBoundaryTest extends ControllerTestBase {
     @MockitoBean
     private com.aicourse.course.domain.CourseDefinitionService courseDefinitionService;
     @MockitoBean
+    private com.aicourse.course.domain.CourseCollaborationService courseCollaborationService;
+    @MockitoBean
     private UserService userService;
 
     @ParameterizedTest(name = "page={0} size={1} -> current={2} size={3}")

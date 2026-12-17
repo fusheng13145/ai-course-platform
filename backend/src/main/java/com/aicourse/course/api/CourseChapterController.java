@@ -275,15 +275,16 @@ public class CourseChapterController {
     }
 
     /**
-     * 校验当前用户是否为该课程的负责教师（WP9 语义纠正：原实现对管理员返回 false、
-     * 对「非本课程教师」反而返回 true，方向完全颠倒——调用处已改为 fail-closed）。
+     * 校验当前用户是否可编辑该课程章节（负责人或课程协作者，V80 / SC-09；管理员按 WP9 只读不放行）。
      * @param courseId 课程ID
      * @param auth 认证信息
-     * @return true-是本课程负责人
+     * @return true-可编辑本课程章节
      */
     private boolean canManageCourse(Long courseId, Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         Course course = courseService.getById(courseId);
-        return course != null && userId.equals(course.getTeacherId());
+        return course != null
+                && (userId.equals(course.getTeacherId())
+                || courseAccessControl.isCollaborator(course.getId(), userId));
     }
 }

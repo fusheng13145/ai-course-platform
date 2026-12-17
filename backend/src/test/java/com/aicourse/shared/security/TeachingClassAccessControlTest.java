@@ -42,13 +42,15 @@ class TeachingClassAccessControlTest {
     private TeachingClassMapper teachingClassMapper;
     @Mock
     private AdminScopeGuard adminScopeGuard;
+    @Mock
+    private com.aicourse.course.domain.CourseCollaborationService collaborationService;
 
     private TeachingClassAccessControl accessControl;
 
     @BeforeEach
     void setUp() {
         accessControl = new TeachingClassAccessControl(courseService, userService, teachingClassMapper,
-                adminScopeGuard);
+                adminScopeGuard, new CourseTeacherPolicy(userService), collaborationService);
     }
 
     @Test

@@ -204,4 +204,58 @@ public final class CourseVOs {
             return records == null ? List.of() : records.stream().map(ApprovalRecordVO::from).toList();
         }
     }
+
+    /** 课程协作者出参（V80 / SC-09）。 */
+    @Data
+    public static class CollaboratorVO {
+        private Long id;
+        private Long courseId;
+        private Long userId;
+        private Long grantedBy;
+        private LocalDateTime createdAt;
+
+        /** 实体 → 出参。 */
+        public static CollaboratorVO from(CourseCollaborator collaborator) {
+            if (collaborator == null) {
+                return null;
+            }
+            CollaboratorVO vo = new CollaboratorVO();
+            vo.setId(collaborator.getId());
+            vo.setCourseId(collaborator.getCourseId());
+            vo.setUserId(collaborator.getUserId());
+            vo.setGrantedBy(collaborator.getGrantedBy());
+            vo.setCreatedAt(collaborator.getCreatedAt());
+            return vo;
+        }
+    }
+
+    /** 课程负责人移交记录出参（V80 / SC-09）。 */
+    @Data
+    public static class HandoverRecordVO {
+        private Long id;
+        private Long courseId;
+        private Long fromTeacherId;
+        private Long toTeacherId;
+        private String reason;
+        private Integer transferredClasses;
+        private Long operatorId;
+        private LocalDateTime createdAt;
+
+        /** 实体 → 出参。 */
+        public static HandoverRecordVO from(CourseHandoverRecord record) {
+            if (record == null) {
+                return null;
+            }
+            HandoverRecordVO vo = new HandoverRecordVO();
+            vo.setId(record.getId());
+            vo.setCourseId(record.getCourseId());
+            vo.setFromTeacherId(record.getFromTeacherId());
+            vo.setToTeacherId(record.getToTeacherId());
+            vo.setReason(record.getReason());
+            vo.setTransferredClasses(record.getTransferredClasses());
+            vo.setOperatorId(record.getOperatorId());
+            vo.setCreatedAt(record.getCreatedAt());
+            return vo;
+        }
+    }
 }

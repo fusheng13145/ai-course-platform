@@ -184,7 +184,7 @@ public class ResourceVersionController {
             return;
         }
         Long userId = (Long) auth.getPrincipal();
-        if (!userId.equals(course.getTeacherId())) {
+        if (!userId.equals(course.getTeacherId()) && !courseAccessControl.isCollaborator(course.getId(), userId)) {
             log.warn("[ResourceVersion] 越权尝试：resourceId={}, userId={}, courseId={}, teacherId={}",
                     resourceId, userId, course.getId(), course.getTeacherId());
             throw new BusinessException(ApiCode.FORBIDDEN, "无权操作其他教师课程的资源版本");

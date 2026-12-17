@@ -111,6 +111,10 @@ public class ActivityVisibilityGuard {
         if (Objects.equals(userId, course.getTeacherId())) {
             return;
         }
+        // V80 / SC-09：课程协作者可查看并编辑本课程的作业内容
+        if (courseAccessControl.isCollaborator(course.getId(), userId)) {
+            return;
+        }
         Set<Long> ledClassIds = ledClassIds(userId, course.getId());
         if (isClassesScope(task.getVisibility())) {
             if (taskTargetsAny(task.getId(), ledClassIds)) {
@@ -292,6 +296,8 @@ public class ActivityVisibilityGuard {
 
     private void applyTeacherTaskScope(LambdaQueryWrapper<Task> wrapper, Long userId) {
         Set<Long> ownedCourseIds = ownedCourseIds(userId);
+        // V80 / SC-09：课程协作者与负责人同样可见该课程全部作业
+        ownedCourseIds.addAll(courseAccessControl.collaboratedCourseIds(userId));
         Set<Long> ledCourseIds = new LinkedHashSet<>();
         Set<Long> ledClassIds = new LinkedHashSet<>();
         collectLedClasses(userId, ledCourseIds, ledClassIds);
@@ -369,7 +375,8 @@ public class ActivityVisibilityGuard {
         }
         Course course = teachingClassAccessControl.requireCourse(teachingClass.getCourseId());
         if (Objects.equals(userId, course.getTeacherId())
-                || Objects.equals(userId, teachingClass.getLeadTeacherId())) {
+                || Objects.equals(userId, teachingClass.getLeadTeacherId())
+                || courseAccessControl.isCollaborator(course.getId(), userId)) {
             return;
         }
         throw new BusinessException(ApiCode.FORBIDDEN, "无权按其他教师的教学班筛选");

@@ -2,6 +2,7 @@ package com.aicourse.shared.security;
 
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.security.RoleConstants;
+import com.aicourse.course.domain.CourseCollaborationService;
 import com.aicourse.course.model.Course;
 import com.aicourse.enrollment.model.TeachingClass;
 import com.aicourse.identity.model.User;
@@ -22,7 +23,9 @@ import java.util.Objects;
  * <ul>
  *     <li>建班 / 改班 / 指定主讲 / 发布：课程负责人或管理员（管理员按学院范围，可代建）；</li>
  *     <li>主讲指派：目标必须是 TEACHER，且其 {@code users.college_id} 与课程所属学院一致（2A）；</li>
- *     <li>名单/成绩：仅该教学班主讲可读；管理员按治理只读放行；同课程其他教学班主讲 403。</li>
+ *     <li>名单/成绩：仅该教学班主讲可读；管理员按治理只读放行；同课程其他教学班主讲 403；</li>
+ *     <li>V80 / SC-09：课程协作者可只读查看本课程教学班列表（编辑作业/资源需要选择目标教学班），
+ *         但不进入名单、成绩与教学班治理。</li>
  * </ul>
  */
 @Component
@@ -32,15 +35,21 @@ public class TeachingClassAccessControl {
     private final UserService userService;
     private final TeachingClassMapper teachingClassMapper;
     private final AdminScopeGuard adminScopeGuard;
+    private final CourseTeacherPolicy courseTeacherPolicy;
+    private final CourseCollaborationService collaborationService;
 
     public TeachingClassAccessControl(CourseService courseService,
                                       UserService userService,
                                       TeachingClassMapper teachingClassMapper,
-                                      AdminScopeGuard adminScopeGuard) {
+                                      AdminScopeGuard adminScopeGuard,
+                                      CourseTeacherPolicy courseTeacherPolicy,
+                                      CourseCollaborationService collaborationService) {
         this.courseService = courseService;
         this.userService = userService;
         this.teachingClassMapper = teachingClassMapper;
         this.adminScopeGuard = adminScopeGuard;
+        this.courseTeacherPolicy = courseTeacherPolicy;
+        this.collaborationService = collaborationService;
     }
 
     /**
@@ -154,7 +163,8 @@ public class TeachingClassAccessControl {
     }
 
     /**
-     * 课程下教学班列表的读权限：课程负责人、该课程任一教学班主讲，或按学院收口的管理员。
+     * 课程下教学班列表的读权限：课程负责人、该课程任一教学班主讲、课程协作者（V80 SC-09），
+     * 或按学院收口的管理员。
      */
     public Course assertCanViewCourseClasses(Long courseId, Authentication auth) {
         Course course = requireCourse(courseId);
@@ -172,7 +182,25 @@ public class TeachingClassAccessControl {
         if (leadCount != null && leadCount > 0) {
             return course;
         }
-        throw new BusinessException(ApiCode.FORBIDDEN, "只有课程负责人或该课程教学班主讲可查看教学班");
+        if (collaborationService.isCollaborator(courseId, operatorId)) {
+            return course;
+        }
+        throw new BusinessException(ApiCode.FORBIDDEN, "只有课程负责人、本课程教学班主讲或课程协作者可查看教学班");
+    }
+
+    /**
+     * 是否可见该课程下<b>全部</b>教学班（负责人 / 协作者 / 管理员）；仅教学班主讲只能看本人教学班。
+     */
+    public boolean canViewAllCourseClasses(Course course, Authentication auth) {
+        if (course == null) {
+            return false;
+        }
+        if (isAdmin(auth)) {
+            return true;
+        }
+        Long operatorId = principalId(auth);
+        return Objects.equals(course.getTeacherId(), operatorId)
+                || collaborationService.isCollaborator(course.getId(), operatorId);
     }
 
     /**
@@ -195,23 +223,9 @@ public class TeachingClassAccessControl {
 
     /**
      * 要求目标教师与课程属于同一学院（课程学院为空时回退负责人学院）。
+     * 规则本体见 {@link CourseTeacherPolicy}（主讲指派 / 协作者授权 / 负责人移交共用）。
      */
     public User assertLeadTeacherInCourseCollege(Course course, Long teacherId) {
-        User teacher = teacherId == null ? null : userService.getById(teacherId);
-        if (teacher == null) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "主讲教师不存在：" + teacherId);
-        }
-        if (!RoleConstants.TEACHER.equals(teacher.getRole())) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "主讲必须是教师账号");
-        }
-        Long courseCollegeId = course.getCollegeId();
-        if (courseCollegeId == null && course.getTeacherId() != null) {
-            User owner = userService.getById(course.getTeacherId());
-            courseCollegeId = owner == null ? null : owner.getCollegeId();
-        }
-        if (courseCollegeId == null || !Objects.equals(courseCollegeId, teacher.getCollegeId())) {
-            throw new BusinessException(ApiCode.FORBIDDEN, "只能指派本院教师为该课程主讲");
-        }
-        return teacher;
+        return courseTeacherPolicy.assertTeacherInCourseCollege(course, teacherId, "该课程主讲");
     }
 }

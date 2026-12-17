@@ -26,13 +26,16 @@ public class ResourceAccessSupport {
     private final CourseService courseService;
     private final CourseEnrollmentService courseEnrollmentService;
     private final AdminScopeGuard adminScopeGuard;
+    private final CourseAccessControl courseAccessControl;
 
     public ResourceAccessSupport(CourseService courseService,
                                  CourseEnrollmentService courseEnrollmentService,
-                                 AdminScopeGuard adminScopeGuard) {
+                                 AdminScopeGuard adminScopeGuard,
+                                 CourseAccessControl courseAccessControl) {
         this.courseService = courseService;
         this.courseEnrollmentService = courseEnrollmentService;
         this.adminScopeGuard = adminScopeGuard;
+        this.courseAccessControl = courseAccessControl;
     }
 
     public boolean isAdmin(Authentication auth) {
@@ -75,7 +78,9 @@ public class ResourceAccessSupport {
         }
         if (isTeacher(auth)) {
             Course course = resource.getCourseId() != null ? courseService.getById(resource.getCourseId()) : null;
-            return course != null && userId.equals(course.getTeacherId());
+            return course != null
+                    && (userId.equals(course.getTeacherId())
+                    || courseAccessControl.isCollaborator(course.getId(), userId));
         }
         // 学生：必须是该课程**有效且已审批通过**的成员
         // （修复 2026-09-14：原先只查 is_active，待审批/已驳回的报名记录也能下载资源）
@@ -98,7 +103,7 @@ public class ResourceAccessSupport {
      * 任意已登录用户可枚举任意课程的资源（含 {@code /uploads/<uuid>} 路径），再经
      * {@code /uploads/**}（已受登录保护）直链下载，构成跨课程越权读取。</p>
      * 规则与 {@link #canAccessResource} 对齐：管理员按学院作用域（校级全平台）；
-     * 教师须是该课程 teacherId；学生须 {@code hasApprovedEnrollment}。返回 false 的调用方应返回 403。
+     * 教师须是该课程负责人或课程协作者（V80 SC-09 起）；学生须 {@code hasApprovedEnrollment}。返回 false 的调用方应返回 403。
      */
     public boolean canAccessCourse(Long courseId, Authentication auth) {
         if (courseId == null) {
@@ -113,7 +118,9 @@ public class ResourceAccessSupport {
         }
         if (isTeacher(auth)) {
             Course course = courseService.getById(courseId);
-            return course != null && userId.equals(course.getTeacherId());
+            return course != null
+                    && (userId.equals(course.getTeacherId())
+                    || courseAccessControl.isCollaborator(course.getId(), userId));
         }
         return courseEnrollmentService.hasApprovedEnrollment(userId, courseId);
     }

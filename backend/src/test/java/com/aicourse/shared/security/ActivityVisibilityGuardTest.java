@@ -54,6 +54,8 @@ class ActivityVisibilityGuardTest {
     private CourseAccessControl courseAccessControl;
     @Mock
     private UserService userService;
+    @Mock
+    private com.aicourse.course.domain.CourseCollaborationService collaborationService;
 
     private ActivityVisibilityGuard guard;
 
@@ -61,7 +63,8 @@ class ActivityVisibilityGuardTest {
     void wireGuard() {
         // DUP-14/15 收敛后：教学班/课程取实体统一走 TeachingClassAccessControl
         TeachingClassAccessControl teachingClassAccessControl =
-                new TeachingClassAccessControl(courseService, userService, teachingClassMapper, adminScopeGuard);
+                new TeachingClassAccessControl(courseService, userService, teachingClassMapper, adminScopeGuard,
+                        new CourseTeacherPolicy(userService), collaborationService);
         guard = new ActivityVisibilityGuard(courseService, enrollmentService, teachingClassMapper,
                 taskTeachingClassMapper, examTeachingClassMapper, adminScopeGuard, courseAccessControl,
                 teachingClassAccessControl);
