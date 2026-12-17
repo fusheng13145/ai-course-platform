@@ -23,6 +23,9 @@ public class QaSourceVO {
     /** 命中的原文片段 */
     private String snippet;
 
+    /** L2-05 句级定位：page / charStart / charEnd / chunkNo / precise（无精确元数据时 precise=false） */
+    private java.util.Map<String, Object> locator;
+
     public QaSourceVO() {
     }
 
@@ -31,5 +34,14 @@ public class QaSourceVO {
         this.documentName = documentName;
         this.relevanceScore = relevanceScore;
         this.snippet = snippet;
+    }
+
+    public QaSourceVO(Long documentId, String documentName, Double relevanceScore, String snippet,
+                      java.util.Map<String, Object> locator) {
+        this.documentId = documentId;
+        this.documentName = documentName;
+        this.relevanceScore = relevanceScore;
+        this.snippet = snippet;
+        this.locator = locator;
     }
 }

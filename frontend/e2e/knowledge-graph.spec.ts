@@ -72,12 +72,13 @@ test('课程图谱：点数/边数与接口一致，点节点能看到它的直�
 
   // ③ 点节点 → 邻居列表条数 = 这张图里与该点相连的边数
   const drawnNames = await kg.locator('.kg-node text').allTextContents()
-  const targets = nodes.filter((node) =>
-    String(node.category ?? '').toUpperCase() !== 'CHAPTER' &&
-    links.some(
-      (link) =>
-        Number(link.source) === Number(node.id) || Number(link.target) === Number(node.id),
-    ),
+  const targets = nodes.filter(
+    (node) =>
+      String(node.category ?? '').toUpperCase() !== 'CHAPTER' &&
+      links.some(
+        (link) =>
+          Number(link.source) === Number(node.id) || Number(link.target) === Number(node.id),
+      ),
   )
   const target = targets.find((node) => drawnNames.includes(node.name)) ?? targets[0]
   expect(target, '这张图里没有任何带连边的节点').toBeTruthy()
@@ -110,9 +111,10 @@ test('课程图谱：点数/边数与接口一致，点节点能看到它的直�
     (sum, text) => sum + Number(text.match(/（(\d+)）$/)?.[1] ?? 0),
     0,
   )
-  expect(headerSum, `分组标题 ${groupHeaders.join(' / ')} 的计数与列表条数 ${neighbourCount} 不一致`).toBe(
-    neighbourCount,
-  )
+  expect(
+    headerSum,
+    `分组标题 ${groupHeaders.join(' / ')} 的计数与列表条数 ${neighbourCount} 不一致`,
+  ).toBe(neighbourCount)
 
   // 力导向下点到的可能不是预想的那颗点，以面板实际选中的节点为准再对账
   const selectedName = (await page.locator('.kg-detail-name').innerText()).trim()

@@ -41,6 +41,9 @@
             <span class="sa-source-copy">
               <b>{{ source.documentName || `资料 ${sourceIndex + 1}` }}</b>
               <span v-if="source.snippet">{{ source.snippet }}</span>
+              <span v-if="source.locator" class="sa-source-locator">
+                {{ locatorLabel(source.locator) }}
+              </span>
             </span>
             <span v-if="source.relevanceScore != null" class="sa-source-score">
               {{ formatScore(source.relevanceScore) }}
@@ -92,6 +95,23 @@ function formatScore(value: number): string {
   const score = Number(value)
   if (!Number.isFinite(score)) return ''
   return score <= 1 ? score.toFixed(2) : String(Math.round(score))
+}
+
+function locatorLabel(locator: {
+  page?: number | null
+  charStart?: number
+  charEnd?: number
+  chunkNo?: number
+  precise?: boolean
+}): string {
+  const page = locator.page
+  if (page != null) return `第 ${page} 页`
+  if (locator.charStart != null && locator.charEnd != null) {
+    return locator.precise
+      ? `第 ${locator.charStart}–${locator.charEnd} 字`
+      : `第 ${locator.chunkNo ?? 1} 段`
+  }
+  return locator.chunkNo != null ? `第 ${locator.chunkNo} 段` : ''
 }
 </script>
 
@@ -258,6 +278,13 @@ function formatScore(value: number): string {
   color: var(--ink-2);
   font-size: var(--fs-meta);
 }
+.sa-source-locator {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+
 .sa-sources {
   display: flex;
   flex-direction: column;

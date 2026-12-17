@@ -58,6 +58,9 @@ public class AutoComposeDTO {
      */
     private List<String> knowledgePointNames;
 
+    /** 试卷题目最低区分度（可选；如 0.3，仅保留 discrimination >= 阈值的题目，无统计值的题不入选） */
+    private BigDecimal minDiscrimination;
+
     // Getters and Setters
 
 }

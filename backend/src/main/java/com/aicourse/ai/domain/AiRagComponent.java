@@ -80,7 +80,7 @@ public class AiRagComponent {
         List<QaSourceVO> sources = new ArrayList<>();
         for (RagSource source : results) {
             sources.add(new QaSourceVO(source.documentId(), source.documentName(),
-                    source.relevanceScore(), source.snippet()));
+                    source.relevanceScore(), source.snippet(), source.locator()));
         }
         sources.addAll(evidence.pointSources(matched));
         return new QaAnswerVO(raw, sources, ContractPaths.MODE_ENGINE);

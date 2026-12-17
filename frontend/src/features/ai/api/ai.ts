@@ -124,6 +124,14 @@ export interface QaSourcePayload {
   documentName?: string
   relevanceScore?: number
   snippet?: string
+  /** L2-05 句级定位：page / charStart / charEnd / chunkNo / precise */
+  locator?: {
+    page?: number | null
+    charStart?: number
+    charEnd?: number
+    chunkNo?: number
+    precise?: boolean
+  }
 }
 
 /**

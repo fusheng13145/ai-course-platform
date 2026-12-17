@@ -6,7 +6,9 @@
     @update:open="emit('update:open', $event)"
   >
     <blockquote v-if="snippet?.trim()" class="preview-cite">
-      <span>引用片段</span>
+      <span
+        >引用片段<template v-if="locatorText"> · {{ locatorText }}</template></span
+      >
       <p>{{ snippet }}</p>
     </blockquote>
     <div class="preview-shell">
@@ -69,15 +71,34 @@ import { computed, ref, watch } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
 import { downloadResourceFile } from '@/features/resource/utils/resourceFiles'
 import { useUi } from '../../../design/composables/ui'
-import { useResourcePreview, type PreviewResource } from '../../resource/composables/useResourcePreview'
+import {
+  useResourcePreview,
+  type PreviewResource,
+} from '../../resource/composables/useResourcePreview'
 
 const props = defineProps<{
   open: boolean
   resource: PreviewResource | null
   /** 从 AI 引用打开时置顶命中的原文片段，省去在整份资料里翻找。 */
   snippet?: string
+  locator?: {
+    page?: number | null
+    charStart?: number
+    charEnd?: number
+    chunkNo?: number
+    precise?: boolean
+  }
 }>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
+
+const locatorText = computed(() => {
+  const l = props.locator
+  if (!l) return ''
+  if (l.page != null) return `第 ${l.page} 页`
+  if (l.charStart != null && l.charEnd != null)
+    return l.precise ? `第 ${l.charStart}–${l.charEnd} 字` : `第 ${l.chunkNo ?? 1} 段`
+  return l.chunkNo != null ? `第 ${l.chunkNo} 段` : ''
+})
 const ui = useUi()
 // 取数与类型识别在 useResourcePreview（章节学习页内嵌同一份）
 const { loading, error, objectUrl, frameHtml, kind, load, reset } = useResourcePreview()

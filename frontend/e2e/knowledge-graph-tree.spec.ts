@@ -194,8 +194,14 @@ test('层次树：默认收起、全部展开/收起与固定根节点互控', a
   const treeCanvas = page.locator('.kg-echarts.is-tree canvas')
   await expect(treeCanvas).toBeVisible({ timeout: 15000 })
 
-  const chapterOne = page.locator('.kg-chapter-index-main').filter({ hasText: '第1章 引论' }).first()
-  const chapterTwo = page.locator('.kg-chapter-index-main').filter({ hasText: '第2章 算法' }).first()
+  const chapterOne = page
+    .locator('.kg-chapter-index-main')
+    .filter({ hasText: '第1章 引论' })
+    .first()
+  const chapterTwo = page
+    .locator('.kg-chapter-index-main')
+    .filter({ hasText: '第2章 算法' })
+    .first()
   const collapseAll = page.getByRole('button', { name: '全部收起' })
   const expandAll = page.getByRole('button', { name: '全部展开' })
 
@@ -416,7 +422,8 @@ test('全景：节点等大、标签完整，并可逐层返回', async ({ page 
     .getByRole('button', { name: '返回全景' })
     .evaluate((el) => (el as HTMLButtonElement).click())
   await expect(focusPicker).toContainText('全部章节')
-  await expect(goBack).toHaveCount(0)})
+  await expect(goBack).toHaveCount(0)
+})
 test('全景：标签可点击，悬停聚焦邻居并平滑进入节点', async ({ page }) => {
   await mockCourseGraph(page)
   await page.goto(`/student/courses/${COURSE_ID}/graph`, { waitUntil: 'domcontentloaded' })
@@ -571,16 +578,14 @@ test('章节图谱：下钻后保持当前视图并可返回上一层', async ({
 
   // 再换一个根章节：面板里根节点默认可见，挑一个不是第1章的
   await chapterPicker.click()
-  const rootNames = await panel
-    .locator('.chapter-tree-row')
-    .evaluateAll((rows) =>
-      rows
-        .filter((row) => (row as HTMLElement).style.paddingLeft === '6px')
-        .map((row) => {
-          const pick = row.querySelector('.chapter-pick') as HTMLElement | null
-          return (pick?.innerText ?? '').split('\n')[0].trim()
-        }),
-    )
+  const rootNames = await panel.locator('.chapter-tree-row').evaluateAll((rows) =>
+    rows
+      .filter((row) => (row as HTMLElement).style.paddingLeft === '6px')
+      .map((row) => {
+        const pick = row.querySelector('.chapter-pick') as HTMLElement | null
+        return (pick?.innerText ?? '').split('\n')[0].trim()
+      }),
+  )
   const nextChapterName = rootNames.find((name) => name && name !== '第1章 引论')
   expect(nextChapterName, '模拟图里没有第二个章节可选').toBeTruthy()
   await panel.locator('.chapter-pick').filter({ hasText: nextChapterName! }).first().click()

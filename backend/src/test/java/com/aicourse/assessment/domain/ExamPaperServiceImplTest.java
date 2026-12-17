@@ -588,4 +588,29 @@ class ExamPaperServiceImplTest {
         assertEquals(new BigDecimal("10"), r.getTotalScore());
         verify(examPaperMapper).insert(any(ExamPaper.class));
     }
+
+    @Test
+    @DisplayName("autoCompose 区分度阈值过滤低区分度题目")
+    void compose_minDiscrimination_filters() {
+        Question low = q(1L, "SINGLE", new BigDecimal("5"), null);
+        low.setDiscrimination(new BigDecimal("0.40"));
+        Question high = q(2L, "SINGLE", new BigDecimal("5"), null);
+        high.setDiscrimination(new BigDecimal("0.10"));
+        when(questionService.list(any(Wrapper.class))).thenReturn(List.of(low, high));
+        AutoComposeDTO d = baseDto();
+        d.setMinDiscrimination(new BigDecimal("0.30"));
+        ExamPaper r = service.autoComposeExamPaper(d, 99L);
+        assertEquals(1, r.getQuestionCount());
+    }
+
+    @Test
+    @DisplayName("autoCompose 无可达区分度阈值题目抛异常")
+    void compose_minDiscrimination_emptyRejected() {
+        Question q = q(1L, "SINGLE", new BigDecimal("5"), null);
+        q.setDiscrimination(new BigDecimal("0.10"));
+        when(questionService.list(any(Wrapper.class))).thenReturn(List.of(q));
+        AutoComposeDTO d = baseDto();
+        d.setMinDiscrimination(new BigDecimal("0.30"));
+        assertThrows(BusinessException.class, () -> service.autoComposeExamPaper(d, 99L));
+    }
 }

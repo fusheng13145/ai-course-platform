@@ -77,6 +77,9 @@ public class Question {
      */
     private BigDecimal correctRate;
 
+    /** 区分度（-1~1，考试分析回写；自动组卷可按 minDiscrimination 过滤） */
+    private BigDecimal discrimination;
+
     /**
      * 所属课程ID
      */

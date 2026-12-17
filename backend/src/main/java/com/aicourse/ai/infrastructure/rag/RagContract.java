@@ -88,7 +88,11 @@ public interface RagContract {
 
     /** 召回来源（引用片段）。 */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record RagSource(Long documentId, String documentName, Double relevanceScore, String snippet) {
+    record RagSource(Long documentId, String documentName, Double relevanceScore, String snippet,
+                      java.util.Map<String, Object> locator) {
+        public RagSource(Long documentId, String documentName, Double relevanceScore, String snippet) {
+            this(documentId, documentName, relevanceScore, snippet, null);
+        }
     }
 
     /** 问答结果（数据结构定义）。 */

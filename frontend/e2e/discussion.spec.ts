@@ -36,10 +36,9 @@ test.describe('课程讨论得分（真栈）', () => {
 
       const replyIds: number[] = []
       for (const content of ['第一条回复', '第二条回复']) {
-        const replyResp = await studentCtx.request.post(
-          `/api/discussion/topic/${topicId}/reply`,
-          { data: { content } },
-        )
+        const replyResp = await studentCtx.request.post(`/api/discussion/topic/${topicId}/reply`, {
+          data: { content },
+        })
         expect(replyResp.status()).toBe(200)
         const replyBody = await replyResp.json()
         replyIds.push(Number(replyBody?.data?.id))
@@ -55,9 +54,7 @@ test.describe('课程讨论得分（真栈）', () => {
       }
 
       // ③ 学生本人接口：质量分 85、2 条已评分；参与分按课程话题基数计算
-      const statsResp = await studentCtx.request.get(
-        `/api/discussion/course/${COURSE_ID}/my-stats`,
-      )
+      const statsResp = await studentCtx.request.get(`/api/discussion/course/${COURSE_ID}/my-stats`)
       expect(statsResp.status()).toBe(200)
       const stats = (await statsResp.json())?.data
       expect(stats?.qualityScore).toBe(85)

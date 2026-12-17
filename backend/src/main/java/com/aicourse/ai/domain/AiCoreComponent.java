@@ -407,7 +407,7 @@ public class AiCoreComponent {
                 continue;
             }
             list.add(new QaSourceVO(source.documentId(), source.documentName(),
-                    source.relevanceScore(), source.snippet()));
+                    source.relevanceScore(), source.snippet(), source.locator()));
         }
         return list;
     }

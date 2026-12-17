@@ -476,8 +476,17 @@ public class ExamPaperServiceImpl extends ServiceImpl<ExamPaperMapper, ExamPaper
                     dto.getCourseId(), targetKP.size(), kpQuestions.size(), allQuestions.size());
         }
 
+        if (dto.getMinDiscrimination() != null) {
+            BigDecimal min = dto.getMinDiscrimination();
+            allQuestions = new ArrayList<>(allQuestions.stream()
+                    .filter(q -> q.getDiscrimination() != null && q.getDiscrimination().compareTo(min) >= 0)
+                    .toList());
+        }
+
         if (allQuestions.isEmpty()) {
-            throw new BusinessException("该课程暂无可用题目，请先录入题库");
+            throw new BusinessException(dto.getMinDiscrimination() != null
+                    ? "没有满足区分度阈值的可用题目，请降低阈值或补充题目"
+                    : "该课程暂无可用题目，请先录入题库");
         }
 
         Map<String, List<Question>> questionsByType = allQuestions.stream()

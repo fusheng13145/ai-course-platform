@@ -250,6 +250,7 @@
       v-model:open="previewOpen"
       :resource="previewResource"
       :snippet="previewSnippet"
+      :locator="previewLocator"
     />
   </section>
 </template>
@@ -366,6 +367,7 @@ const latestSources = computed(() => {
 const previewOpen = ref(false)
 const previewResource = ref<{ id: number | string; fileName?: string } | null>(null)
 const previewSnippet = ref('')
+const previewLocator = ref<QaSourcePayload['locator']>(undefined)
 let resourceCourseId = 0
 let resourceCache: Array<{ id: number | string; fileName?: string }> = []
 
@@ -831,6 +833,7 @@ async function openSource(source: QaSourcePayload) {
       const resource = await resolveResource(documentName)
       if (resource) {
         previewSnippet.value = String(source.snippet || '')
+        previewLocator.value = source.locator
         previewResource.value = resource
         previewOpen.value = true
         return
