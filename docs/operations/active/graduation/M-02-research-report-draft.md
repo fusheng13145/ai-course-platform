@@ -22,7 +22,7 @@
 
 ### 3.1 知识图谱
 - 4178 生产快照（`tools/evaluation/source/computer-network-4178/`）：563 节点、2094 关系、10 章节、384 条章节挂接。
-- 质量门禁 `tools/db/kg-quality-report.py`（当前报告见 `tools/evaluation/source/computer-network-4178/quality-report.{md,json}`）：P0=0（无重复 ID/悬空边/自环/重复三元组/先修环）、P1=3 类（75 未挂接、36 BELONGS_TO 非章节、42 语义孤立）、P2=1（章节级先修边），门禁 PASS。现有 `docs/operations/active/kg-adjudication-4178.md` 仍是基于旧快照的 155 条，需修复脚本路径后按生产图重生成再交教师签收。
+- 质量门禁 `tools/db/kg-quality-report.py`（当前报告见 `tools/evaluation/source/computer-network-4178/quality-report.{md,json}`）：P0=0（无重复 ID/悬空边/自环/重复三元组/先修环）、P1=3 类（75 未挂接、36 BELONGS_TO 非章节、42 语义孤立）、P2=1（章节级先修边），门禁 PASS。154 条逐条裁决清单已按生产图重生成并与质量报告计数一致，待教师签收。
 - 边界：不能宣称“知识图谱已构建/IREM 已实现”；IREM 关系判定仍需人工抽检。
 
 ### 3.2 RAG 与防幻觉

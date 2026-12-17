@@ -1,8 +1,8 @@
 # 《计算机网络》4178 图谱 P1/P2 逐条裁决清单（供教师/负责人打勾）
 
 > 生成时间：2026-12-17｜脚本：`tools/evaluation/kg-adjudication-4178.py`
-> 数据源：`tools/course/fixtures/knowledge-graph/computer-network-4178/`（只读基准，本次未改动）
-> 与质量报告一致性已校验：P1 3 类共 75 + 36 + 42 条，P2 2 类共 1 + 1 条，与 `data/kg-audit/computer-network-4178/quality-report.json` 计数一致。
+> 数据源：`tools/evaluation/source/computer-network-4178/`（生产快照只读，本次未改动）
+> 与质量报告一致性已校验：P1 3 类共 75 + 36 + 42 条，P2 1 类共 1 条，与 `tools/evaluation/source/computer-network-4178/quality-report.json` 计数一致。
 > **AI 参考处理列只是建议，不是教师裁决**；教师需在“教师判定”栏填写（如：补挂/下线/改边/删除/保留），签字后清单才可作为 K-02 验收证据。
 
 ## 汇总
@@ -12,7 +12,6 @@
 | NODE_UNATTACHED | P1 | 75 | 叶子知识点未挂接任何章节 |
 | BELONGS_TO_NON_CHAPTER | P1 | 36 | BELONGS_TO 目标不是 CHAPTER/MODULE |
 | NODE_SEMANTIC_ISOLATED | P1 | 42 | 语义图中孤立（无先修/相关/包含边） |
-| NAME_DUPLICATE_CROSS_TYPE | P2 | 1 | 跨类型同名节点组 |
 | CHAPTER_LEVEL_PREREQ | P2 | 1 | 章节→章节先修边 |
 
 ## 一、未挂接章节的知识点（75 条）
@@ -183,13 +182,7 @@
 | 41 | 7100399 | 调频(FM) | CONCEPT | AI参考：补语义边或下线 |  |  |
 | 42 | 7100400 | 带通调制 | CONCEPT | AI参考：补语义边或下线 |  |  |
 
-## 四、跨类型同名节点（1 组）
-
-| # | 名称 | 节点 | AI参考处理 | 教师判定 | 备注 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 路由算法与协议 | 7000025(MODULE)、7100004(CHAPTER) | AI参考：确认是否正常模块/章节结构或合并 |  |  |
-
-## 五、章节级先修边（1 条）
+## 四、章节级先修边（1 条）
 
 | # | 关系ID | 源章节 -> 目标章节 | AI参考处理 | 教师判定 | 备注 |
 | --- | --- | --- | --- | --- | --- |

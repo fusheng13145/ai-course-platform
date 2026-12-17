@@ -9,7 +9,7 @@
 | 3 | 我们的方案 | 知识图谱 + RAG + LLM 三位一体；三端（学生/教师/管理） | 架构图（系统架构设计） |
 | 4 | 系统架构 | Vue 5173 → API 8080 → EngineHub 8600；Neo4j / MySQL / Redis / MinIO / Ollama | `docs/系统架构设计.md` |
 | 5 | 知识图谱数据 | 4178：563 节点、2094 关系、10 章节、384 挂接；教材语料 9 章 514,073 字 | `tools/evaluation/source/computer-network-4178/quality-report.json` |
-| 6 | 图谱质量门禁 | P0=0；P1 3 类（75/36/42）、P2 2 类；逐条裁决清单待教师签收 | `kg-quality-report.py`、`kg-adjudication-4178.md` |
+| 6 | 图谱质量门禁 | P0=0；P1 3 类（75/36/42）、P2 1 类（1）；154 条逐条裁决清单已按生产图重生成，待教师签收 | `kg-quality-report.py`、`kg-adjudication-4178.md` |
 | 7 | 知识问答与防幻觉 | 检索来源引用、可溯源；不确定如实说不知道；降级契约 HTTP 503/纯 LLM 回退 | `RagEngineModeTest` 等 |
 | 8 | 薄弱点诊断 | 答题记录→图谱节点→先修/相关聚合，依据可见（红线 2） | 代码与测试 |
 | 9 | 工程实现 | 后端 5420 例 0 失败；覆盖率 LINE 90.67% / BRANCH 77.42%；SpotBugs 0；ArchUnit 32 | `docs/测试文档.md` §2（2026-12-17） |

@@ -11,9 +11,9 @@ K-02 图谱验收的证据。
 
 检查口径
 --------
-- 输入是 ``tools/course/fixtures/knowledge-graph/<course>/`` 的四个文件：
+- 输入是 ``tools/evaluation/source/computer-network-4178/`` 的四个文件：
   ``knowledge-points.json`` / ``relations.json`` / ``chapter-points.json`` /
-  ``chapters.json``；这是当前唯一权威的 4178 数据包。
+  ``chapters.json``（其他课程用 ``--package`` 显式传入）；4178 生产快照是当前权威数据包。
 - **P0 结构缺陷**：ID 非法/重复、端点缺失、自环、同三元组重复、先修环、空名称。
   任一项 >0 即判门禁失败（导入会丢边、覆盖节点或形成循环依赖）。
 - **P1 教学可用性债**：叶子知识点未挂章节、``BELONGS_TO`` 指向非章节/模块、
@@ -25,7 +25,7 @@ K-02 图谱验收的证据。
 用法
 ----
     python tools/db/kg-quality-report.py
-    python tools/db/kg-quality-report.py --package tools/course/fixtures/knowledge-graph/computer-network-4178
+    python tools/db/kg-quality-report.py --package tools/course/fixtures/knowledge-graph/data-structures-4343
     python tools/db/kg-quality-report.py --neo4j            # 加运行态对照
     python tools/db/kg-quality-report.py --strict           # P1 也判失败
 
@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PACKAGE = ROOT / "tools" / "course" / "fixtures" / "knowledge-graph" / "computer-network-4178"
+DEFAULT_PACKAGE = ROOT / "tools" / "evaluation" / "source" / "computer-network-4178"
 DEFAULT_OUT_ROOT = ROOT / "data" / "kg-audit"
 
 REQUIRED_FILES = (

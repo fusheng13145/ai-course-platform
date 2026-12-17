@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `kg-annotation-4178.md` | K-01 知识图谱标注模板（114 条） | 待真人评分；AI 预填仅参考 |
 | `kg-annotation-4178-ai-prefill.md` | K-01 AI 预填参考 | 不计入指标，不得冒充真人 |
-| `kg-adjudication-4178.md` | K-02 逐条裁决清单 | 基于旧快照，需按生产图复核 |
+| `kg-adjudication-4178.md` | K-02 逐条裁决清单（154 条，2026-12-17 按生产快照重生成） | 待教师逐条裁决签收 |
 | `kpi-measurement-report-4178-draft.md` | K-01 三指标报告草稿 | 数值留空待实测 |
 | `satisfaction-survey-4178.md` | K-01 满意度问卷模板（S01–S40） | 待真人填写 |
 | `k05-textbook-main-table-runbook.md` | K-05 教材主表接入手册 | 生产已执行，保留复核/回滚路线 |

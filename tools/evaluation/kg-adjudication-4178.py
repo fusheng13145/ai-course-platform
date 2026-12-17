@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""从 4178 数据包重算 K-02 教学可用性问题的逐条清单，生成教师/负责人裁决表。
-仅读取 demo-data 只读基准，不改数据包。
+"""从 4178 生产快照重算 K-02 教学可用性问题的逐条清单，生成教师/负责人裁决表。
+仅读取生产快照（tools/evaluation/source/computer-network-4178），不改数据包。
 输出：
   docs/operations/active/kg-adjudication-4178.md
   tools/evaluation/kg-adjudication-4178.csv
@@ -12,12 +12,13 @@ import csv
 import importlib.util
 import json
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / "tools" / "course" / "fixtures" / "knowledge-graph" / "computer-network-4178"
-SCRIPT = ROOT / "scripts" / "kg-quality-report.py"
-OUT_MD = ROOT / "docs" / "operations" / "calibration" / "kg-adjudication-4178.md"
+PKG = ROOT / "tools" / "evaluation" / "source" / "computer-network-4178"
+SCRIPT = ROOT / "tools" / "db" / "kg-quality-report.py"
+OUT_MD = ROOT / "docs" / "operations" / "active" / "kg-adjudication-4178.md"
 OUT_CSV = ROOT / "tools" / "evaluation" / "kg-adjudication-4178.csv"
 
 NOISE_HINTS = {"格式", "服务", "分组", "协议", "网络", "数据", "路由", "消息", "线路", "接口", "系统"}
@@ -94,8 +95,14 @@ def main() -> None:
         "NAME_DUPLICATE_CROSS_TYPE": len(dup_cross),
         "CHAPTER_LEVEL_PREREQ": len(chap_prereq),
     }
+    report_path = PKG / "quality-report.json"
+    disk_issues = {}
+    if report_path.is_file():
+        disk_issues = {i["code"]: i["count"] for i in json.loads(report_path.read_text(encoding="utf-8"))["issues"]}
     for code, cnt in checks.items():
-        assert issues.get(code, {}).get("count") == cnt, (code, cnt, issues.get(code, {}).get("count"))
+        assert issues.get(code, {}).get("count", 0) == cnt, (code, cnt, issues.get(code, {}).get("count", 0))
+        if report_path.is_file():
+            assert disk_issues.get(code, 0) == cnt, (code, cnt, disk_issues.get(code, 0), str(report_path))
 
     def hint_unattached(n):
         if len(n["name"]) <= 3 or n["name"] in NOISE_HINTS:
@@ -133,25 +140,38 @@ def main() -> None:
         for row in rows:
             w.writerow(row + ["", ""])
 
+    p1_issues = [i for i in report["issues"] if i["severity"] == "P1"]
+    p2_issues = [i for i in report["issues"] if i["severity"] == "P2"]
+    p1_text = " + ".join(str(i["count"]) for i in p1_issues) or "0"
+    p2_text = " + ".join(str(i["count"]) for i in p2_issues) or "0"
+    desc = {
+        "NODE_UNATTACHED": "叶子知识点未挂接任何章节",
+        "BELONGS_TO_NON_CHAPTER": "BELONGS_TO 目标不是 CHAPTER/MODULE",
+        "NODE_SEMANTIC_ISOLATED": "语义图中孤立（无先修/相关/包含边）",
+        "NAME_DUPLICATE_CROSS_TYPE": "跨类型同名节点组",
+        "CHAPTER_LEVEL_PREREQ": "章节→章节先修边",
+    }
+    p1_code_count = len(p1_issues)
+    p2_code_count = len(p2_issues)
+    pkg_rel = PKG.relative_to(ROOT).as_posix()
+    report_rel = report_path.relative_to(ROOT).as_posix() if report_path.is_file() else pkg_rel + "/quality-report.json"
     lines = [
         "# 《计算机网络》4178 图谱 P1/P2 逐条裁决清单（供教师/负责人打勾）",
         "",
-        "> 生成时间：2026-12-17｜脚本：`tools/evaluation/kg-adjudication-4178.py`",
-        "> 数据源：`tools/course/fixtures/knowledge-graph/computer-network-4178/`（只读基准，本次未改动）",
-        f"> 与质量报告一致性已校验：P1 3 类共 {len(unattached)} + {len(bad_belongs)} + {len(isolated)} 条，P2 2 类共 {len(dup_cross)} + {len(chap_prereq)} 条，与 `data/kg-audit/computer-network-4178/quality-report.json` 计数一致。",
+        f"> 生成时间：{date.today().isoformat()}｜脚本：`tools/evaluation/kg-adjudication-4178.py`",
+        f"> 数据源：`{pkg_rel}/`（生产快照只读，本次未改动）",
+        f"> 与质量报告一致性已校验：P1 {p1_code_count} 类共 {p1_text} 条，P2 {p2_code_count} 类共 {p2_text} 条，与 `{report_rel}` 计数一致。",
         "> **AI 参考处理列只是建议，不是教师裁决**；教师需在“教师判定”栏填写（如：补挂/下线/改边/删除/保留），签字后清单才可作为 K-02 验收证据。",
         "",
         "## 汇总",
         "",
         "| 问题代码 | 级别 | 条数 | 说明 |",
         "| --- | --- | ---: | --- |",
-        f"| NODE_UNATTACHED | P1 | {len(unattached)} | 叶子知识点未挂接任何章节 |",
-        f"| BELONGS_TO_NON_CHAPTER | P1 | {len(bad_belongs)} | BELONGS_TO 目标不是 CHAPTER/MODULE |",
-        f"| NODE_SEMANTIC_ISOLATED | P1 | {len(isolated)} | 语义图中孤立（无先修/相关/包含边） |",
-        f"| NAME_DUPLICATE_CROSS_TYPE | P2 | {len(dup_cross)} | 跨类型同名节点组 |",
-        f"| CHAPTER_LEVEL_PREREQ | P2 | {len(chap_prereq)} | 章节→章节先修边 |",
-        "",
     ]
+    for issue in report["issues"]:
+        if issue["count"] > 0:
+            lines.append(f"| {issue['code']} | {issue['severity']} | {issue['count']} | {desc.get(issue['code'], issue.get('message', ''))} |")
+    lines.append("")
 
     def table(title, header, data):
         ncols = header.count("|") - 1
@@ -160,40 +180,52 @@ def main() -> None:
         out.append("")
         return out
 
-    lines += table(
-        "一、未挂接章节的知识点（75 条）",
-        "| # | 知识点ID | 名称 | 类型 | 父ID | AI参考处理 | 教师判定 | 备注 |",
-        [f"| {i} | {n['id']} | {n['name']} | {n['type']} | {n['parent_id']} | {hint_unattached(n)} |  |  |"
-         for i, n in enumerate(sorted(unattached, key=lambda x: x["id"] or 0), 1)],
-    )
-    lines += table(
-        "二、BELONGS_TO 目标非章节/模块（36 条）",
-        "| # | 关系ID | 源 -> 目标 | 目标类型 | AI参考处理 | 教师判定 | 备注 |",
-        [f"| {i} | {r['id']} | {node_by_id.get(r['source_id'], {}).get('name', r['source_id'])} -> "
-         f"{node_by_id.get(r['target_id'], {}).get('name', r['target_id'])} | "
-         f"{node_by_id.get(r['target_id'], {}).get('type')} | AI参考：改指所属章节/模块或删除此边 |  |  |"
-         for i, r in enumerate(sorted(bad_belongs, key=lambda x: x["id"] or 0), 1)],
-    )
-    lines += table(
-        "三、语义孤立的叶子知识点（42 条）",
-        "| # | 知识点ID | 名称 | 类型 | AI参考处理 | 教师判定 | 备注 |",
-        [f"| {i} | {n['id']} | {n['name']} | {n['type']} | AI参考：补语义边或下线 |  |  |"
-         for i, n in enumerate(sorted(isolated, key=lambda x: x["id"] or 0), 1)],
-    )
-    lines += table(
-        "四、跨类型同名节点（1 组）",
-        "| # | 名称 | 节点 | AI参考处理 | 教师判定 | 备注 |",
-        [f"| {i} | {name} | " + "、".join(f"{x['id']}({x['type']})" for x in group) +
-         " | AI参考：确认是否正常模块/章节结构或合并 |  |  |"
-         for i, (name, group) in enumerate(sorted(dup_cross.items()), 1)],
-    )
-    lines += table(
-        "五、章节级先修边（1 条）",
-        "| # | 关系ID | 源章节 -> 目标章节 | AI参考处理 | 教师判定 | 备注 |",
-        [f"| {i} | {r['id']} | {node_by_id.get(r['source_id'], {}).get('name')} -> "
-         f"{node_by_id.get(r['target_id'], {}).get('name')} | AI参考：确为章节顺序则保留为章节级 |  |  |"
-         for i, r in enumerate(chap_prereq, 1)],
-    )
+    section_no = 1
+    if unattached:
+        lines += table(
+            f"{'一二三四五六'[section_no - 1]}、未挂接章节的知识点（{len(unattached)} 条）",
+            "| # | 知识点ID | 名称 | 类型 | 父ID | AI参考处理 | 教师判定 | 备注 |",
+            [f"| {i} | {n['id']} | {n['name']} | {n['type']} | {n['parent_id']} | {hint_unattached(n)} |  |  |"
+             for i, n in enumerate(sorted(unattached, key=lambda x: x["id"] or 0), 1)],
+        )
+        section_no += 1
+    if bad_belongs:
+        lines += table(
+            f"{'一二三四五六'[section_no - 1]}、BELONGS_TO 目标非章节/模块（{len(bad_belongs)} 条）",
+            "| # | 关系ID | 源 -> 目标 | 目标类型 | AI参考处理 | 教师判定 | 备注 |",
+            [f"| {i} | {r['id']} | {node_by_id.get(r['source_id'], {}).get('name', r['source_id'])} -> "
+             f"{node_by_id.get(r['target_id'], {}).get('name', r['target_id'])} | "
+             f"{node_by_id.get(r['target_id'], {}).get('type')} | AI参考：改指所属章节/模块或删除此边 |  |  |"
+             for i, r in enumerate(sorted(bad_belongs, key=lambda x: x["id"] or 0), 1)],
+        )
+        section_no += 1
+    if isolated:
+        lines += table(
+            f"{'一二三四五六'[section_no - 1]}、语义孤立的叶子知识点（{len(isolated)} 条）",
+            "| # | 知识点ID | 名称 | 类型 | AI参考处理 | 教师判定 | 备注 |",
+            [f"| {i} | {n['id']} | {n['name']} | {n['type']} | AI参考：补语义边或下线 |  |  |"
+             for i, n in enumerate(sorted(isolated, key=lambda x: x["id"] or 0), 1)],
+        )
+        section_no += 1
+    if dup_cross:
+        lines += table(
+            f"{'一二三四五六'[section_no - 1]}、跨类型同名节点（{len(dup_cross)} 组）",
+            "| # | 名称 | 节点 | AI参考处理 | 教师判定 | 备注 |",
+            [f"| {i} | {name} | " + "、".join(f"{x['id']}({x['type']})" for x in group) +
+             " | AI参考：确认是否正常模块/章节结构或合并 |  |  |"
+             for i, (name, group) in enumerate(sorted(dup_cross.items()), 1)],
+        )
+        section_no += 1
+    if chap_prereq:
+        lines += table(
+            f"{'一二三四五六'[section_no - 1]}、章节级先修边（{len(chap_prereq)} 条）",
+            "| # | 关系ID | 源章节 -> 目标章节 | AI参考处理 | 教师判定 | 备注 |",
+            [f"| {i} | {r['id']} | {node_by_id.get(r['source_id'], {}).get('name')} -> "
+             f"{node_by_id.get(r['target_id'], {}).get('name')} | AI参考：确为章节顺序则保留为章节级 |  |  |"
+             for i, r in enumerate(chap_prereq, 1)],
+        )
+    if not rows:
+        lines += ["当前无 P1/P2 待裁决项。", ""]
     lines += [
         "## 签收",
         "",

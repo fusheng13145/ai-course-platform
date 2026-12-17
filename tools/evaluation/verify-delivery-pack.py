@@ -58,8 +58,19 @@ def main() -> int:
         filled = sum(1 for r in csv.DictReader(f) if any((r.get(f"判定{x}") or "").strip() for x in "ABC"))
     require(filled == 0, f"kpi-kg sheet has {filled} filled rows (must be 0; AI cannot fill)")
 
-    require(rows(EV / "kg-adjudication-4178.csv") == 155, "kg-adjudication rows != 155")
-    require((ROOT / "docs/operations/active/kg-adjudication-4178.md").is_file(), "missing kg-adjudication md")
+    report_path = EV / "source/computer-network-4178/quality-report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+    expected_adj = sum(
+        int(i.get("count", 0)) for i in report.get("issues", [])
+        if i.get("code") in {"NODE_UNATTACHED", "BELONGS_TO_NON_CHAPTER", "NODE_SEMANTIC_ISOLATED",
+                             "NAME_DUPLICATE_CROSS_TYPE", "CHAPTER_LEVEL_PREREQ"}
+    )
+    adj_rows = rows(EV / "kg-adjudication-4178.csv")
+    require(adj_rows == expected_adj,
+            f"kg-adjudication rows {adj_rows} != quality-report issues {expected_adj}")
+    adj_md = ROOT / "docs/operations/active/kg-adjudication-4178.md"
+    require(adj_md.is_file() and "tools/evaluation/source/computer-network-4178" in adj_md.read_text(encoding="utf-8"),
+            "missing or stale kg-adjudication md")
 
     sv = EV / "survey-responses-4178.csv"
     with sv.open("r", encoding="utf-8-sig", newline="") as f:
@@ -89,7 +100,7 @@ def main() -> int:
         for e in errors:
             print(" -", e)
         return 1
-    print(f"PASS dataset={counts} qa=100 kg_sheet=114 qa_sheet=100 adjudication=155 survey_rows={n_rows} k05_seed=9")
+    print(f"PASS dataset={counts} qa=100 kg_sheet=114 qa_sheet=100 adjudication={adj_rows} survey_rows={n_rows} k05_seed=9")
     return 0
 
 
