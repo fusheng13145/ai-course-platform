@@ -13,6 +13,7 @@ import com.aicourse.assessment.model.Submission;
 import com.aicourse.course.model.Task;
 import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
+import com.aicourse.course.infrastructure.ChapterUnlockStateMapper;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
@@ -73,6 +74,7 @@ class ChapterOutlineComponentTest {
     @Mock private SubmissionService submissionService;
     @Mock private CourseEnrollmentService enrollmentService;
     @Mock private CourseService courseService;
+    @Mock private ChapterUnlockStateMapper unlockStateMapper;
     @Mock private ResourceService resourceService;
     @Mock private TaskService taskService;
     @Mock private QuestionService questionService;
@@ -91,7 +93,7 @@ class ChapterOutlineComponentTest {
         }
         view = new ChapterItemViewComponent(resourceService, taskService, questionService);
         component = new ChapterOutlineComponent(chapterService, reconcileComponent, view, progressMapper,
-                attemptMapper, submissionService, enrollmentService, courseService);
+                attemptMapper, submissionService, enrollmentService, courseService, unlockStateMapper);
 
         chapters.add(chapter(1L, null, 1, true, "<p>旧正文</p>"));
         chapters.add(chapter(2L, null, 2, false, "   "));
@@ -507,6 +509,52 @@ class ChapterOutlineComponentTest {
         List<Map<String, Object>> openRoots = (List<Map<String, Object>>) open.get("chapters");
         assertEquals(false, openRoots.get(1).get("locked"), "关闭顺序解锁后全部可进");
         component.assertChapterUnlocked(STUDENT, COURSE, 4L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    @DisplayName("L2-01 显式解锁模式：MASTERY 阈值/豁免真实拦截章节入口，规则查询与大纲同源")
+    void explicitMasteryAndExemptionGateChapterEntry() {
+        stubStudentRecords();
+        Course course = new Course();
+        course.setSequentialUnlock(false);
+        when(courseService.getById(COURSE)).thenReturn(course);
+        chapters.get(2).setUnlockMode("MASTERY");
+        chapters.get(2).setUnlockThreshold(new BigDecimal("70"));
+        when(unlockStateMapper.selectExemptChapterIds(COURSE, STUDENT)).thenReturn(List.of());
+        when(unlockStateMapper.selectMasteryAverage(COURSE, STUDENT)).thenReturn(0.5);
+
+        // 掌握度 50% < 70%：显式 MASTERY 章节锁定，即使课程级顺序解锁关闭
+        assertEquals(ApiCode.FORBIDDEN, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 3L)).getCode());
+        Map<String, Object> locked = component.chapterAccess(STUDENT, COURSE);
+        assertEquals(50.0, locked.get("masteryAverage"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) locked.get("chapters");
+        Map<String, Object> row3 = rows.stream().filter(r -> Long.valueOf(3L).equals(((Number) r.get("id")).longValue()))
+                .findFirst().orElseThrow();
+        assertEquals("MASTERY", row3.get("mode"));
+        assertEquals(false, row3.get("unlocked"));
+        assertEquals(new BigDecimal("70"), row3.get("unlock_threshold"));
+
+        // 达到阈值即可进入
+        when(unlockStateMapper.selectMasteryAverage(COURSE, STUDENT)).thenReturn(0.7);
+        component.assertChapterUnlocked(STUDENT, COURSE, 3L);
+
+        // 未达阈值但有按学生豁免则放行
+        when(unlockStateMapper.selectMasteryAverage(COURSE, STUDENT)).thenReturn(0.2);
+        assertEquals(ApiCode.FORBIDDEN, assertThrows(BusinessException.class,
+                () -> component.assertChapterUnlocked(STUDENT, COURSE, 3L)).getCode());
+        when(unlockStateMapper.selectExemptChapterIds(COURSE, STUDENT)).thenReturn(List.of(3L));
+        component.assertChapterUnlocked(STUDENT, COURSE, 3L);
+        assertEquals(true, ((List<Map<String, Object>>) component.chapterAccess(STUDENT, COURSE).get("chapters"))
+                .stream().filter(r -> Long.valueOf(3L).equals(((Number) r.get("id")).longValue()))
+                .findFirst().orElseThrow().get("exempt"));
+
+        // 显式 OPEN 章节不受课程级顺序解锁约束；后续 SEQUENTIAL 受前章完成度约束
+        chapters.get(0).setUnlockMode("SEQUENTIAL");
+        chapters.get(2).setUnlockMode("OPEN");
+        when(unlockStateMapper.selectExemptChapterIds(COURSE, STUDENT)).thenReturn(List.of());
+        component.assertChapterUnlocked(STUDENT, COURSE, 3L);
     }
 
     @Test

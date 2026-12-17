@@ -1,5 +1,6 @@
 package com.aicourse.extension.application;
 
+import com.aicourse.course.domain.chapter.ChapterOutlineComponent;
 import com.aicourse.extension.support.FakeJdbc;
 import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.shared.web.exception.BusinessException;
@@ -25,7 +26,8 @@ import static org.mockito.Mockito.*;
 class LearningBacklogServiceTest {
     private final FakeJdbc jdbc = new FakeJdbc();
     private final CourseAccessControl access = mock(CourseAccessControl.class);
-    private final LearningBacklogService service = new LearningBacklogService(jdbc, access, new ObjectMapper());
+    private final ChapterOutlineComponent chapterOutline = mock(ChapterOutlineComponent.class);
+    private final LearningBacklogService service = new LearningBacklogService(jdbc, access, new ObjectMapper(), chapterOutline);
     private final Authentication student = new UsernamePasswordAuthenticationToken(4L, null,
             List.of(new SimpleGrantedAuthority("ROLE_STUDENT")));
     private final Authentication teacher = new UsernamePasswordAuthenticationToken(2L, null,
@@ -157,28 +159,12 @@ class LearningBacklogServiceTest {
         assertEquals(1L, service.setUnlockRule(1L, Map.of("mode", "MASTERY", "threshold", 60), teacher).get("id"));
         assertEquals(1L, service.setUnlockRule(1L, Map.of("mode", "open"), teacher).get("id"));
 
-        List<Map<String, Object>> chapters = List.of(
-                map("id", 1L, "title", "c1", "unlock_mode", null, "unlock_threshold", null),
-                map("id", 2L, "title", "c2", "unlock_mode", "OPEN", "unlock_threshold", null),
-                map("id", 3L, "title", "c3", "unlock_mode", "SEQUENTIAL", "unlock_threshold", null),
-                map("id", 4L, "title", "c4", "unlock_mode", "MASTERY", "unlock_threshold", null),
-                map("id", 5L, "title", "c5", "unlock_mode", "MASTERY", "unlock_threshold", 80));
-        jdbc.onList("FROM course_chapters WHERE course_id=?", chapters);
-        jdbc.onList("FROM chapter_unlock_exemptions", List.of(map("chapter_id", 1L)));
-        jdbc.onMap("SELECT sequential_unlock FROM courses WHERE id=?", map("sequential_unlock", 0));
-        jdbc.onObject("SELECT AVG(CASE status", 0.9);
-        AtomicInteger doneCall = new AtomicInteger();
-        jdbc.onObject("SELECT COUNT(*) FROM chapter_items ci", () -> doneCall.getAndIncrement() % 2 == 0 ? 1 : 0);
-        Map<String, Object> accessOut = service.chapterAccess(1L, student);
-        assertEquals(5, ((List<?>) accessOut.get("chapters")).size());
-        assertEquals(90.0, accessOut.get("masteryAverage"));
-
-        jdbc.onMap("SELECT sequential_unlock FROM courses WHERE id=?", map("sequential_unlock", "true"));
-        jdbc.onObject("SELECT AVG(CASE status", (Object) null);
-        doneCall.set(0);
-        Map<String, Object> seq = service.chapterAccess(1L, student);
-        assertNull(seq.get("masteryAverage"));
-        assertEquals("SEQUENTIAL", ((List<Map<String, Object>>) seq.get("chapters")).get(0).get("mode"));
+        // 规则查询与章节入口共用 ChapterOutlineComponent 同一套判定，不在扩展服务重复实现
+        Map<String, Object> expected = map("courseId", 1L, "chapters", List.of(map("id", 1L, "unlocked", true)),
+                "masteryAverage", 90.0);
+        when(chapterOutline.chapterAccess(4L, 1L)).thenReturn(expected);
+        assertSame(expected, service.chapterAccess(1L, student));
+        verify(chapterOutline).chapterAccess(4L, 1L);
     }
 
     @Test

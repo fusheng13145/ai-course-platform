@@ -11,6 +11,7 @@ import com.aicourse.enrollment.model.CourseEnrollment;
 import com.aicourse.assessment.model.Submission;
 import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.ChapterItemProgressMapper;
+import com.aicourse.course.infrastructure.ChapterUnlockStateMapper;
 import com.aicourse.learning.infrastructure.ChapterQuizAttemptMapper;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
@@ -61,6 +62,7 @@ public class ChapterOutlineComponent {
     private final SubmissionService submissionService;
     private final CourseEnrollmentService enrollmentService;
     private final CourseService courseService;
+    private final ChapterUnlockStateMapper unlockStateMapper;
 
     public ChapterOutlineComponent(CourseChapterService chapterService,
                                    ChapterItemReconcileComponent reconcileComponent,
@@ -69,7 +71,8 @@ public class ChapterOutlineComponent {
                                    ChapterQuizAttemptMapper attemptMapper,
                                    SubmissionService submissionService,
                                    CourseEnrollmentService enrollmentService,
-                                   CourseService courseService) {
+                                   CourseService courseService,
+                                   ChapterUnlockStateMapper unlockStateMapper) {
         this.chapterService = chapterService;
         this.reconcileComponent = reconcileComponent;
         this.view = view;
@@ -78,6 +81,7 @@ public class ChapterOutlineComponent {
         this.submissionService = submissionService;
         this.enrollmentService = enrollmentService;
         this.courseService = courseService;
+        this.unlockStateMapper = unlockStateMapper;
     }
 
     /** 教师 / 管理员视角：全部章节（含未发布）与全部任务点，附班级完成人数。 */
@@ -327,11 +331,52 @@ public class ChapterOutlineComponent {
         result.put("completionPercent", total == 0 ? 0 : Math.round(done * 100.0 / total));
         Course course = courseService.getById(courseId);
         boolean sequentialUnlock = course != null && Boolean.TRUE.equals(course.getSequentialUnlock());
+        List<Long> rawExemptions = userId == null ? null
+                : unlockStateMapper.selectExemptChapterIds(courseId, userId);
+        Set<Long> studentExemptions = rawExemptions == null ? Collections.emptySet() : new HashSet<>(rawExemptions);
+        Double masteryAvg = userId == null ? null : unlockStateMapper.selectMasteryAverage(courseId, userId);
         List<Map<String, Object>> treeNodes = buildTree(tree);
-        applySequentialLocks(treeNodes, sequentialUnlock, chapters);
+        applyUnlockLocks(treeNodes, sequentialUnlock, chapters, studentExemptions, masteryAvg);
         result.put("sequentialUnlock", sequentialUnlock);
+        result.put("masteryAverage", masteryAvg == null ? null : round(masteryAvg * 100));
         result.put("chapters", treeNodes);
         return result;
+    }
+
+    /**
+     * 章节解锁状态平铺视图（L2-01 规则查询）。与 {@link #studentOutline}、{@link #assertChapterUnlocked}
+     * 共用同一套解锁判定，保证「规则查询」与真实入口拦截不会各说各话。
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> chapterAccess(Long userId, Long courseId) {
+        Map<String, Object> outline = studentOutline(userId, courseId);
+        List<Map<String, Object>> flat = new ArrayList<>();
+        flattenChapterAccess(asChapterList(outline.get("chapters")), flat);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("courseId", courseId);
+        out.put("chapters", flat);
+        out.put("masteryAverage", outline.get("masteryAverage"));
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void flattenChapterAccess(List<Map<String, Object>> nodes, List<Map<String, Object>> out) {
+        if (nodes == null) {
+            return;
+        }
+        for (Map<String, Object> node : nodes) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", node.get("id"));
+            row.put("title", node.get("title"));
+            row.put("order_index", node.get("orderIndex"));
+            row.put("unlock_mode", node.get("unlockModeConfigured"));
+            row.put("unlock_threshold", node.get("unlockThreshold"));
+            row.put("mode", node.get("unlockMode"));
+            row.put("unlocked", !Boolean.TRUE.equals(node.get("locked")));
+            row.put("exempt", Boolean.TRUE.equals(node.get("exempt")));
+            out.add(row);
+            flattenChapterAccess(asChapterList(node.get("children")), out);
+        }
     }
 
     /**
@@ -351,13 +396,17 @@ public class ChapterOutlineComponent {
         if (chapter == null || !Objects.equals(chapter.getCourseId(), courseId)) {
             throw new BusinessException(ApiCode.NOT_FOUND, "章节不存在");
         }
-        if (!Boolean.TRUE.equals(course.getSequentialUnlock())) {
+        boolean courseSequential = Boolean.TRUE.equals(course.getSequentialUnlock());
+        boolean explicitMode = chapter.getUnlockMode() != null && !chapter.getUnlockMode().isBlank();
+        if (!courseSequential && !explicitMode) {
             return;
         }
         Map<String, Object> outline = studentOutline(userId, courseId);
         Map<String, Object> node = findChapterNode(asChapterList(outline.get("chapters")), chapterId);
         if (node != null && Boolean.TRUE.equals(node.get("locked"))) {
-            throw new BusinessException(ApiCode.FORBIDDEN, "请先完成上一章节的任务点");
+            Object reason = node.get("lockReason");
+            throw new BusinessException(ApiCode.FORBIDDEN,
+                    reason != null ? String.valueOf(reason) : "章节尚未解锁");
         }
     }
 
@@ -384,36 +433,79 @@ public class ChapterOutlineComponent {
     }
 
     /**
-     * 同级章节顺序解锁：首个章节（或免锁章节）始终可进；其余需前一章节任务点全部完成。
-     * 父章节锁定时，其子章节一并锁定；没有任务点的章节视为已完成，不阻塞后续章节。
+     * 章节解锁门禁（L0-03 + L2-01）：章节级 OPEN/SEQUENTIAL/MASTERY，缺省回退课程级顺序解锁；
+     * 支持旧 {@code unlock_exempt} 与学生级豁免，MASTERY 用课程内学生知识点掌握度均值判断。
+     * 父章节锁定时，其子章节一并锁定；免锁也只在所属层级内生效。
      */
-    private void applySequentialLocks(List<Map<String, Object>> siblings, boolean sequentialUnlock,
-                                      List<CourseChapter> chapters) {
+    private void applyUnlockLocks(List<Map<String, Object>> siblings, boolean courseSequential,
+                                  List<CourseChapter> chapters, Set<Long> studentExemptions,
+                                  Double masteryAvg) {
         if (siblings == null || siblings.isEmpty()) {
             return;
         }
         Map<Long, CourseChapter> byId = chapters.stream()
                 .filter(chapter -> chapter.getId() != null)
                 .collect(Collectors.toMap(CourseChapter::getId, Function.identity(), (a, b) -> a));
-        applySequentialLocks(siblings, sequentialUnlock, byId, true);
+        applyUnlockLocks(siblings, courseSequential, byId, studentExemptions, masteryAvg, true);
     }
 
-    private void applySequentialLocks(List<Map<String, Object>> siblings, boolean sequentialUnlock,
-                                      Map<Long, CourseChapter> chapterById, boolean parentUnlocked) {
+    private void applyUnlockLocks(List<Map<String, Object>> siblings, boolean courseSequential,
+                                  Map<Long, CourseChapter> chapterById, Set<Long> studentExemptions,
+                                  Double masteryAvg, boolean parentUnlocked) {
         boolean previousDone = true;
         for (Map<String, Object> node : siblings) {
             Object rawId = node.get("id");
             Long id = rawId instanceof Number number ? number.longValue() : null;
             CourseChapter chapter = id == null ? null : chapterById.get(id);
-            boolean exempt = chapter != null && Boolean.TRUE.equals(chapter.getUnlockExempt());
-            boolean unlocked = parentUnlocked && (!sequentialUnlock || exempt || previousDone);
+            String mode = resolveUnlockMode(chapter, courseSequential);
+            boolean legacyExempt = chapter != null && Boolean.TRUE.equals(chapter.getUnlockExempt())
+                    && "SEQUENTIAL".equals(mode);
+            boolean exempt = legacyExempt || (id != null && studentExemptions.contains(id));
+            boolean unlocked;
+            if (!parentUnlocked) {
+                unlocked = false;
+            } else if (exempt || "OPEN".equals(mode)) {
+                unlocked = true;
+            } else if ("SEQUENTIAL".equals(mode)) {
+                unlocked = previousDone;
+            } else if ("MASTERY".equals(mode)) {
+                double threshold = chapter != null && chapter.getUnlockThreshold() != null
+                        ? chapter.getUnlockThreshold().doubleValue() : 60.0;
+                unlocked = masteryAvg != null && masteryAvg * 100 >= threshold;
+            } else {
+                unlocked = true;
+            }
             node.put("locked", !unlocked);
-            node.put("lockReason", unlocked ? null : "完成上一章节后解锁");
+            node.put("lockReason", unlocked ? null
+                    : ("MASTERY".equals(mode)
+                    ? "掌握度达到 " + formatThreshold(chapter) + "% 后解锁"
+                    : "完成上一章节后解锁"));
+            node.put("unlockModeConfigured", chapter != null ? chapter.getUnlockMode() : null);
+            node.put("unlockMode", mode);
+            node.put("unlockThreshold", chapter != null ? chapter.getUnlockThreshold() : null);
+            node.put("exempt", exempt);
             boolean selfDone = Boolean.TRUE.equals(node.get("allDone"))
                     || ((Number) node.getOrDefault("taskPointTotal", 0)).intValue() == 0;
-            applySequentialLocks(asChapterList(node.get("children")), sequentialUnlock, chapterById, unlocked);
+            applyUnlockLocks(asChapterList(node.get("children")), courseSequential, chapterById,
+                    studentExemptions, masteryAvg, unlocked);
             previousDone = previousDone && selfDone;
         }
+    }
+
+    private static String resolveUnlockMode(CourseChapter chapter, boolean courseSequential) {
+        String configured = chapter != null ? chapter.getUnlockMode() : null;
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim().toUpperCase(java.util.Locale.ROOT);
+        }
+        return courseSequential ? "SEQUENTIAL" : "OPEN";
+    }
+
+    private static String formatThreshold(CourseChapter chapter) {
+        BigDecimal threshold = chapter != null ? chapter.getUnlockThreshold() : null;
+        if (threshold == null) {
+            return "60";
+        }
+        return threshold.stripTrailingZeros().toPlainString();
     }
 
     /**

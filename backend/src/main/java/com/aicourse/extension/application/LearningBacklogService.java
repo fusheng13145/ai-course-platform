@@ -1,5 +1,6 @@
 package com.aicourse.extension.application;
 
+import com.aicourse.course.domain.chapter.ChapterOutlineComponent;
 import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.exception.BusinessException;
@@ -37,11 +38,14 @@ public class LearningBacklogService {
     private final JdbcTemplate jdbc;
     private final CourseAccessControl access;
     private final ObjectMapper mapper;
+    private final ChapterOutlineComponent chapterOutline;
 
-    public LearningBacklogService(JdbcTemplate jdbc, CourseAccessControl access, ObjectMapper mapper) {
+    public LearningBacklogService(JdbcTemplate jdbc, CourseAccessControl access, ObjectMapper mapper,
+                                  ChapterOutlineComponent chapterOutline) {
         this.jdbc = jdbc;
         this.access = access;
         this.mapper = mapper;
+        this.chapterOutline = chapterOutline;
     }
 
     // ===================== L1-06 章节测验会话化 =====================
@@ -212,44 +216,10 @@ public class LearningBacklogService {
         return jdbc.queryForMap("SELECT id,course_id,title,unlock_mode,unlock_threshold FROM course_chapters WHERE id=?", chapterId);
     }
 
+    /** 与章节入口拦截共用 {@link ChapterOutlineComponent} 的同一套解锁判定（L2-01）。 */
     public Map<String, Object> chapterAccess(Long courseId, Authentication auth) {
         Long sid = (Long) auth.getPrincipal();
-        List<Map<String, Object>> chapters = jdbc.queryForList(
-                "SELECT id,title,order_index,unlock_mode,unlock_threshold FROM course_chapters WHERE course_id=? AND (is_published=1 OR is_published IS NULL) ORDER BY order_index,id", courseId);
-        Map<String, Object> course = jdbc.queryForMap("SELECT sequential_unlock FROM courses WHERE id=?", courseId);
-        boolean sequential = isPublished(course.get("sequential_unlock"));
-        Set<Long> exempt = new HashSet<>();
-        jdbc.queryForList("SELECT chapter_id FROM chapter_unlock_exemptions WHERE course_id=? AND student_id=?", courseId, sid)
-                .forEach(r -> exempt.add(((Number) r.get("chapter_id")).longValue()));
-        Double masteryAvg = jdbc.queryForObject("SELECT AVG(CASE status WHEN 'MASTERED' THEN 1 ELSE 0 END) FROM student_mastery WHERE course_id=? AND student_id=?",
-                Double.class, courseId, sid);
-        List<Map<String, Object>> result = new ArrayList<>();
-        boolean prevDone = true;
-        for (Map<String, Object> ch : chapters) {
-            long cid = ((Number) ch.get("id")).longValue();
-            String mode = ch.get("unlock_mode") == null ? (sequential ? "SEQUENTIAL" : "OPEN") : String.valueOf(ch.get("unlock_mode"));
-            boolean unlocked = exempt.contains(cid) || "OPEN".equals(mode);
-            if (!unlocked && "SEQUENTIAL".equals(mode)) unlocked = prevDone;
-            if (!unlocked && "MASTERY".equals(mode)) {
-                double thr = ch.get("unlock_threshold") == null ? 60 : ((Number) ch.get("unlock_threshold")).doubleValue();
-                unlocked = masteryAvg != null && masteryAvg * 100 >= thr;
-            }
-            Map<String, Object> row = new LinkedHashMap<>(ch);
-            row.put("mode", mode); row.put("unlocked", unlocked); row.put("exempt", exempt.contains(cid));
-            result.add(row);
-            Integer done = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM chapter_items ci WHERE ci.chapter_id=? AND ci.is_task_point=1 AND ci.is_published=1 " +
-                    "AND EXISTS (SELECT 1 FROM chapter_item_progress cip WHERE cip.item_id=ci.id AND cip.student_id=? AND cip.completed=1) " +
-                    "AND NOT EXISTS (SELECT 1 FROM chapter_items ci2 WHERE ci2.chapter_id=? AND ci2.is_task_point=1 AND ci2.is_published=1 " +
-                    "AND NOT EXISTS (SELECT 1 FROM chapter_item_progress cip2 WHERE cip2.item_id=ci2.id AND cip2.student_id=? AND cip2.completed=1))",
-                    Integer.class, cid, sid, cid, sid);
-            prevDone = prevDone && (done != null && done > 0);
-        }
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("courseId", courseId);
-        out.put("chapters", result);
-        out.put("masteryAverage", masteryAvg == null ? null : Math.round(masteryAvg * 10000) / 100.0);
-        return out;
+        return chapterOutline.chapterAccess(sid, courseId);
     }
 
     public Map<String, Object> exemptChapter(Long chapterId, Map<String, Object> body, Authentication auth) {

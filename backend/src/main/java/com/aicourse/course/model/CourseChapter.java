@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import jakarta.validation.constraints.NotBlank;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import lombok.Data;
 
@@ -67,6 +68,19 @@ public class CourseChapter {
      */
     @TableField("unlock_exempt")
     private Boolean unlockExempt;
+
+    /**
+     * 章节解锁方式（V83 L2-01）：OPEN / SEQUENTIAL / MASTERY；为空时回退课程级
+     * {@code sequential_unlock}（开→SEQUENTIAL，关→OPEN）。
+     */
+    @TableField("unlock_mode")
+    private String unlockMode;
+
+    /**
+     * MASTERY 模式的掌握度阈值（0–100，V83 L2-01）；为空时按 60。
+     */
+    @TableField("unlock_threshold")
+    private BigDecimal unlockThreshold;
 
     /**
      * 创建时间（自动填充）
