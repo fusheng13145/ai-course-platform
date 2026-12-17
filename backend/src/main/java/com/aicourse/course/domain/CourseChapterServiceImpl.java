@@ -1,7 +1,7 @@
 package com.aicourse.course.domain;
 
 import com.aicourse.shared.web.ApiCode;
-import com.aicourse.course.domain.CourseCorpusChangedEvent;
+import com.aicourse.course.domain.CourseCorpusEventBus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,7 +13,6 @@ import com.aicourse.shared.security.CourseAccessControl;
 import com.aicourse.course.domain.CourseChapterService;
 import com.aicourse.course.domain.CourseService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,14 +28,14 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
     private static final Logger log = LoggerFactory.getLogger(CourseChapterServiceImpl.class);
 
     private final CourseService courseService;
-    private final ApplicationEventPublisher eventPublisher;
+    private final CourseCorpusEventBus eventBus;
     private final CourseCollaborationService collaborationService;
 
     public CourseChapterServiceImpl(CourseService courseService,
-                                    ApplicationEventPublisher eventPublisher,
+                                    CourseCorpusEventBus eventBus,
                                     CourseCollaborationService collaborationService) {
         this.courseService = courseService;
-        this.eventPublisher = eventPublisher;
+        this.eventBus = eventBus;
         this.collaborationService = collaborationService;
     }
 
@@ -135,7 +134,7 @@ public class CourseChapterServiceImpl extends ServiceImpl<CourseChapterMapper, C
 
     private void publishCorpusChanged(Long courseId, String trigger) {
         if (courseId != null) {
-            eventPublisher.publishEvent(new CourseCorpusChangedEvent(courseId, trigger));
+            eventBus.publish(courseId, trigger);
         }
     }
 }

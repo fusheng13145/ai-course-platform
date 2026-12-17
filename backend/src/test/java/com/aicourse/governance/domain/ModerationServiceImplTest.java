@@ -61,14 +61,14 @@ class ModerationServiceImplTest {
     @Mock
     private com.aicourse.storage.domain.FileStorageService fileStorageService;
     @Mock
-    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private com.aicourse.course.domain.CourseCorpusEventBus eventBus;
 
     private ModerationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
-                userService, operationLogService, fileStorageService, eventPublisher);
+                userService, operationLogService, fileStorageService, eventBus);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), DiscussionReport.class);
     }
 
@@ -248,7 +248,7 @@ class ModerationServiceImplTest {
         assertEquals("resources", data.get("target"));
         // SC-05c：审核动作在事务内，只登记提交后同步，不能在这里直接调用外部引擎。
         assertEquals("DEFERRED", data.get("ragSync"));
-        verify(eventPublisher).publishEvent(any(com.aicourse.course.domain.CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     // ===================== 封禁 / 解封 =====================

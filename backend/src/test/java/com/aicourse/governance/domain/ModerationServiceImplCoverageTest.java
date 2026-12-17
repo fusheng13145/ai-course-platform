@@ -14,7 +14,6 @@ import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.identity.domain.UserService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,14 +44,14 @@ class ModerationServiceImplCoverageTest {
     @Mock private UserService userService;
     @Mock private OperationLogService operationLogService;
     @Mock private FileStorageService fileStorageService;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private com.aicourse.course.domain.CourseCorpusEventBus eventBus;
 
     private ModerationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ModerationServiceImpl(discussionPostMapper, discussionReportMapper, resourceMapper,
-                userService, operationLogService, fileStorageService, eventPublisher);
+                userService, operationLogService, fileStorageService, eventBus);
     }
 
     private DiscussionPost post(Long id, Long authorId, String content) {

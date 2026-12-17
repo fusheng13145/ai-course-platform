@@ -2,7 +2,6 @@ package com.aicourse.course.domain;
 
 import com.aicourse.course.model.Course;
 import com.aicourse.course.model.CourseChapter;
-import com.aicourse.course.domain.CourseCorpusChangedEvent;
 import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.course.infrastructure.CourseChapterMapper;
 import com.aicourse.course.domain.CourseService;
@@ -17,7 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.Serializable;
@@ -46,7 +44,7 @@ class CourseChapterServiceImplTest {
     private CourseChapterMapper courseChapterMapper;
 
     @Mock
-    private ApplicationEventPublisher eventPublisher;
+    private CourseCorpusEventBus eventBus;
 
     @Mock
     private CourseCollaborationService collaborationService;
@@ -59,7 +57,7 @@ class CourseChapterServiceImplTest {
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Course.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), CourseChapter.class);
-        service = new CourseChapterServiceImpl(courseService, eventPublisher, collaborationService);
+        service = new CourseChapterServiceImpl(courseService, eventBus, collaborationService);
         ReflectionTestUtils.setField(service, "baseMapper", courseChapterMapper);
         when(courseChapterMapper.updateById(any(CourseChapter.class))).thenReturn(1);
 
@@ -120,7 +118,7 @@ class CourseChapterServiceImplTest {
         chapter.setTitle("已发布章节");
         chapter.setIsPublished(true);
         service.createChapter(chapter, 1L, true);
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -131,7 +129,7 @@ class CourseChapterServiceImplTest {
         chapter.setTitle("草稿章节");
         chapter.setIsPublished(false);
         service.createChapter(chapter, 1L, true);
-        verify(eventPublisher, never()).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus, never()).publish(any(), any());
     }
 
     // ===================== updateChapter =====================
@@ -180,7 +178,7 @@ class CourseChapterServiceImplTest {
         patch.setIsPublished(false);
         service.updateChapter(1L, patch, 99L, false);
 
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -215,7 +213,7 @@ class CourseChapterServiceImplTest {
         CourseChapter result = service.updateChapter(1L, patch, 99L, false);
 
         assertNull(result);
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -240,7 +238,7 @@ class CourseChapterServiceImplTest {
         patch.setTitle("新标题");
         service.updateChapter(1L, patch, 99L, false);
 
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -265,7 +263,7 @@ class CourseChapterServiceImplTest {
         patch.setContent("新正文");
         service.updateChapter(1L, patch, 99L, false);
 
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -292,7 +290,7 @@ class CourseChapterServiceImplTest {
         patch.setParentId(3L);
         service.updateChapter(1L, patch, 99L, false);
 
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test
@@ -310,7 +308,7 @@ class CourseChapterServiceImplTest {
         patch.setOrderIndex(2);
         service.updateChapter(1L, patch, 99L, false);
 
-        verify(eventPublisher, never()).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus, never()).publish(any(), any());
     }
 
     // ===================== deleteChapter =====================
@@ -333,7 +331,7 @@ class CourseChapterServiceImplTest {
 
         service.deleteChapter(1L, 99L, false);
         verify(courseChapterMapper).deleteById(1L);
-        verify(eventPublisher).publishEvent(any(CourseCorpusChangedEvent.class));
+        verify(eventBus).publish(any(), any());
     }
 
     @Test

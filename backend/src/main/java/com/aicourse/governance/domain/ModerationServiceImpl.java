@@ -12,7 +12,7 @@ import com.aicourse.communication.infrastructure.DiscussionPostMapper;
 import com.aicourse.communication.infrastructure.DiscussionReportMapper;
 import com.aicourse.storage.infrastructure.ResourceMapper;
 import com.aicourse.governance.model.OperationLog;
-import com.aicourse.course.domain.CourseCorpusChangedEvent;
+import com.aicourse.course.domain.CourseCorpusEventBus;
 import com.aicourse.governance.domain.ModerationService;
 import com.aicourse.governance.domain.OperationLogService;
 import com.aicourse.identity.domain.UserService;
@@ -27,7 +27,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.context.ApplicationEventPublisher;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,7 +75,7 @@ public class ModerationServiceImpl implements ModerationService {
     private final UserService userService;
     private final OperationLogService operationLogService;
     private final FileStorageService fileStorageService;
-    private final ApplicationEventPublisher eventPublisher;
+    private final CourseCorpusEventBus eventBus;
 
     public ModerationServiceImpl(DiscussionPostMapper discussionPostMapper,
                                  DiscussionReportMapper discussionReportMapper,
@@ -84,14 +83,14 @@ public class ModerationServiceImpl implements ModerationService {
                                  UserService userService,
                                  OperationLogService operationLogService,
                                  FileStorageService fileStorageService,
-                                 ApplicationEventPublisher eventPublisher) {
+                                 CourseCorpusEventBus eventBus) {
         this.discussionPostMapper = discussionPostMapper;
         this.discussionReportMapper = discussionReportMapper;
         this.resourceMapper = resourceMapper;
         this.userService = userService;
         this.operationLogService = operationLogService;
         this.fileStorageService = fileStorageService;
-        this.eventPublisher = eventPublisher;
+        this.eventBus = eventBus;
     }
 
     // ===================== 列表 =====================
@@ -365,7 +364,7 @@ public class ModerationServiceImpl implements ModerationService {
         data.put("ragSync", "DEFERRED");
         data.put("corpusSyncScheduled", Boolean.TRUE);
         if (courseId != null) {
-            eventPublisher.publishEvent(new CourseCorpusChangedEvent(courseId, trigger));
+            eventBus.publish(courseId, trigger);
         }
     }
 
