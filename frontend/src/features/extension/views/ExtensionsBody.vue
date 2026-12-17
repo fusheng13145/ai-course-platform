@@ -32,14 +32,24 @@
         <div v-if="action.params?.length" class="extension-fields">
           <label v-for="param in action.params" :key="param.key">
             <span>{{ param.label }}</span>
+            <select
+              v-if="param.key === 'courseId' && courseOptions.length"
+              v-model="state(action)[param.key]"
+            >
+              <option value="">请选择课程</option>
+              <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
+                {{ opt.label }}
+              </option>
+            </select>
             <input
+              v-else
               v-model="state(action)[param.key]"
               :inputmode="param.text ? 'text' : 'numeric'"
             />
           </label>
         </div>
         <label v-if="action.body" class="extension-body-input">
-          <span>请求体（JSON）</span>
+          <span>请求参数（JSON，可按字段修改）</span>
           <textarea v-model="state(action).__body" rows="4" spellcheck="false"></textarea>
         </label>
         <pre
@@ -53,12 +63,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import request from '@/shared/api/request'
 import { unwrap } from '@/shared/utils/response'
+import { getAllMyCourses } from '@/features/course/api/course'
 import { useUi } from '@/design/composables/ui'
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type GroupId = 'learning' | 'grade' | 'analytics' | 'platform' | 'admin'
 type Role = 'student' | 'teacher' | 'admin'
 
@@ -79,18 +90,26 @@ interface ActionDef {
   roles?: Role[]
 }
 
+interface CourseOption {
+  id?: number | string
+  name?: string
+  label?: string
+}
+
 const { role } = useUi()
 const activeGroup = ref<GroupId>('learning')
 const busyId = ref('')
 const results = reactive<Record<string, string>>({})
 const errors = reactive<Record<string, boolean>>({})
 const forms = reactive<Record<string, Record<string, string>>>({})
+const courseOptions = ref<Array<{ id: string; label: string }>>([])
 
 const P = (key: string, label: string, text = false): ParamDef => ({ key, label, text })
-const course = P('courseId', '课程 ID')
+const course = P('courseId', '课程')
 const id = (label = 'ID') => P('id', label)
+const ALL: Role[] = ['student', 'teacher', 'admin']
+const STAFF: Role[] = ['teacher', 'admin']
 const defs: ActionDef[] = [
-  // 学习与 AI
   {
     id: 'qa-graph',
     group: 'learning',
@@ -98,7 +117,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/ai/qa/graph-constrained',
     params: [course],
-    body: '{"question":"TCP 三次握手","courseId":{{courseId}},"topK":5}',
+    body: '{"question":"TCP 三次握手","courseId":{{courseId}}}',
+    roles: ALL,
   },
   {
     id: 'ai-questions',
@@ -107,18 +127,17 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/questions/ai-constrained/course/{courseId}',
     params: [course],
-    body: '{"knowledgePointNames":["TCP"],"count":3,"difficulty":"MEDIUM"}',
-    roles: ['teacher', 'admin'],
+    body: '{"knowledgePoints":["TCP"],"type":"SINGLE_CHOICE","difficulty":"MEDIUM","countPerPoint":1}',
+    roles: ['teacher'],
   },
   {
     id: 'grading-suggestions',
     group: 'learning',
-    label: 'AI 批改建议',
+    label: '生成 AI 批改建议',
     method: 'POST',
     path: '/submissions/{id}/grading-suggestions',
     params: [id('提交 ID')],
-    body: '{"rubric":""}',
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'grading-suggestions-get',
@@ -127,7 +146,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/submissions/{id}/grading-suggestions',
     params: [id('提交 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'grading-adopt',
@@ -136,8 +155,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/submissions/{id}/grading-suggestions/adopt',
     params: [id('提交 ID')],
-    body: '{"suggestions":[],"applyScore":true}',
-    roles: ['teacher', 'admin'],
+    body: '{"suggestionIds":[1]}',
+    roles: STAFF,
   },
   {
     id: 'variants-create',
@@ -146,8 +165,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/questions/{id}/variants',
     params: [id('题目 ID')],
-    body: '{"count":1}',
-    roles: ['teacher', 'admin'],
+    roles: ['teacher'],
   },
   {
     id: 'variants-attempt',
@@ -156,8 +174,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/questions/variants/{id}/attempt',
     params: [id('变式 ID')],
-    body: '{"answer":"A"}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"answer":"A","threshold":3}',
+    roles: ['student'],
   },
   {
     id: 'quiz-start',
@@ -166,7 +184,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/chapter-items/{id}/quiz-sessions/start',
     params: [id('任务点 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'quiz-get',
@@ -175,7 +193,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/chapter-quiz-sessions/{id}',
     params: [id('会话 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'quiz-submit',
@@ -185,7 +203,7 @@ const defs: ActionDef[] = [
     path: '/chapter-quiz-sessions/{id}/submit',
     params: [id('会话 ID')],
     body: '{"answers":{}}',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'quiz-stats',
@@ -194,7 +212,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/chapter-items/{id}/quiz-stats',
     params: [id('任务点 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'unlock-rule',
@@ -204,7 +222,7 @@ const defs: ActionDef[] = [
     path: '/chapters/{id}/unlock-rule',
     params: [id('章节 ID')],
     body: '{"mode":"OPEN","threshold":3}',
-    roles: ['teacher', 'admin'],
+    roles: ['teacher'],
   },
   {
     id: 'chapter-access',
@@ -213,27 +231,46 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/chapters/course/{courseId}/access',
     params: [course],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'chapter-exempt',
     group: 'learning',
-    label: '设置学生豁免',
+    label: '设置章节豁免',
     method: 'POST',
     path: '/chapters/{id}/exemptions',
     params: [id('章节 ID')],
-    body: '{"studentId":1,"reason":""}',
-    roles: ['teacher', 'admin'],
+    body: '{"studentId":1,"reason":"已具备基础"}',
+    roles: ['teacher'],
+  },
+  {
+    id: 'activity-class',
+    group: 'learning',
+    label: '设置课堂活动教学班',
+    method: 'PATCH',
+    path: '/interaction/{type}/{id}/class',
+    params: [P('type', '活动类型', true), id('活动 ID')],
+    body: '{"teachingClassId":1}',
+    roles: ['teacher'],
+  },
+  {
+    id: 'activity-stats',
+    group: 'learning',
+    label: '课堂活动按班统计',
+    method: 'GET',
+    path: '/interaction/course/{courseId}/stats/by-class',
+    params: [course],
+    roles: STAFF,
   },
   {
     id: 'path-generate',
     group: 'learning',
-    label: '生成个性化学习路径',
+    label: '生成学习路径',
     method: 'POST',
     path: '/learning-paths/course/{courseId}/generate',
     params: [course],
-    body: '{"availableMinutesPerDay":60,"targetKnowledgePointId":1}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"availableMinutesPerDay":60,"targetKnowledgePointId":1,"goal":"掌握核心知识点"}',
+    roles: ['student'],
   },
   {
     id: 'path-my',
@@ -242,7 +279,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/learning-paths/course/{courseId}/my',
     params: [course],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'path-get',
@@ -251,16 +288,26 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/learning-paths/{id}',
     params: [id('路径 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
-    id: 'path-node-complete',
+    id: 'node-bind',
+    group: 'learning',
+    label: '绑定路径节点目标',
+    method: 'PATCH',
+    path: '/learning-path-nodes/{id}/target',
+    params: [id('节点 ID')],
+    body: '{"targetType":"TASK","targetId":1}',
+    roles: ALL,
+  },
+  {
+    id: 'node-complete',
     group: 'learning',
     label: '完成路径节点',
     method: 'POST',
     path: '/learning-path-nodes/{id}/complete',
     params: [id('节点 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'resource-recommend',
@@ -269,7 +316,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/resources/recommendations/course/{courseId}',
     params: [course],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'resource-click',
@@ -278,11 +325,10 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/resources/recommendations/course/{courseId}/click',
     params: [course],
-    body: '{"resourceId":1}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"resourceId":1,"knowledgePointId":1}',
+    roles: ['student'],
   },
 
-  // 成绩与考试
   {
     id: 'grade-publish',
     group: 'grade',
@@ -290,8 +336,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/grade/publish/course/{courseId}',
     params: [course],
-    body: '{"publish":true}',
-    roles: ['teacher', 'admin'],
+    body: '{"freezeDays":7}',
+    roles: ['teacher'],
   },
   {
     id: 'grade-freeze',
@@ -301,7 +347,7 @@ const defs: ActionDef[] = [
     path: '/grade/freeze/course/{courseId}',
     params: [course],
     body: '{"freeze":true}',
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'grade-snapshot',
@@ -310,7 +356,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/grade/snapshots/course/{courseId}/student/{studentId}',
     params: [course, P('studentId', '学生 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'grade-my-snapshot',
@@ -319,94 +365,103 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/grade/final/me/{courseId}/snapshot',
     params: [course],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'grade-xlsx',
     group: 'grade',
-    label: '成绩报表 xlsx',
+    label: '导出成绩报表 xlsx',
     method: 'GET',
     path: '/grade/report/course/{courseId}/xlsx',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'grade-appeal-create',
+    id: 'appeal-create',
     group: 'grade',
     label: '提交成绩申诉',
     method: 'POST',
     path: '/grade/appeals/course/{courseId}',
     params: [course],
-    body: '{"reason":"核对分数"}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"component":"FINAL","reason":"核对最终成绩"}',
+    roles: ['student'],
   },
   {
-    id: 'grade-appeal-list',
+    id: 'appeal-list',
     group: 'grade',
     label: '申诉列表',
     method: 'GET',
     path: '/grade/appeals/course/{courseId}',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'grade-class-report',
+    id: 'appeal-handle',
     group: 'grade',
-    label: '教学班分组报表',
+    label: '处理成绩申诉',
+    method: 'PATCH',
+    path: '/grade/appeals/{id}',
+    params: [id('申诉 ID')],
+    body: '{"status":"APPROVED","result":"核对无误"}',
+    roles: STAFF,
+  },
+  {
+    id: 'class-report',
+    group: 'grade',
+    label: '教学班成绩报表',
     method: 'GET',
     path: '/grade/report/course/{courseId}/class/{id}',
     params: [course, id('教学班 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'exam-attendance',
+    id: 'attendance',
     group: 'grade',
-    label: '考试考勤',
+    label: '考试考勤列表',
     method: 'GET',
     path: '/exam-sessions/{id}/attendance',
     params: [id('考试会话 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'exam-makeup',
+    id: 'attendance-mark',
     group: 'grade',
-    label: '补考会话',
+    label: '登记考试考勤',
+    method: 'PATCH',
+    path: '/exam-sessions/{id}/attendance',
+    params: [id('考试会话 ID')],
+    body: '{"records":[{"studentId":1,"status":"PRESENT","reason":""}]}',
+    roles: STAFF,
+  },
+  {
+    id: 'makeup',
+    group: 'grade',
+    label: '创建补考会话',
     method: 'POST',
     path: '/exam-sessions/{id}/makeup',
     params: [id('考试会话 ID')],
     body: '{"studentId":1,"reason":"缺考"}',
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'exam-aggregate',
+    id: 'aggregate',
     group: 'grade',
     label: '成绩聚合 BEST/LAST',
     method: 'GET',
     path: '/exam-papers/{id}/aggregate/student/{studentId}',
     params: [id('试卷 ID'), P('studentId', '学生 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'interop-qti-export',
+    id: 'qti-export',
     group: 'grade',
-    label: 'QTI 导出',
+    label: '导出 QTI XML',
     method: 'GET',
     path: '/interop/qti/export/{id}',
     params: [id('试卷 ID')],
-    roles: ['teacher', 'admin'],
-  },
-  {
-    id: 'interop-qti-import',
-    group: 'grade',
-    label: 'QTI 导入',
-    method: 'POST',
-    path: '/interop/qti/import/{courseId}',
-    params: [course],
-    body: '{"xml":"<questestinterop/>"}',
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
 
-  // 分析、互动、报告
   {
     id: 'exam-analysis',
     group: 'analytics',
@@ -414,44 +469,44 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/exam-papers/{id}/analysis',
     params: [id('试卷 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'exam-analysis-xlsx',
     group: 'analytics',
-    label: '考试分析 xlsx',
+    label: '导出考试分析 xlsx',
     method: 'GET',
     path: '/exam-papers/{id}/analysis/xlsx',
     params: [id('试卷 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'course-report-create',
+    id: 'report-create',
     group: 'analytics',
     label: '生成课程运行报告',
     method: 'POST',
     path: '/analytics/course/{courseId}/reports',
     params: [course],
-    body: '{"period":"WEEK"}',
-    roles: ['teacher', 'admin'],
+    body: '{"periodType":"WEEK","periodStart":"2026-12-01","periodEnd":"2026-12-07"}',
+    roles: ['teacher'],
   },
   {
-    id: 'course-report-list',
+    id: 'report-list',
     group: 'analytics',
     label: '课程运行报告列表',
     method: 'GET',
     path: '/analytics/course/{courseId}/reports',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'report-xlsx',
     group: 'analytics',
-    label: '运行报告 xlsx',
+    label: '导出运行报告 xlsx',
     method: 'GET',
     path: '/analytics/reports/{id}/xlsx',
     params: [id('报告 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'class-profile',
@@ -460,7 +515,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/analytics/course/{courseId}/teaching-class/{id}',
     params: [course, id('教学班 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'thresholds',
@@ -469,8 +524,8 @@ const defs: ActionDef[] = [
     method: 'PUT',
     path: '/analytics/course/{courseId}/thresholds',
     params: [course],
-    body: '{"lowScore":60,"activityWarn":0.5}',
-    roles: ['teacher', 'admin'],
+    body: '{"items":[{"dimension":"SCORE","warn":70,"critical":50}]}',
+    roles: ['teacher'],
   },
   {
     id: 'discussion-accept',
@@ -479,55 +534,55 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/discussions/posts/{id}/accept',
     params: [id('帖子 ID')],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'discussion-wordcloud',
+    id: 'wordcloud',
     group: 'analytics',
     label: '讨论词云',
     method: 'GET',
     path: '/discussions/topics/{id}/wordcloud',
     params: [id('话题 ID')],
-    roles: ['teacher', 'admin'],
+    roles: ALL,
   },
   {
-    id: 'discussion-rules-get',
+    id: 'rules-get',
     group: 'analytics',
     label: '查看发帖规则',
     method: 'GET',
     path: '/discussions/course/{courseId}/rules',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
   {
-    id: 'discussion-rules-set',
+    id: 'rules-set',
     group: 'analytics',
     label: '设置发帖规则',
     method: 'PUT',
     path: '/discussions/course/{courseId}/rules',
     params: [course],
-    body: '{"minLength":5,"maxPerDay":20}',
-    roles: ['teacher', 'admin'],
+    body: '{"minChars":2,"maxChars":2000,"dailyPostLimit":20,"duplicateThreshold":0.9}',
+    roles: ['teacher'],
   },
   {
-    id: 'discussion-rules-check',
+    id: 'rules-check',
     group: 'analytics',
     label: '检查发帖合规',
     method: 'POST',
     path: '/discussions/course/{courseId}/rules/check',
     params: [course],
     body: '{"content":"示例讨论内容"}',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'rush-config',
     group: 'analytics',
-    label: '抢答计分配置',
+    label: '抢答规则配置',
     method: 'PUT',
     path: '/interaction/rush/{id}/config',
     params: [id('抢答活动 ID')],
-    body: '{"scoreRule":"SPEED","round":1}',
-    roles: ['teacher', 'admin'],
+    body: '{"scoreRule":[{"rank":1,"score":10}],"round":1,"parentId":null}',
+    roles: ['teacher'],
   },
   {
     id: 'rush-join',
@@ -536,8 +591,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/interaction/rush/{id}/join',
     params: [id('抢答活动 ID')],
-    body: '{"answer":"A"}',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'rush-leaderboard',
@@ -546,35 +600,27 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/interaction/rush/{id}/leaderboard',
     params: [id('抢答活动 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: STAFF,
   },
   {
     id: 'random-pick',
     group: 'analytics',
-    label: '随机选人并打分',
+    label: '随机选人',
     method: 'POST',
     path: '/interaction/random-pick/course/{courseId}',
     params: [course],
-    body: '{"teachingClassId":1,"score":0}',
-    roles: ['teacher', 'admin'],
+    body: '{"teachingClassId":1,"activityId":1,"round":1}',
+    roles: ['teacher'],
   },
   {
-    id: 'class-activity-stats',
+    id: 'pick-score',
     group: 'analytics',
-    label: '课堂活动按班统计',
-    method: 'GET',
-    path: '/interaction/course/{courseId}/stats/by-class',
-    params: [course],
-    roles: ['teacher', 'admin'],
-  },
-  {
-    id: 'question-stats',
-    group: 'analytics',
-    label: '题库统计',
-    method: 'GET',
-    path: '/questions/stats/course/{courseId}',
-    params: [course],
-    roles: ['teacher', 'admin'],
+    label: '随机选人打分',
+    method: 'PATCH',
+    path: '/interaction/random-pick/{id}/score',
+    params: [id('抽选记录 ID')],
+    body: '{"score":90,"note":""}',
+    roles: ['teacher'],
   },
   {
     id: 'task-group-mode',
@@ -583,8 +629,8 @@ const defs: ActionDef[] = [
     method: 'PUT',
     path: '/tasks/{id}/group-mode',
     params: [id('作业 ID')],
-    body: '{"groupMode":"GROUP"}',
-    roles: ['teacher', 'admin'],
+    body: '{"groupMode":"GROUP","groupId":1}',
+    roles: ['teacher'],
   },
   {
     id: 'task-group-grade',
@@ -593,18 +639,26 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/tasks/{id}/groups/{groupId}/grade',
     params: [id('作业 ID'), P('groupId', '小组 ID')],
-    body: '{"score":90,"comment":""}',
-    roles: ['teacher', 'admin'],
+    body: '{"score":90,"feedback":""}',
+    roles: STAFF,
+  },
+  {
+    id: 'question-stats',
+    group: 'analytics',
+    label: '题库统计',
+    method: 'GET',
+    path: '/questions/stats/course/{courseId}',
+    params: [course],
+    roles: STAFF,
   },
 
-  // 平台、分组、门户、分组互评
   {
     id: 'catalog',
     group: 'platform',
     label: '课程门户目录',
     method: 'GET',
     path: '/courses/catalog',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'catalog-detail',
@@ -613,7 +667,7 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/courses/catalog/{id}',
     params: [id('课程定义 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'catalog-apply',
@@ -622,8 +676,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/courses/catalog/{id}/apply',
     params: [id('课程 ID')],
-    body: '{"reason":""}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"reason":"希望加入学习"}',
+    roles: ['student'],
   },
   {
     id: 'catalog-my-apps',
@@ -631,7 +685,7 @@ const defs: ActionDef[] = [
     label: '我的入课申请',
     method: 'GET',
     path: '/courses/catalog/applications/my',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'join-apps',
@@ -640,7 +694,17 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/courses/{courseId}/join-applications',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
+  },
+  {
+    id: 'join-review',
+    group: 'platform',
+    label: '审核入课申请',
+    method: 'PATCH',
+    path: '/courses/join-applications/{id}',
+    params: [id('申请 ID')],
+    body: '{"status":"APPROVED","note":"同意"}',
+    roles: STAFF,
   },
   {
     id: 'push-subscribe',
@@ -648,9 +712,8 @@ const defs: ActionDef[] = [
     label: '登记推送订阅',
     method: 'POST',
     path: '/push/subscribe',
-    params: [course],
-    body: '{"endpoint":"https://example.invalid/push","categories":["ASSIGNMENT"]}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"endpoint":"https://example.invalid/push","p256dh":"","auth":"","categories":["ASSIGNMENT"]}',
+    roles: ALL,
   },
   {
     id: 'push-unsubscribe',
@@ -659,7 +722,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/push/unsubscribe',
     body: '{"endpoint":"https://example.invalid/push"}',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'push-list',
@@ -667,7 +730,7 @@ const defs: ActionDef[] = [
     label: '我的推送订阅',
     method: 'GET',
     path: '/push/subscriptions',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'push-status',
@@ -675,7 +738,7 @@ const defs: ActionDef[] = [
     label: '推送通道状态',
     method: 'GET',
     path: '/push/status',
-    roles: ['teacher', 'admin'],
+    roles: ALL,
   },
   {
     id: 'group-config',
@@ -685,7 +748,7 @@ const defs: ActionDef[] = [
     path: '/course-groups/{id}/config',
     params: [id('小组 ID')],
     body: '{"leaderId":1,"teachingClassId":1,"maxMembers":6}',
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['teacher'],
   },
   {
     id: 'group-join',
@@ -694,7 +757,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/course-groups/{id}/join',
     params: [id('小组 ID')],
-    roles: ['student', 'teacher', 'admin'],
+    roles: ['student'],
   },
   {
     id: 'peer-weights',
@@ -703,8 +766,8 @@ const defs: ActionDef[] = [
     method: 'PUT',
     path: '/tasks/{id}/peer-review/weights',
     params: [id('作业 ID')],
-    body: '{"selfWeight":20,"peerWeight":30,"groupWeight":30,"intergroupWeight":10,"teacherWeight":10}',
-    roles: ['teacher', 'admin'],
+    body: '{"selfWeight":10,"peerWeight":20,"groupWeight":20,"intergroupWeight":20,"teacherWeight":30}',
+    roles: ['teacher'],
   },
   {
     id: 'group-attachment',
@@ -713,8 +776,18 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/tasks/{id}/groups/{groupId}/attachment',
     params: [id('作业 ID'), P('groupId', '小组 ID')],
-    body: '{"attachmentUrls":["/uploads/example.pdf"]}',
-    roles: ['student', 'teacher', 'admin'],
+    body: '{"content":"小组作业说明","attachmentUrls":["/uploads/example.pdf"]}',
+    roles: ['student'],
+  },
+  {
+    id: 'qti-import',
+    group: 'platform',
+    label: '导入 QTI XML',
+    method: 'POST',
+    path: '/interop/qti/import/{courseId}',
+    params: [course],
+    body: '{"xml":"<questestinterop/>"}',
+    roles: ['teacher'],
   },
   {
     id: 'lti-deep-link',
@@ -723,8 +796,7 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/interop/lti/deep-linking/{courseId}',
     params: [course],
-    body: '{"target":"assignment"}',
-    roles: ['teacher', 'admin'],
+    roles: ['teacher'],
   },
   {
     id: 'lti-score',
@@ -733,8 +805,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/interop/lti/score-return/{courseId}',
     params: [course],
-    body: '{"studentId":1,"score":90}',
-    roles: ['teacher', 'admin'],
+    body: '{"studentId":1,"score":90,"maxScore":100}',
+    roles: ['teacher'],
   },
   {
     id: 'scorm-import',
@@ -743,8 +815,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/interop/scorm/import/{courseId}',
     params: [course],
-    body: '{"packageUrl":"/uploads/example.zip","title":"SCORM 包"}',
-    roles: ['teacher', 'admin'],
+    body: '{"items":[{"identifier":"scorm-item-1"}]}',
+    roles: ['teacher'],
   },
   {
     id: 'sync-roster',
@@ -753,8 +825,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/integration/sync/{courseId}/roster',
     params: [course],
-    body: '{"source":"FILE","payload":[]}',
-    roles: ['teacher', 'admin'],
+    body: '{"adapter":"FILE","rows":[{"studentNo":"242210709228"}]}',
+    roles: ['teacher'],
   },
   {
     id: 'sync-grades',
@@ -763,8 +835,8 @@ const defs: ActionDef[] = [
     method: 'POST',
     path: '/integration/sync/{courseId}/grades',
     params: [course],
-    body: '{"source":"FILE","payload":[]}',
-    roles: ['teacher', 'admin'],
+    body: '{"adapter":"FILE","rows":[{"studentNo":"242210709228","score":90}]}',
+    roles: ['teacher'],
   },
   {
     id: 'sync-jobs',
@@ -773,17 +845,24 @@ const defs: ActionDef[] = [
     method: 'GET',
     path: '/integration/sync/{courseId}/jobs',
     params: [course],
-    roles: ['teacher', 'admin'],
+    roles: STAFF,
   },
 
-  // 管理员批处理与租户（管理员页已含大屏）
+  {
+    id: 'admin-campus-dashboard',
+    group: 'admin',
+    label: '校级数据大屏',
+    method: 'GET',
+    path: '/admin/dashboard/campus',
+    roles: ['admin'],
+  },
   {
     id: 'admin-batch-teacher',
     group: 'admin',
     label: '批量调整课程教师',
     method: 'POST',
     path: '/admin/batch/course-teacher',
-    body: '{"courseId":4178,"teacherId":1002}',
+    body: '{"items":[{"courseId":4178,"teacherId":1002}]}',
     roles: ['admin'],
   },
   {
@@ -792,7 +871,7 @@ const defs: ActionDef[] = [
     label: '名单自动退选',
     method: 'POST',
     path: '/admin/batch/enrollments/auto-withdraw',
-    body: '{"courseId":4178,"inactiveDays":90}',
+    body: '{"courseId":4178}',
     roles: ['admin'],
   },
   {
@@ -881,16 +960,39 @@ function bodyText(action: ActionDef): string {
   return body
 }
 
+function isFileAction(action: ActionDef): boolean {
+  return (
+    action.method === 'GET' &&
+    (action.path.endsWith('/xlsx') || action.path.includes('/qti/export/'))
+  )
+}
+
+function triggerDownload(blob: Blob, action: ActionDef) {
+  const ext = action.path.endsWith('/xlsx') ? 'xlsx' : 'xml'
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = `${action.id}-${Date.now()}.${ext}`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
 async function run(action: ActionDef) {
   busyId.value = action.id
   errors[action.id] = false
   try {
     const url = requestPath(action)
-    const data = action.body ? JSON.parse(bodyText(action)) : undefined
     let response: unknown
+    if (isFileAction(action)) {
+      const blob = await request.get(url, { responseType: 'blob' })
+      triggerDownload(blob as unknown as Blob, action)
+      results[action.id] = '文件已开始下载'
+      return
+    }
+    const data = action.body ? JSON.parse(bodyText(action)) : undefined
     if (action.method === 'GET') response = await request.get(url)
     else if (action.method === 'POST') response = await request.post(url, data)
     else if (action.method === 'PUT') response = await request.put(url, data)
+    else if (action.method === 'PATCH') response = await request.patch(url, data)
     else response = await request.delete(url)
     results[action.id] = JSON.stringify(unwrap(response), null, 2)
   } catch (error) {
@@ -905,6 +1007,22 @@ async function run(action: ActionDef) {
     busyId.value = ''
   }
 }
+
+async function loadCourses() {
+  try {
+    const rows = (await getAllMyCourses()) as CourseOption[]
+    courseOptions.value = rows
+      .filter((item) => item.id != null)
+      .map((item) => ({
+        id: String(item.id),
+        label: String(item.name || item.label || `课程 ${item.id}`),
+      }))
+  } catch {
+    courseOptions.value = []
+  }
+}
+
+onMounted(() => void loadCourses())
 </script>
 
 <style scoped>
