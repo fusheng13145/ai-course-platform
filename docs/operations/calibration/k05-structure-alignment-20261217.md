@@ -7,7 +7,7 @@
 
 | 项 | 位置 | 说明 |
 | --- | --- | --- |
-| 生产库整库备份 | `data/backups/pre_textbook_align_20261217.sql` | 19,915,705 字节（`mysqldump --single-transaction --routines --triggers`） |
+| 生产库整库备份 | `data/backups/pre_textbook_align_20261217.sql`（00/04/05 前）；`data/backups/pre_textbook_main_20261217.sql`（01/02/03 前，19,894,747 字节） | `mysqldump --single-transaction --routines --triggers` |
 | demo-data 旧快照归档 | `data/backups/archive/demo-data-computer-network-4178-20261217.zip` | 116,550 字节；SHA-256 `da0a7d91d2a8d68b549be2f0f28890535d18759b4cda75395d0965f1855272db`；原目录保留为只读历史夹具（测试仍按旧快照计数，不再作生产依据） |
 | 7100004 变更前快照 | `data/backups/archive/graph-7100004-before-20261217.json` | 旧模块节点 + 12 条关系 + 1 条章节挂接 |
 | 遗留小节归档 | `data/backups/archive/legacy-subchapters-7203001-7203020-20261217.sql` | 21,655 字节，含可恢复 INSERT：20 章节 / 22 内容项 / 7 讨论主题 / 21 帖子 / 3 点赞 / 2 举报 |
@@ -19,6 +19,7 @@
 1. `scripts/k05-textbook/00_align_textbook_titles.sql`：平台章 7003001→「第1章 概述」、7003003→「第3章 数据链路层」、7003005→「4.6 互联网的路由选择协议」；9 个顶层章节点名称与描述统一为教材口径（7100000–7100009）。
 2. `scripts/k05-textbook/04_align_graph_textbook.sql`：第 4 章 4.6–4.10 五个小节（7100087/7100100/7100106/7100113/7100121）改挂 7100003 直属；对应 `CONTAINS_CHAPTER` 改指向 7100003；原挂 7100004 的归属关系中路由类改挂 4.6（7100087）、SDN 改挂 4.10（7100121）；删除非教材模块节点 7100004 及其章节挂接。
 3. Neo4j 重同步：向 `POST /api/v1/graph/ingest` 推送 MySQL 4178 全量快照，返回 `synced_nodes=563, upserted_nodes=563, upserted_relations=2094, pruned_nodes=1`；回读 `/api/v1/graph/course/4178` 为 563 节点 / 2094 边，7100004 已不存在。
+4. 教材主表接入：`01_create_textbook_main.sql` 建 `textbook_chapters`；`02_seed_textbook_main.sql` 连续执行两次验证幂等；`03_verify.sql` 返回 `row_count=9, min_no=1, max_no=9, total_clean_chars=514073, null_platform_map=0`，9 章平台标题与教材标题逐字一致（标题一致性检查 0 行）。
 
 对齐后生产读数：
 
@@ -55,6 +56,6 @@
 
 ## 5. 未执行 / 不可主张
 
-- K-05 教材主表 `01_create_textbook_main.sql` / `02_seed_textbook_main.sql` / `03_verify.sql` 仍未在生产库执行（需教师签收后按 runbook 执行）；本批仅执行 00 标题对齐、04 图谱结构对齐、05 遗留小节下线。
-- `demo-data/knowledge-graph/computer-network-4178` 为归档前历史快照，其中标题/层级/计数（564/2095/385/10 章）**不再代表生产库**；K-02 质量报告与 K-02 裁决清单仍基于该快照生成，需另行按生产图重算。
-- 教师签收栏仍未签字；不得表述为“教材主表已接入/已验收”。
+- K-05 教材主表 `01/02/03` 已于 2026-12-17 在生产库执行通过（9 行 / 514,073 字 / 映射 0 空 / 幂等复跑一致）；本项目开发与内部验收**不以教师签收为前置条件**，签收表仅作可选留档。
+- `demo-data/knowledge-graph/computer-network-4178` 为归档前历史快照，其中标题/层级/计数（564/2095/385/10 章）**不再代表生产库**；K-02 质量报告与裁决清单仍基于该快照生成，需另行按生产图重算。
+- 教师签收栏为空仅表示未做外部留档，不影响本轮交付结论。

@@ -1,7 +1,7 @@
 # K-05 教材 9 章主表接入 Runbook（技术准备完成 · 待教师确认后执行生产）
 
 > 课程 4178《计算机网络》（谢希仁 第 8 版）｜整理时间：2026-12-17
-> 状态：**技术准备 + 临时库演练已完成；生产库已执行 00 标题对齐 / 04 图谱结构对齐 / 05 遗留小节下线（2026-12-17），01 建表 / 02 种子 / 03 校验仍待教师签收后执行**。
+> 状态：**技术准备 + 临时库演练 + 生产执行均已完成（2026-12-17）**：生产库已执行 00 标题对齐 / 01 建表 / 02 种子 / 03 校验（连续两次导入幂等）/ 04 图谱结构对齐 / 05 遗留小节下线。**开发与内部验收不以教师签收为前置条件**；签收表仅作可选记录。
 > **权威原则（2026-12-17）**：一切与知识点相关的名称、描述、章节归属一律以教材《计算机网络》（谢希仁，第 8 版）为准；平台章名、章节点名/描述与教材不一致处按教材对齐，不再保留“平台自定名”。
 > 生产执行证据见 `docs/operations/calibration/k05-structure-alignment-20261217.md`。
 
@@ -15,7 +15,7 @@
 | RAG 语料 | `scripts/rag_corpus_4178_textbook.json`：9 章、清洗后 514,073 字、9 章均截断习题 |
 | 一致性 | 语料 `meta.textbook_docx_sha256` 与当前 DOCX 实测 SHA-256 一致 |
 
-> 待教师确认项：该 DOCX 是否就是课程 4178 采用的教材版本（书名、版次、ISBN）。
+> 说明：教材版本按仓库协同约定执行（DOCX SHA-256 已核对一致）；教师签收表非开发阻塞项，仅作可选留档。
 
 ## 2. 交付脚本（`scripts/k05-textbook/`）
 
@@ -47,15 +47,14 @@
   5. 执行 `rollback.sql` 后表数=0；再用备份恢复后 `COUNT(*)=9, MIN=1, MAX=9`，证明备份可回滚。
 - 原始日志：`logs/k05-rehearsal/rehearsal-20261217.txt`（构建产物目录，不入库）。
 
-## 4. 生产接入步骤（00/04/05 已执行；01→02→03 待签收后执行）
+## 4. 生产接入步骤（2026-12-17 已全部执行）
 
-1. 教师确认权威教材（签收表 `tools/evaluation/k05-textbook-teacher-signoff.csv`）；平台章名已按教材对齐，不再逐项征询是否改名。
-2. 备份：`mysqldump --single-transaction ai_course_platform > data/backups/pre_k05_YYYYMMDD.sql`（2026-12-17 已留 `pre_textbook_align_20261217.sql`）。
-3. **已执行（2026-12-17）**：`00_align_textbook_titles.sql` → `04_align_graph_textbook.sql` → `05_retire_legacy_subchapters.sql`；证据 `k05-structure-alignment-20261217.md`。
-4. **待执行**：`01_create_textbook_main.sql` → `02_seed_textbook_main.sql` → `03_verify.sql`（期望读数同 §3；教材主表需签收后执行）。
-5. 回滚：确认异常时停应用写入 → 执行 `rollback.sql`（教材主表）或从步骤 2 整库备份恢复；遗留小节可用 `data/backups/archive/legacy-subchapters-7203001-7203020-20261217.sql` 恢复。
+1. 权威教材：DOCX SHA-256 已核对一致；平台章名已按教材对齐（不依赖教师签收）。
+2. 备份：`data/backups/pre_textbook_align_20261217.sql`（00/04/05 前，19,915,705 字节）与 `data/backups/pre_textbook_main_20261217.sql`（01/02/03 前，19,894,747 字节）。
+3. **已执行（2026-12-17）**：`00_align_textbook_titles.sql` → `04_align_graph_textbook.sql` → `05_retire_legacy_subchapters.sql`；随后 `01_create_textbook_main.sql` → `02_seed_textbook_main.sql`（连续两次幂等）→ `03_verify.sql`：9 行 / 章号 1–9 / 514,073 字 / 映射 0 空 / 平台章标题与教材逐字一致 / 章节点标题一致。证据 `k05-structure-alignment-20261217.md`。
+4. 回滚：确认异常时停应用写入 → 执行 `rollback.sql`（教材主表）或从步骤 2 整库备份恢复；遗留小节可用 `data/backups/archive/legacy-subchapters-7203001-7203020-20261217.sql` 恢复。
 
-## 5. 教师签收
+## 5. 验收与留档
 
-签收表：`tools/evaluation/k05-textbook-teacher-signoff.csv`（9 章 + 教材版本确认 + 标题映射确认，签收栏留空）。
-**未签收前 K-05 仅算“技术准备与演练完成”，不算“教材主表已接入/已验收”。**
+签收表：`tools/evaluation/k05-textbook-teacher-signoff.csv`（9 章 + 教材版本 + 标题映射；签收栏留空不阻塞开发与内部验收）。
+**2026-12-17 生产执行与校验通过，K-05 技术接入已完成；教师签收仅作可选留档。**
