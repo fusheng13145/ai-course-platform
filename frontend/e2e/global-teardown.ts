@@ -16,7 +16,7 @@ export default async function globalTeardown(): Promise<void> {
     return
   }
 
-  const script = fileURLToPath(new URL('../../scripts/e2e/cleanup_test_data.py', import.meta.url))
+  const script = fileURLToPath(new URL('../../tools/e2e/cleanup_test_data.py', import.meta.url))
   const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
   const python = process.env.PW_PYTHON || 'python'
 

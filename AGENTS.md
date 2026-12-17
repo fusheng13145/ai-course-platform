@@ -14,7 +14,7 @@
 | **交付** | 系统一套 + 研究报告一份 + 数据集 + 技术文档 + 测试报告 + 软著 + 论文 |
 | **时间** | 2026.4–2027.4（**结题 2027.4**，答辩 2026.4，答辩人李昂） |
 | **形态** | Spring Boot 3.5（Java 21）+ Vue 3.5 + Python 引擎（**`ai-engine` 唯一实现根**，包 `aicourse_ai`，`:8600` 单口承载三能力：KG / 检索（语料 + 文档图两种策略）/ 微调；旧 `python-services` 已于 2026-12-14 删除，无回滚目录） |
-| **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python scripts/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
+| **规模** | **不在此处抄写数字**：见 [`docs/项目手册.md`](./docs/项目手册.md) §8 生成块（`python tools/ci/audit-stats.py --write-docs` 生成，`--check-docs` 校验） |
 | **当前阶段** | 阶段 1–3 已交付；阶段 4 已执行 P0-A1/A2/A3/B/C 等多批收口，V-SCAN（上传病毒扫描）已本地提交；当前主线为结题材料（K-01–K-04）与前端 P1 尾量；本地 `main` 与 `origin/main` 均为恢复后的完整历史 |
 | **最高约束** | **短期大创结题 > 一切**；泛化平台 / 多课程 / 软著扩展**必须结题后** |
 
@@ -49,10 +49,10 @@ start.bat status       :: 只报全量服务状态，不起进程
 
 > 8080 被别的项目占用时用 `API_PORT=8081`；启动器会同时改 `SERVER_PORT` 与 `VITE_PROXY_TARGET`。
 
-Linux / macOS 直接跑 `python scripts/start-all.py`，子命令与开关完全一致
+Linux / macOS 直接跑 `python tools/ops/start-all.py`，子命令与开关完全一致
 （`all` / `backend` / `frontend` / `status`；`--no-color`）。
 
-判定逻辑在 `scripts/start-all.py`；`start.bat` 只是薄壳。
+判定逻辑在 `tools/ops/start-all.py`；`start.bat` 只是薄壳。
 
 ### 2.2 验证（改什么跑什么）
 
@@ -69,10 +69,10 @@ cd frontend && npm run test && npm run build && npm run size:gate
 
 # 引擎（仓库根；新实现全部在 ai-engine/src/aicourse_ai/）
 python -m pytest ai-engine/tests -q
-python -m pytest scripts/tests -q
+python -m pytest tools/tests -q
 
 # 只读盘点（结构性数字与密钥状态）
-python scripts/audit-stats.py
+python tools/ci/audit-stats.py
 ```
 
 > Windows 本机：系统 `python` 可能指向无 pytest 的 sandbox runtime，改用 `C:\Users\ASUS\AppData\Local\Programs\Python\Python311\python.exe`；PowerShell 用 `;` 连接命令，`-Dkey=value` 前加 `--%`。测试读数口径与最近结果见 [`docs/测试文档.md`](./docs/测试文档.md) §2。
@@ -144,7 +144,7 @@ python scripts/audit-stats.py
 | 课程/选课/行政班 | V29 退役 `classrooms` 与 `users.class_id`；退课走 `POST /enrollments/{id}/cancel`（`CANCELLED` + 原因 + 状态/结课门禁）；行政班批量成员 `POST /admin/org/admin-classes/{id}/members/batch`；教学班名单 `GET /teaching-classes/{id}/members/detail` |
 | 后端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（用例数、覆盖率、SpotBugs、ArchUnit 不在此复制） |
 | 前端门禁 | 读数只看 [`docs/测试文档.md`](./docs/测试文档.md) §2（Vitest、覆盖率、体积门、视觉基线不在此复制） |
-| Python / 启动器 | `ai-engine/tests` **244 passed / 1 skipped**（2026-12-13；skip 需 peft/transformers 与本地基座）；`scripts/tests` **261 passed / 3 skipped**（同日） |
+| Python / 启动器 | `ai-engine/tests` **244 passed / 1 skipped**（2026-12-13；skip 需 peft/transformers 与本地基座）；`tools/tests` **261 passed / 3 skipped**（同日） |
 | CI | 2026-12-03 起不再有 GitHub Actions；本地按 §11 执行，历史 CI 读数仅作参考 |
 | 分支保护 | `main-protection` ruleset 已移除；当前无分支保护，允许直接推送 `main` |
 | Compose | 编排入口 `deploy/docker-compose.yml`（文件用途见 `deploy/README.md`）；15 服务 / 19 卷 / 8 healthcheck（2026-12-04 legacy 三服务退役后实测）；历史 CI 曾构建镜像（工作流已于 2026-12-03 移除），目标环境未 `up` |
@@ -164,8 +164,8 @@ python scripts/audit-stats.py
 | **B3** | 双引擎优先 Python | `application.yaml` + `RAGServiceImpl` + `HttpRagProvider` + `CourseKnowledgeBaseServiceImpl` + 新增 `RagEngineModeTest`；**26/26 测试绿** |
 | **B4** | HyDE + Cross-Encoder | `rag_engine.py` v1.1：HyDE（假设答案替换向量查询）+ `bge-reranker-base` 重排；**79/79 测试绿**；实测 `retrieval=HYDE`、`rerank_score=0.7545`；顺带修复 D1（pyarrow 16.1→24.0） |
 | **B5** | 计网语料入库 | 样例课 **4178《计算机网络》**（`CN202`，8 章 / 5 名选课学生，2026-11-14 建）已灌 **10 篇 / 49 chunks**；`rag_corpus.json` course_id 4007→4178；`/retrieve` 命中 score 1.0、`/ask` 走本地 Ollama 生成 10 条来源，均实测 |
-| **B6** | KG 真实构建（IPA + IREM） | 新增 `src/aicourse_engine/kg/ipa.py`（论文两阶段抽取：学习者抽术语+证据 / 专家命名+说明，`_reconcile` 保证不丢条目）与 `src/aicourse_engine/kg/irem.py:classify_pairs`（论文五类 INCLUDES/PREREQUISITE/SAME/SIBLING/OTHER）；驱动脚本 `scripts/extract-kg.py`、`scripts/extract-relations.py`。实测 4178 十篇→27 段→**166 候选**，抽检后 16 条入库 → 知识点 **43→59**、Neo4j **59 节点/55 边**；关系 57→58（**全库口径**：4178 单课 54→55，另 3 条为课程 1 的 Python 关系；新增 1 条 SAME 揭示“TCP/IP四层体系结构≡TCP/IP体系结构”重复点）。**kg 61 passed** |
-| **B7** | 三指标可自动测部分 | 新增 `tools/evaluation/retrieval-hit-eval.py`；实测 4178 top_k=5：10 题、召回 **10/10=100%**、关键词命中 **9/10=90%**、0 失败。`docs/operations/tools/docs/operations/calibration/kg-annotation-4178.md`（59 知识点 + 55 关系 = 114 条，A/B/C 三人标注栏）与 `satisfaction-survey-4178.md`（10 题 5 级量表）**待真人填**。**90% 是规则化近似（关键词出现在 top-5 正文），不等于人工判定「答案正确」** |
+| **B6** | KG 真实构建（IPA + IREM） | 新增 `src/aicourse_engine/kg/ipa.py`（论文两阶段抽取：学习者抽术语+证据 / 专家命名+说明，`_reconcile` 保证不丢条目）与 `src/aicourse_engine/kg/irem.py:classify_pairs`（论文五类 INCLUDES/PREREQUISITE/SAME/SIBLING/OTHER）；驱动脚本 `tools/db/extract-kg.py`、`tools/db/extract-relations.py`。实测 4178 十篇→27 段→**166 候选**，抽检后 16 条入库 → 知识点 **43→59**、Neo4j **59 节点/55 边**；关系 57→58（**全库口径**：4178 单课 54→55，另 3 条为课程 1 的 Python 关系；新增 1 条 SAME 揭示“TCP/IP四层体系结构≡TCP/IP体系结构”重复点）。**kg 61 passed** |
+| **B7** | 三指标可自动测部分 | 新增 `tools/evaluation/retrieval-hit-eval.py`；实测 4178 top_k=5：10 题、召回 **10/10=100%**、关键词命中 **9/10=90%**、0 失败。`docs/operations/tools/docs/operations/active/kg-annotation-4178.md`（59 知识点 + 55 关系 = 114 条，A/B/C 三人标注栏）与 `satisfaction-survey-4178.md`（10 题 5 级量表）**待真人填**。**90% 是规则化近似（关键词出现在 top-5 正文），不等于人工判定「答案正确」** |
 | **B8** | A-1 越权 / V-1 删盘 / V-2 可见性 | `CourseAccessControl` 4 处 `isAdmin` 直返改为 `AdminScopeGuard.assertCourseAccess`，`readableCourseIds` 按 `collegeId` 收本院（空值回退教师学院）；新增 `common/UploadPaths`（穿越防护 + 兼容 `/uploads/x` 与 `uploads/x` 两种落库形态；**该类已于后续批次随仓库 `uploads/` 目录移除，存储路径口径唯一由 `StorageLayout` 承担**），`ModerationServiceImpl` 删库行后 `deleteQuietly`；`ResourceController` 上传 `visibleToAll` 改 `FALSE`，存量 12 条全收紧（`12/0/12`）。**31/31 测试绿**（17 + 5 + 9） |
 | **B9** | 工程收口 | ①`@Transactional` 实测 **250 处**，真实缺口 **6 处**（非 73）已补 `rollbackFor`，Mapper 接口上 3 处无效注解跳过；②`rag_engine.reset_store()` 注释如实化（原写「清空并重建」实则不删盘）；③**I-1 503 契约化**：`ContractPaths.isUnavailable(JsonNode)` 为判定唯一来源，Python `/retrieve` `/ask` 主降级改 **HTTP 503**，Java `isServiceUnavailable` 命中 503 不重试直接降级。**Python 79 passed / 后端编译 OK / 实测 9999→503、4178→200+5 条** |
 | **B10** | 交付链收口（2026-11-16） | ①**#88 冲突**：`main` 新增 `V20__exam_session_question_comments.sql`，结构迁移白名单测试与契约 yml 迁移清单同步补该文件（`d838f2bd`）；②**#89 冲突**：`ClassroomController` 补 `RoleUtil` 引入、`ExamSessionController` 构造器取 main 侧（#95 的 `TrustedClientIpResolver`，取分支侧等于回退监考 IP 单源）（`aac43f5d`）；③**#90 CI 红灯**：`ProfileBody.vue` 的 `String(ui.role ?? '')` 对 ref 恒得 `[object Object]`，`uiRole` 整层失效、角色判定只能靠异步 `profileRole`，profile 未就绪时教师按 student 兜底发一次 `/student/**` → 改为兼容 ref／值两种形态取值并保留 `onMounted` 串行（`3e13075c`）。**RED→GREEN：`--coverage` 下 1 failed → 22 passed；全量带 coverage 91 files passed；`vue-tsc` EXIT=0**；④**P1 三件**：E-05 Neo4j 真连取证（`backend=neo4j`／4178 图 59 节点／`path/plan` 真实 PREREQUISITE 边 1 hop，启动器路径亦复验）、I-01 IT 口径选定②、I-02 Actions 取证步骤入 `docs/测试文档.md` §7.3（`c55dde16`） |
@@ -266,7 +266,7 @@ python scripts/audit-stats.py
 
 1. `git status --porcelain` + `git log --oneline -8`：确认工作树与最近批次。
 2. 读本文件 §1、§3、§5；读 [`docs/当前状态与待办.md`](./docs/当前状态与待办.md)（唯一总表）与 [`docs/功能设计与迭代路线.md`](./docs/功能设计与迭代路线.md)（功能分级）。
-3. 跑最小读数：`python -m pytest scripts/tests -q`、`cd frontend && npm run lint && npm run typecheck`；需要后端时 `start.bat status`。
+3. 跑最小读数：`python -m pytest tools/tests -q`、`cd frontend && npm run lint && npm run typecheck`；需要后端时 `start.bat status`。
 4. 确认本批是否触碰 §4.2；触碰就先问。
 5. 开工；收口按 §10.1 第 5 步交付（改了什么 / 实跑了什么与没跑什么 / 行为变化 / 下一步）。
 
@@ -310,13 +310,13 @@ python scripts/audit-stats.py
 
 ### 10.5 密钥与 Windows 约束
 
-- **永不回显值**（含报错、日志、diff 片段、对话正文）；判断状态只引 `python scripts/audit-stats.py` 的派生结论。
+- **永不回显值**（含报错、日志、diff 片段、对话正文）；判断状态只引 `python tools/ci/audit-stats.py` 的派生结论。
 - 值只进 `.env`（模板 `.env.example`）与 `deploy/secrets/`；会话夹具 `frontend/e2e/visual/.auth/*.json` 内含令牌，同样严禁入库与打印。口令须 8–32 位且含大小写字母、数字、特殊字符四类；**不要用 `openssl rand -base64 32`**（44 字符超上限）。
 - 形状门：`DEEPSEEK_API_KEY` 必须纯 ASCII 且以 `sk-` 开头；同一行键值上写中文备注会让请求在发出前失败（DR-82）。
 - 凭据一旦贴进对话即已外泄，唯一止血是到控制台轮换（轮换 `JWT_SECRET` 会使所有会话失效，必须在演示彩排前做）。
 - `.bat` 必须**纯 ASCII + CRLF**（DR-37）；不要在 Git Bash 里 heredoc/echo 写 `.bat`——shell 会把 `>nul` 改写成 `>/dev/null`。
 - 产物不入库：`target/`、`dist/`、`node_modules/`、`test-results/`、`e2e/visual/tools/evidence/`、`logs/`、`*.log`、`e2e_*_result.json`、`.auth`。
-- 产物落点：测试/构建日志写 `logs/test-runs/<日期>/`，e2e 结果写 `logs/test-runs/e2e/`（`scripts/e2e/_artifacts.py` 统一给路径）；仓库根与源码目录出现 `*.log` / `e2e_*result.json` 由 `scripts/tests/test_workspace_hygiene.py` 直接判红，不要靠事后手工清理。
+- 产物落点：测试/构建日志写 `logs/test-runs/<日期>/`，e2e 结果写 `logs/test-runs/e2e/`（`tools/e2e/_artifacts.py` 统一给路径）；仓库根与源码目录出现 `*.log` / `e2e_*result.json` 由 `tools/tests/test_workspace_hygiene.py` 直接判红，不要靠事后手工清理。
 
 ### 10.6 沟通与交付格式
 
@@ -357,24 +357,24 @@ cd frontend && PW_PORT=5175 npx playwright test -c playwright.visual.ts
 
 # 引擎与启动器（仓库根）
 python -m pytest ai-engine/tests -q
-python -m pytest scripts/tests -q
+python -m pytest tools/tests -q
 
 # 全栈四件套：两种姿态不可混用（functional → secure 必须重启）
-python scripts/run-backend-for-e2e.py functional        # CSRF 关、登录限流 200（后台常驻）
-python scripts/e2e/e2e_verify_network_course.py
-python scripts/e2e/e2e_deep_verify.py
-python scripts/e2e/e2e_stress_verify.py
-python scripts/run-backend-for-e2e.py secure           # 重启为默认 CSRF + 默认限流
-python scripts/e2e/e2e_security_verify.py
+python tools/ops/run-backend-for-e2e.py functional        # CSRF 关、登录限流 200（后台常驻）
+python tools/e2e/e2e_verify_network_course.py
+python tools/e2e/e2e_deep_verify.py
+python tools/e2e/e2e_stress_verify.py
+python tools/ops/run-backend-for-e2e.py secure           # 重启为默认 CSRF + 默认限流
+python tools/e2e/e2e_security_verify.py
 
 # 只读盘点与数据重建
-python scripts/audit-stats.py
+python tools/ci/audit-stats.py
 python tools/ci/check-structure.py --verbose              # 全仓目录分级（§5.8）
-python scripts/check-contract-alignment.py            # 契约快照：Java 路径/字段 ↔ Python 路由
-python scripts/check-refactor-baseline.py            # 重构棘轮：legacy 引用与大文件只许减不许增
-python scripts/generate-secrets.py --write             # 只改已存在的键行
-python scripts/seed-rag-corpus.py
-python scripts/sync-kg-to-python.py <courseId>
+python tools/ci/check-contract-alignment.py            # 契约快照：Java 路径/字段 ↔ Python 路由
+python tools/ci/check-refactor-baseline.py            # 重构棘轮：legacy 引用与大文件只许减不许增
+python tools/ops/generate-secrets.py --write             # 只改已存在的键行
+python tools/db/seed-rag-corpus.py
+python tools/db/sync-kg-to-python.py <courseId>
 ```
 
 ### 11.1 CI 与门禁位置（2026-12-03 更新）

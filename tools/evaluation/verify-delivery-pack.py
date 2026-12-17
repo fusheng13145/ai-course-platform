@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DS = ROOT / "tools/evaluation/dataset-4178"
+DS = ROOT / "tools/evaluation/datasets/4178"
 EV = ROOT / "tools/evaluation"
 
 errors: list[str] = []
@@ -34,10 +34,10 @@ def main() -> int:
         "chapters.csv": rows(DS / "chapters.csv"),
         "chapter-points.csv": rows(DS / "chapter-points.csv"),
     }
-    require(counts["entities.csv"] == 564, f"entities rows {counts['entities.csv']} != 564")
-    require(counts["relations.csv"] == 2095, f"relations rows {counts['relations.csv']} != 2095")
+    require(counts["entities.csv"] == 563, f"entities rows {counts['entities.csv']} != 563")
+    require(counts["relations.csv"] == 2094, f"relations rows {counts['relations.csv']} != 2094")
     require(counts["chapters.csv"] == 10, f"chapters rows {counts['chapters.csv']} != 10")
-    require(counts["chapter-points.csv"] == 385, f"chapter-points rows {counts['chapter-points.csv']} != 385")
+    require(counts["chapter-points.csv"] == 384, f"chapter-points rows {counts['chapter-points.csv']} != 384")
     for name in ("README.md", "data-dictionary.md", "annotation-spec.md", "quality-report.md"):
         require((DS / name).is_file(), f"missing dataset-4178/{name}")
 
@@ -59,7 +59,7 @@ def main() -> int:
     require(filled == 0, f"kpi-kg sheet has {filled} filled rows (must be 0; AI cannot fill)")
 
     require(rows(EV / "kg-adjudication-4178.csv") == 155, "kg-adjudication rows != 155")
-    require((ROOT / "docs/operations/calibration/kg-adjudication-4178.md").is_file(), "missing kg-adjudication md")
+    require((ROOT / "docs/operations/active/kg-adjudication-4178.md").is_file(), "missing kg-adjudication md")
 
     sv = EV / "survey-responses-4178.csv"
     with sv.open("r", encoding="utf-8-sig", newline="") as f:
@@ -71,13 +71,13 @@ def main() -> int:
     require(n_rows >= 30, "survey rows < 30")
     require(bad == 0, f"survey template has {bad} prefilled rows (must be 0)")
 
-    k05 = ROOT / "scripts/k05-textbook"
+    k05 = ROOT / "tools/db/k05-textbook"
     for name in ("01_create_textbook_main.sql", "02_seed_textbook_main.sql", "03_verify.sql", "rollback.sql"):
         require((k05 / name).is_file() and (k05 / name).stat().st_size > 0, f"missing k05 {name}")
     seed = (k05 / "02_seed_textbook_main.sql").read_text(encoding="utf-8")
     require(seed.count("(4178") == 9, f"k05 seed chapter rows != 9")
 
-    grad = ROOT / "docs/operations/graduation"
+    grad = ROOT / "docs/operations/active/graduation"
     for name in ("README.md", "M-02-research-report-draft.md", "M-03-test-report-draft.md",
                  "M-08-defense-ppt-outline.md", "M-09-demo-script.md", "M-10-evidence-book.md",
                  "M-11-deployment-manual-excerpt.md", "M-12-data-delivery-pack.md",

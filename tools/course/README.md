@@ -10,7 +10,7 @@
                                                    → 重建语料索引 → 汇总校验
 ```
 
-旧脚本 `scripts/knowledge-graph-demo-data.py` 已改为兼容层（重新导出 `package.py` 的全部符号），
+旧脚本 `tools/course/knowledge-graph-demo-data.py` 已改为兼容层（重新导出 `package.py` 的全部符号），
 行为不变；新代码统一走 `python tools/course/cli.py ...`。
 
 ## 模块
@@ -25,18 +25,18 @@
 ## 命令
 
 ```powershell
-# 1) 离线工具（等价于旧 scripts/knowledge-graph-demo-data.py）
-python tools/course/cli.py validate --package demo-data/knowledge-graph/data-structures-4343
-python tools/course/cli.py import   --package demo-data/knowledge-graph/data-structures-4343           # dry-run
-python tools/course/cli.py import   --package demo-data/knowledge-graph/data-structures-4343 --apply
+# 1) 离线工具（等价于旧 tools/course/knowledge-graph-demo-data.py）
+python tools/course/cli.py validate --package tools/course/fixtures/knowledge-graph/data-structures-4343
+python tools/course/cli.py import   --package tools/course/fixtures/knowledge-graph/data-structures-4343           # dry-run
+python tools/course/cli.py import   --package tools/course/fixtures/knowledge-graph/data-structures-4343 --apply
 python tools/course/cli.py export   --course-id 4343 --output logs/export-4343 --port 3306
 
 # 2) 课程源 → 数据包 + 建课清单（--check 只比较，过期退出码 1）
-python tools/course/cli.py compile --source demo-data/course-sources/data-structures-DS202.json
-python tools/course/cli.py compile --source demo-data/course-sources/data-structures-DS202.json --check
+python tools/course/cli.py compile --source tools/course/fixtures/course-sources/data-structures-DS202.json
+python tools/course/cli.py compile --source tools/course/fixtures/course-sources/data-structures-DS202.json --check
 
 # 3) 建图流水线（默认连本机 8080 后端 / 8600 引擎 / 3306 MySQL）
-python tools/course/cli.py pipeline plan   --source demo-data/course-sources/data-structures-DS202.json \
+python tools/course/cli.py pipeline plan   --source tools/course/fixtures/course-sources/data-structures-DS202.json \
     --username ts02 --password *** --report logs/test-runs/plan.json
 python tools/course/cli.py pipeline apply  --source ... --username ts02 --password *** --yes \
     [--admin-username admin --admin-password ***]
@@ -74,7 +74,7 @@ MySQL 口令取环境变量 `MYSQL_PWD` 或仓库 `.env` 的 `MYSQL_ROOT_PASSWOR
 }
 ```
 
-编译规则（与旧 SC-10 产物逐字节一致，见 `scripts/tests/test_course_template.py`）：
+编译规则（与旧 SC-10 产物逐字节一致，见 `tools/tests/test_course_template.py`）：
 
 - 章根：章节 `chapterRoot+i`，知识点 `chapterPoint+i`（CHAPTER，importance 10，45 分钟）。
 - 节：章节 `sectionChapter+n`，知识点 `sectionPoint+n`（CHAPTER，importance 7，20 分钟，
@@ -93,7 +93,7 @@ MySQL 口令取环境变量 `MYSQL_PWD` 或仓库 `.env` 的 `MYSQL_ROOT_PASSWOR
 | `source` | ✓ | ✓ | ✓ | 课程源加载与结构校验 |
 | `compile` / `artifacts` | 只比较 | 写有变化的文件 | 只比较（不一致即 FAIL） | 数据包 6 个内容文件未变时不重写 manifest（避免时间戳噪声） |
 | `validate` | 临时目录校验 | 校验磁盘包 | 校验磁盘包 | `package.validate_package` |
-| `quality` | `--no-write` | 写 `data/kg-audit/<包名>/` | `--no-write` | `scripts/kg-quality-report.py` 门禁 PASS |
+| `quality` | `--no-write` | 写 `data/kg-audit/<包名>/` | `--no-write` | `tools/db/kg-quality-report.py` 门禁 PASS |
 | `remote` / `course` | 查课程是否存在/审批/教学班 | 同左 | 审批=APPROVED 且 status=ACTIVE | 按 `code` + `semesterId` 匹配 |
 | `create` | 规划 batch-ops | 课程不存在时调用 `batch_ops.execute.apply_plan` 建课 | — | 复用批量运维的 ledger（`logs/course-pipeline/`） |
 | `approve` | 报告 `approveRequired` | 待审批时用管理员会话 `POST /courses/{id}/approve` | — | 无管理员凭据则停在此步 |
@@ -113,4 +113,4 @@ MySQL 口令取环境变量 `MYSQL_PWD` 或仓库 `.env` 的 `MYSQL_ROOT_PASSWOR
 - 导入按固定 ID / 唯一键 upsert；图谱摄取是「MySQL 为准的全量快照对齐」；语料构建增量跳过未变文档。
 - 任一步失败即停并输出已完成步骤与失败原因；修复后直接重跑 `apply` 即可从断点续上。
 - 不提供自动回滚：建课 ledger 保留在 `logs/course-pipeline/`，需要回滚时使用
-  `scripts/batch-ops.py rollback --ledger <path>`（MySQL 导入的图谱记录按 ID 幂等 upsert，不产生副本）。
+  `tools/ops/batch-ops.py rollback --ledger <path>`（MySQL 导入的图谱记录按 ID 幂等 upsert，不产生副本）。

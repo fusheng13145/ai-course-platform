@@ -255,7 +255,7 @@ export function useChunkedUpload() {
         const slice = plan.slices[index]
         const blob = file.slice(slice.start, slice.end)
         const form = new FormData()
-        // md5 先于 file：与后端已验证可用的报文顺序一致（见 scripts/e2e/e2e_deep_verify.py 的 E 段）
+        // md5 先于 file：与后端已验证可用的报文顺序一致（见 tools/e2e/e2e_deep_verify.py 的 E 段）
         form.append('md5', md5Hex(await readBytes(blob)))
         form.append('file', blob)
         const res = await uploadChunk(sid, index, form)

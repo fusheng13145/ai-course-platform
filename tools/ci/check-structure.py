@@ -23,9 +23,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# 一级目录 allowlist。迁移期例外在 §5.8 中已列出的四个之外，追加两个只读数据目录：
-# - demo-data：队友交付的课程图谱快照，作为只读基准，迁入 data/fixtures/kg 前不得删改；
-# - data：仓库运行数据根（已 gitignore），保留名称给未来 data/fixtures。
+# 一级目录 allowlist（§5.8 + 2026-12 治理后口径）：
+# - scripts / demo-data 已退役：脚本按域迁入 tools/，旧快照归档至 data/backups/archive；
+# - data：仓库运行数据根（已 gitignore），不存跟踪数据。
 TOP_LEVEL_ALLOWED = {
     "backend",
     "frontend",
@@ -36,10 +36,6 @@ TOP_LEVEL_ALLOWED = {
     "data",
     "tests",
     "docs",
-    # 迁移期例外（§5.8）：scripts → tools 单独立项，暂缓
-    "scripts",
-    # 只读基准例外：见文件头说明
-    "demo-data",
 }
 
 # 产物/运行期目录名：出现在 git 跟踪路径的任何一段都判红。

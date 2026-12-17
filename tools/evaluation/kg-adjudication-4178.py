@@ -2,7 +2,7 @@
 """从 4178 数据包重算 K-02 教学可用性问题的逐条清单，生成教师/负责人裁决表。
 仅读取 demo-data 只读基准，不改数据包。
 输出：
-  docs/operations/calibration/kg-adjudication-4178.md
+  docs/operations/active/kg-adjudication-4178.md
   tools/evaluation/kg-adjudication-4178.csv
 所有“教师判定”栏留空；AI 建议列仅为参考，不构成裁决。
 """
@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / "demo-data" / "knowledge-graph" / "computer-network-4178"
+PKG = ROOT / "tools" / "course" / "fixtures" / "knowledge-graph" / "computer-network-4178"
 SCRIPT = ROOT / "scripts" / "kg-quality-report.py"
 OUT_MD = ROOT / "docs" / "operations" / "calibration" / "kg-adjudication-4178.md"
 OUT_CSV = ROOT / "tools" / "evaluation" / "kg-adjudication-4178.csv"
@@ -137,7 +137,7 @@ def main() -> None:
         "# 《计算机网络》4178 图谱 P1/P2 逐条裁决清单（供教师/负责人打勾）",
         "",
         "> 生成时间：2026-12-17｜脚本：`tools/evaluation/kg-adjudication-4178.py`",
-        "> 数据源：`demo-data/knowledge-graph/computer-network-4178/`（只读基准，本次未改动）",
+        "> 数据源：`tools/course/fixtures/knowledge-graph/computer-network-4178/`（只读基准，本次未改动）",
         f"> 与质量报告一致性已校验：P1 3 类共 {len(unattached)} + {len(bad_belongs)} + {len(isolated)} 条，P2 2 类共 {len(dup_cross)} + {len(chap_prereq)} 条，与 `data/kg-audit/computer-network-4178/quality-report.json` 计数一致。",
         "> **AI 参考处理列只是建议，不是教师裁决**；教师需在“教师判定”栏填写（如：补挂/下线/改边/删除/保留），签字后清单才可作为 K-02 验收证据。",
         "",

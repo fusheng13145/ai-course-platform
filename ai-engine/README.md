@@ -152,7 +152,7 @@ ai-engine\.venv\Scripts\python.exe -m uvicorn aicourse_ai.main:app --host 0.0.0.
 
 旧 `python-services` 已删除，启动器、契约扫描器、脚本入口、Compose 与文档全部指向
 `ai-engine/`；运行数据已迁入 `data/aicourse-platform/engine/{knowledge_base,document_graph,fine_tuning}`。
-仓库不再保留回滚目录，守卫 `scripts/tests/test_python_engine_package_boundaries.py`
+仓库不再保留回滚目录，守卫 `tools/tests/test_python_engine_package_boundaries.py`
 会直接判红。
 
 已完成的结构动作：
@@ -172,7 +172,7 @@ ai-engine\.venv\Scripts\python.exe -m uvicorn aicourse_ai.main:app --host 0.0.0.
 - `fine_tuning/service.py` 已按用例拆开：配置/依赖、状态表、语料来源、数据集、任务状态机、
   训练、推理、权重导出各自独立；`service.py` 只剩门面重导出，HTTP 契约与公开函数不变。
   门面不保留不会传导的私有别名，测试补丁面落到实现模块（`state._today_str` /
-  `corpus.corpus_dir_or_none` / `config.engine_available`）。`scripts/tests` 的包边界守卫
+  `corpus.corpus_dir_or_none` / `config.engine_available`）。`tools/tests` 的包边界守卫
   会拒绝实现重新长回 `service.py`，也拒绝实现模块反向依赖门面。
 - 文档图谱检索已贯通 `document_names` 白名单：HTTP 字段 → `query_service` 映射为内部文档名
   → `retrieve_documents` 与统一内核；空列表 fail-closed，旧的单数 `document_name` 继续兼容。

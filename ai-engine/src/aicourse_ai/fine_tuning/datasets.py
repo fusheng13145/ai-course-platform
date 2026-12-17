@@ -41,7 +41,7 @@ def add_dataset(course_id: int, samples: list[dict], source: str = "上传") -> 
 def build_course_dataset(course_id: int, source: Optional[str] = None) -> dict:
     """从课程讲义语料派生数据集。`source` 是调用方**可选**提供的原始文本。
 
-    回落链：`source` → `FT_CORPUS_DIR/<course_id>.*` → 仓库内已版本化 `scripts/rag_corpus.json`。
+    回落链：`source` → `FT_CORPUS_DIR/<course_id>.*` → 仓库内已版本化 `tools/db/data/rag_corpus.json`。
     `source` 之所以可选：Java 端不会传语料体，强制要求 body 会让 `FT_ENABLED=true` 时
     `/start` 恒 503、链路仍不可用（手册 §4 的设计缺口，计划期补出）。
     """

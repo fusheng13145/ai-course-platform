@@ -238,7 +238,7 @@ public class SysBackupComponent {
         return SysFileUtil.getFileInfoList(backupDir().toString(), SQL_SUFFIX);
     }
 
-    /** 隔离恢复目标库的合法前缀（与 scripts/restore-mysql.sh 同口径）。 */
+    /** 隔离恢复目标库的合法前缀（与 tools/ops/restore-mysql.sh 同口径）。 */
     private static final List<String> RESTORE_ISOLATION_PREFIXES = List.of("aicourse_restore_", "restore_");
 
     /**
@@ -312,7 +312,7 @@ public class SysBackupComponent {
             }
         } else if (RESTORE_ISOLATION_PREFIXES.stream().noneMatch(resolvedDb::startsWith)) {
             throw new BusinessException("恢复目标库须带 aicourse_restore_/restore_ 前缀"
-                    + "（隔离演练口径，与 scripts/restore-mysql.sh 一致），或显式指定当前应用库并确认");
+                    + "（隔离演练口径，与 tools/ops/restore-mysql.sh 一致），或显式指定当前应用库并确认");
         }
 
         boolean gzipped = fileName.endsWith(".gz");

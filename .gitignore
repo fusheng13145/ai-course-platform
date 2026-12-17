@@ -39,12 +39,12 @@ tools/evaluation/results/
 *.log
 *.out
 
-# 全栈启动器的五路日志目录（scripts/start-all.py 自建，运行期产物不入库）
+# 全栈启动器的五路日志目录（tools/ops/start-all.py 自建，运行期产物不入库）
 logs/
 data/redis/
 
 # Python 缓存/字节码（构建产物，切勿提交）
-# .pytest_cache 由任何一次 `pytest` 重新生成（含 `python -m pytest scripts/tests`），之前不在忽略清单里，
+# .pytest_cache 由任何一次 `pytest` 重新生成（含 `python -m pytest tools/tests`），之前不在忽略清单里，
 # 于是清理完又冒出来变成未跟踪噪声——2026-10-27 补上。
 __pycache__/
 .pytest_cache/
@@ -100,7 +100,7 @@ sentinel-rules/
 # e2e 产物
 frontend/playwright-report/
 frontend/test-results/
-scripts/e2e/e2e_*result.json
+tools/e2e/e2e_*result.json
 # 安全/深度/压力脚本按当前工作目录落盘，从仓库根跑时会留在根目录；只锚定根目录，
 # 以免误伤 archive/deliverables/ 下同名的人工快照（那些是跟踪文件）
 /e2e_*result.json

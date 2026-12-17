@@ -121,8 +121,8 @@ services:
       - "${MYSQL_HOST_BIND:-127.0.0.1}:${MYSQL_HOST_PORT:-3307}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      # 最小权限账户初始化：首次建库时创建 aicourse_app（替代 root 直连），详见 scripts/init-app-db-user.sh
-      - ../scripts/init-app-db-user.sh:/docker-entrypoint-initdb.d/10-create-app-user.sh:ro
+      # 最小权限账户初始化：首次建库时创建 aicourse_app（替代 root 直连），详见 tools/ops/init-app-db-user.sh
+      - ../tools/ops/init-app-db-user.sh:/docker-entrypoint-initdb.d/10-create-app-user.sh:ro
     healthcheck:
       test:
         [
@@ -173,7 +173,7 @@ services:
       ]
     ports:
       # 宿主口默认同样取 6379：目的是"用容器顶替本机 Redis"时后端无需改配置。
-      # ⚠️ 本机路径不会自动用上这个容器——start.bat 只探本机 6379（scripts/start-all.py 的 CACHE_PORT），
+      # ⚠️ 本机路径不会自动用上这个容器——start.bat 只探本机 6379（tools/ops/start-all.py 的 CACHE_PORT），
       #   既不拉容器也不读 REDIS_HOST_PORT。本机已跑原生 Redis 时二者抢同一个口，必须二选一：
       #   停掉原生服务，或设 REDIS_HOST_PORT=16379 之类换掉宿主侧端口（容器内仍是 6379，
       #   compose 形态的 backend 走服务名 redis:6379 不受影响，换口只影响"从宿主机直连"这一用法）。
@@ -588,7 +588,7 @@ services:
       BACKUP_REMOTE_SYNC: ${BACKUP_REMOTE_SYNC:-}
       TZ: Asia/Shanghai
     volumes:
-      - ../scripts/ops/mysql-backup.sh:/backup.sh:ro
+      - ../tools/ops/mysql-backup.sh:/backup.sh:ro
       - mysql-backups:/backups
     entrypoint:
       - /bin/sh

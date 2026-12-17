@@ -58,7 +58,7 @@ app:
       #   prod profile 下想关也关不掉（纸面开关）。改为占位符后与 base application.yaml 同口径：
       #     · 未设 CSRF_ENABLED → 默认 true（生产安全默认不变）；
       #     · 确有需要的部署形态可显式 CSRF_ENABLED=false 自救。
-      #   注意：本机启动器（scripts/start-all.py backend_env）仍强制 false，不受本文件影响。
+      #   注意：本机启动器（tools/ops/start-all.py backend_env）仍强制 false，不受本文件影响。
       enabled: ${CSRF_ENABLED:true}
 
 # ===================== Flyway：演示种子不进生产库 =====================

@@ -75,7 +75,7 @@
 BM25/向量召回、加权 RRF、CrossEncoder、`HybridIndex` 与 `search_index` 只有一份实现，
 策略差异只剩参数与开关；存量 `chunks.json + index.faiss` 与 LangChain FAISS 目录作为
 只读适配器保留，新写入支持统一快照 `chunks.json + vectors.npy + meta.json`。
-已被机械守卫 `scripts/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由；
+已被机械守卫 `tools/tests/test_python_engine_package_boundaries.py` 锁定，防止状态重新长回路由；
 同一守卫也锁定 `fine_tuning/service.py` 与 `retrieval/corpus/service.py` 只能做门面重导出，
 实现模块不得反向依赖门面。
 

@@ -25,7 +25,7 @@
 
 > **新接手者入口**：先读 [`AGENTS.md`](AGENTS.md)（5 分钟速览 + 工程纪律 + 验证命令），再看 [`docs/README.md`](docs/README.md)（唯一索引与维护规则）。
 > **当前 docs 口径**：`docs/` 只保留 **10 份主文档 + `assets/` + `operations/`**；原 35 份散文档已于 2026-12-08 合并/删除，去向见 [`docs/历史与决策台账.md`](docs/历史与决策台账.md) §1。
-> **脚本入口**：日常命令速查在 [`docs/部署文档.md`](docs/部署文档.md) §10，不再单独维护 `scripts/README.md`。
+> **脚本入口**：日常命令速查在 [`docs/部署文档.md`](docs/部署文档.md) §10；脚本统一在 `tools/`（按 ci/ops/db/e2e/evaluation/course/tests 分域）。
 
 | 文档 | 定位 | 什么时候看它 |
 | --- | --- | --- |
@@ -76,7 +76,7 @@
 | AI 引擎 | Python FastAPI | **Engine Hub 8600**（一个进程承载 KG / 检索 / 微调三能力；旧分离布局 8001·8501·8003 已于 2026-12-04 退役） |
 | 图数据库 | Neo4j | 5.26，本机独立实例，承担图查询与多跳；不可达时 KG 自动回落内存图 |
 
-数据面口径：当前库表 **82** 张（以 `python scripts/audit-stats.py` 输出为准）；`index.sql` 与迁移链由结构守卫对齐；不在本 README 维护第二套计数。
+数据面口径：当前库表 **82** 张（以 `python tools/ci/audit-stats.py` 输出为准）；`index.sql` 与迁移链由结构守卫对齐；不在本 README 维护第二套计数。
 
 文件面口径：运行期根 `data/aicourse-platform/`（`storage/` + `minio-data/`），冷备 `data/backups/`；新上传写 MinIO bucket `aicourse-uploads`，对外 URL 仍为 `/uploads/<key>`。仓库根 `uploads/`、`backup/` 已移除；旧 `backend/uploads` 仅作只读兼容。
 
@@ -95,7 +95,7 @@ Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 引擎对
 | 能力 | 包目录 | 端口 | 说明 |
 | --- | --- | --- | --- |
 | 知识图谱 | `ai-engine/src/aicourse_ai/knowledge_graph/` | 8600 | 11 个契约端点；`repository.py` 支持 Neo4j 与内存双后端（不可达时自动回落内存图）；多跳路径规划在图库侧完成，Java 侧只做本地 BFS 兜底；契约护栏 `ai-engine/tests/knowledge_graph/` |
-| 检索（语料策略） | `ai-engine/src/aicourse_ai/retrieval/corpus/` | 8600 | 9 个 `/api/v1/rag/*` 端点。混合检索（BM25 + 向量 + RRF + **HyDE + Cross-Encoder 重排**）。语料落盘在 `data/aicourse-platform/engine/knowledge_base/`；换机或重建时用 `python scripts/seed-rag-corpus.py <courseId>` 重放并重建索引（当前有效语料：课程 1 七篇 + 样例课 **4178《计算机网络》十篇**） |
+| 检索（语料策略） | `ai-engine/src/aicourse_ai/retrieval/corpus/` | 8600 | 9 个 `/api/v1/rag/*` 端点。混合检索（BM25 + 向量 + RRF + **HyDE + Cross-Encoder 重排**）。语料落盘在 `data/aicourse-platform/engine/knowledge_base/`；换机或重建时用 `python tools/db/seed-rag-corpus.py <courseId>` 重放并重建索引（当前有效语料：课程 1 七篇 + 样例课 **4178《计算机网络》十篇**） |
 | 检索（文档图策略） | `ai-engine/src/aicourse_ai/retrieval/docgraph/` | 8600 | 对外仍保留 `/api/v1/deepgraph/*` 契约名（Java 与前端零改动）。整篇课程文档（PDF/DOCX/TXT）的 FAISS+BM25 混合召回、Neo4j GraphRAG 关系上下文、HyDE、Cross-Encoder 重排、章节图谱与学习路径；问答主链在 `DG_RAG_ENABLED` 下合并其召回，引擎缺失时静默跳过 |
 | 微调 | `ai-engine/src/aicourse_ai/fine_tuning/` | 8600 | 八条契约端点 + 数据集／语料六端点，真实 PEFT 训练／导出／推理；`FT_ENABLED=true` 时由 `start-all.py` 编排 |
 | Engine Hub（运行壳） | `ai-engine/src/aicourse_ai/app.py` | 8600 | 只做组合与分发，不是独立 AI 能力；镜像入口 `ai-engine/deploy/Dockerfile`。 |
@@ -112,7 +112,7 @@ Java 后端经标准化集成层 `com.aicourse.integration` 与 Python 引擎对
 
 - **必要**：JDK 21、Node 20.19+、本机在跑的 MySQL 8.4（3306）与 Redis（6379）。Redis 已监听时直接接管；否则启动器先试系统服务，再按 `REDIS_BIN` / `REDIS_CONF`（或 `REDIS_HOME`）托管原生 `redis-server`，不需要 Docker 或管理员注册服务。
 - **可选**：Neo4j（7687／7474）、Engine Hub 8600（内嵌 KG / 检索 / 微调；旧 8001／8501／8003 分离布局已退役）——缺失只降级不阻塞（`KG_ENABLED`／`RAG_ENABLED` 关闭时走 Java 本地 Provider 与 BFS 兜底）。
-- 本机缺**必要**依赖时：**上报项目主**，不要自行 `docker pull`、也不要安装替代物。启动器（`start.bat` → `scripts/start-all.py`）已不含任何 docker 分支（原"探测 3307 则切数据源"的路径已删除）。
+- 本机缺**必要**依赖时：**上报项目主**，不要自行 `docker pull`、也不要安装替代物。启动器（`start.bat` → `tools/ops/start-all.py`）已不含任何 docker 分支（原"探测 3307 则切数据源"的路径已删除）。
 
 ### 三步起栈
 
@@ -127,7 +127,7 @@ cp .env.example .env
 start.bat
 ```
 
-同一个入口按子命令分段：`start.bat backend`（引擎 + 后端，自动编排 MinIO/Neo4j/KG/RAG/FT 与 API）、`start.bat frontend`（只起 Vite，在 5173／5174／5175 中取第一个空闲口）、`start.bat status`（什么都不起，只报服务状态）。判定逻辑只在 `scripts/start-all.py` 一处，`.bat` 是薄壳；逐步口径见 `docs/部署文档.md` §2。
+同一个入口按子命令分段：`start.bat backend`（引擎 + 后端，自动编排 MinIO/Neo4j/KG/RAG/FT 与 API）、`start.bat frontend`（只起 Vite，在 5173／5174／5175 中取第一个空闲口）、`start.bat status`（什么都不起，只报服务状态）。判定逻辑只在 `tools/ops/start-all.py` 一处，`.bat` 是薄壳；逐步口径见 `docs/部署文档.md` §2。
 
 ### 访问与判活
 
@@ -138,7 +138,7 @@ start.bat
 | 编排／容器探针 | **只打** `GET /api/actuator/health/probe`（`readinessState` + `database` + `redis` + `diskSpace`，200＝实例可服务） |
 | 人读整体状态 | `GET /api/actuator/health`——它聚合可选依赖，**无 AI／邮件凭据时返 503 属设计**，不代表服务不可用 |
 
-- `llmProvider` 组件 UP 只说明"填了东西"，**不证明凭据有效**（只静态判非空白）；有效性用 `python scripts/probe-llm-chain.py engine|chains` 实测。
+- `llmProvider` 组件 UP 只说明"填了东西"，**不证明凭据有效**（只静态判非空白）；有效性用 `python tools/ops/probe-llm-chain.py engine|chains` 实测。
 - Vite `strictPort: true`：5173 被占时**直接退出而不自动换口**，所以 `start.bat frontend` 预先探测（双栈）并显式传 `--port`；手动起用 `cd frontend && npx vite --port 5174`。本机 Vite 实测只监听 `[::1]`，请用 `http://localhost:5173/`（`127.0.0.1` 反而连不上）。
 - 后端 CORS 白名单只含 **5173／5174／5175**（`localhost` 与 `127.0.0.1` 两种写法），**5176 及以上端口登录会被 403 拒绝**。
 - 手动跑 jar **必须显式** `java -jar backend/target/backend-0.0.1-SNAPSHOT.jar --server.port=8080`，否则端口可能被外部环境变量覆盖，报错误的端口。
@@ -182,12 +182,12 @@ cd frontend && PW_PORT=5174 npx playwright test                          # 流�
 cd frontend && PW_PORT=5175 npx playwright test -c playwright.visual.ts   # 视觉回归
 
 # 全栈四件套（第 1 轮功能姿态 / 第 2 轮安全姿态，不可混用）
-python scripts/run-backend-for-e2e.py functional
-python scripts/e2e/e2e_verify_network_course.py     # 主链路（建课→审批→资料→作业→考试→成绩）
-python scripts/e2e/e2e_deep_verify.py               # 多维深度（协同/边界/越权/一致性/分片/退回重交/版本）
-python scripts/e2e/e2e_stress_verify.py             # 压力与稳定性（--quick 走快速档）
-python scripts/run-backend-for-e2e.py secure
-python scripts/e2e/e2e_security_verify.py           # CSRF 双提交 + 双层登录限流
+python tools/ops/run-backend-for-e2e.py functional
+python tools/e2e/e2e_verify_network_course.py     # 主链路（建课→审批→资料→作业→考试→成绩）
+python tools/e2e/e2e_deep_verify.py               # 多维深度（协同/边界/越权/一致性/分片/退回重交/版本）
+python tools/e2e/e2e_stress_verify.py             # 压力与稳定性（--quick 走快速档）
+python tools/ops/run-backend-for-e2e.py secure
+python tools/e2e/e2e_security_verify.py           # CSRF 双提交 + 双层登录限流
 ```
 
 - **读数唯一来源**：`docs/测试文档.md` §2；引用时连同**日期与口径**（单元 vs 含 IT）一起引。

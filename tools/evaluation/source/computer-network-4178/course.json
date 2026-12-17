@@ -1,0 +1,14 @@
+{
+  "id": 4178,
+  "code": "CN202",
+  "name": "计算机网络",
+  "year": 2026,
+  "status": "ACTIVE",
+  "credits": 4.0,
+  "category": "计算机",
+  "semester": "2026秋",
+  "difficulty": "中等",
+  "description": "以《计算机网络》自顶向下与分层体系为主线，覆盖物理层、数据链路层、网络层、运输层、应用层、网络安全与无线网络，配套实验、分组任务与期末模拟测验。",
+  "approvalStatus": "APPROVED",
+  "questionPracticeEnabled": 1
+}

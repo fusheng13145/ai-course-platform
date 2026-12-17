@@ -245,7 +245,7 @@ def test_dataset_build_with_inline_source_and_no_body(client):
     assert built["success"] is True and built["sample_count"] >= 1
     assert "调用方提供" in built["source"] and built["mode"] == "ENGINE"
 
-    # 无 body：走回落链（FT_CORPUS_DIR 未设 → 仓库内已版本化 scripts/rag_corpus.json）
+    # 无 body：走回落链（FT_CORPUS_DIR 未设 → 仓库内已版本化 tools/db/data/rag_corpus.json）
     fallback = client.post(f"{P}/datasets/build/1").json()
     assert fallback["success"] is True and "rag_corpus.json" in fallback["source"]
 

@@ -152,7 +152,7 @@ def test_dataset_id_never_reuses_a_number_after_delete(monkeypatch):
 def test_build_course_dataset_from_repo_corpus_is_rebuildable(tmp_path, monkeypatch):
     """语料目录缺失时回落仓库内已版本化 JSON——满足 DR-40「目录不入版本控制必须有重建路径」。"""
     monkeypatch.setattr(corpus, "corpus_dir_or_none", lambda: None)
-    repo_corpus = Path(le.REPO_ROOT) / "scripts" / "rag_corpus.json"
+    repo_corpus = Path(le.REPO_ROOT) / "tools" / "db" / "data" / "rag_corpus.json"
     monkeypatch.setenv("FT_CORPUS_JSON", str(repo_corpus))
     out = le.build_course_dataset(1)
     assert out["success"] is True and out["sample_count"] > 0

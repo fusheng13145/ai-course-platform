@@ -75,8 +75,8 @@ def artifact_paths(source: dict[str, Any], root: Path = ROOT) -> dict[str, Path]
     package_name = str(source["packageName"])
     course_code = str(source["course"]["code"])
     return {
-        "packageDir": root / "demo-data" / "knowledge-graph" / package_name,
-        "manifestPath": root / "demo-data" / "course-manifests" / f"{source['key']}-{course_code}.json",
+        "packageDir": root / "tools" / "course" / "fixtures" / "knowledge-graph" / package_name,
+        "manifestPath": root / "tools" / "course" / "fixtures" / "course-manifests" / f"{source['key']}-{course_code}.json",
         "auditDir": root / AUDIT_SUBDIR / package_name,
     }
 
@@ -185,7 +185,7 @@ def _quality_gate(pkg_dir: Path, audit_dir: Path, *, no_write: bool) -> dict[str
 # 远端只读盘点
 # ---------------------------------------------------------------------------
 def default_client_factory(base_url: str, username: str, password: str) -> Any:
-    from scripts.batch_ops.client import ApiClient
+    from tools.ops.batch_ops.client import ApiClient
 
     client = ApiClient(base_url)
     client.login(username, password)
@@ -195,7 +195,7 @@ def default_client_factory(base_url: str, username: str, password: str) -> Any:
 def _find_course(
     client: Any, code: str, semester_id: int
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    from scripts.batch_ops.planning import fetch_paged
+    from tools.ops.batch_ops.planning import fetch_paged
 
     courses = fetch_paged(client, "/teacher/courses")
     target = code.strip().upper()
@@ -211,7 +211,7 @@ def _find_course(
 
 
 def _course_detail(client: Any, course_id: int) -> dict[str, Any]:
-    from scripts.batch_ops.common import data_obj
+    from tools.ops.batch_ops.common import data_obj
 
     data = data_obj(client.get(f"/teacher/courses/{course_id}"))
     if not isinstance(data, dict):
@@ -220,7 +220,7 @@ def _course_detail(client: Any, course_id: int) -> dict[str, Any]:
 
 
 def _course_classes(client: Any, course_id: int) -> list[dict[str, Any]]:
-    from scripts.batch_ops.common import data_list
+    from tools.ops.batch_ops.common import data_list
 
     return data_list(client.get(f"/teaching-classes/course/{course_id}"))
 
@@ -297,8 +297,8 @@ def run_plan(
         course_id = int(course["id"]) if course and course.get("id") is not None else None
 
         if course_id is None:
-            from scripts.batch_ops import manifest as manifest_mod
-            from scripts.batch_ops.planning import build_plan, collect_remote_state
+            from tools.ops.batch_ops import manifest as manifest_mod
+            from tools.ops.batch_ops.planning import build_plan, collect_remote_state
 
             manifest_path = Path(artifacts["manifestPath"])
             raw_manifest = tpl.render_batch_ops_manifest(source)
@@ -381,10 +381,10 @@ def run_apply(
     base_url: str = DEFAULT_BASE_URL,
     client_factory: Callable[[str, str, str], Any] | None = None,
 ) -> dict[str, Any]:
-    from scripts.batch_ops import execute as batch_execute
-    from scripts.batch_ops import manifest as manifest_mod
-    from scripts.batch_ops.common import data_obj
-    from scripts.batch_ops.planning import build_plan, collect_remote_state
+    from tools.ops.batch_ops import execute as batch_execute
+    from tools.ops.batch_ops import manifest as manifest_mod
+    from tools.ops.batch_ops.common import data_obj
+    from tools.ops.batch_ops.planning import build_plan, collect_remote_state
 
     steps: list[dict[str, Any]] = []
     source = tpl.load_source(source_path)
@@ -687,7 +687,7 @@ def run_verify(
     mysql: dict[str, Any] | None = None,
     root: Path = ROOT,
 ) -> dict[str, Any]:
-    from scripts.batch_ops.common import data_obj
+    from tools.ops.batch_ops.common import data_obj
 
     steps: list[dict[str, Any]] = []
     source = tpl.load_source(source_path)

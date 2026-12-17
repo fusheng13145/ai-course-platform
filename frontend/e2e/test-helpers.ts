@@ -19,7 +19,7 @@ export const SITE_BASE =
   process.env.PW_BASE_URL || `http://localhost:${process.env.PW_PORT || '5173'}`
 
 /**
- * 演示账号口令的唯一来源，与 `scripts/run-backend-for-e2e.py` 的登录自检同源。
+ * 演示账号口令的唯一来源，与 `tools/ops/run-backend-for-e2e.py` 的登录自检同源。
  *
  * 为什么要有它：口令原先硬编码在 `loginAs()` 里（`core.spec.ts` 另有一份 `PW_PASS`），
  * 于是「库里口令 ≠ 123456」时（例如曾以 `DEMO_ACCOUNTS_ENABLED=false` 在本机库启动过，

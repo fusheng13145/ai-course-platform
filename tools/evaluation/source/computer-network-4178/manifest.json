@@ -1,0 +1,70 @@
+{
+  "schema": "ai-course-platform.knowledge-graph-package/v1",
+  "package": "computer-network-4178",
+  "source": {
+    "system": "AI Course Platform",
+    "databaseTableSource": "MySQL",
+    "courseId": 4178,
+    "courseName": "计算机网络",
+    "courseCode": "CN202"
+  },
+  "generatedAt": "2026-12-17T07:17:16Z",
+  "generator": "tools/course/package.py",
+  "privacy": {
+    "containsTeacherOrStudentIdentity": false,
+    "containsAccountsOrSessions": false,
+    "containsEnrollmentsOrGrades": false,
+    "containsAiConversations": false,
+    "containsFullTextbookOrTeachingResources": false,
+    "maximumEvidenceCharacters": 500
+  },
+  "counts": {
+    "course": 1,
+    "chapters": 10,
+    "knowledgePoints": 563,
+    "relations": 2094,
+    "chapterPoints": 384,
+    "pointTypes": {
+      "CHAPTER": 226,
+      "CONCEPT": 295,
+      "MODULE": 12,
+      "PRINCIPLE": 17,
+      "SKILL": 13
+    },
+    "relationTypes": {
+      "BELONGS_TO": 1292,
+      "CONTAINS": 181,
+      "CONTAINS_CHAPTER": 217,
+      "PREREQUISITE": 105,
+      "RELATED": 299
+    },
+    "quarantinedRelations": 0
+  },
+  "files": {
+    "course.json": {
+      "records": 1,
+      "sha256": "d7f6ac8fb69e7f9727a2fcd63c44cf88fe82f6e92a460355e3331711cda8611c"
+    },
+    "chapters.json": {
+      "records": 10,
+      "sha256": "c50f9c6439119ab99e145bd510f99a4dcaed444ab324dbd76908423cb79598c5"
+    },
+    "knowledge-points.json": {
+      "records": 563,
+      "sha256": "f10be51cadd43b0aebc9207c9bd515087810111df7649822fb6e865f106f9857"
+    },
+    "relations.json": {
+      "records": 2094,
+      "sha256": "ed1b4c9551afb2e21995c4f2c22c795646426aed4efeeb408b1afbfe01a97b7a"
+    },
+    "chapter-points.json": {
+      "records": 384,
+      "sha256": "78a469e4ad63ffa78d38559b23d24c43a8bf37573496877fd0266cce2d1cf9b1"
+    },
+    "README.md": {
+      "records": 1,
+      "sha256": "a51a63d773c715a6c501c815daddab1b71fbbbbd77f873cda2a676325e4bbfc2"
+    }
+  },
+  "knownIssues": []
+}

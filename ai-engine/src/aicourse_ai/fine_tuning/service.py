@@ -26,7 +26,7 @@ LoRA 真实微调引擎（PEFT 低秩适配：数据集构建 → 训练 → 导
 环境变量（引擎只读进程环境、不读 `.env`，同手册 DR-39 口径）：
   FT_DATA_DIR          数据目录（默认 ./data）
   FT_CORPUS_DIR        每课程一文件的讲义目录（<course_id>.json/.md/.txt），回落链优先级最高
-  FT_CORPUS_JSON       讲义派生数据集的回落语料（默认 ../../scripts/rag_corpus.json）
+  FT_CORPUS_JSON       讲义派生数据集的回落语料（默认 ../../tools/db/data/rag_corpus.json）
   FT_DEFAULT_BASE_MODEL 别名表未命中时的兜底 HF 模型 ID（默认 Qwen/Qwen2.5-0.5B）
   FT_MODEL_MAP         业务名=HF_ID 别名表，分号分隔（如 qwen-7b=Qwen/Qwen2.5-0.5B）
   FT_MAX_SAMPLES       单次训练样本上限（默认 200，CPU 可行性护栏）

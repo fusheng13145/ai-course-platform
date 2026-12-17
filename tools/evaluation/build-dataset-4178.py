@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """K-03 数据集生成脚本：把 4178 只读数据包 + 100 题评测集整理为可交付数据集目录。
-输出目录：tools/evaluation/dataset-4178/
+输出目录：tools/evaluation/datasets/4178/
   entities.csv / relations.csv / chapters.csv / chapter-points.csv
   qa-pairs.jsonl
   README.md / data-dictionary.md / annotation-spec.md / quality-report.md
@@ -13,10 +13,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / "demo-data" / "knowledge-graph" / "computer-network-4178"
+PKG = ROOT / "tools" / "evaluation" / "source" / "computer-network-4178"
 QA100 = ROOT / "tools" / "evaluation" / "qa-set-4178-100.json"
-OUT = ROOT / "tools" / "evaluation" / "dataset-4178"
-AUDIT = ROOT / "data" / "kg-audit" / "computer-network-4178" / "quality-report.json"
+OUT = ROOT / "tools" / "evaluation" / "datasets" / "4178"
+AUDIT = PKG / "quality-report.json"
 
 # 教材《计算机网络》（谢希仁 第8版）9 章标题为知识点相关内容的唯一权威口径
 TEXTBOOK_TITLES = {
@@ -109,7 +109,7 @@ def main() -> None:
     readme = f"""# 《计算机网络》4178 数据集（K-03）
 
 > 生成时间：2026-12-17｜生成脚本：`tools/evaluation/build-dataset-4178.py`
-> 数据源：`demo-data/knowledge-graph/computer-network-4178/`（只读基准）+ `tools/evaluation/qa-set-4178-100.json`
+> 数据源：`tools/evaluation/source/computer-network-4178/`（生产库导出快照）+ `tools/evaluation/qa-set-4178-100.json`
 
 | 文件 | 行数 | 说明 |
 | --- | ---: | --- |
@@ -120,7 +120,7 @@ def main() -> None:
 | `qa-pairs.jsonl` | {len(qa['questions'])} | 问答评测对（{qa_origin.get('existing', 0)} 题既有 + {qa_origin.get('ai_draft', 0)} 题 AI 起草，全部 `human_reviewed=false`） |
 | `data-dictionary.md` | — | 字段口径与数据字典 |
 | `annotation-spec.md` | — | 标注规范 |
-| `quality-report.md` | — | 数据质量摘要（引用 `data/kg-audit` 报告） |
+| `quality-report.md` | — | 数据质量摘要（引用 `tools/evaluation/source/computer-network-4178/quality-report.md`） |
 
 实体类型：{dict(sorted(type_counts.items()))}
 关系类型：{dict(sorted(rel_counts.items()))}
@@ -204,8 +204,8 @@ def main() -> None:
     issues = {i["code"]: i["count"] for i in audit.get("issues", [])}
     qr = f"""# 数据质量摘要 · 4178 数据集
 
-> 引用来源：`data/kg-audit/computer-network-4178/quality-report.json`（生成于 {audit.get('generated_at')}）
-> 本文件只是摘要，完整报告以 `data/kg-audit/computer-network-4178/quality-report.md` 为准。
+> 引用来源：`tools/evaluation/source/computer-network-4178/quality-report.json`（生成于 {audit.get('generated_at')}）
+> 本文件只是摘要，完整报告以 `tools/evaluation/source/computer-network-4178/quality-report.md` 为准。
 
 | 项 | 数值 |
 | --- | ---: |
@@ -224,7 +224,7 @@ def main() -> None:
 
 问答集：100 题（既有 {qa_origin.get('existing', 0)} + AI 起草 {qa_origin.get('ai_draft', 0)}），human_reviewed=true 为 0 题。
 
-**结论边界**：P0=0 只说明可安全导入；P1/P2 逐条裁决见 `docs/operations/calibration/kg-adjudication-4178.md`（待教师签收）。数据集尚未经教师签收，不得宣称“已验收/已达标”。
+**结论边界**：P0=0 只说明可安全导入；P1/P2 逐条裁决见 `docs/operations/active/kg-adjudication-4178.md`（待教师签收）。数据集尚未经教师签收，不得宣称“已验收/已达标”。
 """
     (OUT / "quality-report.md").write_text(qr, encoding="utf-8")
     print(f"OK dataset: entities={len(nodes)} relations={len(rels)} chapters={len(chapters)} "

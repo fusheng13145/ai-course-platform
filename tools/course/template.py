@@ -2,7 +2,7 @@
 """课程模板编译器：课程源 JSON → 知识图谱数据包 + batch-ops 建课清单。
 
 课程源是「人工编写的大纲级内容 + 课程公共元数据 + 固定 ID 段」，放在
-``demo-data/course-sources/<key>-<CODE>.json``。编译结果是确定性的：
+``tools/course/fixtures/course-sources/<key>-<CODE>.json``。编译结果是确定性的：
 
 - ``chapters.json`` / ``knowledge-points.json`` / ``relations.json`` /
   ``chapter-points.json``：结构关系（章-节-叶子、归属、包含、节内先修链、
@@ -10,7 +10,7 @@
 - ``course.json``：课程公共元数据（与 MySQL 课程行口径一致）。
 - ``README.md``：通用数据包说明（按本课程计数渲染，不写死任何课程）。
 - ``manifest.json``：条数、SHA-256、隐私边界。
-- ``demo-data/course-manifests/<key>-<CODE>.json``：batch-ops 建课清单。
+- ``tools/course/fixtures/course-manifests/<key>-<CODE>.json``：batch-ops 建课清单。
 
 作者输入（课程源）字段：
     version / key / packageName / course / bringup / ids / pointTypes /
@@ -612,11 +612,11 @@ def render_readme(source: dict[str, Any], compiled: dict[str, Any]) -> str:
     code = course["code"]
     course_id = compiled["courseId"]
     package_name = compiled["packageName"]
-    manifest_rel = f"demo-data/course-manifests/{key}-{code}.json"
+    manifest_rel = f"tools/course/fixtures/course-manifests/{key}-{code}.json"
     return f"""# {course['name']} {course_id} 知识图谱数据包
 
 这是 AI 助教平台《{course['name']}》（课程编号 {course_id}，课程代码 {code}）的可移植知识图谱数据包，
-由课程源 `demo-data/course-sources/{key}-{code}.json` 经 `tools/course/template.py` 编译生成：
+由课程源 `tools/course/fixtures/course-sources/{key}-{code}.json` 经 `tools/course/template.py` 编译生成：
 用同一份数据复现课程章节、知识点、语义关系及平台章节挂接。
 
 ## 数据规模
@@ -637,21 +637,21 @@ def render_readme(source: dict[str, Any], compiled: dict[str, Any]) -> str:
 先校验数据包并做 dry-run（不写库）：
 
 ```powershell
-python tools/course/cli.py validate --package demo-data/knowledge-graph/{package_name}
-python tools/course/cli.py import --package demo-data/knowledge-graph/{package_name}
+python tools/course/cli.py validate --package tools/course/fixtures/knowledge-graph/{package_name}
+python tools/course/cli.py import --package tools/course/fixtures/knowledge-graph/{package_name}
 ```
 
 确认无冲突后写入 MySQL：
 
 ```powershell
-python tools/course/cli.py import --package demo-data/knowledge-graph/{package_name} --apply
+python tools/course/cli.py import --package tools/course/fixtures/knowledge-graph/{package_name} --apply
 ```
 
 导入只新增或更新本数据包中的图谱记录，不删除目标课程已有数据；目标课程须先存在
 （建课清单 `{manifest_rel}`，可交给 `python scripts/batch-ops.py plan|apply`）。
 导入完成后由课程负责人调用 `POST /knowledge/ingest?courseId={course_id}` 把 MySQL 快照同步到图谱存储，
 再调用 `POST /rag/course/{course_id}/build` 重建该课程语料。
-整条建课链路可用 `python tools/course/cli.py pipeline plan|apply|verify --source demo-data/course-sources/{key}-{code}.json` 串联。
+整条建课链路可用 `python tools/course/cli.py pipeline plan|apply|verify --source tools/course/fixtures/course-sources/{key}-{code}.json` 串联。
 
 ## 文件
 
@@ -733,7 +733,7 @@ def render_package_files(
 
 
 def render_batch_ops_manifest(source: dict[str, Any]) -> dict[str, Any]:
-    """渲染 batch-ops 建课清单（与 ``demo-data/course-manifests`` 同构）。"""
+    """渲染 batch-ops 建课清单（与 ``tools/course/fixtures/course-manifests`` 同构）。"""
     errors = validate_source(source)
     if errors:
         raise TemplateError("；".join(errors))

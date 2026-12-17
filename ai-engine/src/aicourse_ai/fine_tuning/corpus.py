@@ -1,6 +1,6 @@
 """课程讲义语料的解析与清单。
 
-只认三种来源（目录 JSON/MD/TXT、仓库内 `scripts/rag_corpus.json`、none），
+只认三种来源（目录 JSON/MD/TXT、仓库内 `tools/db/data/rag_corpus.json`、none），
 统一返回纯文本；数据集派生只在这里取语料，不重复实现回落链。
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ def corpus_dir_or_none() -> Optional[Path]:
 
 
 def repo_corpus_path() -> Path:
-    """仓库内已版本化语料：`<repo>/scripts/rag_corpus.json`（回落链第三级）。"""
-    default = REPO_ROOT / "scripts" / "rag_corpus.json"
+    """仓库内已版本化语料：`<repo>/tools/db/data/rag_corpus.json`（回落链第三级）。"""
+    default = REPO_ROOT / "tools" / "db" / "data" / "rag_corpus.json"
     return Path(os.getenv("FT_CORPUS_JSON") or default)
 
 
@@ -46,7 +46,7 @@ def docs_to_text(docs: list) -> tuple[str, list[dict]]:
 def corpus_source(course_id: int) -> tuple[str, str]:
     """解析课程讲义语料，**统一返回纯文本**（派生逻辑只处理一种形状）。
 
-    优先级：`FT_CORPUS_DIR/<course_id>.{json,md,txt}` → `scripts/rag_corpus.json`
+    优先级：`FT_CORPUS_DIR/<course_id>.{json,md,txt}` → `tools/db/data/rag_corpus.json`
     → `("none", "")`。三处皆无时调用方须给出应设置哪个变量的可操作文案。
     """
     cdir = corpus_dir_or_none()

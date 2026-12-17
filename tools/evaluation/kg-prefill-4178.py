@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """生成知识图谱标注的 AI 预填参考稿与空白三人评分表（CSV）。
-数据源：docs/operations/calibration/kg-annotation-4178.md（59 知识点 + 55 关系）。
+数据源：docs/operations/active/kg-annotation-4178.md（59 知识点 + 55 关系）。
 输出：
-  docs/operations/calibration/kg-annotation-4178-ai-prefill.md   AI 预判（仅参考，不得抄入 A/B/C）
+  docs/operations/active/kg-annotation-4178-ai-prefill.md   AI 预判（仅参考，不得抄入 A/B/C）
   tools/evaluation/kpi-kg-rater-sheet-4178.csv                 空白评分表（A/B/C 待真人填）
   tools/evaluation/kpi-qa-rater-sheet-4178.csv                 100 题评分表（A/B/C 待真人填）
 """

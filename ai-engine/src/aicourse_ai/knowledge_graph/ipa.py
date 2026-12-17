@@ -22,7 +22,7 @@ IPA：知识点抽取（Instructional Point Analysis / 教学要点分析）
 
 输入约定
 --------
-paragraphs: list[str]，课程正文段落（通常来自 RAG 语料 `scripts/rag_corpus.json`）。
+paragraphs: list[str]，课程正文段落（通常来自 RAG 语料 `tools/db/data/rag_corpus.json`）。
 chapters:   可选 list[dict]，每项 ``{"id", "title"}``；用于把候选点标注到章节，
             不传则 chapter_id 为 None。
 

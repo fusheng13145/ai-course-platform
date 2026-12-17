@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PACKAGE = ROOT / "demo-data" / "knowledge-graph" / "computer-network-4178"
+DEFAULT_PACKAGE = ROOT / "tools" / "evaluation" / "source" / "computer-network-4178"
 SOURCE_COURSE_ID = 4178
 SCHEMA_VERSION = "ai-course-platform.knowledge-graph-package/v1"
 PACKAGE_NAME = "computer-network-4178"
@@ -322,7 +322,7 @@ python tools/course/cli.py import --package {pkg} --port 3306 --apply
 ## 重新导出
 
 ```powershell
-python tools/course/cli.py export --course-id {course_id} --output demo-data/knowledge-graph/{pkg} --port 3306
+python tools/course/cli.py export --course-id {course_id} --output tools/course/fixtures/knowledge-graph/{pkg} --port 3306
 ```
 
 ## 文件

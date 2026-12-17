@@ -1,0 +1,69 @@
+{
+  "schema": "ai-course-platform.knowledge-graph-package/v1",
+  "package": "data-structures-4343",
+  "source": {
+    "system": "AI Course Platform",
+    "databaseTableSource": "MySQL",
+    "courseId": 4343,
+    "courseName": "数据结构",
+    "courseCode": "DS202"
+  },
+  "generatedAt": "2026-12-17T07:17:15Z",
+  "generator": "tools/course/template.py",
+  "privacy": {
+    "containsTeacherOrStudentIdentity": false,
+    "containsAccountsOrSessions": false,
+    "containsEnrollmentsOrGrades": false,
+    "containsAiConversations": false,
+    "containsFullTextbookOrTeachingResources": false,
+    "maximumEvidenceCharacters": 500
+  },
+  "counts": {
+    "course": 1,
+    "chapters": 39,
+    "knowledgePoints": 172,
+    "relations": 434,
+    "chapterPoints": 336,
+    "pointTypes": {
+      "CHAPTER": 39,
+      "CONCEPT": 50,
+      "PRINCIPLE": 31,
+      "SKILL": 52
+    },
+    "relationTypes": {
+      "BELONGS_TO": 133,
+      "CONTAINS": 133,
+      "CONTAINS_CHAPTER": 31,
+      "PREREQUISITE": 103,
+      "RELATED": 34
+    },
+    "quarantinedRelations": 0
+  },
+  "files": {
+    "course.json": {
+      "records": 1,
+      "sha256": "bc312e7314677c2851cd273908dd945992b7da0acc70b671c20f76faeb356328"
+    },
+    "chapters.json": {
+      "records": 39,
+      "sha256": "5c0d689df8170ff06194af8d9c0202052835106b163dcce2a34ebd10eaa2d072"
+    },
+    "knowledge-points.json": {
+      "records": 172,
+      "sha256": "993b69948b894ca2e88f3c207b68f7608d8a1435b4dd834e16c753ce48915f22"
+    },
+    "relations.json": {
+      "records": 434,
+      "sha256": "59dcb62465bfb6968a091babd4b5199c14e083269ea5f192ea9bf33905c25f32"
+    },
+    "chapter-points.json": {
+      "records": 336,
+      "sha256": "bb418389dbaeebaa8938c42fabf0cc8e8356ef967771e14ca80fdc6369f77f21"
+    },
+    "README.md": {
+      "records": 1,
+      "sha256": "45a610fdc5664a682b89c48249a7f8eaf1bfc9929bdf43cb53b968e7106f2268"
+    }
+  },
+  "knownIssues": []
+}

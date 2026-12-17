@@ -3,7 +3,7 @@ chcp 65001 >nul
 title AI Course Platform - Launcher
 setlocal enabledelayedexpansion
 
-REM One launcher for the whole stack. All decisions live in scripts\start-all.py;
+REM One launcher for the whole stack. All decisions live in tools\ops\start-all.py;
 REM this file only finds a Python interpreter and forwards the subcommand and flags.
 REM Subcommands: all (default) | backend | frontend | status.   Flags: --no-color
 REM Examples:  start.bat            start.bat backend       start.bat status
@@ -43,7 +43,7 @@ where py >nul 2>&1 && set "PY_EXE=py -3"
 
 :run
 if not defined PY_EXE goto no_python
-call %PY_EXE% "%PROJECT_ROOT%scripts\start-all.py" !SUB! !ARGS!
+call %PY_EXE% "%PROJECT_ROOT%tools\ops\start-all.py" !SUB! !ARGS!
 set EXIT_CODE=!ERRORLEVEL!
 echo.
 echo [INFO] Launcher exited with code !EXIT_CODE!

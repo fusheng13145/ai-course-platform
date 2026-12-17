@@ -1,0 +1,151 @@
+{
+  "generated_at": "2026-12-17T15:17:16",
+  "package_dir": "C:\\Users\\ASUS\\Desktop\\大创赛\\ai-course-platform\\tools\\evaluation\\source\\computer-network-4178",
+  "course_id": 4178,
+  "package_hash": "a3f91c77952cb70d",
+  "hashes": {
+    "knowledge-points.json": "f10be51cadd43b0aebc9207c9bd515087810111df7649822fb6e865f106f9857",
+    "relations.json": "ed1b4c9551afb2e21995c4f2c22c795646426aed4efeeb408b1afbfe01a97b7a",
+    "chapter-points.json": "78a469e4ad63ffa78d38559b23d24c43a8bf37573496877fd0266cce2d1cf9b1",
+    "chapters.json": "c50f9c6439119ab99e145bd510f99a4dcaed444ab324dbd76908423cb79598c5",
+    "course.json": "d7f6ac8fb69e7f9727a2fcd63c44cf88fe82f6e92a460355e3331711cda8611c"
+  },
+  "counts": {
+    "nodes": 563,
+    "relations": 2094,
+    "chapter_points": 384,
+    "chapters": 10,
+    "leaf_nodes": 325
+  },
+  "distributions": {
+    "node_types": {
+      "CHAPTER": 226,
+      "CONCEPT": 295,
+      "MODULE": 12,
+      "PRINCIPLE": 17,
+      "SKILL": 13
+    },
+    "relation_types": {
+      "BELONGS_TO": 1292,
+      "CONTAINS": 181,
+      "CONTAINS_CHAPTER": 217,
+      "PREREQUISITE": 105,
+      "RELATED": 299
+    }
+  },
+  "metrics": {
+    "unattached_leaf_nodes": 75,
+    "unattached_rate": 0.2308,
+    "semantic_isolated_leaf_nodes": 42,
+    "isolated_rate": 0.1292,
+    "chapter_coverage": 1.0,
+    "prereq_edges": 105,
+    "prereq_cycle_components": 0,
+    "duplicate_triple_extras": 0
+  },
+  "issues": [
+    {
+      "code": "NODE_UNATTACHED",
+      "severity": "P1",
+      "title": "知识点未挂接任何章节",
+      "count": 75,
+      "samples": [
+        "id=7100320 网络体系结构 (CONCEPT)",
+        "id=7100321 GPON (CONCEPT)",
+        "id=7100322 GEM(通用封装方法) (CONCEPT)",
+        "id=7100323 DMT调制技术 (CONCEPT)",
+        "id=7100324 249个子信道(下行) (CONCEPT)",
+        "id=7100325 25个子信道(上行) (CONCEPT)",
+        "id=7100326 光配线网 (CONCEPT)",
+        "id=7100327 波分复用 (CONCEPT)",
+        "id=7100328 用户线 (CONCEPT)",
+        "id=7100329 双绞线 (CONCEPT)",
+        "id=7100330 电话系统 (CONCEPT)",
+        "id=7100331 PON (CONCEPT)",
+        "id=7100332 无源光网络 (CONCEPT)",
+        "id=7100333 数据通信系统 (CONCEPT)",
+        "id=7100334 传输系统 (CONCEPT)",
+        "id=7100335 源系统 (CONCEPT)",
+        "id=7100336 目的系统 (CONCEPT)",
+        "id=7100337 源点(或源站、信源)和发送器 (CONCEPT)",
+        "id=7100338 接收器和终点(或目的站、信宿) (CONCEPT)",
+        "id=7100339 导引型传输媒体 (CONCEPT)"
+      ],
+      "hint": "学生课程地图与按章学情聚合都看不到这些点；补挂或下线"
+    },
+    {
+      "code": "BELONGS_TO_NON_CHAPTER",
+      "severity": "P1",
+      "title": "BELONGS_TO 目标不是章节或模块",
+      "count": 36,
+      "samples": [
+        "服务 -> DS (CONCEPT)",
+        "服务 -> MS (CONCEPT)",
+        "分组 -> AES (CONCEPT)",
+        "交换 -> 通信 (CONCEPT)",
+        "协议 -> IPv4 (CONCEPT)",
+        "协议 -> OSPF (CONCEPT)",
+        "协议 -> BGP (CONCEPT)",
+        "路由器 -> BGP (CONCEPT)",
+        "路由器 -> 地址 (CONCEPT)",
+        "主机 -> 进程 (CONCEPT)",
+        "应用层 -> 服务 (CONCEPT)",
+        "应用层 -> RTP (CONCEPT)",
+        "路由选择 -> 转发 (CONCEPT)",
+        "路由选择 -> 控制层面 (CONCEPT)",
+        "IPv6 -> ICMPv6 (CONCEPT)",
+        "局域网 -> 地址 (CONCEPT)",
+        "以太网 -> 局域网 (CONCEPT)",
+        "以太网 -> 通信 (CONCEPT)",
+        "以太网 -> 交换 (CONCEPT)",
+        "缓存 -> 发送窗口 (CONCEPT)"
+      ],
+      "hint": "归属边指向普通概念会让章节树与权限过滤失效；改为章节/模块"
+    },
+    {
+      "code": "NODE_SEMANTIC_ISOLATED",
+      "severity": "P1",
+      "title": "知识点在语义图中孤立",
+      "count": 42,
+      "samples": [
+        "id=7100034 Internet (CONCEPT)",
+        "id=7100035 OC (CONCEPT)",
+        "id=7100048 格式 (CONCEPT)",
+        "id=7100058 公司B (CONCEPT)",
+        "id=7100076 商用部署 (CONCEPT)",
+        "id=7100088 内容 (CONCEPT)",
+        "id=7100091 基本概念 (CONCEPT)",
+        "id=7100103 丢弃 (CONCEPT)",
+        "id=7100126 域名 (CONCEPT)",
+        "id=7100132 UDP概述 (CONCEPT)",
+        "id=7100134 简单 (CONCEPT)",
+        "id=7100141 应用程序 (CONCEPT)",
+        "id=7100160 字节为单位 (CONCEPT)",
+        "id=7100171 传输效率 (CONCEPT)",
+        "id=7100197 机密性 (CONCEPT)",
+        "id=7100200 编码 (CONCEPT)",
+        "id=7100203 SHA (CONCEPT)",
+        "id=7100216 截获 (CONCEPT)",
+        "id=7100223 BER (CONCEPT)",
+        "id=7100238 特洛伊木马 (CONCEPT)"
+      ],
+      "hint": "无先修/相关/包含边，路径推荐与错题溯源无法使用；补边或清理噪声词"
+    },
+    {
+      "code": "CHAPTER_LEVEL_PREREQ",
+      "severity": "P2",
+      "title": "章节级先修边",
+      "count": 1,
+      "samples": [
+        "rel=7201998 4.2.3 IP地址与MAC地址 -> 4.2.4 地址解析协议ARP"
+      ],
+      "hint": "若确为章节顺序则保留；不要与知识点先修混算掌握度"
+    }
+  ],
+  "summary": {
+    "P0": 0,
+    "P1": 3,
+    "P2": 1,
+    "gate": "PASS"
+  }
+}

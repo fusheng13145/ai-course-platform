@@ -7,7 +7,7 @@
     python tools/course/cli.py compile   --source <course-source.json> [--check]
     python tools/course/cli.py pipeline  plan|apply|verify --source <course-source.json> ...
 
-`validate` / `import` / `export` 与旧脚本 `scripts/knowledge-graph-demo-data.py` 行为一致；
+`validate` / `import` / `export` 与旧脚本 `tools/course/knowledge-graph-demo-data.py` 行为一致；
 `compile` 把课程源编译为数据包 + 建课清单；`pipeline` 串联建课到语料重建的完整链路。
 """
 from __future__ import annotations
