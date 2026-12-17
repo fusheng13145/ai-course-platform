@@ -18,6 +18,20 @@ QA100 = ROOT / "tools" / "evaluation" / "qa-set-4178-100.json"
 OUT = ROOT / "tools" / "evaluation" / "dataset-4178"
 AUDIT = ROOT / "data" / "kg-audit" / "computer-network-4178" / "quality-report.json"
 
+# 教材《计算机网络》（谢希仁 第8版）9 章标题为知识点相关内容的唯一权威口径
+TEXTBOOK_TITLES = {
+    7003001: "第1章 概述",
+    7003002: "第2章 物理层",
+    7003003: "第3章 数据链路层",
+    7003004: "第4章 网络层",
+    7003005: "4.6 互联网的路由选择协议",
+    7003006: "第5章 运输层",
+    7003007: "第6章 应用层",
+    7003008: "第7章 网络安全",
+    7003009: "第8章 互联网上的音频/视频服务",
+    7003010: "第9章 无线网络和移动网络",
+}
+
 
 def read(name):
     return json.loads((PKG / name).read_text(encoding="utf-8"))
@@ -59,16 +73,17 @@ def main() -> None:
 
     with (OUT / "chapters.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["chapter_id", "title", "content", "course_id", "duration", "parent_id", "order_index", "is_published"])
+        w.writerow(["chapter_id", "textbook_title", "snapshot_title", "content", "course_id", "duration", "parent_id", "order_index", "is_published"])
         for c in sorted(chapters, key=lambda x: x["id"]):
-            w.writerow([c["id"], c.get("title", ""), c.get("content", ""), c.get("courseId", ""),
+            w.writerow([c["id"], TEXTBOOK_TITLES.get(c["id"], c.get("title", "")), c.get("title", ""),
+                        c.get("content", ""), c.get("courseId", ""),
                         c.get("duration", ""), c.get("parentId") if c.get("parentId") is not None else "",
                         c.get("orderIndex", ""), c.get("isPublished", "")])
 
     with (OUT / "chapter-points.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["chapter_id", "chapter_title", "knowledge_point_id", "knowledge_point_name"])
-        ch_by_id = {c["id"]: c["title"] for c in chapters}
+        ch_by_id = {c["id"]: TEXTBOOK_TITLES.get(c["id"], c["title"]) for c in chapters}
         for cp in sorted(cps, key=lambda x: (x["chapterId"], x["knowledgePointId"])):
             w.writerow([cp["chapterId"], ch_by_id.get(cp["chapterId"], ""), cp["knowledgePointId"],
                         node_by_id.get(cp["knowledgePointId"], {}).get("name", "")])
@@ -100,7 +115,7 @@ def main() -> None:
 | --- | ---: | --- |
 | `entities.csv` | {len(nodes)} | 知识点实体（chapter_ids 为章节挂接汇总） |
 | `relations.csv` | {len(rels)} | 实体关系（含类型、强度、描述） |
-| `chapters.csv` | {len(chapters)} | 平台章节 |
+| `chapters.csv` | {len(chapters)} | 平台章节（textbook_title 按教材 9 章权威标题；snapshot_title 为快照原值） |
 | `chapter-points.csv` | {len(cps)} | 章节—知识点挂接 |
 | `qa-pairs.jsonl` | {len(qa['questions'])} | 问答评测对（{qa_origin.get('existing', 0)} 题既有 + {qa_origin.get('ai_draft', 0)} 题 AI 起草，全部 `human_reviewed=false`） |
 | `data-dictionary.md` | — | 字段口径与数据字典 |

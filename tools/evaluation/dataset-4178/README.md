@@ -7,7 +7,7 @@
 | --- | ---: | --- |
 | `entities.csv` | 564 | 知识点实体（chapter_ids 为章节挂接汇总） |
 | `relations.csv` | 2095 | 实体关系（含类型、强度、描述） |
-| `chapters.csv` | 10 | 平台章节 |
+| `chapters.csv` | 10 | 平台章节（textbook_title 按教材 9 章权威标题；snapshot_title 为快照原值） |
 | `chapter-points.csv` | 385 | 章节—知识点挂接 |
 | `qa-pairs.jsonl` | 100 | 问答评测对（10 题既有 + 90 题 AI 起草，全部 `human_reviewed=false`） |
 | `data-dictionary.md` | — | 字段口径与数据字典 |

@@ -10,9 +10,9 @@
     "note": "本评测集尚未经真人命题/审题复核（human_reviewed 全为 false）。AI 起草题只可用于内部回归与预标注，不得对外称为真人标注评测集，也不得据此宣称三指标达标。"
   },
   "chapter_counts": {
-    "第1章 网络概述与体系结构": 10,
+    "第1章 概述": 10,
     "第2章 物理层": 10,
-    "第3章 数据链路层与以太网": 10,
+    "第3章 数据链路层": 10,
     "第4章 网络层": 18,
     "第5章 运输层": 16,
     "第6章 应用层": 11,
@@ -204,7 +204,7 @@
     },
     {
       "id": "CN-011",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "网络概述",
       "difficulty": "easy",
       "question": "电路交换与分组交换的主要区别是什么？",
@@ -224,7 +224,7 @@
     },
     {
       "id": "CN-012",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "网络概述",
       "difficulty": "easy",
       "question": "计算机网络按覆盖范围可分为哪几类？",
@@ -243,7 +243,7 @@
     },
     {
       "id": "CN-013",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "网络概述",
       "difficulty": "easy",
       "question": "什么是网络协议？协议的三要素是什么？",
@@ -262,7 +262,7 @@
     },
     {
       "id": "CN-014",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "性能指标",
       "difficulty": "medium",
       "question": "计算机网络的常用性能指标有哪些？",
@@ -282,7 +282,7 @@
     },
     {
       "id": "CN-015",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "性能指标",
       "difficulty": "medium",
       "question": "网络时延由哪几部分组成？",
@@ -301,7 +301,7 @@
     },
     {
       "id": "CN-016",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "性能指标",
       "difficulty": "medium",
       "question": "什么是时延带宽积？它表示什么含义？",
@@ -320,7 +320,7 @@
     },
     {
       "id": "CN-017",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "体系结构",
       "difficulty": "medium",
       "question": "OSI 七层模型与 TCP/IP 四层模型的对应关系是什么？",
@@ -340,7 +340,7 @@
     },
     {
       "id": "CN-018",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "体系结构",
       "difficulty": "medium",
       "question": "五层协议体系结构中各层的主要功能是什么？",
@@ -360,7 +360,7 @@
     },
     {
       "id": "CN-019",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "网络概述",
       "difficulty": "easy",
       "question": "什么是数据的封装与解封装？",
@@ -380,7 +380,7 @@
     },
     {
       "id": "CN-020",
-      "chapter": "第1章 网络概述与体系结构",
+      "chapter": "第1章 概述",
       "domain": "网络概述",
       "difficulty": "easy",
       "question": "客户-服务器模式与对等（P2P）模式有什么区别？",
@@ -595,7 +595,7 @@
     },
     {
       "id": "CN-031",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "封装成帧与透明传输常用的方法是什么？",
@@ -615,7 +615,7 @@
     },
     {
       "id": "CN-032",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "CRC 差错检测的基本原理是什么？",
@@ -635,7 +635,7 @@
     },
     {
       "id": "CN-033",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "PPP 协议有哪些主要特点？",
@@ -655,7 +655,7 @@
     },
     {
       "id": "CN-034",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "CSMA/CD 的工作过程可以概括为哪几步？",
@@ -675,7 +675,7 @@
     },
     {
       "id": "CN-035",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "easy",
       "question": "以太网 MAC 地址的格式与作用是什么？",
@@ -695,7 +695,7 @@
     },
     {
       "id": "CN-036",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "以太网交换机的自学习过程是怎样的？",
@@ -715,7 +715,7 @@
     },
     {
       "id": "CN-037",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "easy",
       "question": "什么是 VLAN？它有什么作用？",
@@ -735,7 +735,7 @@
     },
     {
       "id": "CN-038",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "medium",
       "question": "以太网交换机有哪几种交换方式？",
@@ -753,7 +753,7 @@
     },
     {
       "id": "CN-039",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "easy",
       "question": "数据链路层的三个基本问题是什么？",
@@ -771,7 +771,7 @@
     },
     {
       "id": "CN-040",
-      "chapter": "第3章 数据链路层与以太网",
+      "chapter": "第3章 数据链路层",
       "domain": "数据链路层",
       "difficulty": "easy",
       "question": "什么是冲突域和广播域？",
