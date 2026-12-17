@@ -155,9 +155,11 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel title="名单自动退选" :action-ids="['admin-batch-withdraw']" />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref } from 'vue'
 import Modal from '../../../design/components/Modal.vue'
 import Pagination from '../../../design/components/Pagination.vue'

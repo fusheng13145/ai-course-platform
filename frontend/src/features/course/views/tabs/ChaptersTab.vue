@@ -283,9 +283,15 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="章节门禁与测验学情"
+    :course-id="props.courseId"
+    :action-ids="['unlock-rule', 'chapter-access', 'chapter-exempt', 'quiz-stats']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../../design/components/Modal.vue'

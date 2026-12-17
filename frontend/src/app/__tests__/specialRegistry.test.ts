@@ -63,8 +63,9 @@ describe('全局页 Body 注册表', () => {
     expect(pageDef('admin', 'audit').special).toBe('audit')
     expect(pageDef('admin', 'sessions').special).toBe('sessions')
     expect(pageDef('admin', 'system').special).toBe('system')
-    expect(pageDef('admin', 'extensions').title).toBe('扩展能力')
-    expect(pageDef('admin', 'extensions').special).toBe('extensions')
+    // 扩展能力不再单设页面：能力已并入课程空间与各业务页。
+    expect(pageDef('student', 'extensions').title).not.toBe('扩展能力')
+    expect(pageDef('student', 'extensions').special).toBeUndefined()
     // moduleId（示例模块编号）已随示例层删除；页面只保留 special 约定
     expect((pageDef('admin', 'users') as { moduleId?: string }).moduleId).toBeUndefined()
   })

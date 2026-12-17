@@ -73,9 +73,15 @@
 
     <ResourcePreviewDialog v-model:open="previewOpen" :resource="previewRow" />
   </section>
+  <CapabilityPanel
+    title="资源推荐与反馈"
+    :course-id="props.courseId"
+    :action-ids="['resource-recommend', 'resource-click']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import ResourcePreviewDialog from '../ResourcePreviewDialog.vue'
 import Icon from '../../../../design/components/Icon.vue'

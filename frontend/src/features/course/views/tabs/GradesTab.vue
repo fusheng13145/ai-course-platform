@@ -164,9 +164,15 @@
     <span class="e-ico"><Icon name="award" /></span>
     <b>该角色暂无此页签</b>
   </div>
+  <CapabilityPanel
+    title="成绩快照与申诉"
+    :course-id="props.courseId || null"
+    :action-ids="['grade-my-snapshot', 'appeal-create']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
 import type { Role } from '../../../../app/navigation/nav'

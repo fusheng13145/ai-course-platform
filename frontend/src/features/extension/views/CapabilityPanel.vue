@@ -1,47 +1,41 @@
 <template>
-  <section class="extensions-body">
-    <div class="extension-toolbar">
-      <div class="tabs page-tabs" role="tablist" aria-label="扩展功能">
-        <button
-          v-for="group in visibleGroups"
-          :key="group.id"
-          class="btn btn-sm"
-          :class="{ 'is-active': activeGroup === group.id }"
-          role="tab"
-          :aria-selected="activeGroup === group.id"
-          @click="activeGroup = group.id"
-        >
-          {{ group.label }}
-        </button>
-      </div>
-      <label v-if="courseOptions.length" class="extension-course-picker">
-        <span>当前课程</span>
-        <select :value="contextCourseId" @change="onContextCourseChange($event)">
-          <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
-            {{ opt.label }}
-          </option>
-        </select>
-      </label>
-    </div>
+  <section v-if="visibleActions.length" class="capability-panel">
+    <header v-if="title" class="capability-head">
+      <h3>{{ title }}</h3>
+      <span v-if="visibleActions.length > 1" class="chip chip-mute">
+        {{ visibleActions.length }} 项
+      </span>
+    </header>
 
-    <div class="extension-grid">
-      <article v-for="action in visibleActions" :key="action.id" class="card extension-card">
+    <label
+      v-if="!fixedCourseId && showCoursePicker && courseOptions.length"
+      class="capability-course"
+    >
+      <span>课程</span>
+      <select :value="contextCourseId" @change="onContextCourseChange($event)">
+        <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
+          {{ opt.label }}
+        </option>
+      </select>
+    </label>
+
+    <div class="capability-grid" :class="{ 'is-single': visibleActions.length === 1 }">
+      <article v-for="action in visibleActions" :key="action.id" class="card capability-card">
         <header class="card-head">
           <div>
-            <h2>{{ action.label }}</h2>
-            <code>{{ action.method }} {{ action.path }}</code>
+            <h4>{{ action.label }}</h4>
           </div>
           <button
             class="btn btn-sm btn-primary"
             :disabled="busyId === action.id || !ready(action)"
             @click="run(action)"
           >
-            {{ busyId === action.id ? '执行中…' : '执行' }}
+            {{ busyId === action.id ? '处理中…' : actionVerb(action) }}
           </button>
         </header>
 
-        <div v-if="action.params?.length" class="extension-fields">
-          <label v-for="param in action.params" :key="param.key">
+        <div v-if="visibleParams(action).length" class="capability-fields">
+          <label v-for="param in visibleParams(action)" :key="param.key">
             <span>{{ param.label }}</span>
             <select
               v-if="paramOptions(action, param).length"
@@ -66,7 +60,7 @@
           </label>
         </div>
 
-        <div v-if="fieldsFor(action).length" class="extension-fields extension-body-fields">
+        <div v-if="fieldsFor(action).length" class="capability-fields is-body">
           <label
             v-for="field in fieldsFor(action)"
             :key="field.key"
@@ -120,8 +114,9 @@
 
         <pre
           v-if="results[action.id]"
-          class="extension-result"
+          class="capability-result"
           :class="{ 'is-error': errors[action.id] }"
+          aria-live="polite"
           >{{ results[action.id] }}</pre>
       </article>
     </div>
@@ -130,6 +125,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
+const props = withDefaults(
+  defineProps<{
+    actionIds?: string[]
+    courseId?: number | string | null
+    title?: string
+  }>(),
+  { actionIds: undefined, courseId: null, title: '' },
+)
 import request from '@/shared/api/request'
 import { unwrap } from '@/shared/utils/response'
 import { getAllMyCourses } from '@/features/course/api/course'
@@ -139,13 +143,11 @@ import { useUi } from '@/design/composables/ui'
 import {
   BODY_FIELDS,
   F,
-  GROUPS,
   PARAM_ID_SOURCES,
   defs,
   type ActionDef,
   type CourseOption,
   type FieldDef,
-  type GroupId,
   type OptionItem,
   type ParamDef,
   type Role,
@@ -179,8 +181,7 @@ function emptyContext(): Record<string, Array<Record<string, unknown>>> {
   }
 }
 
-const { role } = useUi()
-const activeGroup = ref<GroupId>('learning')
+const ui = getActivePinia() ? useUi() : null
 const busyId = ref('')
 const results = reactive<Record<string, string>>({})
 const errors = reactive<Record<string, boolean>>({})
@@ -198,7 +199,7 @@ const adminData = reactive<Record<string, Array<Record<string, unknown>>>>({
 })
 
 const currentRole = computed<Role>(() => {
-  const value = String(role.value || 'student').toLowerCase()
+  const value = String(ui?.role.value || 'student').toLowerCase()
   return value === 'teacher' || value === 'admin' ? value : 'student'
 })
 
@@ -206,11 +207,23 @@ function allowed(action: ActionDef): boolean {
   return !action.roles || action.roles.includes(currentRole.value)
 }
 
-const visibleGroups = computed(() =>
-  GROUPS.filter((group) => defs.some((a) => a.group === group.id && allowed(a))),
+const fixedCourseId = computed(() =>
+  props.courseId != null && String(props.courseId) !== '' ? String(props.courseId) : '',
 )
-const visibleActions = computed(() =>
-  defs.filter((a) => a.group === activeGroup.value && allowed(a)),
+
+const visibleActions = computed(() => {
+  const picked = props.actionIds?.length
+    ? props.actionIds
+        .map((id) => defs.find((item) => item.id === id))
+        .filter((item): item is ActionDef => Boolean(item))
+    : defs
+  return picked.filter(allowed)
+})
+
+const showCoursePicker = computed(() =>
+  visibleActions.value.some((action) =>
+    (action.params || []).some((param) => param.key === 'courseId'),
+  ),
 )
 
 function labelOf(row: Record<string, unknown>, keys: string[]): string {
@@ -482,6 +495,10 @@ function defaultValue(field: FieldDef): unknown {
 function ensureDefaults(action: ActionDef) {
   const s = state(action)
   for (const param of action.params || []) {
+    if (param.key === 'courseId' && fixedCourseId.value) {
+      s[param.key] = fixedCourseId.value
+      continue
+    }
     const opts = paramOptions(action, param)
     if (!opts.length) continue
     const cur = String(s[param.key] ?? '')
@@ -683,11 +700,24 @@ function buildBody(action: ActionDef): Record<string, unknown> {
   return body
 }
 
+function visibleParams(action: ActionDef): ParamDef[] {
+  const params = action.params || []
+  if (!fixedCourseId.value) return params
+  return params.filter((param) => param.key !== 'courseId')
+}
+
 function isFileAction(action: ActionDef): boolean {
   return (
     action.method === 'GET' &&
     (action.path.endsWith('/xlsx') || action.path.includes('/qti/export/'))
   )
+}
+
+function actionVerb(action: ActionDef): string {
+  if (isFileAction(action)) return '下载'
+  if (action.method === 'GET') return '查询'
+  if (action.method === 'DELETE') return '删除'
+  return '提交'
 }
 
 function triggerDownload(blob: Blob, action: ActionDef) {
@@ -782,7 +812,7 @@ async function refreshCourseContext() {
 }
 
 async function loadCourseContext(courseId: string) {
-  if (!courseId) return
+  if (!ui || !courseId) return
   try {
     const response = await request.get(`/extension/workbench/course/${courseId}`)
     const data = unwrap(response) as Record<string, Array<Record<string, unknown>>>
@@ -917,87 +947,174 @@ async function loadAdminContext() {
   }
 }
 
-watch(currentRole, async (next) => {
-  await loadCourses()
-  if (next === 'admin') await loadAdminContext()
-  if (courseOptions.value.length) await loadCourseContext(courseOptions.value[0].id)
+const CONTEXT_SOURCES = new Set([
+  'students',
+  'teachingClasses',
+  'chapters',
+  'chapterItems',
+  'quizItems',
+  'tasks',
+  'submissions',
+  'examPapers',
+  'examSessions',
+  'questions',
+  'groups',
+  'topics',
+  'posts',
+  'resources',
+  'knowledgePoints',
+  'applications',
+  'reports',
+  'variants',
+  'quizAttempts',
+  'paths',
+  'nodes',
+  'appeals',
+  'picks',
+  'activities',
+  'rush',
+  'target',
+])
+const ADMIN_SOURCES = new Set(['globalCourses', 'teachers', 'tenants'])
+
+function fieldsForActions(): Array<{ source?: string }> {
+  return visibleActions.value.flatMap((action) => fieldsFor(action))
+}
+
+const needsCourseContext = computed(
+  () =>
+    Boolean(fixedCourseId.value) ||
+    visibleActions.value.some(
+      (action) =>
+        action.path.includes('{courseId}') ||
+        (action.params || []).some(
+          (param) => param.key !== 'courseId' && PARAM_ID_SOURCES[action.id],
+        ) ||
+        fieldsFor(action).some((field) => field.source && CONTEXT_SOURCES.has(field.source)),
+    ),
+)
+const needsCourseOptions = computed(() =>
+  visibleActions.value.some(
+    (action) =>
+      !fixedCourseId.value &&
+      ((action.params || []).some((param) => param.key === 'courseId') ||
+        fieldsFor(action).some(
+          (field) => field.source === 'course' || field.source === 'globalCourses',
+        )),
+  ),
+)
+const needsAdminContext = computed(
+  () =>
+    currentRole.value === 'admin' &&
+    fieldsForActions().some((field) => field.source && ADMIN_SOURCES.has(field.source)),
+)
+
+async function refresh() {
+  if (!ui) return
+  if (fixedCourseId.value) {
+    await loadCourseContext(fixedCourseId.value)
+    if (needsAdminContext.value) await loadAdminContext()
+    return
+  }
+  if (needsCourseOptions.value || needsAdminContext.value) await loadCourses()
+  if (visibleActions.value.some((action) => action.id.startsWith('catalog-'))) await loadCatalog()
+  if (needsAdminContext.value) await loadAdminContext()
+  if (needsCourseContext.value && courseOptions.value.length) {
+    await loadCourseContext(courseOptions.value[0].id)
+  }
+}
+
+watch(currentRole, async () => {
+  await refresh()
+})
+
+watch(fixedCourseId, async (value) => {
+  if (!value) return
+  for (const action of visibleActions.value) {
+    if (forms[action.id] && (action.params || []).some((param) => param.key === 'courseId')) {
+      forms[action.id].courseId = value
+    }
+  }
+  await loadCourseContext(value)
 })
 
 onMounted(async () => {
-  await Promise.all([loadCourses(), loadCatalog(), loadAdminContext()])
-  if (courseOptions.value.length) await loadCourseContext(courseOptions.value[0].id)
+  await refresh()
 })
 </script>
 
 <style scoped>
-.extensions-body {
+.capability-panel {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
-.extension-toolbar {
+.capability-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
-.extension-course-picker {
+.capability-head h3 {
+  margin: 0;
+  font-size: var(--fs-title);
+}
+.capability-course {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
-.extension-course-picker select {
+.capability-course select {
   min-width: 180px;
 }
-.extension-grid {
+.capability-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 12px;
 }
-.extension-card {
+.capability-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.capability-card {
   display: grid;
   gap: 10px;
   align-content: start;
 }
-.extension-card code {
-  font-size: var(--fs-meta);
-  color: var(--ink-3);
-  word-break: break-all;
+.capability-card h4 {
+  margin: 0;
 }
-.extension-fields {
+.capability-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
-.extension-body-fields {
+.capability-fields.is-body {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
-.extension-fields label {
+.capability-fields label {
   display: grid;
   gap: 4px;
   align-content: start;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
-.extension-fields label.is-wide {
+.capability-fields label.is-wide {
   grid-column: 1 / -1;
 }
-.extension-fields label input[type='checkbox'] {
+.capability-fields label input[type='checkbox'] {
   width: 16px;
   height: 16px;
   justify-self: start;
 }
-.extension-fields textarea {
+.capability-fields textarea {
   font-family: inherit;
   font-size: 12px;
   resize: vertical;
 }
-.extension-fields select[multiple] {
+.capability-fields select[multiple] {
   min-height: 84px;
 }
-.extension-result {
+.capability-result {
   margin: 0;
   max-height: 240px;
   overflow: auto;
@@ -1008,7 +1125,7 @@ onMounted(async () => {
   white-space: pre-wrap;
   word-break: break-all;
 }
-.extension-result.is-error {
+.capability-result.is-error {
   background: rgba(190, 60, 60, 0.08);
 }
 </style>

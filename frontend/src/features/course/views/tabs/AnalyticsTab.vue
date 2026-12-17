@@ -115,9 +115,16 @@
       :course-id="Number(props.courseId || picked)"
     />
   </section>
+  <CapabilityPanel
+    v-if="props.courseId || picked"
+    title="课程运行报告与预警"
+    :course-id="Number(props.courseId || picked)"
+    :action-ids="['report-create', 'report-list', 'report-xlsx', 'class-profile', 'thresholds']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Stat from '../../../../design/components/Stat.vue'
 import Icon from '../../../../design/components/Icon.vue'

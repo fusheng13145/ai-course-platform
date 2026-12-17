@@ -241,9 +241,14 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="通知推送订阅"
+    :action-ids="['push-subscribe', 'push-unsubscribe', 'push-list', 'push-status']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '../../../design/components/Modal.vue'

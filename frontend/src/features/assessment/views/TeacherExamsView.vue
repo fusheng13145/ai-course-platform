@@ -308,9 +308,22 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="考试分析与考务"
+    :course-id="courseId || null"
+    :action-ids="[
+      'exam-analysis',
+      'exam-analysis-xlsx',
+      'attendance',
+      'attendance-mark',
+      'makeup',
+      'aggregate',
+    ]"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {

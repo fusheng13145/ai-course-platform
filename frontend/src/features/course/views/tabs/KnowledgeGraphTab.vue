@@ -1029,9 +1029,11 @@
       @applied="onExtractionApplied"
     />
   </section>
+  <CapabilityPanel title="图谱约束问答" :course-id="props.courseId" :action-ids="['qa-graph']" />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/shared/stores/auth'

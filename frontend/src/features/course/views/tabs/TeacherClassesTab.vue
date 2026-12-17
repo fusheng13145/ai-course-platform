@@ -189,9 +189,15 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="入课申请审核"
+    :course-id="props.courseId"
+    :action-ids="['join-apps', 'join-review']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'

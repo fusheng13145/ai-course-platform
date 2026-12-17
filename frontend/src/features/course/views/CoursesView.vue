@@ -429,9 +429,20 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    v-if="role === 'student'"
+    title="课程门户申请"
+    :action-ids="['catalog', 'catalog-detail', 'catalog-apply', 'catalog-my-apps']"
+  />
+  <CapabilityPanel
+    v-else-if="role === 'admin'"
+    title="课程治理批处理"
+    :action-ids="['admin-batch-teacher', 'admin-batch-recycle']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../../../design/components/Icon.vue'

@@ -146,9 +146,15 @@
       </div>
     </template>
   </section>
+  <CapabilityPanel
+    title="分组配置与自选"
+    :course-id="props.courseId"
+    :action-ids="['group-config', 'group-join']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../../../design/composables/ui'
 import { unwrap } from '@/shared/utils/response'

@@ -381,9 +381,24 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    v-if="selectedCourseId || embedCourseId"
+    title="成绩发布与申诉处理"
+    :course-id="selectedCourseId || embedCourseId || null"
+    :action-ids="[
+      'grade-publish',
+      'grade-freeze',
+      'grade-snapshot',
+      'grade-xlsx',
+      'class-report',
+      'appeal-list',
+      'appeal-handle',
+    ]"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHead from '../../../design/components/PageHead.vue'

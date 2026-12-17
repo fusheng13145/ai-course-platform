@@ -140,9 +140,15 @@
       </footer>
     </template>
   </section>
+  <CapabilityPanel
+    title="章节测验与变式练习"
+    :course-id="props.courseId"
+    :action-ids="['quiz-start', 'quiz-get', 'quiz-submit', 'variants-attempt']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Pagination from '../../../../design/components/Pagination.vue'
 import { getCourseById } from '@/features/course/api/course'

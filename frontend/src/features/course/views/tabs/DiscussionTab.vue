@@ -397,9 +397,15 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="讨论管理"
+    :course-id="props.courseId"
+    :action-ids="['discussion-accept', 'wordcloud', 'rules-get', 'rules-set', 'rules-check']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import Icon from '../../../../design/components/Icon.vue'

@@ -248,9 +248,22 @@
       </template>
     </Modal>
   </div>
+  <CapabilityPanel
+    title="教学平台互操作与教务同步"
+    :course-id="props.courseId"
+    :action-ids="[
+      'lti-deep-link',
+      'lti-score',
+      'scorm-import',
+      'sync-roster',
+      'sync-grades',
+      'sync-jobs',
+    ]"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'

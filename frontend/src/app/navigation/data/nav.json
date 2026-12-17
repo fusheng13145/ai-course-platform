@@ -33,11 +33,6 @@
             "id": "assistant",
             "label": "AI 助教",
             "icon": "sparkle"
-          },
-          {
-            "id": "extensions",
-            "label": "扩展能力",
-            "icon": "sparkle"
           }
         ]
       },
@@ -110,11 +105,6 @@
             "id": "profile",
             "label": "个人中心",
             "icon": "user"
-          },
-          {
-            "id": "extensions",
-            "label": "扩展能力",
-            "icon": "sparkle"
           }
         ]
       }
@@ -265,11 +255,6 @@
             "id": "profile",
             "label": "个人中心",
             "icon": "user"
-          },
-          {
-            "id": "extensions",
-            "label": "扩展能力",
-            "icon": "sparkle"
           }
         ]
       }

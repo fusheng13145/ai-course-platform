@@ -186,9 +186,15 @@
       </article>
     </template>
   </section>
+  <CapabilityPanel
+    title="小组作业与互评"
+    :course-id="props.courseId"
+    :action-ids="['task-group-mode', 'task-group-grade', 'peer-weights', 'group-attachment']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useUi } from '../../../../design/composables/ui'
 import { formatDateTime } from '@/shared/utils/datetime'

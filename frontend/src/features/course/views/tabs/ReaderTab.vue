@@ -201,9 +201,15 @@
     </div>
     <p v-else-if="loading" class="outline-empty">目录加载中…</p>
   </section>
+  <CapabilityPanel
+    title="章节解锁状态"
+    :course-id="props.courseId"
+    :action-ids="['chapter-access']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import chapterApi from '@/features/course/api/chapter'

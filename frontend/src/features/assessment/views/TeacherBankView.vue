@@ -410,9 +410,15 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="题库智能与标准交换"
+    :course-id="courseId || null"
+    :action-ids="['ai-questions', 'variants-create', 'qti-export', 'qti-import', 'question-stats']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   copyQuestion,

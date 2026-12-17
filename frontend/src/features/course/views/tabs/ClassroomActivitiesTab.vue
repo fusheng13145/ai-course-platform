@@ -309,9 +309,11 @@
       </section>
     </template>
   </section>
+  <CapabilityPanel title="抢答参与" :course-id="props.courseId" :action-ids="['rush-join']" />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../../../design/components/Icon.vue'
 import interactionApi, { type StudentClassroomQuiz } from '@/features/communication/api/interaction'

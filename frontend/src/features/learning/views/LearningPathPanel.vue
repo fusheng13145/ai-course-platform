@@ -184,9 +184,16 @@
       <p v-if="generateError" class="form-error">{{ generateError }}</p>
     </section>
   </div>
+  <CapabilityPanel
+    v-if="courseId"
+    title="智能路径操作"
+    :course-id="courseId"
+    :action-ids="['path-generate', 'path-my', 'path-get', 'node-bind', 'node-complete']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref } from 'vue'
 import Stat from '../../../design/components/Stat.vue'
 import type { Metric, Role } from '../../../app/navigation/nav'

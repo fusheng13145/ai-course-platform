@@ -437,9 +437,15 @@
       </template>
     </Modal>
   </div>
+  <CapabilityPanel
+    title="AI 批改建议"
+    :course-id="props.courseId"
+    :action-ids="['grading-suggestions', 'grading-suggestions-get', 'grading-adopt']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import taskApi from '@/features/assessment/api/task'

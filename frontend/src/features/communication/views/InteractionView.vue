@@ -460,9 +460,23 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    v-if="courseId"
+    title="课堂活动管理"
+    :course-id="courseId"
+    :action-ids="[
+      'activity-class',
+      'activity-stats',
+      'rush-config',
+      'rush-leaderboard',
+      'random-pick',
+      'pick-score',
+    ]"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import PageHead from '../../../design/components/PageHead.vue'
 import Modal from '../../../design/components/Modal.vue'

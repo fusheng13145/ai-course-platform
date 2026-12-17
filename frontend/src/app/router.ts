@@ -183,7 +183,7 @@ export const routes: RouteRecordRaw[] = [
       },
       page('student/messages', 'STUDENT', 'messages', '系统消息'),
       page('student/profile', 'STUDENT', 'profile', '个人中心'),
-      page('student/extensions', 'STUDENT', 'extensions', '扩展能力'),
+      { path: 'student/extensions', redirect: '/student/courses' },
       {
         path: 'student/assistant',
         component: StudentAssistantView,
@@ -265,7 +265,7 @@ export const routes: RouteRecordRaw[] = [
       page('teacher/advising/notices', 'TEACHER', 'advisingNotices', '班级通知'),
       page('teacher/messages', 'TEACHER', 'messages', '系统消息'),
       page('teacher/profile', 'TEACHER', 'profile', '个人中心'),
-      page('teacher/extensions', 'TEACHER', 'extensions', '扩展能力'),
+      { path: 'teacher/extensions', redirect: '/teacher/courses' },
 
       {
         path: 'admin/home',
@@ -316,7 +316,7 @@ export const routes: RouteRecordRaw[] = [
       page('admin/sessions', 'ADMIN', 'sessions', '会话管理'),
       page('admin/system', 'ADMIN', 'system', '系统设置'),
       page('admin/profile', 'ADMIN', 'profile', '个人中心'),
-      page('admin/extensions', 'ADMIN', 'extensions', '扩展能力'),
+      { path: 'admin/extensions', redirect: '/admin/courses' },
     ],
   },
   {

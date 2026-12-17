@@ -168,9 +168,14 @@
       </template>
     </Modal>
   </section>
+  <CapabilityPanel
+    title="租户配额"
+    :action-ids="['admin-tenant-quota', 'admin-tenant-quota-set']"
+  />
 </template>
 
 <script setup lang="ts">
+import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../../design/components/Icon.vue'
 import Modal from '../../../design/components/Modal.vue'
