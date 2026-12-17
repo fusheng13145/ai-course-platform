@@ -199,6 +199,8 @@ spring:
         - classpath:db/migration/V80__course_collaboration_handover.sql
         # V81（2026-12-17）：questions 审核流与跨课程迁移（D-03）
         - classpath:db/migration/V81__question_review_and_migration.sql
+        # V82（2026-12-17）：开放 API 密钥/Webhook/租户扩展点（D-06）
+        - classpath:db/migration/V82__open_api_and_tenant.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件
@@ -273,5 +275,6 @@ jwt:
 logging:
   level:
     com.aicourse: INFO
+
 
 

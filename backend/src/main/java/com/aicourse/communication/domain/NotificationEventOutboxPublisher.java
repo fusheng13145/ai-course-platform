@@ -5,7 +5,9 @@ import com.aicourse.communication.model.NotificationEventOutbox;
 import com.aicourse.communication.infrastructure.NotificationEventOutboxMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.aicourse.openapi.domain.OpenApiWebhookService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,10 @@ public class NotificationEventOutboxPublisher {
 
     private final NotificationEventOutboxMapper mapper;
     private final ObjectMapper objectMapper;
+
+    /** D-06：开放 API Webhook 订阅旁路（可选；单元测试直构时为空）。 */
+    @Autowired(required = false)
+    private OpenApiWebhookService openApiWebhookService;
 
     public NotificationEventOutboxPublisher(NotificationEventOutboxMapper mapper, ObjectMapper objectMapper) {
         this.mapper = mapper;
@@ -55,6 +61,15 @@ public class NotificationEventOutboxPublisher {
         try {
             mapper.insert(row);
             log.debug("[notification-outbox] 事件入队 type={} dedupeKey={}", row.getEventType(), row.getDedupeKey());
+            if (openApiWebhookService != null) {
+                try {
+                    openApiWebhookService.publishEvent(row.getEventType(), row.getPayload());
+                } catch (Exception e) {
+                    // 开放 API 订阅失败不得影响站内通知主链
+                    log.warn("[notification-outbox] 开放 API Webhook 入队失败 type={}: {}",
+                            row.getEventType(), e.toString());
+                }
+            }
         } catch (DuplicateKeyException e) {
             log.info("[notification-outbox] 幂等命中，跳过重复事件 type={} dedupeKey={}",
                     row.getEventType(), row.getDedupeKey());

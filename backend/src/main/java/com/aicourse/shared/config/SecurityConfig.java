@@ -394,6 +394,8 @@ public class SecurityConfig {
     private List<String> publicPaths() {
         List<String> paths = new ArrayList<>(List.of(
                 "/auth/**",
+                // D-06：开放 API 由控制器校验 X-API-Key，不走 JWT 会话
+                "/open-api/v1/**",
                 "/common/verify-code",
                 "/common/feature-roadmap",
                 // 修复 F-01：取消 /uploads/** 免认证。静态资源此前 permitAll，任意匿名用户
@@ -432,7 +434,7 @@ public class SecurityConfig {
         // 放行必要请求头（收窄自 "*"，降低被滥用风险）。
         // X-XSRF-TOKEN 是双提交 CSRF 的请求头；跨域部署时必须显式放行，否则所有写请求预检失败。
         corsConfig.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept",
-                "Origin", "X-Requested-With", "Cache-Control", "X-XSRF-TOKEN"));
+                "Origin", "X-Requested-With", "Cache-Control", "X-XSRF-TOKEN", "X-API-Key"));
         // 允许前端携带Cookie、Token等认证凭证
         corsConfig.setAllowCredentials(true);
 

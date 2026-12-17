@@ -127,4 +127,11 @@ DROP TABLE IF EXISTS ai_model_prices;
 DROP TABLE IF EXISTS course_handover_records;
 DROP TABLE IF EXISTS course_collaborators;
 
+-- V82__open_api_and_tenant.sql（D-06 开放 API / Webhook；先子后父）
+DROP TABLE IF EXISTS open_api_webhook_deliveries;
+DROP TABLE IF EXISTS open_api_webhooks;
+DROP TABLE IF EXISTS open_api_keys;
+DROP TABLE IF EXISTS tenants;
+
 SET FOREIGN_KEY_CHECKS = 1;
+

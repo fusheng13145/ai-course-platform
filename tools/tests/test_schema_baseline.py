@@ -20,4 +20,5 @@ def test_repo_migrations_remain_intact_for_existing_deployments():
     migration_dir = ROOT / "backend/src/main/resources/db/migration"
     files = sorted(p.name for p in migration_dir.glob("V*.sql"))
     assert "V1__init_schema.sql" in files
-    assert any(name.startswith("V81__") for name in files)
+    assert any(name.startswith("V82__") for name in files)
+

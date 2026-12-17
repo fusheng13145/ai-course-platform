@@ -114,6 +114,7 @@ public class RedisCourseCorpusStreamTransport implements CourseCorpusStreamTrans
             redis.opsForStream().createGroup(streamKey, ReadOffset.from("0"), group);
         } catch (RuntimeException e) {
             // BUSYGROUP：消费组已存在；其他异常交由读取阶段处理
+            log.debug("[event-mq] 创建消费组跳过 stream={} group={}: {}", streamKey, group, e.getMessage());
         }
     }
 
@@ -124,6 +125,7 @@ public class RedisCourseCorpusStreamTransport implements CourseCorpusStreamTrans
         try {
             return Long.valueOf(String.valueOf(value).trim());
         } catch (NumberFormatException e) {
+            log.debug("[event-mq] recordId 非数字，忽略: {}", value);
             return null;
         }
     }

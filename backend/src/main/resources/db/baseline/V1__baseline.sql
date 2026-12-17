@@ -1592,6 +1592,84 @@ CREATE TABLE `notifications_archive` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `open_api_keys`
+--
+
+DROP TABLE IF EXISTS `open_api_keys`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `open_api_keys` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tenant_id` bigint NOT NULL DEFAULT '1' COMMENT '租户ID（tenants.id）',
+  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密钥名称/用途',
+  `key_prefix` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密钥前缀（仅用于展示）',
+  `key_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密钥 SHA-256 摘要（不存明文）',
+  `scopes` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'read' COMMENT '权限范围，逗号分隔',
+  `owner_user_id` bigint DEFAULT NULL COMMENT '创建人 users.id',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否有效',
+  `expires_at` datetime DEFAULT NULL COMMENT '过期时间，空为长期',
+  `last_used_at` datetime DEFAULT NULL COMMENT '最近使用时间',
+  `revoked_at` datetime DEFAULT NULL COMMENT '撤销时间',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_open_api_keys_hash` (`key_hash`),
+  KEY `idx_open_api_keys_tenant` (`tenant_id`),
+  CONSTRAINT `fk_open_api_keys_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开放 API 密钥（只读开放接口鉴权）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `open_api_webhook_deliveries`
+--
+
+DROP TABLE IF EXISTS `open_api_webhook_deliveries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `open_api_webhook_deliveries` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tenant_id` bigint NOT NULL DEFAULT '1' COMMENT '租户ID',
+  `webhook_id` bigint NOT NULL COMMENT '订阅ID（open_api_webhooks.id）',
+  `event_type` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件类型',
+  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件 JSON 载荷',
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/SUCCESS/DEAD',
+  `attempts` int NOT NULL DEFAULT '0' COMMENT '已尝试次数',
+  `next_retry_at` datetime DEFAULT NULL COMMENT '下次重试时间',
+  `last_status_code` int DEFAULT NULL COMMENT '最近 HTTP 状态码',
+  `last_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最近失败原因',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_open_api_delivery_pending` (`status`,`next_retry_at`),
+  KEY `idx_open_api_delivery_webhook` (`webhook_id`),
+  CONSTRAINT `fk_open_api_delivery_webhook` FOREIGN KEY (`webhook_id`) REFERENCES `open_api_webhooks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开放 API Webhook 投递记录（重试/死信）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `open_api_webhooks`
+--
+
+DROP TABLE IF EXISTS `open_api_webhooks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `open_api_webhooks` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tenant_id` bigint NOT NULL DEFAULT '1' COMMENT '租户ID（tenants.id）',
+  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订阅名称',
+  `url` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '回调地址（http/https）',
+  `event_types` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订阅事件类型，逗号分隔；* 表示全部',
+  `secret_cipher` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '签名密钥密文',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
+  `created_by` bigint DEFAULT NULL COMMENT '创建人 users.id',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_open_api_webhooks_tenant` (`tenant_id`,`is_active`),
+  CONSTRAINT `fk_open_api_webhooks_tenant` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开放 API Webhook 订阅';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `operation_logs`
 --
 
@@ -2391,6 +2469,24 @@ CREATE TABLE `teaching_classes` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `tenants`
+--
+
+DROP TABLE IF EXISTS `tenants`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tenants` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '租户编码',
+  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '租户名称',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenants_code` (`code`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='租户（多租户扩展点）';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `textbook_chapters`
 --
 
@@ -2680,4 +2776,4 @@ CREATE TABLE `wrong_questions` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-17 16:38:38
+-- Dump completed on 2026-12-17 16:50:46
