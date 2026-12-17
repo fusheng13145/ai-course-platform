@@ -612,7 +612,10 @@ test.describe.serial('教师写链路（真栈）', () => {
     const context = await browser.newContext({ baseURL: BASE, storageState: states!.student })
     const page = await context.newPage()
     await page.goto(`/student/courses/${course.id}/grades`, { waitUntil: 'domcontentloaded' })
-    await expect(page.getByText('我的成绩'), '学生成绩页未打开').toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /^我的成绩\s*\d+\s*项$/ }),
+      '学生成绩页未打开',
+    ).toBeVisible()
     const row = page.locator('tbody tr', { hasText: task.title })
     await expect(row, '成绩页表格里没有本轮批阅的那条').toBeVisible()
     await expect(

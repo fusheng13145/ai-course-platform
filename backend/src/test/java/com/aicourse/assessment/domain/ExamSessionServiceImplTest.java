@@ -387,6 +387,18 @@ class ExamSessionServiceImplTest {
     }
 
     @Test
+    @DisplayName("forceSubmit - startTime 缺失时回退 createdAt，不抛 NPE")
+    void testForceSubmit_NullStartTimeFallsBackToCreatedAt() {
+        startedSession.setStartTime(null);
+        startedSession.setCreatedAt(LocalDateTime.now().minusMinutes(5));
+        when(examSessionMapper.selectById(1L)).thenReturn(startedSession, startedSession);
+        when(examSessionMapper.update(isNull(), any())).thenReturn(1);
+
+        assertDoesNotThrow(() -> examSessionService.forceSubmit(1L));
+        verify(examSessionMapper).update(isNull(), any());
+    }
+
+    @Test
     @DisplayName("forceSubmit - 已提交试卷无需强制交卷")
     void testForceSubmit_AlreadySubmitted() {
         startedSession.setStatus("SUBMITTED");
@@ -465,6 +477,19 @@ class ExamSessionServiceImplTest {
 
         // 修复 P0-2：超时收卷只更新状态/提交时间（LambdaUpdateWrapper），
         // 不得调用 submitExam 清空学生已保存的 answers，也不再二次 updateById
+        verify(examSessionMapper).update(isNull(), any());
+        verify(examSessionMapper, never()).updateById(any(ExamSession.class));
+    }
+
+    @Test
+    @DisplayName("timeoutSubmit - startTime 缺失时回退 createdAt，不抛 NPE，二者皆空按 0 耗时")
+    void testTimeoutSubmit_NullStartTimeFallback() {
+        startedSession.setStartTime(null);
+        startedSession.setCreatedAt(null);
+        when(examSessionMapper.selectById(1L)).thenReturn(startedSession);
+        when(examSessionMapper.update(isNull(), any())).thenReturn(1);
+
+        assertDoesNotThrow(() -> examSessionService.timeoutSubmit(1L));
         verify(examSessionMapper).update(isNull(), any());
         verify(examSessionMapper, never()).updateById(any(ExamSession.class));
     }

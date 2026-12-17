@@ -12,7 +12,7 @@
       class="capability-course"
     >
       <span>课程</span>
-      <select :value="contextCourseId" @change="onContextCourseChange($event)">
+      <select class="input" :value="contextCourseId" @change="onContextCourseChange($event)">
         <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
           {{ opt.label }}
         </option>
@@ -40,6 +40,7 @@
             <select
               v-if="paramOptions(action, param).length"
               v-model="state(action)[param.key]"
+              class="input"
               @change="onParamChange(action, param.key)"
             >
               <option value="">请选择</option>
@@ -54,6 +55,7 @@
             <input
               v-else
               v-model.trim="state(action)[param.key]"
+              class="input"
               :inputmode="param.text ? 'text' : 'numeric'"
               :placeholder="param.text ? '请输入' : '请输入 ID'"
             />
@@ -73,7 +75,7 @@
             }"
           >
             <span>{{ field.label }}</span>
-            <select v-if="field.kind === 'select'" v-model="state(action)[field.key]">
+            <select v-if="field.kind === 'select'" v-model="state(action)[field.key]" class="input">
               <option v-if="!field.required" value="">不指定</option>
               <option
                 v-for="opt in fieldOptions(action, field)"
@@ -86,6 +88,7 @@
             <select
               v-else-if="field.kind === 'multiselect'"
               v-model="state(action)[field.key]"
+              class="input"
               multiple
               size="4"
             >
@@ -100,6 +103,7 @@
             <textarea
               v-else-if="field.kind === 'textarea' || field.kind === 'json'"
               v-model="state(action)[field.key]"
+              class="input"
               rows="4"
               spellcheck="false"
             ></textarea>
@@ -108,7 +112,13 @@
               v-model="state(action)[field.key]"
               type="checkbox"
             />
-            <input v-else v-model="state(action)[field.key]" :type="inputType(field)" step="any" />
+            <input
+              v-else
+              v-model="state(action)[field.key]"
+              class="input"
+              :type="inputType(field)"
+              step="any"
+            />
           </label>
         </div>
 

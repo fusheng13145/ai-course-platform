@@ -263,6 +263,12 @@ export async function setLocalStorageAuth(page: Page, role: string = 'STUDENT') 
     }) => {
       localStorage.setItem('user', JSON.stringify(user))
       localStorage.setItem('permissions', JSON.stringify(permissions))
+      // auth store 启动时按 auth_user_cache_meta 校验本地 user 缓存是否过期；
+      // 缺元数据会按“旧版本遗留”整组清理并回 /login。夹具是刚写入的持久会话，同步补齐。
+      localStorage.setItem(
+        'auth_user_cache_meta',
+        JSON.stringify({ at: Date.now(), persistent: true }),
+      )
       // 关闭首次引导层。键必须带账号段：引导读的是 `…:<userId>`（2026-10-13 起按账号隔离），
       // 本夹具的 user.id 固定为 1，故写 `:1`。
       // v1 键保留是给迁移断言用的（写 v1 ⇒ 组件按"老用户"迁成 done，绝不再莫名重弹），

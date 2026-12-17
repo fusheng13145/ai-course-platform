@@ -126,8 +126,10 @@ public class ExamTimeoutScheduler {
             // 试卷无时长配置 → 退到兜底时长（0 表示关闭兜底）
             minutes = defaultTimeLimitMinutes > 0 ? defaultTimeLimitMinutes : null;
         }
-        if (minutes != null && minutes > 0 && session.getStartTime() != null) {
-            deadline = session.getStartTime().plusMinutes(minutes);
+        // 历史/导入数据可能缺 start_time：回退 createdAt，二者皆空时仍无法判定开始时刻
+        LocalDateTime startTime = session.getStartTime() != null ? session.getStartTime() : session.getCreatedAt();
+        if (minutes != null && minutes > 0 && startTime != null) {
+            deadline = startTime.plusMinutes(minutes);
         }
         // 试卷结束时间为硬边界：更早则取结束时间
         if (paper.getEndTime() != null && (deadline == null || paper.getEndTime().isBefore(deadline))) {

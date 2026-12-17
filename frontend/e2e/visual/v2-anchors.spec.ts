@@ -1,5 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { freezeClock, SNAPSHOT_THRESHOLDS, snapName, storagePathFor } from './visual-helpers'
+import {
+  CLOCK_EPOCH,
+  freezeClock,
+  SNAPSHOT_THRESHOLDS,
+  snapName,
+  storagePathFor,
+} from './visual-helpers'
 
 /**
  * 像素锚点（L-03）。
@@ -16,6 +22,20 @@ const THEMES: Theme[] = ['light', 'dark']
 async function setTheme(page: Page, theme: Theme) {
   // 明暗键与 Shell/main.ts 同源（localStorage['theme']），旧套件的 fz-theme 对本壳层无效
   await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
+  // 时钟冻结在 2026-10-18，但夹具来自真实登录（时间戳为运行当天）。auth store 启动时
+  // 会用「冻结的 Date.now() - 缓存写入时刻」判断是否过期，未来时间戳（age<0）会清空
+  // 身份并把页面踢回 /login。这里只在视觉页面把缓存时间戳对齐到冻结时钟起点。
+  await page.addInitScript((at) => {
+    const raw = localStorage.getItem('auth_user_cache_meta')
+    if (!raw) return
+    try {
+      const meta = JSON.parse(raw) as { at?: unknown; persistent?: unknown }
+      meta.at = at
+      localStorage.setItem('auth_user_cache_meta', JSON.stringify(meta))
+    } catch {
+      /* 脏值保留：auth store 本来就会清理它 */
+    }
+  }, CLOCK_EPOCH.getTime())
 }
 
 async function shoot(page: Page, slug: string, theme: Theme, url: string, ready: Locator) {

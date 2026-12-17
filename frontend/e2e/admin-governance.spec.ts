@@ -25,17 +25,47 @@ test.describe('管理端治理页接真', () => {
     await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 20000 })
     await expect(page.locator('body')).toContainText(String(firstNotice))
 
-    const reportsResp = await ctx.request.get('/api/admin/moderation/reports?page=1&size=5')
-    expect(reportsResp.ok()).toBeTruthy()
-    const reports = (await reportsResp.json()).data as {
-      list?: Array<{ reason?: string }>
+    const topicsResp = await ctx.request.get('/api/discussion/topic/course/4178?page=1&size=1')
+    expect(topicsResp.ok()).toBeTruthy()
+    const topics = (await topicsResp.json()).data as {
+      records?: Array<{ id: number }>
     }
-    const firstReason = reports.list?.[0]?.reason
-    expect(firstReason).toBeTruthy()
+    const topicId = topics.records?.[0]?.id
+    expect(topicId, '课程 4178 应有可举报的讨论话题').toBeTruthy()
+    const detailResp = await ctx.request.get(`/api/discussion/topic/${topicId}`)
+    expect(detailResp.ok()).toBeTruthy()
+    const detail = (await detailResp.json()).data as {
+      posts?: Array<{ id: number }>
+    }
+    const postId = detail.posts?.[0]?.id
+    expect(postId, '讨论话题应有可举报的回复').toBeTruthy()
+    const reportReason = `E2E 审核举报 ${Date.now()}`
+    const reportResp = await ctx.request.post(`/api/discussion/post/${postId}/report`, {
+      data: { reason: reportReason },
+    })
+    expect(reportResp.ok()).toBeTruthy()
 
-    await page.goto('/admin/moderation', { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 20000 })
-    await expect(page.locator('body')).toContainText(String(firstReason).slice(0, 8))
+    let reportId: number | undefined
+    try {
+      const reportsResp = await ctx.request.get('/api/admin/moderation/reports?page=1&size=5')
+      expect(reportsResp.ok()).toBeTruthy()
+      const reports = (await reportsResp.json()).data as {
+        list?: Array<{ id: number; reason?: string }>
+      }
+      const report = reports.list?.find((row) => row.reason === reportReason)
+      reportId = report?.id
+      expect(report, '刚提交的举报应进入管理员待审队列').toBeTruthy()
+
+      await page.goto('/admin/moderation', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 20000 })
+      await expect(page.locator('body')).toContainText(reportReason.slice(0, 8))
+    } finally {
+      if (reportId) {
+        await ctx.request.post(`/api/admin/moderation/reports/${reportId}/action`, {
+          data: { action: 'DISMISS', reason: 'E2E 自清理' },
+        })
+      }
+    }
 
     const summaryResp = await ctx.request.get('/api/analytics/teaching-summary')
     expect(summaryResp.ok()).toBeTruthy()

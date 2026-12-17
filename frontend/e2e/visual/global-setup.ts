@@ -103,7 +103,10 @@ export default async function globalSetup() {
       })
       const page = await ctx.newPage()
       await loginAs(page, role)
-      // 落盘路径必须与 storagePathFor 完全一致（相对 cwd），否则 spec 侧 ENOENT
+      // 落盘路径必须与 storagePathFor 完全一致（相对 cwd），否则 spec 侧 ENOENT。
+      // 时间戳保持真实登录时刻：流程 e2e（如 question-transfer）会复用同一份夹具且不冻时钟，
+      // 若把它改写成冻结日会被 auth store 判成 61 天前而清态回登录页。
+      // 视觉锚点的冻结时钟对齐在 v2-anchors 的 setTheme 里按页面注入处理。
       await ctx.storageState({ path: join(process.cwd(), storagePathFor(role)) })
       await ctx.close()
     }

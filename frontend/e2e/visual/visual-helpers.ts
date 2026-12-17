@@ -11,7 +11,7 @@ export type ThemeName = 'light' | 'dark'
  * 预算制：文本轮询每轮只推进 TEXT_POLL_STEP_MS，最多占用 TEXT_POLL_BUDGET_MS，
  * settlePage 收尾把没用完的补满——总推进量因此与轮数无关。
  */
-const CLOCK_EPOCH = new Date('2026-10-18T09:00:00')
+export const CLOCK_EPOCH = new Date('2026-10-18T09:00:00')
 const CLOCK_WARMUP_MS = 5000
 const TEXT_POLL_STEP_MS = 120
 const TEXT_POLL_BUDGET_MS = 1200

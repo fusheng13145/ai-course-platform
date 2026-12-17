@@ -209,7 +209,7 @@ public class ExamSessionLifecycleComponent {
                 .eq(ExamSession::getId, sessionId)
                 .eq(ExamSession::getStatus, ExamSessionStatus.STARTED)
                 .set(ExamSession::getAnswers, mapToJson(answers))
-                .set(ExamSession::getTimeSpent, (int) ChronoUnit.SECONDS.between(session.getStartTime(), now))
+                .set(ExamSession::getTimeSpent, elapsedSeconds(session, now))
                 .set(ExamSession::getStatus, ExamSessionStatus.SUBMITTED)
                 .set(ExamSession::getSubmitTime, now);
         boolean updated = examSessionMapper.update(null, updateWrapper) > 0;
@@ -243,7 +243,7 @@ public class ExamSessionLifecycleComponent {
                 .eq(ExamSession::getStatus, ExamSessionStatus.STARTED)
                 .set(ExamSession::getStatus, ExamSessionStatus.FORCE_SUBMITTED)
                 .set(ExamSession::getSubmitTime, now)
-                .set(ExamSession::getTimeSpent, (int) ChronoUnit.SECONDS.between(session.getStartTime(), now));
+                .set(ExamSession::getTimeSpent, elapsedSeconds(session, now));
         int updated = examSessionMapper.update(null, updateWrapper);
         if (updated == 0) {
             log.warn("强制交卷未生效：会话已在并发中流转（提交/强交/超时收卷），保留最新落库状态: sessionId={}", sessionId);
@@ -317,8 +317,21 @@ public class ExamSessionLifecycleComponent {
                 .eq(ExamSession::getStatus, ExamSessionStatus.STARTED)
                 .set(ExamSession::getStatus, ExamSessionStatus.AUTO_SUBMITTED)
                 .set(ExamSession::getSubmitTime, now)
-                .set(ExamSession::getTimeSpent, (int) ChronoUnit.SECONDS.between(session.getStartTime(), now));
+                .set(ExamSession::getTimeSpent, elapsedSeconds(session, now));
         examSessionMapper.update(null, updateWrapper);
+    }
+
+    /**
+     * 作答耗时（秒）。正常会话必有 startTime；历史/导入数据可能缺失（start_time IS NULL），
+     * 此时回退 createdAt，二者皆空按 0 处理；并对时钟回拨产生的负值钳到 0。
+     */
+    private int elapsedSeconds(ExamSession session, LocalDateTime now) {
+        LocalDateTime start = session.getStartTime() != null ? session.getStartTime() : session.getCreatedAt();
+        if (start == null) {
+            return 0;
+        }
+        long seconds = ChronoUnit.SECONDS.between(start, now);
+        return (int) Math.max(0, Math.min(Integer.MAX_VALUE, seconds));
     }
 
     /**

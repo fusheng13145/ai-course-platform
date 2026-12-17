@@ -29,16 +29,17 @@ test.describe('学情干预闭环', () => {
       const note = `E2E 加练 ${Date.now()}`
       await teacherPage.goto('/teacher/courses/4178/analytics')
       await teacherPage.getByRole('button', { name: '发起干预' }).click()
-      await teacherPage.locator('select').nth(1).selectOption('4')
-      await teacherPage.locator('select').nth(2).selectOption('PRACTICE')
-      await teacherPage.locator('textarea').fill(note)
+      const createDialog = teacherPage.getByRole('dialog', { name: '发起学情干预' })
+      await createDialog.locator('select').nth(0).selectOption('4')
+      await createDialog.locator('select').nth(1).selectOption('PRACTICE')
+      await createDialog.locator('textarea').fill(note)
 
       const createResponse = teacherPage.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === '/api/interventions' && res.request().method() === 'POST',
         { timeout: 20000 },
       )
-      await teacherPage.getByRole('button', { name: '发起', exact: true }).click()
+      await createDialog.getByRole('button', { name: '发起', exact: true }).click()
       const created = await createResponse
       expect(created.status()).toBe(200)
       const createdBody = (await created.json()) as { data: { id: number } }
@@ -82,18 +83,23 @@ test.describe('学情干预闭环', () => {
       const openRow = teacherPage.locator('.intervention-row', { hasText: note })
       await expect(openRow).toBeVisible()
       await openRow.getByRole('button', { name: '填写结论并关闭' }).click()
-      await teacherPage.locator('textarea').fill('E2E 复核：已完成加练')
+      const closeDialog = teacherPage.getByRole('dialog', { name: '关闭干预' })
+      await closeDialog.locator('textarea').fill('E2E 复核：已完成加练')
       const closeResponse = teacherPage.waitForResponse(
         (res) =>
           new URL(res.url()).pathname === `/api/interventions/${recordId}/close` &&
           res.request().method() === 'PATCH',
         { timeout: 20000 },
       )
-      await teacherPage.getByRole('button', { name: '确认关闭' }).click()
+      await closeDialog.getByRole('button', { name: '确认关闭' }).click()
       expect((await closeResponse).status()).toBe(200)
       await expect(teacherPage.getByText('干预已关闭')).toBeVisible()
 
-      await teacherPage.locator('select').first().selectOption('CLOSED')
+      await teacherPage
+        .getByRole('region', { name: '学情干预' })
+        .locator('select')
+        .first()
+        .selectOption('CLOSED')
       const closedRow = teacherPage.locator('.intervention-row', { hasText: note })
       await expect(closedRow).toContainText('结论：E2E 复核：已完成加练')
     } finally {

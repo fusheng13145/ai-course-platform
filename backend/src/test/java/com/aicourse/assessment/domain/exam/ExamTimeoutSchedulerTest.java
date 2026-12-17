@@ -73,6 +73,20 @@ class ExamTimeoutSchedulerTest {
         verify(examSessionService, times(1)).autoGrade(1L);
     }
 
+    /** 历史/导入会话缺 start_time：必须回退 createdAt 判定到期，不能永久悬空。 */
+    @Test
+    void nullStartTime_fallsBackToCreatedAt() {
+        ExamSession s = started(1L, null, "{}");
+        s.setCreatedAt(LocalDateTime.now().minusMinutes(70));
+        when(examSessionService.list(any(Wrapper.class))).thenReturn(List.of(s));
+        when(examPaperService.getById(100L)).thenReturn(paper(45, 45, null));
+
+        scheduler.autoSubmitExpiredExams();
+
+        verify(examSessionService, times(1)).timeoutSubmit(1L);
+        verify(examSessionService, never()).autoGrade(any());
+    }
+
     /** 回归护栏（R-02）：未到期的进行中考试绝不能被收卷。 */
     @Test
     void notExpiredSession_notSubmitted() {
