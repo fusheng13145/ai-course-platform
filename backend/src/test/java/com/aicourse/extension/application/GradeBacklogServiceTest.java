@@ -31,13 +31,24 @@ class GradeBacklogServiceTest {
     @Test
     void publishGradesRequiresPolicyAndCoversFreezeBranches() {
         assertThrows(BusinessException.class, () -> service.publishGrades(1L, 3, auth));
+        FinalGradeVO row = new FinalGradeVO();
+        row.setStudentId(4L);
+        row.setFinalScore(new BigDecimal("84.00"));
+        List<GradeComponentDetailVO> comps = new ArrayList<>();
+        comps.add(new GradeComponentDetailVO("homework", "作业", 40, new BigDecimal("90"), null, true));
+        comps.add(new GradeComponentDetailVO("exam", "考试", 60, new BigDecimal("80"), null, true));
+        row.setComponents(comps);
+        when(gradeService.courseReport(1L)).thenReturn(List.of(row));
         jdbc.onList("FROM grade_policies WHERE course_id=?", List.of(Map.of("id", 9L)))
                 .onList("FROM grade_items", List.of(Map.of("student_id", 4L, "total", 88.5, "components", "[]", "teaching_class_id", 7L)))
+                .onList("FROM course_enrollments WHERE course_id=? ORDER BY id DESC",
+                        List.of(Map.of("student_id", 4L, "teaching_class_id", 7L)))
                 .onObject("SELECT publish_status FROM grade_policies", "PUBLISHED");
         Map<String, Object> out = service.publishGrades(1L, 3, auth);
         assertEquals(9L, out.get("policyId"));
         assertEquals(1, out.get("snapshotCount"));
         assertNotNull(out.get("freezeAt"));
+        assertTrue(jdbc.updateCalls().stream().anyMatch(call -> String.valueOf(call[0]).contains("INSERT INTO grade_final_snapshots")));
         Map<String, Object> noFreeze = service.publishGrades(1L, null, auth);
         assertNull(noFreeze.get("freezeAt"));
         Map<String, Object> zeroFreeze = service.publishGrades(1L, 0, auth);

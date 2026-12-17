@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -56,16 +57,30 @@ public class GradeBacklogService {
                 "SELECT id FROM grade_policies WHERE course_id=? ORDER BY is_default DESC, id DESC LIMIT 1",
                 courseId).stream().findFirst().orElseThrow(() -> new BusinessException("课程尚未配置成绩方案"));
         Long policyId = ((Number) policy.get("id")).longValue();
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT gi.student_id, ROUND(SUM(COALESCE(gi.score,0)),2) total, " +
-                "JSON_ARRAYAGG(JSON_OBJECT('componentKey', gi.component_key, 'score', gi.score)) components, " +
-                "(SELECT ce.teaching_class_id FROM course_enrollments ce WHERE ce.student_id=gi.student_id " +
-                " AND ce.course_id=? ORDER BY ce.id DESC LIMIT 1) teaching_class_id " +
-                "FROM grade_items gi WHERE gi.policy_id=? GROUP BY gi.student_id", courseId, policyId);
+        // 公示快照必须复用 GradeService 的加权总评口径，不能直接把各维度原始分求和。
+        List<FinalGradeVO> report = gradeService.courseReport(courseId);
+        Map<Long, Long> classByStudent = new LinkedHashMap<>();
+        jdbc.queryForList("SELECT student_id, teaching_class_id FROM course_enrollments WHERE course_id=? ORDER BY id DESC", courseId)
+                .forEach(r -> {
+                    Long sid = ((Number) r.get("student_id")).longValue();
+                    Long tc = r.get("teaching_class_id") == null ? null : ((Number) r.get("teaching_class_id")).longValue();
+                    classByStudent.putIfAbsent(sid, tc);
+                });
         jdbc.update("DELETE FROM grade_final_snapshots WHERE policy_id=?", policyId);
-        for (Map<String, Object> row : rows) {
+        int snapshotCount = 0;
+        for (FinalGradeVO row : report == null ? List.<FinalGradeVO>of() : report) {
+            if (row.getStudentId() == null) continue;
+            Long tc = classByStudent.get(row.getStudentId());
+            String components;
+            try {
+                components = mapper.writeValueAsString(row.getComponents() == null ? List.of() : row.getComponents());
+            } catch (Exception e) {
+                components = "[]";
+            }
+            BigDecimal total = row.getFinalScore() == null ? BigDecimal.ZERO : row.getFinalScore();
             jdbc.update("INSERT INTO grade_final_snapshots(policy_id,course_id,student_id,teaching_class_id,total,components) VALUES(?,?,?,?,?,?)",
-                    policyId, courseId, row.get("student_id"), row.get("teaching_class_id"), row.get("total"), row.get("components"));
+                    policyId, courseId, row.getStudentId(), tc, total, components);
+            snapshotCount++;
         }
         LocalDateTime freezeAt = freezeDays != null && freezeDays > 0 ? LocalDateTime.now().plusDays(freezeDays) : null;
         jdbc.update("UPDATE grade_policies SET publish_status='PUBLISHED', published_at=NOW(), freeze_at=? WHERE id=?",
@@ -73,7 +88,7 @@ public class GradeBacklogService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("policyId", policyId);
         out.put("status", "PUBLISHED");
-        out.put("snapshotCount", rows.size());
+        out.put("snapshotCount", snapshotCount);
         out.put("freezeAt", freezeAt);
         return out;
     }
