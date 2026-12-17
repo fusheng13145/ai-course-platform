@@ -1,0 +1,9 @@
+{
+  "note": "SC-11 试点确认表模板：由院系真实确认后填写，不由开发预填为已完成",
+  "targets": { "colleges": 3, "courses": 10 },
+  "colleges": [
+    { "code": "CS", "name": "计算机学院", "contact": "", "confirmed": false, "courses": ["CN202", "DS202", "", ""] },
+    { "code": "A", "name": "协同院系 A", "contact": "", "confirmed": false, "courses": ["", "", ""] },
+    { "code": "B", "name": "协同院系 B", "contact": "", "confirmed": false, "courses": ["", "", ""] }
+  ]
+}
