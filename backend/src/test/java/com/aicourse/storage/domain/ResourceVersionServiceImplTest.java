@@ -54,6 +54,9 @@ class ResourceVersionServiceImplTest {
         ResourceVersion r = service.createNewVersion(1L, "a.pdf", "pdf", "url", "desc", 7L, 100L);
         assertEquals(1, r.getVersionNumber());
         assertTrue(r.getIsActive());
+        verify(resourceVersionMapper).lockResourceRow(1L);
+        // 首版没有历史版本时不得执行空结果集的范围 UPDATE（间隙锁会与并发首版 INSERT 死锁）
+        verify(resourceVersionMapper, never()).update(any(), any());
         verify(resourceVersionMapper).insert(any(ResourceVersion.class));
     }
 
@@ -62,12 +65,17 @@ class ResourceVersionServiceImplTest {
     void createNewVersion_withHistory() {
         ResourceVersion latest = new ResourceVersion();
         latest.setVersionNumber(3);
+        ResourceVersion existing = new ResourceVersion();
+        existing.setId(11L);
         when(resourceVersionMapper.selectOne(any(Wrapper.class), anyBoolean())).thenReturn(latest);
+        when(resourceVersionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(existing));
         when(resourceVersionMapper.update(any(), any())).thenReturn(1);
         when(resourceVersionMapper.insert(any(ResourceVersion.class))).thenReturn(1);
 
         ResourceVersion r = service.createNewVersion(1L, "a.pdf", "pdf", "url", "desc", 7L, 100L);
         assertEquals(4, r.getVersionNumber());
+        verify(resourceVersionMapper).lockResourceRow(1L);
+        verify(resourceVersionMapper).update(any(), any());
     }
 
     @Test

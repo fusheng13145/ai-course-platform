@@ -223,7 +223,8 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                 Files.deleteIfExists(written);
             }
         }
-        verify(resourceService, atLeastOnce()).save(any(Resource.class));
+        verify(resourceService, atLeastOnce()).saveWithInitialVersion(
+                any(Resource.class), eq("初始上传"), anyLong(), anyLong());
     }
 
     @Test
@@ -300,7 +301,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value("上传文件不能为空"));
-        verify(resourceService, never()).save(any());
+        verify(resourceService, never()).saveWithInitialVersion(any(), any(), any(), any());
     }
 
     @Test
@@ -357,7 +358,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                     .andExpect(jsonPath("$.code").value(400))
                     .andExpect(jsonPath("$.message").value("文件内容与声明类型不符，已拒绝上传"));
         }
-        verify(resourceService, never()).save(any());
+        verify(resourceService, never()).saveWithInitialVersion(any(), any(), any(), any());
     }
 
     @Test
@@ -397,7 +398,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                         .param("courseId", String.valueOf(COURSE_ID))
                         .with(withUser(OWNER_TEACHER, "TEACHER")))
                 .andExpect(status().isForbidden());
-        verify(resourceService, never()).save(any(Resource.class));
+        verify(resourceService, never()).saveWithInitialVersion(any(Resource.class), any(), any(), any());
     }
 
     @Test
@@ -416,10 +417,8 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.data.url").value(StorageLayout.publicUrl("2026/11/a.pdf")))
                 .andExpect(jsonPath("$.data.courseId").value(COURSE_ID));
 
-        verify(resourceService).save(any(Resource.class));
-        verify(resourceVersionService).createNewVersion(any(), eq("a.pdf"), eq("application/pdf"),
-                eq(StorageLayout.publicUrl("2026/11/a.pdf")), eq("分片上传"), eq(OWNER_TEACHER),
-                eq((long) PDF_BYTES.length));
+        verify(resourceService).saveWithInitialVersion(any(Resource.class), eq("分片上传"),
+                eq(OWNER_TEACHER), eq((long) PDF_BYTES.length));
     }
 
     @Test
@@ -433,7 +432,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                         .param("courseId", String.valueOf(COURSE_ID))
                         .with(withUser(OWNER_TEACHER, "TEACHER")))
                 .andExpect(status().isBadRequest());
-        verify(resourceService, never()).save(any(Resource.class));
+        verify(resourceService, never()).saveWithInitialVersion(any(Resource.class), any(), any(), any());
     }
 
     // ==================== 上传：直接调用补不可经 MVC 注入的异常面 ====================
@@ -451,7 +450,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
     private ResourceUploadController directUploadController(ResourceService rs, CourseService cs,
                                                             CourseEnrollmentService es) {
         return new ResourceUploadController(rs, cs, mock(com.aicourse.course.domain.CourseChapterService.class),
-                mock(com.aicourse.storage.domain.ResourceVersionService.class), fileStorageService,
+                fileStorageService,
                 mock(com.aicourse.storage.domain.FileUploadSessionService.class),
                 mock(com.aicourse.storage.domain.FileVirusScanService.class), accessSupport(cs, es),
                 mock(com.aicourse.enrollment.domain.TeachingClassService.class));
@@ -481,7 +480,7 @@ class ResourceControllerCoverageTest extends ControllerTestBase {
                 .uploadResource(big, COURSE_ID, null, null, null, teacherAuth());
         assertEquals(400, resp.getCode());
         assertEquals("文件大小不能超过50MB", resp.getMessage());
-        verify(rs, never()).save(any());
+        verify(rs, never()).saveWithInitialVersion(any(), any(), any(), any());
     }
 
     @Test

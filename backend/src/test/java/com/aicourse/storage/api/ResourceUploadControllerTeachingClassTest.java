@@ -49,7 +49,7 @@ class ResourceUploadControllerTeachingClassTest {
     @BeforeEach
     void setUp() {
         controller = new ResourceUploadController(resourceService, courseService, courseChapterService,
-                resourceVersionService, fileStorageService, fileUploadSessionService,
+                fileStorageService, fileUploadSessionService,
                 fileVirusScanService, resourceAccessSupport, teachingClassService);
     }
 

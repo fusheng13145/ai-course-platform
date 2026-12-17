@@ -353,8 +353,8 @@ class ResourceControllerTest extends ControllerTestBase {
         when(courseService.getById(1L)).thenReturn(course);
         doAnswer(inv -> {
             inv.getArgument(0, Resource.class).setId(9L);
-            return true;
-        }).when(resourceService).save(any(Resource.class));
+            return null;
+        }).when(resourceService).saveWithInitialVersion(any(Resource.class), eq("初始上传"), eq(1L), eq(8L));
 
         MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf",
                 "%PDF-1.4".getBytes(StandardCharsets.US_ASCII));
@@ -366,12 +366,11 @@ class ResourceControllerTest extends ControllerTestBase {
                 .andExpect(jsonPath("$.code").value(200))
                 .andReturn();
 
-        // 首版必须带资源ID、文件名、类型、地址、上传人与真实字节数，否则版本历史无法溯源大小
-        verify(resourceVersionService).createNewVersion(eq(9L), eq("a.pdf"), eq("application/pdf"),
-                anyString(), eq("初始上传"), eq(1L), eq(8L));
+        // 资源与首版由服务层同事务写入；控制器传入资源、版本说明、上传人与真实字节数
         org.mockito.ArgumentCaptor<Resource> resourceCaptor =
                 org.mockito.ArgumentCaptor.forClass(Resource.class);
-        verify(resourceService).save(resourceCaptor.capture());
+        verify(resourceService).saveWithInitialVersion(resourceCaptor.capture(), eq("初始上传"), eq(1L), eq(8L));
+        org.junit.jupiter.api.Assertions.assertEquals("a.pdf", resourceCaptor.getValue().getFileName());
         org.junit.jupiter.api.Assertions.assertEquals(1L,
                 resourceCaptor.getValue().getUploaderId().longValue());
 
@@ -382,6 +381,30 @@ class ResourceControllerTest extends ControllerTestBase {
         }
     }
 
+
+    @Test
+    @DisplayName("POST /resources/upload - 首版写入失败返回 500 并清理已上传对象")
+    void uploadResource_initialVersionFailure_cleansStoredObject() throws Exception {
+        Course course = new Course();
+        course.setId(1L);
+        course.setTeacherId(1L);
+        when(courseService.getById(1L)).thenReturn(course);
+        doThrow(new org.springframework.dao.DeadlockLoserDataAccessException("deadlock", null))
+                .when(resourceService).saveWithInitialVersion(any(Resource.class), anyString(), anyLong(), anyLong());
+        when(fileStorageService.delete(anyString())).thenAnswer(inv ->
+                StorageLayout.deleteByUrl(StorageLayout.publicUrl(inv.getArgument(0))));
+
+        MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf",
+                "%PDF-1.4".getBytes(StandardCharsets.US_ASCII));
+
+        mockMvc.perform(multipart("/resources/upload").file(file)
+                        .param("courseId", "1").param("description", "讲义")
+                        .with(withUser(1L, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(500));
+
+        verify(fileStorageService).delete(anyString());
+    }
 
     @Test
     @DisplayName("POST /resources/upload - 病毒扫描命中时拒绝上传，且不落盘、不落库")
@@ -410,7 +433,7 @@ class ResourceControllerTest extends ControllerTestBase {
                 org.mockito.ArgumentMatchers.any(org.springframework.web.multipart.MultipartFile.class),
                 org.mockito.ArgumentMatchers.eq("a.pdf"));
         verifyNoInteractions(fileStorageService);
-        verify(resourceService, never()).save(any(Resource.class));
+        verify(resourceService, never()).saveWithInitialVersion(any(), any(), any(), any());
     }
 
 

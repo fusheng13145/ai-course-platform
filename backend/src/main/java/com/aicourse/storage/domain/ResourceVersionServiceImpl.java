@@ -34,6 +34,9 @@ public class ResourceVersionServiceImpl extends ServiceImpl<ResourceVersionMappe
                                             String url, String description, Long uploaderId, Long fileSize) {
                                                 log.info("创建资源版本");
 
+        // 先锁资源行，避免同一资源并发分配相同版本号；不同资源之间仍可并行。
+        baseMapper.lockResourceRow(resourceId);
+
         // 查询该资源当前最大版本号
         LambdaQueryWrapper<ResourceVersion> maxQuery = new LambdaQueryWrapper<ResourceVersion>()
                 .eq(ResourceVersion::getResourceId, resourceId)
@@ -44,11 +47,25 @@ public class ResourceVersionServiceImpl extends ServiceImpl<ResourceVersionMappe
         int nextVersionNumber = (latestVersion != null && latestVersion.getVersionNumber() != null)
                 ? latestVersion.getVersionNumber() + 1 : 1;
 
-        // 将该资源的其他版本设为非激活
-        this.lambdaUpdate()
-                .eq(ResourceVersion::getResourceId, resourceId)
-                .set(ResourceVersion::getIsActive, false)
-                .update();
+        // 首版不执行范围 UPDATE：空结果集的间隙锁与并发首版 INSERT 的插入意向锁会互相死锁；
+        // 后续版本按主键逐条失效，避免按 resource_id 范围更新锁住相邻资源的索引间隙。
+        if (latestVersion != null) {
+            List<ResourceVersion> versions = this.list(new LambdaQueryWrapper<ResourceVersion>()
+                    .select(ResourceVersion::getId)
+                    .eq(ResourceVersion::getResourceId, resourceId));
+            if (versions != null && !versions.isEmpty()) {
+                List<Long> ids = versions.stream()
+                        .map(ResourceVersion::getId)
+                        .filter(java.util.Objects::nonNull)
+                        .toList();
+                if (!ids.isEmpty()) {
+                    this.lambdaUpdate()
+                            .in(ResourceVersion::getId, ids)
+                            .set(ResourceVersion::getIsActive, false)
+                            .update();
+                }
+            }
+        }
 
         // 创建新版本并设为激活
         ResourceVersion newVersion = new ResourceVersion();

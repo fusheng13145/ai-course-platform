@@ -46,6 +46,15 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveWithInitialVersion(Resource resource, String versionDescription,
+                                       Long uploaderId, Long fileSize) {
+        save(resource);
+        resourceVersionService.createNewVersion(resource.getId(), resource.getFileName(),
+                resource.getFileType(), resource.getUrl(), versionDescription, uploaderId, fileSize);
+    }
+
+    @Override
     public Resource findByUrl(String storedUrl) {
         if (storedUrl == null || storedUrl.isBlank()) {
             return null;

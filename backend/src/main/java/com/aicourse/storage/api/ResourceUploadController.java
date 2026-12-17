@@ -18,7 +18,6 @@ import com.aicourse.storage.domain.FileStorageService;
 import com.aicourse.storage.domain.FileUploadSessionService;
 import com.aicourse.storage.domain.FileVirusScanService;
 import com.aicourse.storage.domain.ResourceService;
-import com.aicourse.storage.domain.ResourceVersionService;
 import com.aicourse.enrollment.domain.TeachingClassService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -90,7 +89,6 @@ public class ResourceUploadController {
     private final ResourceService resourceService;
     private final CourseService courseService;
     private final CourseChapterService courseChapterService;
-    private final ResourceVersionService resourceVersionService;
     private final FileStorageService fileStorageService;
     private final FileUploadSessionService fileUploadSessionService;
     private final FileVirusScanService fileVirusScanService;
@@ -100,7 +98,6 @@ public class ResourceUploadController {
     public ResourceUploadController(ResourceService resourceService,
                                     CourseService courseService,
                                     CourseChapterService courseChapterService,
-                                    ResourceVersionService resourceVersionService,
                                     FileStorageService fileStorageService,
                                     FileUploadSessionService fileUploadSessionService,
                                     FileVirusScanService fileVirusScanService,
@@ -109,7 +106,6 @@ public class ResourceUploadController {
         this.resourceService = resourceService;
         this.courseService = courseService;
         this.courseChapterService = courseChapterService;
-        this.resourceVersionService = resourceVersionService;
         this.fileStorageService = fileStorageService;
         this.fileUploadSessionService = fileUploadSessionService;
         this.fileVirusScanService = fileVirusScanService;
@@ -216,16 +212,21 @@ public class ResourceUploadController {
             // 旧实现硬编码 true，等于任何登录用户拿到 UUID 即可直链下载；与裁定口径冲突。
             // 上传方如需公开，后续以显式参数开放，不再作为默认值。
             resource.setVisibleToAll(Boolean.FALSE);
-            resourceService.save(resource);
-            // B-13㉑：上传即落 resource_versions 首版，file_size 与上传人可供版本历史/回滚溯源。
-            resourceVersionService.createNewVersion(resource.getId(), safeFileName, contentType,
-                    resource.getUrl(), "初始上传", (Long) auth.getPrincipal(), file.getSize());
+            // B-13㉑：上传即落 resource_versions 首版；资源与首版在同一事务提交。
+            resourceService.saveWithInitialVersion(resource, "初始上传",
+                    (Long) auth.getPrincipal(), file.getSize());
 
             return ApiResponse.success("文件上传成功", ResourceVOs.ResourceVO.from(resource));
         } catch (IOException e) {
             log.error("读取上传文件流失败: {}", e.getMessage(), e);
             return ApiResponse.error(ApiCode.INTERNAL_SERVER_ERROR, "读取上传文件失败");
         } catch (RuntimeException e) {
+            // 资源与首版事务已由服务层回滚；清理已写入对象存储的文件，避免孤儿对象。
+            try {
+                fileStorageService.delete(objectKey);
+            } catch (RuntimeException cleanupError) {
+                log.warn("上传失败后清理对象存储文件失败: key={}, error={}", objectKey, cleanupError.getMessage());
+            }
             log.error("存储服务写入失败: {}", e.getMessage(), e);
             return ApiResponse.error(ApiCode.INTERNAL_SERVER_ERROR, "文件上传异常：" + e.getMessage());
         }
@@ -304,9 +305,7 @@ public class ResourceUploadController {
         resource.setUploadTime(LocalDateTime.now());
         resource.setDescription(description);
         resource.setVisibleToAll(Boolean.FALSE);
-        resourceService.save(resource);
-        resourceVersionService.createNewVersion(resource.getId(), originalFilename, contentType,
-                resource.getUrl(), "分片上传", operatorId,
+        resourceService.saveWithInitialVersion(resource, "分片上传", operatorId,
                 session.getFileSize() == null ? Long.valueOf(0L) : session.getFileSize());
         return ApiResponse.success("文件上传成功", ResourceVOs.ResourceVO.from(resource));
     }

@@ -81,6 +81,24 @@ class ResourceServiceTest {
     }
 
     @Test
+    @DisplayName("saveWithInitialVersion：保存资源后以真实资源 ID 写入首版")
+    void saveWithInitialVersion_savesResourceThenVersion() {
+        ResourceVersion version = new ResourceVersion();
+        when(mapper.insert(any(Resource.class))).thenAnswer(inv -> {
+            inv.getArgument(0, Resource.class).setId(88L);
+            return 1;
+        });
+        when(resourceVersionService.createNewVersion(anyLong(), anyString(), anyString(),
+                anyString(), anyString(), anyLong(), anyLong())).thenReturn(version);
+
+        service.saveWithInitialVersion(resource1, "初始上传", 7L, 123L);
+
+        verify(mapper).insert(resource1);
+        verify(resourceVersionService).createNewVersion(88L, "lecture1.pdf", "pdf",
+                "/uploads/lecture1.pdf", "初始上传", 7L, 123L);
+    }
+
+    @Test
     @DisplayName("按落库 URL 查资源-命中带前导斜杠的 URL")
     void testFindByUrl() {
         when(mapper.selectList(any())).thenReturn(Collections.singletonList(resource1));

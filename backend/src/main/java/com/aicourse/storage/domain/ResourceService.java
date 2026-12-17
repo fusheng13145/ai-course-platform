@@ -108,4 +108,11 @@ public interface ResourceService extends IService<Resource> {
      * @return 该章节下的资源列表
      */
     List<Resource> getResourcesByChapter(Long courseId, Long chapterId);
+
+    /**
+     * 在同一事务内保存资源并写入首版版本记录。
+     * 任一步失败整体回滚，避免留下无版本记录的资源行。
+     */
+    void saveWithInitialVersion(Resource resource, String versionDescription,
+                                Long uploaderId, Long fileSize);
 }
