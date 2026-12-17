@@ -194,7 +194,11 @@
               @change="onStudyStudentChange"
             >
               <option value="">班级平均</option>
-              <option v-for="student in studyClassStudents" :key="`study-${student.studentId}`" :value="String(student.studentId)">
+              <option
+                v-for="student in studyClassStudents"
+                :key="`study-${student.studentId}`"
+                :value="String(student.studentId)"
+              >
                 {{ student.studentName || student.studentNo || `学生 #${student.studentId}` }}
               </option>
             </select>
@@ -215,7 +219,9 @@
           </label>
 
           <label
-            v-if="activeView === 'relations' || (activeView === 'panorama' && displayLevel === 'core')"
+            v-if="
+              activeView === 'relations' || (activeView === 'panorama' && displayLevel === 'core')
+            "
             class="kg-control-field"
           >
             <span class="kg-control-label">知识点</span>
@@ -322,9 +328,15 @@
 
         <div v-if="studyOverview" class="kg-study-strip">
           <span class="kg-study-summary">
-            {{ studyScopeLabel }} ·
-            已评估 {{ studySummary?.assessedPointCount ?? 0 }}/{{ studySummary?.pointCount ?? 0 }} 点
-            <template v-if="studySummary?.averageMastery !== null && studySummary?.averageMastery !== undefined">
+            {{ studyScopeLabel }} · 已评估 {{ studySummary?.assessedPointCount ?? 0 }}/{{
+              studySummary?.pointCount ?? 0
+            }}
+            点
+            <template
+              v-if="
+                studySummary?.averageMastery !== null && studySummary?.averageMastery !== undefined
+              "
+            >
               · 平均掌握 {{ Math.round(studySummary.averageMastery) }} 分
             </template>
             <template v-if="studyOverview.scope === 'class' && studySummary?.studentCount">
@@ -482,9 +494,8 @@
                 />
                 <circle :cx="node.x" :cy="node.y" :r="node.r" />
                 <title>
-                  {{ node.labelText
-                  }}<template v-if="studyOverview">
-                    · {{ studyMetricLabel(studyMetric) }} {{ studyLabelFor(node.id) }}</template>
+                  {{ node.labelText }}<template v-if="studyOverview"> ·
+                  {{ studyMetricLabel(studyMetric) }} {{ studyLabelFor(node.id) }}</template>
                 </title>
                 <text :x="node.lx" :y="node.ly" :text-anchor="node.anchor">
                   {{ node.labelText }}
@@ -557,7 +568,8 @@
             class="chip chip-mute"
             :title="studyPointFor(selectedNode.id)?.note || ''"
           >
-            {{ studyOverview?.scope === 'class' ? '班级' : '图谱' }}{{ studyMetricLabel(studyMetric) }}
+            {{ studyOverview?.scope === 'class' ? '班级' : '图谱'
+            }}{{ studyMetricLabel(studyMetric) }}
             {{ studyLabelFor(selectedNode.id) }}
           </span>
           <button class="text-btn" @click="select(null)">取消选中</button>
@@ -968,9 +980,7 @@
             <span>{{ step.name || `知识点 #${step.id}` }}</span>
           </li>
         </ol>
-        <p v-else-if="pathResult && !pathResult.found" class="modal-hint">
-          没有找到可用路径。
-        </p>
+        <p v-else-if="pathResult && !pathResult.found" class="modal-hint">没有找到可用路径。</p>
         <footer v-if="pathResult" class="card-foot">
           <span>{{ pathResult.hops ?? 0 }} 跳</span>
           <span class="chip" :class="modeChip(pathResult.mode)">{{
@@ -993,9 +1003,26 @@
           <button class="btn btn-ghost" :disabled="subLoading" @click="loadSubGraph">
             {{ subLoading ? '拉取中…' : '拉取引擎子图' }}
           </button>
+          <button class="btn btn-ghost" :disabled="verifying" @click="verifyConsistency">
+            {{ verifying ? '校验中…' : '校验一致性' }}
+          </button>
         </div>
         <p v-if="syncError" class="form-error">{{ syncError }}</p>
         <p v-if="subError" class="form-error">{{ subError }}</p>
+        <p v-if="verifyError" class="form-error" role="alert">{{ verifyError }}</p>
+        <div v-if="consistency" class="engine-row" data-testid="kg-consistency">
+          <span class="chip" :class="consistency.ok ? 'chip-ok' : 'chip-danger'">
+            {{ consistency.ok ? '图谱与语料一致' : '存在差异' }}
+          </span>
+          <span
+            v-for="item in consistency.checks"
+            :key="item.key"
+            class="engine-note"
+            :class="item.ok ? '' : 'form-error'"
+          >
+            {{ item.detail }}
+          </span>
+        </div>
         <div v-if="syncMode || syncNote" class="engine-row">
           <span class="chip" :class="modeChip(syncMode)">{{ modeText(syncMode) }}</span>
           <span class="engine-note">{{ syncNote }}</span>
@@ -1074,6 +1101,11 @@ import {
   type StudyOverview,
 } from '../../../knowledge/composables/knowledgeGraphStudy'
 import knowledgeApi from '@/features/knowledge/api/knowledge'
+import ragApi from '@/features/knowledge/api/rag'
+import {
+  evaluateCourseGraphConsistency,
+  type CourseGraphConsistencyResult,
+} from '@/features/knowledge/composables/courseGraphConsistency'
 import { unwrap } from '@/shared/utils/response'
 import { getGraphPalette } from '@/design/chartTheme'
 import logger from '@/shared/utils/logger'
@@ -1330,6 +1362,9 @@ const subError = ref('')
 const subMode = ref('')
 const subNote = ref('')
 const subGraph = ref<SubGraph | null>(null)
+const verifying = ref(false)
+const verifyError = ref('')
+const consistency = ref<CourseGraphConsistencyResult | null>(null)
 
 const loadError = computed(() => overviewError.value || graphError.value)
 
@@ -2284,9 +2319,7 @@ function buildTreeOption(
           ? TREE_COLORS.skill
           : TREE_COLORS.subText
     const color =
-      isRoot || node.id === undefined
-        ? categoryColor
-        : (studyColor?.(node.id) ?? categoryColor)
+      isRoot || node.id === undefined ? categoryColor : (studyColor?.(node.id) ?? categoryColor)
     return {
       id: node.id,
       name: node.name,
@@ -2370,7 +2403,12 @@ function buildTreeOption(
 }
 
 const treeOption = computed(() =>
-  buildTreeOption(treeHierarchy.value, currentTreeExpandedIds, isGraphFullscreen.value, studyColorFor),
+  buildTreeOption(
+    treeHierarchy.value,
+    currentTreeExpandedIds,
+    isGraphFullscreen.value,
+    studyColorFor,
+  ),
 )
 
 interface ForceGraphNode {
@@ -2501,10 +2539,8 @@ const chapterGraphOption = computed(() => {
 
 const relationsGraphOption = computed(() =>
   relationsGraphView.value.nodes.length
-    ? buildRelationsGraphOption(
-        relationsGraphView.value,
-        nodeDisplayName,
-        (node) => studyColorFor(node.id),
+    ? buildRelationsGraphOption(relationsGraphView.value, nodeDisplayName, (node) =>
+        studyColorFor(node.id),
       )
     : null,
 )
@@ -3478,7 +3514,10 @@ const prerequisiteBlocked = computed(
 )
 const prerequisiteWarningText = computed(() =>
   prerequisiteWarningItems.value
-    .map((item) => `${item.name || '未命名知识点'}${item.status === 'UNASSESSED' ? '（未评估）' : '（未掌握）'}`)
+    .map(
+      (item) =>
+        `${item.name || '未命名知识点'}${item.status === 'UNASSESSED' ? '（未评估）' : '（未掌握）'}`,
+    )
     .join('、'),
 )
 
@@ -3863,6 +3902,53 @@ async function syncEngine() {
   }
 }
 
+async function verifyConsistency() {
+  verifying.value = true
+  verifyError.value = ''
+  consistency.value = null
+  try {
+    const [dbResp, engineResp, lifecycleResp] = await Promise.all([
+      knowledgeApi.getRelationGraphData(props.courseId),
+      knowledgeApi.getKnowledgeSubGraph(props.courseId, 12),
+      ragApi.ragCourseLifecycle(props.courseId),
+    ])
+    const db = (unwrap(dbResp) || {}) as { nodes?: unknown[]; links?: unknown[] }
+    const engine = (unwrap(unwrap(engineResp)) || {}) as {
+      mode?: string
+      nodes?: unknown[]
+      edges?: unknown[]
+    }
+    const lifecycle = (unwrap(lifecycleResp) || {}) as {
+      mode?: string
+      totalCandidates?: number
+      indexedManaged?: number
+      stale?: unknown[]
+      missing?: unknown[]
+    }
+    consistency.value = evaluateCourseGraphConsistency({
+      dbNodes: Array.isArray(db.nodes) ? db.nodes.length : 0,
+      dbEdges: Array.isArray(db.links) ? db.links.length : 0,
+      engineMode: String(engine.mode ?? '').toUpperCase(),
+      engineNodes: Array.isArray(engine.nodes) ? engine.nodes.length : 0,
+      engineEdges: Array.isArray(engine.edges) ? engine.edges.length : 0,
+      lifecycleMode: String(lifecycle.mode ?? '').toUpperCase(),
+      totalCandidates: Number(lifecycle.totalCandidates ?? 0),
+      indexedManaged: Number(lifecycle.indexedManaged ?? 0),
+      staleCount: Array.isArray(lifecycle.stale) ? lifecycle.stale.length : 0,
+      missingCount: Array.isArray(lifecycle.missing) ? lifecycle.missing.length : 0,
+    })
+    toast(
+      consistency.value.ok ? '图谱与语料一致' : '图谱与语料存在差异',
+      consistency.value.ok ? 'ok' : 'warn',
+    )
+  } catch (error) {
+    logger.error('图谱一致性校验失败', error)
+    verifyError.value = '一致性校验失败，请检查网络后重试'
+  } finally {
+    verifying.value = false
+  }
+}
+
 async function loadSubGraph() {
   subLoading.value = true
   subError.value = ''
@@ -3910,6 +3996,8 @@ function loadAll() {
   subNote.value = ''
   syncMode.value = ''
   syncNote.value = ''
+  verifyError.value = ''
+  consistency.value = null
   studyOverview.value = null
   studyError.value = ''
   studyMetric.value = 'mastery'

@@ -55,6 +55,10 @@ export const ragClearIndex = (courseId: number | string): Promise<ApiData> =>
 export const ragBuildCourseKnowledgeBase = (courseId: number | string): Promise<ApiData> =>
   request.post(`/rag/course/${courseId}/build`).then(unwrap) as Promise<ApiData>
 
+/** 课程语料生命周期只读检查（ADMIN / TEACHER，本课程管理者）：返回候选数、已索引数、stale/missing。 */
+export const ragCourseLifecycle = (courseId: number | string): Promise<ApiData> =>
+  request.get(`/rag/course/${courseId}/lifecycle`).then(unwrap) as Promise<ApiData>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -68,4 +72,5 @@ export default {
   ragBuildIndex,
   ragClearIndex,
   ragBuildCourseKnowledgeBase,
+  ragCourseLifecycle,
 }

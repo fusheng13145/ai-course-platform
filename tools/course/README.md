@@ -114,3 +114,12 @@ MySQL 口令取环境变量 `MYSQL_PWD` 或仓库 `.env` 的 `MYSQL_ROOT_PASSWOR
 - 任一步失败即停并输出已完成步骤与失败原因；修复后直接重跑 `apply` 即可从断点续上。
 - 不提供自动回滚：建课 ledger 保留在 `logs/course-pipeline/`，需要回滚时使用
   `tools/ops/batch-ops.py rollback --ledger <path>`（MySQL 导入的图谱记录按 ID 幂等 upsert，不产生副本）。
+
+## 真库新课程演练
+
+`python tools/ops/d04-pipeline-new-course-drill.py`
+
+- 由 DS202 课程源深拷贝派生临时课程（全新课程代码 / 数据包名 / ID 区间），临时产物写在系统临时 `root`，不污染仓库 fixtures；
+- 真栈依次执行 `plan`（PLAN_READY）→ `apply`（APPLY_OK）→ 独立 `verify`（VERIFY_OK），核对 MySQL 计数、Neo4j/引擎节点边数与语料 lifecycle；
+- 结束自动清理临时课程、课程定义、MySQL 关联行、Neo4j 节点、引擎 RAG 文档/索引，并复核零残留；
+- 报告落 `logs/d04-pipeline-new-course-drill.json`。`--keep` 仅用于排障时保留现场。

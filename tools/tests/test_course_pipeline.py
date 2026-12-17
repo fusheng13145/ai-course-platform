@@ -328,6 +328,16 @@ def _steps(report: dict) -> dict[str, dict]:
     return {step["id"]: step for step in report["steps"]}
 
 
+def test_quality_script_path_exists_and_gate_passes_real_package(tmp_path):
+    """防回归：真实 _quality_gate 指向 tools/db/kg-quality-report.py（此前误指已不存在的 scripts/）。"""
+    assert pipe.QUALITY_SCRIPT.is_file(), f"质量门禁脚本不存在：{pipe.QUALITY_SCRIPT}"
+    package = ROOT / "tools" / "course" / "fixtures" / "knowledge-graph" / "data-structures-4343"
+    result = pipe._quality_gate(package, tmp_path, no_write=True)
+    assert result["passed"] is True, result
+    assert result["gate"] == "PASS"
+    assert result["counts"] == {"P0": 0, "P1": 0, "P2": 0}
+
+
 def test_plan_is_read_only_and_ready_for_new_course(tmp_path, monkeypatch):
     state, source_path, quality_calls = _prepare(tmp_path, monkeypatch)
     report = pipe.run_plan(

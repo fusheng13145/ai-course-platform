@@ -152,6 +152,13 @@ test('DS202 教师端全部页签可打开且读到第二门课真实数据', as
     await expect(kg).toContainText('/172 节点', { timeout: 25000 })
     await expect(kg).toContainText('/434 边', { timeout: 25000 })
 
+    // D-04 UI 入口：图谱页「校验一致性」对齐 MySQL/引擎图谱计数与语料生命周期
+    await kg.getByRole('button', { name: '校验一致性' }).click()
+    const consistency = page.getByTestId('kg-consistency')
+    await expect(consistency).toContainText('图谱与语料一致', { timeout: 25000 })
+    await expect(consistency).toContainText('172 点 / 434 边')
+    await expect(consistency).toContainText('已索引 40/40 篇')
+
     await page.goto(`/teacher/courses/${COURSE_ID}/chapters`, { waitUntil: 'domcontentloaded' })
     await expect(page.locator('main.main')).toContainText('第1章 绪论', { timeout: 20000 })
     await expect(page.locator('main.main')).toContainText('第2章 线性表')
