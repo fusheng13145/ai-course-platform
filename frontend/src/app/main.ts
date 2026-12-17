@@ -21,6 +21,7 @@ import App from './App.vue'
 import { createAppRouter } from './router'
 import { initMonitoring, captureFrontendError } from './monitoring/index'
 import { initMotionProfile } from '../design/composables/useMotion'
+import { registerServiceWorker } from './bootstrap/pwa'
 
 // 首屏前先把 主题落到 <html data-theme>，避免暗色用户先看到一帧浅色
 document.documentElement.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
@@ -37,3 +38,4 @@ app.config.errorHandler = (err, instance, info) => {
 }
 
 app.mount('#app')
+registerServiceWorker()

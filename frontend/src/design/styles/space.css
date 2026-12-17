@@ -6058,3 +6058,36 @@ body[data-app='ui'] .course-tab-actions .icon-btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--ink);
 }
+
+/* D-05：360/390 手机端 H5 适配。只做触控与安全区增强，不改变桌面布局。 */
+@media (max-width: 430px) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body[data-app='ui'] .topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  body[data-app='ui'] .main-inner {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  body[data-app='ui'] input,
+  body[data-app='ui'] select,
+  body[data-app='ui'] textarea {
+    font-size: 16px;
+  }
+  body[data-app='ui'] .btn,
+  body[data-app='ui'] .icon-btn,
+  body[data-app='ui'] .tab {
+    min-height: 44px;
+  }
+  body[data-app='ui'] .table-wrap,
+  body[data-app='ui'] .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-app='ui'] .modal,
+  body[data-app='ui'] .modal-card {
+    max-width: calc(100vw - 20px);
+  }
+}
