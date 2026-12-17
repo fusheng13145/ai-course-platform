@@ -269,11 +269,13 @@ public class GradeBacklogService {
         KeyHolder kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO exam_sessions(exam_paper_id,student_id,status,attempt_number,is_makeup,makeup_of_session_id,teaching_class_id,created_at,updated_at) " +
-                    "VALUES(?,?,'STARTED',?,1,?,?,NOW(),NOW())", Statement.RETURN_GENERATED_KEYS);
+                    "INSERT INTO exam_sessions(exam_paper_id,student_id,status,attempt_number,is_makeup,makeup_of_session_id,teaching_class_id,start_time,question_order,option_orders,created_at,updated_at) " +
+                    "VALUES(?,?,'STARTED',?,1,?,?,NOW(),?,?,NOW(),NOW())", Statement.RETURN_GENERATED_KEYS);
             try {
                 ps.setLong(1, paperId); ps.setLong(2, studentId); ps.setInt(3, maxAttempt + 1);
                 ps.setLong(4, sourceSessionId); ps.setObject(5, src.get("teaching_class_id"));
+                ps.setString(6, src.get("question_order") == null ? null : String.valueOf(src.get("question_order")));
+                ps.setString(7, src.get("option_orders") == null ? null : String.valueOf(src.get("option_orders")));
                 return ps;
             } catch (SQLException e) {
                 ps.close();
