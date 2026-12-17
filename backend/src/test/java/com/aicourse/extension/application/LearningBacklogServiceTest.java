@@ -86,29 +86,33 @@ class LearningBacklogServiceTest {
 
     @Test
     void quizSessionGetAndSubmitCoverAllBranches() {
-        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 5L));
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of());
+        assertThrows(BusinessException.class, () -> service.getQuizSession(1L, student));
+        assertThrows(BusinessException.class, () -> service.submitQuizSession(1L, Map.of(), student));
+
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 5L)));
         assertThrows(BusinessException.class, () -> service.getQuizSession(1L, student));
 
         for (Object deadline : new Object[]{null, LocalDateTime.now().plusHours(1),
                 Timestamp.valueOf(LocalDateTime.now().plusHours(1)), new java.sql.Date(System.currentTimeMillis()),
                 "2099-01-01T10:00:00", "2099-01-01 10:00:00"}) {
-            jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 4L,
-                    "question_order", "[]", "deadline_at", deadline));
+            jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 4L,
+                    "question_order", "[]", "deadline_at", deadline)));
             assertNotNull(service.getQuizSession(1L, student).get("remainingSeconds"));
         }
 
-        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 5L));
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 5L)));
         assertThrows(BusinessException.class, () -> service.submitQuizSession(1L, Map.of(), student));
-        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 4L, "status", "SUBMITTED"));
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 4L, "status", "SUBMITTED")));
         assertEquals("SUBMITTED", service.submitQuizSession(1L, Map.of(), student).get("status"));
-        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 4L,
-                "status", "IN_PROGRESS", "deadline_at", Timestamp.valueOf(LocalDateTime.now().minusHours(1))));
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 4L,
+                "status", "IN_PROGRESS", "deadline_at", Timestamp.valueOf(LocalDateTime.now().minusHours(1)))));
         assertThrows(BusinessException.class, () -> service.submitQuizSession(1L, Map.of(), student));
 
-        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L, "student_id", 4L,
+        jdbc.onList("SELECT * FROM chapter_quiz_sessions WHERE id=?", List.of(map("id", 1L, "student_id", 4L,
                 "status", "IN_PROGRESS", "deadline_at", Timestamp.valueOf(LocalDateTime.now().plusHours(1)),
                 "started_at", Timestamp.valueOf(LocalDateTime.now().minusMinutes(5)),
-                "question_order", "[101,102,103]"));
+                "question_order", "[101,102,103]")));
         jdbc.onList("SELECT id,type,content,correct_answers,score,explanation FROM questions WHERE id=?", List.of());
         AtomicInteger qCall = new AtomicInteger();
         jdbc.onList("SELECT id,type,content,correct_answers,score,explanation FROM questions WHERE id=?", () -> switch (qCall.getAndIncrement()) {
@@ -118,6 +122,7 @@ class LearningBacklogServiceTest {
         });
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("answers", map("101", "A", "102", "C"));
+        jdbc.onMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", map("id", 1L));
         Map<String, Object> submitted = service.submitQuizSession(1L, body, student);
         assertEquals(1L, submitted.get("id"));
 
@@ -145,6 +150,7 @@ class LearningBacklogServiceTest {
         assertEquals(3, out.get("submittedCount"));
         assertEquals(46.67, out.get("averageScore"));
         assertEquals(2, ((List<?>) out.get("questions")).size());
+        assertEquals(5, ((List<?>) out.get("distribution")).size());
     }
 
     @Test

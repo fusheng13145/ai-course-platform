@@ -63,3 +63,28 @@ def test_l1_03_makeup_writes_start_time_and_order_snapshot():
     assert "VALUES(?,?,'STARTED',?,1,?,?,NOW(),?,?,NOW(),NOW())" in text
     assert "ps.setString(6, src.get(\"question_order\")" in text
     assert "ps.setString(7, src.get(\"option_orders\")" in text
+
+
+def test_l1_06_quiz_drill_script_contract():
+    path = OPS / "l1-06-quiz-drill.py"
+    text = path.read_text(encoding="utf-8")
+    ast.parse(text)
+    for token in (
+        "quiz-sessions/start",
+        "chapter-quiz-sessions/",
+        "quiz-stats",
+        "resume-same-session",
+        "missing-session-404",
+        "timeout-rejected",
+    ):
+        assert token in text, f"L1-06 演练缺少：{token}"
+
+
+def test_l1_06_service_missing_404_resume_questions_timeout_persist_and_distribution():
+    svc = ROOT / "backend/src/main/java/com/aicourse/extension/application/LearningBacklogService.java"
+    text = svc.read_text(encoding="utf-8")
+    assert "sessionView(active.get(0), true)" in text
+    assert "测验会话不存在" in text and text.count("测验会话不存在") >= 2
+    assert "@Transactional(noRollbackFor = BusinessException.class)" in text
+    assert 'out.put("distribution", distribution)' in text
+    assert 'out.put("enrolledCount", enrolled.size())' in text

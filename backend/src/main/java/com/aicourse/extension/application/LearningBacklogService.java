@@ -60,7 +60,7 @@ public class LearningBacklogService {
         List<Map<String, Object>> active = jdbc.queryForList(
                 "SELECT * FROM chapter_quiz_sessions WHERE item_id=? AND student_id=? AND status='IN_PROGRESS' AND deadline_at>NOW()",
                 itemId, sid);
-        if (!active.isEmpty()) return sessionView(active.get(0), false);
+        if (!active.isEmpty()) return sessionView(active.get(0), true);
         List<Long> questionIds = parseIds(item.get("question_ids"));
         if (questionIds.isEmpty()) throw new BusinessException("该测验没有题目");
         Random rnd = new Random(itemId * 1000003L + sid);
@@ -91,16 +91,18 @@ public class LearningBacklogService {
     }
 
     public Map<String, Object> getQuizSession(Long sessionId, Authentication auth) {
-        Map<String, Object> row = jdbc.queryForMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", sessionId);
+        Map<String, Object> row = jdbc.queryForList("SELECT * FROM chapter_quiz_sessions WHERE id=?", sessionId)
+                .stream().findFirst().orElseThrow(() -> new BusinessException(ApiCode.NOT_FOUND, "测验会话不存在"));
         if (((Number) row.get("student_id")).longValue() != (Long) auth.getPrincipal()) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权查看他人测验会话");
         }
         return sessionView(row, true);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public Map<String, Object> submitQuizSession(Long sessionId, Map<String, Object> body, Authentication auth) {
-        Map<String, Object> row = jdbc.queryForMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", sessionId);
+        Map<String, Object> row = jdbc.queryForList("SELECT * FROM chapter_quiz_sessions WHERE id=?", sessionId)
+                .stream().findFirst().orElseThrow(() -> new BusinessException(ApiCode.NOT_FOUND, "测验会话不存在"));
         Long sid = (Long) auth.getPrincipal();
         if (((Number) row.get("student_id")).longValue() != sid) throw new BusinessException(ApiCode.FORBIDDEN, "无权提交他人测验会话");
         if (!"IN_PROGRESS".equals(row.get("status"))) return row;
@@ -151,11 +153,18 @@ public class LearningBacklogService {
                 "SELECT student_id,total_score,full_score,result,attempt_no FROM chapter_quiz_sessions WHERE item_id=? AND status='SUBMITTED' ORDER BY id", itemId);
         Set<Long> done = new HashSet<>();
         double sum = 0;
+        String[] labels = {"0-59", "60-69", "70-79", "80-89", "90-100"};
+        long[] buckets = new long[labels.length];
         Map<Long, int[]> perQuestion = new LinkedHashMap<>();
         for (Long qid : parseIds(item.get("question_ids"))) perQuestion.put(qid, new int[]{0, 0});
         for (Map<String, Object> s : submitted) {
             done.add(((Number) s.get("student_id")).longValue());
-            sum += s.get("total_score") == null ? 0 : ((Number) s.get("total_score")).doubleValue();
+            double scoreValue = s.get("total_score") == null ? 0 : ((Number) s.get("total_score")).doubleValue();
+            double fullValue = s.get("full_score") == null ? 0 : ((Number) s.get("full_score")).doubleValue();
+            long pct = fullValue <= 0 ? 0 : Math.round(scoreValue * 100.0 / fullValue);
+            int bucket = pct < 60 ? 0 : pct < 70 ? 1 : pct < 80 ? 2 : pct < 90 ? 3 : 4;
+            buckets[bucket]++;
+            sum += scoreValue;
             for (Map<String, Object> r : parseList(s.get("result"))) {
                 Long qid = r.get("questionId") == null ? null : ((Number) r.get("questionId")).longValue();
                 int[] c = perQuestion.get(qid);
@@ -176,10 +185,19 @@ public class LearningBacklogService {
                 "WHERE ce.course_id=? AND ce.approval_status='APPROVED' AND ce.is_active=1", courseId);
         List<Map<String, Object>> missing = enrolled.stream()
                 .filter(e -> !done.contains(((Number) e.get("student_id")).longValue())).toList();
+        List<Map<String, Object>> distribution = new ArrayList<>();
+        for (int i = 0; i < labels.length; i++) {
+            Map<String, Object> bucket = new LinkedHashMap<>();
+            bucket.put("label", labels[i]);
+            bucket.put("count", buckets[i]);
+            distribution.add(bucket);
+        }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("itemId", itemId);
+        out.put("enrolledCount", enrolled.size());
         out.put("submittedCount", submitted.size());
         out.put("averageScore", submitted.isEmpty() ? null : Math.round(sum * 100 / submitted.size()) / 100.0);
+        out.put("distribution", distribution);
         out.put("questions", perList);
         out.put("unsubmitted", missing);
         return out;
