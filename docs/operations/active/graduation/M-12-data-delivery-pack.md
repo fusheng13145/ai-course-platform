@@ -6,15 +6,15 @@
 
 | 类别 | 路径 | 内容/规模 | 状态 |
 | --- | --- | --- | --- |
-| 知识图谱数据包（只读基准） | `tools/course/fixtures/knowledge-graph/computer-network-4178/` | 564 节点、2095 关系、10 章节、385 挂接；含 manifest 与隐私声明 | 既有 |
-| 图谱质量报告 | `data/kg-audit/computer-network-4178/quality-report.{md,json}` | P0=0、P1=3 类、P2=2 类，门禁 PASS | 既有（2026-12-12） |
-| 数据集（K-03） | `tools/evaluation/datasets/4178/` | `entities.csv` 564 行、`relations.csv` 2095 行、`chapters.csv` 10、`chapter-points.csv` 385、`qa-pairs.jsonl` 100、数据字典/标注规范/质量摘要/README | 本轮生成 |
+| 知识图谱数据包（只读基准） | `tools/evaluation/source/computer-network-4178/` | 563 节点、2094 关系、10 章节、384 挂接；含 manifest 与隐私声明 | 2026-12-17 生产快照 |
+| 图谱质量报告 | `tools/evaluation/source/computer-network-4178/quality-report.{md,json}` | P0=0、P1=3 类（75/36/42）、P2=1（章节级先修边），门禁 PASS | 2026-12-17（`data/kg-audit/` 为 2026-12-12 旧快照历史报告） |
+| 数据集（K-03） | `tools/evaluation/datasets/4178/` | `entities.csv` 563 行、`relations.csv` 2094 行、`chapters.csv` 10、`chapter-points.csv` 384、`qa-pairs.jsonl` 100、数据字典/标注规范/质量摘要/README | 本轮生成 |
 | 评测集（K-01） | `tools/evaluation/qa-set-4178-100.json` | 100 题（既有 10 + AI 起草 90，全部待复核） | 本轮生成 |
 | 评分表/问卷模板 | `tools/evaluation/kpi-kg-rater-sheet-4178.csv`、`kpi-qa-rater-sheet-4178.csv`、`survey-responses-4178.csv` | 114 行 / 100 行 / S01–S40 | 本轮生成（空白待真人） |
 | 三指标汇总脚本 | `tools/evaluation/kpi-summary.py` | 读取上述 CSV，未填完输出“未完成” | 本轮 |
 | 人工标注模板 | `docs/operations/active/kg-annotation-4178.md`、`satisfaction-survey-4178.md` | 114 条三栏空 / 10 题问卷 | 既有 |
-| 图谱裁决清单（K-02） | `docs/operations/active/kg-adjudication-4178.md`、`tools/evaluation/kg-adjudication-4178.csv` | 75+36+42+1+1=155 条，待教师签收 | 本轮生成 |
-| 生成/校验脚本 | `tools/evaluation/build-qa-set-4178.py`、`kg-prefill-4178.py`、`kg-adjudication-4178.py`、`build-dataset-4178.py`、`verify-delivery-pack.py` | 可重放 | 本轮 |
+| 图谱裁决清单（K-02） | `docs/operations/active/kg-adjudication-4178.md`、`tools/evaluation/kg-adjudication-4178.csv` | 现有 155 条仍基于旧快照；脚本 `kg-adjudication-4178.py` 路径失效，需按生产图重生成（应为 75/36/42/1 并随质量报告核对） | **待重生成** |
+| 生成/校验脚本 | `tools/evaluation/build-qa-set-4178.py`、`kg-prefill-4178.py`、`kg-adjudication-4178.py`、`build-dataset-4178.py`、`verify-delivery-pack.py` | 可重放；`kg-adjudication-4178.py` 依赖路径失效待修 | 本轮 |
 
 ## 2. 交付前校验
 
