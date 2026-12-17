@@ -615,8 +615,13 @@ const handoverUserId = ref('')
 const handoverReason = ref('')
 
 async function loadCollaborators() {
-  const res = await request.get(`/courses/${props.courseId}/collaborators`)
-  collaborators.value = pickList(unwrap(res)) as Array<Record<string, unknown>>
+  try {
+    const res = await request.get(`/courses/${props.courseId}/collaborators`)
+    collaborators.value = pickList(unwrap(res)) as Array<Record<string, unknown>>
+  } catch (error) {
+    logger.error('协作者列表加载失败', error)
+    collaborators.value = []
+  }
 }
 async function addCollaborator() {
   await request.post(`/courses/${props.courseId}/collaborators`, {

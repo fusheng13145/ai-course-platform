@@ -20,6 +20,16 @@
       >
         数据分析
       </button>
+      <button
+        class="btn btn-sm"
+        :class="{ 'is-active': activeTab === 'campus' }"
+        role="tab"
+        :aria-selected="activeTab === 'campus'"
+        data-testid="supervision-campus-tab"
+        @click="openCampus"
+      >
+        校级大屏
+      </button>
     </div>
 
     <template v-if="activeTab === 'summary'">
@@ -88,7 +98,55 @@
       </section>
     </template>
 
-    <AdminAnalyticsPanel v-else />
+    <AdminAnalyticsPanel v-else-if="activeTab === 'analytics'" />
+
+    <template v-else>
+      <div class="stat-grid kpi-grid">
+        <Stat v-for="metric in campusMetrics" :key="metric.label" :metric="metric" role="admin" />
+      </div>
+      <section class="card table-card">
+        <header class="card-head">
+          <div>
+            <h2>
+              学院下钻 <span class="chip chip-mute">{{ campusColleges.length }} 个学院</span>
+            </h2>
+          </div>
+          <div class="filter-row class-tools">
+            <button class="btn btn-sm" :disabled="campusLoading" @click="loadCampus(true)">
+              {{ campusLoading ? '刷新中…' : '刷新' }}
+            </button>
+          </div>
+        </header>
+        <div v-if="campusColleges.length" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>学院</th>
+                <th>课程</th>
+                <th>选课</th>
+                <th>7 日活动</th>
+                <th>课程明细</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="col in campusColleges" :key="String(col.collegeId)">
+                <td>{{ col.collegeName }}</td>
+                <td>{{ col.courseCount }}</td>
+                <td>{{ col.studentCount }}</td>
+                <td>{{ col.weekActivityCount }}</td>
+                <td>
+                  <span v-for="c in col.courses" :key="String(c.course_id)" class="chip chip-mute">
+                    {{ c.name }}（{{ c.students }}）
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else-if="campusLoading" class="empty-state compact"><b>正在加载…</b></div>
+        <div v-else class="empty-state compact"><b>暂无学院数据</b></div>
+      </section>
+    </template>
   </section>
 </template>
 
@@ -112,9 +170,54 @@ interface SummaryRow {
 }
 
 const { toast } = useUi()
-const activeTab = ref<'summary' | 'analytics'>('summary')
+const activeTab = ref<'summary' | 'analytics' | 'campus'>('summary')
 const rows = ref<SummaryRow[]>([])
 const loading = ref(false)
+const campusLoading = ref(false)
+interface CampusCourse {
+  course_id?: number
+  name?: string
+  students?: number
+}
+interface CampusCollege {
+  collegeId?: number
+  collegeName?: string
+  courseCount?: number
+  studentCount?: number
+  weekActivityCount?: number
+  courses?: CampusCourse[]
+}
+const campus = ref<{
+  courseCount?: number
+  studentEnrollments?: number
+  aiCalls24h?: number
+} | null>(null)
+const campusColleges = ref<CampusCollege[]>([])
+const campusMetrics = computed<Metric[]>(() => [
+  {
+    label: '启用课程',
+    value: campus.value?.courseCount ?? 0,
+    unit: '门',
+    note: '全校在用',
+    icon: 'building',
+  },
+  {
+    label: '选课人次',
+    value: campus.value?.studentEnrollments ?? 0,
+    unit: '人次',
+    note: '有效选课',
+    icon: 'users',
+    tone: 'ok',
+  },
+  {
+    label: '近 24 小时 AI 调用',
+    value: campus.value?.aiCalls24h ?? 0,
+    unit: '次',
+    note: '全站',
+    icon: 'chart',
+    tone: 'info',
+  },
+])
 
 const metrics = computed<Metric[]>(() => [
   { label: '在册课程', value: rows.value.length, unit: '门', note: '在用课程', icon: 'building' },
@@ -166,6 +269,32 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadCampus(refresh = false) {
+  campusLoading.value = true
+  try {
+    const data = unwrap(
+      await request.get('/admin/dashboard/campus', { params: refresh ? { refresh: true } : {} }),
+    )
+    const payload = (data || {}) as Record<string, unknown>
+    campus.value = payload as {
+      courseCount?: number
+      studentEnrollments?: number
+      aiCalls24h?: number
+    }
+    campusColleges.value = (payload.colleges || []) as CampusCollege[]
+  } catch (error) {
+    const err = error as { response?: { data?: { message?: string } } }
+    toast(err?.response?.data?.message || '校级大屏加载失败', 'danger')
+  } finally {
+    campusLoading.value = false
+  }
+}
+
+function openCampus() {
+  activeTab.value = 'campus'
+  if (!campus.value) void loadCampus()
 }
 
 onMounted(() => void load())
