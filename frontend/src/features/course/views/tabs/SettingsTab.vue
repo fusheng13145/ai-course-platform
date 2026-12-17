@@ -84,11 +84,12 @@
       <div v-if="collaborators.length" class="section-list">
         <div v-for="item in collaborators" :key="String(item.id)" class="section-row">
           <span class="section-name"
-            ><b>教师 #{{ item.userId }}</b></span
+            ><b>{{ collaboratorLabel(item.userId) }}</b></span
           >
           <button
             v-if="role === 'teacher'"
             class="text-btn"
+            :disabled="collabBusy"
             @click="removeCollaborator(String(item.userId))"
           >
             移除
@@ -98,22 +99,50 @@
       <div v-else class="empty-state compact"><b>暂无协作者</b></div>
       <div v-if="role === 'teacher'" class="setting-form">
         <label
-          ><span>添加协作者（教师 ID）</span><input v-model="collabUserId" inputmode="numeric"
-        /></label>
-        <button class="btn btn-ghost" :disabled="!collabUserId" @click="addCollaborator">
-          添加
-        </button>
-        <label
-          ><span>移交对象（教师 ID）</span><input v-model="handoverUserId" inputmode="numeric"
-        /></label>
-        <label><span>移交原因</span><input v-model="handoverReason" /></label>
+          ><span>添加协作者</span>
+          <select v-model="collabUserId" class="input" aria-label="选择协作者">
+            <option value="" disabled>选择教师</option>
+            <option
+              v-for="item in teachers"
+              :key="String(item.id)"
+              :value="String(item.id)"
+              :disabled="!canPickCollaborator(item.id)"
+            >
+              {{ teacherOptionLabel(item) }}
+            </option>
+          </select>
+        </label>
         <button
           class="btn btn-ghost"
-          :disabled="!handoverUserId || !handoverReason"
+          :disabled="!collabUserId || collabBusy"
+          @click="addCollaborator"
+        >
+          {{ collabBusy ? '处理中…' : '添加' }}
+        </button>
+        <label
+          ><span>移交对象</span>
+          <select v-model="handoverUserId" class="input" aria-label="选择移交对象">
+            <option value="" disabled>选择教师</option>
+            <option
+              v-for="item in teachers"
+              :key="String(item.id)"
+              :value="String(item.id)"
+              :disabled="String(item.id) === String(record?.teacherId ?? '')"
+            >
+              {{ teacherOptionLabel(item) }}
+            </option>
+          </select>
+        </label>
+        <label><span>移交原因</span><input v-model="handoverReason" class="input" /></label>
+        <button
+          class="btn btn-ghost"
+          :disabled="!handoverUserId || !handoverReason || handoverBusy"
           @click="doHandover"
         >
-          移交负责人
+          {{ handoverBusy ? '移交中…' : '移交负责人' }}
         </button>
+        <p v-if="collabError" class="form-error" role="alert">{{ collabError }}</p>
+        <p v-if="collabNotice" class="roster-result">{{ collabNotice }}</p>
       </div>
     </section>
 
@@ -265,6 +294,7 @@
 <script setup lang="ts">
 import CapabilityPanel from '@/features/extension/views/CapabilityPanel.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'
 import courseApi, {
@@ -337,6 +367,7 @@ const ENROLLMENT_OPTIONS = [
 const props = defineProps<{ role: Role; course: CourseLike | null; courseId: number }>()
 const emit = defineEmits<{ (event: 'updated', course: Record<string, unknown>): void }>()
 const { toast } = useUi()
+const router = useRouter()
 
 const record = ref<Record<string, unknown> | null>(null)
 const loadError = ref('')
@@ -626,6 +657,34 @@ const collaborators = ref<Array<Record<string, unknown>>>([])
 const collabUserId = ref('')
 const handoverUserId = ref('')
 const handoverReason = ref('')
+const collabBusy = ref(false)
+const handoverBusy = ref(false)
+const collabError = ref('')
+const collabNotice = ref('')
+
+function apiError(error: unknown, fallback: string): string {
+  const err = error as { response?: { data?: { message?: string } }; message?: string }
+  return err?.response?.data?.message || err?.message || fallback
+}
+
+function teacherOptionLabel(item: TeacherRow): string {
+  return item.name
+    ? `${String(item.name)} · #${String(item.id ?? '')}`
+    : `教师 #${String(item.id ?? '')}`
+}
+
+function collaboratorLabel(userId: unknown): string {
+  const teacher = teachers.value.find((item) => String(item.id) === String(userId ?? ''))
+  return teacher?.name
+    ? `${String(teacher.name)} · #${String(userId ?? '')}`
+    : `教师 #${String(userId ?? '')}`
+}
+
+function canPickCollaborator(userId: unknown): boolean {
+  const id = String(userId ?? '')
+  if (!id || id === String(record.value?.teacherId ?? '')) return false
+  return !collaborators.value.some((item) => String(item.userId ?? '') === id)
+}
 
 async function loadCollaborators() {
   try {
@@ -637,24 +696,63 @@ async function loadCollaborators() {
   }
 }
 async function addCollaborator() {
-  await request.post(`/courses/${props.courseId}/collaborators`, {
-    userId: Number(collabUserId.value),
-  })
-  collabUserId.value = ''
-  await loadCollaborators()
+  if (!collabUserId.value || collabBusy.value) return
+  collabBusy.value = true
+  collabError.value = ''
+  collabNotice.value = ''
+  try {
+    await request.post(`/courses/${props.courseId}/collaborators`, {
+      userId: Number(collabUserId.value),
+    })
+    collabUserId.value = ''
+    await loadCollaborators()
+    collabNotice.value = '已添加协作者'
+    toast('已添加协作者', 'ok')
+  } catch (error) {
+    logger.error('添加协作者失败', error)
+    collabError.value = apiError(error, '添加协作者失败')
+  } finally {
+    collabBusy.value = false
+  }
 }
 async function removeCollaborator(userId: string) {
-  await request.delete(`/courses/${props.courseId}/collaborators/${userId}`)
-  await loadCollaborators()
+  if (collabBusy.value) return
+  collabBusy.value = true
+  collabError.value = ''
+  collabNotice.value = ''
+  try {
+    await request.delete(`/courses/${props.courseId}/collaborators/${userId}`)
+    await loadCollaborators()
+    collabNotice.value = '已移除协作者'
+    toast('已移除协作者', 'ok')
+  } catch (error) {
+    logger.error('移除协作者失败', error)
+    collabError.value = apiError(error, '移除协作者失败')
+  } finally {
+    collabBusy.value = false
+  }
 }
 async function doHandover() {
-  await request.post(`/courses/${props.courseId}/handover`, {
-    toTeacherId: Number(handoverUserId.value),
-    reason: handoverReason.value,
-  })
-  handoverUserId.value = ''
-  handoverReason.value = ''
-  toast('已移交课程')
+  if (!handoverUserId.value || !handoverReason.value || handoverBusy.value) return
+  handoverBusy.value = true
+  collabError.value = ''
+  collabNotice.value = ''
+  try {
+    await request.post(`/courses/${props.courseId}/handover`, {
+      toTeacherId: Number(handoverUserId.value),
+      reason: handoverReason.value,
+    })
+    emit('updated', { ...(record.value || {}), teacherId: Number(handoverUserId.value) })
+    handoverUserId.value = ''
+    handoverReason.value = ''
+    toast('已移交课程', 'ok')
+    await router.push('/teacher/courses')
+  } catch (error) {
+    logger.error('移交课程失败', error)
+    collabError.value = apiError(error, '移交课程失败')
+  } finally {
+    handoverBusy.value = false
+  }
 }
 
 onMounted(async () => {
