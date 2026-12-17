@@ -121,6 +121,8 @@ def test_resource_size_exception_is_explicit(mod, tmp_path):
 VALID_BACKEND = [
     "backend/src/main/java/com/aicourse/shared/config/SecurityConfig.java",
     "backend/src/main/java/com/aicourse/knowledge/domain/LocalKnowledgeGraphProvider.java",
+    "backend/src/main/java/com/aicourse/openapi/api/OpenApiV1Controller.java",
+    "backend/src/main/java/com/aicourse/extension/api/ExtensionWorkbenchController.java",
 ]
 INVALID_SHARED = "backend/src/main/java/com/aicourse/shared/api/CommonController.java"
 INVALID_TOP = "backend/src/main/java/com/aicourse/integration/rag/HttpRagProvider.java"

@@ -84,10 +84,10 @@ FRONTEND_FORBIDDEN_PREFIXES = (
     "frontend/src/main.ts",
 )
 
-# 后端 Java 包形态：顶层只允许 12 个业务域/共享包；shared 只允许四个横切子目录（§5.11）。
+# 后端 Java 包形态：顶层只允许 14 个业务域/共享包；shared 只允许四个横切子目录（§5.11）。
 BACKEND_JAVA_TOP_DIRS = {
-    "ai", "analytics", "assessment", "communication", "course", "enrollment",
-    "governance", "identity", "knowledge", "learning", "shared", "storage",
+    "ai", "analytics", "assessment", "communication", "course", "enrollment", "extension",
+    "governance", "identity", "knowledge", "learning", "openapi", "shared", "storage",
 }
 BACKEND_SHARED_DIRS = {"config", "security", "web", "persistence"}
 
@@ -284,7 +284,7 @@ def backend_package_violations(files: list[str]) -> list[Violation]:
                 Violation(
                     "backend-package",
                     path,
-                    "顶层只允许 12 个业务域/共享包；技术横切包不得复活",
+                    "顶层只允许 14 个业务域/共享包；技术横切包不得复活",
                 )
             )
             continue
