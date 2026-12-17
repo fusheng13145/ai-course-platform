@@ -132,8 +132,8 @@ public class GradeBacklogService {
         requireManage(courseId, auth);
         List<FinalGradeVO> report = gradeService.courseReport(courseId);
         Map<Long, Long> classByStudent = new LinkedHashMap<>();
-        jdbc.queryForList("SELECT student_id, teaching_class_id FROM course_enrollments WHERE course_id=?", courseId)
-                .forEach(r -> classByStudent.put(((Number) r.get("student_id")).longValue(),
+        jdbc.queryForList("SELECT student_id, teaching_class_id FROM course_enrollments WHERE course_id=? ORDER BY id DESC", courseId)
+                .forEach(r -> classByStudent.putIfAbsent(((Number) r.get("student_id")).longValue(),
                         r.get("teaching_class_id") == null ? null : ((Number) r.get("teaching_class_id")).longValue()));
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("成绩");
@@ -209,13 +209,22 @@ public class GradeBacklogService {
 
     public Map<String, Object> classReport(Long courseId, Long teachingClassId, Authentication auth) {
         requireManage(courseId, auth);
-        List<Map<String, Object>> items = jdbc.queryForList(
-                "SELECT gi.student_id, u.full_name, ROUND(SUM(COALESCE(gi.score,0)),2) total " +
-                "FROM grade_items gi JOIN grade_policies gp ON gp.id=gi.policy_id " +
-                "LEFT JOIN users u ON u.id=gi.student_id " +
-                "LEFT JOIN course_enrollments ce ON ce.student_id=gi.student_id AND ce.course_id=gp.course_id " +
-                "WHERE gp.course_id=? AND ce.teaching_class_id=? GROUP BY gi.student_id, u.full_name ORDER BY gi.student_id",
-                courseId, teachingClassId);
+        List<FinalGradeVO> report = gradeService.courseReport(courseId);
+        Map<Long, Long> classByStudent = new LinkedHashMap<>();
+        jdbc.queryForList("SELECT student_id, teaching_class_id FROM course_enrollments WHERE course_id=? ORDER BY id DESC", courseId)
+                .forEach(r -> classByStudent.putIfAbsent(((Number) r.get("student_id")).longValue(),
+                        r.get("teaching_class_id") == null ? null : ((Number) r.get("teaching_class_id")).longValue()));
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (FinalGradeVO row : report == null ? List.<FinalGradeVO>of() : report) {
+            if (row.getStudentId() == null || !teachingClassId.equals(classByStudent.get(row.getStudentId()))) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("student_id", row.getStudentId());
+            item.put("full_name", row.getStudentName());
+            item.put("total", row.getFinalScore());
+            item.put("components", row.getComponents());
+            item.put("warnings", row.getWarnings());
+            items.add(item);
+        }
         return Map.of("courseId", courseId, "teachingClassId", teachingClassId, "students", items);
     }
 

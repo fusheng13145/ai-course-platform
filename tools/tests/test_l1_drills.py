@@ -113,3 +113,27 @@ def test_l1_14_service_preserves_class_and_counts_late_present():
     assert 'body.containsKey("teachingClassId")' in text
     assert "act.get(\"teaching_class_id\") == null ? null" in text
     assert "r.status IN ('SIGNED','LATE')" in text
+
+
+def test_l1_15_class_grade_drill_script_contract():
+    path = OPS / "l1-15-class-grade-drill.py"
+    text = path.read_text(encoding="utf-8")
+    ast.parse(text)
+    for token in (
+        "/grade/report/course/{cid}/class/",
+        "/grade/report/course/{cid}/xlsx",
+        "/grade/publish/course/{cid}",
+        "class-report-weighted",
+        "class-report-recomputes-after-transfer",
+        "republish-updates-snapshot-class",
+        "cleanup_temp_course",
+    ):
+        assert token in text, f"L1-15 演练缺少：{token}"
+
+
+def test_l1_15_service_class_report_is_weighted_and_uses_latest_enrollment():
+    svc = ROOT / "backend/src/main/java/com/aicourse/extension/application/GradeBacklogService.java"
+    text = svc.read_text(encoding="utf-8")
+    assert "List<FinalGradeVO> report = gradeService.courseReport(courseId);" in text
+    assert text.count("FROM course_enrollments WHERE course_id=? ORDER BY id DESC") >= 3
+    assert "SUM(COALESCE(gi.score,0))" not in text

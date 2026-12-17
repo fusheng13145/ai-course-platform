@@ -123,8 +123,17 @@ class GradeBacklogServiceTest {
 
     @Test
     void classReportAttendanceAndMarkAttendance() {
-        jdbc.onList("FROM grade_items gi JOIN grade_policies", List.of(Map.of("student_id", 4L, "total", 80)));
-        assertEquals(1, ((List<?>) service.classReport(1L, 7L, auth).get("students")).size());
+        FinalGradeVO row = new FinalGradeVO();
+        row.setStudentId(4L);
+        row.setStudentName("王志远");
+        row.setFinalScore(new BigDecimal("84.00"));
+        when(gradeService.courseReport(1L)).thenReturn(List.of(row));
+        jdbc.onList("FROM course_enrollments WHERE course_id=? ORDER BY id DESC",
+                List.of(Map.of("student_id", 4L, "teaching_class_id", 7L)));
+        List<?> students = (List<?>) service.classReport(1L, 7L, auth).get("students");
+        assertEquals(1, students.size());
+        assertEquals(new BigDecimal("84.00"), ((Map<?, ?>) students.get(0)).get("total"));
+        assertEquals(0, ((List<?>) service.classReport(1L, 8L, auth).get("students")).size());
 
         assertThrows(BusinessException.class, () -> service.attendance(1L, auth));
         jdbc.onList("WHERE s.id=?", List.of(Map.of("id", 8L, "course_id", 1L)))
