@@ -17,20 +17,20 @@
 
 | 项 | 读数 | 日期/口径 |
 | --- | --- | --- |
-| 后端全量 | **5420 例 / 0 失败 / 0 错误 / 1 跳过** | 2026-12-17，`mvn -B -o clean verify -DskipITs` |
-| 后端覆盖率 | LINE **90.670%** / BRANCH **77.424%** | 2026-12-17，门禁通过（详见 `测试文档.md` §2.1） |
-| SpotBugs / ArchUnit | **0** / **32 例全绿** | 2026-12-17 |
-| 前端单测 | **148 文件 / 1730 例通过** | 2026-12-17，含扩展能力嵌入业务页落位守卫 |
+| 后端全量 | **5426 例 / 0 失败 / 0 错误 / 1 跳过** | 2026-12-18，`mvn -B -o clean verify -DskipITs` |
+| 后端覆盖率 | LINE **90.691%** / BRANCH **77.359%** | 2026-12-18，门禁通过（详见 `测试文档.md` §2.1） |
+| SpotBugs / ArchUnit | **0** / **32 例全绿** | 2026-12-18 |
+| 前端单测 | **149 文件 / 1736 例通过** | 2026-12-18，含扩展能力嵌入业务页落位守卫 |
 | 前端覆盖率 | lines 81.14% / branches 82.84% / functions 73.01% / statements 81.14% | 2026-12-14 最近一次，阈值 78/82/70/78 |
-| 前端静态门 | lint / typecheck / lint:api-refs 0 错误 | 2026-12-17（274 源文件 / 52 模块） |
-| 前端构建/体积 | 构建成功；其余功能块 **1598.28 / 1610 KB**；JS 合计 **2419.22 / 3400 KB** | 2026-12-17，`size:gate` 通过 |
-| 前端 e2e | **69 passed / 0 failed** | 2026-12-14，`PW_PORT=5174`；2026-12-17 信息架构改动后未复跑 |
+| 前端静态门 | lint / typecheck / lint:api-refs 0 错误 | 2026-12-18 |
+| 前端构建/体积 | 构建成功；其余功能块 **1603.12 / 1610 KB**；JS 合计 **2424.06 / 3400 KB** | 2026-12-18，`size:gate` 通过 |
+| 前端 e2e | **74 passed / 0 failed** | 2026-12-18，`PW_PORT=5174`；视觉 10/10 |
 | 全栈主链 | **78/78** | 2026-12-14，`e2e_verify_network_course.py` |
 | 全栈深度 | **55/55** | 2026-12-14，`e2e_deep_verify.py` |
 | 全栈压力 | **67,767 请求 / 峰值 1,975.4 req/s / 5xx 0** | 2026-12-14，单机单实例 |
 | 全栈安全 | **7/7** | 2026-12-14，`e2e_security_verify.py`（CSRF 403、登录第 5 次 429、IP 第 11 次 429） |
-| Python 引擎 | **267 passed / 1 skipped**（收集 268） | 2026-12-14，`ai-engine/.venv` |
-| Python 脚本与守卫 | **310 passed / 3 skipped / 15 subtests passed** | 2026-12-17 |
+| Python 引擎 | **267 passed / 1 skipped**（收集 268） | 2026-12-18，`ai-engine/.venv` |
+| Python 脚本与守卫 | **325 passed / 3 skipped / 15 subtests passed** | 2026-12-18 |
 | 4178 图谱质量 | P0=0、P1=3 类（75/36/42）、P2=1（章节级先修边），门禁 PASS | 2026-12-17，`tools/evaluation/source/computer-network-4178/quality-report.json`（563 点/2094 关系/384 挂接） |
 | 检索回归（10 题） | 召回 10/10，关键词命中 9/10（规则化近似） | 2026-12-12，`tools/calibration/retrieval-hit-eval-4178.json` |
 

@@ -42,10 +42,10 @@
 
 | 项 | 读数 | 口径/日期 |
 | --- | --- | --- |
-| 后端单元/覆盖率/静态 | 5420 例 / 0 失败 / 0 错误 / 1 跳过；LINE 90.670% / BRANCH 77.424%；SpotBugs 0；ArchUnit 32 例 | 2026-12-17，`mvn -B -o clean verify -DskipITs` |
-| 前端 | 148 文件 / 1730 例通过；覆盖率 81.14% lines（2026-12-14）；e2e 69 passed（2026-12-14，改后未复跑）；构建与体积门通过（1598.28/1610 KB、JS 2419.22/3400 KB） | 2026-12-17 |
+| 后端单元/覆盖率/静态 | 5426 例 / 0 失败 / 0 错误 / 1 跳过；LINE 90.691% / BRANCH 77.359%；SpotBugs 0；ArchUnit 32 例 | 2026-12-18，`mvn -B -o clean verify -DskipITs` |
+| 前端 | 149 文件 / 1736 例通过；覆盖率 81.14% lines（2026-12-14）；e2e 74 passed（2026-12-18）；视觉 10/10；构建与体积门通过（1603.12/1610 KB、JS 2424.06/3400 KB） | 2026-12-18 |
 | 全栈 | 主链 78/78、深度 55/55、安全 7/7、压力 67,767 请求 / 峰值 1,975.4 req/s / 5xx 0 | 2026-12-14 |
-| Python 引擎 / 脚本 | ai-engine 267 passed / 1 skipped；tools/tests 310 passed / 3 skipped | 2026-12-14 / 2026-12-17 |
+| Python 引擎 / 脚本 | ai-engine 267 passed / 1 skipped；tools/tests 325 passed / 3 skipped | 2026-12-18 |
 | 集成层 IT | **未跑**（需 Docker 或真实库） | 本机长期 `-DskipITs` |
 
 完整口径与“不可宣称”清单见 `docs/测试文档.md` 与 `AGENTS.md` §7/§12。
