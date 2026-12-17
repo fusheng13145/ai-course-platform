@@ -38,7 +38,7 @@ public class OpenApiV1ApplicationService {
     public Map<String, Object> health(OpenApiKey key) {
         return Map.of(
                 "status", "ok",
-                "tenantId", key.getTenantId() == null ? DEFAULT_TENANT_ID : key.getTenantId(),
+                "tenantId", key.getTenantId() == null ? Long.valueOf(DEFAULT_TENANT_ID) : key.getTenantId(),
                 "scopes", key.getScopes() == null ? "read" : key.getScopes());
     }
 

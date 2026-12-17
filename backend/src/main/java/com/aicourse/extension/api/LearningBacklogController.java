@@ -84,21 +84,10 @@ public class LearningBacklogController {
         return ApiResponse.success(service.myPaths(courseId, auth));
     }
 
-    @GetMapping("/learning-paths/{pathId}")
-    @PreAuthorize("isAuthenticated()")
-    public ApiResponse<Map<String, Object>> detail(@PathVariable Long pathId) {
-        return ApiResponse.success(service.pathDetail(pathId));
-    }
-
     @PatchMapping("/learning-path-nodes/{nodeId}/target")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<Map<String, Object>> bind(@PathVariable Long nodeId, @RequestBody Map<String, Object> body, Authentication auth) {
         return ApiResponse.success("目标已绑定", service.bindNodeTarget(nodeId, body, auth));
     }
 
-    @PostMapping("/learning-path-nodes/{nodeId}/complete")
-    @PreAuthorize("isAuthenticated()")
-    public ApiResponse<Map<String, Object>> complete(@PathVariable Long nodeId, Authentication auth) {
-        return ApiResponse.success("节点已完成", service.completeNode(nodeId, auth));
-    }
 }

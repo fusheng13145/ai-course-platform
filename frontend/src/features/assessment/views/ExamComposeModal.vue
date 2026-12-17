@@ -21,6 +21,15 @@
         <span>题量</span>
         <input v-model.number="form.count" class="input" />
       </label>
+      <label class="field">
+        <span>最低区分度</span>
+        <input
+          v-model.trim="form.minDiscrimination"
+          class="input"
+          inputmode="decimal"
+          placeholder="可选，如 0.3"
+        />
+      </label>
     </div>
     <p v-if="error" class="form-error">{{ error }}</p>
     <template #footer>
@@ -54,10 +63,11 @@ const form = reactive({
   scope: 'COURSE' as 'COURSE' | 'CHAPTER',
   chapterId: '',
   count: 20,
+  minDiscrimination: '',
 })
 
 function reset() {
-  Object.assign(form, { scope: 'COURSE', chapterId: '', count: 20 })
+  Object.assign(form, { scope: 'COURSE', chapterId: '', count: 20, minDiscrimination: '' })
   chapters.value = []
   error.value = ''
   void loadChapters()
@@ -81,6 +91,11 @@ async function submit() {
   const count = Math.max(1, Math.floor(Number(form.count) || 0))
   const single = Math.ceil(count * 0.5)
   const multiple = Math.floor(count * 0.3)
+  const threshold = form.minDiscrimination === '' ? null : Number(form.minDiscrimination)
+  if (threshold !== null && (!Number.isFinite(threshold) || threshold < -1 || threshold > 1)) {
+    error.value = '区分度阈值需在 -1 到 1 之间'
+    return
+  }
   saving.value = true
   error.value = ''
   try {
@@ -89,6 +104,7 @@ async function submit() {
       scope: form.scope,
       chapterId: Number(form.chapterId) || undefined,
       duration: 45,
+      ...(threshold === null ? {} : { minDiscrimination: threshold }),
       typeRules: {
         SINGLE_CHOICE: single,
         MULTIPLE_CHOICE: multiple,

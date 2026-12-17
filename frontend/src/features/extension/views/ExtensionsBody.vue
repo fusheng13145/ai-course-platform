@@ -1,17 +1,27 @@
 <template>
   <section class="extensions-body">
-    <div class="tabs page-tabs" role="tablist" aria-label="扩展功能">
-      <button
-        v-for="group in visibleGroups"
-        :key="group.id"
-        class="btn btn-sm"
-        :class="{ 'is-active': activeGroup === group.id }"
-        role="tab"
-        :aria-selected="activeGroup === group.id"
-        @click="activeGroup = group.id"
-      >
-        {{ group.label }}
-      </button>
+    <div class="extension-toolbar">
+      <div class="tabs page-tabs" role="tablist" aria-label="扩展功能">
+        <button
+          v-for="group in visibleGroups"
+          :key="group.id"
+          class="btn btn-sm"
+          :class="{ 'is-active': activeGroup === group.id }"
+          role="tab"
+          :aria-selected="activeGroup === group.id"
+          @click="activeGroup = group.id"
+        >
+          {{ group.label }}
+        </button>
+      </div>
+      <label v-if="courseOptions.length" class="extension-course-picker">
+        <span>当前课程</span>
+        <select :value="contextCourseId" @change="onContextCourseChange($event)">
+          <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
+            {{ opt.label }}
+          </option>
+        </select>
+      </label>
     </div>
 
     <div class="extension-grid">
@@ -29,29 +39,85 @@
             {{ busyId === action.id ? '执行中…' : '执行' }}
           </button>
         </header>
+
         <div v-if="action.params?.length" class="extension-fields">
           <label v-for="param in action.params" :key="param.key">
             <span>{{ param.label }}</span>
             <select
-              v-if="param.key === 'courseId' && courseOptions.length"
+              v-if="paramOptions(action, param).length"
               v-model="state(action)[param.key]"
+              @change="onParamChange(action, param.key)"
             >
-              <option value="">请选择课程</option>
-              <option v-for="opt in courseOptions" :key="opt.id" :value="opt.id">
+              <option value="">请选择</option>
+              <option
+                v-for="opt in paramOptions(action, param)"
+                :key="opt.value"
+                :value="opt.value"
+              >
                 {{ opt.label }}
               </option>
             </select>
             <input
               v-else
-              v-model="state(action)[param.key]"
+              v-model.trim="state(action)[param.key]"
               :inputmode="param.text ? 'text' : 'numeric'"
+              :placeholder="param.text ? '请输入' : '请输入 ID'"
             />
           </label>
         </div>
-        <label v-if="action.body" class="extension-body-input">
-          <span>请求参数（JSON，可按字段修改）</span>
-          <textarea v-model="state(action).__body" rows="4" spellcheck="false"></textarea>
-        </label>
+
+        <div v-if="fieldsFor(action).length" class="extension-fields extension-body-fields">
+          <label
+            v-for="field in fieldsFor(action)"
+            :key="field.key"
+            :class="{
+              'is-wide':
+                field.kind === 'textarea' ||
+                field.kind === 'json' ||
+                field.kind === 'multiselect' ||
+                field.kind === 'checkbox',
+            }"
+          >
+            <span>{{ field.label }}</span>
+            <select v-if="field.kind === 'select'" v-model="state(action)[field.key]">
+              <option v-if="!field.required" value="">不指定</option>
+              <option
+                v-for="opt in fieldOptions(action, field)"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+            <select
+              v-else-if="field.kind === 'multiselect'"
+              v-model="state(action)[field.key]"
+              multiple
+              size="4"
+            >
+              <option
+                v-for="opt in fieldOptions(action, field)"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+            <textarea
+              v-else-if="field.kind === 'textarea' || field.kind === 'json'"
+              v-model="state(action)[field.key]"
+              rows="4"
+              spellcheck="false"
+            ></textarea>
+            <input
+              v-else-if="field.kind === 'checkbox'"
+              v-model="state(action)[field.key]"
+              type="checkbox"
+            />
+            <input v-else v-model="state(action)[field.key]" :type="inputType(field)" step="any" />
+          </label>
+        </div>
+
         <pre
           v-if="results[action.id]"
           class="extension-result"
@@ -63,37 +129,54 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import request from '@/shared/api/request'
 import { unwrap } from '@/shared/utils/response'
 import { getAllMyCourses } from '@/features/course/api/course'
+import { optionList, questionKind } from '@/shared/utils/assignmentQuestions'
 import { useUi } from '@/design/composables/ui'
 
-type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-type GroupId = 'learning' | 'grade' | 'analytics' | 'platform' | 'admin'
-type Role = 'student' | 'teacher' | 'admin'
+import {
+  BODY_FIELDS,
+  F,
+  GROUPS,
+  PARAM_ID_SOURCES,
+  defs,
+  type ActionDef,
+  type CourseOption,
+  type FieldDef,
+  type GroupId,
+  type OptionItem,
+  type ParamDef,
+  type Role,
+} from './extensionsConfig'
 
-interface ParamDef {
-  key: string
-  label: string
-  text?: boolean
-}
-
-interface ActionDef {
-  id: string
-  group: GroupId
-  label: string
-  method: Method
-  path: string
-  params?: ParamDef[]
-  body?: string
-  roles?: Role[]
-}
-
-interface CourseOption {
-  id?: number | string
-  name?: string
-  label?: string
+function emptyContext(): Record<string, Array<Record<string, unknown>>> {
+  return {
+    teachingClasses: [],
+    students: [],
+    chapters: [],
+    chapterItems: [],
+    tasks: [],
+    submissions: [],
+    examPapers: [],
+    examSessions: [],
+    questions: [],
+    groups: [],
+    topics: [],
+    posts: [],
+    resources: [],
+    knowledgePoints: [],
+    activities: [],
+    applications: [],
+    reports: [],
+    variants: [],
+    quizAttempts: [],
+    paths: [],
+    nodes: [],
+    appeals: [],
+    picks: [],
+  }
 }
 
 const { role } = useUi()
@@ -101,816 +184,18 @@ const activeGroup = ref<GroupId>('learning')
 const busyId = ref('')
 const results = reactive<Record<string, string>>({})
 const errors = reactive<Record<string, boolean>>({})
-const forms = reactive<Record<string, Record<string, string>>>({})
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const forms = reactive<Record<string, Record<string, any>>>({})
 const courseOptions = ref<Array<{ id: string; label: string }>>([])
-
-const P = (key: string, label: string, text = false): ParamDef => ({ key, label, text })
-const course = P('courseId', '课程')
-const id = (label = 'ID') => P('id', label)
-const ALL: Role[] = ['student', 'teacher', 'admin']
-const STAFF: Role[] = ['teacher', 'admin']
-const defs: ActionDef[] = [
-  {
-    id: 'qa-graph',
-    group: 'learning',
-    label: '图谱约束问答',
-    method: 'POST',
-    path: '/ai/qa/graph-constrained',
-    params: [course],
-    body: '{"question":"TCP 三次握手","courseId":{{courseId}}}',
-    roles: ALL,
-  },
-  {
-    id: 'ai-questions',
-    group: 'learning',
-    label: 'AI 约束出题',
-    method: 'POST',
-    path: '/questions/ai-constrained/course/{courseId}',
-    params: [course],
-    body: '{"knowledgePoints":["TCP"],"type":"SINGLE_CHOICE","difficulty":"MEDIUM","countPerPoint":1}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'grading-suggestions',
-    group: 'learning',
-    label: '生成 AI 批改建议',
-    method: 'POST',
-    path: '/submissions/{id}/grading-suggestions',
-    params: [id('提交 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'grading-suggestions-get',
-    group: 'learning',
-    label: '查看批改建议',
-    method: 'GET',
-    path: '/submissions/{id}/grading-suggestions',
-    params: [id('提交 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'grading-adopt',
-    group: 'learning',
-    label: '批量采纳批改建议',
-    method: 'POST',
-    path: '/submissions/{id}/grading-suggestions/adopt',
-    params: [id('提交 ID')],
-    body: '{"suggestionIds":[1]}',
-    roles: STAFF,
-  },
-  {
-    id: 'variants-create',
-    group: 'learning',
-    label: '生成错题变式',
-    method: 'POST',
-    path: '/questions/{id}/variants',
-    params: [id('题目 ID')],
-    roles: ['teacher'],
-  },
-  {
-    id: 'variants-attempt',
-    group: 'learning',
-    label: '作答变式题',
-    method: 'POST',
-    path: '/questions/variants/{id}/attempt',
-    params: [id('变式 ID')],
-    body: '{"answer":"A","threshold":3}',
-    roles: ['student'],
-  },
-  {
-    id: 'quiz-start',
-    group: 'learning',
-    label: '开始章节测验会话',
-    method: 'POST',
-    path: '/chapter-items/{id}/quiz-sessions/start',
-    params: [id('任务点 ID')],
-    roles: ['student'],
-  },
-  {
-    id: 'quiz-get',
-    group: 'learning',
-    label: '读取测验会话',
-    method: 'GET',
-    path: '/chapter-quiz-sessions/{id}',
-    params: [id('会话 ID')],
-    roles: ['student'],
-  },
-  {
-    id: 'quiz-submit',
-    group: 'learning',
-    label: '提交测验会话',
-    method: 'POST',
-    path: '/chapter-quiz-sessions/{id}/submit',
-    params: [id('会话 ID')],
-    body: '{"answers":{}}',
-    roles: ['student'],
-  },
-  {
-    id: 'quiz-stats',
-    group: 'learning',
-    label: '章节测验学情',
-    method: 'GET',
-    path: '/chapter-items/{id}/quiz-stats',
-    params: [id('任务点 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'unlock-rule',
-    group: 'learning',
-    label: '设置章节解锁规则',
-    method: 'PUT',
-    path: '/chapters/{id}/unlock-rule',
-    params: [id('章节 ID')],
-    body: '{"mode":"OPEN","threshold":3}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'chapter-access',
-    group: 'learning',
-    label: '章节门禁判定',
-    method: 'GET',
-    path: '/chapters/course/{courseId}/access',
-    params: [course],
-    roles: ALL,
-  },
-  {
-    id: 'chapter-exempt',
-    group: 'learning',
-    label: '设置章节豁免',
-    method: 'POST',
-    path: '/chapters/{id}/exemptions',
-    params: [id('章节 ID')],
-    body: '{"studentId":1,"reason":"已具备基础"}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'activity-class',
-    group: 'learning',
-    label: '设置课堂活动教学班',
-    method: 'PATCH',
-    path: '/interaction/{type}/{id}/class',
-    params: [P('type', '活动类型', true), id('活动 ID')],
-    body: '{"teachingClassId":1}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'activity-stats',
-    group: 'learning',
-    label: '课堂活动按班统计',
-    method: 'GET',
-    path: '/interaction/course/{courseId}/stats/by-class',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'path-generate',
-    group: 'learning',
-    label: '生成学习路径',
-    method: 'POST',
-    path: '/learning-paths/course/{courseId}/generate',
-    params: [course],
-    body: '{"availableMinutesPerDay":60,"targetKnowledgePointId":1,"goal":"掌握核心知识点"}',
-    roles: ['student'],
-  },
-  {
-    id: 'path-my',
-    group: 'learning',
-    label: '我的学习路径',
-    method: 'GET',
-    path: '/learning-paths/course/{courseId}/my',
-    params: [course],
-    roles: ['student'],
-  },
-  {
-    id: 'path-get',
-    group: 'learning',
-    label: '路径详情',
-    method: 'GET',
-    path: '/learning-paths/{id}',
-    params: [id('路径 ID')],
-    roles: ALL,
-  },
-  {
-    id: 'node-bind',
-    group: 'learning',
-    label: '绑定路径节点目标',
-    method: 'PATCH',
-    path: '/learning-path-nodes/{id}/target',
-    params: [id('节点 ID')],
-    body: '{"targetType":"TASK","targetId":1}',
-    roles: ALL,
-  },
-  {
-    id: 'node-complete',
-    group: 'learning',
-    label: '完成路径节点',
-    method: 'POST',
-    path: '/learning-path-nodes/{id}/complete',
-    params: [id('节点 ID')],
-    roles: ALL,
-  },
-  {
-    id: 'resource-recommend',
-    group: 'learning',
-    label: '资源智能推荐',
-    method: 'GET',
-    path: '/resources/recommendations/course/{courseId}',
-    params: [course],
-    roles: ['student'],
-  },
-  {
-    id: 'resource-click',
-    group: 'learning',
-    label: '记录资源点击',
-    method: 'POST',
-    path: '/resources/recommendations/course/{courseId}/click',
-    params: [course],
-    body: '{"resourceId":1,"knowledgePointId":1}',
-    roles: ['student'],
-  },
-
-  {
-    id: 'grade-publish',
-    group: 'grade',
-    label: '成绩公示',
-    method: 'POST',
-    path: '/grade/publish/course/{courseId}',
-    params: [course],
-    body: '{"freezeDays":7}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'grade-freeze',
-    group: 'grade',
-    label: '成绩冻结/解冻',
-    method: 'POST',
-    path: '/grade/freeze/course/{courseId}',
-    params: [course],
-    body: '{"freeze":true}',
-    roles: STAFF,
-  },
-  {
-    id: 'grade-snapshot',
-    group: 'grade',
-    label: '学生成绩快照',
-    method: 'GET',
-    path: '/grade/snapshots/course/{courseId}/student/{studentId}',
-    params: [course, P('studentId', '学生 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'grade-my-snapshot',
-    group: 'grade',
-    label: '我的成绩快照',
-    method: 'GET',
-    path: '/grade/final/me/{courseId}/snapshot',
-    params: [course],
-    roles: ['student'],
-  },
-  {
-    id: 'grade-xlsx',
-    group: 'grade',
-    label: '导出成绩报表 xlsx',
-    method: 'GET',
-    path: '/grade/report/course/{courseId}/xlsx',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'appeal-create',
-    group: 'grade',
-    label: '提交成绩申诉',
-    method: 'POST',
-    path: '/grade/appeals/course/{courseId}',
-    params: [course],
-    body: '{"component":"FINAL","reason":"核对最终成绩"}',
-    roles: ['student'],
-  },
-  {
-    id: 'appeal-list',
-    group: 'grade',
-    label: '申诉列表',
-    method: 'GET',
-    path: '/grade/appeals/course/{courseId}',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'appeal-handle',
-    group: 'grade',
-    label: '处理成绩申诉',
-    method: 'PATCH',
-    path: '/grade/appeals/{id}',
-    params: [id('申诉 ID')],
-    body: '{"status":"APPROVED","result":"核对无误"}',
-    roles: STAFF,
-  },
-  {
-    id: 'class-report',
-    group: 'grade',
-    label: '教学班成绩报表',
-    method: 'GET',
-    path: '/grade/report/course/{courseId}/class/{id}',
-    params: [course, id('教学班 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'attendance',
-    group: 'grade',
-    label: '考试考勤列表',
-    method: 'GET',
-    path: '/exam-sessions/{id}/attendance',
-    params: [id('考试会话 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'attendance-mark',
-    group: 'grade',
-    label: '登记考试考勤',
-    method: 'PATCH',
-    path: '/exam-sessions/{id}/attendance',
-    params: [id('考试会话 ID')],
-    body: '{"records":[{"studentId":1,"status":"PRESENT","reason":""}]}',
-    roles: STAFF,
-  },
-  {
-    id: 'makeup',
-    group: 'grade',
-    label: '创建补考会话',
-    method: 'POST',
-    path: '/exam-sessions/{id}/makeup',
-    params: [id('考试会话 ID')],
-    body: '{"studentId":1,"reason":"缺考"}',
-    roles: STAFF,
-  },
-  {
-    id: 'aggregate',
-    group: 'grade',
-    label: '成绩聚合 BEST/LAST',
-    method: 'GET',
-    path: '/exam-papers/{id}/aggregate/student/{studentId}',
-    params: [id('试卷 ID'), P('studentId', '学生 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'qti-export',
-    group: 'grade',
-    label: '导出 QTI XML',
-    method: 'GET',
-    path: '/interop/qti/export/{id}',
-    params: [id('试卷 ID')],
-    roles: STAFF,
-  },
-
-  {
-    id: 'exam-analysis',
-    group: 'analytics',
-    label: '考试分析报告',
-    method: 'GET',
-    path: '/exam-papers/{id}/analysis',
-    params: [id('试卷 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'exam-analysis-xlsx',
-    group: 'analytics',
-    label: '导出考试分析 xlsx',
-    method: 'GET',
-    path: '/exam-papers/{id}/analysis/xlsx',
-    params: [id('试卷 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'report-create',
-    group: 'analytics',
-    label: '生成课程运行报告',
-    method: 'POST',
-    path: '/analytics/course/{courseId}/reports',
-    params: [course],
-    body: '{"periodType":"WEEK","periodStart":"2026-12-01","periodEnd":"2026-12-07"}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'report-list',
-    group: 'analytics',
-    label: '课程运行报告列表',
-    method: 'GET',
-    path: '/analytics/course/{courseId}/reports',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'report-xlsx',
-    group: 'analytics',
-    label: '导出运行报告 xlsx',
-    method: 'GET',
-    path: '/analytics/reports/{id}/xlsx',
-    params: [id('报告 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'class-profile',
-    group: 'analytics',
-    label: '教学班画像',
-    method: 'GET',
-    path: '/analytics/course/{courseId}/teaching-class/{id}',
-    params: [course, id('教学班 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'thresholds',
-    group: 'analytics',
-    label: '课程风险阈值',
-    method: 'PUT',
-    path: '/analytics/course/{courseId}/thresholds',
-    params: [course],
-    body: '{"items":[{"dimension":"SCORE","warn":70,"critical":50}]}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'discussion-accept',
-    group: 'analytics',
-    label: '采纳讨论回复',
-    method: 'POST',
-    path: '/discussions/posts/{id}/accept',
-    params: [id('帖子 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'wordcloud',
-    group: 'analytics',
-    label: '讨论词云',
-    method: 'GET',
-    path: '/discussions/topics/{id}/wordcloud',
-    params: [id('话题 ID')],
-    roles: ALL,
-  },
-  {
-    id: 'rules-get',
-    group: 'analytics',
-    label: '查看发帖规则',
-    method: 'GET',
-    path: '/discussions/course/{courseId}/rules',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'rules-set',
-    group: 'analytics',
-    label: '设置发帖规则',
-    method: 'PUT',
-    path: '/discussions/course/{courseId}/rules',
-    params: [course],
-    body: '{"minChars":2,"maxChars":2000,"dailyPostLimit":20,"duplicateThreshold":0.9}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'rules-check',
-    group: 'analytics',
-    label: '检查发帖合规',
-    method: 'POST',
-    path: '/discussions/course/{courseId}/rules/check',
-    params: [course],
-    body: '{"content":"示例讨论内容"}',
-    roles: ALL,
-  },
-  {
-    id: 'rush-config',
-    group: 'analytics',
-    label: '抢答规则配置',
-    method: 'PUT',
-    path: '/interaction/rush/{id}/config',
-    params: [id('抢答活动 ID')],
-    body: '{"scoreRule":[{"rank":1,"score":10}],"round":1,"parentId":null}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'rush-join',
-    group: 'analytics',
-    label: '参与抢答',
-    method: 'POST',
-    path: '/interaction/rush/{id}/join',
-    params: [id('抢答活动 ID')],
-    roles: ['student'],
-  },
-  {
-    id: 'rush-leaderboard',
-    group: 'analytics',
-    label: '抢答排行榜',
-    method: 'GET',
-    path: '/interaction/rush/{id}/leaderboard',
-    params: [id('抢答活动 ID')],
-    roles: STAFF,
-  },
-  {
-    id: 'random-pick',
-    group: 'analytics',
-    label: '随机选人',
-    method: 'POST',
-    path: '/interaction/random-pick/course/{courseId}',
-    params: [course],
-    body: '{"teachingClassId":1,"activityId":1,"round":1}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'pick-score',
-    group: 'analytics',
-    label: '随机选人打分',
-    method: 'PATCH',
-    path: '/interaction/random-pick/{id}/score',
-    params: [id('抽选记录 ID')],
-    body: '{"score":90,"note":""}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'task-group-mode',
-    group: 'analytics',
-    label: '作业分组模式',
-    method: 'PUT',
-    path: '/tasks/{id}/group-mode',
-    params: [id('作业 ID')],
-    body: '{"groupMode":"GROUP","groupId":1}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'task-group-grade',
-    group: 'analytics',
-    label: '按组批改作业',
-    method: 'POST',
-    path: '/tasks/{id}/groups/{groupId}/grade',
-    params: [id('作业 ID'), P('groupId', '小组 ID')],
-    body: '{"score":90,"feedback":""}',
-    roles: STAFF,
-  },
-  {
-    id: 'question-stats',
-    group: 'analytics',
-    label: '题库统计',
-    method: 'GET',
-    path: '/questions/stats/course/{courseId}',
-    params: [course],
-    roles: STAFF,
-  },
-
-  {
-    id: 'catalog',
-    group: 'platform',
-    label: '课程门户目录',
-    method: 'GET',
-    path: '/courses/catalog',
-    roles: ALL,
-  },
-  {
-    id: 'catalog-detail',
-    group: 'platform',
-    label: '门户课程详情',
-    method: 'GET',
-    path: '/courses/catalog/{id}',
-    params: [id('课程定义 ID')],
-    roles: ALL,
-  },
-  {
-    id: 'catalog-apply',
-    group: 'platform',
-    label: '申请加入课程',
-    method: 'POST',
-    path: '/courses/catalog/{id}/apply',
-    params: [id('课程 ID')],
-    body: '{"reason":"希望加入学习"}',
-    roles: ['student'],
-  },
-  {
-    id: 'catalog-my-apps',
-    group: 'platform',
-    label: '我的入课申请',
-    method: 'GET',
-    path: '/courses/catalog/applications/my',
-    roles: ['student'],
-  },
-  {
-    id: 'join-apps',
-    group: 'platform',
-    label: '课程入课申请列表',
-    method: 'GET',
-    path: '/courses/{courseId}/join-applications',
-    params: [course],
-    roles: STAFF,
-  },
-  {
-    id: 'join-review',
-    group: 'platform',
-    label: '审核入课申请',
-    method: 'PATCH',
-    path: '/courses/join-applications/{id}',
-    params: [id('申请 ID')],
-    body: '{"status":"APPROVED","note":"同意"}',
-    roles: STAFF,
-  },
-  {
-    id: 'push-subscribe',
-    group: 'platform',
-    label: '登记推送订阅',
-    method: 'POST',
-    path: '/push/subscribe',
-    body: '{"endpoint":"https://example.invalid/push","p256dh":"","auth":"","categories":["ASSIGNMENT"]}',
-    roles: ALL,
-  },
-  {
-    id: 'push-unsubscribe',
-    group: 'platform',
-    label: '取消推送订阅',
-    method: 'POST',
-    path: '/push/unsubscribe',
-    body: '{"endpoint":"https://example.invalid/push"}',
-    roles: ALL,
-  },
-  {
-    id: 'push-list',
-    group: 'platform',
-    label: '我的推送订阅',
-    method: 'GET',
-    path: '/push/subscriptions',
-    roles: ALL,
-  },
-  {
-    id: 'push-status',
-    group: 'platform',
-    label: '推送通道状态',
-    method: 'GET',
-    path: '/push/status',
-    roles: ALL,
-  },
-  {
-    id: 'group-config',
-    group: 'platform',
-    label: '分组配置',
-    method: 'PUT',
-    path: '/course-groups/{id}/config',
-    params: [id('小组 ID')],
-    body: '{"leaderId":1,"teachingClassId":1,"maxMembers":6}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'group-join',
-    group: 'platform',
-    label: '学生自选分组',
-    method: 'POST',
-    path: '/course-groups/{id}/join',
-    params: [id('小组 ID')],
-    roles: ['student'],
-  },
-  {
-    id: 'peer-weights',
-    group: 'platform',
-    label: '互评权重配置',
-    method: 'PUT',
-    path: '/tasks/{id}/peer-review/weights',
-    params: [id('作业 ID')],
-    body: '{"selfWeight":10,"peerWeight":20,"groupWeight":20,"intergroupWeight":20,"teacherWeight":30}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'group-attachment',
-    group: 'platform',
-    label: '小组附件提交',
-    method: 'POST',
-    path: '/tasks/{id}/groups/{groupId}/attachment',
-    params: [id('作业 ID'), P('groupId', '小组 ID')],
-    body: '{"content":"小组作业说明","attachmentUrls":["/uploads/example.pdf"]}',
-    roles: ['student'],
-  },
-  {
-    id: 'qti-import',
-    group: 'platform',
-    label: '导入 QTI XML',
-    method: 'POST',
-    path: '/interop/qti/import/{courseId}',
-    params: [course],
-    body: '{"xml":"<questestinterop/>"}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'lti-deep-link',
-    group: 'platform',
-    label: 'LTI Deep Linking',
-    method: 'POST',
-    path: '/interop/lti/deep-linking/{courseId}',
-    params: [course],
-    roles: ['teacher'],
-  },
-  {
-    id: 'lti-score',
-    group: 'platform',
-    label: 'LTI 成绩回传入队',
-    method: 'POST',
-    path: '/interop/lti/score-return/{courseId}',
-    params: [course],
-    body: '{"studentId":1,"score":90,"maxScore":100}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'scorm-import',
-    group: 'platform',
-    label: 'SCORM 导入登记',
-    method: 'POST',
-    path: '/interop/scorm/import/{courseId}',
-    params: [course],
-    body: '{"items":[{"identifier":"scorm-item-1"}]}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'sync-roster',
-    group: 'platform',
-    label: '教务名单同步',
-    method: 'POST',
-    path: '/integration/sync/{courseId}/roster',
-    params: [course],
-    body: '{"adapter":"FILE","rows":[{"studentNo":"242210709228"}]}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'sync-grades',
-    group: 'platform',
-    label: '教务成绩同步',
-    method: 'POST',
-    path: '/integration/sync/{courseId}/grades',
-    params: [course],
-    body: '{"adapter":"FILE","rows":[{"studentNo":"242210709228","score":90}]}',
-    roles: ['teacher'],
-  },
-  {
-    id: 'sync-jobs',
-    group: 'platform',
-    label: '教务同步任务',
-    method: 'GET',
-    path: '/integration/sync/{courseId}/jobs',
-    params: [course],
-    roles: STAFF,
-  },
-
-  {
-    id: 'admin-campus-dashboard',
-    group: 'admin',
-    label: '校级数据大屏',
-    method: 'GET',
-    path: '/admin/dashboard/campus',
-    roles: ['admin'],
-  },
-  {
-    id: 'admin-batch-teacher',
-    group: 'admin',
-    label: '批量调整课程教师',
-    method: 'POST',
-    path: '/admin/batch/course-teacher',
-    body: '{"items":[{"courseId":4178,"teacherId":1002}]}',
-    roles: ['admin'],
-  },
-  {
-    id: 'admin-batch-withdraw',
-    group: 'admin',
-    label: '名单自动退选',
-    method: 'POST',
-    path: '/admin/batch/enrollments/auto-withdraw',
-    body: '{"courseId":4178}',
-    roles: ['admin'],
-  },
-  {
-    id: 'admin-batch-recycle',
-    group: 'admin',
-    label: '课程定义自动回收',
-    method: 'POST',
-    path: '/admin/batch/course-definitions/recycle',
-    body: '{"definitionIds":[]}',
-    roles: ['admin'],
-  },
-  {
-    id: 'admin-tenant-quota',
-    group: 'admin',
-    label: '租户配额查询',
-    method: 'GET',
-    path: '/admin/tenants/{id}/quota',
-    params: [id('租户 ID')],
-    roles: ['admin'],
-  },
-  {
-    id: 'admin-tenant-quota-set',
-    group: 'admin',
-    label: '租户配额更新',
-    method: 'PUT',
-    path: '/admin/tenants/{id}/quota',
-    params: [id('租户 ID')],
-    body: '{"maxCourses":10,"maxUsers":500}',
-    roles: ['admin'],
-  },
-]
-
-const GROUPS: Array<{ id: GroupId; label: string }> = [
-  { id: 'learning', label: '学习与 AI' },
-  { id: 'grade', label: '成绩与考试' },
-  { id: 'analytics', label: '分析、互动与报告' },
-  { id: 'platform', label: '平台、门户与互操作' },
-  { id: 'admin', label: '管理员批处理' },
-]
+const catalogOptions = ref<Array<{ id: string; label: string }>>([])
+const contextCourseId = ref('')
+const context = reactive<Record<string, Array<Record<string, unknown>>>>(emptyContext())
+const adminData = reactive<Record<string, Array<Record<string, unknown>>>>({
+  courses: [],
+  teachers: [],
+  definitions: [],
+  tenants: [],
+})
 
 const currentRole = computed<Role>(() => {
   const value = String(role.value || 'student').toLowerCase()
@@ -928,20 +213,323 @@ const visibleActions = computed(() =>
   defs.filter((a) => a.group === activeGroup.value && allowed(a)),
 )
 
-function state(action: ActionDef): Record<string, string> {
+function labelOf(row: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const value = row[key]
+    if (value !== null && value !== undefined && String(value).trim()) return String(value)
+  }
+  return ''
+}
+
+function toIdOptions(
+  rows: Array<Record<string, unknown>>,
+  label: (row: Record<string, unknown>) => string,
+  valueKey = 'id',
+): OptionItem[] {
+  return rows
+    .filter((row) => row[valueKey] !== null && row[valueKey] !== undefined)
+    .map((row) => ({ value: String(row[valueKey]), label: label(row) }))
+}
+
+function optionsForSource(source: string, action?: ActionDef): OptionItem[] {
+  switch (source) {
+    case 'course':
+      return courseOptions.value.map((item) => ({ value: item.id, label: item.label }))
+    case 'catalogDefs':
+      return catalogOptions.value.map((item) => ({ value: item.id, label: item.label }))
+    case 'globalCourses':
+      return toIdOptions(adminData.courses, (row) => {
+        const teacher = labelOf(row, ['teacher_name'])
+        return `${labelOf(row, ['name'])} · #${String(row.id)}${teacher ? ` · ${teacher}` : ''}`
+      })
+    case 'teachers':
+      return toIdOptions(
+        adminData.teachers,
+        (row) => `${labelOf(row, ['name', 'username'])} · #${String(row.id)}`,
+      )
+    case 'tenants':
+      return toIdOptions(
+        adminData.tenants,
+        (row) => `${labelOf(row, ['name'])} · #${String(row.id)}`,
+      )
+    case 'students':
+      return toIdOptions(context.students, (row) => {
+        const no = labelOf(row, ['studentNo'])
+        return `${labelOf(row, ['name'])} · #${String(row.id)}${no ? ` · ${no}` : ''}`
+      })
+    case 'teachingClasses':
+      return toIdOptions(
+        context.teachingClasses,
+        (row) => `${labelOf(row, ['name'])} · #${String(row.id)}`,
+      )
+    case 'chapters':
+      return toIdOptions(
+        context.chapters,
+        (row) => `${labelOf(row, ['title'])} · #${String(row.id)}`,
+      )
+    case 'chapterItems':
+      return toIdOptions(
+        context.chapterItems,
+        (row) => `${labelOf(row, ['title', 'item_type'])} · #${String(row.id)}`,
+      )
+    case 'quizItems':
+      return toIdOptions(
+        context.chapterItems.filter((row) => row.item_type === 'QUIZ'),
+        (row) => `${labelOf(row, ['title'])} · #${String(row.id)}`,
+      )
+    case 'tasks':
+      return toIdOptions(context.tasks, (row) => `${labelOf(row, ['title'])} · #${String(row.id)}`)
+    case 'submissions':
+      return toIdOptions(
+        context.submissions,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['student_name'])} · 作业 #${String(row.task_id ?? '')}`,
+      )
+    case 'examPapers':
+      return toIdOptions(
+        context.examPapers,
+        (row) => `${labelOf(row, ['title'])} · #${String(row.id)}`,
+      )
+    case 'examSessions':
+      return toIdOptions(
+        context.examSessions,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['student_name'])} · ${labelOf(row, ['status'])} · 试卷 #${String(row.exam_paper_id ?? '')}`,
+      )
+    case 'questions':
+      return toIdOptions(
+        context.questions,
+        (row) => `#${String(row.id)} · ${labelOf(row, ['content'])}`,
+      )
+    case 'groups':
+      return toIdOptions(context.groups, (row) => `${labelOf(row, ['name'])} · #${String(row.id)}`)
+    case 'topics':
+      return toIdOptions(context.topics, (row) => `${labelOf(row, ['title'])} · #${String(row.id)}`)
+    case 'posts':
+      return toIdOptions(
+        context.posts,
+        (row) => `#${String(row.id)} · ${labelOf(row, ['content'])}`,
+      )
+    case 'resources':
+      return toIdOptions(
+        context.resources,
+        (row) => `${labelOf(row, ['file_name'])} · #${String(row.id)}`,
+      )
+    case 'knowledgePoints':
+      return context.knowledgePoints
+        .filter((row) => labelOf(row, ['name']))
+        .map((row) => ({ value: labelOf(row, ['name']), label: labelOf(row, ['name']) }))
+    case 'applications':
+      return toIdOptions(
+        context.applications,
+        (row) =>
+          `#${String(row.id)} · 学生 #${String(row.student_id ?? '')} · ${labelOf(row, ['status'])}`,
+      )
+    case 'reports':
+      return toIdOptions(
+        context.reports,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['period_type'])} ${labelOf(row, ['period_start'])}~${labelOf(row, ['period_end'])}`,
+      )
+    case 'activities':
+      return context.activities
+        .filter((row) => row.id !== null && row.id !== undefined)
+        .map((row) => ({
+          value: String(row.id),
+          label: labelOf(row, ['label']) || `活动 #${String(row.id)}`,
+        }))
+    case 'rush':
+      return optionsForSource('activities').filter((opt, index) => {
+        const row = context.activities[index]
+        return row?.type === 'rush'
+      })
+    case 'activitiesByType': {
+      const type = action ? String(state(action).type || '') : ''
+      return context.activities
+        .filter((row) => !type || row.type === type)
+        .filter((row) => row.id !== null && row.id !== undefined)
+        .map((row) => ({
+          value: String(row.id),
+          label: labelOf(row, ['label']) || `活动 #${String(row.id)}`,
+        }))
+    }
+    case 'variants':
+      return toIdOptions(
+        context.variants,
+        (row) => `#${String(row.id)} · ${labelOf(row, ['content'])}`,
+      )
+    case 'quizAttempts':
+      return toIdOptions(
+        context.quizAttempts,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['student_name'])} · 任务点 #${String(row.item_id ?? '')} · 第 ${String(row.attempt_no ?? '')} 次 · ${labelOf(row, ['status'])}`,
+      )
+    case 'paths':
+      return toIdOptions(
+        context.paths,
+        (row) =>
+          `${labelOf(row, ['path_name'])} · #${String(row.id)} · ${labelOf(row, ['status'])}`,
+      )
+    case 'nodes':
+      return toIdOptions(
+        context.nodes,
+        (row) =>
+          `${labelOf(row, ['title'])} · #${String(row.id)} · 路径 #${String(row.learning_path_id ?? '')}`,
+      )
+    case 'appeals':
+      return toIdOptions(
+        context.appeals,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['student_name'])} · ${labelOf(row, ['component'])} · ${labelOf(row, ['status'])}`,
+      )
+    case 'picks':
+      return toIdOptions(
+        context.picks,
+        (row) =>
+          `#${String(row.id)} · ${labelOf(row, ['student_name'])} · 第 ${String(row.round ?? '')} 轮`,
+      )
+    case 'target': {
+      const type = action ? String(state(action).targetType || 'TASK') : 'TASK'
+      if (type === 'QUIZ') return optionsForSource('quizItems', action)
+      if (type === 'CHAPTER_ITEM') {
+        const quizIds = new Set(optionsForSource('quizItems', action).map((opt) => opt.value))
+        return optionsForSource('chapterItems', action).filter((opt) => !quizIds.has(opt.value))
+      }
+      if (type === 'RESOURCE') return optionsForSource('resources', action)
+      return optionsForSource('tasks', action)
+    }
+    default:
+      return []
+  }
+}
+
+function paramSource(action: ActionDef, param: ParamDef): string {
+  if (param.key === 'courseId') return 'course'
+  if (param.key === 'studentId') return 'students'
+  if (param.key === 'groupId') return 'groups'
+  if (param.key === 'id') return PARAM_ID_SOURCES[action.id] || ''
+  return ''
+}
+
+function paramOptions(action: ActionDef, param: ParamDef): OptionItem[] {
+  if (action.id === 'activity-class' && param.key === 'type') {
+    return [
+      { value: 'signin', label: '签到' },
+      { value: 'vote', label: '投票' },
+      { value: 'rush', label: '抢答' },
+      { value: 'quiz', label: '课堂测验' },
+    ]
+  }
+  const source = paramSource(action, param)
+  return source ? optionsForSource(source, action) : []
+}
+
+const quizQuestions = ref<Array<Record<string, unknown>>>([])
+
+function quizAnswerFields(): FieldDef[] {
+  return quizQuestions.value.map((q, index) => {
+    const type = String(q.type || '')
+    const rawOptions =
+      q.options == null
+        ? null
+        : typeof q.options === 'string'
+          ? q.options
+          : JSON.stringify(q.options)
+    const kind = questionKind({ type, options: rawOptions })
+    const opts =
+      kind === 'fill' || kind === 'essay' ? [] : optionList({ type, options: rawOptions })
+    const label = `第 ${index + 1} 题 · ${String(q.content || '')}`
+    if (kind === 'fill' || kind === 'essay')
+      return F(String(q.id), label, 'text', { required: false })
+    const judge = /TRUE|JUDGE|判断/i.test(type)
+    const values = opts.map((opt, index) =>
+      judge ? (index === 0 ? 'true' : 'false') : String.fromCharCode(65 + index),
+    )
+    const optionLabels: Record<string, string> = {}
+    opts.forEach((opt, index) => {
+      optionLabels[values[index]] = judge ? opt.text : `${opt.key}. ${opt.text}`
+    })
+    return F(String(q.id), label, kind === 'multiple' ? 'multiselect' : 'select', {
+      options: values,
+      optionLabels,
+      required: false,
+    })
+  })
+}
+
+function fieldsFor(action: ActionDef): FieldDef[] {
+  if (action.id === 'quiz-submit' && quizQuestions.value.length) return quizAnswerFields()
+  return BODY_FIELDS[action.id] || []
+}
+
+function fieldOptions(action: ActionDef, field: FieldDef): OptionItem[] {
+  if (field.options) {
+    return field.options.map((opt) => ({
+      value: opt,
+      label: field.optionLabels?.[opt] || opt,
+    }))
+  }
+  return field.source ? optionsForSource(field.source, action) : []
+}
+
+function defaultValue(field: FieldDef): unknown {
+  if (field.kind === 'checkbox') return field.default === true
+  if (field.kind === 'multiselect') return Array.isArray(field.default) ? [...field.default] : []
+  if (field.default !== undefined && field.default !== null) return String(field.default)
+  return ''
+}
+
+function ensureDefaults(action: ActionDef) {
+  const s = state(action)
+  for (const param of action.params || []) {
+    const opts = paramOptions(action, param)
+    if (!opts.length) continue
+    const cur = String(s[param.key] ?? '')
+    if (!cur) {
+      s[param.key] = opts[0].value
+    }
+  }
+  for (const field of fieldsFor(action)) {
+    const opts = fieldOptions(action, field)
+    if (!opts.length) continue
+    if (field.kind === 'multiselect') {
+      const cur = s[field.key]
+      if (!Array.isArray(cur) || cur.length === 0) s[field.key] = [opts[0].value]
+    } else if (field.kind === 'select') {
+      const cur = String(s[field.key] ?? '')
+      if (!cur) s[field.key] = opts[0].value
+    }
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function state(action: ActionDef): Record<string, any> {
   if (!forms[action.id]) {
-    const initial: Record<string, string> = {}
+    const initial: Record<string, unknown> = {}
     for (const param of action.params || []) initial[param.key] = ''
-    if (action.body) initial.__body = action.body
+    for (const field of fieldsFor(action)) initial[field.key] = defaultValue(field)
     forms[action.id] = initial
+    ensureDefaults(action)
   }
   return forms[action.id]
 }
 
+function isBlank(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0
+  return value === null || value === undefined || String(value).trim() === ''
+}
+
 function ready(action: ActionDef): boolean {
-  return (action.params || []).every(
-    (param) => String(state(action)[param.key] || '').trim().length > 0,
-  )
+  if ((action.params || []).some((param) => isBlank(state(action)[param.key]))) return false
+  return fieldsFor(action)
+    .filter((field) => field.required)
+    .every((field) => !isBlank(state(action)[field.key]))
+}
+
+function inputType(field: FieldDef): string {
+  if (field.kind === 'number') return 'number'
+  if (field.kind === 'date') return 'date'
+  return 'text'
 }
 
 function requestPath(action: ActionDef): string {
@@ -952,10 +540,145 @@ function requestPath(action: ActionDef): string {
   return url
 }
 
-function bodyText(action: ActionDef): string {
-  let body = String(state(action).__body || '{}')
-  for (const param of action.params || []) {
-    body = body.replaceAll(`{{${param.key}}}`, String(state(action)[param.key]).trim())
+function parseTags(value: unknown): string[] {
+  return String(value ?? '')
+    .split(/[,，\s]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function parseNumberList(value: unknown): number[] {
+  return parseTags(value)
+    .map((item) => Number(item))
+    .filter((item) => Number.isFinite(item))
+}
+
+function buildBody(action: ActionDef): Record<string, unknown> {
+  const s = state(action)
+  switch (action.id) {
+    case 'quiz-submit': {
+      const answers: Record<string, unknown> = {}
+      for (const field of fieldsFor(action)) {
+        const raw = s[field.key]
+        if (field.kind === 'multiselect') {
+          const picked = (Array.isArray(raw) ? raw : []).map(String).filter(Boolean).sort()
+          if (picked.length) answers[field.key] = picked.join(',')
+        } else if (!isBlank(raw)) {
+          answers[field.key] = String(raw).trim()
+        }
+      }
+      return { answers }
+    }
+    case 'qa-graph':
+      return { question: String(s.question || ''), courseId: Number(s.courseId) }
+    case 'attendance-mark':
+      return {
+        records: [
+          {
+            studentId: Number(s.studentId),
+            status: String(s.status || 'PRESENT'),
+            reason: String(s.reason || ''),
+          },
+        ],
+      }
+    case 'thresholds':
+      return {
+        items: [
+          {
+            dimension: String(s.dimension || 'FINAL_SCORE'),
+            warn: Number(s.warn),
+            critical: Number(s.critical),
+          },
+        ],
+      }
+    case 'rush-config':
+      return {
+        scoreRule: [{ rank: Number(s.rank), score: Number(s.score) }],
+        round: Number(s.round || 1),
+        parentId: isBlank(s.parentId) ? null : Number(s.parentId),
+      }
+    case 'group-attachment':
+      return {
+        content: String(s.content || ''),
+        attachmentUrls: parseTags(s.attachmentUrls),
+      }
+    case 'push-subscribe':
+      return {
+        endpoint: String(s.endpoint || '').trim(),
+        p256dh: String(s.p256dh || '').trim(),
+        auth: String(s.auth || '').trim(),
+        categories: parseTags(s.categories),
+      }
+    case 'scorm-import':
+      return { items: [{ identifier: String(s.identifier || '').trim() }] }
+    case 'sync-roster':
+      return {
+        adapter: String(s.adapter || 'FILE'),
+        rows: [{ studentNo: String(s.studentNo || '').trim() }],
+      }
+    case 'sync-grades':
+      return {
+        adapter: String(s.adapter || 'FILE'),
+        rows: [{ studentNo: String(s.studentNo || '').trim(), score: Number(s.score) }],
+      }
+    case 'admin-batch-teacher':
+      return {
+        items: [{ courseId: Number(s.courseId), teacherId: Number(s.teacherId) }],
+      }
+    case 'admin-batch-withdraw':
+      return { courseId: Number(s.courseId) }
+    case 'admin-batch-recycle':
+      return { definitionIds: parseNumberList(s.definitionIds) }
+    case 'random-pick':
+      return {
+        teachingClassId: isBlank(s.teachingClassId) ? null : Number(s.teachingClassId),
+        activityId: isBlank(s.activityId) ? null : Number(s.activityId),
+        round: Number(s.round || 1),
+      }
+    case 'path-generate': {
+      const body: Record<string, unknown> = {
+        availableMinutesPerDay: Number(s.availableMinutesPerDay || 60),
+        goal: String(s.goal || '').trim(),
+      }
+      if (!isBlank(s.targetKnowledgePointId)) {
+        body.targetKnowledgePointId = Number(s.targetKnowledgePointId)
+      }
+      return body
+    }
+    default:
+      break
+  }
+
+  const body: Record<string, unknown> = {}
+  for (const field of fieldsFor(action)) {
+    const raw = s[field.key]
+    if (field.kind === 'checkbox') {
+      body[field.key] = Boolean(raw)
+      continue
+    }
+    if (field.kind === 'number') {
+      if (!isBlank(raw)) body[field.key] = Number(raw)
+      continue
+    }
+    if (field.kind === 'tags') {
+      body[field.key] = parseTags(raw)
+      continue
+    }
+    if (field.kind === 'numberList') {
+      body[field.key] = parseNumberList(raw)
+      continue
+    }
+    if (field.kind === 'multiselect') {
+      body[field.key] = (Array.isArray(raw) ? raw : []).map(String).filter(Boolean)
+      continue
+    }
+    if (field.kind === 'json') {
+      body[field.key] = JSON.parse(String(raw || '{}'))
+      continue
+    }
+    if (isBlank(raw)) continue
+    const text = String(raw).trim()
+    body[field.key] = field.key === 'id' || field.key.endsWith('Id') ? Number(text) : text
   }
   return body
 }
@@ -981,20 +704,29 @@ async function run(action: ActionDef) {
   errors[action.id] = false
   try {
     const url = requestPath(action)
-    let response: unknown
     if (isFileAction(action)) {
       const blob = await request.get(url, { responseType: 'blob' })
       triggerDownload(blob as unknown as Blob, action)
       results[action.id] = '文件已开始下载'
       return
     }
-    const data = action.body ? JSON.parse(bodyText(action)) : undefined
+    const data = fieldsFor(action).length ? buildBody(action) : undefined
+    let response: unknown
     if (action.method === 'GET') response = await request.get(url)
     else if (action.method === 'POST') response = await request.post(url, data)
     else if (action.method === 'PUT') response = await request.put(url, data)
     else if (action.method === 'PATCH') response = await request.patch(url, data)
     else response = await request.delete(url)
-    results[action.id] = JSON.stringify(unwrap(response), null, 2)
+    const payload = unwrap(response)
+    results[action.id] = JSON.stringify(payload, null, 2)
+    if (action.method !== 'GET') {
+      if (action.id === 'quiz-start' && payload && typeof payload === 'object') {
+        const created = (payload as Record<string, unknown>).id
+        const submitAction = defs.find((item) => item.id === 'quiz-submit')
+        if (created != null && submitAction) state(submitAction).id = String(created)
+      }
+      await refreshCourseContext()
+    }
   } catch (error) {
     errors[action.id] = true
     const err = error as { response?: { data?: unknown }; message?: string }
@@ -1008,8 +740,142 @@ async function run(action: ActionDef) {
   }
 }
 
+async function loadQuizSession(sessionId: string) {
+  quizQuestions.value = []
+  if (!sessionId) return
+  try {
+    const response = await request.get(`/chapter-quiz-sessions/${encodeURIComponent(sessionId)}`)
+    const data = unwrap(response) as { questions?: Array<Record<string, unknown>> }
+    if (String(state(defs.find((item) => item.id === 'quiz-submit')!).id || '') === sessionId) {
+      quizQuestions.value = Array.isArray(data?.questions) ? data.questions : []
+    }
+  } catch {
+    quizQuestions.value = []
+  }
+}
+
+watch(
+  () => forms['quiz-submit']?.id,
+  (value) => {
+    void loadQuizSession(String(value || ''))
+  },
+)
+
+function applyContextDefaults() {
+  for (const action of defs) {
+    if (forms[action.id]) ensureDefaults(action)
+  }
+}
+
+async function refreshCourseContext() {
+  const courseId = contextCourseId.value
+  if (!courseId) return
+  try {
+    const response = await request.get(`/extension/workbench/course/${courseId}`)
+    const data = unwrap(response) as Record<string, Array<Record<string, unknown>>>
+    for (const key of Object.keys(context)) {
+      context[key] = Array.isArray(data[key]) ? data[key] : []
+    }
+  } catch {
+    // 刷新参考数据失败不覆盖当前表单与已有结果
+  }
+}
+
+async function loadCourseContext(courseId: string) {
+  if (!courseId) return
+  try {
+    const response = await request.get(`/extension/workbench/course/${courseId}`)
+    const data = unwrap(response) as Record<string, Array<Record<string, unknown>>>
+    for (const key of Object.keys(context)) {
+      context[key] = Array.isArray(data[key]) ? data[key] : []
+    }
+    contextCourseId.value = String(courseId)
+    for (const [actionId, form] of Object.entries(forms)) {
+      const action = defs.find((item) => item.id === actionId)
+      if (!action) continue
+      for (const param of action.params || []) {
+        if (paramSource(action, param) && param.key !== 'courseId') form[param.key] = ''
+      }
+      for (const field of fieldsFor(action)) {
+        if (field.source) form[field.key] = defaultValue(field)
+      }
+    }
+    applyContextDefaults()
+  } catch {
+    for (const key of Object.keys(context)) context[key] = []
+  }
+}
+
+function onContextCourseChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  void loadCourseContext(value)
+}
+
+function onParamChange(action: ActionDef, key: string) {
+  const s = state(action)
+  if (key === 'courseId' && String(s.courseId || '') !== contextCourseId.value) {
+    void loadCourseContext(String(s.courseId || ''))
+  }
+  if (action.id === 'activity-class' && key === 'type') {
+    s.id = ''
+    ensureDefaults(action)
+  }
+}
+
 async function loadCourses() {
   try {
+    if (currentRole.value === 'student') {
+      const response = await request.get('/courses/enrolled', { params: { page: 1, size: 100 } })
+      const payload = unwrap(response) as {
+        list?: Array<Record<string, unknown>>
+        records?: Array<Record<string, unknown>>
+      }
+      const rows = Array.isArray(payload?.list)
+        ? payload.list
+        : Array.isArray(payload?.records)
+          ? payload.records
+          : []
+      const ids = Array.from(
+        new Set(
+          rows
+            .filter((row) => row.isActive !== false && row.approvalStatus !== 'REJECTED')
+            .map((row) => Number(row.courseId))
+            .filter((id) => Number.isFinite(id) && id > 0),
+        ),
+      )
+      const items: Array<{ id: string; label: string }> = []
+      for (const id of ids) {
+        let name = `课程 ${id}`
+        try {
+          const detail = await request.get(`/courses/${id}`)
+          name = String((unwrap(detail) as Record<string, unknown>)?.name || name)
+        } catch {
+          // 课程详情不可读时仍保留课程 ID 供下拉选择
+        }
+        items.push({ id: String(id), label: name })
+      }
+      courseOptions.value = items
+      return
+    }
+    if (currentRole.value === 'admin') {
+      const response = await request.get('/courses', { params: { page: 1, size: 100 } })
+      const payload = unwrap(response) as {
+        list?: Array<Record<string, unknown>>
+        records?: Array<Record<string, unknown>>
+      }
+      const rows = Array.isArray(payload?.list)
+        ? payload.list
+        : Array.isArray(payload?.records)
+          ? payload.records
+          : []
+      courseOptions.value = rows
+        .filter((row) => row.id != null)
+        .map((row) => ({
+          id: String(row.id),
+          label: String(row.name || row.label || `课程 ${String(row.id)}`),
+        }))
+      return
+    }
     const rows = (await getAllMyCourses()) as CourseOption[]
     courseOptions.value = rows
       .filter((item) => item.id != null)
@@ -1022,7 +888,45 @@ async function loadCourses() {
   }
 }
 
-onMounted(() => void loadCourses())
+async function loadCatalog() {
+  try {
+    const response = await request.get('/courses/catalog')
+    const rows = unwrap(response) as Array<Record<string, unknown>>
+    catalogOptions.value = rows
+      .filter((row) => row.definition_id != null)
+      .map((row) => ({
+        id: String(row.definition_id),
+        label: `${labelOf(row, ['code'])} · ${labelOf(row, ['name'])}`,
+      }))
+  } catch {
+    catalogOptions.value = []
+  }
+}
+
+async function loadAdminContext() {
+  if (currentRole.value !== 'admin') return
+  try {
+    const response = await request.get('/extension/workbench/admin')
+    const data = unwrap(response) as Record<string, Array<Record<string, unknown>>>
+    for (const key of Object.keys(adminData)) {
+      adminData[key] = Array.isArray(data[key]) ? data[key] : []
+    }
+    applyContextDefaults()
+  } catch {
+    for (const key of Object.keys(adminData)) adminData[key] = []
+  }
+}
+
+watch(currentRole, async (next) => {
+  await loadCourses()
+  if (next === 'admin') await loadAdminContext()
+  if (courseOptions.value.length) await loadCourseContext(courseOptions.value[0].id)
+})
+
+onMounted(async () => {
+  await Promise.all([loadCourses(), loadCatalog(), loadAdminContext()])
+  if (courseOptions.value.length) await loadCourseContext(courseOptions.value[0].id)
+})
 </script>
 
 <style scoped>
@@ -1030,9 +934,26 @@ onMounted(() => void loadCourses())
   display: grid;
   gap: 14px;
 }
+.extension-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.extension-course-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-meta);
+  color: var(--ink-3);
+}
+.extension-course-picker select {
+  min-width: 180px;
+}
 .extension-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 12px;
 }
 .extension-card {
@@ -1047,26 +968,41 @@ onMounted(() => void loadCourses())
 }
 .extension-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
-.extension-fields label,
-.extension-body-input {
+.extension-body-fields {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.extension-fields label {
   display: grid;
   gap: 4px;
+  align-content: start;
   font-size: var(--fs-meta);
   color: var(--ink-3);
 }
-.extension-body-input textarea {
+.extension-fields label.is-wide {
+  grid-column: 1 / -1;
+}
+.extension-fields label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  justify-self: start;
+}
+.extension-fields textarea {
   font-family: inherit;
   font-size: 12px;
+  resize: vertical;
+}
+.extension-fields select[multiple] {
+  min-height: 84px;
 }
 .extension-result {
   margin: 0;
-  max-height: 220px;
+  max-height: 240px;
   overflow: auto;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   background: rgba(16, 111, 99, 0.06);
   font-size: 12px;
   white-space: pre-wrap;

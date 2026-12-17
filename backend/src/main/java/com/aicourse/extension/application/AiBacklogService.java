@@ -91,7 +91,7 @@ public class AiBacklogService {
         }
         // 原文 chunk 存在时补充来源；无 chunk 时只答图谱结构关系。
         List<Map<String, Object>> chunks = jdbc.queryForList(
-                "SELECT title,LEFT(COALESCE(content,''),120) snippet FROM textbook_chapters WHERE course_id=? AND (" +
+                "SELECT title,LEFT(COALESCE(content,''),120) snippet FROM course_chapters WHERE course_id=? AND (" +
                 "? LIKE CONCAT('%',title,'%') OR content LIKE CONCAT('%',?,'%')) LIMIT 3", courseId, question, matched.get(0).get("name"));
         for (Map<String, Object> c : chunks) {
             sources.add("教材:" + c.get("title"));
@@ -168,8 +168,6 @@ public class AiBacklogService {
             return Map.of("submissionId", submissionId, "suggestions", 1, "insufficient", true);
         }
         String requirement = str(sub.get("requirements")) + " " + str(sub.get("description"));
-        List<String> keywords = new ArrayList<>();
-        for (String s : sentences) keywords.add(normalize(s));
         int count = 0;
         // 按段落/句子生成逐题建议，每条理由引用学生原文 >=6 字
         for (String sentence : sentences.subList(0, Math.min(5, sentences.size()))) {

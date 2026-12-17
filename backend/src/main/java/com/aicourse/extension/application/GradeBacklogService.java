@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -169,8 +170,13 @@ public class GradeBacklogService {
         KeyHolder kh = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("INSERT INTO grade_appeals(course_id,student_id,component,reason) VALUES(?,?,?,?)", Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, courseId); ps.setLong(2, sid); ps.setString(3, str(body.get("component"))); ps.setString(4, reason);
-            return ps;
+            try {
+                ps.setLong(1, courseId); ps.setLong(2, sid); ps.setString(3, str(body.get("component"))); ps.setString(4, reason);
+                return ps;
+            } catch (SQLException e) {
+                ps.close();
+                throw e;
+            }
         }, kh);
         return jdbc.queryForMap("SELECT * FROM grade_appeals WHERE id=?", kh.getKey().longValue());
     }
@@ -189,11 +195,11 @@ public class GradeBacklogService {
     public Map<String, Object> classReport(Long courseId, Long teachingClassId, Authentication auth) {
         requireManage(courseId, auth);
         List<Map<String, Object>> items = jdbc.queryForList(
-                "SELECT gi.student_id, u.real_name, ROUND(SUM(COALESCE(gi.score,0)),2) total " +
+                "SELECT gi.student_id, u.full_name, ROUND(SUM(COALESCE(gi.score,0)),2) total " +
                 "FROM grade_items gi JOIN grade_policies gp ON gp.id=gi.policy_id " +
                 "LEFT JOIN users u ON u.id=gi.student_id " +
                 "LEFT JOIN course_enrollments ce ON ce.student_id=gi.student_id AND ce.course_id=gp.course_id " +
-                "WHERE gp.course_id=? AND ce.teaching_class_id=? GROUP BY gi.student_id, u.real_name ORDER BY gi.student_id",
+                "WHERE gp.course_id=? AND ce.teaching_class_id=? GROUP BY gi.student_id, u.full_name ORDER BY gi.student_id",
                 courseId, teachingClassId);
         return Map.of("courseId", courseId, "teachingClassId", teachingClassId, "students", items);
     }
@@ -205,7 +211,7 @@ public class GradeBacklogService {
         Long courseId = ((Number) session.get("course_id")).longValue();
         requireManage(courseId, auth);
         List<Map<String, Object>> enrolled = jdbc.queryForList(
-                "SELECT ce.student_id, u.real_name, ce.teaching_class_id FROM course_enrollments ce LEFT JOIN users u ON u.id=ce.student_id " +
+                "SELECT ce.student_id, u.full_name, ce.teaching_class_id FROM course_enrollments ce LEFT JOIN users u ON u.id=ce.student_id " +
                 "WHERE ce.course_id=? AND ce.approval_status='APPROVED' AND ce.is_active=1", courseId);
         Map<Long, Map<String, Object>> att = new LinkedHashMap<>();
         jdbc.queryForList("SELECT * FROM exam_attendance WHERE session_id=?", sessionId)
@@ -241,7 +247,7 @@ public class GradeBacklogService {
                 "SELECT s.*, p.course_id FROM exam_sessions s JOIN exam_papers p ON p.id=s.exam_paper_id WHERE s.id=?",
                 sourceSessionId).stream().findFirst().orElseThrow(() -> new BusinessException("源考试会话不存在"));
         requireManage(((Number) src.get("course_id")).longValue(), auth);
-        Long studentId = body.get("studentId") == null ? ((Number) src.get("student_id")).longValue() : num(body.get("studentId"));
+        Long studentId = body.get("studentId") == null ? Long.valueOf(((Number) src.get("student_id")).longValue()) : num(body.get("studentId"));
         Long paperId = ((Number) src.get("exam_paper_id")).longValue();
         Integer maxAttempt = jdbc.queryForObject("SELECT COALESCE(MAX(attempt_number),0) FROM exam_sessions WHERE student_id=? AND exam_paper_id=?",
                 Integer.class, studentId, paperId);
@@ -250,9 +256,14 @@ public class GradeBacklogService {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO exam_sessions(exam_paper_id,student_id,status,attempt_number,is_makeup,makeup_of_session_id,teaching_class_id,created_at,updated_at) " +
                     "VALUES(?,?,'STARTED',?,1,?,?,NOW(),NOW())", Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, paperId); ps.setLong(2, studentId); ps.setInt(3, maxAttempt + 1);
-            ps.setLong(4, sourceSessionId); ps.setObject(5, src.get("teaching_class_id"));
-            return ps;
+            try {
+                ps.setLong(1, paperId); ps.setLong(2, studentId); ps.setInt(3, maxAttempt + 1);
+                ps.setLong(4, sourceSessionId); ps.setObject(5, src.get("teaching_class_id"));
+                return ps;
+            } catch (SQLException e) {
+                ps.close();
+                throw e;
+            }
         }, kh);
         return jdbc.queryForMap("SELECT * FROM exam_sessions WHERE id=?", kh.getKey().longValue());
     }
@@ -273,8 +284,13 @@ public class GradeBacklogService {
                 score = sessions.stream().mapToDouble(s -> ((Number) s.get("total_score")).doubleValue()).max().orElse(0);
             }
         }
-        return Map.of("paperId", paperId, "studentId", studentId, "rule", paper.get("makeup_aggregate"),
-                "score", score, "sessionCount", sessions.size());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("paperId", paperId);
+        out.put("studentId", studentId);
+        out.put("rule", paper.get("makeup_aggregate"));
+        out.put("score", score);
+        out.put("sessionCount", sessions.size());
+        return out;
     }
 
     private Long policyId(Long courseId) {

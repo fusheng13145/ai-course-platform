@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -96,7 +97,7 @@ public class PlatformBacklogService {
 
     public List<Map<String, Object>> courseApplications(Long courseId, Authentication auth) {
         access.assertCanManageCourse(courseId, auth);
-        return jdbc.queryForList("SELECT a.*,u.real_name FROM course_join_applications a LEFT JOIN users u ON u.id=a.student_id WHERE a.course_id=? ORDER BY a.id DESC", courseId);
+        return jdbc.queryForList("SELECT a.*,u.full_name FROM course_join_applications a LEFT JOIN users u ON u.id=a.student_id WHERE a.course_id=? ORDER BY a.id DESC", courseId);
     }
 
     @Transactional
@@ -112,9 +113,12 @@ public class PlatformBacklogService {
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM course_enrollments WHERE course_id=? AND student_id=? AND is_active=1", Integer.class,
                     app.get("course_id"), app.get("student_id"));
             if (count == null || count == 0) {
-                jdbc.update("INSERT INTO course_enrollments(student_id,course_id,approval_status,approval_time,approved_by,is_active,source,enrolled_at,created_at,updated_at) " +
-                                "VALUES(?,?,'APPROVED',NOW(),?,1,'APPLICATION',NOW(),NOW(),NOW())",
-                        app.get("student_id"), app.get("course_id"), auth.getPrincipal());
+                java.util.List<Long> classIds = jdbc.queryForList(
+                        "SELECT id FROM teaching_classes WHERE course_id=? ORDER BY id LIMIT 1", Long.class, app.get("course_id"));
+                if (classIds.isEmpty()) throw new BusinessException("课程尚未配置教学班，无法通过入课申请");
+                jdbc.update("INSERT INTO course_enrollments(student_id,course_id,teaching_class_id,approval_status,approval_time,approved_by,is_active,source,enrolled_at,created_at,updated_at) " +
+                                "VALUES(?,?,?,'APPROVED',NOW(),?,1,'APPLICATION',NOW(),NOW(),NOW())",
+                        app.get("student_id"), app.get("course_id"), classIds.get(0), auth.getPrincipal());
             }
         }
         return jdbc.queryForMap("SELECT * FROM course_join_applications WHERE id=?", appId);
@@ -166,7 +170,6 @@ public class PlatformBacklogService {
             throw new BusinessException("组长须为组内成员");
         }
         jdbc.update("UPDATE course_groups SET leader_id=?, teaching_class_id=?, max_members=? WHERE id=?", leaderId, tcId, max, groupId);
-        jdbc.update("UPDATE course_group_members SET role='LEADER' WHERE group_id=? AND student_id=?", groupId, leaderId);
         return jdbc.queryForMap("SELECT * FROM course_groups WHERE id=?", groupId);
     }
 
@@ -258,7 +261,7 @@ public class PlatformBacklogService {
                 var choices = item.getElementsByTagName("simpleChoice");
                 for (int j = 0; j < choices.getLength(); j++) opts.add(choices.item(j).getTextContent());
                 jdbc.update("INSERT INTO questions(course_id,type,content,options,correct_answers,difficulty,score,knowledge_points,explanation,created_by,is_active,review_status,created_at,updated_at) " +
-                                "VALUES(?,'SINGLE_CHOICE',?,?,?,'MEDIUM',1,NULL,'QTI 导入',?,1,'DRAFT',NOW(),NOW())",
+                                "VALUES(?,'SINGLE_CHOICE',?,?,?,'MEDIUM',1,'[]','QTI 导入',?,1,'DRAFT',NOW(),NOW())",
                         courseId, prompt, json(opts), json(List.of(correct.isEmpty() ? "A" : correct)), auth.getPrincipal());
                 parsed.add(Map.of("content", prompt, "options", opts, "correct", correct));
             }
@@ -366,11 +369,16 @@ public class PlatformBacklogService {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO integration_sync_jobs(adapter_type,job_type,course_id,status,total_rows,success_rows,failed_rows,errors,payload,created_by,finished_at) " +
                     "VALUES(?,?,?,?,?,?,?,?,?,?,NOW())", Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, adapter); ps.setString(2, jobType); ps.setLong(3, courseId);
-            ps.setString(4, errors.isEmpty() ? "SUCCEEDED" : success > 0 ? "PARTIAL" : "FAILED");
-            ps.setInt(5, total); ps.setInt(6, success); ps.setInt(7, errors.size());
-            ps.setString(8, json(errors)); ps.setString(9, json(body)); ps.setLong(10, (Long) auth.getPrincipal());
-            return ps;
+            try {
+                ps.setString(1, adapter); ps.setString(2, jobType); ps.setLong(3, courseId);
+                ps.setString(4, errors.isEmpty() ? "SUCCEEDED" : success > 0 ? "PARTIAL" : "FAILED");
+                ps.setInt(5, total); ps.setInt(6, success); ps.setInt(7, errors.size());
+                ps.setString(8, json(errors)); ps.setString(9, json(body)); ps.setLong(10, (Long) auth.getPrincipal());
+                return ps;
+            } catch (SQLException e) {
+                ps.close();
+                throw e;
+            }
         }, kh);
         return kh.getKey().longValue();
     }

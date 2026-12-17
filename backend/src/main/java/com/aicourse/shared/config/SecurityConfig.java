@@ -360,6 +360,12 @@ public class SecurityConfig {
                     // 若落到下方 /tasks/** 的教师写保护会被误拦成 403。
                     auth.requestMatchers(HttpMethod.POST, "/tasks/*/peer-review/assignments/*/submit")
                             .authenticated();
+                    // 学生推荐点击埋点与小组作业附件提交：归属由扩展服务自行校验，
+                    // 若落到下方 /resources/**、/tasks/** 的教师写保护会被误拦成 403。
+                    auth.requestMatchers(HttpMethod.POST, "/resources/recommendations/course/*/click")
+                            .authenticated();
+                    auth.requestMatchers(HttpMethod.POST, "/tasks/*/groups/*/attachment")
+                            .authenticated();
 
                     // 课程/试卷/题目等资源：POST、PUT、DELETE、PATCH 仅教师、管理员可操作
                     auth.requestMatchers(HttpMethod.POST, commonResourcePaths.toArray(new String[0]))

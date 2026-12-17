@@ -412,6 +412,10 @@ const ADMIN_PAGES: Record<string, PageDef> = {
     title: '个人中心',
     special: 'profile',
   },
+  extensions: {
+    title: '扩展能力',
+    special: 'extensions',
+  },
 }
 
 export const PAGE_DEFS: Record<Role, Record<string, PageDef>> = {

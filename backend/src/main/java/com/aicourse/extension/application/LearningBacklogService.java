@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -71,10 +72,15 @@ public class LearningBacklogService {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO chapter_quiz_sessions(item_id,course_id,student_id,attempt_no,started_at,deadline_at,status,question_order,option_orders,question_count) " +
                     "VALUES(?,?,?,?,NOW(),?,'IN_PROGRESS',?,?,?)", Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, itemId); ps.setLong(2, ((Number) item.get("course_id")).longValue());
-            ps.setLong(3, sid); ps.setInt(4, attemptNo); ps.setTimestamp(5, Timestamp.valueOf(deadline));
-            ps.setString(6, orderJson); ps.setString(7, optionOrders); ps.setInt(8, questionIds.size());
-            return ps;
+            try {
+                ps.setLong(1, itemId); ps.setLong(2, ((Number) item.get("course_id")).longValue());
+                ps.setLong(3, sid); ps.setInt(4, attemptNo); ps.setTimestamp(5, Timestamp.valueOf(deadline));
+                ps.setString(6, orderJson); ps.setString(7, optionOrders); ps.setInt(8, questionIds.size());
+                return ps;
+            } catch (SQLException e) {
+                ps.close();
+                throw e;
+            }
         }, kh);
         Map<String, Object> row = jdbc.queryForMap("SELECT * FROM chapter_quiz_sessions WHERE id=?", kh.getKey().longValue());
         return sessionView(row, true);
@@ -85,7 +91,7 @@ public class LearningBacklogService {
         if (((Number) row.get("student_id")).longValue() != (Long) auth.getPrincipal()) {
             throw new BusinessException(ApiCode.FORBIDDEN, "无权查看他人测验会话");
         }
-        return sessionView(row, false);
+        return sessionView(row, true);
     }
 
     @Transactional
@@ -94,7 +100,7 @@ public class LearningBacklogService {
         Long sid = (Long) auth.getPrincipal();
         if (((Number) row.get("student_id")).longValue() != sid) throw new BusinessException(ApiCode.FORBIDDEN, "无权提交他人测验会话");
         if (!"IN_PROGRESS".equals(row.get("status"))) return row;
-        LocalDateTime deadline = ((Timestamp) row.get("deadline_at")).toLocalDateTime();
+        LocalDateTime deadline = ldt(row.get("deadline_at"));
         if (LocalDateTime.now().isAfter(deadline.plusSeconds(60))) {
             jdbc.update("UPDATE chapter_quiz_sessions SET status='TIMEOUT' WHERE id=?", sessionId);
             throw new BusinessException("测验已超时，拒收提交");
@@ -123,7 +129,7 @@ public class LearningBacklogService {
             result.add(r);
         }
         String resultJson = json(result);
-        int spent = (int) java.time.Duration.between(((Timestamp) row.get("started_at")).toLocalDateTime(), LocalDateTime.now()).toSeconds();
+        int spent = (int) java.time.Duration.between(ldt(row.get("started_at")), LocalDateTime.now()).toSeconds();
         jdbc.update("UPDATE chapter_quiz_sessions SET status='SUBMITTED', submitted_at=NOW(), answers=?, result=?, total_score=?, full_score=?, correct_count=?, time_spent=? WHERE id=?",
                 json(answers), resultJson, total, full, correct, Math.max(spent, 0), sessionId);
         jdbc.update("INSERT INTO chapter_quiz_attempts(item_id,course_id,chapter_id,student_id,attempt_no,answers,result,total_score,full_score,correct_count,question_count,time_spent,submitted_at) " +
@@ -153,10 +159,16 @@ public class LearningBacklogService {
             }
         }
         List<Map<String, Object>> perList = new ArrayList<>();
-        perQuestion.forEach((qid, c) -> perList.add(Map.of("questionId", qid, "answered", c[1],
-                "correct", c[0], "correctRate", c[1] == 0 ? null : Math.round(c[0] * 1000.0 / c[1]) / 1000.0)));
+        perQuestion.forEach((qid, c) -> {
+            Map<String, Object> statRow = new LinkedHashMap<>();
+            statRow.put("questionId", qid);
+            statRow.put("answered", c[1]);
+            statRow.put("correct", c[0]);
+            statRow.put("correctRate", c[1] == 0 ? null : Math.round(c[0] * 1000.0 / c[1]) / 1000.0);
+            perList.add(statRow);
+        });
         List<Map<String, Object>> enrolled = jdbc.queryForList(
-                "SELECT ce.student_id,u.real_name FROM course_enrollments ce LEFT JOIN users u ON u.id=ce.student_id " +
+                "SELECT ce.student_id,u.full_name FROM course_enrollments ce LEFT JOIN users u ON u.id=ce.student_id " +
                 "WHERE ce.course_id=? AND ce.approval_status='APPROVED' AND ce.is_active=1", courseId);
         List<Map<String, Object>> missing = enrolled.stream()
                 .filter(e -> !done.contains(((Number) e.get("student_id")).longValue())).toList();
@@ -181,7 +193,7 @@ public class LearningBacklogService {
             out.put("questions", qs);
         }
         out.put("remainingSeconds", row.get("deadline_at") == null ? 0 :
-                Math.max(0, java.time.Duration.between(LocalDateTime.now(), ((Timestamp) row.get("deadline_at")).toLocalDateTime()).toSeconds()));
+                Math.max(0, java.time.Duration.between(LocalDateTime.now(), ldt(row.get("deadline_at"))).toSeconds()));
         return out;
     }
 
@@ -233,7 +245,11 @@ public class LearningBacklogService {
                     Integer.class, cid, sid, cid, sid);
             prevDone = prevDone && (done != null && done > 0);
         }
-        return Map.of("courseId", courseId, "chapters", result, "masteryAverage", masteryAvg == null ? null : Math.round(masteryAvg * 10000) / 100.0);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("courseId", courseId);
+        out.put("chapters", result);
+        out.put("masteryAverage", masteryAvg == null ? null : Math.round(masteryAvg * 10000) / 100.0);
+        return out;
     }
 
     public Map<String, Object> exemptChapter(Long chapterId, Map<String, Object> body, Authentication auth) {
@@ -243,7 +259,11 @@ public class LearningBacklogService {
         jdbc.update("INSERT INTO chapter_unlock_exemptions(chapter_id,course_id,student_id,reason,created_by) VALUES(?,?,?,?,?) " +
                         "ON DUPLICATE KEY UPDATE reason=VALUES(reason), created_by=VALUES(created_by)",
                 chapterId, ch.get("course_id"), num(body.get("studentId")), str(body.get("reason")), auth.getPrincipal());
-        return Map.of("chapterId", chapterId, "studentId", num(body.get("studentId")), "exempt", true);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("chapterId", chapterId);
+        out.put("studentId", num(body.get("studentId")));
+        out.put("exempt", true);
+        return out;
     }
 
     // ===================== L1-14 课堂活动按班统计 + 变更通知 =====================
@@ -268,8 +288,13 @@ public class LearningBacklogService {
         boolean changed = body.containsKey("startedAt") || body.containsKey("closedAt") || body.containsKey("status");
         jdbc.update("UPDATE " + table + " SET teaching_class_id=? WHERE id=?", tcId, id);
         if (changed) {
-            jdbc.update("UPDATE " + table + " SET status=COALESCE(?,status), started_at=COALESCE(?,started_at), closed_at=COALESCE(?,closed_at) WHERE id=?",
-                    body.get("status"), body.get("startedAt"), body.get("closedAt"), id);
+            if ("classroom_rush_activities".equals(table)) {
+                jdbc.update("UPDATE " + table + " SET status=COALESCE(?,status), closed_at=COALESCE(?,closed_at) WHERE id=?",
+                        body.get("status"), body.get("closedAt"), id);
+            } else {
+                jdbc.update("UPDATE " + table + " SET status=COALESCE(?,status), started_at=COALESCE(?,started_at), closed_at=COALESCE(?,closed_at) WHERE id=?",
+                        body.get("status"), body.get("startedAt"), body.get("closedAt"), id);
+            }
             notifyClass(courseId, tcId, "课堂活动变更", "活动「" + str(act.get("title") != null ? act.get("title") : act.get("question")) + "」时间或状态已调整",
                     "/student/courses/" + courseId + "/classroom");
         }
@@ -337,16 +362,22 @@ public class LearningBacklogService {
         int max = Math.max(1, Math.min(ordered.size(), Math.max(1, minutes / 30)));
         List<Long> chosen = ordered.subList(0, max);
         KeyHolder kh = new GeneratedKeyHolder();
-        final Integer finalMinutes = minutes;
+        final int finalMinutes = minutes;
         final String daily = json(buildDailyPlan(chosen, kps, minutes));
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO learning_paths(student_id,course_id,path_name,description,learning_goal,mode,available_minutes_per_day,target_knowledge_point_id,daily_tasks,status,created_at,updated_at) " +
-                    "VALUES(?,?,?,?,?,'GRAPH_CONSTRAINED',?,?,?,'ACTIVE',NOW(),NOW())", Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, sid); ps.setLong(2, courseId); ps.setString(3, "个性化学习路径");
-            ps.setString(4, "按先修关系与每日 " + finalMinutes + " 分钟预算生成");
-            ps.setString(5, str(body.get("goal"))); ps.setInt(6, finalMinutes);
-            ps.setObject(7, targetKp); ps.setString(8, daily); return ps;
+                    "VALUES(?,?,?,?,?,'GRAPH',?,?,?,'ACTIVE',NOW(),NOW())", Statement.RETURN_GENERATED_KEYS);
+            try {
+                ps.setLong(1, sid); ps.setLong(2, courseId); ps.setString(3, "个性化学习路径");
+                ps.setString(4, "按先修关系与每日 " + finalMinutes + " 分钟预算生成");
+                ps.setString(5, str(body.get("goal"))); ps.setInt(6, finalMinutes);
+                ps.setObject(7, targetKp); ps.setString(8, daily);
+                return ps;
+            } catch (SQLException | RuntimeException e) {
+                ps.close();
+                throw e;
+            }
         }, kh);
         Long pathId = kh.getKey().longValue();
         Map<Long, Map<String, Object>> kpMap = new HashMap<>();
@@ -541,4 +572,13 @@ public class LearningBacklogService {
 
     private String str(Object o) { return o == null ? "" : String.valueOf(o); }
     private Long num(Object o) { return o == null ? null : ((Number) o).longValue(); }
+
+    private static LocalDateTime ldt(Object o) {
+        if (o == null) return null;
+        if (o instanceof LocalDateTime l) return l;
+        if (o instanceof java.sql.Timestamp t) return t.toLocalDateTime();
+        if (o instanceof java.sql.Date d) return d.toLocalDate().atStartOfDay();
+        String text = String.valueOf(o);
+        return LocalDateTime.parse(text.contains("T") ? text : text.replace(' ', 'T'));
+    }
 }

@@ -73,4 +73,32 @@ describe('智能组卷弹窗', () => {
       expect.objectContaining({ scope: 'CHAPTER', chapterId: 7 }),
     )
   })
+
+  it('可选区分度阈值随组卷下发，越界拒绝提交', async () => {
+    const wrapper = mount(ExamComposeModal, {
+      props: { open: true, courseId: 1 },
+      global: { stubs },
+    })
+    await flushPromises()
+
+    const input = wrapper.find('input[inputmode="decimal"]')
+    await input.setValue('0.3')
+    await wrapper.find('.modal-stub').findAll('button').at(-1)!.trigger('click')
+    await flushPromises()
+    expect(examApi.autoComposeExamPaper).toHaveBeenCalledWith(
+      expect.objectContaining({ minDiscrimination: 0.3 }),
+    )
+
+    examApi.autoComposeExamPaper.mockClear()
+    const reopened = mount(ExamComposeModal, {
+      props: { open: true, courseId: 1 },
+      global: { stubs },
+    })
+    await flushPromises()
+    await reopened.find('input[inputmode="decimal"]').setValue('2')
+    await reopened.find('.modal-stub').findAll('button').at(-1)!.trigger('click')
+    await flushPromises()
+    expect(examApi.autoComposeExamPaper).not.toHaveBeenCalled()
+    expect(reopened.text()).toContain('-1 到 1')
+  })
 })

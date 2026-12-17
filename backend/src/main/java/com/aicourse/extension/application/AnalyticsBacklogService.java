@@ -141,7 +141,7 @@ public class AnalyticsBacklogService {
         payload.put("periodStart", start.toString()); payload.put("periodEnd", end.toString());
         Map<String, Object> metrics = new LinkedHashMap<>();
         long enrolled = count("SELECT COUNT(*) FROM course_enrollments WHERE course_id=? AND approval_status='APPROVED' AND is_active=1", courseId);
-        long active = count("SELECT COUNT(DISTINCT student_id) FROM learning_records WHERE course_id=? AND created_at>=? AND created_at<=?", courseId, start, end.plusDays(1));
+        long active = count("SELECT COUNT(DISTINCT user_id) FROM learning_records WHERE course_id=? AND created_at>=? AND created_at<=?", courseId, start, end.plusDays(1));
         metrics.put("enrolled", enrolled);
         metrics.put("activeStudents", enrolled == 0 ? "未采集" : active);
         metrics.put("participationRate", enrolled == 0 ? "未采集" : round3((double) active / enrolled));
@@ -149,7 +149,7 @@ public class AnalyticsBacklogService {
         long taskDone = count("SELECT COUNT(*) FROM chapter_item_progress p JOIN chapter_items i ON i.id=p.item_id WHERE i.course_id=? AND p.completed=1 AND p.completed_at>=? AND p.completed_at<=?", courseId, start, end.plusDays(1));
         metrics.put("taskCompletionRate", taskTotal == 0 ? "未采集" : round3((double) taskDone / Math.max(1, enrolled * taskTotal)));
         metrics.put("submissions", count("SELECT COUNT(*) FROM submissions s JOIN tasks t ON t.id=s.task_id WHERE t.course_id=? AND s.submitted_at>=? AND s.submitted_at<=?", courseId, start, end.plusDays(1)));
-        Double avgScore = jdbc.queryForObject("SELECT AVG(total_score) FROM exam_sessions s JOIN exam_papers p ON p.id=s.exam_paper_id WHERE p.course_id=? AND s.submitted_at>=? AND s.submitted_at<=?", Double.class, courseId, start, end.plusDays(1));
+        Double avgScore = jdbc.queryForObject("SELECT AVG(s.total_score) FROM exam_sessions s JOIN exam_papers p ON p.id=s.exam_paper_id WHERE p.course_id=? AND s.submit_time>=? AND s.submit_time<=?", Double.class, courseId, start, end.plusDays(1));
         metrics.put("examAverage", avgScore == null ? "未采集" : round2(avgScore));
         metrics.put("aiCalls", count("SELECT COUNT(*) FROM ai_call_logs WHERE course_id=? AND created_at>=? AND created_at<=?", courseId, start, end.plusDays(1)));
         metrics.put("riskStudents", riskStudents(courseId).size());
@@ -192,7 +192,7 @@ public class AnalyticsBacklogService {
     public Map<String, Object> classAnalytics(Long courseId, Long teachingClassId, Authentication auth) {
         access.assertCanManageCourse(courseId, auth);
         List<Map<String, Object>> students = jdbc.queryForList(
-                "SELECT ce.student_id, u.real_name, ce.final_score, ce.attendance_score, ce.assignment_score, ce.exam_score " +
+                "SELECT ce.student_id, u.full_name, ce.final_score, ce.attendance_score, ce.assignment_score, ce.exam_score " +
                 "FROM course_enrollments ce LEFT JOIN users u ON u.id=ce.student_id " +
                 "WHERE ce.course_id=? AND ce.teaching_class_id=? AND ce.approval_status='APPROVED' AND ce.is_active=1", courseId, teachingClassId);
         Map<String, Map<String, Object>> thresholds = new LinkedHashMap<>();
@@ -209,10 +209,17 @@ public class AnalyticsBacklogService {
             s.put("riskLevel", level);
             if ("CRITICAL".equals(level)) criticalCount++; else if ("WARN".equals(level)) warnCount++; else low++;
         }
-        return Map.of("courseId", courseId, "teachingClassId", teachingClassId, "studentCount", students.size(),
-                "average", students.stream().filter(s -> s.get("final_score") != null).mapToDouble(s -> ((Number) s.get("final_score")).doubleValue()).average().orElse(Double.NaN),
-                "riskSummary", Map.of("OK", low, "WARN", warnCount, "CRITICAL", criticalCount, "NO_DATA", missing),
-                "thresholds", thresholds, "students", students);
+        Double avg = students.stream().filter(s -> s.get("final_score") != null)
+                .mapToDouble(s -> ((Number) s.get("final_score")).doubleValue()).average().stream().boxed().findFirst().orElse(null);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("courseId", courseId);
+        out.put("teachingClassId", teachingClassId);
+        out.put("studentCount", students.size());
+        out.put("average", avg);
+        out.put("riskSummary", Map.of("OK", low, "WARN", warnCount, "CRITICAL", criticalCount, "NO_DATA", missing));
+        out.put("thresholds", thresholds);
+        out.put("students", students);
+        return out;
     }
 
     @Transactional
@@ -362,7 +369,7 @@ public class AnalyticsBacklogService {
         Map<String, Object> act = jdbc.queryForList("SELECT course_id FROM classroom_rush_activities WHERE id=?", rushId).stream().findFirst()
                 .orElseThrow(() -> new BusinessException("抢答不存在"));
         access.assertCanManageCourse(((Number) act.get("course_id")).longValue(), auth);
-        return jdbc.queryForList("SELECT r.*, u.real_name FROM classroom_rush_participants r LEFT JOIN users u ON u.id=r.student_id WHERE r.activity_id=? ORDER BY r.round,r.rank_no", rushId);
+        return jdbc.queryForList("SELECT r.*, u.full_name FROM classroom_rush_participants r LEFT JOIN users u ON u.id=r.student_id WHERE r.activity_id=? ORDER BY r.round,r.rank_no", rushId);
     }
 
     @Transactional
@@ -448,7 +455,7 @@ public class AnalyticsBacklogService {
                 courseId, auth.getPrincipal(), num(body.get("resourceId")), num(body.get("knowledgePointId")));
         Long clicks = jdbc.queryForObject("SELECT COUNT(*) FROM resource_recommendation_clicks WHERE course_id=? AND resource_id=?",
                 Long.class, courseId, num(body.get("resourceId")));
-        return Map.of("clicked", true, "resourceClicks", clicks == null ? 0 : clicks);
+        return Map.of("clicked", true, "resourceClicks", clicks == null ? Long.valueOf(0L) : clicks);
     }
 
     // ===================== L2-19 题库区分度 =====================

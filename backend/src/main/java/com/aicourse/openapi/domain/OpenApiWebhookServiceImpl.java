@@ -208,7 +208,7 @@ public class OpenApiWebhookServiceImpl
 
     private void insertDelivery(OpenApiWebhook hook, String eventType, String payloadJson) {
         OpenApiWebhookDelivery delivery = new OpenApiWebhookDelivery();
-        delivery.setTenantId(hook.getTenantId() == null ? DEFAULT_TENANT_ID : hook.getTenantId());
+        delivery.setTenantId(hook.getTenantId() == null ? Long.valueOf(DEFAULT_TENANT_ID) : hook.getTenantId());
         delivery.setWebhookId(hook.getId());
         delivery.setEventType(eventType);
         delivery.setPayload(envelope(eventType, payloadJson));
