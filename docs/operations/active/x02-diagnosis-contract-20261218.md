@@ -83,7 +83,7 @@
 
 | 任务 | 交付 | 验收 |
 | --- | --- | --- |
-| X-02-1 统一题目—知识点口径 | 明确 `question_knowledge_points` 与题目 JSON 的优先级/回退；修正错题分组/掌握度/路径的不一致，补测试 | 同一题在教学/路径/错题三处知识点集合一致；旧数据兼容，无匹配时显式未匹配而非静默伪造 |
+| X-02-1 统一题目—知识点口径 | 明确 `question_knowledge_points` 与题目 JSON 的优先级/回退；修正错题分组/掌握度/路径的不一致，补测试 | **已完成（2026-12-18）**：`WrongQuestionServiceImpl` 与 `KnowledgeMasteryComponent` 统一为“显式绑定优先、无绑定才回退题目 JSON”；绑定存在但课程不符/已删时不回退旧名称；新增 2 例测试（显式优先、无绑定兼容）。`mvn -Dtest=WrongQuestionKnowledgePointMappingTest,... test` 47 passed |
 | X-02-2 诊断 VO 与只读服务 | 新增/扩展诊断组件输出 `DiagnosisResult`；复用 `KnowledgeMasteryComponent` 证据优先级；补单测 | 无证据返回 `UNASSESSED`/`score=null`；每条结论含 `evidenceRefs`；权限测试通过 |
 | X-02-3 错误归因与先修路径 | 首期确定性归因码 + 直接先修边/路径；未评估节点显式标记；LLM 仅候选且有标记 | 真实样本每条归因能追到作答/错题记录；无证据不产生错因；不会把 LOW 风险当学霸 |
 | X-02-4 补救与再测 | 目标知识点绑定动作/加练/再测；记录前后掌握度；教师干预关闭可引用再测证据 | 样本学生“诊断→补救→再测”可复算；加练题目不足时明确提示，不随机冒充 |

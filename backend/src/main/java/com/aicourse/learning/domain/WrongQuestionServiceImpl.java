@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.assessment.model.Question;
+import com.aicourse.assessment.model.QuestionKnowledgePoint;
+import com.aicourse.assessment.infrastructure.QuestionKnowledgePointMapper;
 import com.aicourse.learning.model.WrongQuestion;
 import com.aicourse.shared.web.exception.BusinessException;
 import com.aicourse.knowledge.infrastructure.KnowledgePointMapper;
@@ -23,6 +25,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,10 +58,22 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
      */
     private final KnowledgePointMapper knowledgePointMapper;
 
+    /** 显式题目-知识点绑定（与掌握度组件同口径，优先于题目名称 JSON）。 */
+    private final QuestionKnowledgePointMapper questionKnowledgePointMapper;
+
+    /** 兼容既有单测构造：无显式绑定 Mapper 时回退题目名称 JSON。 */
     public WrongQuestionServiceImpl(QuestionService questionService,
                                     KnowledgePointMapper knowledgePointMapper) {
+        this(questionService, knowledgePointMapper, null);
+    }
+
+    @Autowired
+    public WrongQuestionServiceImpl(QuestionService questionService,
+                                    KnowledgePointMapper knowledgePointMapper,
+                                    QuestionKnowledgePointMapper questionKnowledgePointMapper) {
         this.questionService = questionService;
         this.knowledgePointMapper = knowledgePointMapper;
+        this.questionKnowledgePointMapper = questionKnowledgePointMapper;
     }
 
     /**
@@ -290,11 +305,13 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
         // 按知识点名称分组：一道题可关联多个知识点，故会同时出现在多个分组中
         Map<String, List<WrongQuestion>> grouped = new LinkedHashMap<>();
         Map<Long, Question> questionById = loadQuestionsById(wrongQuestions);
+        Map<Long, List<String>> namesByQuestion = resolveQuestionKnowledgePointNames(questionById.values(), courseId);
         for (WrongQuestion wq : wrongQuestions) {
             Question question = questionById.get(wq.getQuestionId());
             // 补齐派生展示字段（题干/选项/答案/知识点名，见 P2-6），否则分组内的题目项字段全为空
             WrongQuestionSnapshotUtil.fillFromQuestion(wq, question);
-            for (String kpName : extractKnowledgePointNames(question)) {
+            for (String kpName : namesByQuestion.getOrDefault(wq.getQuestionId(),
+                    extractKnowledgePointNames(question))) {
                 grouped.computeIfAbsent(kpName, k -> new ArrayList<>()).add(wq);
             }
         }
@@ -323,9 +340,11 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
         }
 
         Map<Long, Question> questionById = loadQuestionsById(wrongQuestions);
+        Map<Long, List<String>> namesByQuestion = resolveQuestionKnowledgePointNames(questionById.values(), courseId);
         Map<String, List<WrongQuestion>> grouped = new LinkedHashMap<>();
         for (WrongQuestion wq : wrongQuestions) {
-            for (String kpName : extractKnowledgePointNames(questionById.get(wq.getQuestionId()))) {
+            for (String kpName : namesByQuestion.getOrDefault(wq.getQuestionId(),
+                    extractKnowledgePointNames(questionById.get(wq.getQuestionId())))) {
                 grouped.computeIfAbsent(kpName, key -> new ArrayList<>()).add(wq);
             }
         }
@@ -355,6 +374,65 @@ public class WrongQuestionServiceImpl extends ServiceImpl<WrongQuestionMapper, W
                         .reversed()
                         .thenComparing(com.aicourse.knowledge.model.KnowledgeProfileVO::getKnowledgePointName))
                 .toList();
+    }
+
+    /**
+     * 解析题目关联知识点名称：显式绑定表优先，无绑定记录时才回退题目 JSON。
+     *
+     * <p>口径与 {@link KnowledgeMasteryComponent} 一致：只要某题存在显式绑定记录，
+     * 即使指向的知识点已不可用也不回退历史名称，避免同一题在掌握度与错题分组里
+     * 出现两套知识点集合。</p>
+     */
+    private Map<Long, List<String>> resolveQuestionKnowledgePointNames(Collection<Question> questions,
+                                                                       Long courseId) {
+        if (questionKnowledgePointMapper == null || questions == null || questions.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> questionIds = questions.stream()
+                .filter(Objects::nonNull)
+                .map(Question::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (questionIds.isEmpty()) {
+            return Map.of();
+        }
+        List<QuestionKnowledgePoint> bindings = questionKnowledgePointMapper.selectList(
+                new LambdaQueryWrapper<QuestionKnowledgePoint>()
+                        .in(QuestionKnowledgePoint::getQuestionId, questionIds));
+        Map<Long, List<Long>> pointIdsByQuestion = new HashMap<>();
+        Set<Long> allPointIds = new HashSet<>();
+        for (QuestionKnowledgePoint binding : bindings) {
+            if (binding == null || binding.getQuestionId() == null
+                    || binding.getKnowledgePointId() == null) {
+                continue;
+            }
+            pointIdsByQuestion.computeIfAbsent(binding.getQuestionId(), k -> new ArrayList<>())
+                    .add(binding.getKnowledgePointId());
+            allPointIds.add(binding.getKnowledgePointId());
+        }
+        if (pointIdsByQuestion.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, KnowledgePoint> pointById = knowledgePointMapper.selectBatchIds(allPointIds).stream()
+                .filter(Objects::nonNull)
+                .filter(p -> p.getId() != null)
+                .filter(p -> courseId == null || courseId.equals(p.getCourseId()))
+                .collect(Collectors.toMap(KnowledgePoint::getId, p -> p, (a, b) -> a));
+        Map<Long, List<String>> result = new HashMap<>();
+        for (Map.Entry<Long, List<Long>> entry : pointIdsByQuestion.entrySet()) {
+            List<String> names = entry.getValue().stream()
+                    .map(pointById::get)
+                    .filter(Objects::nonNull)
+                    .map(KnowledgePoint::getName)
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .distinct()
+                    .toList();
+            result.put(entry.getKey(), names);
+        }
+        return result;
     }
 
     /** 知识点名称 → 知识点ID（一次批量查询，避免逐组查询造成 N+1）。 */
