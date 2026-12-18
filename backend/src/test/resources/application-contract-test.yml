@@ -209,6 +209,7 @@ spring:
         - classpath:db/migration/V85__knowledge_graph_candidates_and_versions.sql
         - classpath:db/migration/V86__ai_call_log_fallback_attribution.sql
         - classpath:db/migration/V87__ai_call_log_retrieval_evidence.sql
+        - classpath:db/migration/V88__ai_call_log_prompt_version.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

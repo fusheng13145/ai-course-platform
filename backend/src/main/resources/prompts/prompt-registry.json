@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18",
+  "convention": "语义版本：主版本=输出契约/防幻觉约束不兼容变更；次版本=新增规则或上下文段；修订=措辞修正。任何版本变更须附 X-03 评测回归结果。",
+  "prompts": [
+    {
+      "key": "rag",
+      "version": "1.0.0",
+      "source": "AiRagComponent.ragAsk",
+      "description": "课程知识库 RAG 问答（引擎证据 + 图谱知识点接地）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：严格依据课程资料回答，资料不足须明确说明，不编造。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "qa_stream",
+      "version": "1.0.0",
+      "source": "AiDialogueComponent.streamChat",
+      "description": "流式问答（课程资料接地 + 可选助手人设）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：优先依据检索课程资料回答，超出资料范围须明确说明。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "question",
+      "version": "1.0.0",
+      "source": "AiDialogueComponent.generateQuestion / AiStructuredComponent",
+      "description": "AI 出题（JSON 固定键 content/options/correctAnswers/explanation/score）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：课程范围内出题、固定 JSON 键、不得超纲。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "chat",
+      "version": "1.0.0",
+      "source": "AiDialogueComponent.chat",
+      "description": "单轮/多轮对话与继续对话",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：透传历史前逐条中和 user 注入，输出统一清洗。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "content",
+      "version": "1.0.0",
+      "source": "AiDialogueComponent.generateContent / generateSummary",
+      "description": "写作纠错/润色/评语润色与内容摘要",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：保留原意、按类型输出、评语不改变评价强度。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "plagiarism",
+      "version": "1.0.0",
+      "source": "AiDialogueComponent.checkPlagiarism",
+      "description": "文本相似度/查重分析",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：返回相似百分比与重复内容分析。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "recommend",
+      "version": "1.0.0",
+      "source": "AiStructuredComponent",
+      "description": "学习推荐/路径推荐（结构化 JSON）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：结构化推荐输出。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "extract_graph",
+      "version": "1.0.0",
+      "source": "AiStructuredComponent",
+      "description": "知识点/图谱候选抽取（结构化 JSON）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：按给定 schema 抽取知识点与关系候选。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    },
+    {
+      "key": "analyze",
+      "version": "1.0.0",
+      "source": "AiStructuredComponent",
+      "description": "学情/作答分析（结构化 JSON）",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：基于课程证据输出分析 JSON。", "x03Regression": "待补（本轮未改提示词内容）"}
+      ]
+    }
+  ]
+}

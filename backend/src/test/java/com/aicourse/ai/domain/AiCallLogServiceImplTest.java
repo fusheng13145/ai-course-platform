@@ -100,6 +100,22 @@ class AiCallLogServiceImplTest {
     }
 
     @Test
+    @DisplayName("record 携带 prompt_key/prompt_version 落库")
+    void record_persistsPromptVersion() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4178L, "QA_ASK", "ollama", "qwen2.5:7b-instruct",
+                10L, "x", 20L, true, null, "trace-1", false, null,
+                "ENGINE", 5, "[\"76\"]", "rag", "1.0.0");
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper).insert(captor.capture());
+        assertEquals("rag", captor.getValue().getPromptKey());
+        assertEquals("1.0.0", captor.getValue().getPromptVersion());
+    }
+
+@Test
     @DisplayName("record 携带检索证据 trace 落库：mode/sourceCount/sourceIdsJson；超长截断 1024")
     void record_persistsRetrievalEvidence() {
         when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);

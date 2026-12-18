@@ -202,7 +202,8 @@ class DemoSeedMigrationIsolationTest {
             // V85（2026-12-18）：图谱候选隔离区/审核批次/发布版本（新表，X-01）
             "V85__knowledge_graph_candidates_and_versions.sql",
             "V86__ai_call_log_fallback_attribution.sql",
-            "V87__ai_call_log_retrieval_evidence.sql");
+            "V87__ai_call_log_retrieval_evidence.sql",
+            "V88__ai_call_log_prompt_version.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

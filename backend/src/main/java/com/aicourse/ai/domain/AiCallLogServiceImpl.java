@@ -85,6 +85,18 @@ public class AiCallLogServiceImpl implements AiCallLogService {
                        boolean success, String errorMsg, String traceId,
                        boolean fallbackUsed, String fallbackReason,
                        String retrievalMode, Integer sourceCount, String sourceIdsJson) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId, fallbackUsed, fallbackReason,
+                retrievalMode, sourceCount, sourceIdsJson, null, null);
+    }
+
+    @Override
+    public void record(Long userId, Long courseId, String scene, String provider, String model,
+                       long promptTokens, String outputText, long durationMs,
+                       boolean success, String errorMsg, String traceId,
+                       boolean fallbackUsed, String fallbackReason,
+                       String retrievalMode, Integer sourceCount, String sourceIdsJson,
+                       String promptKey, String promptVersion) {
         try {
             AiCallLog callLog = new AiCallLog();
             callLog.setUserId(userId);
@@ -98,6 +110,8 @@ public class AiCallLogServiceImpl implements AiCallLogService {
             callLog.setRetrievalMode(trimToNull(retrievalMode));
             callLog.setSourceCount(sourceCount == null ? null : Math.max(0, sourceCount));
             callLog.setSourceIdsJson(truncateTo(sourceIdsJson, SOURCE_IDS_MAX));
+            callLog.setPromptKey(trimToNull(promptKey));
+            callLog.setPromptVersion(trimToNull(promptVersion));
             callLog.setPromptTokens(toInt(promptTokens));
             callLog.setCompletionTokens(toInt(aiQuotaService.estimateTokens(outputText)));
             callLog.setDurationMs(toInt(durationMs));

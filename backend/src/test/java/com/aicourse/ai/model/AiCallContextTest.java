@@ -81,6 +81,18 @@ class AiCallContextTest {
     }
 
     @Test
+    @DisplayName("prompt 版本挂接后随快照复制")
+    void attachPrompt_isCapturedInSnapshot() {
+        AiCallContext.run(9L, 4178L, "QA_STREAM", () -> {
+            AiCallContext.attachPrompt("qa_stream", "1.0.0");
+            AiCallContext.Snapshot snapshot = AiCallContext.capture();
+            assertEquals("qa_stream", snapshot.promptKey());
+            assertEquals("1.0.0", snapshot.promptVersion());
+            return null;
+        });
+    }
+
+@Test
     @DisplayName("检索证据为空列表时记录空 JSON 与 0 来源")
     void attachEvidence_emptyList() {
         AiCallContext.run(9L, 4178L, "QA_ASK", () -> {

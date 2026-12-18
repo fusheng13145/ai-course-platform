@@ -9,6 +9,7 @@ import com.aicourse.ai.domain.AiCallLogService;
 import com.aicourse.ai.model.QaSourceVO;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import com.aicourse.ai.domain.llm.PromptRegistry;
 import com.aicourse.ai.domain.llm.StructuredOutputValidator;
 import com.aicourse.ai.infrastructure.llm.LLMRoutingTrace;
 import lombok.extern.slf4j.Slf4j;
@@ -171,18 +172,18 @@ public class AiCoreComponent {
         } catch (Exception e) {
             log.error("AI相关操作失败: {}", e.getMessage(), e);
             recordAiFailure(type);
-            logCall(inputTokens, null, startedNanos, false, e.getMessage());
+            logCall(type, inputTokens, null, startedNanos, false, e.getMessage());
             throw e;
         }
         // 空响应单独在 try 之外判定并计入一次失败：放进 try 里会被下面的兜底 catch 再记一遍，
         // 失败率与 ai_call_logs 都会翻倍。
         if (sanitized == null || sanitized.isBlank()) {
             recordAiFailure(type);
-            logCall(inputTokens, null, startedNanos, false, "上游未返回可用正文");
+            logCall(type, inputTokens, null, startedNanos, false, "上游未返回可用正文");
             throw new LLMUnavailableException(LLMUnavailableException.Kind.EMPTY_RESPONSE,
                     "大模型未返回可用正文（供应商 [" + providerName() + "] 返回空内容）");
         }
-        logCall(inputTokens, sanitized, startedNanos, true, null);
+        logCall(type, inputTokens, sanitized, startedNanos, true, null);
         return sanitized;
     }
 
@@ -223,7 +224,7 @@ public class AiCoreComponent {
                 }
                 if (attempt >= retries) {
                     recordAiFailure(type);
-                    logCall(inputTokens, null, startedNanos, false,
+                    logCall(type, inputTokens, null, startedNanos, false,
                             "结构化输出校验失败：" + validated.error());
                     failureRecorded = true;
                     throw new LLMUnavailableException(LLMUnavailableException.Kind.EMPTY_RESPONSE,
@@ -239,19 +240,19 @@ public class AiCoreComponent {
             if (!failureRecorded) {
                 log.error("AI相关操作失败: {}", e.getMessage(), e);
                 recordAiFailure(type);
-                logCall(inputTokens, null, startedNanos, false, e.getMessage());
+                logCall(type, inputTokens, null, startedNanos, false, e.getMessage());
             }
             throw e;
         }
         if (result == null) {
             // 供应商侧 null 只可能是「未返回可用正文」（未配置已在方法开头抛出），同样只记一次失败
             recordAiFailure(type);
-            logCall(inputTokens, null, startedNanos, false, "上游返回空响应");
+            logCall(type, inputTokens, null, startedNanos, false, "上游返回空响应");
             throw new LLMUnavailableException(LLMUnavailableException.Kind.EMPTY_RESPONSE,
                     "大模型返回空响应（供应商 [" + providerName() + "]）");
         }
         String sanitized = promptGuard.sanitizeOutput(result);
-        logCall(inputTokens, sanitized, startedNanos, true, null);
+        logCall(type, inputTokens, sanitized, startedNanos, true, null);
         return sanitized;
     }
 
@@ -277,7 +278,8 @@ public class AiCoreComponent {
      * @param success      是否拿到可用输出
      * @param errorMsg     失败原因（可空）
      */
-    private void logCall(long promptTokens, String outputText, long startedNanos, boolean success, String errorMsg) {
+    private void logCall(String type, long promptTokens, String outputText,
+                         long startedNanos, boolean success, String errorMsg) {
         AiCallContext ctx = AiCallContext.get();
         if (ctx == null || aiCallLogService == null) {
             return;
@@ -290,10 +292,14 @@ public class AiCoreComponent {
                 ? trace.actualModel() : providerModel();
         boolean fallbackUsed = trace != null && trace.fallbackUsed();
         String fallbackReason = trace != null ? trace.fallbackReason() : null;
+        String promptKey = ctx.getPromptKey() != null ? ctx.getPromptKey() : type;
+        String promptVersion = ctx.getPromptVersion() != null
+                ? ctx.getPromptVersion() : PromptRegistry.current(promptKey).version();
         aiCallLogService.record(ctx.getUserId(), ctx.getCourseId(), ctx.getScene(),
                 actualProvider, actualModel, promptTokens, outputText, durationMs, success, errorMsg,
                 ctx.getTraceId(), fallbackUsed, fallbackReason,
-                ctx.getRetrievalMode(), ctx.getSourceCount(), ctx.getSourceIdsJson());
+                ctx.getRetrievalMode(), ctx.getSourceCount(), ctx.getSourceIdsJson(),
+                promptKey, promptVersion);
     }
 
     private LLMRoutingTrace consumeTrace() {
@@ -448,7 +454,8 @@ public class AiCoreComponent {
                 aiCallLogService.record(callInfo.userId(), callInfo.courseId(), callInfo.scene(),
                         finalProvider, finalModel, inputTokens, success ? outputText : null,
                         durationMs, success, errorMsg, callInfo.traceId(), fallbackUsed, fallbackReason,
-                        callInfo.retrievalMode(), callInfo.sourceCount(), callInfo.sourceIdsJson());
+                        callInfo.retrievalMode(), callInfo.sourceCount(), callInfo.sourceIdsJson(),
+                        callInfo.promptKey(), callInfo.promptVersion());
             } catch (Exception e) {
                 log.debug("流式 AI 调用落库失败（不影响主流程）: scene={}, err={}",
                         callInfo.scene(), e.getMessage());

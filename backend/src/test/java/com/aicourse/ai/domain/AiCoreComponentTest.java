@@ -146,7 +146,7 @@ private static final String SCHEMA =
         verify(llmProvider, times(2)).completeJson(any(), anyDouble(), anyString());
         verify(aiCallLogService).record(any(), any(), eq("exam_gen"), any(), any(), anyLong(),
                 any(), anyLong(), eq(true), isNull(), any(), eq(false), isNull(),
-                isNull(), isNull(), isNull());
+                isNull(), isNull(), isNull(), eq("exam_gen"), eq("unregistered"));
     }
 
     @Test
@@ -167,7 +167,7 @@ private static final String SCHEMA =
                 .tag("type", "exam_gen").counter().count());
         verify(aiCallLogService).record(any(), any(), eq("exam_gen"), any(), any(), anyLong(),
                 isNull(), anyLong(), eq(false), contains("结构化输出校验失败"), any(), eq(false), isNull(),
-                isNull(), isNull(), isNull());
+                isNull(), isNull(), isNull(), eq("exam_gen"), eq("unregistered"));
     }
 
 @Test
@@ -198,7 +198,7 @@ private static final String SCHEMA =
         // 落库在异步线程执行，用 timeout 轮询等待；成功记录：原文累计用于 completion 估算、无错误信息
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
                 any(), any(), anyLong(), eq("你好"), anyLong(), eq(true), isNull(), eq("trace-stream-1"),
-                eq(false), isNull(), isNull(), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
@@ -212,7 +212,7 @@ private static final String SCHEMA =
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
                 any(), any(), anyLong(), isNull(), anyLong(), eq(false), eq("上游网关 5xx"),
-                eq("trace-stream-1"), eq(false), isNull(), isNull(), isNull(), isNull());
+                eq("trace-stream-1"), eq(false), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
@@ -225,7 +225,7 @@ private static final String SCHEMA =
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
                 any(), any(), anyLong(), isNull(), anyLong(), eq(false), contains("cancel"),
-                eq("trace-stream-1"), eq(false), isNull(), isNull(), isNull(), isNull());
+                eq("trace-stream-1"), eq(false), isNull(), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
@@ -239,6 +239,6 @@ private static final String SCHEMA =
         // 快照缺失时终止回调直接短路，异步落库根本不会发生
         verify(aiCallLogService, never()).record(any(), any(), any(), any(), any(),
                 anyLong(), any(), anyLong(), anyBoolean(), any(), any(), anyBoolean(), any(),
-                any(), any(), any());
+                any(), any(), any(), any(), any());
     }
 }

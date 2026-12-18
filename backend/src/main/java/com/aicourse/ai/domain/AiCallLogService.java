@@ -90,6 +90,21 @@ public interface AiCallLogService {
     }
 
     /**
+     * 记录一次 AI 调用并携带 prompt 版本登记（X-06-1）。
+     * <p>默认实现丢弃 prompt 字段，生产实现应覆写并落库（prompt_key/prompt_version）。</p>
+     */
+    default void record(Long userId, Long courseId, String scene, String provider, String model,
+                        long promptTokens, String outputText, long durationMs,
+                        boolean success, String errorMsg, String traceId,
+                        boolean fallbackUsed, String fallbackReason,
+                        String retrievalMode, Integer sourceCount, String sourceIdsJson,
+                        String promptKey, String promptVersion) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId, fallbackUsed, fallbackReason,
+                retrievalMode, sourceCount, sourceIdsJson);
+    }
+
+    /**
      * 管理端统计：最近 {@code days} 天的 AI 用量（按课程聚合 + 总览）。
      *
      * <p>返回结构：{@code rangeDays / since / until / note / totalCalls / totalTokens /

@@ -1930,6 +1930,8 @@ CREATE TABLE ai_call_logs (
     retrieval_mode VARCHAR(32) NULL COMMENT '检索模式：ENGINE / LOCAL / NONE；非检索场景为空',
     source_count INT NULL COMMENT '本次检索命中的来源数（含文档片段与图谱知识点）；非检索场景为空',
     source_ids_json VARCHAR(1024) NULL COMMENT '来源 ID 列表 JSON（最多 20 个，截断 1024 字符）',
+    prompt_key VARCHAR(64) NULL COMMENT '提示词登记键（对应 prompts/prompt-registry.json）',
+    prompt_version VARCHAR(32) NULL COMMENT '提示词语义版本（如 1.0.0）',
     prompt_tokens INT NOT NULL DEFAULT 0 COMMENT '输入 token 估算（1 token≈1.5 字符，与 AiQuotaService 同口径）',
     completion_tokens INT NOT NULL DEFAULT 0 COMMENT '输出 token 估算',
     duration_ms INT NULL COMMENT 'AI 调用耗时(ms)；未计时为空',

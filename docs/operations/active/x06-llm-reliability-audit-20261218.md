@@ -30,7 +30,7 @@
 
 | 编号 | 任务 | 交付/落点 | 验收 |
 | --- | --- | --- | --- |
-| X-06-1 | prompt 版本登记设计：为每个业务场景定义 `prompt_key` + 语义版本 + 变更记录，调用上下文透传并写入调用日志（迁移与字段待评审后再改） | 设计说明 + 变更记录约定；Phase C 落库（预计 V85+ 迁移，不得直接改旧迁移） | 同一场景可查当前版本；每次调用可回放对应 prompt 版本；变更需附 X-03 回归结果 |
+| X-06-1 | prompt 版本登记设计：为每个业务场景定义 `prompt_key` + 语义版本 + 变更记录，调用上下文透传并写入调用日志（迁移与字段待评审后再改） | **已完成第一版（2026-12-18）**：`prompts/prompt-registry.json` 登记 9 个核心 key/版本/变更记录；`PromptRegistry` 查询；V88 新增 `ai_call_logs.prompt_key/prompt_version`；`AiCoreComponent` 同步/结构化与 `streamChat` 流式落库；真实 QA 调用验证 `prompt_key=rag/prompt_version=1.0.0`；见 `x06-prompt-registry-20261218.md` | 同一场景可查当前版本（已满足）；每次调用可按 key/version 定位登记版本（已满足）；提示词全文快照归档与变更附 X-03 回归结果仍待后续补齐（本轮未改提示词内容） |
 | X-06-2 | 结构化输出统一校验：在统一出口解析 JSON 并按调用方 schema 校验；失败有界重试/降级/明确错误，不落脏数据 | **已完成第一版（2026-12-18）**：`StructuredOutputValidator` + `AiCoreComponent.callLlm`（默认重试 1 次、最终 `EMPTY_RESPONSE/503`）；见 `x06-structured-output-fallback-20261218.md` | 非法 JSON/缺字段用例被拦截；有重试上限与失败日志；原有调用方回归通过（待全量回归） |
 | X-06-3 | 降级归因可观测：记录实际 provider/model、是否回落、回落原因；`trace_id` 关联检索模式/来源数与证据 ID | **已完成第一版（2026-12-18）**：`LLMRoutingTrace` + `RoutingLLMProvider` 同步/结构化/流式归因；V86 `fallback_used/fallback_reason`、V87 `retrieval_mode/source_count/source_ids_json` 已应用；`ragAsk/streamChat/generateQuestion` 挂接检索证据；真实 QA 调用验证 `mode=ENGINE/sources=5/实际模型=ollama qwen2.5:7b-instruct` 落库；见 `x06-structured-output-fallback-20261218.md` | 真实触发 Ollama 回落时日志记实际目标与原因（单测已覆盖；当前本机默认 provider=ollama）；按 trace 可还原“检索→生成→降级”链路（已真实 QA 验证）；云端 402 回落真实演练留待 X-06-4 |
 | X-06-4 | 降级与故障演练：覆盖 401/402/429/超时/空响应/主供应商未配置/流式中断，记录用户可见提示与恢复时间 | 演练脚本/记录（放 `logs/test-runs/` 与文档索引） | 上游故障不裸抛 5xx/空白；回落记录完整；演练可复跑 |
@@ -38,8 +38,8 @@
 
 ## 4. 边界与不可宣称
 
-- 当前完成 Phase A 审计 + Phase C 第一版（X-06-2 结构化输出校验/重试、X-06-3 调用级降级归因、检索证据 trace 与 V86/V87 字段）；X-06 仍为**进行中**，不得宣称“LLM 可靠性已达标/降级演练已通过”。
-- X-06-1 prompt 版本、X-06-4 降级演练、X-06-5 成本/延迟/成功率阈值仍未完成，后续批次继续。
+- 当前完成 Phase A 审计 + Phase C 第一版（X-06-1 prompt 版本登记与日志字段、X-06-2 结构化输出校验/重试、X-06-3 调用级降级归因/检索证据 trace 与 V86/V87/V88 字段）；X-06 仍为**进行中**，不得宣称“LLM 可靠性已达标/降级演练已通过”。
+- X-06-1 的提示词全文快照归档与 X-03 回归附注、X-06-4 降级演练、X-06-5 成本/延迟/成功率阈值仍未完成，后续批次继续。
 - `ai_call_logs` 自 2026-10-13 起才有数据，历史调用不可回填；新增字段的统计需注明起算时间。
 - 成本为按当前单价估算值，不是财务结算数据；未配价模型继续返回 null，不用 0 冒充免费。
 - 本次未改 Java 代码，审计依据为源码静态核对；后续改调用链须按后端全量门禁验证。

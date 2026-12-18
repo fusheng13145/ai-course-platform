@@ -34,6 +34,9 @@ public final class AiCallContext {
     private String retrievalMode;
     private Integer sourceCount;
     private String sourceIdsJson;
+    /** prompt 版本登记（X-06-1）：未显式挂接时由调用方 type 反查登记表。 */
+    private String promptKey;
+    private String promptVersion;
 
     private AiCallContext(Long userId, Long courseId, String scene, String traceId) {
         this.userId = userId;
@@ -54,15 +57,22 @@ public final class AiCallContext {
      * 快照把「归属三元组 + traceId」从 Tomcat 线程显式搬运到流终止回调，是流式调用落库的唯一归属来源。</p>
      */
     public record Snapshot(Long userId, Long courseId, String scene, String traceId,
-                           String retrievalMode, Integer sourceCount, String sourceIdsJson) {
+                           String retrievalMode, Integer sourceCount, String sourceIdsJson,
+                           String promptKey, String promptVersion) {
         /** 兼容旧测试/旧调用方的三参构造：traceId 缺失时按 null 处理。 */
         public Snapshot(Long userId, Long courseId, String scene) {
-            this(userId, courseId, scene, null, null, null, null);
+            this(userId, courseId, scene, null, null, null, null, null, null);
         }
 
-        /** 兼容旧调用方的四参构造：无检索证据。 */
+        /** 兼容旧调用方的四参构造：无检索证据与 prompt 版本。 */
         public Snapshot(Long userId, Long courseId, String scene, String traceId) {
-            this(userId, courseId, scene, traceId, null, null, null);
+            this(userId, courseId, scene, traceId, null, null, null, null, null);
+        }
+
+        /** 兼容 V87 时期的七参构造：无 prompt 版本。 */
+        public Snapshot(Long userId, Long courseId, String scene, String traceId,
+                        String retrievalMode, Integer sourceCount, String sourceIdsJson) {
+            this(userId, courseId, scene, traceId, retrievalMode, sourceCount, sourceIdsJson, null, null);
         }
     }
 
@@ -73,7 +83,20 @@ public final class AiCallContext {
     public static Snapshot capture() {
         AiCallContext ctx = HOLDER.get();
         return ctx == null ? null : new Snapshot(ctx.userId, ctx.courseId, ctx.scene, ctx.traceId,
-                ctx.retrievalMode, ctx.sourceCount, ctx.sourceIdsJson);
+                ctx.retrievalMode, ctx.sourceCount, ctx.sourceIdsJson, ctx.promptKey, ctx.promptVersion);
+    }
+
+    /**
+     * 挂接本次调用命中的 prompt 版本登记（X-06-1）。未显式挂接时由 {@code AiCoreComponent}
+     * 按调用方 type 反查登记表；流式路径需在 {@link #capture()} 之前调用。
+     */
+    public static void attachPrompt(String promptKey, String promptVersion) {
+        AiCallContext ctx = HOLDER.get();
+        if (ctx == null) {
+            return;
+        }
+        ctx.promptKey = promptKey;
+        ctx.promptVersion = promptVersion;
     }
 
     /**
@@ -197,5 +220,13 @@ public final class AiCallContext {
 
     public String getSourceIdsJson() {
         return sourceIdsJson;
+    }
+
+    public String getPromptKey() {
+        return promptKey;
+    }
+
+    public String getPromptVersion() {
+        return promptVersion;
     }
 }

@@ -2,6 +2,7 @@ package com.aicourse.ai.domain;
 
 import com.aicourse.shared.web.ApiCode;
 import com.aicourse.shared.web.ContractPaths;
+import com.aicourse.ai.domain.llm.PromptRegistry;
 import com.aicourse.ai.model.AiCallContext;
 import com.aicourse.ai.domain.AiAssistantRuntime;
 import com.aicourse.knowledge.model.KnowledgePoint;
@@ -288,7 +289,8 @@ public class AiDialogueComponent {
         messages.add(Map.of("role", "user", "content", safeQuestion));
         core.recordAiToken("chat", core.estimateInputTokens(messages));
 
-        // X-06-3：检索证据挂到当前归属上下文，随下方 capture() 快照带到流式调用日志
+        // X-06-1：提示词版本登记；X-06-3：检索证据挂到当前归属上下文，随下方 capture() 快照带到流式调用日志
+        AiCallContext.attachPrompt("qa_stream", PromptRegistry.current("qa_stream").version());
         List<String> sourceIds = new ArrayList<>();
         for (QaSourceVO source : sources) {
             if (source != null && source.getDocumentId() != null) {

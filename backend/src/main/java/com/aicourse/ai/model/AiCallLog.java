@@ -67,6 +67,14 @@ public class AiCallLog {
     @TableField("source_ids_json")
     private String sourceIdsJson;
 
+    /** 提示词登记键（X-06-1） */
+    @TableField("prompt_key")
+    private String promptKey;
+
+    /** 提示词语义版本（如 1.0.0） */
+    @TableField("prompt_version")
+    private String promptVersion;
+
     /** 输入 token 估算 */
     @TableField("prompt_tokens")
     private Integer promptTokens;
