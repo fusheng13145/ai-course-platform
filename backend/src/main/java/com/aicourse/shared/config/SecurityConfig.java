@@ -319,7 +319,8 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.POST,
                                     "/ai/qa/ask", "/ai/qa/global/ask", "/ai/qa/continue", "/ai/qa/graph-constrained",
                                     "/ai/essay/correct", "/ai/essay/polish",
-                                    "/ai/network/hints", "/ai/network/calc/generate", "/ai/network/calc/grade")
+                                    "/ai/network/hints", "/ai/network/calc/generate", "/ai/network/calc/grade",
+"/learning/next-best-actions/events")
                             .authenticated();
                     // 错题变式作答：学生写自己的掌握度，控制器校验角色与本人数据
                     auth.requestMatchers(HttpMethod.POST, "/questions/variants/*/attempt").authenticated();

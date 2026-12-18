@@ -65,6 +65,58 @@ export interface DiagnosisResult {
   knowledgePoints?: DiagnosisItem[]
 }
 
+export interface NextBestAction {
+  rank: number
+  actionKey: string
+  actionType: 'REVIEW_RESOURCE' | 'PRACTICE' | 'OVERDUE_TASK' | 'CONSOLIDATION' | string
+  priorityBand: string
+  targetId?: number | null
+  targetName?: string
+  knowledgePointId?: number | null
+  reason?: string
+  evidenceRefs?: DiagnosisEvidenceRef[]
+  estimatedMinutes?: number | null
+  completionRule?: string
+}
+
+export interface RecommendationSummary {
+  courseId: number
+  hasEvents: boolean
+  viewCount: number
+  clickCount: number
+  completionCount: number
+  completionRate?: number | string | null
+  masteryBefore?: number | string | null
+  masteryAfter?: number | string | null
+  masteryDelta?: number | string | null
+  note?: string
+}
+
+export const getNextBestActions = (
+  courseId: number | string,
+): Promise<ApiEnvelope<NextBestAction[]>> =>
+  request.get('/learning/next-best-actions', {
+    params: { courseId },
+  }) as Promise<ApiEnvelope<NextBestAction[]>>
+
+export const recordRecommendationEvent = (payload: {
+  courseId: number | string
+  actionKey: string
+  actionType?: string
+  targetId?: number | null
+  eventType: 'VIEW' | 'CLICK' | 'COMPLETE'
+}): Promise<ApiEnvelope<RecommendationSummary>> =>
+  request.post('/learning/next-best-actions/events', payload) as Promise<
+    ApiEnvelope<RecommendationSummary>
+  >
+
+export const getRecommendationSummary = (
+  courseId: number | string,
+): Promise<ApiEnvelope<RecommendationSummary>> =>
+  request.get('/learning/next-best-actions/summary', {
+    params: { courseId },
+  }) as Promise<ApiEnvelope<RecommendationSummary>>
+
 /** 学生本人或教师/管理员按 studentId 读取图谱诊断结果。 */
 export const getDiagnosis = (
   courseId: number | string,
@@ -74,4 +126,36 @@ export const getDiagnosis = (
     params: studentId ? { courseId, studentId } : { courseId },
   }) as Promise<ApiEnvelope<DiagnosisResult>>
 
-export default { getDiagnosis }
+export interface ClassWeakPoint {
+  knowledgePointId: number
+  name: string
+  weakStudentCount: number
+  weakRatio?: number | string | null
+  avgMastery?: number | string | null
+  commonCauses?: { label: string; count: number }[]
+  sampleStudents?: { studentId: number; mastery?: number | string | null }[]
+  suggestedIntervention?: string
+}
+
+export interface ClassWeakSummary {
+  courseId: number
+  approvedStudentCount: number
+  evaluatedStudentCount: number
+  weakPoints?: ClassWeakPoint[]
+  limitations?: string[]
+}
+
+export const getClassWeakPoints = (
+  courseId: number | string,
+): Promise<ApiEnvelope<ClassWeakSummary>> =>
+  request.get('/learning/next-best-actions/class', {
+    params: { courseId },
+  }) as Promise<ApiEnvelope<ClassWeakSummary>>
+
+export default {
+  getDiagnosis,
+  getNextBestActions,
+  recordRecommendationEvent,
+  getRecommendationSummary,
+  getClassWeakPoints,
+}

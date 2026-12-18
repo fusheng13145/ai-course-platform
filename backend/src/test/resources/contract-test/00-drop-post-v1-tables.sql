@@ -138,6 +138,8 @@ DROP TABLE IF EXISTS ai_scene_thresholds;
 
 -- V90__ai_hint_logs.sql（AI 分层提示使用日志）
 DROP TABLE IF EXISTS ai_hint_logs;
+-- V91__learning_recommendation_events.sql（X-04 推荐动作事件）
+DROP TABLE IF EXISTS learning_recommendation_events;
 
 -- V85__knowledge_graph_candidates_and_versions.sql（先子后父；隔离/版本表）
 DROP TABLE IF EXISTS knowledge_graph_candidates;

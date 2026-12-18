@@ -31,6 +31,42 @@
     </header>
 
     <p v-if="error" class="callout danger">{{ error }}</p>
+
+    <section v-if="classWeak?.weakPoints?.length" class="class-weak" aria-label="班级共性薄弱">
+      <div class="class-weak-head">
+        <b>班级共性薄弱知识点</b>
+        <span class="academic-note">
+          已评估 {{ classWeak.evaluatedStudentCount }}/{{ classWeak.approvedStudentCount }} 人
+        </span>
+      </div>
+      <ul class="class-weak-list">
+        <li v-for="point in classWeak.weakPoints.slice(0, 3)" :key="point.knowledgePointId">
+          <div class="row-main">
+            <b>{{ point.name }}</b>
+            <span class="chip chip-warn">{{ point.weakStudentCount }} 人薄弱</span>
+            <span v-if="point.weakRatio != null" class="academic-note">{{ point.weakRatio }}%</span>
+            <span v-if="point.avgMastery != null" class="academic-note">
+              均分 {{ point.avgMastery }}
+            </span>
+          </div>
+          <p class="row-note">{{ point.suggestedIntervention }}</p>
+          <p v-if="point.commonCauses?.length" class="academic-note">
+            共性错因：{{ point.commonCauses.map((c) => `${c.label}(${c.count})`).join('、') }}
+          </p>
+          <div class="row-actions">
+            <button
+              class="btn btn-sm"
+              type="button"
+              :disabled="!selectableStudents.length"
+              @click="openCreateForPoint(point)"
+            >
+              按此薄弱点发起加练
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
     <div v-else-if="loading && !records.length" class="empty-state compact">
       <b>正在加载干预记录…</b>
     </div>
@@ -157,11 +193,17 @@ import interventionApi, {
   type InterventionRetest,
 } from '@/features/analytics/api/intervention'
 import { unwrap } from '@/shared/utils/response'
+import {
+  getClassWeakPoints,
+  type ClassWeakPoint,
+  type ClassWeakSummary,
+} from '@/features/learning/api/diagnosis'
 
 const props = defineProps<{ courseId: number }>()
 const { toast } = useUi()
 
 const records = ref<InterventionRecord[]>([])
+const classWeak = ref<ClassWeakSummary | null>(null)
 const riskStudents = ref<RiskPredictionStudent[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -243,6 +285,25 @@ async function loadRisk() {
   }
 }
 
+async function loadClassWeak() {
+  if (!props.courseId) return
+  try {
+    classWeak.value = unwrap(await getClassWeakPoints(props.courseId)) || null
+  } catch {
+    classWeak.value = null
+  }
+}
+
+function openCreateForPoint(point: ClassWeakPoint) {
+  const sample = point.sampleStudents?.find((s) => s.studentId)
+  const fallback = selectableStudents.value[0]
+  form.studentId = sample?.studentId || (fallback ? fallback.studentId : 0)
+  form.actionType = 'PRACTICE'
+  form.followUpDate = plusDays(7)
+  form.note = `针对薄弱知识点「${point.name}」发起加练（${point.weakStudentCount} 人薄弱）`
+  createOpen.value = true
+}
+
 function openCreate() {
   const first = selectableStudents.value[0]
   form.studentId = first ? first.studentId : 0
@@ -312,13 +373,13 @@ async function submitClose() {
 }
 
 onMounted(async () => {
-  await Promise.all([loadRecords(), loadRisk()])
+  await Promise.all([loadRecords(), loadRisk(), loadClassWeak()])
 })
 
 watch(
   () => props.courseId,
   async () => {
-    await Promise.all([loadRecords(), loadRisk()])
+    await Promise.all([loadRecords(), loadRisk(), loadClassWeak()])
   },
 )
 </script>
@@ -327,6 +388,25 @@ watch(
 .intervention-panel {
   display: grid;
   gap: 12px;
+}
+.class-weak {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2, #f5f7f6);
+}
+.class-weak-head,
+.class-weak-list li {
+  display: grid;
+  gap: 6px;
+}
+.class-weak-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .panel-actions {
   display: flex;

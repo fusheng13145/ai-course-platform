@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS knowledge_graph_candidates;
 DROP TABLE IF EXISTS knowledge_graph_versions;
 DROP TABLE IF EXISTS ai_scene_thresholds;
 DROP TABLE IF EXISTS ai_hint_logs;
+DROP TABLE IF EXISTS learning_recommendation_events;
 SET FOREIGN_KEY_CHECKS=1;
 -- ====================================================================
 -- AI 智能课程平台 · 数据库初始化脚本（统一版）
@@ -2081,6 +2082,25 @@ INSERT INTO ai_scene_thresholds (scene, min_success_rate, max_avg_duration_ms, m
 ('HINT_L1', 0.9000, 30000, 0.3000, 10.0000, 1),
 ('HINT_L2', 0.9000, 30000, 0.3000, 10.0000, 1),
 ('HINT_L3', 0.9000, 30000, 0.3000, 10.0000, 1);
+
+-- ====================================================================
+-- V91 学习数据飞轮推荐事件（X-04）
+-- ====================================================================
+CREATE TABLE learning_recommendation_events (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    action_key VARCHAR(128) NOT NULL,
+    action_type VARCHAR(32) NULL,
+    target_id BIGINT NULL,
+    event_type VARCHAR(16) NOT NULL,
+    dedup_key VARCHAR(255) NOT NULL,
+    overall_mastery DECIMAL(6,2) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_lrec_dedup (dedup_key),
+    KEY idx_lrec_student_course (student_id, course_id),
+    KEY idx_lrec_course (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='X-04 推荐动作事件（幂等记录）';
 
 -- ====================================================================
 -- Phase 3: 交叉外键约束（表创建完成后补充）

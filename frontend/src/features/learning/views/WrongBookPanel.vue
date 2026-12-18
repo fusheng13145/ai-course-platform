@@ -259,6 +259,74 @@
         </template>
       </section>
 
+      <section v-if="diagnosisCourseId" class="wb-diagnosis">
+        <div class="wb-diag-head">
+          <b>下一步行动</b>
+          <span v-if="recommendationSummary" class="academic-note">
+            点击 {{ recommendationSummary.clickCount }} · 完成
+            {{ recommendationSummary.completionCount }}
+            <template v-if="recommendationSummary.completionRate != null">
+              （{{ recommendationSummary.completionRate }}%）
+            </template>
+            <template v-if="recommendationSummary.masteryDelta != null">
+              · 掌握度 {{ Number(recommendationSummary.masteryDelta) > 0 ? '+' : ''
+              }}{{ recommendationSummary.masteryDelta }}
+            </template>
+            <template v-else>· 掌握度变化未采集</template>
+          </span>
+        </div>
+        <p v-if="recommendationError" class="form-error">{{ recommendationError }}</p>
+        <div
+          v-else-if="recommendationLoading && !recommendations.length"
+          class="empty-state compact"
+        >
+          <b>正在生成推荐…</b>
+        </div>
+        <div v-else-if="!recommendations.length" class="empty-state compact">
+          <b>暂无推荐动作</b>
+        </div>
+        <ol v-else class="wb-diag-list">
+          <li v-for="item in recommendations" :key="item.actionKey">
+            <div class="wb-diag-title">
+              <b>{{ item.targetName || item.actionType }}</b>
+              <span class="chip chip-mute">{{
+                item.actionType === 'OVERDUE_TASK'
+                  ? '逾期任务'
+                  : item.actionType === 'CONSOLIDATION'
+                    ? '同点巩固'
+                    : item.actionType === 'REVIEW_RESOURCE'
+                      ? '先修资源'
+                      : '变式练习'
+              }}</span>
+              <span class="academic-note">约 {{ item.estimatedMinutes || 10 }} 分钟</span>
+              <span v-if="completedKeys.includes(item.actionKey)" class="chip chip-ok">已完成</span>
+            </div>
+            <p>{{ item.reason }}</p>
+            <p class="academic-note">
+              证据 {{ item.evidenceRefs?.length || 0 }} 条 · 完成判定：{{ item.completionRule }}
+            </p>
+            <div class="wb-diag-actions">
+              <button
+                class="btn btn-ghost btn-sm"
+                :disabled="busyActionKey === item.actionKey"
+                @click="markAction(item, 'CLICK')"
+              >
+                开始
+              </button>
+              <button
+                class="btn btn-ghost btn-sm"
+                :disabled="
+                  busyActionKey === item.actionKey || completedKeys.includes(item.actionKey)
+                "
+                @click="markAction(item, 'COMPLETE')"
+              >
+                标记完成
+              </button>
+            </div>
+          </li>
+        </ol>
+      </section>
+
       <p v-if="profileError" class="form-error">{{ profileError }}</p>
       <div v-else-if="profileLoading" class="empty-state compact"><b>正在计算掌握画像…</b></div>
       <div v-else-if="!profile.length" class="empty-state compact">
@@ -363,7 +431,16 @@ import {
 } from '@/features/assessment/api/wrongQuestion'
 import Modal from '../../../design/components/Modal.vue'
 import { getAllMyCourses } from '@/features/course/api/student'
-import { getDiagnosis, type DiagnosisItem, type DiagnosisResult } from '../api/diagnosis'
+import {
+  getDiagnosis,
+  getNextBestActions,
+  getRecommendationSummary,
+  recordRecommendationEvent,
+  type DiagnosisItem,
+  type DiagnosisResult,
+  type NextBestAction,
+  type RecommendationSummary,
+} from '../api/diagnosis'
 import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 import { confirmWith } from '../../../design/composables/confirm'
@@ -441,6 +518,12 @@ const profileError = ref('')
 const diagnosis = ref<DiagnosisResult | null>(null)
 const diagnosisLoading = ref(false)
 const diagnosisError = ref('')
+const recommendations = ref<NextBestAction[]>([])
+const recommendationSummary = ref<RecommendationSummary | null>(null)
+const recommendationLoading = ref(false)
+const recommendationError = ref('')
+const busyActionKey = ref('')
+const completedKeys = ref<string[]>([])
 const diagnosisCourseId = computed(() => {
   const raw = courseFilter.value ?? props.courseId ?? courses.value[0]?.id
   const id = Number(raw)
@@ -471,7 +554,10 @@ function diagnosisCauses(item: DiagnosisItem): string {
 }
 
 function diagnosisPrereq(item: DiagnosisItem): string {
-  return (item.prerequisitePath || []).map((point) => point.name).filter(Boolean).join(' / ')
+  return (item.prerequisitePath || [])
+    .map((point) => point.name)
+    .filter(Boolean)
+    .join(' / ')
 }
 
 function diagnosisActions(item: DiagnosisItem): string {
@@ -497,6 +583,64 @@ async function loadDiagnosis() {
     diagnosis.value = null
   } finally {
     diagnosisLoading.value = false
+  }
+}
+
+async function loadRecommendations() {
+  const courseId = diagnosisCourseId.value
+  if (!courseId) {
+    recommendations.value = []
+    recommendationSummary.value = null
+    return
+  }
+  recommendationLoading.value = true
+  recommendationError.value = ''
+  try {
+    recommendations.value = unwrap(await getNextBestActions(courseId)) || []
+    recommendationSummary.value =
+      (unwrap(await getRecommendationSummary(courseId)) as RecommendationSummary | null) || null
+    for (const item of recommendations.value.slice(0, 8)) {
+      void recordRecommendationEvent({
+        courseId,
+        actionKey: item.actionKey,
+        actionType: item.actionType,
+        targetId: item.targetId,
+        eventType: 'VIEW',
+      }).catch((err) => logger.warn('记录推荐曝光失败', err))
+    }
+  } catch (err) {
+    logger.error('加载下一步推荐失败', err)
+    recommendationError.value = '推荐加载失败，请稍后重试'
+    recommendations.value = []
+  } finally {
+    recommendationLoading.value = false
+  }
+}
+
+async function markAction(item: NextBestAction, eventType: 'CLICK' | 'COMPLETE') {
+  const courseId = diagnosisCourseId.value
+  if (!courseId || !item.actionKey) return
+  busyActionKey.value = item.actionKey
+  try {
+    const summary = unwrap(
+      await recordRecommendationEvent({
+        courseId,
+        actionKey: item.actionKey,
+        actionType: item.actionType,
+        targetId: item.targetId,
+        eventType,
+      }),
+    ) as RecommendationSummary | null
+    if (summary) recommendationSummary.value = summary
+    if (eventType === 'COMPLETE' && !completedKeys.value.includes(item.actionKey)) {
+      completedKeys.value = [...completedKeys.value, item.actionKey]
+    }
+    toast(eventType === 'COMPLETE' ? '已标记完成' : '已开始，完成后请标记完成', 'ok')
+  } catch (err) {
+    logger.error('记录推荐事件失败', err)
+    toast('记录失败，请稍后重试', 'danger')
+  } finally {
+    busyActionKey.value = ''
   }
 }
 const weakCount = computed(() => profile.value.filter((item) => item.level === 'WEAK').length)
@@ -557,6 +701,7 @@ async function loadProfile() {
   profileLoading.value = true
   profileError.value = ''
   void loadDiagnosis()
+  void loadRecommendations()
   try {
     const params: Record<string, number | string> = {}
     if (courseFilter.value != null) params.courseId = courseFilter.value
