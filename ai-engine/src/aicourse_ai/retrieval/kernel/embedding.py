@@ -193,7 +193,14 @@ class OllamaEmbedder(_LangchainEmbeddings):
         return self._model
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        return self._load().embed_documents([str(t or "") for t in texts])
+        model = self._load()
+        values = [str(t or "") for t in texts]
+        # 大批量文本一次性发给 Ollama 可能压垮本地 llama-server；按小批提交保持稳定。
+        batch_size = 16
+        out: list[list[float]] = []
+        for i in range(0, len(values), batch_size):
+            out.extend(model.embed_documents(values[i:i + batch_size]))
+        return out
 
     def embed_query(self, text: str) -> list[float]:
         return self._load().embed_query(str(text or ""))

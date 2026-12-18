@@ -310,7 +310,7 @@ def list_documents(
                 "chapters_count": len(chapters),
                 "chapter_names": list(chapters.keys())[:20],
                 "has_global_graph": os.path.exists(graph_path),
-                "has_faiss_index": persistence.get_saved_document_path(name) is not None,
+                "has_faiss_index": persistence.has_faiss_index(name),
             })
         total = len(items)
         start = (page - 1) * page_size

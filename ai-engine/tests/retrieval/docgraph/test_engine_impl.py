@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from aicourse_ai.retrieval.docgraph.pipeline import persistence
@@ -75,6 +77,18 @@ def test_safe_hash_name_is_stable_and_path_safe():
     assert persistence.safe_hash_name("含 空格/斜杠.txt") == persistence.safe_hash_name("含 空格/斜杠.txt")
     assert len(persistence.safe_hash_name("x")) == 16
     assert "/" not in persistence.safe_file_stem("a/b")
+
+
+def test_faiss_dir_is_ascii_only_and_has_index_reports_real_files(sandbox):
+    name = "course1_计算机网络-第1章.txt"
+    target = persistence.faiss_dir(name)
+    assert target.isascii(), target
+    assert persistence.has_faiss_index(name) is False
+    os.makedirs(target, exist_ok=True)
+    open(os.path.join(target, "index.faiss"), "wb").close()
+    assert persistence.has_faiss_index(name) is False
+    open(os.path.join(target, "index.pkl"), "wb").close()
+    assert persistence.has_faiss_index(name) is True
 
 
 # ---------------------------------------------------------------- 层次大纲

@@ -70,7 +70,15 @@ def document_path(name: str) -> str:
 
 
 def faiss_dir(name: str) -> str:
-    return os.path.join(FAISS_DIR, _stem(name))
+    """FAISS 目录必须纯 ASCII：FAISS 的 C++ 文件 API 在 Windows 上无法打开含中文的路径。"""
+    return os.path.join(FAISS_DIR, safe_hash_name(name))
+
+
+def has_faiss_index(name: str) -> bool:
+    target = faiss_dir(name)
+    return os.path.isfile(os.path.join(target, "index.faiss")) and os.path.isfile(
+        os.path.join(target, "index.pkl")
+    )
 
 
 def chapters_path(name: str) -> str:

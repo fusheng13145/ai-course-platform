@@ -405,6 +405,10 @@ def test_documents_pagination_and_course_identity(monkeypatch):
             return "x"
 
         @staticmethod
+        def has_faiss_index(_name):
+            return True
+
+        @staticmethod
         def safe_hash_name(name):
             return name
 
