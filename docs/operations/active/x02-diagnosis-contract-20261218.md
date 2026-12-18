@@ -85,7 +85,7 @@
 | --- | --- | --- |
 | X-02-1 统一题目—知识点口径 | 明确 `question_knowledge_points` 与题目 JSON 的优先级/回退；修正错题分组/掌握度/路径的不一致，补测试 | **已完成（2026-12-18）**：`WrongQuestionServiceImpl` 与 `KnowledgeMasteryComponent` 统一为“显式绑定优先、无绑定才回退题目 JSON”；绑定存在但课程不符/已删时不回退旧名称；新增 2 例测试（显式优先、无绑定兼容）。`mvn -Dtest=WrongQuestionKnowledgePointMappingTest,... test` 47 passed |
 | X-02-2 诊断 VO 与只读服务 | 新增/扩展诊断组件输出 `DiagnosisResult`；复用 `KnowledgeMasteryComponent` 证据优先级；补单测 | **已完成（2026-12-18）**：新增 `DiagnosisResultVO`、`DiagnosisApplicationService`、`GET /learning/diagnosis?courseId=&studentId=`（`DiagnosisController`，学生仅本人、教师/管理员课程可读且目标学生有已通过选课）；`KnowledgeMasteryComponent.linkedQuestionIds` 挂题目证据链，只读聚合错题/练习/已阅卷考试；无证据返回 `UNASSESSED`/`score=null`/`confidence=UNKNOWN`，薄弱点先修、确定性归因与建议动作输出；新增 5 例测试（弱项+先修+未评估、全未评估、未选课拒绝、学生越权拒绝、学生本人/教师代查）；定向 5 passed，后端全量 5434 例 / 0 失败 / 0 错误 / 1 跳过（431 个测试类，日志 `logs/test-runs/20261218-backend-full-x02-2.log`） |
-| X-02-3 错误归因与先修路径 | 首期确定性归因码 + 直接先修边/路径；未评估节点显式标记；LLM 仅候选且有标记 | 真实样本每条归因能追到作答/错题记录；无证据不产生错因；不会把 LOW 风险当学霸 |
+| X-02-3 错误归因与先修路径 | 首期确定性归因码 + 直接先修边/路径；未评估节点显式标记；LLM 仅候选且有标记 | **已完成（2026-12-18，确定性规则部分）**：无任何可追溯证据时不再凭掌握度数字生成错因（补 `noEvidenceDoesNotFabricateErrorCause` 测试）；真实样本 `student`(id=4) / 课程 4178 冒烟：返回 563 个知识点，WEAK 8 / PROFICIENT 6 / UNASSESSED 549，`overallStatus=PARTIAL`；弱项证据条数 1–3、归因为 `PARTIAL_SCORE`/`WRONG_ANSWER`，`物理层与数据通信基础` 命中 `PREREQUISITE_WEAK` 且先修路径给出 `网络体系结构与分层模型`；学生查他人 `403`、教师代查 `200`。LLM 候选归因本轮未接入 |
 | X-02-4 补救与再测 | 目标知识点绑定动作/加练/再测；记录前后掌握度；教师干预关闭可引用再测证据 | 样本学生“诊断→补救→再测”可复算；加练题目不足时明确提示，不随机冒充 |
 | X-02-5 页面嵌入与验收 | 嵌入现有学习/错题/路径/教师学情页；真数据演练 + 回归 | 不新增独立页；真实样本可展示证据链；全量门禁与既有掌握度/路径测试不退化 |
 
@@ -98,5 +98,5 @@
 
 ## 6. 当前边界
 
-- 当前已交付 Phase A 契约评审与 Phase B-1/X-02-2 只读诊断服务；页面尚未嵌入（X-02-5），补救再测闭环（X-02-4）尚未实现。
+- 当前已交付 Phase A 契约评审、Phase B-1 统一口径、X-02-2 只读诊断服务与 X-02-3 确定性归因/直接先修路径；页面尚未嵌入（X-02-5），补救再测闭环（X-02-4）尚未实现。
 - 现有代码可主张“已有掌握度/薄弱先修/错题分组/风险预测/干预记录基础，以及只读诊断 VO 与证据链接口”；**不可主张**“错误归因与补救后再测闭环已完成”或“页面已展示诊断证据链”。

@@ -225,9 +225,8 @@ public class DiagnosisApplicationService {
             } else {
                 causes.add(cause("WRONG_ANSWER", "存在答错/未掌握题目", wrongRefs, "HIGH"));
             }
-        } else if (mastery.getWrongQuestions() > 0) {
-            causes.add(cause("WRONG_ANSWER", "存在答错/未掌握题目", List.of(), "LOW"));
         }
+        // 无任何可追溯作答/错题证据时不凭掌握度数字生成错因，避免“无证据归因”。
         if (weak && mastery.getWeakPrerequisites() != null && !mastery.getWeakPrerequisites().isEmpty()) {
             List<DiagnosisResultVO.EvidenceRef> prereqRefs = refs.stream()
                     .filter(r -> "EXAM_QUESTION".equals(r.getType()))

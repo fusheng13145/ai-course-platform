@@ -155,6 +155,32 @@ class DiagnosisApplicationServiceTest {
     }
 
     @Test
+    void noEvidenceDoesNotFabricateErrorCause() {
+        KnowledgePoint p = point(1L, "TCP 握手", 8);
+        MasteryVO weak = new MasteryVO();
+        weak.setAnswered(true);
+        weak.setScore(new BigDecimal("30"));
+        weak.setLevel("待巩固");
+        weak.setAnsweredQuestions(2);
+        weak.setCorrectQuestions(0);
+        weak.setWrongQuestions(2);
+        when(courseEnrollmentService.hasApprovedEnrollment(100L, 4178L)).thenReturn(true);
+        when(knowledgePointService.listByCourse(4178L)).thenReturn(List.of(p));
+        when(masteryComponent.evaluate(anyList(), eq(100L))).thenReturn(Map.of(1L, weak));
+        when(masteryComponent.linkedQuestionIds(anyList())).thenReturn(Map.of());
+        when(wrongQuestionService.list(any(Wrapper.class))).thenReturn(List.of());
+        when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
+        when(examPaperMapper.selectList(any())).thenReturn(List.of());
+
+        DiagnosisResultVO result = service.diagnose(100L, 4178L, auth);
+
+        DiagnosisResultVO.KnowledgeDiagnosisItem item = result.getKnowledgePoints().get(0);
+        assertEquals("WEAK", item.getStatus());
+        assertTrue(item.getEvidenceRefs().isEmpty());
+        assertTrue(item.getErrorCauses().isEmpty());
+    }
+
+    @Test
     void rejectsStudentNotEnrolledInCourse() {
         when(courseEnrollmentService.hasApprovedEnrollment(100L, 4178L)).thenReturn(false);
 
