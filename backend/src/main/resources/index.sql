@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS knowledge_graph_candidate_batches;
 DROP TABLE IF EXISTS knowledge_graph_candidates;
 DROP TABLE IF EXISTS knowledge_graph_versions;
 DROP TABLE IF EXISTS ai_scene_thresholds;
+DROP TABLE IF EXISTS ai_hint_logs;
 SET FOREIGN_KEY_CHECKS=1;
 -- ====================================================================
 -- AI 智能课程平台 · 数据库初始化脚本（统一版）
@@ -2061,6 +2062,25 @@ INSERT INTO ai_scene_thresholds (scene, min_success_rate, max_avg_duration_ms, m
 ('ESSAY_CORRECT', 0.9000, 15000, 0.3000, 10.0000, 1),
 ('LEARNING_ADVICE', 0.9000, 30000, 0.3000, 10.0000, 1),
 ('WEAK_POINTS', 0.9000, 30000, 0.3000, 10.0000, 1);
+
+-- ====================================================================
+-- V90 AI 分层提示日志（X-05）
+-- ====================================================================
+CREATE TABLE ai_hint_logs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NULL COMMENT '请求学生ID',
+    course_id BIGINT NULL COMMENT '归属课程ID',
+    question VARCHAR(500) NOT NULL COMMENT '学生原始问题',
+    level TINYINT NOT NULL COMMENT '提示层级：1=思路 2=关键步骤 3=完整解析',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_ai_hint_logs_user_time (user_id, created_at),
+    KEY idx_ai_hint_logs_course_time (course_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 分层提示使用日志（X-05）';
+
+INSERT INTO ai_scene_thresholds (scene, min_success_rate, max_avg_duration_ms, max_fallback_rate, max_daily_cost, enabled) VALUES
+('HINT_L1', 0.9000, 30000, 0.3000, 10.0000, 1),
+('HINT_L2', 0.9000, 30000, 0.3000, 10.0000, 1),
+('HINT_L3', 0.9000, 30000, 0.3000, 10.0000, 1);
 
 -- ====================================================================
 -- Phase 3: 交叉外键约束（表创建完成后补充）

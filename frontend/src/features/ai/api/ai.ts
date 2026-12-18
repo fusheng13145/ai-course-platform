@@ -278,6 +278,92 @@ export function qaStream(
   return controller
 }
 
+export interface NetworkMisconception {
+  id: string
+  title: string
+  concept: string
+  symptom: string
+  correction: string
+  knowledgePoint: string
+  verificationQuestion: string
+}
+
+export interface NetworkTroubleshootingStep {
+  action: string
+  expected: string
+}
+
+export interface NetworkTroubleshootingCase {
+  id: string
+  title: string
+  scenario: string
+  symptom: string
+  steps: NetworkTroubleshootingStep[]
+  conclusion: string
+  relatedConcepts: string[]
+}
+
+export interface NetworkHintResult {
+  level: number
+  levelLabel: string
+  hint: string
+  sources: QaSourcePayload[]
+}
+
+export interface NetworkCalcStepSpec {
+  key: string
+  label: string
+  points: number
+}
+
+export interface NetworkCalcProblem {
+  type: string
+  title: string
+  question: string
+  params: Record<string, unknown>
+  steps: NetworkCalcStepSpec[]
+}
+
+export interface NetworkCalcStepResult {
+  key: string
+  label: string
+  submitted: string
+  expected: string
+  correct: boolean
+  pointsAwarded: number
+  maxPoints: number
+  errorCause: string | null
+}
+
+export interface NetworkCalcGrade {
+  type: string
+  score: number
+  maxScore: number
+  passed: boolean
+  steps: NetworkCalcStepResult[]
+  errorCauses: string[]
+  summary: string
+}
+
+export const networkMisconceptions = (q = ''): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/ai/network/misconceptions', { params: q.trim() ? { q: q.trim() } : {} }) as Promise<
+    ApiEnvelope<ApiData>
+  >
+
+export const networkTroubleshooting = (q = ''): Promise<ApiEnvelope<ApiData>> =>
+  request.get('/ai/network/troubleshooting', {
+    params: q.trim() ? { q: q.trim() } : {},
+  }) as Promise<ApiEnvelope<ApiData>>
+
+export const networkHint = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/ai/network/hints', data, { timeout: AI_TIMEOUT }) as Promise<ApiEnvelope<ApiData>>
+
+export const networkCalcGenerate = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/ai/network/calc/generate', data) as Promise<ApiEnvelope<ApiData>>
+
+export const networkCalcGrade = (data: Record<string, unknown>): Promise<ApiEnvelope<ApiData>> =>
+  request.post('/ai/network/calc/grade', data) as Promise<ApiEnvelope<ApiData>>
+
 /**
  * 默认导出对象：模块/组件配置与导出内容
  */
@@ -301,4 +387,9 @@ export default {
   createAssistant,
   updateAssistant,
   deleteAssistant,
+  networkMisconceptions,
+  networkTroubleshooting,
+  networkHint,
+  networkCalcGenerate,
+  networkCalcGrade,
 }

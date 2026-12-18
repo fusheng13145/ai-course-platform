@@ -32,6 +32,10 @@
             </option>
           </select>
         </label>
+        <button class="btn btn-ghost btn-sm" @click="networkOpen = true">
+          <Icon name="book" />
+          学科工具
+        </button>
         <button class="btn btn-ghost btn-sm" @click="newChat">
           <Icon name="plus" />
           新对话
@@ -246,6 +250,7 @@
         </section>
       </aside>
     </div>
+    <NetworkTutorPanel v-model:open="networkOpen" :course-id="scopeId || undefined" />
     <ResourcePreviewDialog
       v-model:open="previewOpen"
       :resource="previewResource"
@@ -267,6 +272,7 @@ import resourceApi from '@/features/resource/api/resource'
 import ResourcePreviewDialog from '../../course/views/ResourcePreviewDialog.vue'
 import brandMark from '@/design/assets/brand/brand-mark.png'
 import AssistantTurnList from './AssistantTurnList.vue'
+import NetworkTutorPanel from './NetworkTutorPanel.vue'
 import type { AssistantMessage as Message } from './assistantTypes'
 import { pickList, unwrap } from '@/shared/utils/response'
 import { confirmDanger } from '@/design/composables/dangerConfirm'
@@ -308,6 +314,7 @@ const sessionId = ref('')
 const sessionLoading = ref(false)
 const sending = ref(false)
 const historyOpen = ref(false)
+const networkOpen = ref(false)
 const atBottom = ref(true)
 const activeReply = ref<Message | null>(null)
 const overview = ref<{

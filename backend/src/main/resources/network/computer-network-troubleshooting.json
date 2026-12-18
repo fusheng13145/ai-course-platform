@@ -1,0 +1,80 @@
+[
+  {
+    "id": "T01",
+    "title": "PC 无法获取 IP 地址（DHCP 超时）",
+    "scenario": "办公室 PC 接入交换机后显示 169.254.x.x 地址，内网其他主机正常。",
+    "symptom": "系统自动分配 169.254.x.x（APIPA），无法 ping 通网关。",
+    "steps": [
+      {"action": "确认网线/接口指示灯并检查交换机端口是否处于 up 状态", "expected": "物理连接正常，接口 up"},
+      {"action": "检查接入端口是否划分到正确的业务 VLAN、DHCP 服务器地址池是否耗尽或服务是否运行", "expected": "VLAN 正确、地址池有剩余且 DHCP 服务在线"},
+      {"action": "在 PC 上使用 ipconfig /release 与 ipconfig /renew（或设置静态地址）验证", "expected": "获取到业务网段地址并能 ping 通网关"}
+    ],
+    "conclusion": "169.254.x.x 表示 DHCP 未获得响应；优先排查物理链路、VLAN 配置和 DHCP 服务/地址池，而不是重装系统。",
+    "relatedConcepts": ["DHCP", "VLAN", "ARP"]
+  },
+  {
+    "id": "T02",
+    "title": "能 ping 通 IP 但无法通过域名访问网站",
+    "scenario": "浏览器访问域名失败，直接访问网站公网 IP 可以打开页面。",
+    "symptom": "ping 8.8.8.8 或目标 IP 正常，nslookup 域名解析失败或返回错误地址。",
+    "steps": [
+      {"action": "用 nslookup 域名确认当前 DNS 服务器与返回结果", "expected": "返回正确 A/AAAA 记录或明确超时"},
+      {"action": "检查 PC DNS 配置与本地 hosts 文件是否有错误条目", "expected": "DNS 指向可用服务器，hosts 无错误覆盖"},
+      {"action": "在网关/本地 DNS 服务器测试递归解析与上游转发", "expected": "本地 DNS 能正常转发到根/上游 DNS"}
+    ],
+    "conclusion": "IP 可达说明 IP/路由层基本正常，问题集中在 DNS 解析链路；逐段检查 hosts、客户端 DNS、本地 DNS 转发。",
+    "relatedConcepts": ["DNS", "递归查询", "迭代查询"]
+  },
+  {
+    "id": "T03",
+    "title": "跨 VLAN 主机无法通信",
+    "scenario": "同一交换机下 VLAN 10 与 VLAN 20 主机互 ping 失败，同 VLAN 内互通。",
+    "symptom": "同 VLAN ping 通，跨 VLAN 丢包；网关 MAC 学习正常。",
+    "steps": [
+      {"action": "确认两端网关分别配置在 VLAN 10/20 的 SVI 或路由器子接口上", "expected": "每个 VLAN 都有对应网关接口"},
+      {"action": "检查交换机 Trunk 端口 allowed VLAN 是否放行 10 与 20，native VLAN 是否匹配", "expected": "Trunk 放行所需 VLAN，封装一致"},
+      {"action": "检查主机网关与掩码配置，并在路由器/三层交换机查看路由表与 ACL", "expected": "主机网关正确，路由存在且 ACL 未阻断"}
+    ],
+    "conclusion": "VLAN 隔离广播域，跨 VLAN 必须经三层设备转发；排查 VLAN 网关、Trunk 放行与 ACL。",
+    "relatedConcepts": ["VLAN", "Trunk", "三层交换", "ACL"]
+  },
+  {
+    "id": "T04",
+    "title": "TCP 三次握手失败（服务端口不可达或被拒绝）",
+    "scenario": "客户端连接服务器 8080 端口超时或收到 RST，其他服务访问正常。",
+    "symptom": "curl/telnet 连接超时或 connection refused；服务器本机 curl 127.0.0.1 正常。",
+    "steps": [
+      {"action": "在服务器本机确认服务监听地址与端口（netstat/ss）", "expected": "服务监听 0.0.0.0 或正确网卡地址的 8080 端口"},
+      {"action": "从客户端检查到服务器的路由与中间防火墙/安全组是否放行 8080", "expected": "路由可达，策略放行 TCP 8080"},
+      {"action": "抓包确认 SYN 是否到达服务器及是否返回 SYN+ACK 或 RST", "expected": "SYN 到达且服务返回 SYN+ACK；若 RST 检查监听与防火墙拒绝规则"}
+    ],
+    "conclusion": "连接失败要区分超时（策略丢包/路由问题）与 RST（未监听或被拒绝），按“本机监听→网络策略→抓包”定位，不要先怀疑 TCP 协议本身。",
+    "relatedConcepts": ["TCP三次握手", "端口监听", "防火墙"]
+  },
+  {
+    "id": "T05",
+    "title": "下载速度慢且伴随大量重传",
+    "scenario": "同一局域网访问服务器下载速率远低于带宽，ping 出现延迟抖动和丢包。",
+    "symptom": "wireshark 或 netstat 观察重传较多，吞吐明显下降；TCP 窗口上不去。",
+    "steps": [
+      {"action": "在客户端与服务器分别 ping 网关和对方，观察丢包/时延", "expected": "确认丢包发生在哪一段链路"},
+      {"action": "检查交换机/网卡是否半双工或端口协商速率异常、链路是否存在环路", "expected": "端口双工与速率一致，无广播风暴/环路"},
+      {"action": "检查 TCP 拥塞窗口与重传统计，确认是否因丢包触发拥塞避免", "expected": "丢包率降低后 cwnd 能恢复增长"}
+    ],
+    "conclusion": "吞吐下降先查物理链路/二层环路造成的丢包，再结合 TCP 拥塞控制解释窗口收缩，不能只归因于“服务器慢”。",
+    "relatedConcepts": ["TCP拥塞控制", "滑动窗口", "交换机"]
+  },
+  {
+    "id": "T06",
+    "title": "配置静态路由后仍无法访问远端网段",
+    "scenario": "两台路由器互连，各自下挂一个 LAN；A 网段主机能到直连网关但访问 B 网段不通。",
+    "symptom": "traceroute 在 A 路由器或链路处终止，路由表缺少 B 网段条目或下一跳写错。",
+    "steps": [
+      {"action": "在两台路由器上查看路由表，确认去往对端 LAN 的静态路由目的网段/掩码/下一跳", "expected": "双方路由表均有对端网段且下一跳为直连链路对端地址"},
+      {"action": "检查掩码是否写错导致最长前缀匹配命中错误路由，以及接口状态是否 up", "expected": "掩码正确、接口 up、下一跳可达"},
+      {"action": "在主机与路由器分别 traceroute/ping 验证双向路径", "expected": "双向转发正常"}
+    ],
+    "conclusion": "静态路由必须保证双向可达且掩码与下一跳正确；排查时同时看两端路由表，不要只查一侧。",
+    "relatedConcepts": ["路由表", "最长前缀匹配", "ICMP"]
+  }
+]

@@ -13,7 +13,8 @@ class PromptRegistryTest {
     @DisplayName("登记表中的核心场景返回语义版本")
     void coreKeysAreRegistered() {
         for (String key : new String[]{"rag", "qa_stream", "question", "chat", "content",
-                "plagiarism", "recommend", "extract_graph", "analyze"}) {
+                "plagiarism", "recommend", "extract_graph", "analyze",
+                "hint_l1", "hint_l2", "hint_l3"}) {
             assertTrue(PromptRegistry.isRegistered(key), "未登记 key=" + key);
             PromptRegistry.PromptVersion v = PromptRegistry.current(key);
             assertEquals(key, v.key());

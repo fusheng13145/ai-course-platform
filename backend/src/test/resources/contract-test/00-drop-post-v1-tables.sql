@@ -136,6 +136,9 @@ DROP TABLE IF EXISTS tenants;
 -- V89__ai_scene_thresholds.sql（AI 场景质量/成本阈值）
 DROP TABLE IF EXISTS ai_scene_thresholds;
 
+-- V90__ai_hint_logs.sql（AI 分层提示使用日志）
+DROP TABLE IF EXISTS ai_hint_logs;
+
 -- V85__knowledge_graph_candidates_and_versions.sql（先子后父；隔离/版本表）
 DROP TABLE IF EXISTS knowledge_graph_candidates;
 DROP TABLE IF EXISTS knowledge_graph_candidate_batches;

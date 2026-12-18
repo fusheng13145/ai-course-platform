@@ -83,6 +83,33 @@
       "changeLog": [
         {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：基于课程证据输出分析 JSON。", "x03Regression": "待补（本轮未改提示词内容）"}
       ]
+    },
+    {
+      "key": "hint_l1",
+      "version": "1.0.0",
+      "source": "NetworkTutorService.generateHint(level=1)",
+      "description": "苏格拉底式分层提示 L1：只给思路与引导问题，不泄露答案",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：X-05 分层提示 L1 约束。", "x03Regression": "待补（新增场景，尚未纳入 X-03 评测集）"}
+      ]
+    },
+    {
+      "key": "hint_l2",
+      "version": "1.0.0",
+      "source": "NetworkTutorService.generateHint(level=2)",
+      "description": "苏格拉底式分层提示 L2：关键步骤框架与公式，不给最终结果",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：X-05 分层提示 L2 约束。", "x03Regression": "待补（新增场景，尚未纳入 X-03 评测集）"}
+      ]
+    },
+    {
+      "key": "hint_l3",
+      "version": "1.0.0",
+      "source": "NetworkTutorService.generateHint(level=3)",
+      "description": "苏格拉底式分层提示 L3：完整解析，遵循课程证据与不编造约束",
+      "changeLog": [
+        {"version": "1.0.0", "date": "2026-12-18", "note": "初始登记：X-05 分层提示 L3 约束。", "x03Regression": "待补（新增场景，尚未纳入 X-03 评测集）"}
+      ]
     }
   ]
 }
