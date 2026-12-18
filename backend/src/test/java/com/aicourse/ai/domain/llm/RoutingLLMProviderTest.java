@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -110,6 +111,74 @@ class RoutingLLMProviderTest {
                 ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
 
         assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+    }
+
+    @Test
+    void complete_credentialRejected_opensCooldownAndSkipsPrimaryNextCall() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.name()).thenReturn("deepseek");
+        when(ol.name()).thenReturn("ollama");
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.CREDENTIAL_REJECTED, "401 API Key 无效"));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService,
+                "deepseek", 120);
+
+        assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+        assertTrue(p.primaryCoolingDown(), "凭据被拒后应进入熔断窗口");
+
+        // 第二次调用：主供应商不应再被调用（否则每次请求都白付一次 401）
+        assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+        verify(ds, times(1)).complete(any(), any());
+        LLMRoutingTrace trace = p.consumeRoutingTrace();
+        assertTrue(trace.fallbackUsed());
+        assertTrue(trace.fallbackReason().contains("COOLDOWN"), trace.fallbackReason());
+    }
+
+    @Test
+    void complete_successAfterCooldownClearsWindow() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        when(ds.complete(any(), any())).thenReturn("cloud-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService,
+                "deepseek", 120);
+        // 直接把窗口拨到已过期（不等待真实 120 秒），验证恢复后成功会清除熔断
+        ReflectionTestUtils.setField(p, "primaryCooldownUntil", System.nanoTime() - 1);
+        ReflectionTestUtils.setField(p, "primaryCooldownReason", "CREDENTIAL_REJECTED：旧失败");
+
+        assertEquals("cloud-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+        assertFalse(p.primaryCoolingDown());
+    }
+
+    @Test
+    void complete_cooldownDisabledKeepsLegacyRetryEveryRequest() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.CREDENTIAL_REJECTED, "401"));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+        p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0);
+        p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0);
+
+        assertFalse(p.primaryCoolingDown());
+        verify(ds, times(2)).complete(any(), any());
     }
 
     @Test

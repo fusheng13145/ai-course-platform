@@ -7,6 +7,7 @@ import com.aicourse.ai.model.AiModelDayRow;
 import com.aicourse.ai.model.AiUsageByCourseVO;
 import com.aicourse.ai.model.AiUsageByDayVO;
 import com.aicourse.ai.model.AiUsageBySceneVO;
+import com.aicourse.ai.model.AiSceneCancelledRow;
 import com.aicourse.ai.model.AiSceneMetricRow;
 import com.aicourse.ai.model.AiSceneModelRow;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -292,21 +293,121 @@ public interface AiCallLogMapper extends BaseMapper<AiCallLog> {
 
     // ==================== X-06-5 场景阈值评估 ====================
 
-    /** 时间窗内按场景聚合调用量/成功率/回落率/平均耗时（全校口径）。 */
+    /**
+     * 时间窗内按场景聚合调用量/成功率/回落率/平均耗时（全校口径）。
+     *
+     * <p>口径（2026-12-18 修正，X-06 超阈值根因）：
+     * <ol>
+     *   <li><b>按 trace 归并</b>：一次用户请求可能触发多次模型调用（主尝试 + 回落、结构化重试），
+     *       按行统计会把「一次成功」稀释成「1 成功 1 失败」。这里以 trace_id 为单位，
+     *       任一调用成功即该请求成功、任一回落标记即该请求发生回落、耗时按 trace 求和
+     *       （用户实际等待的时间），避免成功率被多行稀释；</li>
+     *   <li><b>客户端取消不算失败</b>：SSE 断开会记 {@code 流式调用未正常完成（cancel）}，
+     *       这是用户主动停止，不是模型故障；只有取消的 trace 从成功率分母里剔除，
+     *       数量另由 {@link #selectSceneCancelled} 报出。</li>
+     * </ol>
+     * </p>
+     */
     @Select("""
-            SELECT l.scene AS scene,
+            SELECT t.scene AS scene,
                    COUNT(*) AS calls,
-                   COALESCE(SUM(CASE WHEN l.success = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
-                   COALESCE(SUM(CASE WHEN l.fallback_used = 1 THEN 1 ELSE 0 END), 0) AS fallbackCalls,
-                   COALESCE(AVG(l.duration_ms), 0) AS avgDurationMs,
-                   COALESCE(SUM(l.prompt_tokens), 0) AS promptTokens,
-                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
-            FROM ai_call_logs l
-            WHERE l.created_at >= #{from} AND l.created_at < #{to}
-            GROUP BY l.scene
+                   COALESCE(SUM(CASE WHEN t.ok = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
+                   COALESCE(SUM(CASE WHEN t.fb = 1 THEN 1 ELSE 0 END), 0) AS fallbackCalls,
+                   COALESCE(AVG(t.total_ms), 0) AS avgDurationMs,
+                   COALESCE(SUM(t.prompt_tokens), 0) AS promptTokens,
+                   COALESCE(SUM(t.completion_tokens), 0) AS completionTokens
+            FROM (
+                SELECT l.scene AS scene,
+                       COALESCE(l.trace_id, CONCAT('row-', l.id)) AS tid,
+                       MAX(l.success) AS ok,
+                       MAX(l.fallback_used) AS fb,
+                       MAX(CASE WHEN l.success = 0
+                                AND LOWER(COALESCE(l.error_msg, '')) LIKE '%cancel%' THEN 1 ELSE 0 END) AS cancelled,
+                       SUM(l.duration_ms) AS total_ms,
+                       SUM(l.prompt_tokens) AS prompt_tokens,
+                       SUM(l.completion_tokens) AS completion_tokens
+                FROM ai_call_logs l
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                GROUP BY l.scene, tid
+            ) t
+            WHERE NOT (t.ok = 0 AND t.cancelled = 1)
+            GROUP BY t.scene
             """)
     List<AiSceneMetricRow> selectSceneMetrics(@Param("from") LocalDateTime from,
                                                @Param("to") LocalDateTime to);
+
+    /** 院系口径：与 {@link #selectSceneMetrics} 同一 trace 归并/取消剔除口径，按 {@code courses.college_id} 过滤。 */
+    @Select("""
+            SELECT t.scene AS scene,
+                   COUNT(*) AS calls,
+                   COALESCE(SUM(CASE WHEN t.ok = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
+                   COALESCE(SUM(CASE WHEN t.fb = 1 THEN 1 ELSE 0 END), 0) AS fallbackCalls,
+                   COALESCE(AVG(t.total_ms), 0) AS avgDurationMs,
+                   COALESCE(SUM(t.prompt_tokens), 0) AS promptTokens,
+                   COALESCE(SUM(t.completion_tokens), 0) AS completionTokens
+            FROM (
+                SELECT l.scene AS scene,
+                       COALESCE(l.trace_id, CONCAT('row-', l.id)) AS tid,
+                       MAX(l.success) AS ok,
+                       MAX(l.fallback_used) AS fb,
+                       MAX(CASE WHEN l.success = 0
+                                AND LOWER(COALESCE(l.error_msg, '')) LIKE '%cancel%' THEN 1 ELSE 0 END) AS cancelled,
+                       SUM(l.duration_ms) AS total_ms,
+                       SUM(l.prompt_tokens) AS prompt_tokens,
+                       SUM(l.completion_tokens) AS completion_tokens
+                FROM ai_call_logs l
+                INNER JOIN courses c ON c.id = l.course_id
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                  AND c.college_id = #{collegeId}
+                GROUP BY l.scene, tid
+            ) t
+            WHERE NOT (t.ok = 0 AND t.cancelled = 1)
+            GROUP BY t.scene
+            """)
+    List<AiSceneMetricRow> selectSceneMetricsForCollege(@Param("from") LocalDateTime from,
+                                                        @Param("to") LocalDateTime to,
+                                                        @Param("collegeId") Long collegeId);
+
+    /** 院系口径：纯客户端取消数（trace 级）。 */
+    @Select("""
+            SELECT t.scene AS scene, COUNT(*) AS cancelledCalls
+            FROM (
+                SELECT l.scene AS scene,
+                       COALESCE(l.trace_id, CONCAT('row-', l.id)) AS tid,
+                       MAX(l.success) AS ok,
+                       MAX(CASE WHEN l.success = 0
+                                AND LOWER(COALESCE(l.error_msg, '')) LIKE '%cancel%' THEN 1 ELSE 0 END) AS cancelled
+                FROM ai_call_logs l
+                INNER JOIN courses c ON c.id = l.course_id
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                  AND c.college_id = #{collegeId}
+                GROUP BY l.scene, tid
+            ) t
+            WHERE t.ok = 0 AND t.cancelled = 1
+            GROUP BY t.scene
+            """)
+    List<AiSceneCancelledRow> selectSceneCancelledForCollege(@Param("from") LocalDateTime from,
+                                                             @Param("to") LocalDateTime to,
+                                                             @Param("collegeId") Long collegeId);
+
+    /** 时间窗内按场景统计“纯客户端取消”的请求数（trace 级），从成功率分母剔除但如实报出。 */
+    @Select("""
+            SELECT t.scene AS scene, COUNT(*) AS cancelledCalls
+            FROM (
+                SELECT l.scene AS scene,
+                       COALESCE(l.trace_id, CONCAT('row-', l.id)) AS tid,
+                       MAX(l.success) AS ok,
+                       MAX(CASE WHEN l.success = 0
+                                AND LOWER(COALESCE(l.error_msg, '')) LIKE '%cancel%' THEN 1 ELSE 0 END) AS cancelled
+                FROM ai_call_logs l
+                WHERE l.created_at >= #{from} AND l.created_at < #{to}
+                GROUP BY l.scene, tid
+            ) t
+            WHERE t.ok = 0 AND t.cancelled = 1
+            GROUP BY t.scene
+            """)
+    List<AiSceneCancelledRow> selectSceneCancelled(@Param("from") LocalDateTime from,
+                                                   @Param("to") LocalDateTime to);
 
     /** 时间窗内按场景 × 模型聚合 token 用量，供按当前单价估算场景日均成本。 */
     @Select("""
@@ -322,4 +423,22 @@ public interface AiCallLogMapper extends BaseMapper<AiCallLog> {
             """)
     List<AiSceneModelRow> selectSceneModelUsage(@Param("from") LocalDateTime from,
                                                 @Param("to") LocalDateTime to);
+
+    /** 院系口径：场景 × 模型 token 用量（成本估算用），按 {@code courses.college_id} 过滤。 */
+    @Select("""
+            SELECT l.scene AS scene,
+                   l.provider AS provider,
+                   l.model AS model,
+                   COUNT(*) AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0) AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            INNER JOIN courses c ON c.id = l.course_id
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+              AND c.college_id = #{collegeId}
+            GROUP BY l.scene, l.provider, l.model
+            """)
+    List<AiSceneModelRow> selectSceneModelUsageForCollege(@Param("from") LocalDateTime from,
+                                                          @Param("to") LocalDateTime to,
+                                                          @Param("collegeId") Long collegeId);
 }

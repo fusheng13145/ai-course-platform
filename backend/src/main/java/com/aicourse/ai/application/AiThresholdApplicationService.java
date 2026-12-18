@@ -46,19 +46,45 @@ public class AiThresholdApplicationService {
         this.priceService = priceService;
     }
 
-    /** 按时间窗评估所有已配置场景阈值。 */
+    /** 按时间窗评估所有已配置场景阈值（全校口径）。 */
     public List<AiThresholdEvaluationVO> evaluate(int days) {
+        return evaluate(days, null);
+    }
+
+    /**
+     * 按时间窗评估所有已配置场景阈值。
+     *
+     * @param days      回看天数（1–365）
+     * @param collegeId 学院 ID；为 null 时是全校口径。院系口径按 {@code courses.college_id} 内连接
+     *                  过滤，因此 {@code course_id IS NULL} 的平台级调用不会计入（与既有院系看板同口径）
+     */
+    public List<AiThresholdEvaluationVO> evaluate(int days, Long collegeId) {
         int rangeDays = Math.min(365, Math.max(1, days));
         LocalDateTime to = LocalDateTime.now();
         LocalDateTime from = to.minusDays(rangeDays);
 
+        boolean scoped = collegeId != null;
         Map<String, AiSceneMetricRow> metrics = new HashMap<>();
-        for (AiSceneMetricRow row : callLogMapper.selectSceneMetrics(from, to)) {
+        for (AiSceneMetricRow row : scoped
+                ? callLogMapper.selectSceneMetricsForCollege(from, to, collegeId)
+                : callLogMapper.selectSceneMetrics(from, to)) {
             metrics.put(row.getScene(), row);
         }
         Map<String, List<AiSceneModelRow>> usageByScene = new HashMap<>();
-        for (AiSceneModelRow row : callLogMapper.selectSceneModelUsage(from, to)) {
+        for (AiSceneModelRow row : scoped
+                ? callLogMapper.selectSceneModelUsageForCollege(from, to, collegeId)
+                : callLogMapper.selectSceneModelUsage(from, to)) {
             usageByScene.computeIfAbsent(row.getScene(), k -> new ArrayList<>()).add(row);
+        }
+        // 取消不是失败：按 trace 单列报出，不参与成功率分母（口径见 AiCallLogMapper#selectSceneMetrics）
+        Map<String, Long> cancelledByScene = new HashMap<>();
+        List<com.aicourse.ai.model.AiSceneCancelledRow> cancelledRows = scoped
+                ? callLogMapper.selectSceneCancelledForCollege(from, to, collegeId)
+                : callLogMapper.selectSceneCancelled(from, to);
+        if (cancelledRows != null) {
+            for (com.aicourse.ai.model.AiSceneCancelledRow row : cancelledRows) {
+                cancelledByScene.put(row.getScene(), row.getCancelledCalls() == null ? 0L : row.getCancelledCalls());
+            }
         }
         Map<String, AiModelPrice> prices = priceService.priceIndex();
 
@@ -66,8 +92,10 @@ public class AiThresholdApplicationService {
                 new LambdaQueryWrapper<AiSceneThreshold>().orderByAsc(AiSceneThreshold::getScene));
         List<AiThresholdEvaluationVO> result = new ArrayList<>(thresholds.size());
         for (AiSceneThreshold threshold : thresholds) {
-            result.add(evaluateOne(threshold, metrics.get(threshold.getScene()),
-                    usageByScene.getOrDefault(threshold.getScene(), List.of()), prices, rangeDays));
+            AiThresholdEvaluationVO vo = evaluateOne(threshold, metrics.get(threshold.getScene()),
+                    usageByScene.getOrDefault(threshold.getScene(), List.of()), prices, rangeDays);
+            vo.setCancelledCalls(cancelledByScene.getOrDefault(threshold.getScene(), 0L));
+            result.add(vo);
         }
         return result;
     }

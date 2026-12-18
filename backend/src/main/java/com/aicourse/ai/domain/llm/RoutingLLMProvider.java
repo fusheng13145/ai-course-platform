@@ -39,19 +39,48 @@ public class RoutingLLMProvider implements LLMProvider {
     private final LLMProvider ollama;
     private final SystemConfigService systemConfigService;
     private final String defaultProvider;
+    private final long cooldownNanos;
 
+    /** 主供应商熔断截止时刻（nanoTime）；0 表示未熔断。窗口内直接回落本机，不再打云端。 */
+    private volatile long primaryCooldownUntil = 0L;
+    /** 熔断原因（最近一次不会自愈的失败），用于把回落原因写清楚。 */
+    private volatile String primaryCooldownReason = null;
+
+    /**
+     * 兼容既有测试/手工装配的 6 参构造：熔断关闭，行为与旧版一致（每请求先试主供应商）。
+     */
     public RoutingLLMProvider(DeepSeekProvider deepSeek,
                              OpenAiProvider openAi,
                              QwenProvider qwen,
                              OllamaProvider ollama,
                              SystemConfigService systemConfigService,
                              @Value("${ai.provider:deepseek}") String defaultProvider) {
+        this(deepSeek, openAi, qwen, ollama, systemConfigService, defaultProvider, 0L);
+    }
+
+    /**
+     * @param cooldownSeconds 主供应商熔断窗口（秒）；≤0 关闭熔断
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    public RoutingLLMProvider(DeepSeekProvider deepSeek,
+                             OpenAiProvider openAi,
+                             QwenProvider qwen,
+                             OllamaProvider ollama,
+                             SystemConfigService systemConfigService,
+                             @Value("${ai.provider:deepseek}") String defaultProvider,
+                             @Value("${ai.fallback.cooldown-seconds:120}") long cooldownSeconds) {
         this.deepSeek = deepSeek;
         this.openAi = openAi;
         this.qwen = qwen;
         this.ollama = ollama;
         this.systemConfigService = systemConfigService;
         this.defaultProvider = defaultProvider;
+        this.cooldownNanos = Math.max(0L, cooldownSeconds) * 1_000_000_000L;
+    }
+
+    /** 主供应商当前是否处于熔断窗口内（窗口内直接回落本机，不再白跑一次云端失败）。 */
+    public boolean primaryCoolingDown() {
+        return cooldownNanos > 0 && System.nanoTime() < primaryCooldownUntil;
     }
 
     /**
@@ -139,12 +168,19 @@ public class RoutingLLMProvider implements LLMProvider {
     public String complete(List<Map<String, String>> messages, Double temperature) {
         LLMProvider primary = resolve();
         LAST_TRACE.remove();
+        if (primary == deepSeek && enteringCooldownFallback()) {
+            String out = ollama.complete(messages, temperature);
+            setTrace(primary, ollama, true, cooldownThrowable());
+            return out;
+        }
         try {
             String out = primary.complete(messages, temperature);
             setTrace(primary, primary, false, null);
+            clearCooldown();
             return out;
         } catch (LLMUnavailableException e) {
             if (shouldFallbackToOllama(primary, e)) {
+                markUnhealable(primary, e);
                 try {
                     String out = ollama.complete(messages, temperature);
                     setTrace(primary, ollama, true, e);
@@ -166,12 +202,19 @@ public class RoutingLLMProvider implements LLMProvider {
     public String completeJson(List<Map<String, String>> messages, Double temperature, String jsonSchema) {
         LLMProvider primary = resolve();
         LAST_TRACE.remove();
+        if (primary == deepSeek && enteringCooldownFallback()) {
+            String out = ollama.completeJson(messages, temperature, jsonSchema);
+            setTrace(primary, ollama, true, cooldownThrowable());
+            return out;
+        }
         try {
             String out = primary.completeJson(messages, temperature, jsonSchema);
             setTrace(primary, primary, false, null);
+            clearCooldown();
             return out;
         } catch (LLMUnavailableException e) {
             if (shouldFallbackToOllama(primary, e)) {
+                markUnhealable(primary, e);
                 try {
                     String out = ollama.completeJson(messages, temperature, jsonSchema);
                     setTrace(primary, ollama, true, e);
@@ -194,6 +237,14 @@ public class RoutingLLMProvider implements LLMProvider {
         return Flux.defer(() -> {
             LLMProvider primary = resolve();
             LAST_TRACE.remove();
+            // 熔断窗口内（凭据被拒/未配置/额度耗尽）直接走本机，不再白付一次云端失败；
+            // 窗口到期后自动恢复尝试主供应商。
+            if (primary == deepSeek && enteringCooldownFallback()) {
+                log.warn("主供应商处于熔断窗口，流式请求直接回落本机 Ollama：{}", primaryCooldownReason);
+                LAST_TRACE.set(new LLMRoutingTrace(primary.name(), ollama.name(), safeModel(ollama),
+                        true, cooldownReason()));
+                return ollama.stream(messages, temperature);
+            }
             // 主供应商根本没配 Key 时，OpenAI 兼容实现会返回空流；先回落本机 Ollama，
             // 否则空流会被前端当成“正常结束但零 token”，最终只显示通用失败。
             if (!primary.isConfigured() && ollama.isConfigured()) {
@@ -205,11 +256,17 @@ public class RoutingLLMProvider implements LLMProvider {
             java.util.concurrent.atomic.AtomicBoolean emitted = new java.util.concurrent.atomic.AtomicBoolean(false);
             return primary.stream(messages, temperature)
                     .doOnNext(token -> emitted.set(true))
-                    .doOnComplete(() -> setTrace(primary, primary, false, null))
+                    .doOnComplete(() -> {
+                        setTrace(primary, primary, false, null);
+                        clearCooldown();
+                    })
                     .onErrorResume(e -> {
                         // X-06-4 演练结论：已输出部分 token 后若再回落，用户会看到两段拼接答案。
                         // 因此仅“尚未输出任何 token”时回落；已输出则如实报错，由 SSE 错误帧收口。
                         if (!emitted.get() && shouldFallbackToOllama(primary, e)) {
+                            if (e instanceof LLMUnavailableException unavailable) {
+                                markUnhealable(primary, unavailable);
+                            }
                             try {
                                 return ollama.stream(messages, temperature)
                                         .doOnComplete(() -> setTrace(primary, ollama, true, e));
@@ -251,6 +308,58 @@ public class RoutingLLMProvider implements LLMProvider {
                 fallback, reasonText));
     }
 
+    /** 命中熔断窗口且本机可用：直接回落，不再打一次注定失败的云端请求。 */
+    private boolean enteringCooldownFallback() {
+        return primaryCoolingDown() && ollama.isConfigured();
+    }
+
+    /** 熔断原因文本（供 trace / 日志使用）；外层 setTrace 已带 kind 前缀，这里不再重复 kind。 */
+    private String cooldownReason() {
+        String reason = primaryCooldownReason == null ? "主供应商暂不可用" : primaryCooldownReason;
+        return "COOLDOWN：熔断窗口内跳过主供应商，最近一次失败为 " + reason;
+    }
+
+    /** 熔断原因包装成异常，复用 setTrace 的回落归因写入口径。 */
+    private Throwable cooldownThrowable() {
+        return new LLMUnavailableException(LLMUnavailableException.Kind.CREDENTIAL_REJECTED,
+                cooldownReason());
+    }
+
+    /**
+     * 记录“不会自愈”的失败并开启熔断窗口。
+     *
+     * <p>凭据被拒、未配置、额度耗尽这三类失败在窗口内重复重试只会增加失败率与延迟，
+     * 并把看板的回落率一直顶在 100%；因此窗口内跳过主供应商、直接回落本机，
+     * 窗口到期后自动恢复尝试（成功一次即清除）。</p>
+     */
+    private void markUnhealable(LLMProvider primary, LLMUnavailableException ex) {
+        if (cooldownNanos <= 0 || primary != deepSeek) {
+            return;
+        }
+        LLMUnavailableException.Kind kind = ex.kind();
+        if (kind != LLMUnavailableException.Kind.CREDENTIAL_REJECTED
+                && kind != LLMUnavailableException.Kind.NOT_CONFIGURED
+                && kind != LLMUnavailableException.Kind.QUOTA_OR_THROTTLED) {
+            return;
+        }
+        String message = ex.getMessage() == null ? "" : ex.getMessage();
+        if (message.length() > 160) {
+            message = message.substring(0, 160);
+        }
+        // 只存失败原文（外层 trace 已带 kind 前缀），避免日志里出现 "CREDENTIAL_REJECTED：…COOLDOWN：…CREDENTIAL_REJECTED：…" 的重复
+        primaryCooldownReason = message;
+        primaryCooldownUntil = System.nanoTime() + cooldownNanos;
+        log.warn("主供应商 {} 失败（{}），{} 秒内熔断并直接回落本机", primary.name(), kind,
+                cooldownNanos / 1_000_000_000L);
+    }
+
+    private void clearCooldown() {
+        if (primaryCooldownUntil != 0L) {
+            primaryCooldownUntil = 0L;
+            primaryCooldownReason = null;
+        }
+    }
+
     private String safeModel(LLMProvider provider) {
         try {
             return provider == null ? null : provider.model();
@@ -265,6 +374,8 @@ public class RoutingLLMProvider implements LLMProvider {
      */
     public void switchTo(String provider) {
         if (provider == null || provider.isBlank()) return;
+        // 人工切换供应商后清空熔断：否则管理员刚切到可用供应商，仍会被上一次的窗口挡住。
+        clearCooldown();
         String existing = systemConfigService.getConfigValue(CFG_PROVIDER);
         if (existing == null) {
             com.aicourse.governance.model.SystemConfig cfg = new com.aicourse.governance.model.SystemConfig();

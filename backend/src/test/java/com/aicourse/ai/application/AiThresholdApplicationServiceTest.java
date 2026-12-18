@@ -89,6 +89,50 @@ class AiThresholdApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("院系口径：只走 *_ForCollege 查询，不触碰全校聚合")
+    void evaluate_collegeScope_usesScopedQueries() {
+        when(thresholdMapper.selectList(any())).thenReturn(List.of(threshold("QA_ASK")));
+        when(callLogMapper.selectSceneMetricsForCollege(any(), any(), any()))
+                .thenReturn(List.of(metric("QA_ASK", 2, 2, 0, 800)));
+        when(callLogMapper.selectSceneModelUsageForCollege(any(), any(), any())).thenReturn(List.of());
+        when(callLogMapper.selectSceneCancelledForCollege(any(), any(), any())).thenReturn(List.of());
+        when(priceService.priceIndex()).thenReturn(Map.of());
+
+        AiThresholdEvaluationVO row = service.evaluate(7, 12L).get(0);
+
+        assertEquals("OK", row.getStatus());
+        assertEquals(2, row.getCalls());
+        verify(callLogMapper, org.mockito.Mockito.never()).selectSceneMetrics(any(), any());
+        verify(callLogMapper, org.mockito.Mockito.never()).selectSceneModelUsage(any(), any());
+        verify(callLogMapper, org.mockito.Mockito.never()).selectSceneCancelled(any(), any());
+    }
+
+    @Test
+    @DisplayName("客户端取消单列报出：不参与成功率分母，cancelledCalls 如实返回")
+    void evaluate_reportsCancelledSeparately() {
+        when(thresholdMapper.selectList(any())).thenReturn(List.of(threshold("QA_STREAM")));
+        // 成功率口径已按 trace 归并：这里的 calls 是“非纯取消”的请求数
+        when(callLogMapper.selectSceneMetrics(any(), any()))
+                .thenReturn(List.of(metric("QA_STREAM", 4, 4, 0, 1000)));
+        when(callLogMapper.selectSceneModelUsage(any(), any())).thenReturn(List.of());
+        when(callLogMapper.selectSceneCancelled(any(), any())).thenReturn(List.of(cancelled("QA_STREAM", 3)));
+        when(priceService.priceIndex()).thenReturn(Map.of());
+
+        AiThresholdEvaluationVO row = service.evaluate(1).get(0);
+
+        assertEquals(3, row.getCancelledCalls());
+        assertEquals(new BigDecimal("1.0000"), row.getSuccessRate());
+        assertEquals("OK", row.getStatus());
+    }
+
+    private com.aicourse.ai.model.AiSceneCancelledRow cancelled(String scene, long n) {
+        com.aicourse.ai.model.AiSceneCancelledRow row = new com.aicourse.ai.model.AiSceneCancelledRow();
+        row.setScene(scene);
+        row.setCancelledCalls(n);
+        return row;
+    }
+
+    @Test
     @DisplayName("未配置模型单价：成本阈值不评估、不误判超阈值，并给出 costNote")
     void evaluate_unpricedModel_skipsCostThreshold() {
         AiSceneThreshold t = threshold("QA_ASK");

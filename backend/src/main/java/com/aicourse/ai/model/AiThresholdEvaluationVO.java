@@ -15,6 +15,8 @@ public class AiThresholdEvaluationVO {
     private boolean breach;
     private String status;
     private long calls;
+    /** 纯客户端取消的请求数（trace 级）：已从成功率分母剔除，但如实报出，避免“取消=失败”。 */
+    private long cancelledCalls;
     private BigDecimal successRate;
     private BigDecimal avgDurationMs;
     private BigDecimal fallbackRate;

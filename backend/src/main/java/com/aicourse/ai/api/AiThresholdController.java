@@ -34,9 +34,23 @@ public class AiThresholdController {
     }
 
     @GetMapping("/admin/statistics/ai-thresholds")
-    @Operation(summary = "AI 场景阈值评估", description = "按时间窗对 ai_call_logs 真实读数评估成功率/延迟/回落率/成本阈值")
-    public ApiResponse<List<AiThresholdEvaluationVO>> evaluate(@RequestParam(defaultValue = "30") int days) {
-        return ApiResponse.success(thresholdService.evaluate(days));
+    @Operation(summary = "AI 场景阈值评估",
+            description = "按时间窗对 ai_call_logs 真实读数评估成功率/延迟/回落率/成本阈值；"
+                    + "传 collegeId 则为院系口径（按课程所属学院过滤，不含平台级调用）")
+    public ApiResponse<List<AiThresholdEvaluationVO>> evaluate(@RequestParam(defaultValue = "30") int days,
+                                                              @RequestParam(required = false) Long collegeId) {
+        // 院系管理员只能看本院：显式传入其他学院直接拒绝；未传则自动收敛到本院（不得退化为全校）
+        Long scopeCollege = adminScopeGuard.currentCollegeFilter();
+        Long effectiveCollegeId = collegeId;
+        if (scopeCollege != null) {
+            if (collegeId != null && !scopeCollege.equals(collegeId)) {
+                adminScopeGuard.assertCollegeAccess(collegeId);
+            }
+            effectiveCollegeId = scopeCollege;
+        } else if (collegeId != null) {
+            adminScopeGuard.assertCollegeAccess(collegeId);
+        }
+        return ApiResponse.success(thresholdService.evaluate(days, effectiveCollegeId));
     }
 
     @PostMapping("/admin/ai-scene-thresholds")
