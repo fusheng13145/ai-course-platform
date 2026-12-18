@@ -221,6 +221,44 @@
     </template>
 
     <template v-else>
+      <section v-if="diagnosisCourseId" class="wb-diagnosis">
+        <div class="wb-diag-head">
+          <b>图谱诊断</b>
+          <button class="btn btn-ghost btn-sm" :disabled="diagnosisLoading" @click="loadDiagnosis">
+            {{ diagnosisLoading ? '生成中…' : '刷新' }}
+          </button>
+        </div>
+        <p v-if="diagnosisError" class="form-error">{{ diagnosisError }}</p>
+        <div v-else-if="diagnosisLoading && !diagnosis" class="empty-state compact">
+          <b>正在生成诊断…</b>
+        </div>
+        <div v-else-if="!diagnosis" class="empty-state compact"><b>暂无诊断结果</b></div>
+        <template v-else>
+          <p class="academic-note">
+            已评估 {{ assessedItems.length }} 个知识点：薄弱 {{ weakItems.length }}、已掌握
+            {{ proficientItems.length }}、未评估 {{ unassessedCount }}。
+          </p>
+          <ul v-if="weakItems.length" class="wb-diag-list">
+            <li v-for="item in weakItems.slice(0, 6)" :key="item.knowledgePointId">
+              <div class="wb-diag-title">
+                <b>{{ item.name }}</b>
+                <span class="chip chip-warn">薄弱</span>
+                <span class="academic-note">{{ diagnosisScore(item) }}</span>
+              </div>
+              <p v-if="diagnosisCauses(item)">归因：{{ diagnosisCauses(item) }}</p>
+              <p v-if="diagnosisPrereq(item)">先修：{{ diagnosisPrereq(item) }}</p>
+              <p class="academic-note">
+                证据 {{ item.evidenceRefs?.length || 0 }} 条 · 建议：{{ diagnosisActions(item) }}
+              </p>
+            </li>
+          </ul>
+          <div v-else class="empty-state compact"><b>暂未发现已评估的薄弱知识点</b></div>
+          <p v-if="proficientItems.length" class="academic-note">
+            已掌握：{{ proficientItems.map((item) => item.name).join('、') }}
+          </p>
+        </template>
+      </section>
+
       <p v-if="profileError" class="form-error">{{ profileError }}</p>
       <div v-else-if="profileLoading" class="empty-state compact"><b>正在计算掌握画像…</b></div>
       <div v-else-if="!profile.length" class="empty-state compact">
@@ -325,6 +363,7 @@ import {
 } from '@/features/assessment/api/wrongQuestion'
 import Modal from '../../../design/components/Modal.vue'
 import { getAllMyCourses } from '@/features/course/api/student'
+import { getDiagnosis, type DiagnosisItem, type DiagnosisResult } from '../api/diagnosis'
 import { unwrap } from '@/shared/utils/response'
 import { useUi } from '../../../design/composables/ui'
 import { confirmWith } from '../../../design/composables/confirm'
@@ -399,6 +438,67 @@ interface ProfileItem {
 const profile = ref<ProfileItem[]>([])
 const profileLoading = ref(false)
 const profileError = ref('')
+const diagnosis = ref<DiagnosisResult | null>(null)
+const diagnosisLoading = ref(false)
+const diagnosisError = ref('')
+const diagnosisCourseId = computed(() => {
+  const raw = courseFilter.value ?? props.courseId ?? courses.value[0]?.id
+  const id = Number(raw)
+  return Number.isFinite(id) && id > 0 ? id : 0
+})
+const diagnosisItems = computed(() => diagnosis.value?.knowledgePoints || [])
+const assessedItems = computed(() =>
+  diagnosisItems.value.filter((item) => item.status !== 'UNASSESSED'),
+)
+const weakItems = computed(() => diagnosisItems.value.filter((item) => item.status === 'WEAK'))
+const proficientItems = computed(() =>
+  diagnosisItems.value.filter((item) => item.status === 'PROFICIENT'),
+)
+const unassessedCount = computed(
+  () => diagnosisItems.value.filter((item) => item.status === 'UNASSESSED').length,
+)
+
+function diagnosisScore(item: DiagnosisItem): string {
+  const score = Number(item.mastery?.score)
+  return item.mastery?.answered && Number.isFinite(score)
+    ? `${Math.round(score)} 分${item.mastery.level ? ' · ' + item.mastery.level : ''}`
+    : '未评估'
+}
+
+function diagnosisCauses(item: DiagnosisItem): string {
+  const labels = (item.errorCauses || []).map((cause) => cause.label || cause.code).filter(Boolean)
+  return labels.join('、')
+}
+
+function diagnosisPrereq(item: DiagnosisItem): string {
+  return (item.prerequisitePath || []).map((point) => point.name).filter(Boolean).join(' / ')
+}
+
+function diagnosisActions(item: DiagnosisItem): string {
+  return (item.recommendedActions || [])
+    .map((action) => action.reason || action.action)
+    .filter(Boolean)
+    .join('；')
+}
+
+async function loadDiagnosis() {
+  const courseId = diagnosisCourseId.value
+  if (!courseId) {
+    diagnosis.value = null
+    return
+  }
+  diagnosisLoading.value = true
+  diagnosisError.value = ''
+  try {
+    diagnosis.value = unwrap(await getDiagnosis(courseId)) || null
+  } catch (err) {
+    logger.error('加载图谱诊断失败', err)
+    diagnosisError.value = '图谱诊断加载失败，请稍后重试'
+    diagnosis.value = null
+  } finally {
+    diagnosisLoading.value = false
+  }
+}
 const weakCount = computed(() => profile.value.filter((item) => item.level === 'WEAK').length)
 const attentionCount = computed(
   () => profile.value.filter((item) => item.level === 'ATTENTION').length,
@@ -456,6 +556,7 @@ function switchView(next: ViewMode) {
 async function loadProfile() {
   profileLoading.value = true
   profileError.value = ''
+  void loadDiagnosis()
   try {
     const params: Record<string, number | string> = {}
     if (courseFilter.value != null) params.courseId = courseFilter.value
@@ -834,5 +935,46 @@ onMounted(() => {
 table td.num,
 table th.num {
   text-align: right;
+}
+.wb-diagnosis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.wb-diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wb-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wb-diag-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.wb-diag-list li p {
+  margin: 0;
+  font-size: 13px;
+}
+.wb-diag-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

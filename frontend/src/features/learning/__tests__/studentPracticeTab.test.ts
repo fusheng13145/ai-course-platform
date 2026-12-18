@@ -139,6 +139,49 @@ describe('StudentPracticeTab', () => {
     expect(wrapper.text()).toContain('本次作答后的掌握度：67 分 · 合格')
   })
 
+  it('提交后展示再测前后掌握度变化：40 分 → 70 分提升 30 分', async () => {
+    questionApi.getPracticeQuestions.mockResolvedValue({
+      code: 200,
+      data: {
+        list: [
+          {
+            id: 47180001,
+            courseId: COURSE_ID,
+            type: 'SINGLE_CHOICE',
+            content: 'ARP 的作用是什么？',
+            options: ['解析 IP 与 MAC', '解析域名'],
+            knowledgePoints: ['4.2.4 地址解析协议ARP'],
+          },
+        ],
+        total: 1,
+      },
+    })
+    questionApi.checkPracticeAnswer.mockResolvedValue({
+      code: 200,
+      data: {
+        questionId: 47180001,
+        correct: true,
+        correctAnswer: 'A',
+        knowledgePointId: ARP_POINT_ID,
+        previousMastery: { score: 40, level: '待巩固', answered: true },
+        mastery: { score: 70, level: '良好', answered: true },
+        masteryDelta: 30,
+        retestOutcome: 'IMPROVED',
+      },
+    })
+
+    const wrapper = mountTab(ARP_POINT_ID)
+    await flushPromises()
+    await wrapper.findAll('.practice-option')[0].trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((node) => node.text().includes('提交答案'))!
+      .trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('再测：40 分 → 70 分（提升 30 分）')
+  })
+
   it('知识点没有匹配题目时显示专项空态，不误报整门课程无题', async () => {
     const wrapper = mountTab(ARP_POINT_ID)
     await flushPromises()

@@ -1,6 +1,18 @@
 import request from '../../../shared/api/request'
 import { type ApiEnvelope } from '@/shared/utils/response'
 
+/** 干预发起后的再测证据摘要。 */
+export interface InterventionRetest {
+  interventionId: number
+  studentId: number
+  courseId: number
+  practiceCount: number
+  correctCount: number
+  knowledgePointIds: number[]
+  lastPracticedAt?: string | null
+  hasEvidence: boolean
+}
+
 /** 学情干预记录（L1-11）。 */
 export interface InterventionRecord {
   id: number
@@ -20,6 +32,7 @@ export interface InterventionRecord {
   conclusion?: string
   createdAt?: string
   overdue?: boolean
+  retest?: InterventionRetest | null
 }
 
 /** 干预加练题（学生端，不含答案）。 */
@@ -64,6 +77,12 @@ export const closeIntervention = (
     ApiEnvelope<InterventionRecord>
   >
 
+/** 教师：读取干预发起后的学生再测证据摘要。 */
+export const getInterventionRetest = (
+  id: number | string,
+): Promise<ApiEnvelope<InterventionRetest>> =>
+  request.get(`/interventions/${id}/retest`) as Promise<ApiEnvelope<InterventionRetest>>
+
 /** 学生：本人干预记录。 */
 export const getMyInterventions = (
   courseId: number | string,
@@ -86,4 +105,5 @@ export default {
   closeIntervention,
   getMyInterventions,
   getInterventionPractice,
+  getInterventionRetest,
 }

@@ -5,6 +5,7 @@ const interventionApi = vi.hoisted(() => ({
   list: vi.fn(),
   create: vi.fn(),
   close: vi.fn(),
+  retest: vi.fn(),
 }))
 const analyticsApi = vi.hoisted(() => ({ risk: vi.fn() }))
 const toast = vi.hoisted(() => vi.fn())
@@ -14,6 +15,7 @@ vi.mock('@/features/analytics/api/intervention', () => ({
     getInterventions: interventionApi.list,
     createIntervention: interventionApi.create,
     closeIntervention: interventionApi.close,
+    getInterventionRetest: interventionApi.retest,
   },
 }))
 vi.mock('@/features/analytics/api/analytics', () => ({
@@ -45,6 +47,18 @@ beforeEach(() => {
   interventionApi.list.mockResolvedValue(envelope([record]))
   interventionApi.create.mockResolvedValue(envelope({ ...record, id: 100 }))
   interventionApi.close.mockResolvedValue(envelope({ ...record, status: 'CLOSED' }))
+  interventionApi.retest.mockResolvedValue(
+    envelope({
+      interventionId: 99,
+      studentId: 4,
+      courseId: 4178,
+      practiceCount: 3,
+      correctCount: 2,
+      knowledgePointIds: [7100045],
+      lastPracticedAt: '2026-12-18T10:00:00',
+      hasEvidence: true,
+    }),
+  )
   analyticsApi.risk.mockResolvedValue(
     envelope({
       highCount: 1,
@@ -126,6 +140,9 @@ describe('学情干预面板（L1-11）', () => {
 
     const openClose = wrapper.findAll('button').find((button) => button.text() === '填写结论并关闭')
     await openClose!.trigger('click')
+    await flushPromises()
+    expect(interventionApi.retest).toHaveBeenCalledWith(99)
+    expect(wrapper.text()).toContain('再测证据：干预后练习 3 次、答对 2 次')
     const confirm = wrapper.findAll('button').find((button) => button.text() === '确认关闭')
     await confirm!.trigger('click')
     await flushPromises()

@@ -118,6 +118,16 @@
         {{ closeTarget?.studentName || '学生' }} ·
         {{ actionLabel(closeTarget?.actionType) }}
       </p>
+      <p v-if="closeRetest" class="close-retest">
+        <template v-if="closeRetest.hasEvidence">
+          再测证据：干预后练习 {{ closeRetest.practiceCount }} 次、答对
+          {{ closeRetest.correctCount }} 次
+          <template v-if="closeRetest.lastPracticedAt">
+            · 最近 {{ day(closeRetest.lastPracticedAt) }}
+          </template>
+        </template>
+        <template v-else>再测证据：干预发起后暂无练习记录</template>
+      </p>
       <label class="field">
         <span>复核结论</span>
         <textarea
@@ -142,7 +152,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Modal from '../../../../design/components/Modal.vue'
 import { useUi } from '../../../../design/composables/ui'
 import analyticsApi, { type RiskPredictionStudent } from '@/features/analytics/api/analytics'
-import interventionApi, { type InterventionRecord } from '@/features/analytics/api/intervention'
+import interventionApi, {
+  type InterventionRecord,
+  type InterventionRetest,
+} from '@/features/analytics/api/intervention'
 import { unwrap } from '@/shared/utils/response'
 
 const props = defineProps<{ courseId: number }>()
@@ -158,6 +171,7 @@ const dueOnly = ref(false)
 const createOpen = ref(false)
 const closeOpen = ref(false)
 const closeTarget = ref<InterventionRecord | null>(null)
+const closeRetest = ref<InterventionRetest | null>(null)
 const conclusion = ref('')
 const form = reactive({
   studentId: 0,
@@ -262,10 +276,20 @@ async function submitCreate() {
   }
 }
 
+async function loadCloseRetest(id: number | string): Promise<void> {
+  try {
+    closeRetest.value = unwrap(await interventionApi.getInterventionRetest(id)) || null
+  } catch {
+    closeRetest.value = null
+  }
+}
+
 function openClose(row: InterventionRecord) {
   closeTarget.value = row
+  closeRetest.value = null
   conclusion.value = ''
   closeOpen.value = true
+  void loadCloseRetest(row.id)
 }
 
 async function submitClose() {
@@ -338,6 +362,14 @@ watch(
 }
 .row-note {
   margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.close-retest {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2, #f5f7f6);
   color: var(--ink-2);
   font-size: 13px;
 }

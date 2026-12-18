@@ -17,12 +17,14 @@ const wrongApi = vi.hoisted(() => ({
   getMyWrongGroups: vi.fn(),
   getMyKnowledgeProfile: vi.fn(),
 }))
+const diagnosisApi = vi.hoisted(() => ({ getDiagnosis: vi.fn() }))
 const toast = vi.hoisted(() => vi.fn())
 const confirm = vi.hoisted(() => vi.fn())
 
 vi.mock('@/features/learning/api/learningRecord', () => learningApi)
 vi.mock('@/features/course/api/student', () => ({ ...studentApi, default: studentApi }))
 vi.mock('@/features/assessment/api/wrongQuestion', () => wrongApi)
+vi.mock('@/features/learning/api/diagnosis', () => diagnosisApi)
 vi.mock('../../../design/composables/ui', () => ({ useUi: () => ({ toast }) }))
 vi.mock('../../../design/composables/confirm', () => ({ confirmWith: confirm }))
 vi.mock('@/shared/utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
@@ -170,6 +172,37 @@ beforeEach(() => {
     ],
   })
   confirm.mockResolvedValue(true)
+  diagnosisApi.getDiagnosis.mockResolvedValue({
+    data: {
+      studentId: 2,
+      courseId: 1,
+      overallStatus: 'PARTIAL',
+      knowledgePoints: [
+        {
+          knowledgePointId: 701,
+          name: 'TCP 拥塞控制',
+          status: 'WEAK',
+          mastery: { answered: true, score: 40, level: '待巩固' },
+          evidenceRefs: [{ type: 'WRONG_QUESTION', id: 1, questionId: 9001 }],
+          errorCauses: [{ code: 'PARTIAL_SCORE', label: '部分作答未完全得分' }],
+          prerequisitePath: [{ knowledgePointId: 700, name: '滑动窗口' }],
+          recommendedActions: [{ action: 'PRACTICE', reason: '完成后再测' }],
+        },
+        {
+          knowledgePointId: 702,
+          name: 'UDP',
+          status: 'PROFICIENT',
+          mastery: { answered: true, score: 90, level: '优秀' },
+        },
+        {
+          knowledgePointId: 703,
+          name: '路由协议',
+          status: 'UNASSESSED',
+          mastery: { answered: false, score: null },
+        },
+      ],
+    },
+  })
 })
 
 describe('学习中心页签：只用 /learning-records 真接口', () => {
@@ -492,6 +525,33 @@ describe('错题知识点画像（批次 12）', () => {
     await openProfile(wrapper)
     expect(wrongApi.getMyKnowledgeProfile).toHaveBeenLastCalledWith({ courseId: 1 })
     expect(wrapper.text()).toContain('知识点画像加载失败')
+  })
+
+  it('画像视图同时展示图谱诊断：薄弱点掌握度、归因、先修与证据条数', async () => {
+    const wrapper = mount(WrongBookPanel)
+    await flushPromises()
+    expect(diagnosisApi.getDiagnosis).not.toHaveBeenCalled()
+    await openProfile(wrapper)
+
+    expect(diagnosisApi.getDiagnosis).toHaveBeenCalledWith(1)
+    const text = wrapper.text()
+    expect(text).toContain('图谱诊断')
+    expect(text).toContain('TCP 拥塞控制')
+    expect(text).toContain('40 分 · 待巩固')
+    expect(text).toContain('部分作答未完全得分')
+    expect(text).toContain('先修：滑动窗口')
+    expect(text).toContain('证据 1 条')
+    expect(text).toContain('完成后再测')
+    expect(text).toContain('未评估 1')
+  })
+
+  it('图谱诊断失败不拖垮画像：显示独立错误态，画像表照常渲染', async () => {
+    diagnosisApi.getDiagnosis.mockRejectedValueOnce(new Error('boom'))
+    const wrapper = mount(WrongBookPanel)
+    await flushPromises()
+    await openProfile(wrapper)
+    expect(wrapper.text()).toContain('图谱诊断加载失败')
+    expect(wrapper.text()).toContain('TCP 与传输层')
   })
 
   it('画像为空时给明确空态', async () => {

@@ -130,6 +130,12 @@
             <p v-if="results[question.id]?.mastery" class="practice-mastery">
               本次作答后的掌握度：{{ masteryText(results[question.id]?.mastery) }}
             </p>
+            <p
+              v-if="results[question.id]?.previousMastery || results[question.id]?.retestOutcome"
+              class="practice-retest"
+            >
+              再测：{{ retestText(results[question.id]!) }}
+            </p>
           </div>
         </article>
       </div>
@@ -175,6 +181,9 @@ interface PracticeResult {
   explanation?: string
   knowledgePointId?: number
   mastery?: PracticeMastery
+  previousMastery?: PracticeMastery
+  masteryDelta?: number | string | null
+  retestOutcome?: string
 }
 
 interface PracticeMastery {
@@ -243,6 +252,26 @@ function masteryText(mastery?: PracticeMastery | null): string {
     return `${Math.round(score)} 分${mastery.level ? ` · ${mastery.level}` : ''}`
   }
   return mastery.level || mastery.note || '未评估'
+}
+
+function scoreTextOf(mastery?: PracticeMastery | null): string {
+  if (!mastery || !mastery.answered) return '未评估'
+  const score = Number(mastery.score)
+  return Number.isFinite(score) ? `${Math.round(score)} 分` : '未评估'
+}
+
+/** 再测对比：展示本次练习前后掌握度与变化方向，缺基线时不伪造提升。 */
+function retestText(result: PracticeResult): string {
+  const before = scoreTextOf(result.previousMastery)
+  const after = scoreTextOf(result.mastery)
+  const outcome = String(result.retestOutcome || '')
+  const delta = result.masteryDelta == null ? null : Number(result.masteryDelta)
+  const deltaText = delta != null && Number.isFinite(delta) ? Math.abs(delta).toFixed(0) : ''
+  if (outcome === 'BASELINE') return `${before} → ${after}（首次建立基线）`
+  if (outcome === 'IMPROVED') return `${before} → ${after}（提升 ${deltaText} 分）`
+  if (outcome === 'DECLINED') return `${before} → ${after}（下降 ${deltaText} 分）`
+  if (outcome === 'UNCHANGED') return `${before} → ${after}（持平）`
+  return `${before} → ${after}`
 }
 
 function isChoice(type: unknown): boolean {
@@ -536,6 +565,11 @@ watch(
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   font-weight: 600;
+}
+.practice-result .practice-retest {
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: 13px;
 }
 
 .practice-foot {
