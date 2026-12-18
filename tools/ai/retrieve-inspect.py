@@ -35,7 +35,7 @@ for question in sys.argv[1:] or ["OSI 七层模型包含哪几层", "TCP 三次�
     data = payload.get("data") or {}
     print(f"\n== {question}  mode={data.get('retrieval') or data.get('mode')} n={len(data.get('results') or [])}")
     for item in data.get("results") or []:
-        title = item.get("title") or item.get("documentTitle") or "(无标题)"
-        score = item.get("score")
-        text = (item.get("content") or item.get("text") or "").replace("\n", " ")
-        print(f"  - {title} score={score} :: {text[:120]}")
+        title = item.get("documentName") or item.get("document_name") or "(无标题)"
+        score = item.get("relevanceScore") if item.get("relevanceScore") is not None else item.get("relevance_score")
+        text = (item.get("snippet") or item.get("content") or item.get("text") or "").replace("\n", " ")
+        print(f"  - {title} score={score} len={len(text)} :: {text[:120]}")

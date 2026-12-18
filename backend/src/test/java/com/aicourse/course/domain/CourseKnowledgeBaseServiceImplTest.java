@@ -565,6 +565,27 @@ class CourseKnowledgeBaseServiceImplTest {
     }
 
     @Test
+    @DisplayName("生命周期检查：课程级教材正文单列 courseLevelDocuments，不混进 stale/unmanaged")
+    void inspectLifecycle_listsCourseLevelDocumentsSeparately() throws Exception {
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(ragService.listDocuments(1L)).thenReturn("{\"documents\":["
+                + "{\"id\":41,\"documentName\":\"计算机网络（第8版）第1章 概述\",\"content\":\""
+                + "x".repeat(1200) + "\"},"
+                + "{\"id\":166,\"documentName\":\"[章节] 第1章 概述\",\"content\":\"第1章 概述概述\"}]}");
+
+        JsonNode node = read(service(true).inspectLifecycle(1L));
+
+        assertEquals(1, node.get("courseLevelDocuments").size());
+        assertEquals("计算机网络（第8版）第1章 概述",
+                node.get("courseLevelDocuments").get(0).get("name").asText());
+        assertEquals(1, node.get("stale").size(), "结构派生名但不在候选集 → 判 stale（重建时清理）");
+        assertEquals("[章节] 第1章 概述", node.get("stale").get(0).get("name").asText());
+        assertEquals(0, node.get("unmanaged").size(), "课程级正文已单列，不应再算 unmanaged");
+    }
+
+    @Test
     @DisplayName("生命周期检查：引擎不可用返回 UNAVAILABLE/503，不猜测索引状态")
     void inspectLifecycle_engineUnavailable() throws Exception {
         when(courseService.getById(1L)).thenReturn(course());
@@ -604,6 +625,49 @@ class CourseKnowledgeBaseServiceImplTest {
         assertTrue(names.contains("[资源] 公共讲义.pdf"));
         assertTrue(names.contains("[资源] 本班讲义.pdf"));
         assertFalse(names.contains("[资源] 他班讲义.pdf"));
+    }
+
+    @Test
+    @DisplayName("学生可召回文档：课程级知识库正文（教材）可见，占位文档与班级级资源名不进白名单")
+    void studentVisibleNames_includeCourseLevelKnowledgeBaseDocs() {
+        com.aicourse.enrollment.model.CourseEnrollment enrollment = new com.aicourse.enrollment.model.CourseEnrollment();
+        enrollment.setStudentId(7L);
+        enrollment.setCourseId(1L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(enrollmentService.getOne(any(LambdaQueryWrapper.class))).thenReturn(enrollment);
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        // 引擎里同时存在：教材正文（长）、章节占位（短）、他班资源说明（长但属班级级）
+        when(ragService.listDocuments(1L)).thenReturn("{\"documents\":["
+                + "{\"id\":41,\"documentName\":\"计算机网络（第8版）第1章 概述\",\"content\":\""
+                + "x".repeat(1200) + "\"},"
+                + "{\"id\":166,\"documentName\":\"[章节] 第1章 概述\",\"content\":\"第1章 概述概述\"},"
+                + "{\"id\":200,\"documentName\":\"[资源] 他班讲义.pdf\",\"content\":\""
+                + "y".repeat(300) + "\"}]}");
+
+        var names = service(false).studentVisibleDocumentNames(1L, 7L);
+
+        assertTrue(names.contains("计算机网络（第8版）第1章 概述"), "教材正文必须可召回");
+        assertFalse(names.contains("[章节] 第1章 概述"), "占位短文档不进白名单");
+        assertFalse(names.contains("[资源] 他班讲义.pdf"), "班级级资源边界不得被放宽");
+    }
+
+    @Test
+    @DisplayName("学生可召回文档：引擎不可用时退回结构候选集，不放行未知文档")
+    void studentVisibleNames_engineUnavailableFallsBackToStructural() {
+        com.aicourse.enrollment.model.CourseEnrollment enrollment = new com.aicourse.enrollment.model.CourseEnrollment();
+        enrollment.setStudentId(7L);
+        enrollment.setCourseId(1L);
+        when(courseService.getById(1L)).thenReturn(course());
+        when(courseChapterService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(enrollmentService.getOne(any(LambdaQueryWrapper.class))).thenReturn(enrollment);
+        when(resourceService.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(ragService.listDocuments(1L)).thenReturn("{\"code\":503,\"mode\":\"UNAVAILABLE\"}");
+
+        var names = service(false).studentVisibleDocumentNames(1L, 7L);
+
+        assertTrue(names.contains("[课程简介] 数据结构"));
+        assertEquals(1, names.size());
     }
 
     @Test

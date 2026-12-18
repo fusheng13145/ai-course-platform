@@ -69,6 +69,19 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
     /** 单个文档内容的长度上限，避免超长章节把 rag 请求体撑爆（引擎侧另有切分）。 */
     private static final int MAX_CONTENT_LENGTH = 8000;
 
+    /**
+     * 课程级知识库文档（教师侧直接入库的教材正文等）对学生的可见门槛：
+     * 正文不足该长度的条目视为占位说明，不进入学生召回白名单。
+     *
+     * <p>为什么需要这一类：课程结构派生语料（简介/章节/资源说明）只是“索引摘要”，
+     * 教材正文往往是教师通过 AI 语料入口直接入库的独立文档；如果白名单只认结构派生名，
+     * 学生检索永远拿不到正文，只能拿到几十字的占位片段（X-06 消融实测：可答题 10/15 因此拒答）。</p>
+     */
+    private static final int MIN_COURSE_KB_DOC_CHARS = 200;
+
+    /** 班级级资源的文档名前缀；这类文档只按学生所在教学班收窄，不做“课程级默认可见”。 */
+    private static final String RESOURCE_DOC_PREFIX = "[资源] ";
+
     private final boolean ragEnabled;
     private final RAGService ragService;
     private final CourseService courseService;
@@ -249,7 +262,43 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         for (KbDoc doc : collectDocuments(course, enrollment.getTeachingClassId(), true)) {
             names.add(doc.name());
         }
+        names.addAll(courseLevelKnowledgeBaseDocumentNames(courseId));
         return names;
+    }
+
+    /**
+     * 课程级知识库文档名：本课程索引里正文有实际篇幅、且不是班级级资源说明的文档。
+     *
+     * <p>边界：{@code [资源] } 前缀的文档一律留给结构候选集按教学班判定，避免这条路径放宽班级级资源；
+     * 其余文档按课程归属视为课程级语料，选课通过的学生可召回。引擎不可用时返回空集合，
+     * 由调用方按“只看结构候选集”降级——宁可少召回，也不放行未知文档。</p>
+     */
+    private Set<String> courseLevelKnowledgeBaseDocumentNames(Long courseId) {
+        Map<String, ExistingDoc> existing = loadExistingDocuments(courseId);
+        if (existing == null || existing.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> names = new HashSet<>();
+        for (Map.Entry<String, ExistingDoc> entry : existing.entrySet()) {
+            String name = entry.getKey();
+            if (name == null || name.startsWith(RESOURCE_DOC_PREFIX)) {
+                continue;
+            }
+            String content = entry.getValue().content();
+            if (content != null && content.strip().length() >= MIN_COURSE_KB_DOC_CHARS) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /** 课程级知识库文档判定：非班级级资源名，且正文达到最小篇幅。 */
+    private boolean isCourseLevelKnowledgeBaseDocument(String name, ExistingDoc doc) {
+        if (name == null || name.startsWith(RESOURCE_DOC_PREFIX) || doc == null) {
+            return false;
+        }
+        String content = doc.content();
+        return content != null && content.strip().length() >= MIN_COURSE_KB_DOC_CHARS;
     }
 
     /**
@@ -309,6 +358,7 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
             }
         }
         List<Map<String, Object>> stale = new ArrayList<>();
+        List<Map<String, Object>> courseLevel = new ArrayList<>();
         List<String> unmanaged = new ArrayList<>();
         for (Map.Entry<String, ExistingDoc> entry : existing.entrySet()) {
             String name = entry.getKey();
@@ -320,6 +370,12 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
                 item.put("id", entry.getValue().id());
                 item.put("name", name);
                 stale.add(item);
+            } else if (isCourseLevelKnowledgeBaseDocument(name, entry.getValue())) {
+                // 教师侧入库的课程级正文（教材等）：学生可见，但不是结构派生语料，不参与 stale 清理。
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", entry.getValue().id());
+                item.put("name", name);
+                courseLevel.add(item);
             } else {
                 unmanaged.add(name);
             }
@@ -329,6 +385,7 @@ public class CourseKnowledgeBaseServiceImpl implements CourseKnowledgeBaseServic
         result.put("indexedManaged", existing.size() - unmanaged.size());
         result.put("missing", missing);
         result.put("stale", stale);
+        result.put("courseLevelDocuments", courseLevel);
         result.put("unmanaged", unmanaged);
         result.put("corpusVersion", corpusVersionService.currentVersion(courseId));
         result.put("note", stale.isEmpty()

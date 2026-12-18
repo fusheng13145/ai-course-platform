@@ -24,10 +24,14 @@ from aicourse_ai.retrieval.kernel.source import Chunk
 
 
 def _runtime():
+    # 片段长度需超过最小证据门槛（默认 60 字），否则会被占位过滤丢掉；
+    # 这里用贴近真实的讲义段落，只保留用于区分班级的关键词。
+    a_pad = "本节讲 TCP 三次握手与拥塞控制的关系，并给出抓包实验步骤。" * 2
+    b_pad = "本节讲 B 班专属的课程设计说明与评分口径，篇幅与 A 班段落相当。" * 2
     chunks = [
-        Chunk(doc_id=1, doc_name="A班讲义.pdf", chunk_no=0, text="A 班可见内容"),
-        Chunk(doc_id=2, doc_name="B班讲义.pdf", chunk_no=0, text="B 班内部内容"),
-        Chunk(doc_id=3, doc_name="[资源] A班讲义.pdf", chunk_no=1, text="A 班带前缀内容"),
+        Chunk(doc_id=1, doc_name="A班讲义.pdf", chunk_no=0, text="A 班可见内容 " + a_pad),
+        Chunk(doc_id=2, doc_name="B班讲义.pdf", chunk_no=0, text="B 班内部内容 " + b_pad),
+        Chunk(doc_id=3, doc_name="[资源] A班讲义.pdf", chunk_no=1, text="A 班带前缀内容 " + a_pad),
     ]
     return {
         "signature": "test-signature",

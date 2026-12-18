@@ -21,6 +21,19 @@ _LOCK = threading.Lock()
 _CACHE: "OrderedDict[tuple, tuple[float, list[dict]]]" = OrderedDict()
 _CACHE_MAX = max(16, int(os.getenv("RAG_SEARCH_CACHE_MAX", "256")))
 _CACHE_TTL = max(0.0, float(os.getenv("RAG_SEARCH_CACHE_TTL", "60")))
+# 最小证据长度：占位型文档（章节标题、资源说明，常见 15–50 字）命中后无法支撑作答，
+# 却会因相对分归一化占到 top-1（X-06 消融实测：相关分 1.0 的片段里没有所问概念）。
+# 默认 60 字，可用 RAG_MIN_EVIDENCE_CHARS 调整；设为 0 关闭过滤。
+MIN_EVIDENCE_CHARS = max(0, int(os.getenv("RAG_MIN_EVIDENCE_CHARS", "60")))
+
+
+def filter_min_evidence(results: Optional[list[dict]], min_chars: int = MIN_EVIDENCE_CHARS) -> list[dict]:
+    """丢弃正文过短的命中；全部过短时返回空列表（由上层走“无证据”降级）。"""
+    if not results:
+        return []
+    if min_chars <= 0:
+        return results
+    return [item for item in results if len((item.get("snippet") or "").strip()) >= min_chars]
 
 
 def search(query: str, course_id: Optional[int], top_k: int,
@@ -82,7 +95,7 @@ def search(query: str, course_id: Optional[int], top_k: int,
         hybrid, query, query_vector=query_vector,
         document_names=document_names, config=config,
     )
-    result = hits_to_results(hits, snippet_chars=500)
+    result = filter_min_evidence(hits_to_results(hits, snippet_chars=500))
     if result and _CACHE_TTL > 0:
         with _LOCK:
             _CACHE[cache_key] = (now, [dict(item) for item in result])
