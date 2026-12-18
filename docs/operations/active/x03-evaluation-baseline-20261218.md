@@ -69,10 +69,37 @@ python tools/evaluation/evaluate.py --base http://localhost:8080/api \
   3. 固化 RAG / GraphRAG / 无检索三组对照与回归门禁阈值，回写 `docs/测试文档.md` §2；
   4. 将 CN-G01/CN-G04 的拒答泄漏纳入后续提示词/回答守卫修复回归，不得通过放宽指标绕过。
 
-## 4. GraphRAG 对照基线探测（2026-12-18）
+## 4. 文档图策略检索基线与可用性修复（2026-12-18）
 
-- 实测 `teacher` 登录后：
-  - `GET /api/rag/deepgraph/health` 返回 `{"enabled":true,"reachable":true}`；
-  - `GET /api/rag/deepgraph/documents?courseId=4178` 可列出 11 篇文档，但每篇均为 `chaptersCount=0`、`hasGlobalGraph=false`、`hasFaissIndex=true`；
-  - `POST /api/rag/deepgraph/retrieve?query=...&courseId=4178&topK=5` 返回 **HTTP 503**：`{"code":503,"message":"文档图谱引擎未启用或不可达","data":{"mode":"UNAVAILABLE",...}}`；Hub 日志对应 `POST /api/v1/deepgraph/retrieve 503`。
-- **结论**：当前 GraphRAG 文档图（章节图/全局图）未构建，且健康检查未反映检索侧不可用；不能把健康接口的 `reachable:true` 当作 GraphRAG 可用。三组对照中的 GraphRAG 组暂不可跑，需先在 X-01 中完成单章图构建与版本化发布（或修复 availability 口径），再跑 GraphRAG 基线；不得用空图/降级结果冒充 GraphRAG 对照。
+### 4.1 初始阻塞与根因
+
+- 初始实测 `GET /api/rag/deepgraph/documents?courseId=4178` 可列 11 篇，但每篇 `hasGlobalGraph=false`、`chaptersCount=0`；`POST /api/rag/deepgraph/retrieve` 返回 HTTP 503；Hub 直接调用返回“课程 4178 尚未构建文档检索索引”。
+- 定位到两个真实缺陷：
+  1. `persistence.faiss_dir()` 把中文文档名拼进 FAISS 目录路径（Windows 下 FAISS C++ 文件 API 报 `Illegal byte sequence`），而且 `rebuild_pipeline_from_disk` 对加载异常静默返回 None；
+  2. `api.py:list_documents` 的 `has_faiss_index` 实际检查的是原文文件是否存在，不是 FAISS 索引，导致页面/接口误报“有索引”。
+- 修复：
+  - `faiss_dir` 改为纯 ASCII 的 `safe_hash_name`；新增 `has_faiss_index` 检查 `index.faiss` + `index.pkl` 真实存在；列表接口改用它；
+  - `OllamaEmbedder.embed_documents` 按 16 条分批提交，避免 655 KB 教材整本一次嵌入压垮本地 `llama-server`（实测未分批时 `/tokenize` 连接被拒）；
+  - 用修复后代码重算 4178 的 11 篇文档索引（仅向量索引，未构建章节/全局图），`rebuild_pipeline_from_disk` 恢复为 **799 块**、11/11 文档有 FAISS。
+- 验证：Hub 重启后 `POST /api/v1/deepgraph/retrieve` 与后端 `POST /api/rag/deepgraph/retrieve` 均返回 200 / `mode=ENGINE`。
+
+### 4.2 120 题文档图策略检索基线
+
+- 命令（`--strategy deepgraph`，不生成答案；结果 JSON `tools/calibration/rag-retrieval-deepgraph-4178-120-v1-20261218.json`）：
+
+```bash
+python tools/evaluation/evaluate.py --base http://localhost:8080/api \
+  --username teacher --password <redacted> --course 4178 --topk 5 \
+  --tag retrieval-deepgraph-120-v1 --strategy deepgraph \
+  --qa-set tools/evaluation/qa-set-4178-100.json tools/evaluation/qa-set-4178-guardrails.json \
+  --sleep 0 --out tools/calibration/rag-retrieval-deepgraph-4178-120-v1-20261218.json
+```
+
+| 策略 | 可答题数 | 检索 Hit@5 | Recall@5 | MRR@5 | 耗时 |
+| --- | --- | --- | --- | --- | --- |
+| 语料 RAG（`rag-retrieval-4178-120-v1`） | 110 | **0.964**（106/110） | **0.710** | **0.909** | 31.3s |
+| 文档图策略（`retrieval-deepgraph-120-v1`，当前 0 图边） | 110 | 0.900（99/110） | 0.589 | 0.760 | 124.7s |
+
+- 文档图策略未命中（11 题）：`CN-009`、`CN-019`、`CN-024`、`CN-027`、`CN-029`、`CN-039`、`CN-069`、`CN-081`、`CN-095`、`CN-097`、`CN-100`；无请求错误。
+- **诚实口径**：该轮文档图的 `chaptersCount=0`、`hasGlobalGraph=false`，所以这轮实际是“文档图策略的向量检索面”，**不是带章节图/全局图上下文的 GraphRAG 效果**；需要 X-01 构建章节图后再跑一次带图上下文的对照，不能把 0.900 当作 GraphRAG 上限。
+- 本轮修复与基线已记录，但仍未完成：无检索裸模型对照、人工复核与评分、引用忠实度、回归阈值写入 `docs/测试文档.md`。

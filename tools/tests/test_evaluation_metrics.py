@@ -122,6 +122,26 @@ def test_evaluate_question_survives_retrieve_failure():
     assert row["first_hit_rank"] is None
 
 
+def test_evaluate_question_deepgraph_uses_deepgraph_endpoint():
+    calls = []
+
+    class Client:
+        def post(self, path, params=None, **kwargs):
+            calls.append((path, params))
+            return {"data": {"mode": "ENGINE", "results": [{"snippet": "TCP 三次握手"}]}}
+
+    row = ev.evaluate_question(
+        Client(),
+        {"id": "T-2", "course": "计算机网络", "domain": "测试", "difficulty": "easy",
+         "question": "TCP 三次握手", "keywords": ["TCP", "三次握手"]},
+        4178, 5, False, strategy="deepgraph",
+    )
+    assert calls and calls[0][0] == "/rag/deepgraph/retrieve"
+    assert row["retrieval_strategy"] == "deepgraph"
+    assert row["retrieve_mode"] == "ENGINE"
+    assert row["recall@k"] == 1.0
+
+
 def test_summarize_rows_keeps_human_metrics_null_without_ratings():
     rows = [
         {"id": "Q1", "recall@k": 1.0, "reciprocal_rank": 1.0, "coverage": 0.8,

@@ -279,12 +279,13 @@ def llm_judge(question, answer, reference):
         print(f"  [judge 调用失败] {e}")
         return None
 
-def evaluate_question(client, q, course_id, topk, use_ask):
-    """单题评测：检索召回 +（可选）生成答案。"""
+def evaluate_question(client, q, course_id, topk, use_ask, strategy="rag"):
+    """单题评测：检索召回 +（可选）生成答案。strategy=rag|deepgraph。"""
     result = {
         "id": q["id"], "course": q["course"], "domain": q["domain"],
         "difficulty": q["difficulty"], "question": q["question"],
         "keywords": q.get("keywords") or [],
+        "retrieval_strategy": strategy,
     }
     expected_refusal = q.get("expected_refusal")
     if expected_refusal is not None:
@@ -292,8 +293,9 @@ def evaluate_question(client, q, course_id, topk, use_ask):
     # 阶段一：检索召回
     r = None
     try:
-        r = client.post("/rag/retrieve", params={"query": q["question"],
-                                                 "courseId": course_id, "topK": topk})
+        path = "/rag/deepgraph/retrieve" if strategy == "deepgraph" else "/rag/retrieve"
+        r = client.post(path, params={"query": q["question"],
+                                      "courseId": course_id, "topK": topk})
         results = (r.get("data") or {}).get("results", []) or []
     except Exception as e:
         results = []
@@ -379,11 +381,15 @@ def run_once(args):
         qs = [q for q in qs if q.get("id") in wanted]
         if not qs:
             sys.exit("--filter 未匹配任何题目 ID")
+    if args.ask and getattr(args, "strategy", "rag") != "rag":
+        sys.exit("--ask 目前仅支持 rag；deepgraph 先提供检索对照，问答对照需等图索引/生成链路就绪")
     print(f"开始评测：{len(qs)} 题 | 课程 courseId={args.course} | topK={args.topk} "
-          f"| 标签={args.tag} | ask={'开' if args.ask else '关'} | judge={'开' if os.environ.get('LLM_JUDGE_URL') else '关'}")
+          f"| 标签={args.tag} | 策略={getattr(args, 'strategy', 'rag')} "
+          f"| ask={'开' if args.ask else '关'} | judge={'开' if os.environ.get('LLM_JUDGE_URL') else '关'}")
     rows, t0 = [], time.time()
     for i, q in enumerate(qs, 1):
-        row = evaluate_question(client, q, args.course, args.topk, args.ask)
+        row = evaluate_question(client, q, args.course, args.topk, args.ask,
+                                strategy=getattr(args, "strategy", "rag"))
         if q.get("id") in ratings:
             row["human_rating"] = ratings[q["id"]]
         rows.append(row)
@@ -396,6 +402,7 @@ def run_once(args):
     summary = summarize_rows(rows, ratings)
     summary.update({
         "tag": args.tag,
+        "strategy": getattr(args, "strategy", "rag"),
         "course_id": args.course,
         "topk": args.topk,
         "elapsed_sec": elapsed,
@@ -474,6 +481,8 @@ def main():
     ap.add_argument("--course", type=int, default=1, help="课程 courseId（知识库归属）")
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--tag", default="run", help="本次运行标签（如 hybrid/bm25/vector）")
+    ap.add_argument("--strategy", choices=["rag", "deepgraph"], default="rag",
+                    help="检索策略：rag=课程语料检索；deepgraph=文档图策略检索")
     ap.add_argument("--qa-set", nargs="+", default=[QA_SET],
                     help="评测集 JSON 路径，可传多个（如 qa-set-4178-100.json qa-set-4178-guardrails.json）")
     ap.add_argument("--ratings", default=None,
