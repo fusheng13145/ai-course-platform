@@ -65,6 +65,18 @@ public interface AiCallLogService {
     }
 
     /**
+     * 记录一次 AI 调用并携带实际降级归因。
+     * <p>默认实现丢弃降级字段，生产实现应覆写并落库（fallback_used/fallback_reason）。</p>
+     */
+    default void record(Long userId, Long courseId, String scene, String provider, String model,
+                        long promptTokens, String outputText, long durationMs,
+                        boolean success, String errorMsg, String traceId,
+                        boolean fallbackUsed, String fallbackReason) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId);
+    }
+
+    /**
      * 管理端统计：最近 {@code days} 天的 AI 用量（按课程聚合 + 总览）。
      *
      * <p>返回结构：{@code rangeDays / since / until / note / totalCalls / totalTokens /

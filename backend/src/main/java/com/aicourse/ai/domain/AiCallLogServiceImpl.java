@@ -64,6 +64,15 @@ public class AiCallLogServiceImpl implements AiCallLogService {
     public void record(Long userId, Long courseId, String scene, String provider, String model,
                        long promptTokens, String outputText, long durationMs,
                        boolean success, String errorMsg, String traceId) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId, false, null);
+    }
+
+    @Override
+    public void record(Long userId, Long courseId, String scene, String provider, String model,
+                       long promptTokens, String outputText, long durationMs,
+                       boolean success, String errorMsg, String traceId,
+                       boolean fallbackUsed, String fallbackReason) {
         try {
             AiCallLog callLog = new AiCallLog();
             callLog.setUserId(userId);
@@ -72,6 +81,8 @@ public class AiCallLogServiceImpl implements AiCallLogService {
             callLog.setTraceId(trimToNull(traceId));
             callLog.setProvider(provider);
             callLog.setModel(trimToNull(model));
+            callLog.setFallbackUsed(fallbackUsed ? 1 : 0);
+            callLog.setFallbackReason(truncate(fallbackReason));
             callLog.setPromptTokens(toInt(promptTokens));
             callLog.setCompletionTokens(toInt(aiQuotaService.estimateTokens(outputText)));
             callLog.setDurationMs(toInt(durationMs));

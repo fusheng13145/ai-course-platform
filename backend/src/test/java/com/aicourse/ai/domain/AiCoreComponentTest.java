@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -125,6 +126,59 @@ class AiCoreComponentTest {
                 () -> core.completeAndSanitize(messages(), 0.7, "chat"));
     }
 
+    // ==================== 结构化输出校验与重试（X-06） ====================
+
+private static final String SCHEMA =
+            "{\"type\":\"object\",\"required\":[\"score\"],\"properties\":{\"score\":{\"type\":\"integer\"}}}";
+
+    @Test
+    @DisplayName("结构化输出非法 JSON：重试一次后按合法 JSON 返回并去掉代码围栏")
+    void callLlm_structuredInvalidThenValid_retriesAndReturnsNormalizedJson() {
+        when(llmProvider.isConfigured()).thenReturn(true);
+        when(llmProvider.completeJson(any(), anyDouble(), anyString()))
+                .thenReturn("模型说：好的", "```json\n{\"score\":8}\n```");
+        when(promptGuard.sanitizeOutput("{\"score\":8}")).thenReturn("{\"score\":8}");
+
+        String out = AiCallContext.run(7L, 4178L, "exam_gen",
+                () -> core.callLlm(messages(), 0.2, SCHEMA, "exam_gen"));
+
+        assertEquals("{\"score\":8}", out);
+        verify(llmProvider, times(2)).completeJson(any(), anyDouble(), anyString());
+        verify(aiCallLogService).record(any(), any(), eq("exam_gen"), any(), any(), anyLong(),
+                any(), anyLong(), eq(true), isNull(), any(), eq(false), isNull());
+    }
+
+    @Test
+    @DisplayName("结构化输出始终不合法：有界重试后按 EMPTY_RESPONSE/503 失败，不把坏 JSON 交给上层")
+    void callLlm_structuredInvalidExhaustedRetries_throwsEmptyResponse() {
+        when(llmProvider.isConfigured()).thenReturn(true);
+        when(llmProvider.completeJson(any(), anyDouble(), anyString()))
+                .thenReturn("不是 JSON", "仍不是 JSON");
+
+        LLMUnavailableException ex = assertThrows(LLMUnavailableException.class,
+                () -> AiCallContext.run(7L, 4178L, "exam_gen",
+                        () -> core.callLlm(messages(), 0.2, SCHEMA, "exam_gen")));
+
+        assertEquals(LLMUnavailableException.Kind.EMPTY_RESPONSE, ex.kind());
+        assertEquals(503, ex.getCode());
+        verify(llmProvider, times(2)).completeJson(any(), anyDouble(), anyString());
+        assertEquals(1.0, meterRegistry.get("aicourse_ai_calls_failed_total")
+                .tag("type", "exam_gen").counter().count());
+        verify(aiCallLogService).record(any(), any(), eq("exam_gen"), any(), any(), anyLong(),
+                isNull(), anyLong(), eq(false), contains("结构化输出校验失败"), any(), eq(false), isNull());
+    }
+
+@Test
+    void callLlm_structuredSchemaMismatch_retriesWithViolationMessage() {
+        when(llmProvider.isConfigured()).thenReturn(true);
+        when(llmProvider.completeJson(any(), anyDouble(), anyString()))
+                .thenReturn("{\"score\":\"high\"}", "{\"score\":7}");
+        when(promptGuard.sanitizeOutput("{\"score\":7}")).thenReturn("{\"score\":7}");
+
+        assertEquals("{\"score\":7}", core.callLlm(messages(), 0.2, SCHEMA, "exam_gen"));
+        verify(llmProvider, times(2)).completeJson(any(), anyDouble(), anyString());
+    }
+
     // ==================== 流式调用落库（2026-11-13 成本面收口修复） ====================
 
     private static AiCallContext.Snapshot qaStreamSnapshot() {
@@ -141,7 +195,8 @@ class AiCoreComponentTest {
 
         // 落库在异步线程执行，用 timeout 轮询等待；成功记录：原文累计用于 completion 估算、无错误信息
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), any(), anyLong(), eq("你好"), anyLong(), eq(true), isNull(), eq("trace-stream-1"));
+                any(), any(), anyLong(), eq("你好"), anyLong(), eq(true), isNull(), eq("trace-stream-1"),
+                eq(false), isNull());
     }
 
     @Test
@@ -154,7 +209,8 @@ class AiCoreComponentTest {
                 () -> core.stream(messages(), 0.7, qaStreamSnapshot()).blockLast());
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), any(), anyLong(), isNull(), anyLong(), eq(false), eq("上游网关 5xx"), eq("trace-stream-1"));
+                any(), any(), anyLong(), isNull(), anyLong(), eq(false), eq("上游网关 5xx"),
+                eq("trace-stream-1"), eq(false), isNull());
     }
 
     @Test
@@ -166,7 +222,8 @@ class AiCoreComponentTest {
         core.stream(messages(), 0.7, qaStreamSnapshot()).take(1).blockLast();
 
         verify(aiCallLogService, timeout(1000)).record(eq(7L), eq(3L), eq("QA_STREAM"),
-                any(), any(), anyLong(), isNull(), anyLong(), eq(false), contains("cancel"), eq("trace-stream-1"));
+                any(), any(), anyLong(), isNull(), anyLong(), eq(false), contains("cancel"),
+                eq("trace-stream-1"), eq(false), isNull());
     }
 
     @Test
@@ -179,6 +236,6 @@ class AiCoreComponentTest {
 
         // 快照缺失时终止回调直接短路，异步落库根本不会发生
         verify(aiCallLogService, never()).record(any(), any(), any(), any(), any(),
-                anyLong(), any(), anyLong(), anyBoolean(), any(), any());
+                anyLong(), any(), anyLong(), anyBoolean(), any(), any(), anyBoolean(), any());
     }
 }

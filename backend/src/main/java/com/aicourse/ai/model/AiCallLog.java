@@ -47,6 +47,14 @@ public class AiCallLog {
     /** 实际使用的模型名（同一供应商可切换模型）；无法确定时为 null */
     private String model;
 
+    /** 是否触发主供应商→本机 Ollama 回落（0/1） */
+    @TableField("fallback_used")
+    private Integer fallbackUsed;
+
+    /** 回落原因（失败类别 + 上游摘要，截断 255 字符） */
+    @TableField("fallback_reason")
+    private String fallbackReason;
+
     /** 输入 token 估算 */
     @TableField("prompt_tokens")
     private Integer promptTokens;

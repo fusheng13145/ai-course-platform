@@ -64,4 +64,12 @@ public interface LLMProvider {
      * 是否已正确配置（如 API Key 非空）。未配置时业务层应返回清晰的提示而非伪造内容。
      */
     boolean isConfigured();
+
+    /**
+     * 取走并清除本线程最近一次调用的实际路由结果（是否回落本机 Ollama、实际供应商/模型）。
+     * <p>默认返回 {@code null} 表示该供应商未提供路由归因；路由型供应商覆盖本方法。</p>
+     */
+    default LLMRoutingTrace consumeRoutingTrace() {
+        return null;
+    }
 }

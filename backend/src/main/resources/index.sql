@@ -3,6 +3,9 @@ DROP TABLE IF EXISTS open_api_webhook_deliveries;
 DROP TABLE IF EXISTS open_api_keys;
 DROP TABLE IF EXISTS open_api_webhooks;
 DROP TABLE IF EXISTS tenants;
+DROP TABLE IF EXISTS knowledge_graph_candidate_batches;
+DROP TABLE IF EXISTS knowledge_graph_candidates;
+DROP TABLE IF EXISTS knowledge_graph_versions;
 SET FOREIGN_KEY_CHECKS=1;
 -- ====================================================================
 -- AI 智能课程平台 · 数据库初始化脚本（统一版）
@@ -1922,6 +1925,8 @@ CREATE TABLE ai_call_logs (
     trace_id VARCHAR(64) NULL COMMENT '一次 AI 交互的追溯ID；同一次问答的多次模型调用共用',
     provider VARCHAR(32) NULL COMMENT 'LLM 供应商：deepseek/openai/qwen；未配置任何 Key 时为空',
     model VARCHAR(100) NULL COMMENT '实际使用的模型名；同一供应商可切换模型，未配置为空',
+    fallback_used TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否触发主供应商回落本机 Ollama（0/1）',
+    fallback_reason VARCHAR(255) NULL COMMENT '回落原因（失败类别+上游摘要，截断255）',
     prompt_tokens INT NOT NULL DEFAULT 0 COMMENT '输入 token 估算（1 token≈1.5 字符，与 AiQuotaService 同口径）',
     completion_tokens INT NOT NULL DEFAULT 0 COMMENT '输出 token 估算',
     duration_ms INT NULL COMMENT 'AI 调用耗时(ms)；未计时为空',
@@ -1961,6 +1966,69 @@ CREATE TABLE ai_generation_restrictions (
     UNIQUE KEY uk_ai_generation_restrictions_user (user_id) COMMENT '同一教师只保留一条名单记录',
     KEY idx_ai_generation_restrictions_created (created_at) COMMENT '按加入时间排序'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='教师 AI 出题限制名单（2026-10-13 新增，角色矩阵④修订）';;
+
+-- ====================================================================
+-- V85 知识图谱候选隔离区、审核批次与发布版本（X-01 Phase B）
+-- ====================================================================
+CREATE TABLE knowledge_graph_candidate_batches (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    batch_key VARCHAR(128) NOT NULL,
+    input_manifest_json JSON NOT NULL,
+    extractor VARCHAR(32) NOT NULL,
+    model_name VARCHAR(128) NULL,
+    prompt_version VARCHAR(128) NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'CREATED',
+    created_by BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_kg_candidate_batch_course_key (course_id, batch_key),
+    KEY idx_kg_candidate_batch_course_status (course_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识图谱候选导入批次（隔离区，不写生产图）';
+
+CREATE TABLE knowledge_graph_candidates (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    batch_id BIGINT NOT NULL,
+    course_id BIGINT NOT NULL,
+    entity_type VARCHAR(16) NOT NULL,
+    candidate_key VARCHAR(255) NOT NULL,
+    payload_json JSON NOT NULL,
+    source_refs_json JSON NOT NULL,
+    extractor VARCHAR(32) NOT NULL,
+    model_name VARCHAR(128) NULL,
+    prompt_version VARCHAR(128) NULL,
+    confidence DECIMAL(5,4) NULL,
+    dedup_key VARCHAR(255) NOT NULL,
+    merge_of BIGINT NULL,
+    review_status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    reviewed_by BIGINT NULL,
+    reviewed_at DATETIME NULL,
+    review_note VARCHAR(512) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_kg_candidate_batch_key (batch_id, candidate_key),
+    KEY idx_kg_candidate_course_status (course_id, review_status),
+    KEY idx_kg_candidate_dedup (batch_id, dedup_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识图谱候选知识点/关系（隔离区，审核通过后才可发布）';
+
+CREATE TABLE knowledge_graph_versions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    course_id BIGINT NOT NULL,
+    version_no INT NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+    source_batch_id BIGINT NULL,
+    manifest_json JSON NOT NULL,
+    node_count INT NOT NULL DEFAULT 0,
+    relation_count INT NOT NULL DEFAULT 0,
+    created_by BIGINT NULL,
+    published_at DATETIME NULL,
+    rolled_back_from BIGINT NULL,
+    note VARCHAR(512) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_kg_version_course_no (course_id, version_no),
+    KEY idx_kg_version_course_status (course_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识图谱发布版本（含节点/关系完整快照，支持回滚）';
 
 -- ====================================================================
 -- Phase 3: 交叉外键约束（表创建完成后补充）

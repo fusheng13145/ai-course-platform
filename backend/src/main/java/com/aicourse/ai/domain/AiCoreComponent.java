@@ -9,7 +9,10 @@ import com.aicourse.ai.domain.AiCallLogService;
 import com.aicourse.ai.model.QaSourceVO;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import com.aicourse.ai.domain.llm.StructuredOutputValidator;
+import com.aicourse.ai.infrastructure.llm.LLMRoutingTrace;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.SignalType;
@@ -56,6 +59,10 @@ public class AiCoreComponent {
     private final Map<String, Counter> aiTokenCounters = new ConcurrentHashMap<>();
     /** 按业务类型分桶的 AI 调用失败计数器缓存（与调用计数器对称，口径见 {@link #recordAiFailure}）。 */
     private final Map<String, Counter> aiFailedCounters = new ConcurrentHashMap<>();
+
+    /** 结构化 JSON 输出校验失败后的最多重试次数（0–2；默认 1）。 */
+    @Value("${ai.structured-output.max-retries:1}")
+    private int structuredMaxRetries = 1;
 
     public AiCoreComponent(LLMProvider llmProvider, PromptGuard promptGuard, MeterRegistry meterRegistry,
                            AiCallLogService aiCallLogService) {
@@ -198,15 +205,42 @@ public class AiCoreComponent {
         }
         recordAiToken(type, inputTokens);
         long startedNanos = System.nanoTime();
-        String result;
+        String result = null;
+        int retries = Math.max(0, Math.min(2, structuredMaxRetries));
+        boolean failureRecorded = false;
         try {
-            result = jsonSchema != null
-                    ? llmProvider.completeJson(messages, temperature, jsonSchema)
-                    : llmProvider.complete(messages, temperature);
+            for (int attempt = 0; ; attempt++) {
+                result = jsonSchema != null
+                        ? llmProvider.completeJson(messages, temperature, jsonSchema)
+                        : llmProvider.complete(messages, temperature);
+                if (result == null || jsonSchema == null) {
+                    break;
+                }
+                StructuredOutputValidator.Result validated = StructuredOutputValidator.validate(result, jsonSchema);
+                if (validated.valid()) {
+                    result = validated.normalized();
+                    break;
+                }
+                if (attempt >= retries) {
+                    recordAiFailure(type);
+                    logCall(inputTokens, null, startedNanos, false,
+                            "结构化输出校验失败：" + validated.error());
+                    failureRecorded = true;
+                    throw new LLMUnavailableException(LLMUnavailableException.Kind.EMPTY_RESPONSE,
+                            "模型返回的结构化输出不符合要求：" + validated.error());
+                }
+                log.warn("结构化输出校验失败，准备重试（type={}, attempt={}, err={}）",
+                        type, attempt + 1, validated.error());
+                messages = retryStructuredMessages(messages, jsonSchema, validated.error());
+                inputTokens += estimateInputTokens(messages);
+                recordAiToken(type, inputTokens);
+            }
         } catch (Exception e) {
-            log.error("AI相关操作失败: {}", e.getMessage(), e);
-            recordAiFailure(type);
-            logCall(inputTokens, null, startedNanos, false, e.getMessage());
+            if (!failureRecorded) {
+                log.error("AI相关操作失败: {}", e.getMessage(), e);
+                recordAiFailure(type);
+                logCall(inputTokens, null, startedNanos, false, e.getMessage());
+            }
             throw e;
         }
         if (result == null) {
@@ -219,6 +253,16 @@ public class AiCoreComponent {
         String sanitized = promptGuard.sanitizeOutput(result);
         logCall(inputTokens, sanitized, startedNanos, true, null);
         return sanitized;
+    }
+
+    private List<Map<String, String>> retryStructuredMessages(List<Map<String, String>> messages,
+                                                              String jsonSchema, String validationError) {
+        List<Map<String, String>> retry = new ArrayList<>(messages);
+        String instruction = "上一次响应不符合 JSON 要求（" + validationError
+                + "）。请只输出符合以下 schema 要求的合法 JSON，不要输出解释、Markdown 代码围栏或多余文字："
+                + jsonSchema;
+        retry.add(Map.of("role", "system", "content", instruction));
+        return retry;
     }
 
     /**
@@ -239,9 +283,25 @@ public class AiCoreComponent {
             return;
         }
         long durationMs = (System.nanoTime() - startedNanos) / 1_000_000L;
+        LLMRoutingTrace trace = consumeTrace();
+        String actualProvider = trace != null && trace.actualProvider() != null
+                ? trace.actualProvider() : providerName();
+        String actualModel = trace != null && trace.actualModel() != null
+                ? trace.actualModel() : providerModel();
+        boolean fallbackUsed = trace != null && trace.fallbackUsed();
+        String fallbackReason = trace != null ? trace.fallbackReason() : null;
         aiCallLogService.record(ctx.getUserId(), ctx.getCourseId(), ctx.getScene(),
-                providerName(), providerModel(), promptTokens, outputText, durationMs, success, errorMsg,
-                ctx.getTraceId());
+                actualProvider, actualModel, promptTokens, outputText, durationMs, success, errorMsg,
+                ctx.getTraceId(), fallbackUsed, fallbackReason);
+    }
+
+    private LLMRoutingTrace consumeTrace() {
+        try {
+            return llmProvider != null ? llmProvider.consumeRoutingTrace() : null;
+        } catch (Exception e) {
+            log.debug("读取 LLM 路由归因失败，按无归因处理: {}", e.getMessage());
+            return null;
+        }
     }
 
     /** 当前实际生效的供应商名；未配置（或读取异常）时返回 null，不阻断落库。 */
@@ -334,9 +394,21 @@ public class AiCoreComponent {
                 .doOnNext(outputAccumulator::append)
                 .doOnError(e -> errorMsgRef.set(
                         e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()))
-                .doFinally(signal -> logStreamCall(callInfo, inputTokens,
-                        outputAccumulator.toString(), startedNanos, signal, errorMsgRef.get(),
-                        providerLabel, safeModel(effective)));
+                .doFinally(signal -> {
+                    LLMRoutingTrace trace = consumeTrace(effective);
+                    logStreamCall(callInfo, inputTokens,
+                            outputAccumulator.toString(), startedNanos, signal, errorMsgRef.get(),
+                            providerLabel, safeModel(effective), trace);
+                });
+    }
+
+    private LLMRoutingTrace consumeTrace(LLMProvider provider) {
+        try {
+            return provider != null ? provider.consumeRoutingTrace() : null;
+        } catch (Exception e) {
+            log.debug("读取流式 LLM 路由归因失败，按无归因处理: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -346,7 +418,7 @@ public class AiCoreComponent {
      */
     private void logStreamCall(AiCallContext.Snapshot callInfo, long inputTokens, String outputText,
                                long startedNanos, SignalType signal, String upstreamError,
-                               String providerLabel, String modelName) {
+                               String providerLabel, String modelName, LLMRoutingTrace trace) {
         if (callInfo == null || aiCallLogService == null) {
             return;
         }
@@ -356,14 +428,25 @@ public class AiCoreComponent {
                         ? upstreamError
                         : "流式调用未正常完成（" + signal + "）");
         long durationMs = (System.nanoTime() - startedNanos) / 1_000_000L;
-        String effectiveProvider = providerLabel != null && !providerLabel.isBlank()
-                ? providerLabel : providerName();
-        String effectiveModel = modelName != null && !modelName.isBlank() ? modelName : providerModel();
+        String effectiveProvider;
+        String effectiveModel;
+        if (trace != null) {
+            effectiveProvider = trace.actualProvider();
+            effectiveModel = trace.actualModel();
+        } else {
+            effectiveProvider = providerLabel != null && !providerLabel.isBlank()
+                    ? providerLabel : providerName();
+            effectiveModel = modelName != null && !modelName.isBlank() ? modelName : providerModel();
+        }
+        boolean fallbackUsed = trace != null && trace.fallbackUsed();
+        String fallbackReason = trace != null ? trace.fallbackReason() : null;
+        String finalProvider = effectiveProvider;
+        String finalModel = effectiveModel;
         CompletableFuture.runAsync(() -> {
             try {
                 aiCallLogService.record(callInfo.userId(), callInfo.courseId(), callInfo.scene(),
-                        effectiveProvider, effectiveModel, inputTokens, success ? outputText : null,
-                        durationMs, success, errorMsg, callInfo.traceId());
+                        finalProvider, finalModel, inputTokens, success ? outputText : null,
+                        durationMs, success, errorMsg, callInfo.traceId(), fallbackUsed, fallbackReason);
             } catch (Exception e) {
                 log.debug("流式 AI 调用落库失败（不影响主流程）: scene={}, err={}",
                         callInfo.scene(), e.getMessage());

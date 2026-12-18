@@ -31,6 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 public class RoutingLLMProvider implements LLMProvider {
 
     private static final String CFG_PROVIDER = "ai.provider";
+    private static final ThreadLocal<LLMRoutingTrace> LAST_TRACE = new ThreadLocal<>();
 
     private final LLMProvider deepSeek;
     private final LLMProvider openAi;
@@ -137,12 +138,26 @@ public class RoutingLLMProvider implements LLMProvider {
     @Override
     public String complete(List<Map<String, String>> messages, Double temperature) {
         LLMProvider primary = resolve();
+        LAST_TRACE.remove();
         try {
-            return primary.complete(messages, temperature);
+            String out = primary.complete(messages, temperature);
+            setTrace(primary, primary, false, null);
+            return out;
         } catch (LLMUnavailableException e) {
             if (shouldFallbackToOllama(primary, e)) {
-                return ollama.complete(messages, temperature);
+                try {
+                    String out = ollama.complete(messages, temperature);
+                    setTrace(primary, ollama, true, e);
+                    return out;
+                } catch (RuntimeException fallbackFailure) {
+                    setTrace(primary, ollama, true, e);
+                    throw fallbackFailure;
+                }
             }
+            setTrace(primary, primary, false, null);
+            throw e;
+        } catch (RuntimeException e) {
+            setTrace(primary, primary, false, null);
             throw e;
         }
     }
@@ -150,29 +165,92 @@ public class RoutingLLMProvider implements LLMProvider {
     @Override
     public String completeJson(List<Map<String, String>> messages, Double temperature, String jsonSchema) {
         LLMProvider primary = resolve();
+        LAST_TRACE.remove();
         try {
-            return primary.completeJson(messages, temperature, jsonSchema);
+            String out = primary.completeJson(messages, temperature, jsonSchema);
+            setTrace(primary, primary, false, null);
+            return out;
         } catch (LLMUnavailableException e) {
             if (shouldFallbackToOllama(primary, e)) {
-                return ollama.completeJson(messages, temperature, jsonSchema);
+                try {
+                    String out = ollama.completeJson(messages, temperature, jsonSchema);
+                    setTrace(primary, ollama, true, e);
+                    return out;
+                } catch (RuntimeException fallbackFailure) {
+                    setTrace(primary, ollama, true, e);
+                    throw fallbackFailure;
+                }
             }
+            setTrace(primary, primary, false, null);
+            throw e;
+        } catch (RuntimeException e) {
+            setTrace(primary, primary, false, null);
             throw e;
         }
     }
 
     @Override
     public Flux<String> stream(List<Map<String, String>> messages, Double temperature) {
-        LLMProvider primary = resolve();
-        // 主供应商根本没配 Key 时，OpenAI 兼容实现会返回空流；先回落本机 Ollama，
-        // 否则空流会被前端当成“正常结束但零 token”，最终只显示通用失败。
-        if (!primary.isConfigured() && ollama.isConfigured()) {
-            log.warn("主供应商 {} 未配置，流式请求回落本机 Ollama", primary.name());
-            return ollama.stream(messages, temperature);
+        return Flux.defer(() -> {
+            LLMProvider primary = resolve();
+            LAST_TRACE.remove();
+            // 主供应商根本没配 Key 时，OpenAI 兼容实现会返回空流；先回落本机 Ollama，
+            // 否则空流会被前端当成“正常结束但零 token”，最终只显示通用失败。
+            if (!primary.isConfigured() && ollama.isConfigured()) {
+                log.warn("主供应商 {} 未配置，流式请求回落本机 Ollama", primary.name());
+                LAST_TRACE.set(new LLMRoutingTrace(primary.name(), ollama.name(), safeModel(ollama),
+                        true, "NOT_CONFIGURED：主供应商未配置"));
+                return ollama.stream(messages, temperature);
+            }
+            return primary.stream(messages, temperature)
+                    .doOnComplete(() -> setTrace(primary, primary, false, null))
+                    .onErrorResume(e -> {
+                        if (shouldFallbackToOllama(primary, e)) {
+                            try {
+                                return ollama.stream(messages, temperature)
+                                        .doOnComplete(() -> setTrace(primary, ollama, true, e));
+                            } catch (RuntimeException fallbackFailure) {
+                                log.warn("回落本机 Ollama 流式调用初始化失败: {}", fallbackFailure.getMessage());
+                                setTrace(primary, ollama, true, e);
+                                return Flux.error(fallbackFailure);
+                            }
+                        }
+                        setTrace(primary, primary, false, null);
+                        return Flux.error(e);
+                    });
+        });
+    }
+
+    @Override
+    public LLMRoutingTrace consumeRoutingTrace() {
+        LLMRoutingTrace trace = LAST_TRACE.get();
+        LAST_TRACE.remove();
+        return trace;
+    }
+
+    private void setTrace(LLMProvider primary, LLMProvider actual, boolean fallback, Throwable reason) {
+        String reasonText = null;
+        if (fallback && reason != null) {
+            if (reason instanceof LLMUnavailableException ex) {
+                reasonText = ex.kind() + "：" + ex.getMessage();
+            } else {
+                reasonText = reason.getMessage() != null ? reason.getMessage() : reason.getClass().getSimpleName();
+            }
+            if (reasonText.length() > 200) {
+                reasonText = reasonText.substring(0, 200);
+            }
         }
-        return primary.stream(messages, temperature)
-                .onErrorResume(e -> shouldFallbackToOllama(primary, e)
-                        ? ollama.stream(messages, temperature)
-                        : Flux.error(e));
+        LAST_TRACE.set(new LLMRoutingTrace(primary.name(), actual.name(), safeModel(actual),
+                fallback, reasonText));
+    }
+
+    private String safeModel(LLMProvider provider) {
+        try {
+            return provider == null ? null : provider.model();
+        } catch (Exception e) {
+            log.debug("读取 LLM 模型名失败，按未知处理: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**

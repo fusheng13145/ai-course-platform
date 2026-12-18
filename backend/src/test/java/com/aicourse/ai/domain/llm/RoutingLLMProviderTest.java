@@ -113,6 +113,78 @@ class RoutingLLMProviderTest {
     }
 
     @Test
+    void complete_recordsActualRoutingTraceOnFallback() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        lenient().when(ds.name()).thenReturn("deepseek");
+        lenient().when(ol.name()).thenReturn("ollama");
+        lenient().when(ol.model()).thenReturn("deepseek-r1:8b");
+        when(ds.complete(any(), any()))
+                .thenThrow(new LLMUnavailableException(
+                        LLMUnavailableException.Kind.QUOTA_OR_THROTTLED, "402 欠费"));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.complete(any(), any())).thenReturn("local-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+        assertEquals("local-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+
+        LLMRoutingTrace trace = p.consumeRoutingTrace();
+        assertEquals("deepseek", trace.primaryProvider());
+        assertEquals("ollama", trace.actualProvider());
+        assertEquals("deepseek-r1:8b", trace.actualModel());
+        assertTrue(trace.fallbackUsed());
+        assertTrue(trace.fallbackReason().contains("QUOTA_OR_THROTTLED"));
+        assertEquals(null, p.consumeRoutingTrace(), "consume 后应清理线程级归因");
+    }
+
+    @Test
+    void complete_recordsNoFallbackTraceWhenPrimarySucceeds() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        lenient().when(ds.name()).thenReturn("deepseek");
+        lenient().when(ds.model()).thenReturn("deepseek-chat");
+        when(ds.complete(any(), any())).thenReturn("cloud-answer");
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), mock(OllamaProvider.class),
+                systemConfigService, "deepseek");
+        assertEquals("cloud-answer", p.complete(List.of(Map.of("role", "user", "content", "hi")), 0.0));
+
+        LLMRoutingTrace trace = p.consumeRoutingTrace();
+        assertEquals("deepseek", trace.actualProvider());
+        assertEquals("deepseek-chat", trace.actualModel());
+        assertFalse(trace.fallbackUsed());
+        assertEquals(null, trace.fallbackReason());
+    }
+
+    @Test
+    void stream_recordsFallbackTraceOnCloudFailure() {
+        DeepSeekProvider ds = mock(DeepSeekProvider.class);
+        OllamaProvider ol = mock(OllamaProvider.class);
+        lenient().when(ds.name()).thenReturn("deepseek");
+        lenient().when(ol.name()).thenReturn("ollama");
+        lenient().when(ol.model()).thenReturn("deepseek-r1:8b");
+        when(ds.isConfigured()).thenReturn(true);
+        when(ds.stream(any(), any())).thenReturn(Flux.error(new LLMUnavailableException(
+                LLMUnavailableException.Kind.QUOTA_OR_THROTTLED, "402 欠费")));
+        when(ol.isConfigured()).thenReturn(true);
+        when(ol.stream(any(), any())).thenReturn(Flux.just("local-stream"));
+        lenient().when(systemConfigService.getConfigValue("ai.provider")).thenReturn("deepseek");
+
+        RoutingLLMProvider p = new RoutingLLMProvider(
+                ds, mock(OpenAiProvider.class), mock(QwenProvider.class), ol, systemConfigService, "deepseek");
+        assertEquals("local-stream", p.stream(List.of(Map.of("role", "user", "content", "hi")), 0.0)
+                .blockLast());
+
+        LLMRoutingTrace trace = p.consumeRoutingTrace();
+        assertEquals("ollama", trace.actualProvider());
+        assertTrue(trace.fallbackUsed());
+        assertTrue(trace.fallbackReason().contains("QUOTA_OR_THROTTLED"));
+    }
+
+    @Test
     void complete_cloudNetworkFailureDoesNotFallBack() {
         DeepSeekProvider ds = mock(DeepSeekProvider.class);
         OllamaProvider ol = mock(OllamaProvider.class);

@@ -100,6 +100,41 @@ class AiCallLogServiceImplTest {
     }
 
     @Test
+    @DisplayName("record 携带降级归因落库；fallbackReason 超长截断到 255")
+    void record_persistsFallbackAttribution() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4178L, "QA_STREAM", "ollama", "deepseek-r1:8b",
+                10L, "x", 20L, true, null, "trace-1", true, "QUOTA_OR_THROTTLED：" + "x".repeat(300));
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper).insert(captor.capture());
+        AiCallLog row = captor.getValue();
+        assertEquals(1, row.getFallbackUsed());
+        assertNotNull(row.getFallbackReason());
+        assertTrue(row.getFallbackReason().startsWith("QUOTA_OR_THROTTLED："));
+        assertTrue(row.getFallbackReason().length() <= 255);
+        assertEquals("ollama", row.getProvider());
+        assertEquals("deepseek-r1:8b", row.getModel());
+    }
+
+    @Test
+    @DisplayName("旧 record 重载默认 fallbackUsed=0、fallbackReason=null")
+    void record_legacyOverloadDefaultsNoFallback() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4178L, "QA_ASK", "deepseek", "deepseek-chat",
+                10L, "x", 20L, true, null, "trace-1");
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper).insert(captor.capture());
+        assertEquals(0, captor.getValue().getFallbackUsed());
+        assertNull(captor.getValue().getFallbackReason());
+    }
+
+@Test
     @DisplayName("record 失败原因超长截断到 255（列宽），且负数 token 归零")
     void record_truncatesAndClamps() {
         when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);

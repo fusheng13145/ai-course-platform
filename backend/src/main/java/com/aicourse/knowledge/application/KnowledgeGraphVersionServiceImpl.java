@@ -1,8 +1,9 @@
-package com.aicourse.knowledge.domain;
+package com.aicourse.knowledge.application;
 
 import com.aicourse.knowledge.api.dto.GraphVersionPublishDTO;
 import com.aicourse.knowledge.api.dto.GraphVersionRollbackDTO;
 import com.aicourse.knowledge.api.vo.GraphVersionVO;
+import com.aicourse.knowledge.domain.KnowledgeGraphService;
 import com.aicourse.knowledge.infrastructure.KnowledgeGraphCandidateBatchMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgeGraphCandidateMapper;
 import com.aicourse.knowledge.infrastructure.KnowledgeGraphSnapshotRepository;

@@ -133,6 +133,11 @@ DROP TABLE IF EXISTS open_api_webhooks;
 DROP TABLE IF EXISTS open_api_keys;
 DROP TABLE IF EXISTS tenants;
 
+-- V85__knowledge_graph_candidates_and_versions.sql（先子后父；隔离/版本表）
+DROP TABLE IF EXISTS knowledge_graph_candidates;
+DROP TABLE IF EXISTS knowledge_graph_candidate_batches;
+DROP TABLE IF EXISTS knowledge_graph_versions;
+
 -- V83__backlog_closure.sql（5A/5B 遗留能力表）
 DROP TABLE IF EXISTS lti_score_returns;
 DROP TABLE IF EXISTS integration_sync_jobs;

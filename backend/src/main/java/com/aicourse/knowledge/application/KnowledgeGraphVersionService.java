@@ -1,4 +1,4 @@
-package com.aicourse.knowledge.domain;
+package com.aicourse.knowledge.application;
 
 import com.aicourse.knowledge.api.dto.GraphVersionPublishDTO;
 import com.aicourse.knowledge.api.dto.GraphVersionRollbackDTO;

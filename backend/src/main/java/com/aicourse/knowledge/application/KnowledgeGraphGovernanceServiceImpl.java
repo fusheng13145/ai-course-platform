@@ -1,4 +1,4 @@
-package com.aicourse.knowledge.domain;
+package com.aicourse.knowledge.application;
 
 import com.aicourse.knowledge.api.dto.GraphCandidateBatchImportDTO;
 import com.aicourse.knowledge.api.dto.GraphCandidateImportItemDTO;
