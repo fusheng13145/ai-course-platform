@@ -3,6 +3,7 @@ package com.aicourse.ai.domain;
 import com.aicourse.knowledge.model.KnowledgePoint;
 import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.ai.infrastructure.rag.RagContract.RagSource;
+import com.aicourse.ai.model.AiCallContext;
 import com.aicourse.ai.model.QaAnswerVO;
 import com.aicourse.ai.model.QaSourceVO;
 import lombok.extern.slf4j.Slf4j;
@@ -51,9 +52,24 @@ public class AiRagComponent {
     public QaAnswerVO ragAsk(String question, Long courseId) {
         List<RagSource> results = evidence.retrieveWithDocuments(question, courseId, RETRIEVE_TOP_K);
         if (!results.isEmpty()) {
+            List<String> sourceIds = new ArrayList<>();
+            for (RagSource source : results) {
+                if (source != null) {
+                    sourceIds.add(source.documentId() != null
+                            ? String.valueOf(source.documentId()) : source.documentName());
+                }
+            }
+            AiCallContext.attachEvidence(ContractPaths.MODE_ENGINE, sourceIds);
             return answerFromRetrieval(question, courseId, results);
         }
         FallbackContext context = buildFallbackContext(question, courseId);
+        List<String> fallbackIds = new ArrayList<>();
+        for (QaSourceVO source : context.sources()) {
+            if (source != null && source.getDocumentId() != null) {
+                fallbackIds.add(String.valueOf(source.getDocumentId()));
+            }
+        }
+        AiCallContext.attachEvidence(courseId == null ? "NONE" : ContractPaths.MODE_LOCAL, fallbackIds);
         // 失败已由 completeAndSanitize 抛 LLMUnavailableException（503），这里不再兜文案：
         // 兜出来的串会被控制器用 ApiResponse.success 发出，"AI 挂了"就长成"AI 答了一句客套话"。
         String raw = core.completeAndSanitize(core.buildMessages(question, context.systemPrompt()), 0.5, "rag");

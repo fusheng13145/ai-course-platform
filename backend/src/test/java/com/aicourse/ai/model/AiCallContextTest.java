@@ -64,6 +64,34 @@ class AiCallContextTest {
     }
 
     @Test
+    @DisplayName("检索证据挂到当前作用域并随快照复制，退出后清理")
+    void attachEvidence_isCapturedInSnapshotAndCleared() {
+        AiCallContext.run(9L, 4178L, "QA_STREAM", () -> {
+            AiCallContext.attachEvidence("ENGINE", java.util.List.of("101", "102", "a\"b"));
+            AiCallContext.Snapshot snapshot = AiCallContext.capture();
+            assertEquals("ENGINE", snapshot.retrievalMode());
+            assertEquals(3, snapshot.sourceCount());
+            assertEquals("[\"101\",\"102\",\"a\\\"b\"]", snapshot.sourceIdsJson());
+            return null;
+        });
+        assertNull(AiCallContext.get());
+        // 作用域外 attach 静默跳过，不创建隐式上下文
+        AiCallContext.attachEvidence("ENGINE", java.util.List.of("1"));
+        assertNull(AiCallContext.get());
+    }
+
+    @Test
+    @DisplayName("检索证据为空列表时记录空 JSON 与 0 来源")
+    void attachEvidence_emptyList() {
+        AiCallContext.run(9L, 4178L, "QA_ASK", () -> {
+            AiCallContext.attachEvidence("LOCAL", java.util.List.of());
+            assertEquals(0, AiCallContext.get().getSourceCount());
+            assertEquals("[]", AiCallContext.get().getSourceIdsJson());
+            return null;
+        });
+    }
+
+    @Test
     @DisplayName("未进入作用域时 get() 为 null（= 不落库，不记错误归属）")
     void get_outsideScope_isNull() {
         assertNull(AiCallContext.get());

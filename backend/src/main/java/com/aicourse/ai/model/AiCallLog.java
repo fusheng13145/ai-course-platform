@@ -55,6 +55,18 @@ public class AiCallLog {
     @TableField("fallback_reason")
     private String fallbackReason;
 
+    /** 检索模式：ENGINE / LOCAL / NONE；非检索场景为空（X-06-3） */
+    @TableField("retrieval_mode")
+    private String retrievalMode;
+
+    /** 本次检索命中的来源数（含文档片段与图谱知识点）；非检索场景为空 */
+    @TableField("source_count")
+    private Integer sourceCount;
+
+    /** 来源 ID 列表 JSON（最多 20 个，截断 1024 字符） */
+    @TableField("source_ids_json")
+    private String sourceIdsJson;
+
     /** 输入 token 估算 */
     @TableField("prompt_tokens")
     private Integer promptTokens;

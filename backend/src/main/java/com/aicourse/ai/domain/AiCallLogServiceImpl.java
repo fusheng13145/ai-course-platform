@@ -28,6 +28,8 @@ public class AiCallLogServiceImpl implements AiCallLogService {
 
     /** error_msg 列宽 255：超长截断，避免插入失败把埋点本身变成异常源。 */
     private static final int ERROR_MSG_MAX = 255;
+    /** source_ids_json 列宽 1024。 */
+    private static final int SOURCE_IDS_MAX = 1024;
 
     /** 未绑定课程的分组展示名（course_id IS NULL）。 */
     private static final String UNBOUND_COURSE_LABEL = "未绑定课程";
@@ -73,6 +75,16 @@ public class AiCallLogServiceImpl implements AiCallLogService {
                        long promptTokens, String outputText, long durationMs,
                        boolean success, String errorMsg, String traceId,
                        boolean fallbackUsed, String fallbackReason) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId, fallbackUsed, fallbackReason, null, null, null);
+    }
+
+    @Override
+    public void record(Long userId, Long courseId, String scene, String provider, String model,
+                       long promptTokens, String outputText, long durationMs,
+                       boolean success, String errorMsg, String traceId,
+                       boolean fallbackUsed, String fallbackReason,
+                       String retrievalMode, Integer sourceCount, String sourceIdsJson) {
         try {
             AiCallLog callLog = new AiCallLog();
             callLog.setUserId(userId);
@@ -83,6 +95,9 @@ public class AiCallLogServiceImpl implements AiCallLogService {
             callLog.setModel(trimToNull(model));
             callLog.setFallbackUsed(fallbackUsed ? 1 : 0);
             callLog.setFallbackReason(truncate(fallbackReason));
+            callLog.setRetrievalMode(trimToNull(retrievalMode));
+            callLog.setSourceCount(sourceCount == null ? null : Math.max(0, sourceCount));
+            callLog.setSourceIdsJson(truncateTo(sourceIdsJson, SOURCE_IDS_MAX));
             callLog.setPromptTokens(toInt(promptTokens));
             callLog.setCompletionTokens(toInt(aiQuotaService.estimateTokens(outputText)));
             callLog.setDurationMs(toInt(durationMs));
@@ -241,10 +256,14 @@ public class AiCallLogServiceImpl implements AiCallLogService {
     }
 
     private String truncate(String text) {
+        return truncateTo(text, ERROR_MSG_MAX);
+    }
+
+    private String truncateTo(String text, int max) {
         if (text == null) {
             return null;
         }
-        return text.length() <= ERROR_MSG_MAX ? text : text.substring(0, ERROR_MSG_MAX);
+        return text.length() <= max ? text : text.substring(0, max);
     }
 
     /** traceId 列宽 64：空白归一为 null，超长截断，避免脏值把埋点插入打挂。 */

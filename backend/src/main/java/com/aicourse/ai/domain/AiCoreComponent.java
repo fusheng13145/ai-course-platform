@@ -292,7 +292,8 @@ public class AiCoreComponent {
         String fallbackReason = trace != null ? trace.fallbackReason() : null;
         aiCallLogService.record(ctx.getUserId(), ctx.getCourseId(), ctx.getScene(),
                 actualProvider, actualModel, promptTokens, outputText, durationMs, success, errorMsg,
-                ctx.getTraceId(), fallbackUsed, fallbackReason);
+                ctx.getTraceId(), fallbackUsed, fallbackReason,
+                ctx.getRetrievalMode(), ctx.getSourceCount(), ctx.getSourceIdsJson());
     }
 
     private LLMRoutingTrace consumeTrace() {
@@ -446,7 +447,8 @@ public class AiCoreComponent {
             try {
                 aiCallLogService.record(callInfo.userId(), callInfo.courseId(), callInfo.scene(),
                         finalProvider, finalModel, inputTokens, success ? outputText : null,
-                        durationMs, success, errorMsg, callInfo.traceId(), fallbackUsed, fallbackReason);
+                        durationMs, success, errorMsg, callInfo.traceId(), fallbackUsed, fallbackReason,
+                        callInfo.retrievalMode(), callInfo.sourceCount(), callInfo.sourceIdsJson());
             } catch (Exception e) {
                 log.debug("流式 AI 调用落库失败（不影响主流程）: scene={}, err={}",
                         callInfo.scene(), e.getMessage());

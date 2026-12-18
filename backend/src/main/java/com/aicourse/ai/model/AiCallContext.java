@@ -30,6 +30,10 @@ public final class AiCallContext {
     private final Long courseId;
     private final String scene;
     private final String traceId;
+    /** 本次生成所依据的检索证据（X-06-3）：检索模式、来源数与来源 ID JSON；非检索场景为空。 */
+    private String retrievalMode;
+    private Integer sourceCount;
+    private String sourceIdsJson;
 
     private AiCallContext(Long userId, Long courseId, String scene, String traceId) {
         this.userId = userId;
@@ -49,10 +53,16 @@ public final class AiCallContext {
      * <p>流式订阅发生在 Reactor 线程上，{@link ThreadLocal} 作用域跨线程即失效；
      * 快照把「归属三元组 + traceId」从 Tomcat 线程显式搬运到流终止回调，是流式调用落库的唯一归属来源。</p>
      */
-    public record Snapshot(Long userId, Long courseId, String scene, String traceId) {
+    public record Snapshot(Long userId, Long courseId, String scene, String traceId,
+                           String retrievalMode, Integer sourceCount, String sourceIdsJson) {
         /** 兼容旧测试/旧调用方的三参构造：traceId 缺失时按 null 处理。 */
         public Snapshot(Long userId, Long courseId, String scene) {
-            this(userId, courseId, scene, null);
+            this(userId, courseId, scene, null, null, null, null);
+        }
+
+        /** 兼容旧调用方的四参构造：无检索证据。 */
+        public Snapshot(Long userId, Long courseId, String scene, String traceId) {
+            this(userId, courseId, scene, traceId, null, null, null);
         }
     }
 
@@ -62,7 +72,51 @@ public final class AiCallContext {
      */
     public static Snapshot capture() {
         AiCallContext ctx = HOLDER.get();
-        return ctx == null ? null : new Snapshot(ctx.userId, ctx.courseId, ctx.scene, ctx.traceId);
+        return ctx == null ? null : new Snapshot(ctx.userId, ctx.courseId, ctx.scene, ctx.traceId,
+                ctx.retrievalMode, ctx.sourceCount, ctx.sourceIdsJson);
+    }
+
+    /**
+     * 把本轮生成的检索证据挂到当前线程的调用归属上，供 {@code AiCoreComponent} 落 {@code ai_call_logs}。
+     * <p>仅影响当前线程内后续的 LLM 调用；未处于 {@link #run} 作用域时静默跳过。流式路径在
+     * {@link #capture()} 之前调用即可随快照跨线程带到终止回调。</p>
+     *
+     * @param mode      检索模式：ENGINE / LOCAL / NONE
+     * @param sourceIds 来源 ID 列表（可为空；空列表表示无来源）
+     */
+    public static void attachEvidence(String mode, java.util.List<String> sourceIds) {
+        AiCallContext ctx = HOLDER.get();
+        if (ctx == null) {
+            return;
+        }
+        ctx.retrievalMode = mode;
+        ctx.sourceCount = sourceIds == null ? 0 : sourceIds.size();
+        ctx.sourceIdsJson = sourceIdsToJson(sourceIds);
+    }
+
+    private static String sourceIdsToJson(java.util.List<String> sourceIds) {
+        if (sourceIds == null || sourceIds.isEmpty()) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder("[");
+        int written = 0;
+        for (String raw : sourceIds) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String escaped = raw.trim().replace("\\", "\\\\").replace("\"", "\\\"");
+            int extra = escaped.length() + (written == 0 ? 2 : 3);
+            if (written >= 20 || sb.length() + extra > 1000) {
+                break;
+            }
+            if (written > 0) {
+                sb.append(',');
+            }
+            sb.append('"').append(escaped).append('"');
+            written++;
+        }
+        sb.append(']');
+        return sb.toString();
     }
 
     /** 设置当前线程的调用归属（由 {@link #run} 调用，业务代码不要直接调用）。 */
@@ -131,5 +185,17 @@ public final class AiCallContext {
     public static String currentTraceId() {
         AiCallContext ctx = HOLDER.get();
         return ctx == null ? null : ctx.traceId;
+    }
+
+    public String getRetrievalMode() {
+        return retrievalMode;
+    }
+
+    public Integer getSourceCount() {
+        return sourceCount;
+    }
+
+    public String getSourceIdsJson() {
+        return sourceIdsJson;
     }
 }

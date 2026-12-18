@@ -1,8 +1,8 @@
-# X-06 Phase C 第一版：结构化输出统一校验与降级归因（2026-12-18）
+# X-06 Phase C 第一版：结构化输出统一校验、降级归因与检索证据 trace（2026-12-18）
 
 - 对应专项：X-06 LLM 工程可靠性与可观测（`docs/功能设计与迭代路线.md` §8）
-- 本轮范围：X-06-2 结构化输出统一校验/重试；X-06-3 的调用级降级归因（provider/model/fallback）。不等同于 X-06 全部完成。
-- 结论先行：**已实现并由定向单测 + 真实重启迁移验证**；prompt 版本登记/回放、trace 检索证据字段、成本/延迟/成功率阈值、降级演练仍待后续批次。
+- 本轮范围：X-06-2 结构化输出统一校验/重试；X-06-3 调用级降级归因（provider/model/fallback）与检索证据 trace（retrieval_mode/source_count/source_ids_json）。不等同于 X-06 全部完成。
+- 结论先行：**已实现并由定向单测 + 真实重启迁移 + 真实 QA 调用验证**；prompt 版本登记/回放、成本/延迟/成功率阈值、降级演练仍待后续批次。
 
 ## 1. 实现内容
 
@@ -12,6 +12,7 @@
 | X-06-2 有界重试 | `AiCoreComponent.callLlm` 在 `jsonSchema != null` 时校验返回值；非法时把错误原因回填为一条 system 指令后重试，重试次数由 `ai.structured-output.max-retries` 控制（默认 1，钳制 0–2）；耗尽后计入失败指标并记录失败日志，抛 `LLMUnavailableException(EMPTY_RESPONSE)`（HTTP 503）；成功时返回归一化 JSON（去围栏），不落脏数据 | `backend/src/main/java/com/aicourse/ai/domain/AiCoreComponent.java` |
 | X-06-3 降级归因 | 新增 `LLMRoutingTrace`（primary/actual provider、actual model、fallbackUsed、fallbackReason）；`LLMProvider` 增加默认 `consumeRoutingTrace()`；`RoutingLLMProvider` 在同步、结构化、流式调用中记录实际走本机 Ollama 的回落及失败类别原因，消费后清理 ThreadLocal | `ai/infrastructure/llm/LLMRoutingTrace.java`、`LLMProvider.java`、`ai/domain/llm/RoutingLLMProvider.java` |
 | X-06-3 调用日志落库 | `ai_call_logs` 新增 `fallback_used TINYINT(1) NOT NULL DEFAULT 0`、`fallback_reason VARCHAR(255) NULL`（V86）；`AiCoreComponent` 的同步/流式 `logCall` 消费归因并以实际 provider/model 落库；`AiCallLog`/`AiCallLogService`/`AiCallLogServiceImpl` 支持归因字段 | `backend/src/main/resources/db/migration/V86__ai_call_log_fallback_attribution.sql`、`ai/model/AiCallLog.java`、`ai/domain/AiCallLogService*.java` |
+| X-06-3 检索证据 trace | `ai_call_logs` 新增 `retrieval_mode VARCHAR(32)`、`source_count INT`、`source_ids_json VARCHAR(1024)`（V87）；`AiCallContext` 支持 `attachEvidence(mode, sourceIds)` 并随 `Snapshot` 带入流式落库；`AiRagComponent.ragAsk` 记录 `ENGINE/LOCAL` 与来源 ID，`AiDialogueComponent.streamChat/generateQuestion` 记录检索模式/来源数/来源 ID（最多 20 个，截断 1024） | `V87__ai_call_log_retrieval_evidence.sql`、`ai/model/AiCallContext.java`、`ai/domain/AiRagComponent.java`、`AiDialogueComponent.java`、`AiCallLog*.java` |
 | 迁移白名单 | 同步 `DemoSeedMigrationIsolationTest` 与 `application-contract-test.yml` 追加 V86 | `backend/src/test/...` |
 
 ## 2. 验证证据
@@ -35,8 +36,14 @@ mvn "-q" "-Dtest=StructuredOutputValidatorTest,RoutingLLMProviderTest,AiCoreComp
 ### 2.2 真实重启与迁移
 
 - 本机重启后端后 Flyway 日志：`Current version of schema ai_course_platform: 85` → `Migrating schema ... to version "86 - ai call log fallback attribution"` → `Successfully applied 1 migration ... now at version v86`。
-- MySQL 实测：`flyway_schema_history` 中 version 85/86 均 `success=1`；`ai_call_logs` 新增列存在：`fallback_used tinyint(1) NOT NULL DEFAULT 0`、`fallback_reason varchar(255) NULL`。
-- 启动日志保存于 `logs/test-runs/20261218-start-backend-x06.out.log`（忽略目录）。
+- MySQL 实测：`flyway_schema_history` 中 version 85/86/87 均 `success=1`；`ai_call_logs` 新增列存在：`fallback_used`、`fallback_reason`（V86）与 `retrieval_mode`、`source_count`、`source_ids_json`（V87）。
+- 启动日志保存于 `logs/test-runs/20261218-start-backend-x06.out.log`、`20261218-start-backend-x06-v87.out.log`（忽略目录）。
+
+### 2.3 真实 QA 调用验证（V87 检索证据）
+
+- 重启后以演示学生账号（复用 `tools/e2e/e2e_deep_verify.py` 登录口径，口令不入文档）调用 `POST /api/ai/qa/ask`（`courseId=4178`，问题「TCP 和 UDP 的区别是什么？」）：HTTP 200，`code=200`，`mode=ENGINE`，`sources=5`。
+- 随后查询 `ai_call_logs` 最新 `QA_ASK` 行：`provider=ollama`、`model=qwen2.5:7b-instruct`、`success=1`、`fallback_used=0`、`retrieval_mode=ENGINE`、`source_count=5`、`source_ids_json=["76","50","80","90","104"]`。
+- 结论：单次问答的「检索模式/来源数/来源 ID/实际模型/降级归因」已可在一条调用日志中按 trace 还原。
 
 ## 3. 行为变化
 
@@ -47,7 +54,7 @@ mvn "-q" "-Dtest=StructuredOutputValidatorTest,RoutingLLMProviderTest,AiCoreComp
 ## 4. 边界与不可宣称
 
 - **未完成 prompt 版本登记/回放**：本轮未新增 `prompt_version`；`ai_call_logs` 仍无法回答“这次变化由哪版提示词引起”。
-- **未完成 trace 证据链**：本轮只记录调用级 provider/model/fallback；检索模式、来源数、证据 ID 尚未入日志，不能宣称“按 trace 完整还原检索→生成→降级链路”。
+- **trace 证据链已覆盖检索模式/来源数/来源 ID**：可按 trace 还原“检索→生成→降级”调用链路；但尚未覆盖多轮历史来源合并等所有业务分支，且只在 `ragAsk/streamChat/generateQuestion` 挂接。
 - **未完成成本/延迟/成功率阈值与降级演练**：X-06-4/X-06-5 仍待做；不得宣称“LLM 可靠性已达标/降级演练已通过”。
 - 校验仅覆盖传入的 schema；当前业务侧大量 schema 是示例 JSON 而非标准 JSON Schema，内层业务字段是否齐全仍由各调用方负责。
 - `ai_call_logs` 新增字段仅对 V86 应用后的新调用有意义，历史数据不可回填。

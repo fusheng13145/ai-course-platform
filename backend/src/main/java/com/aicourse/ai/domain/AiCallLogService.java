@@ -77,6 +77,19 @@ public interface AiCallLogService {
     }
 
     /**
+     * 记录一次 AI 调用并携带检索证据 trace（X-06-3）。
+     * <p>默认实现丢弃检索字段，生产实现应覆写并落库（retrieval_mode/source_count/source_ids_json）。</p>
+     */
+    default void record(Long userId, Long courseId, String scene, String provider, String model,
+                        long promptTokens, String outputText, long durationMs,
+                        boolean success, String errorMsg, String traceId,
+                        boolean fallbackUsed, String fallbackReason,
+                        String retrievalMode, Integer sourceCount, String sourceIdsJson) {
+        record(userId, courseId, scene, provider, model, promptTokens, outputText,
+                durationMs, success, errorMsg, traceId, fallbackUsed, fallbackReason);
+    }
+
+    /**
      * 管理端统计：最近 {@code days} 天的 AI 用量（按课程聚合 + 总览）。
      *
      * <p>返回结构：{@code rangeDays / since / until / note / totalCalls / totalTokens /

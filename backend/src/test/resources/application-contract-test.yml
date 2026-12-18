@@ -208,6 +208,7 @@ spring:
         # V85（2026-12-18）：图谱候选隔离区/审核批次/发布版本（X-01）
         - classpath:db/migration/V85__knowledge_graph_candidates_and_versions.sql
         - classpath:db/migration/V86__ai_call_log_fallback_attribution.sql
+        - classpath:db/migration/V87__ai_call_log_retrieval_evidence.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

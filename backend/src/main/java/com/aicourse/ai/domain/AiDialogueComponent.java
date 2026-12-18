@@ -1,6 +1,7 @@
 package com.aicourse.ai.domain;
 
 import com.aicourse.shared.web.ApiCode;
+import com.aicourse.shared.web.ContractPaths;
 import com.aicourse.ai.model.AiCallContext;
 import com.aicourse.ai.domain.AiAssistantRuntime;
 import com.aicourse.knowledge.model.KnowledgePoint;
@@ -85,6 +86,20 @@ public class AiDialogueComponent {
         String query = questionQuery(points, type, difficulty);
         List<RagSource> sources = evidence.retrieve(query, courseId, QUESTION_RETRIEVE_TOP_K);
         List<KnowledgePoint> grounded = evidence.matchPoints(points, query);
+        List<String> sourceIds = new ArrayList<>();
+        for (RagSource source : sources) {
+            if (source != null) {
+                sourceIds.add(source.documentId() != null
+                        ? String.valueOf(source.documentId()) : source.documentName());
+            }
+        }
+        for (KnowledgePoint point : grounded) {
+            if (point != null && point.getId() != null) {
+                sourceIds.add("kp:" + point.getId());
+            }
+        }
+        AiCallContext.attachEvidence(sources.isEmpty() ? ContractPaths.MODE_LOCAL : ContractPaths.MODE_ENGINE,
+                sourceIds);
         // 失败即抛（503），不再把降级文案当生成结果返回——下游要拿它当 JSON 解析。
         return core.completeAndSanitize(core.buildMessages(withGrounding(prompt, sources, grounded), null),
                 0.9, "question");
@@ -272,6 +287,17 @@ public class AiDialogueComponent {
         }
         messages.add(Map.of("role", "user", "content", safeQuestion));
         core.recordAiToken("chat", core.estimateInputTokens(messages));
+
+        // X-06-3：检索证据挂到当前归属上下文，随下方 capture() 快照带到流式调用日志
+        List<String> sourceIds = new ArrayList<>();
+        for (QaSourceVO source : sources) {
+            if (source != null && source.getDocumentId() != null) {
+                sourceIds.add(String.valueOf(source.getDocumentId()));
+            }
+        }
+        String retrievalMode = courseId == null ? "NONE"
+                : (sources.isEmpty() ? ContractPaths.MODE_LOCAL : ContractPaths.MODE_ENGINE);
+        AiCallContext.attachEvidence(retrievalMode, sourceIds);
 
         // 归属快照必须在本方法（Tomcat 线程、控制器作用域内）捕获：流式订阅发生在 Reactor 线程，
         // ThreadLocal 作用域跨线程即失效，快照是流终止回调落库（QA_STREAM 场景）的唯一归属来源

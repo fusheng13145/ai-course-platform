@@ -100,6 +100,26 @@ class AiCallLogServiceImplTest {
     }
 
     @Test
+    @DisplayName("record 携带检索证据 trace 落库：mode/sourceCount/sourceIdsJson；超长截断 1024")
+    void record_persistsRetrievalEvidence() {
+        when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
+        when(aiCallLogMapper.insert(any(AiCallLog.class))).thenReturn(1);
+
+        service.record(7L, 4178L, "QA_ASK", "deepseek", "deepseek-chat",
+                10L, "x", 20L, true, null, "trace-1", false, null, "ENGINE", 2, "[\"101\",\"102\"]");
+        service.record(7L, 4178L, "QA_ASK", "deepseek", "deepseek-chat",
+                10L, "x", 20L, true, null, "trace-2", false, null, "ENGINE", 1, "x".repeat(1200));
+
+        ArgumentCaptor<AiCallLog> captor = ArgumentCaptor.forClass(AiCallLog.class);
+        verify(aiCallLogMapper, times(2)).insert(captor.capture());
+        AiCallLog row = captor.getAllValues().get(0);
+        assertEquals("ENGINE", row.getRetrievalMode());
+        assertEquals(2, row.getSourceCount());
+        assertEquals("[\"101\",\"102\"]", row.getSourceIdsJson());
+        assertEquals(1024, captor.getAllValues().get(1).getSourceIdsJson().length());
+    }
+
+@Test
     @DisplayName("record 携带降级归因落库；fallbackReason 超长截断到 255")
     void record_persistsFallbackAttribution() {
         when(aiQuotaService.estimateTokens(any(String[].class))).thenReturn(0L);
