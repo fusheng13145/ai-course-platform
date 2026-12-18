@@ -112,6 +112,47 @@ LITERAL = re.compile(r'"((?:[^"\\\\]|\\\\.)*)"')
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}
 
 
+def scan_java_literals(source: str) -> list[str]:
+    """逐字符扫描 Java 源码，只取双引号字符串字面量。
+
+    不能按行 `split("//")`：`"http://..."`、`"//"` 之类会截断字符串，而带引号的注释又会
+    被误当成字面量。因此这里做最小状态机（字符串 / 字符 / 行注释 / 块注释）。
+    """
+    out: list[str] = []
+    i, n = 0, len(source)
+    while i < n:
+        ch = source[i]
+        if ch == "/" and i + 1 < n and source[i + 1] == "/":
+            end = source.find("\n", i)
+            i = n if end == -1 else end + 1
+            continue
+        if ch == "/" and i + 1 < n and source[i + 1] == "*":
+            end = source.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if ch == "'":
+            i += 1
+            while i < n and source[i] != "'":
+                i += 2 if source[i] == "\\" else 1
+            i += 1
+            continue
+        if ch == '"':
+            i += 1
+            buf: list[str] = []
+            while i < n and source[i] != '"':
+                if source[i] == "\\" and i + 1 < n:
+                    buf.append(ESCAPES.get(source[i + 1], source[i + 1]))
+                    i += 2
+                    continue
+                buf.append(source[i])
+                i += 1
+            i += 1
+            out.append("".join(buf))
+            continue
+        i += 1
+    return out
+
+
 def _unescape(raw: str) -> str:
     out: list[str] = []
     i = 0
@@ -137,9 +178,7 @@ def extract_segment(rel_path: str, start_marker: str, end_marker: str) -> str:
     if end is None:
         raise ValueError(f"{rel_path} 未找到结束标记：{end_marker}")
     literals: list[str] = []
-    for line in lines[start:end]:
-        code = line.split("//", 1)[0]
-        literals.extend(_unescape(m) for m in LITERAL.findall(code))
+    literals.extend(scan_java_literals("\n".join(lines[start:end])))
     return "\n".join(literals)
 
 
