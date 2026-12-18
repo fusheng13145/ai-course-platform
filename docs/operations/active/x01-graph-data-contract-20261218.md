@@ -1,6 +1,6 @@
 # X-01 图谱候选/审核/版本数据契约与迁移草案（Phase A，2026-12-18）
 
-- 状态：**Phase B 实施中（X-01-1 已完成、X-01-2 已完成；V85 已落文件，需重启后端由 Flyway 应用；尚未写生产表/Neo4j）**。承接 `x01-graph-pipeline-gap-20261218.md` 的缺口审计。
+- 状态：**Phase B 实施中（X-01-1/2/3 已完成；V85 已由 Flyway 应用；未写生产表的新插删，但发布/回滚已按快照幂等写入并同步 EngineHub）**。承接 `x01-graph-pipeline-gap-20261218.md` 的缺口审计。
 - 原则：复用现有 `tools/course` 数据包与 `pipeline plan → apply → verify`、`/api/v1/graph/ingest` 同步链路，不另起第二套图谱管线；未审核候选只进隔离区；发布版本可追溯、可回滚；所有候选必须有原文证据。
 
 ## 1. 现有表与边界
@@ -97,6 +97,8 @@
 
 ## 7. 当前边界
 
-- V85 迁移文件、实体/Mapper、`KnowledgeGraphGovernanceServiceImpl` 与 `/knowledge/graph-candidates` 审核接口已落地，仅读写隔离表与批次/候选表；尚未执行发布/回滚，不写生产图与 Neo4j。
+- V85 迁移文件、实体/Mapper、`KnowledgeGraphGovernanceServiceImpl` 与 `/knowledge/graph-candidates` 审核接口已落地：审核链路只读写隔离表与批次/候选表，不写生产图与 Neo4j；生产图写入仅由 X-01-3 发布/回滚在证据复验与版本记录后执行。
 - X-01-2 验收：定向测试 `KnowledgeGraphGovernanceServiceImplTest`（9 例）+ `DemoSeedMigrationIsolationTest`（6 例）通过；证据为空/引文为空/候选键重复均拒收；同课程 `batch_key` 导入幂等；审核状态 `PENDING→APPROVED/REJECTED/MERGED`，拒绝与合并需备注、合并需 `mergeOf`；仅课程负责人/管理员可读写。
-- X-01 仍为进行中（X-01-3 发布/回滚、X-01-4 单章影子报告待做）；不得表述为 IREM/图谱自动构建已达标。
+- X-01-3 验收：新增 `KnowledgeGraphVersionServiceImpl` 与 `KnowledgeGraphSnapshotRepository`，发布前置校验批次 `APPROVED`、候选无 `PENDING`、非拒绝候选引文在冻结原文（按 `inputManifest.frozenTextPath` 读取并校验 SHA-256，无越界路径）中逐条命中；批准候选按课程范围 upsert，随后调用 `knowledgeGraphService.ingest(courseId)` 并要求 `code=200`；发布/回滚均记录完整节点/关系快照清单。回滚不删除历史版本：恢复目标快照、对仍被题目/章节/资源/子节点引用的待删节点显式 409 拒绝，生成新版本并记录 `rolled_back_from`。
+- X-01-3 实测（2026-12-18，真实 4178 课程）：Flyway `V85` success=1，三表存在；对第 3 章影子包 35 候选（11 点 + 24 关系）经 HTTP 导入、全部审核 APPROVED、发布为 v1（563 点/2094 关系，`sync.code=200`），回滚生成 v2（`rolledBackFrom=1`，563/2094），v1 保留为 SUPERSEDED，批次状态 PUBLISHED；EngineHub `/api/v1/graph/course/4178` 同步为 563 nodes / 2094 edges；MySQL 发布前后计数一致。日志：`logs/test-runs/20261218-x01-3-e2e.log`；定向单测 `KnowledgeGraphVersionServiceImplTest` 6 例通过。
+- X-01 仍为进行中（X-01-4 单章影子报告待做）；不得表述为 IREM/图谱自动构建已达标。
