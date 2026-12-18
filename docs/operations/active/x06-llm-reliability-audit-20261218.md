@@ -34,12 +34,12 @@
 | X-06-2 | 结构化输出统一校验：在统一出口解析 JSON 并按调用方 schema 校验；失败有界重试/降级/明确错误，不落脏数据 | **已完成第一版（2026-12-18）**：`StructuredOutputValidator` + `AiCoreComponent.callLlm`（默认重试 1 次、最终 `EMPTY_RESPONSE/503`）；见 `x06-structured-output-fallback-20261218.md` | 非法 JSON/缺字段用例被拦截；有重试上限与失败日志；原有调用方回归通过（待全量回归） |
 | X-06-3 | 降级归因可观测：记录实际 provider/model、是否回落、回落原因；`trace_id` 关联检索模式/来源数与证据 ID | **已完成第一版（2026-12-18）**：`LLMRoutingTrace` + `RoutingLLMProvider` 同步/结构化/流式归因；V86 `fallback_used/fallback_reason`、V87 `retrieval_mode/source_count/source_ids_json` 已应用；`ragAsk/streamChat/generateQuestion` 挂接检索证据；真实 QA 调用验证 `mode=ENGINE/sources=5/实际模型=ollama qwen2.5:7b-instruct` 落库；见 `x06-structured-output-fallback-20261218.md` | 真实触发 Ollama 回落时日志记实际目标与原因（单测已覆盖；当前本机默认 provider=ollama）；按 trace 可还原“检索→生成→降级”链路（已真实 QA 验证）；云端 402 回落真实演练留待 X-06-4 |
 | X-06-4 | 降级与故障演练：覆盖 401/402/429/超时/空响应/主供应商未配置/流式中断，记录用户可见提示与恢复时间 | **已完成第一版（2026-12-18）**：`LLMDegradationDrillTest` 8 例覆盖 401/402/429/超时/空响应/未配置/流式部分输出/恢复；流式部分输出后改为不回落拼接；记录见 `x06-degradation-drill-20261218.md` | 上游故障不裸抛 5xx/空白；回落记录完整；演练可复跑（Mockito 故障注入；真实云端断网/限流演练待有云端额度时另做） |
-| X-06-5 | 成本/延迟/成功率阈值与路由：给关键场景设预算与阈值，基于 X-03 评测选择模型，不靠感觉换模型 | 阈值配置 + 看板读数 + 评测对照表 | 超阈值可发现；模型切换前后 X-03 回归不退化且成本有对照 |
+| X-06-5 | 成本/延迟/成功率阈值与路由：给关键场景设预算与阈值，基于 X-03 评测选择模型，不靠感觉换模型 | **已完成第一版（2026-12-18）**：V89 `ai_scene_thresholds` 配置 7 个关键场景；`GET /admin/statistics/ai-thresholds` 真实读数评估；`POST /admin/ai-scene-thresholds` 校级管理员维护；真实 30 天读数发现 LEARNING_ADVICE/QA_STREAM/WEAK_POINTS BREACH，QA_ASK/QA_GLOBAL/ESSAY_CORRECT OK，成本因未定价不评估；见 `x06-thresholds-20261218.md` | 超阈值可发现（真实读数已验证）；模型切换前后 X-03 回归不退化且成本有对照（流程已固化，本批未切模型、无新对照数据） |
 
 ## 4. 边界与不可宣称
 
-- 当前完成 Phase A 审计 + Phase C 第一版（X-06-1 prompt 版本登记与日志字段、X-06-2 结构化输出校验/重试、X-06-3 调用级降级归因/检索证据 trace、X-06-4 确定性降级演练与 V86/V87/V88 字段）；X-06 仍为**进行中**，不得宣称“LLM 可靠性已达标/降级演练已通过”。
-- X-06-1 的提示词全文快照归档与 X-03 回归附注、X-06-4 的真实云端断网/限流演练、X-06-5 成本/延迟/成功率阈值仍未完成，后续批次继续。
+- 当前完成 Phase A 审计 + Phase C 第一版（X-06-1 prompt 版本登记、X-06-2 结构化输出校验/重试、X-06-3 调用级降级归因/检索证据 trace、X-06-4 确定性降级演练、X-06-5 场景阈值与超阈值发现，V86–V89）；X-06 仍为**部分完成**，不得宣称“LLM 可靠性已达标/降级演练已通过”。
+- 剩余：X-06-1 提示词全文快照归档与 X-03 回归附注、X-06-4 真实云端断网/限流演练、X-06-5 基于 X-03 的模型切换对照与院系视图；以及 X-06 超阈值场景（LEARNING_ADVICE/QA_STREAM/WEAK_POINTS）的根因修复。
 - `ai_call_logs` 自 2026-10-13 起才有数据，历史调用不可回填；新增字段的统计需注明起算时间。
 - 成本为按当前单价估算值，不是财务结算数据；未配价模型继续返回 null，不用 0 冒充免费。
 - 本次未改 Java 代码，审计依据为源码静态核对；后续改调用链须按后端全量门禁验证。

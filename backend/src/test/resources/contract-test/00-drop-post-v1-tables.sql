@@ -133,6 +133,9 @@ DROP TABLE IF EXISTS open_api_webhooks;
 DROP TABLE IF EXISTS open_api_keys;
 DROP TABLE IF EXISTS tenants;
 
+-- V89__ai_scene_thresholds.sql（AI 场景质量/成本阈值）
+DROP TABLE IF EXISTS ai_scene_thresholds;
+
 -- V85__knowledge_graph_candidates_and_versions.sql（先子后父；隔离/版本表）
 DROP TABLE IF EXISTS knowledge_graph_candidates;
 DROP TABLE IF EXISTS knowledge_graph_candidate_batches;

@@ -7,6 +7,8 @@ import com.aicourse.ai.model.AiModelDayRow;
 import com.aicourse.ai.model.AiUsageByCourseVO;
 import com.aicourse.ai.model.AiUsageByDayVO;
 import com.aicourse.ai.model.AiUsageBySceneVO;
+import com.aicourse.ai.model.AiSceneMetricRow;
+import com.aicourse.ai.model.AiSceneModelRow;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -287,4 +289,37 @@ public interface AiCallLogMapper extends BaseMapper<AiCallLog> {
     Long selectPeakCallsPerMinuteForCollege(@Param("from") LocalDateTime from,
                                              @Param("to") LocalDateTime to,
                                              @Param("collegeId") Long collegeId);
+
+    // ==================== X-06-5 场景阈值评估 ====================
+
+    /** 时间窗内按场景聚合调用量/成功率/回落率/平均耗时（全校口径）。 */
+    @Select("""
+            SELECT l.scene AS scene,
+                   COUNT(*) AS calls,
+                   COALESCE(SUM(CASE WHEN l.success = 1 THEN 1 ELSE 0 END), 0) AS successCalls,
+                   COALESCE(SUM(CASE WHEN l.fallback_used = 1 THEN 1 ELSE 0 END), 0) AS fallbackCalls,
+                   COALESCE(AVG(l.duration_ms), 0) AS avgDurationMs,
+                   COALESCE(SUM(l.prompt_tokens), 0) AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+            GROUP BY l.scene
+            """)
+    List<AiSceneMetricRow> selectSceneMetrics(@Param("from") LocalDateTime from,
+                                               @Param("to") LocalDateTime to);
+
+    /** 时间窗内按场景 × 模型聚合 token 用量，供按当前单价估算场景日均成本。 */
+    @Select("""
+            SELECT l.scene AS scene,
+                   l.provider AS provider,
+                   l.model AS model,
+                   COUNT(*) AS calls,
+                   COALESCE(SUM(l.prompt_tokens), 0) AS promptTokens,
+                   COALESCE(SUM(l.completion_tokens), 0) AS completionTokens
+            FROM ai_call_logs l
+            WHERE l.created_at >= #{from} AND l.created_at < #{to}
+            GROUP BY l.scene, l.provider, l.model
+            """)
+    List<AiSceneModelRow> selectSceneModelUsage(@Param("from") LocalDateTime from,
+                                                @Param("to") LocalDateTime to);
 }

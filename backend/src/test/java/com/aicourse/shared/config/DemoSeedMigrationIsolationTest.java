@@ -203,7 +203,8 @@ class DemoSeedMigrationIsolationTest {
             "V85__knowledge_graph_candidates_and_versions.sql",
             "V86__ai_call_log_fallback_attribution.sql",
             "V87__ai_call_log_retrieval_evidence.sql",
-            "V88__ai_call_log_prompt_version.sql");
+            "V88__ai_call_log_prompt_version.sql",
+            "V89__ai_scene_thresholds.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
