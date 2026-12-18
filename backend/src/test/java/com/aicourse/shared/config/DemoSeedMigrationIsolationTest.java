@@ -196,7 +196,9 @@ class DemoSeedMigrationIsolationTest {
             // V82（2026-12-17）：开放 API 密钥/Webhook/租户扩展点（新表，D-06）
             "V82__open_api_and_tenant.sql",
             // V83（2026-12-17）：5A/5B 预留列与新表（结构迁移）
-            "V83__backlog_closure.sql");
+            "V83__backlog_closure.sql",
+            // V84（2026-12-18）：未读计数历史漂移对账（数据修复迁移）
+            "V84__notification_unread_reconcile.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(

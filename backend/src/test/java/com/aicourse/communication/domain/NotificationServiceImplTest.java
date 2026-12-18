@@ -174,22 +174,37 @@ class NotificationServiceImplTest {
     }
 
     @Test
-    @DisplayName("未读数 - 优先读增量状态，避免全表 count")
-    void testGetUnreadCount_prefersState() {
+    @DisplayName("未读数 - 与状态行一致时直接返回对账结果，不触发修复")
+    void testGetUnreadCount_consistentStateNoRepair() {
         com.aicourse.communication.model.NotificationUnreadState state = new com.aicourse.communication.model.NotificationUnreadState();
         state.setUserId(100L);
         state.setUnreadCount(7L);
         when(unreadStateMapper.selectById(100L)).thenReturn(state);
+        when(notificationMapper.selectCount(any(Wrapper.class))).thenReturn(7L);
 
         assertEquals(7L, notificationService.getUnreadCount(100L));
-        verify(notificationMapper, never()).selectCount(any());
+        verify(unreadStateMapper, never()).repairUnread(anyLong(), anyLong(), anyLong());
     }
 
     @Test
-    @DisplayName("获取未读数 - 调用 count")
+    @DisplayName("未读数 - 状态行漂移时按通知表真实值返回并自愈修复")
+    void testGetUnreadCount_repairsDriftedState() {
+        com.aicourse.communication.model.NotificationUnreadState state = new com.aicourse.communication.model.NotificationUnreadState();
+        state.setUserId(100L);
+        state.setUnreadCount(4L);
+        when(unreadStateMapper.selectById(100L)).thenReturn(state);
+        when(notificationMapper.selectCount(any(Wrapper.class))).thenReturn(9L);
+
+        assertEquals(9L, notificationService.getUnreadCount(100L));
+        verify(unreadStateMapper).repairUnread(100L, 4L, 9L);
+    }
+
+    @Test
+    @DisplayName("获取未读数 - 无状态行时按通知表 count 初始化")
     void testGetUnreadCount() {
         when(notificationMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
         assertEquals(5L, notificationService.getUnreadCount(100L));
+        verify(unreadStateMapper).initIfAbsent(eq(100L), eq(5L), anyLong());
     }
 
     @Test
@@ -242,6 +257,8 @@ class NotificationServiceImplTest {
         when(courseEnrollmentService.list(any(Wrapper.class))).thenReturn(List.of(e));
         notificationService.onEvent("TASK_CREATED", Map.of("courseId", 10L, "taskTitle", "作业1", "taskId", 1L));
         verify(courseEnrollmentService).list(any(Wrapper.class));
+        verify(unreadStateMapper).addDelta(eq(101L), eq(1L), anyLong());
+        verify(webSocketSessionManager).sendToUser(eq(101L), anyMap());
     }
 
     @Test
@@ -251,6 +268,8 @@ class NotificationServiceImplTest {
         when(courseEnrollmentService.list(any(Wrapper.class))).thenReturn(List.of(e));
         notificationService.onEvent("EXAM_PUBLISHED", Map.of("courseId", 10L, "examTitle", "期中", "examId", 5L));
         verify(courseEnrollmentService).list(any(Wrapper.class));
+        verify(unreadStateMapper).addDelta(eq(101L), eq(1L), anyLong());
+        verify(webSocketSessionManager).sendToUser(eq(101L), anyMap());
     }
 
     @Test

@@ -13,6 +13,7 @@ const notificationApi = vi.hoisted(() => ({
   markAllAsRead: vi.fn(),
   markAsRead: vi.fn(),
   getNotificationsSince: vi.fn(),
+  getUnreadCount: vi.fn(),
 }))
 const ws = vi.hoisted(() => ({ on: vi.fn(() => () => {}) }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
@@ -65,6 +66,7 @@ beforeEach(() => {
   ui.role.value = 'student'
   notificationApi.markAllAsRead.mockResolvedValue({})
   notificationApi.markAsRead.mockResolvedValue({})
+  notificationApi.getUnreadCount.mockResolvedValue({ data: 1 })
   notificationApi.getNotificationsSince.mockResolvedValue({
     data: { latestId: 0, notifications: [], hasMore: false },
   })
@@ -123,8 +125,21 @@ describe('通知抽屉：真实数据、失败态与已读语义', () => {
     wrapper.unmount()
   })
 
+  it('未读徽标采用服务端全局总数，不受当前页 20 条列表限制', async () => {
+    dataApi.loadNotifications.mockResolvedValue([oneUnread])
+    notificationApi.getUnreadCount.mockResolvedValue({ data: 9 })
+    const wrapper = mountDrawer()
+    await settle()
+
+    expect(notificationApi.getUnreadCount).toHaveBeenCalled()
+    expect(ui.unread.value).toBe(9)
+    expect(wrapper.find('h2 span').text()).toBe('9')
+    wrapper.unmount()
+  })
+
   it('抽屉重新打开时按 lastId 补拉断线期间漏掉的通知', async () => {
     dataApi.loadNotifications.mockResolvedValue([oneUnread])
+    notificationApi.getUnreadCount.mockResolvedValue({ data: 2 })
     notificationApi.getNotificationsSince.mockResolvedValue({
       data: {
         latestId: 2,

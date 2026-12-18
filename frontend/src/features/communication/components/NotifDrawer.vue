@@ -49,7 +49,7 @@ import Icon from '../../../design/components/Icon.vue'
 import AnnouncementDetailModal from './AnnouncementDetailModal.vue'
 import { useUi } from '../../../design/composables/ui'
 import { loadNotifications } from '../../course/api/index'
-import { getNotificationsSince, markAllAsRead, markAsRead } from '@/features/communication/api/notification'
+import { getNotificationsSince, getUnreadCount, markAllAsRead, markAsRead } from '@/features/communication/api/notification'
 import { on } from '@/shared/utils/websocket'
 
 interface Row {
@@ -130,10 +130,24 @@ async function replaySince() {
   }
 }
 
+async function refreshUnreadCount() {
+  try {
+    const total = Number((await getUnreadCount())?.data)
+    if (Number.isFinite(total)) unread.value = Math.max(0, total)
+  } catch {
+    // 计数接口失败时保留当前值，不阻断通知列表使用
+  }
+}
+
 watch(
   () => notifOpen.value,
   (open) => {
-    if (open) void replaySince()
+    if (open) {
+      void (async () => {
+        await replaySince()
+        await refreshUnreadCount()
+      })()
+    }
   },
 )
 
@@ -150,6 +164,8 @@ onMounted(async () => {
     unread.value = 0
     loadError.value = '通知加载失败，请重试'
   }
+  // 未读总数以服务端为准（首屏列表只有 20 条，不能拿当前页条数当全局总数）。
+  await refreshUnreadCount()
   // 在线推送即时进列表；断线由上面的 /since 游标兜底。
   unsubscribe = on('notification.new', (data) => {
     const id = Number((data as { id?: number | string }).id)

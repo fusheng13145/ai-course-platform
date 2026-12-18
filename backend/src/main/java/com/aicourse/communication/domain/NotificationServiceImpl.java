@@ -303,15 +303,42 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
     }
 
     /**
-     * 获取用户未读通知数量
+     * 获取用户未读通知数量。
+     *
+     * <p>未读状态行只是派生缓存：历史批量落库/外部写入可能绕过增量维护导致漂移，
+     * 因此读取时以通知表真实未读数对账并自愈状态行，保证未读接口与列表口径一致。</p>
      */
     @Override
     public Long getUnreadCount(Long userId) {
-        NotificationUnreadState state = userId == null ? null : unreadStateMapper.selectById(userId);
-        if (state != null && state.getUnreadCount() != null) {
-            return state.getUnreadCount();
+        if (userId == null) {
+            return 0L;
         }
-        return ensureUnreadState(userId);
+        long actual = countUnread(userId);
+        NotificationUnreadState state = unreadStateMapper.selectById(userId);
+        if (state == null) {
+            unreadStateMapper.initIfAbsent(userId, actual, latestNotificationId(userId));
+            return actual;
+        }
+        long cached = state.getUnreadCount() == null ? 0L : state.getUnreadCount();
+        if (cached != actual) {
+            log.warn("[notification] 未读数漂移自愈 userId={} cached={} actual={}", userId, cached, actual);
+            unreadStateMapper.repairUnread(userId, cached, actual);
+        }
+        return actual;
+    }
+
+    private long countUnread(Long userId) {
+        return this.count(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId)
+                .eq(Notification::getIsRead, false));
+    }
+
+    private long latestNotificationId(Long userId) {
+        Notification latest = this.getOne(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId)
+                .orderByDesc(Notification::getId)
+                .last("LIMIT 1"), false);
+        return latest == null || latest.getId() == null ? 0L : latest.getId();
     }
 
     /**
@@ -488,6 +515,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             ));
         }
         this.saveBatch(notifications);
+        for (Notification notification : notifications) {
+            adjustUnread(notification.getUserId(), 1L, notification.getId());
+        }
+        pushRealtimeAfterCommit(notifications);
     }
 
     /**
@@ -589,6 +620,10 @@ public class NotificationServiceImpl extends ServiceImpl<NotificationMapper, Not
             ));
         }
         this.saveBatch(notifications);
+        for (Notification notification : notifications) {
+            adjustUnread(notification.getUserId(), 1L, notification.getId());
+        }
+        pushRealtimeAfterCommit(notifications);
     }
 
     private void handleSubmissionGraded(NotificationEvent.SubmissionGraded event) {

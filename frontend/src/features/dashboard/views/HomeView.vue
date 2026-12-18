@@ -216,7 +216,7 @@ interface Kpi {
 }
 
 const router = useRouter()
-const { role, displayName, roleLabel, auth } = useUi()
+const { role, displayName, roleLabel, auth, unread } = useUi()
 const greeting = computed(() => {
   const hour = new Date().getHours()
   if (hour < 6) return '夜深了'
@@ -586,7 +586,7 @@ const feedRows = computed<FeedRow[]>(() =>
   })),
 )
 
-const unreadCount = computed(() => notifications.value.filter((item) => item.unread).length)
+const unreadCount = computed(() => unread.value)
 
 const courseTitle = computed(() => (role.value === 'admin' ? '课程目录' : '在授课程'))
 

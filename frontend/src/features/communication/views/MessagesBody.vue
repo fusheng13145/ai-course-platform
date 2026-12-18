@@ -99,9 +99,9 @@ import AnnouncementDetailModal from '../components/AnnouncementDetailModal.vue'
 import NotificationPreferenceModal from '../components/NotificationPreferenceModal.vue'
 import { useUi } from '../../../design/composables/ui'
 import { loadNotifications, type Notification } from '../../course/api/index'
-import { markAllAsRead, markAsRead } from '@/features/communication/api/notification'
+import { markAllAsRead, getUnreadCount, markAsRead } from '@/features/communication/api/notification'
 
-const { toast, role } = useUi()
+const { toast, role, unread } = useUi()
 const router = useRouter()
 
 const rows = ref<Notification[]>([])
@@ -115,7 +115,7 @@ const announcementId = ref<number | string | null>(null)
 const announcementOpen = ref(false)
 const preferenceOpen = ref(false)
 
-const unreadCount = computed(() => rows.value.filter((row) => row.unread).length)
+const unreadCount = computed(() => unread.value)
 
 /**
  * 公告/业务通知的跳转目标（L1-09）：后端给的是学生页签路径，
@@ -145,6 +145,12 @@ async function load() {
   error.value = ''
   try {
     rows.value = await loadNotifications(true)
+    try {
+      const total = Number((await getUnreadCount())?.data)
+      if (Number.isFinite(total)) unread.value = Math.max(0, total)
+    } catch {
+      if (!unread.value) unread.value = rows.value.filter((row) => row.unread).length
+    }
   } catch {
     rows.value = []
     error.value = '消息加载失败，请重试'
@@ -159,6 +165,7 @@ async function markRead(item: Notification, quiet = false) {
   try {
     await markAsRead(item.id)
     item.unread = false
+    unread.value = Math.max(0, unread.value - 1)
     if (!quiet) toast('已标记为已读', 'ok')
   } catch {
     toast('标记已读失败，请重试', 'danger')
@@ -185,6 +192,7 @@ async function markAll() {
   try {
     await markAllAsRead()
     rows.value = rows.value.map((row) => ({ ...row, unread: false }))
+    unread.value = 0
     toast('全部消息已标记为已读', 'ok')
   } catch {
     toast('全部已读失败，请重试', 'danger')

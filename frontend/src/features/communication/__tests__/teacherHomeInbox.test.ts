@@ -23,8 +23,9 @@ vi.mock('../../../design/composables/ui', async () => {
   const { ref } = await import('vue')
   const role = ref('teacher')
   const displayName = ref('王老师')
+  const unread = ref(0)
   return {
-    useUi: () => ({ role, displayName, toast: mocks.toast }),
+    useUi: () => ({ role, displayName, toast: mocks.toast, unread }),
     __setRole: (next: 'student' | 'teacher' | 'admin') => {
       role.value = next
     },

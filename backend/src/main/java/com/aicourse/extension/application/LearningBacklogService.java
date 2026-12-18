@@ -324,8 +324,31 @@ public class LearningBacklogService {
         List<Map<String, Object>> rows = teachingClassId == null
                 ? jdbc.queryForList(sql, courseId) : jdbc.queryForList(sql, courseId, teachingClassId);
         for (Map<String, Object> r : rows) {
-            jdbc.update("INSERT INTO notifications(user_id,title,content,category,type,is_read,priority,action_url,related_id,related_type,created_at) VALUES(?,?,?,?,? ,0,'NORMAL',?,?,'CLASSROOM_ACTIVITY_CHANGED',NOW())",
-                    r.get("student_id"), title, content, "COURSE", "CLASSROOM_ACTIVITY_CHANGED", actionUrl, courseId);
+            final long studentId = ((Number) r.get("student_id")).longValue();
+            KeyHolder kh = new GeneratedKeyHolder();
+            jdbc.update(con -> {
+                PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO notifications(user_id,title,content,category,type,is_read,priority,action_url,related_id,related_type,created_at) VALUES(?,?,?,?,? ,0,'NORMAL',?,?,'CLASSROOM_ACTIVITY_CHANGED',NOW())",
+                        Statement.RETURN_GENERATED_KEYS);
+                try {
+                    ps.setLong(1, studentId);
+                    ps.setString(2, title);
+                    ps.setString(3, content);
+                    ps.setString(4, "COURSE");
+                    ps.setString(5, "CLASSROOM_ACTIVITY_CHANGED");
+                    ps.setString(6, actionUrl);
+                    ps.setLong(7, courseId);
+                    return ps;
+                } catch (SQLException e) {
+                    ps.close();
+                    throw e;
+                }
+            }, kh);
+            long notificationId = kh.getKey() == null ? 0L : kh.getKey().longValue();
+            // 直接 JDBC 写通知也必须同步维护未读计数，否则状态行与通知表会长期漂移。
+            jdbc.update("INSERT INTO notification_unread_state(user_id,unread_count,last_notification_id,updated_at) VALUES(?,1,?,NOW()) " +
+                            "ON DUPLICATE KEY UPDATE unread_count=unread_count+1, last_notification_id=GREATEST(last_notification_id,?), updated_at=NOW()",
+                    studentId, notificationId, notificationId);
         }
     }
 

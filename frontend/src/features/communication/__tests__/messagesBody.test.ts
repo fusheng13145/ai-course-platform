@@ -7,20 +7,23 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
 
 const api = vi.hoisted(() => ({
   getNotificationList: vi.fn(),
+  getUnreadCount: vi.fn(),
   markAsRead: vi.fn(),
   markAllAsRead: vi.fn(),
 }))
 
 vi.mock('@/features/communication/api/notification', () => ({
   default: api,
+  getUnreadCount: api.getUnreadCount,
   markAsRead: api.markAsRead,
   markAllAsRead: api.markAllAsRead,
 }))
 
 const toast = vi.hoisted(() => vi.fn())
 const uiRole = ref('student')
+const uiUnread = ref(0)
 vi.mock('../../../design/composables/ui', () => ({
-  useUi: () => ({ toast, role: uiRole }),
+  useUi: () => ({ toast, role: uiRole, unread: uiUnread }),
 }))
 
 import MessagesBody from '../views/MessagesBody.vue'
@@ -54,7 +57,10 @@ async function mountBody() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  uiRole.value = 'student'
+  uiUnread.value = 0
   api.getNotificationList.mockResolvedValue(listOf([unreadRow, readRow]))
+  api.getUnreadCount.mockResolvedValue(envelope(1))
   api.markAsRead.mockResolvedValue({ data: {} })
   api.markAllAsRead.mockResolvedValue({ data: {} })
 })
@@ -76,6 +82,16 @@ describe('消息中心', () => {
     expect(text).not.toContain('示例数据')
   })
 
+  it('未读数采用服务端总数并与侧栏共享，当前页只展示部分消息也不漏算', async () => {
+    api.getUnreadCount.mockResolvedValueOnce(envelope(9))
+    const wrapper = await mountBody()
+    await flushPromises()
+
+    expect(api.getUnreadCount).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('9 条未读')
+    expect(uiUnread.value).toBe(9)
+  })
+
   it('单条已读：点击消息打开详情并置为已读', async () => {
     const wrapper = await mountBody()
 
@@ -87,6 +103,7 @@ describe('消息中心', () => {
     expect(wrapper.findAll('.message-item')[0].classes()).not.toContain('is-unread')
     expect(wrapper.find('.message-detail').exists()).toBe(true)
     expect(wrapper.text()).toContain('计算机网络期中成绩已发布，请及时查看。')
+    expect(uiUnread.value).toBe(0)
   })
 
   it('单条已读失败：danger toast，且该行保持未读', async () => {
@@ -160,6 +177,7 @@ describe('消息中心', () => {
 
     expect(api.markAllAsRead).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('.message-item.is-unread')).toHaveLength(0)
+    expect(uiUnread.value).toBe(0)
     expect(toast).toHaveBeenCalledWith('全部消息已标记为已读', 'ok')
   })
 
@@ -193,6 +211,7 @@ describe('消息中心', () => {
 
   it('接口成功但返回空列表时只渲染空态，不算失败', async () => {
     api.getNotificationList.mockResolvedValueOnce(listOf([]))
+    api.getUnreadCount.mockResolvedValueOnce(envelope(0))
     const wrapper = await mountBody()
 
     expect(wrapper.find('.callout').exists()).toBe(false)

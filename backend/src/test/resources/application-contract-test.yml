@@ -203,6 +203,8 @@ spring:
         - classpath:db/migration/V82__open_api_and_tenant.sql
         # V83（2026-12-17）：5A/5B 遗留收口（新表与新增列）
         - classpath:db/migration/V83__backlog_closure.sql
+        # V84（2026-12-18）：未读计数历史漂移对账
+        - classpath:db/migration/V84__notification_unread_reconcile.sql
       continue-on-error: false
 
   # 邮件：账号密码留空 → EmailServiceImpl 走「模拟发送」分支，不发真实邮件

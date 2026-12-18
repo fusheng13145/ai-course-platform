@@ -32,6 +32,21 @@ public interface NotificationUnreadStateMapper extends BaseMapper<NotificationUn
     int initIfAbsent(@Param("userId") Long userId, @Param("unreadCount") long unreadCount,
                      @Param("lastId") long lastId);
 
+    /**
+     * 对账修复：仅当缓存值仍等于读取时的旧值才覆盖，避免并发增减被旧快照回写覆盖。
+     */
+    @Update("""
+            UPDATE notification_unread_state
+            SET unread_count = GREATEST(#{unreadCount}, 0),
+                last_notification_id = GREATEST(last_notification_id,
+                    COALESCE((SELECT MAX(id) FROM notifications WHERE user_id = #{userId}), 0)),
+                updated_at = NOW()
+            WHERE user_id = #{userId}
+              AND COALESCE(unread_count, 0) = #{expectedUnread}
+            """)
+    int repairUnread(@Param("userId") Long userId, @Param("expectedUnread") long expectedUnread,
+                     @Param("unreadCount") long unreadCount);
+
     @Update("""
             UPDATE notification_unread_state
             SET unread_count = 0,

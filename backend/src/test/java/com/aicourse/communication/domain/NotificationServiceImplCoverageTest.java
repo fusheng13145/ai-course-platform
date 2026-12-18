@@ -435,7 +435,7 @@ class NotificationServiceImplCoverageTest {
     }
 
     @Test
-    @DisplayName("未读计数：缺用户返回 0；有计数行直接返回；计数为空回退 0")
+    @DisplayName("未读计数：缺用户返回 0；有计数行时与通知表实际未读对账；计数为空回退 0")
     void getUnreadCount_nullUserAndExistingState() {
         assertEquals(0L, service.getUnreadCount(null));
 
@@ -443,12 +443,14 @@ class NotificationServiceImplCoverageTest {
         counted.setUserId(100L);
         counted.setUnreadCount(5L);
         when(unreadStateMapper.selectById(100L)).thenReturn(counted);
+        lenient().doReturn(5L).when(service).count(any(Wrapper.class));
         assertEquals(5L, service.getUnreadCount(100L));
 
         NotificationUnreadState emptyCount = new NotificationUnreadState();
         emptyCount.setUserId(100L);
         emptyCount.setUnreadCount(null);
         when(unreadStateMapper.selectById(100L)).thenReturn(emptyCount);
+        lenient().doReturn(0L).when(service).count(any(Wrapper.class));
         assertEquals(0L, service.getUnreadCount(100L));
     }
 
