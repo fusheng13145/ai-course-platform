@@ -80,7 +80,7 @@ class AIServiceImplExtraTest {
         CourseEvidenceComponent evidenceComponent =
                 new CourseEvidenceComponent(ragService, knowledgePointService);
         AiDialogueComponent dialogueComponent = new AiDialogueComponent(coreComponent, evidenceComponent);
-        AiRagComponent ragComponent = new AiRagComponent(evidenceComponent, coreComponent);
+        AiRagComponent ragComponent = new AiRagComponent(evidenceComponent, coreComponent, new RefusalLeakGuard());
         AiStructuredComponent structuredComponent = new AiStructuredComponent(coreComponent, evidenceComponent);
         service = new AIServiceImpl(dialogueComponent, ragComponent, structuredComponent, coreComponent,
                 org.mockito.Mockito.mock(AiInvocationGuard.class));

@@ -31,9 +31,13 @@ AI_APP_DIR = "backend/src/main/java/com/aicourse/ai/application"
 # key -> [(相对文件, 起始标记, 结束标记)]；结束标记所在行不计入。
 SEGMENTS: dict[str, list[tuple[str, str, str]]] = {
     "rag": [
+        # 拒答停止条款是常量（不在方法体内），单独切一段，否则“改了硬约束”快照看不出来
+        (f"{AI_DIR}/AiRagComponent.java",
+         "private static final String REFUSAL_STOP_CLAUSE",
+         "private final CourseEvidenceComponent evidence;"),
         (f"{AI_DIR}/AiRagComponent.java",
          "private QaAnswerVO answerFromRetrieval",
-         "String raw = core.completeAndSanitize(core.buildMessages(question, prompt.toString())"),
+         "String raw = refusalLeakGuard.sanitize("),
         (f"{AI_DIR}/AiRagComponent.java",
          "private FallbackContext buildFallbackContext",
          "private record FallbackContext"),

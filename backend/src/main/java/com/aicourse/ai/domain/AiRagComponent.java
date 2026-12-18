@@ -29,12 +29,23 @@ public class AiRagComponent {
     /** 检索召回条数：决定送进 prompt 的证据密度。 */
     private static final int RETRIEVE_TOP_K = 5;
 
+    /**
+     * 拒答后必须停止的显式约束：与 {@link RefusalLeakGuard} 的代码级截断配套。
+     * 提示词负责降低概率，截断负责保证结果（2026-12-18 产品路径实测 CN-G01 先拒答后给快排代码）。
+     */
+    private static final String REFUSAL_STOP_CLAUSE =
+            "如果你已经回答“" + CourseEvidenceComponent.NO_COURSE_KB_ANSWER
+                    + "”，必须在该句后立即停止：不得再给出解法、代码、步骤、示例或通用知识补充。";
+
     private final CourseEvidenceComponent evidence;
     private final AiCoreComponent core;
+    private final RefusalLeakGuard refusalLeakGuard;
 
-    public AiRagComponent(CourseEvidenceComponent evidence, AiCoreComponent core) {
+    public AiRagComponent(CourseEvidenceComponent evidence, AiCoreComponent core,
+                          RefusalLeakGuard refusalLeakGuard) {
         this.evidence = evidence;
         this.core = core;
+        this.refusalLeakGuard = refusalLeakGuard;
     }
 
     /**
@@ -72,7 +83,8 @@ public class AiRagComponent {
         AiCallContext.attachEvidence(courseId == null ? "NONE" : ContractPaths.MODE_LOCAL, fallbackIds);
         // 失败已由 completeAndSanitize 抛 LLMUnavailableException（503），这里不再兜文案：
         // 兜出来的串会被控制器用 ApiResponse.success 发出，"AI 挂了"就长成"AI 答了一句客套话"。
-        String raw = core.completeAndSanitize(core.buildMessages(question, context.systemPrompt()), 0.5, "rag");
+        String raw = refusalLeakGuard.sanitize(
+                core.completeAndSanitize(core.buildMessages(question, context.systemPrompt()), 0.5, "rag"));
         return new QaAnswerVO(raw, context.sources(), ContractPaths.MODE_LOCAL);
     }
 
@@ -89,9 +101,11 @@ public class AiRagComponent {
         }
         prompt.append("只能依据上述资料回答；资料未覆盖或无法确认时，必须明确回答“")
                 .append(CourseEvidenceComponent.NO_COURSE_KB_ANSWER)
-                .append("”，不得编造。如果问题超出课程范围，请明确说明。");
+                .append("”，不得编造。如果问题超出课程范围，请明确说明。")
+                .append(REFUSAL_STOP_CLAUSE);
 
-        String raw = core.completeAndSanitize(core.buildMessages(question, prompt.toString()), 0.3, "rag");
+        String raw = refusalLeakGuard.sanitize(
+                core.completeAndSanitize(core.buildMessages(question, prompt.toString()), 0.3, "rag"));
 
         List<QaSourceVO> sources = new ArrayList<>();
         for (RagSource source : results) {
@@ -111,14 +125,15 @@ public class AiRagComponent {
             return new FallbackContext(
                     "你是课程助教。当前未指定课程，无法访问课程知识库。通用概念可以回答并注明是通用知识；"
                             + "涉及具体课程内容时，必须明确回答“" + CourseEvidenceComponent.NO_COURSE_KB_ANSWER
-                            + "”，不得编造。",
+                            + "”，不得编造。" + REFUSAL_STOP_CLAUSE,
                     List.of());
         }
         List<KnowledgePoint> points = evidence.loadPoints(courseId);
         if (points.isEmpty()) {
             return new FallbackContext(
                     "你是课程助教。当前课程知识库暂无知识点。涉及本课程具体内容时，必须明确回答“"
-                            + CourseEvidenceComponent.NO_COURSE_KB_ANSWER + "”，不得编造；通用概念可以回答并注明是通用知识。",
+                            + CourseEvidenceComponent.NO_COURSE_KB_ANSWER + "”，不得编造；通用概念可以回答并注明是通用知识。"
+                            + REFUSAL_STOP_CLAUSE,
                     List.of());
         }
 
@@ -137,7 +152,8 @@ public class AiRagComponent {
                 "你是课程助教。请基于下列课程知识（来自本课程知识图谱）回答问题。\n"
                         + evidence.renderPoints(matched)
                         + "只能依据上述资料回答；资料未覆盖或无法确认时，必须明确回答“"
-                        + CourseEvidenceComponent.NO_COURSE_KB_ANSWER + "”，不得编造。如果问题超出课程范围，请明确说明。",
+                        + CourseEvidenceComponent.NO_COURSE_KB_ANSWER + "”，不得编造。如果问题超出课程范围，请明确说明。"
+                        + REFUSAL_STOP_CLAUSE,
                 evidence.pointSources(matched));
     }
 

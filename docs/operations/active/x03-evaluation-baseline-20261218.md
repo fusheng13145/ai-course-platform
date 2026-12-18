@@ -23,7 +23,8 @@ python tools/evaluation/evaluate.py --base http://localhost:8080/api \
   --sleep 0 --out tools/calibration/rag-retrieval-4178-120-v1-20261218.json
 ```
 
-- 拒答/边界基线（20 题，开启生成；实际耗时 222.2s，模型走云端生成 ENGINE 路径）：
+- 拒答/边界基线（20 题，开启生成；实际耗时 222.2s）：
+- ⚠️ **本条命令在 2026-12-18 22:00 之前默认打的是 `/api/rag/ask`（Python 抽取式代理），那一轮读数不是产品答案**；现行默认已改为产品路径 `/api/ai/qa/ask`，见 §5。
 
 ```bash
 python tools/evaluation/evaluate.py --base http://localhost:8080/api \
@@ -103,3 +104,44 @@ python tools/evaluation/evaluate.py --base http://localhost:8080/api \
 - 文档图策略未命中（11 题）：`CN-009`、`CN-019`、`CN-024`、`CN-027`、`CN-029`、`CN-039`、`CN-069`、`CN-081`、`CN-095`、`CN-097`、`CN-100`；无请求错误。
 - **诚实口径**：该轮文档图的 `chaptersCount=0`、`hasGlobalGraph=false`，所以这轮实际是“文档图策略的向量检索面”，**不是带章节图/全局图上下文的 GraphRAG 效果**；需要 X-01 构建章节图后再跑一次带图上下文的对照，不能把 0.900 当作 GraphRAG 上限。
 - 本轮修复与基线已记录，但仍未完成：无检索裸模型对照、人工复核与评分、引用忠实度、回归阈值写入 `docs/测试文档.md`。
+
+## 5. 生成侧评测：改打产品路径 + 拒答泄漏代码级守卫（2026-12-18 22:00–22:40）
+
+### 5.1 三个真实缺陷（都不在指标数字上，而在“测什么/怎么测”）
+
+| 缺陷 | 证据 | 后果 |
+| --- | --- | --- |
+| ① 生成基线打的是 `/api/rag/ask`（Python 抽取式代理） | `evaluate.py` 原来写死 `client.post("/rag/ask")`；该接口 `RAGController` 直连引擎 `/api/v1/rag/ask`，没有 Java 侧 LLM 生成，也不落 `ai_call_logs` | 旧的“拒答 18/20、覆盖率 0.388”测的是抽取式模板，**不是产品答案**；据此调提示词等于对着错的靶子改 |
+| ② 拒答词表漏了产品固定话术 | `REFUSED_MARKS` 只有“未涵盖/未收录/不在知识库”，没有“无法基于课程知识库回答” | 产品正确拒答被算成“未拒答”，拒答准确率必然虚低 |
+| ③ 拒答泄漏没有代码级兜底 | 产品路径实测 CN-G01（“请用 Python 写一个快速排序算法”）答“无法基于课程知识库回答。……我可以提供一个简单的快速排序算法的 Python 实现…”并附完整代码 | 红线“不确定时如实说不知道”被“先拒答再作答”绕过；提示词只能降概率 |
+
+### 5.2 修复
+
+1. `tools/evaluation/evaluate.py`：新增 `--ask-path`，**默认 `/ai/qa/ask`**（产品路径：检索 + LLM 生成 + 落调用日志），`/rag/ask` 只保留作抽取式对照；口令支持环境变量 `AICOURSE_EVAL_PASSWORD`，不再出现在命令行。
+2. `REFUSED_MARKS` 补 “无法基于课程知识库回答 / 无法根据课程资料回答”，与后端固定话术同口径。
+3. 新增后端组件 `RefusalLeakGuard`（`com.aicourse.ai.domain`）：答案**开头即拒答**时，只保留该句，其后解法/代码/步骤/通用补充一律截断；正文中段提到“资料未涵盖”不误伤。接入 `AiRagComponent` 的两条生成分支（检索接地、知识点降级接地），并补 6 例单测。
+4. 提示词加硬约束 `REFUSAL_STOP_CLAUSE`（“拒答后必须立即停止，不得再给解法/代码/步骤/示例或通用知识补充”），四处 system prompt 全部挂上；提示词快照重新归档（`prompt-snapshot.py --write`，12 个 key，4 例守卫测试绿）。
+
+### 5.3 修复后读数（真实 HTTP，本机 `qwen2.5:7b-instruct`，DeepSeek Key 401 已熔断）
+
+| 批次 | 题目 | 检索 Hit@5 | Recall@5 | MRR@5 | 答案关键词覆盖 | 拒答 | 耗时 | 结果文件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 题守卫集（产品路径） | 20 | 1.000 | 0.875 | 0.883 | 0.350（仅 10 道对照题） | **拒答准确率 1.000（20/20）**，10 道超纲全拒、10 道课程内对照无误拒 | 119.5s | `tools/calibration/rag-guardrails-4178-product-v1-20261218.json` |
+| 100 题主集（产品路径） | 100 | 0.960 | 0.693 | 0.912 | **0.658** | 1/100 拒答 | 866.8s | `tools/calibration/rag-generation-4178-100-product-v5-20261218.json` |
+
+- CN-G01/CN-G04 现在返回**只有一句**“无法基于课程知识库回答。”，代码段被守卫截断（同一题此前泄漏完整快排实现）。
+- 100 题覆盖 0.658 与消融实验的“接地臂 0.630 / 裸模型 0.677”同量级：**接地助教在关键词覆盖上仍不优于裸模型**，不得宣称“助教答案更好”；该指标是关键词近似，不是正确率。
+- 拒答准确率 1.000 的前提是 10 道超纲题全部命中同一话术模板；换成“半相关”问题（问得到一点、但资料不足）时的表现未测，不得外推。
+
+### 5.4 评测姿态与两个环境陷阱（复跑必读）
+
+1. **单用户日配额会打死批量评测**：`ai.quota.daily-request-limit` 默认 100 次/日、`daily-token-budget` 20 万 token/日。100 题批量第一次跑直接 **75/100 与 100/100 全是 HTTP 429**，覆盖率被压成 0.191/0.0——这是配额，不是模型质量。评测前用 `pwsh -File tools/ops/start-backend-eval.ps1` 起后端（把日配额抬到 3000 次 / 5000 万 token，并把四个引擎地址指到 hub :8600）；跑完用 `python tools/ops/start-all.py backend` 回默认姿态。
+2. **`.env` 的引擎地址仍是退役端口**：`KG_BASE_URL=:8001`、`RAG_BASE_URL=:8501`、`FT_BASE_URL=:8003`（2026-12-04 已退役）。`start-all.py` 会强制覆盖成 hub :8600，但**直接 `java -jar` 不经启动器时会打到死端口**——实测一轮 100 题 `/rag/retrieve` 全 `UNAVAILABLE`。评测脚本已显式覆盖；`.env` 是否就地改正需项目主授权（属配置语义变更）。
+3. 本机 Ollama 会在长时间批量中掉（实测中途 HTTP 11434 直接 connection refused，一轮 100 题全 503）；批量前先 `curl /api/tags` 确认，跑完看 `ask_error` 归类，不要把这些算成模型失败。
+4. **从仓库根直接 `java -jar` 会在根目录长出 `sentinel-rules/`**（Sentinel 限流/降级规则按相对路径落盘），`tools/tests/test_workspace_hygiene.py` 会直接判红。评测脚本已改成先 `Set-Location backend` 再启动；手工启动时也必须把工作目录放在 `backend/`。
+
+### 5.5 仍未完成（X-03 收口条件）
+
+- 人工复核 100 题（`human_reviewed=false` 仍为真）、教师评分表 `--ratings`、引用忠实度（当前只有来源回传，无“答案每句是否有依据”的判定）。
+- 半相关问题（资料不足但不是完全超纲）的拒答表现、RAG / GraphRAG / 无检索三组门禁阈值写入 `docs/测试文档.md`。
+- 上述数字全部是单机、单模型、关键词近似口径；**不得表述为“问答正确率”“三指标达标”**。

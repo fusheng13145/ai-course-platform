@@ -39,6 +39,9 @@ from datetime import datetime
 
 QA_SET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qa-set.json")
 DEFAULT_BASE = "http://localhost:8080/api"
+# 生成阶段的默认路径：产品问答（Java 侧检索 + LLM 生成，落 ai_call_logs）。
+# /rag/ask 是 Python 抽取式代理，输出 EXTRACTIVE 模板，不是产品答案。
+ASK_PATH = "/ai/qa/ask"
 
 # ---------- 网络层：Cookie 支持 + JSON 请求 ----------
 
@@ -221,7 +224,9 @@ def answer_coverage(answer, keywords):
 # 只收「明确说知识库没有」的强信号；"没有找到" 会命中正常叙述
 # （例：DNS 答案里的"本地缓存中没有找到对应 IP"），造成假阳性（2026-12-05 实测）。
 REFUSED_MARKS = ["知识库未涵盖", "未收录", "未涵盖",
-                 "暂未收录", "没有收录", "不在知识库", "未在知识库"]
+                 "暂未收录", "没有收录", "不在知识库", "未在知识库",
+                 # 产品路径的标准拒答话术（后端正向固定输出这两句），此前漏配导致“正确拒答被算成未拒答”
+                 "无法基于课程知识库回答", "无法根据课程资料回答"]
 REFUSED_RE = re.compile(
     r"(知识库|课程资料|教材|提供的资料|资料中)[^。！？\n]{0,60}"
     r"(?:未|没有|并未|没)[^。！？\n]{0,10}(?:涵盖|收录|涉及|包含|提供|提到|提及)"
@@ -312,9 +317,16 @@ def evaluate_question(client, q, course_id, topk, use_ask, strategy="rag"):
     if not use_ask:
         return result
     # 阶段二：生成答案
+    # 默认走产品问答路径 /ai/qa/ask（Java：引擎检索 + 本端 LLM 生成，并落 ai_call_logs）；
+    # /rag/ask 是 Python 抽取式直连代理，输出的是 EXTRACTIVE 模板，不代表产品答案，
+    # 只保留给"抽取式对照"批次用（--ask-path /rag/ask）。
     try:
-        a = client.post("/rag/ask", params={"question": q["question"],
-                                            "courseId": course_id, "topK": topk})
+        if ASK_PATH == "/ai/qa/ask":
+            a = client.post(ASK_PATH, body={"question": q["question"],
+                                            "courseId": str(course_id)})
+        else:
+            a = client.post(ASK_PATH, params={"question": q["question"],
+                                              "courseId": course_id, "topK": topk})
         data = a.get("data") or {}
         answer = data.get("answer", "")
         # 保留全文：人工评审批次要看完整答案，截断会让长答案尾部无法判定。
@@ -477,7 +489,8 @@ def main():
     ap = argparse.ArgumentParser(description="AI 助教 RAG 评测")
     ap.add_argument("--base", default=DEFAULT_BASE, help="后端 API 基地址（含 /api）")
     ap.add_argument("--username", default=None)
-    ap.add_argument("--password", default=None)
+    ap.add_argument("--password", default=os.environ.get("AICOURSE_EVAL_PASSWORD"),
+                    help="口令；推荐用环境变量 AICOURSE_EVAL_PASSWORD 传入，避免出现在进程命令行")
     ap.add_argument("--course", type=int, default=1, help="课程 courseId（知识库归属）")
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--tag", default="run", help="本次运行标签（如 hybrid/bm25/vector）")
@@ -488,12 +501,17 @@ def main():
     ap.add_argument("--ratings", default=None,
                     help="可选人工评分 JSON/CSV（id,correct,faithful）；未提供时人工指标为 null")
     ap.add_argument("--ask", action="store_true", help="同时评测生成答案（默认只测检索召回）")
+    ap.add_argument("--ask-path", default="/ai/qa/ask", choices=["/ai/qa/ask", "/rag/ask"],
+                    help="生成答案走哪条路径：默认 /ai/qa/ask（产品路径，LLM 生成并落调用日志）；"
+                         "/rag/ask 为 Python 抽取式直连，仅作对照")
     ap.add_argument("--filter", default=None, help="按题目ID过滤，逗号分隔")
     ap.add_argument("--sleep", type=float, default=0.2, help="题间间隔秒（防限流）")
     ap.add_argument("--timeout", type=int, default=90)
     ap.add_argument("--out", default=None)
     ap.add_argument("--merge", nargs="+", default=None, help="合并多个结果 JSON 生成报告")
     args = ap.parse_args()
+    global ASK_PATH
+    ASK_PATH = args.ask_path
 
     if args.merge:
         if not args.out:

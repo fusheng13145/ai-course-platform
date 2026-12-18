@@ -6,7 +6,7 @@
 
 | key | 版本 | 字符数 | SHA-256（前 16 位） | 源文件 |
 | --- | --- | --- | --- | --- |
-| `rag` | 1.0.0 | 429 | `faacee743e9301d2` | backend/src/main/java/com/aicourse/ai/domain/AiRagComponent.java |
+| `rag` | 1.0.0 | 476 | `f6fc08a094fd9e72` | backend/src/main/java/com/aicourse/ai/domain/AiRagComponent.java |
 | `qa_stream` | 1.0.0 | 89 | `19d6cc750f765c7f` | backend/src/main/java/com/aicourse/ai/domain/AiDialogueComponent.java |
 | `question` | 1.0.0 | 229 | `d7f470e105e4ed1b` | backend/src/main/java/com/aicourse/ai/domain/AiDialogueComponent.java |
 | `chat` | 1.0.0 | 92 | `19d6cc750f765c7f` | backend/src/main/java/com/aicourse/ai/domain/AiDialogueComponent.java |
@@ -21,10 +21,12 @@
 
 ## rag · 1.0.0
 
-- SHA-256：`faacee743e9301d2f851e0c4a947534da2b2b781c38f9ee62e99264d4ec64ce5`
-- 字符数：429
+- SHA-256：`f6fc08a094fd9e72c1d0df2fc4da98c241df3637cde4ed9034a9c54b5e38a7ff`
+- 字符数：476
 
 ```text
+如果你已经回答“
+”，必须在该句后立即停止：不得再给出解法、代码、步骤、示例或通用知识补充。
 你是课程助教。请严格依据下列课程资料回答学生问题。
 课程资料：
 
