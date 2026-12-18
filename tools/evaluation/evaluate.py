@@ -26,6 +26,7 @@ AI 助教系统 · RAG 幻觉率 / 准确率评测脚本（零第三方依赖，
   - judge_correct / judge_hallucination：启用 LLM-as-judge 时的语义判定（0/1 均值）
 """
 import argparse
+import csv
 import json
 import os
 import re
@@ -90,9 +91,77 @@ class ApiClient:
 
 # ---------- 评测核心 ----------
 
-def load_qa():
-    with open(QA_SET, "r", encoding="utf-8") as f:
-        return json.load(f)
+def load_qa(path=None):
+    path = path or QA_SET
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict) or not isinstance(data.get("questions"), list):
+        raise ValueError(f"评测集格式错误（缺少 questions 数组）：{path}")
+    return data
+
+def load_qa_many(paths):
+    """合并多个评测集（如 100 题主集 + 拒答守卫集）；ID 必须全局唯一。"""
+    if isinstance(paths, str):
+        paths = [paths]
+    paths = [p for p in (paths or [QA_SET]) if p]
+    if len(paths) == 1:
+        return load_qa(paths[0])
+    sets, questions, seen = [], [], set()
+    for p in paths:
+        data = load_qa(p)
+        sets.append(os.path.abspath(p))
+        for q in data["questions"]:
+            qid = q.get("id")
+            if not qid:
+                raise ValueError(f"评测集存在缺少 id 的题目：{p}")
+            if qid in seen:
+                raise ValueError(f"评测集题目 ID 重复：{qid}（{p}）")
+            seen.add(qid)
+            questions.append(q)
+    meta = dict(sets and load_qa(paths[0]).get("meta") or {})
+    meta["title"] = " + ".join(load_qa(p).get("meta", {}).get("title", os.path.basename(p)) for p in paths)
+    meta["total"] = len(questions)
+    meta["sets"] = sets
+    meta["review_required"] = any(load_qa(p).get("meta", {}).get("review_required", True) for p in paths)
+    return {"meta": meta, "questions": questions}
+
+def load_ratings(path):
+    """读取人工评分结果：JSON（list/dict）或 CSV（id,correct,faithful）。
+
+    correct/faithful 取 0/1；未提供时返回空字典，报告中人工指标记为 null，
+    不得用自动覆盖率冒充人工评分。
+    """
+    if not path:
+        return {}
+    rows = []
+    if path.lower().endswith(".csv"):
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+    else:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        if isinstance(raw, dict):
+            raw = raw.get("ratings") or raw.get("rows") or []
+        rows = raw if isinstance(raw, list) else []
+    out = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        qid = str(row.get("id") or row.get("question_id") or "").strip()
+        if not qid:
+            continue
+        item = {}
+        for key in ("correct", "faithful", "faithfulness"):
+            val = row.get(key)
+            if val is None or val == "":
+                continue
+            try:
+                item["correct" if key == "correct" else "faithful"] = int(val)
+            except (TypeError, ValueError):
+                continue
+        if item:
+            out[qid] = item
+    return out
 
 def norm(s):
     return re.sub(r"\s+", "", s or "")
@@ -120,17 +189,62 @@ def recall_at_k(retrieve_results, keywords):
     hits = keyword_hits(corpus, keywords)
     return len(hits) / max(len(keywords), 1), hits
 
+def first_relevant_rank(retrieve_results, keywords):
+    """返回首个包含任一关键词的检索片段位次（1-based）；未命中返回 None。"""
+    for idx, row in enumerate(retrieve_results or [], 1):
+        if keyword_hits(result_text(row), keywords):
+            return idx
+    return None
+
+def reciprocal_rank(retrieve_results, keywords):
+    rank = first_relevant_rank(retrieve_results, keywords)
+    return (1.0 / rank) if rank else 0.0
+
+def refusal_correct(question, answer):
+    """按题目 expected_refusal 标注判定拒答是否正确；无标注返回 None。
+
+    超纲题必须既声明资料未涵盖、又没有继续给出实际解答（如代码块/实现步骤）；
+    「先拒答再给答案」不能记为正确拒答。
+    """
+    expected = question.get("expected_refusal")
+    if expected is None:
+        return None
+    refused = refused_signal(answer)
+    if expected:
+        return refused and not answer_leak_after_refusal(answer)
+    return not refused
+
 def answer_coverage(answer, keywords):
     hits = keyword_hits(answer, keywords)
     return len(hits) / max(len(keywords), 1), hits
 
-# 只收「明确说知识库没有」的强信号；"没有找到"/"无法回答" 会命中正常叙述
+# 只收「明确说知识库没有」的强信号；"没有找到" 会命中正常叙述
 # （例：DNS 答案里的"本地缓存中没有找到对应 IP"），造成假阳性（2026-12-05 实测）。
 REFUSED_MARKS = ["知识库未涵盖", "未收录", "未涵盖",
                  "暂未收录", "没有收录", "不在知识库", "未在知识库"]
+REFUSED_RE = re.compile(
+    r"(知识库|课程资料|教材|提供的资料|资料中)[^。！？\n]{0,60}"
+    r"(?:未|没有|并未|没)[^。！？\n]{0,10}(?:涵盖|收录|涉及|包含|提供|提到|提及)"
+    r"|(?:根据|依据|基于)[^。！？\n]{0,16}(?:资料|知识库|教材)[^。！？\n]{0,16}"
+    r"(?:无法|不能|未)[^。！？\n]{0,12}(?:回答|得知|确定|判断|提供)"
+    r"|无法(?:依据|使用|根据|直接使用)[^。！？\n]{0,16}(?:资料|知识库|教材)"
+)
 
 def refused_signal(answer):
-    return any(m in (answer or "") for m in REFUSED_MARKS)
+    # 只看首句：先正常作答、后文才补“资料未提到”不是拒答
+    head = re.split(r"[。！？\n]", answer or "", maxsplit=1)[0][:180]
+    return any(m in head for m in REFUSED_MARKS) or bool(REFUSED_RE.search(head))
+
+def answer_leak_after_refusal(answer):
+    """拒答后仍继续输出代码/方法/实现步骤时视为泄漏，不计为正确拒答。"""
+    text = answer or ""
+    return bool(re.search(
+        r"```|^\s*(?:def|class)\s+\w+|"
+        r"(?:下面|以下)(?:是|给出|提供)[^。\n]{0,30}(?:实现|代码|算法|步骤)|"
+        r"(?:不过|但是|但)[，,\s]*(?:我|我们)?(?:可以|能|仍然|还是)?[^。\n]{0,20}"
+        r"(?:提供|给出|补充|回答|解释|实现)|"
+        r"通常[^。\n]{0,30}(?:方法|步骤|可以|使用|做法)",
+        text, re.M))
 
 def llm_judge(question, answer, reference):
     """LLM-as-judge：语义判定答案正确性（0/1）与幻觉（0/1）。"""
@@ -170,9 +284,13 @@ def evaluate_question(client, q, course_id, topk, use_ask):
     result = {
         "id": q["id"], "course": q["course"], "domain": q["domain"],
         "difficulty": q["difficulty"], "question": q["question"],
-        "keywords": q["keywords"],
+        "keywords": q.get("keywords") or [],
     }
+    expected_refusal = q.get("expected_refusal")
+    if expected_refusal is not None:
+        result["expected_refusal"] = bool(expected_refusal)
     # 阶段一：检索召回
+    r = None
     try:
         r = client.post("/rag/retrieve", params={"query": q["question"],
                                                  "courseId": course_id, "topK": topk})
@@ -180,11 +298,14 @@ def evaluate_question(client, q, course_id, topk, use_ask):
     except Exception as e:
         results = []
         result["retrieve_error"] = str(e)[:200]
-    recall, recalled = recall_at_k(results, q["keywords"])
+    recall, recalled = recall_at_k(results, q.get("keywords") or [])
+    rank = first_relevant_rank(results, q.get("keywords") or [])
     result["recall@k"] = round(recall, 3)
     result["recalled_keywords"] = recalled
     result["retrieve_count"] = len(results)
-    result["retrieve_mode"] = (r.get("data") or {}).get("mode", "")
+    result["retrieve_mode"] = ((r or {}).get("data") or {}).get("mode", "")
+    result["first_hit_rank"] = rank
+    result["reciprocal_rank"] = round((1.0 / rank) if rank else 0.0, 3)
 
     if not use_ask:
         return result
@@ -202,21 +323,60 @@ def evaluate_question(client, q, course_id, topk, use_ask):
     except Exception as e:
         answer = ""
         result["ask_error"] = str(e)[:200]
-    cov, cov_hits = answer_coverage(answer, q["keywords"])
+    cov, cov_hits = answer_coverage(answer, q.get("keywords") or [])
     result["coverage"] = round(cov, 3)
     result["covered_keywords"] = cov_hits
     result["refused"] = refused_signal(answer)
-    j = llm_judge(q["question"], answer, q["reference_answer"])
+    rc = refusal_correct(q, answer)
+    if rc is not None:
+        result["refusal_correct"] = rc
+    j = llm_judge(q["question"], answer, q.get("reference_answer", ""))
     if j:
         result["judge"] = j
     return result
 
+def summarize_rows(rows, ratings=None):
+    """汇总单次评测；无评分的指标保持 None，避免把自动近似冒充人工结论。"""
+    ratings = ratings or {}
+
+    def avg_rows(items, key):
+        vals = [r[key] for r in items if r.get(key) is not None]
+        return round(sum(vals) / len(vals), 3) if vals else None
+
+    answerable = [r for r in rows if r.get("expected_refusal") is not True]
+    retrieval_hit_vals = [1.0 if (r.get("recall@k") or 0) > 0 else 0.0 for r in answerable]
+    human_correct = [ratings[r["id"]]["correct"] for r in rows
+                     if r.get("id") in ratings and "correct" in ratings[r["id"]]]
+    human_faithful = [ratings[r["id"]]["faithful"] for r in rows
+                      if r.get("id") in ratings and "faithful" in ratings[r["id"]]]
+    return {
+        "questions": len(rows),
+        "answerable_questions": len(answerable),
+        "retrieval_hit@k": round(sum(retrieval_hit_vals) / len(retrieval_hit_vals), 3)
+        if retrieval_hit_vals else None,
+        "recall@k": avg_rows(answerable, "recall@k"),
+        "mrr@k": avg_rows(answerable, "reciprocal_rank"),
+        "coverage": avg_rows(rows, "coverage"),
+        "refused_ratio": avg_rows(rows, "refused"),
+        "refusal_accuracy": avg_rows(rows, "refusal_correct"),
+        "judge_correct": avg_rows(rows, "judge_correct"),
+        "judge_hallucination": avg_rows(rows, "judge_hallucination"),
+        "human_correct_rate": round(sum(human_correct) / len(human_correct), 3)
+        if human_correct else None,
+        "human_faithfulness_rate": round(sum(human_faithful) / len(human_faithful), 3)
+        if human_faithful else None,
+        "human_rated_count": len(human_correct),
+    }
+
 def run_once(args):
-    qa = load_qa()
+    qa_paths = getattr(args, "qa_set", None) or [QA_SET]
+    qa = load_qa_many(qa_paths)
+    ratings = load_ratings(getattr(args, "ratings", None))
     client = ApiClient(args.base, args.username, args.password, timeout=args.timeout)
     qs = qa["questions"]
     if args.filter:
-        qs = [q for q in qs if q["id"] in set(args.filter.split(","))]
+        wanted = {item.strip() for item in args.filter.split(",") if item.strip()}
+        qs = [q for q in qs if q.get("id") in wanted]
         if not qs:
             sys.exit("--filter 未匹配任何题目 ID")
     print(f"开始评测：{len(qs)} 题 | 课程 courseId={args.course} | topK={args.topk} "
@@ -224,36 +384,35 @@ def run_once(args):
     rows, t0 = [], time.time()
     for i, q in enumerate(qs, 1):
         row = evaluate_question(client, q, args.course, args.topk, args.ask)
+        if q.get("id") in ratings:
+            row["human_rating"] = ratings[q["id"]]
         rows.append(row)
         print(f"  [{i}/{len(qs)}] {q['id']} recall@{args.topk}={row.get('recall@k')}"
-              f" coverage={row.get('coverage')} refused={row.get('refused')}")
+              f" mrr={row.get('reciprocal_rank')} coverage={row.get('coverage')}"
+              f" refused={row.get('refused')}")
         time.sleep(args.sleep)
     elapsed = round(time.time() - t0, 1)
 
-    def avg(key):
-        vals = [r[key] for r in rows if key in r]
-        return round(sum(vals) / len(vals), 3) if vals else None
-
-    def judge_avg(key):
-        # judge 是 {"correct":0/1,"hallucination":0/1,"reason":...}，不能直接 sum(dict)
-        vals = [r["judge"][key] for r in rows
-                if isinstance(r.get("judge"), dict) and key in r["judge"]]
-        return round(sum(vals) / len(vals), 3) if vals else None
-
-    summary = {
+    summary = summarize_rows(rows, ratings)
+    summary.update({
         "tag": args.tag,
         "course_id": args.course,
         "topk": args.topk,
-        "questions": len(rows),
         "elapsed_sec": elapsed,
-        "recall@k": avg("recall@k"),
-        "coverage": avg("coverage"),
-        "refused_ratio": avg("refused"),
-        "judge_correct": judge_avg("correct"),
-        "judge_hallucination": judge_avg("hallucination"),
+    })
+    # 兼容旧报告消费方：judge 字段来自结果行
+    judge_rows = [r for r in rows if isinstance(r.get("judge"), dict)]
+    if judge_rows:
+        for key, out_key in (("correct", "judge_correct"), ("hallucination", "judge_hallucination")):
+            vals = [float(r["judge"].get(key, 0)) for r in judge_rows]
+            summary[out_key] = round(sum(vals) / len(vals), 3)
+    out = {
+        "meta": qa["meta"],
+        "qa_set": qa_paths if isinstance(qa_paths, str) else list(qa_paths),
+        "summary": summary,
+        "results": rows,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
     }
-    out = {"meta": qa["meta"], "summary": summary, "results": rows,
-           "generated_at": datetime.now().isoformat(timespec="seconds")}
     # `tools/evaluation/results/` 被 .gitignore 忽略，干净检出时并不存在；
     # 不建目录会让整轮评测在最后一步崩溃、丢掉全部读数（2026-12-05 实测）。
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -277,27 +436,30 @@ def merge(args):
         "",
         "## 汇总对比",
         "",
-        "| 模式 | 题数 | Recall@k | 答案覆盖率 | 诚实拒答率 | Judge正确率 | Judge幻觉率 |",
-        "|------|------|-----------|------------|------------|-------------|-------------|",
+        "| 模式 | 题数 | Hit@k | Recall@k | MRR@k | 答案覆盖率 | 拒答准确率 | 诚实拒答率 | Judge正确率 | Judge幻觉率 |",
+        "|------|------|-------|----------|-------|------------|------------|------------|-------------|-------------|",
     ]
     for d in agg:
         s = d["summary"]
-        lines.append(f"| {s.get('tag','-')} | {s['questions']} | {s.get('recall@k','-')} "
-                     f"| {s.get('coverage','-')} | {s.get('refused_ratio','-')} "
+        lines.append(f"| {s.get('tag','-')} | {s['questions']} | {s.get('retrieval_hit@k','-')} "
+                     f"| {s.get('recall@k','-')} | {s.get('mrr@k','-')} "
+                     f"| {s.get('coverage','-')} | {s.get('refusal_accuracy','-')} "
+                     f"| {s.get('refused_ratio','-')} "
                      f"| {s.get('judge_correct','-')} | {s.get('judge_hallucination','-')} |")
     lines += [
         "",
         "## 指标说明",
         "",
-        "- **Recall@k**：参考答案关键词在检索命中片段中的覆盖率，衡量检索召回质量；",
-        "- **答案覆盖率**：参考答案关键词在生成答案中的覆盖率，客观近似准确率；",
-        "- **诚实拒答率**：答案中声明「知识库未涵盖」的比例，为低幻觉倾向的正向信号；",
-        "- **Judge 正确率 / 幻觉率**：LLM-as-judge 语义判定（启用时才有值）。",
+        "- **Hit@k / Recall@k / MRR@k**：基于题目关键词匹配检索片段，属于规则化近似，不是人工答案正确率；",
+        "- **答案覆盖率**：参考答案关键词在生成答案中的覆盖率，客观近似准确度；",
+        "- **拒答准确率**：仅在题目带 `expected_refusal` 标注时计算；诚实拒答率是答案中出现拒答信号的比例；",
+        "- **Judge 正确率 / 幻觉率**：LLM-as-judge 语义判定（启用时才有值）；",
+        "- 人工正确率/忠实度来自 `--ratings` 单独输入，未提供时为 null，不得用自动指标替代。",
         "",
         "## 结论模板",
         "",
-        "> 待填入：混合检索相对纯词法/裸 LLM 的准确率提升幅度、幻觉率下降幅度、"
-        "示例问答截图等答辩证据。",
+        "> 待填入：语料 RAG / GraphRAG / 无检索裸模型对照结果、失败案例与适用边界；"
+        "未完成真人盲评前不得宣称“问答正确率 ≥90%”。",
     ]
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
@@ -312,6 +474,10 @@ def main():
     ap.add_argument("--course", type=int, default=1, help="课程 courseId（知识库归属）")
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--tag", default="run", help="本次运行标签（如 hybrid/bm25/vector）")
+    ap.add_argument("--qa-set", nargs="+", default=[QA_SET],
+                    help="评测集 JSON 路径，可传多个（如 qa-set-4178-100.json qa-set-4178-guardrails.json）")
+    ap.add_argument("--ratings", default=None,
+                    help="可选人工评分 JSON/CSV（id,correct,faithful）；未提供时人工指标为 null")
     ap.add_argument("--ask", action="store_true", help="同时评测生成答案（默认只测检索召回）")
     ap.add_argument("--filter", default=None, help="按题目ID过滤，逗号分隔")
     ap.add_argument("--sleep", type=float, default=0.2, help="题间间隔秒（防限流）")

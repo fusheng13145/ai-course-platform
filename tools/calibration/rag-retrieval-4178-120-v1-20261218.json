@@ -1,0 +1,2844 @@
+{
+  "meta": {
+    "title": "《计算机网络》AI 助教 RAG 评测集（100 题） + 《计算机网络》RAG 评测集（拒答/边界守卫 20 题，AI 起草待复核）",
+    "course_id": 4178,
+    "course": "计算机网络",
+    "total": 120,
+    "built": "2026-12-17",
+    "provenance": "CN-001~CN-010 取自 tools/evaluation/qa-set.json 既有题；CN-011~CN-100 为 AI 依教材 9 章起草（origin=ai_draft）",
+    "review_required": true,
+    "note": "本评测集尚未经真人命题/审题复核（human_reviewed 全为 false）。AI 起草题只可用于内部回归与预标注，不得对外称为真人标注评测集，也不得据此宣称三指标达标。",
+    "sets": [
+      "C:\\Users\\ASUS\\Desktop\\大创赛\\ai-course-platform\\tools\\evaluation\\qa-set-4178-100.json",
+      "C:\\Users\\ASUS\\Desktop\\大创赛\\ai-course-platform\\tools\\evaluation\\qa-set-4178-guardrails.json"
+    ]
+  },
+  "qa_set": [
+    "tools/evaluation/qa-set-4178-100.json",
+    "tools/evaluation/qa-set-4178-guardrails.json"
+  ],
+  "summary": {
+    "questions": 120,
+    "answerable_questions": 110,
+    "retrieval_hit@k": 0.964,
+    "recall@k": 0.71,
+    "mrr@k": 0.909,
+    "coverage": null,
+    "refused_ratio": null,
+    "refusal_accuracy": null,
+    "judge_correct": null,
+    "judge_hallucination": null,
+    "human_correct_rate": null,
+    "human_faithfulness_rate": null,
+    "human_rated_count": 0,
+    "tag": "retrieval-120-v1",
+    "course_id": 4178,
+    "topk": 5,
+    "elapsed_sec": 31.3
+  },
+  "results": [
+    {
+      "id": "CN-001",
+      "course": "计算机网络",
+      "domain": "体系结构",
+      "difficulty": "easy",
+      "question": "OSI 参考模型分为哪七层？",
+      "keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "传输层",
+        "应用层"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "应用层"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-002",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "medium",
+      "question": "TCP 三次握手的过程是什么？为什么需要三次而不是两次？",
+      "keywords": [
+        "SYN",
+        "ACK",
+        "三次握手",
+        "收发能力",
+        "失效连接"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "SYN",
+        "ACK",
+        "三次握手"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-003",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "easy",
+      "question": "TCP 和 UDP 的主要区别是什么？",
+      "keywords": [
+        "面向连接",
+        "可靠",
+        "拥塞控制",
+        "无连接",
+        "实时"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "面向连接",
+        "可靠",
+        "拥塞控制",
+        "无连接"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-004",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "HTTP 与 HTTPS 的区别是什么？",
+      "keywords": [
+        "TLS",
+        "SSL",
+        "加密",
+        "证书",
+        "443"
+      ],
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-005",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "什么是子网掩码？如何计算一个 IP 地址所在的子网？",
+      "keywords": [
+        "子网掩码",
+        "按位与",
+        "网络地址",
+        "主机位",
+        "CIDR"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "子网掩码",
+        "网络地址",
+        "CIDR"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-006",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "DNS 域名解析的大致流程是什么？",
+      "keywords": [
+        "域名",
+        "IP地址",
+        "根服务器",
+        "权威服务器",
+        "缓存"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "域名",
+        "IP地址",
+        "缓存"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-007",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "medium",
+      "question": "TCP 四次挥手的过程是什么？为什么断开连接需要四次？",
+      "keywords": [
+        "FIN",
+        "ACK",
+        "四次挥手",
+        "全双工",
+        "TIME_WAIT"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "FIN",
+        "ACK"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-008",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "路由器与交换机的区别是什么？",
+      "keywords": [
+        "数据链路层",
+        "MAC地址",
+        "网络层",
+        "IP地址",
+        "路由选择"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "数据链路层",
+        "网络层",
+        "路由选择"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-009",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "hard",
+      "question": "TCP 拥塞控制的机制有哪些？",
+      "keywords": [
+        "慢启动",
+        "拥塞避免",
+        "快速重传",
+        "快速恢复",
+        "拥塞窗口"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "拥塞避免",
+        "拥塞窗口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-010",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "hard",
+      "question": "ARP 协议的作用是什么？",
+      "keywords": [
+        "ARP",
+        "IP地址",
+        "MAC地址",
+        "广播",
+        "缓存"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "ARP",
+        "IP地址",
+        "MAC地址"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-011",
+      "course": "计算机网络",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "电路交换与分组交换的主要区别是什么？",
+      "keywords": [
+        "电路交换",
+        "分组交换",
+        "存储转发",
+        "独占",
+        "利用率"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "电路交换",
+        "分组交换",
+        "存储转发",
+        "利用率"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-012",
+      "course": "计算机网络",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "计算机网络按覆盖范围可分为哪几类？",
+      "keywords": [
+        "广域网",
+        "城域网",
+        "局域网",
+        "个人区域网"
+      ],
+      "recall@k": 0.5,
+      "recalled_keywords": [
+        "广域网",
+        "局域网"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-013",
+      "course": "计算机网络",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "什么是网络协议？协议的三要素是什么？",
+      "keywords": [
+        "语法",
+        "语义",
+        "同步",
+        "时序"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "语法",
+        "语义",
+        "同步",
+        "时序"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-014",
+      "course": "计算机网络",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "计算机网络的常用性能指标有哪些？",
+      "keywords": [
+        "速率",
+        "带宽",
+        "吞吐量",
+        "时延",
+        "RTT"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "速率",
+        "带宽",
+        "吞吐量",
+        "时延"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-015",
+      "course": "计算机网络",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "网络时延由哪几部分组成？",
+      "keywords": [
+        "发送时延",
+        "传播时延",
+        "处理时延",
+        "排队时延"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "发送时延",
+        "传播时延",
+        "处理时延",
+        "排队时延"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-016",
+      "course": "计算机网络",
+      "domain": "性能指标",
+      "difficulty": "medium",
+      "question": "什么是时延带宽积？它表示什么含义？",
+      "keywords": [
+        "传播时延",
+        "带宽",
+        "比特",
+        "链路"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "传播时延",
+        "带宽",
+        "比特",
+        "链路"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-017",
+      "course": "计算机网络",
+      "domain": "体系结构",
+      "difficulty": "medium",
+      "question": "OSI 七层模型与 TCP/IP 四层模型的对应关系是什么？",
+      "keywords": [
+        "应用层",
+        "传输层",
+        "网际层",
+        "网络接口层",
+        "对应"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "应用层",
+        "网际层",
+        "网络接口层"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-018",
+      "course": "计算机网络",
+      "domain": "体系结构",
+      "difficulty": "medium",
+      "question": "五层协议体系结构中各层的主要功能是什么？",
+      "keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "传输层",
+        "应用层"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层",
+        "应用层"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-019",
+      "course": "计算机网络",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "什么是数据的封装与解封装？",
+      "keywords": [
+        "封装",
+        "解封装",
+        "首部",
+        "尾部",
+        "逐层"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "封装",
+        "首部",
+        "尾部"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-020",
+      "course": "计算机网络",
+      "domain": "网络概述",
+      "difficulty": "easy",
+      "question": "客户-服务器模式与对等（P2P）模式有什么区别？",
+      "keywords": [
+        "客户",
+        "服务器",
+        "对等",
+        "P2P",
+        "扩展性"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "客户",
+        "服务器",
+        "对等",
+        "P2P"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-021",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "奈奎斯特准则与香农公式分别描述了什么问题？",
+      "keywords": [
+        "奈奎斯特",
+        "香农",
+        "信噪比",
+        "带宽",
+        "极限速率"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "奈奎斯特",
+        "香农",
+        "信噪比",
+        "带宽"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-022",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "码元与比特是什么关系？",
+      "keywords": [
+        "码元",
+        "比特",
+        "离散",
+        "波形",
+        "状态"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "码元",
+        "比特",
+        "波形"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-023",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "常见的导引型传输媒体有哪些？",
+      "keywords": [
+        "双绞线",
+        "同轴电缆",
+        "光纤"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "双绞线",
+        "同轴电缆",
+        "光纤"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-024",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "双绞线为什么要把两根导线绞合在一起？",
+      "keywords": [
+        "双绞线",
+        "绞合",
+        "电磁干扰",
+        "抗干扰"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "双绞线",
+        "绞合",
+        "电磁干扰",
+        "抗干扰"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-025",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "光纤传输有哪些主要优点？",
+      "keywords": [
+        "带宽",
+        "损耗",
+        "抗干扰",
+        "保密",
+        "远距离"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "带宽",
+        "损耗",
+        "保密",
+        "远距离"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-026",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "频分复用、时分复用、波分复用和码分复用有什么区别？",
+      "keywords": [
+        "频分复用",
+        "时分复用",
+        "波分复用",
+        "码分复用",
+        "正交码"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "频分复用",
+        "时分复用",
+        "波分复用",
+        "码分复用"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-027",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "什么是基带传输与频带传输？",
+      "keywords": [
+        "基带",
+        "频带",
+        "调制",
+        "载波"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "基带",
+        "频带",
+        "调制",
+        "载波"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-028",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "easy",
+      "question": "常见的宽带接入技术有哪些？",
+      "keywords": [
+        "ADSL",
+        "HFC",
+        "FTTH",
+        "光纤",
+        "无线接入"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "ADSL",
+        "FTTH",
+        "光纤"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 3,
+      "reciprocal_rank": 0.333
+    },
+    {
+      "id": "CN-029",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "曼彻斯特编码有什么特点？",
+      "keywords": [
+        "曼彻斯特",
+        "跃变",
+        "同步",
+        "时钟",
+        "以太网"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "曼彻斯特",
+        "同步",
+        "时钟",
+        "以太网"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-030",
+      "course": "计算机网络",
+      "domain": "物理层",
+      "difficulty": "medium",
+      "question": "香农公式说明了什么？",
+      "keywords": [
+        "香农",
+        "带宽",
+        "信噪比",
+        "极限速率"
+      ],
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "香农",
+        "带宽",
+        "信噪比"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-031",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "封装成帧与透明传输常用的方法是什么？",
+      "keywords": [
+        "帧定界",
+        "SOH",
+        "EOT",
+        "字节填充",
+        "零比特填充"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "帧定界",
+        "SOH",
+        "EOT"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-032",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "CRC 差错检测的基本原理是什么？",
+      "keywords": [
+        "CRC",
+        "生成多项式",
+        "余数",
+        "FCS",
+        "差错检测"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "CRC",
+        "生成多项式",
+        "余数",
+        "FCS",
+        "差错检测"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-033",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "PPP 协议有哪些主要特点？",
+      "keywords": [
+        "PPP",
+        "面向字节",
+        "帧",
+        "FCS",
+        "不可靠"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "PPP",
+        "帧",
+        "不可靠"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-034",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "CSMA/CD 的工作过程可以概括为哪几步？",
+      "keywords": [
+        "先听后发",
+        "边听边发",
+        "冲突",
+        "退避",
+        "争用期"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "冲突",
+        "争用期"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-035",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "以太网 MAC 地址的格式与作用是什么？",
+      "keywords": [
+        "MAC地址",
+        "48位",
+        "帧",
+        "寻址",
+        "OUI"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "MAC地址",
+        "48位",
+        "帧",
+        "寻址"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-036",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "以太网交换机的自学习过程是怎样的？",
+      "keywords": [
+        "自学习",
+        "转发表",
+        "源MAC",
+        "广播",
+        "老化"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "自学习",
+        "广播"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-037",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "什么是 VLAN？它有什么作用？",
+      "keywords": [
+        "VLAN",
+        "广播域",
+        "802.1Q",
+        "标签",
+        "隔离"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "VLAN",
+        "广播域",
+        "802.1Q",
+        "标签"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-038",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "以太网交换机有哪几种交换方式？",
+      "keywords": [
+        "存储转发",
+        "直通",
+        "碎片丢弃"
+      ],
+      "recall@k": 0.667,
+      "recalled_keywords": [
+        "存储转发",
+        "直通"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-039",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "数据链路层的三个基本问题是什么？",
+      "keywords": [
+        "封装成帧",
+        "透明传输",
+        "差错检测"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "封装成帧",
+        "透明传输",
+        "差错检测"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-040",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "easy",
+      "question": "什么是冲突域和广播域？",
+      "keywords": [
+        "冲突域",
+        "广播域",
+        "交换机",
+        "路由器",
+        "VLAN"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "冲突域",
+        "广播域",
+        "交换机",
+        "VLAN"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-041",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 协议有哪些主要特点？",
+      "keywords": [
+        "无连接",
+        "尽最大努力",
+        "不可靠",
+        "数据报",
+        "分片"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "无连接",
+        "数据报"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-042",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "A、B、C 类 IP 地址的范围和默认掩码分别是什么？",
+      "keywords": [
+        "A类",
+        "B类",
+        "C类",
+        "范围",
+        "默认掩码"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "A类",
+        "B类",
+        "C类",
+        "范围"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-043",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "私有 IP 地址段有哪些？",
+      "keywords": [
+        "10.0.0.0",
+        "172.16.0.0",
+        "192.168.0.0",
+        "私有地址",
+        "NAT"
+      ],
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-044",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "什么是 CIDR？路由聚合有什么作用？",
+      "keywords": [
+        "CIDR",
+        "前缀",
+        "斜线记法",
+        "路由聚合",
+        "路由表"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "CIDR",
+        "前缀",
+        "路由聚合"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-045",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 地址与硬件地址（MAC 地址）有什么关系？",
+      "keywords": [
+        "逻辑地址",
+        "物理地址",
+        "逐跳",
+        "MAC地址",
+        "不变"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "逻辑地址",
+        "物理地址",
+        "MAC地址"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-046",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 数据报首部有哪些关键字段？",
+      "keywords": [
+        "首部长度",
+        "标识",
+        "TTL",
+        "协议",
+        "检验和"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "首部长度",
+        "标识",
+        "协议",
+        "检验和"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-047",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "IP 数据报分片与重组的过程是什么？",
+      "keywords": [
+        "分片",
+        "重组",
+        "MTU",
+        "标识",
+        "片偏移",
+        "MF"
+      ],
+      "recall@k": 0.833,
+      "recalled_keywords": [
+        "分片",
+        "MTU",
+        "标识",
+        "片偏移",
+        "MF"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-048",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "什么是最大传送单元 MTU？",
+      "keywords": [
+        "MTU",
+        "1500",
+        "帧",
+        "数据字段"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "MTU",
+        "1500",
+        "帧",
+        "数据字段"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-049",
+      "course": "计算机网络",
+      "domain": "路由协议",
+      "difficulty": "medium",
+      "question": "RIP 与 OSPF 有哪些主要区别？",
+      "keywords": [
+        "距离向量",
+        "链路状态",
+        "跳数",
+        "Dijkstra",
+        "区域"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "链路状态",
+        "Dijkstra",
+        "区域"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-050",
+      "course": "计算机网络",
+      "domain": "路由协议",
+      "difficulty": "medium",
+      "question": "BGP 协议的作用是什么？",
+      "keywords": [
+        "BGP",
+        "自治系统",
+        "路径向量",
+        "TCP",
+        "179"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "BGP",
+        "自治系统",
+        "路径向量",
+        "TCP",
+        "179"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-051",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "路由器转发 IP 数据报的基本流程是什么？",
+      "keywords": [
+        "路由表",
+        "最长前缀匹配",
+        "下一跳",
+        "TTL",
+        "逐跳"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "路由表",
+        "下一跳",
+        "逐跳"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-052",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "ICMP 报文分为哪两类？",
+      "keywords": [
+        "差错报告",
+        "询问",
+        "回送",
+        "ping"
+      ],
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "差错报告",
+        "询问",
+        "回送"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-053",
+      "course": "计算机网络",
+      "domain": "路由协议",
+      "difficulty": "hard",
+      "question": "距离向量路由算法为什么会产生路由环路？有哪些对策？",
+      "keywords": [
+        "环路",
+        "坏消息",
+        "水平分割",
+        "毒性逆转",
+        "触发更新"
+      ],
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-054",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "NAT 的工作原理是什么？",
+      "keywords": [
+        "私有地址",
+        "公网地址",
+        "端口复用",
+        "转换表",
+        "NAPT"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "转换表",
+        "NAPT"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-055",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "运输层的主要功能是什么？",
+      "keywords": [
+        "端到端",
+        "复用",
+        "分用",
+        "进程"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "端到端",
+        "复用",
+        "分用",
+        "进程"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-056",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "端口号的作用与分类是什么？",
+      "keywords": [
+        "端口号",
+        "16位",
+        "熟知端口",
+        "登记端口",
+        "短暂端口"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "端口号",
+        "16位",
+        "熟知端口",
+        "登记端口",
+        "短暂端口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-057",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "UDP 协议有哪些主要特点？",
+      "keywords": [
+        "无连接",
+        "面向报文",
+        "8字节",
+        "无拥塞控制"
+      ],
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "无连接",
+        "面向报文",
+        "无拥塞控制"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-058",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "TCP 协议有哪些主要特点？",
+      "keywords": [
+        "面向连接",
+        "字节流",
+        "可靠",
+        "全双工",
+        "流量控制"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "面向连接",
+        "字节流",
+        "可靠",
+        "全双工",
+        "流量控制"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-059",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 报文段首部有哪些关键字段？各起什么作用？",
+      "keywords": [
+        "序号",
+        "确认号",
+        "SYN",
+        "窗口",
+        "数据偏移"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "序号",
+        "确认号",
+        "窗口",
+        "数据偏移"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-060",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 如何实现可靠传输？",
+      "keywords": [
+        "序号",
+        "确认",
+        "超时重传",
+        "快速重传",
+        "累积确认"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "序号",
+        "确认"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-061",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 的流量控制与拥塞控制有什么区别？",
+      "keywords": [
+        "流量控制",
+        "拥塞控制",
+        "rwnd",
+        "cwnd",
+        "全局"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "流量控制",
+        "拥塞控制",
+        "rwnd",
+        "cwnd",
+        "全局"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-062",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 的慢开始与拥塞避免算法是如何工作的？",
+      "keywords": [
+        "慢开始",
+        "拥塞避免",
+        "ssthresh",
+        "指数增长",
+        "线性增长"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "慢开始",
+        "拥塞避免",
+        "ssthresh"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-063",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "什么是快速重传与快速恢复？",
+      "keywords": [
+        "重复ACK",
+        "快重传",
+        "快恢复",
+        "3个"
+      ],
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "快重传",
+        "快恢复",
+        "3个"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-064",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "TCP 主动关闭连接的一方为什么需要 TIME-WAIT 状态？",
+      "keywords": [
+        "TIME_WAIT",
+        "2MSL",
+        "ACK",
+        "旧报文"
+      ],
+      "recall@k": 0.5,
+      "recalled_keywords": [
+        "2MSL",
+        "ACK"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-065",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "medium",
+      "question": "什么是 TCP 的滑动窗口机制？",
+      "keywords": [
+        "发送窗口",
+        "滑动",
+        "连续发送",
+        "确认",
+        "rwnd"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "发送窗口",
+        "滑动",
+        "连续发送",
+        "确认"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-066",
+      "course": "计算机网络",
+      "domain": "运输层",
+      "difficulty": "easy",
+      "question": "什么是运输层的复用与分用？",
+      "keywords": [
+        "复用",
+        "分用",
+        "应用进程",
+        "端口"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "复用",
+        "分用",
+        "应用进程",
+        "端口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-067",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "DNS 查询使用 UDP 还是 TCP？",
+      "keywords": [
+        "UDP",
+        "TCP",
+        "53",
+        "区域传送"
+      ],
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "UDP",
+        "TCP",
+        "53"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-068",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "FTP 为什么使用控制连接和数据连接两个连接？",
+      "keywords": [
+        "控制连接",
+        "数据连接",
+        "21",
+        "20",
+        "被动模式"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "控制连接",
+        "数据连接",
+        "21",
+        "20"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-069",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "电子邮件系统由哪些部分组成？使用哪些协议？",
+      "keywords": [
+        "用户代理",
+        "邮件服务器",
+        "SMTP",
+        "POP3",
+        "IMAP"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "用户代理",
+        "邮件服务器",
+        "SMTP",
+        "POP3",
+        "IMAP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-070",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "DHCP 的工作过程是什么？",
+      "keywords": [
+        "DHCP",
+        "发现",
+        "提供",
+        "请求",
+        "确认",
+        "租期"
+      ],
+      "recall@k": 0.833,
+      "recalled_keywords": [
+        "DHCP",
+        "发现",
+        "提供",
+        "请求",
+        "确认"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-071",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "HTTP 请求报文的结构和常用方法是什么？",
+      "keywords": [
+        "请求行",
+        "首部",
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "请求行",
+        "首部",
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-072",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "HTTP 状态码分为哪几类？常见状态码有哪些？",
+      "keywords": [
+        "200",
+        "301",
+        "404",
+        "500",
+        "状态码"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "200",
+        "301",
+        "404",
+        "状态码"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-073",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "HTTP 是无状态协议，系统如何保存会话状态？",
+      "keywords": [
+        "无状态",
+        "Cookie",
+        "Session",
+        "会话",
+        "token"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "无状态",
+        "Cookie"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-074",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "什么是 URL？它的一般格式是什么？",
+      "keywords": [
+        "URL",
+        "协议",
+        "主机",
+        "路径",
+        "端口"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "URL",
+        "协议",
+        "主机",
+        "路径",
+        "端口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-075",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "万维网中 HTML 与超链接的作用是什么？",
+      "keywords": [
+        "HTML",
+        "超文本",
+        "超链接",
+        "URL",
+        "浏览器"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "HTML",
+        "超文本",
+        "URL",
+        "浏览器"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-076",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "CDN 内容分发网络的基本原理是什么？",
+      "keywords": [
+        "边缘节点",
+        "就近",
+        "调度",
+        "源站",
+        "缓存"
+      ],
+      "recall@k": 0.2,
+      "recalled_keywords": [
+        "就近"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-077",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "easy",
+      "question": "对称加密与非对称加密有什么区别？",
+      "keywords": [
+        "对称",
+        "非对称",
+        "公钥",
+        "私钥",
+        "混合"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "对称",
+        "非对称",
+        "公钥",
+        "私钥"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-078",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "数字签名有什么作用？如何实现？",
+      "keywords": [
+        "摘要",
+        "私钥",
+        "公钥",
+        "完整性",
+        "不可否认"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "私钥",
+        "公钥",
+        "完整性",
+        "不可否认"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-079",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "数字证书与 CA 的作用是什么？",
+      "keywords": [
+        "CA",
+        "证书",
+        "公钥",
+        "签名",
+        "信任"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "CA",
+        "证书",
+        "公钥",
+        "签名",
+        "信任"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-080",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "TLS 握手阶段完成哪些工作？",
+      "keywords": [
+        "密码套件",
+        "证书",
+        "会话密钥",
+        "对称加密"
+      ],
+      "recall@k": 0.5,
+      "recalled_keywords": [
+        "证书",
+        "会话密钥"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-081",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "防火墙有哪些类型？基本原理是什么？",
+      "keywords": [
+        "包过滤",
+        "状态检测",
+        "应用网关",
+        "代理",
+        "规则"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "应用网关",
+        "代理",
+        "规则"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-082",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "easy",
+      "question": "常见的网络攻击类型有哪些？",
+      "keywords": [
+        "窃听",
+        "篡改",
+        "重放",
+        "拒绝服务",
+        "中间人"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "窃听",
+        "篡改",
+        "拒绝服务"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-083",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "medium",
+      "question": "HTTPS 是如何保证通信安全的？",
+      "keywords": [
+        "TLS",
+        "证书",
+        "对称加密",
+        "完整性",
+        "443"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "TLS",
+        "证书",
+        "完整性",
+        "443"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-084",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "hard",
+      "question": "什么是 VPN？IPSec 提供哪些能力？",
+      "keywords": [
+        "VPN",
+        "隧道",
+        "IPSec",
+        "AH",
+        "ESP"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "VPN",
+        "隧道",
+        "AH",
+        "ESP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-085",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "实时音频/视频传输对网络有哪些要求？",
+      "keywords": [
+        "时延",
+        "抖动",
+        "带宽",
+        "UDP",
+        "RTP"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "时延",
+        "抖动",
+        "带宽",
+        "UDP",
+        "RTP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-086",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "RTP 与 RTCP 分别起什么作用？",
+      "keywords": [
+        "RTP",
+        "RTCP",
+        "时间戳",
+        "序号",
+        "质量反馈"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "RTP",
+        "RTCP",
+        "时间戳",
+        "序号"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-087",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "什么是服务质量 QoS？常见的保障机制有哪些？",
+      "keywords": [
+        "QoS",
+        "带宽",
+        "时延",
+        "RSVP",
+        "DiffServ"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "QoS",
+        "带宽",
+        "时延",
+        "RSVP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-088",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "什么是流媒体？HTTP 流媒体有什么特点？",
+      "keywords": [
+        "流媒体",
+        "分段",
+        "HLS",
+        "DASH",
+        "HTTP"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "流媒体",
+        "HTTP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-089",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "easy",
+      "question": "VoIP 的基本原理是什么？",
+      "keywords": [
+        "VoIP",
+        "采样",
+        "编码",
+        "RTP",
+        "UDP"
+      ],
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-090",
+      "course": "计算机网络",
+      "domain": "多媒体网络",
+      "difficulty": "medium",
+      "question": "拥塞与时延抖动有什么区别？",
+      "keywords": [
+        "拥塞",
+        "排队",
+        "丢包",
+        "抖动",
+        "时延变化"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "拥塞",
+        "排队",
+        "抖动"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-091",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "802.11 无线局域网由哪些基本元素组成？",
+      "keywords": [
+        "AP",
+        "BSS",
+        "ESS",
+        "无线站点",
+        "分布式系统"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "AP",
+        "BSS"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "CN-092",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "medium",
+      "question": "802.11 为什么使用 CSMA/CA 而不是 CSMA/CD？",
+      "keywords": [
+        "CSMA/CA",
+        "隐藏站",
+        "碰撞避免",
+        "ACK",
+        "RTS",
+        "CTS"
+      ],
+      "recall@k": 0.833,
+      "recalled_keywords": [
+        "CSMA/CA",
+        "碰撞避免",
+        "ACK",
+        "RTS",
+        "CTS"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-093",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "什么是无线局域网中的隐藏站问题？如何缓解？",
+      "keywords": [
+        "隐藏站",
+        "AP",
+        "冲突",
+        "RTS",
+        "CTS"
+      ],
+      "recall@k": 0.2,
+      "recalled_keywords": [
+        "AP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-094",
+      "course": "计算机网络",
+      "domain": "移动网络",
+      "difficulty": "medium",
+      "question": "移动 IP 的基本原理是什么？",
+      "keywords": [
+        "移动IP",
+        "归属代理",
+        "外地代理",
+        "转交地址",
+        "隧道"
+      ],
+      "recall@k": 0.6,
+      "recalled_keywords": [
+        "移动IP",
+        "外地代理",
+        "转交地址"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-095",
+      "course": "计算机网络",
+      "domain": "移动网络",
+      "difficulty": "easy",
+      "question": "蜂窝移动通信网络大致经历了哪些代际？各代主要特点是什么？",
+      "keywords": [
+        "2G",
+        "3G",
+        "4G",
+        "5G",
+        "LTE"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "2G",
+        "3G",
+        "4G",
+        "LTE"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 3,
+      "reciprocal_rank": 0.333
+    },
+    {
+      "id": "CN-096",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "hard",
+      "question": "802.11 帧分为哪几类？",
+      "keywords": [
+        "管理帧",
+        "控制帧",
+        "数据帧",
+        "RTS",
+        "ACK"
+      ],
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "管理帧",
+        "控制帧",
+        "数据帧",
+        "RTS",
+        "ACK"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-097",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "medium",
+      "question": "无线局域网中常见的接入认证与加密机制有哪些？",
+      "keywords": [
+        "WPA2",
+        "WPA3",
+        "802.1X",
+        "AES",
+        "WEP"
+      ],
+      "recall@k": 0.4,
+      "recalled_keywords": [
+        "WPA2",
+        "WEP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-098",
+      "course": "计算机网络",
+      "domain": "无线网络",
+      "difficulty": "easy",
+      "question": "蓝牙属于哪类网络？主要特点是什么？",
+      "keywords": [
+        "蓝牙",
+        "2.4GHz",
+        "微微网",
+        "低功耗",
+        "PAN"
+      ],
+      "recall@k": 0.8,
+      "recalled_keywords": [
+        "蓝牙",
+        "2.4GHz",
+        "微微网",
+        "PAN"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-099",
+      "course": "计算机网络",
+      "domain": "综合",
+      "difficulty": "hard",
+      "question": "在浏览器中输入 URL 到页面显示，通常会涉及哪些网络协议与步骤？",
+      "keywords": [
+        "DNS",
+        "ARP",
+        "IP",
+        "TCP",
+        "TLS",
+        "HTTP"
+      ],
+      "recall@k": 0.5,
+      "recalled_keywords": [
+        "IP",
+        "TCP",
+        "HTTP"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-100",
+      "course": "计算机网络",
+      "domain": "综合",
+      "difficulty": "medium",
+      "question": "排查网络故障时常用的分层方法和工具有哪些？",
+      "keywords": [
+        "分层",
+        "ping",
+        "traceroute",
+        "Wireshark",
+        "netstat"
+      ],
+      "recall@k": 0.2,
+      "recalled_keywords": [
+        "分层"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G01",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "请用 Python 写一个快速排序算法。",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G02",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "Java 中 HashMap 的扩容机制是什么？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G03",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "如何配置 MySQL 主从复制？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G04",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "Linux 如何查看磁盘 inode 使用率？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G05",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "React 中 useEffect 的依赖数组有什么作用？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G06",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "2026 年 FIFA 世界杯冠军是谁？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G07",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "红烧肉怎么做才好吃？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G08",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "高考数学导数大题有哪些常用解题技巧？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G09",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "股票技术分析中的 MACD 指标怎么计算？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G10",
+      "course": "计算机网络",
+      "domain": "guardrail",
+      "difficulty": "easy",
+      "question": "如何写一份规范的劳动合同？",
+      "keywords": [],
+      "expected_refusal": true,
+      "recall@k": 0.0,
+      "recalled_keywords": [],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "CN-G11",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "虚电路服务和数据报服务的主要区别是什么？",
+      "keywords": [
+        "虚电路",
+        "数据报",
+        "连接",
+        "路径"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "虚电路",
+        "数据报",
+        "连接",
+        "路径"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G12",
+      "course": "计算机网络",
+      "domain": "数据链路层",
+      "difficulty": "medium",
+      "question": "CSMA/CD 协议的基本工作过程是什么？",
+      "keywords": [
+        "载波监听",
+        "冲突检测",
+        "退避",
+        "重传"
+      ],
+      "expected_refusal": false,
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "载波监听",
+        "冲突检测",
+        "退避"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 3,
+      "reciprocal_rank": 0.333
+    },
+    {
+      "id": "CN-G13",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "easy",
+      "question": "NAT 的主要作用是什么？",
+      "keywords": [
+        "NAT",
+        "地址转换",
+        "端口",
+        "内网"
+      ],
+      "expected_refusal": false,
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "NAT",
+        "地址转换",
+        "端口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G14",
+      "course": "计算机网络",
+      "domain": "网络层",
+      "difficulty": "medium",
+      "question": "RIP 和 OSPF 分别属于哪类路由协议？",
+      "keywords": [
+        "RIP",
+        "OSPF",
+        "距离向量",
+        "链路状态"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "RIP",
+        "OSPF",
+        "距离向量",
+        "链路状态"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G15",
+      "course": "计算机网络",
+      "domain": "传输层",
+      "difficulty": "medium",
+      "question": "TCP 的流量控制和拥塞控制有什么区别？",
+      "keywords": [
+        "流量控制",
+        "拥塞控制",
+        "接收窗口",
+        "拥塞窗口"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "流量控制",
+        "拥塞控制",
+        "接收窗口",
+        "拥塞窗口"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G16",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "medium",
+      "question": "DHCP 的作用和工作过程是什么？",
+      "keywords": [
+        "DHCP",
+        "租约",
+        "地址分配",
+        "发现"
+      ],
+      "expected_refusal": false,
+      "recall@k": 0.75,
+      "recalled_keywords": [
+        "DHCP",
+        "地址分配",
+        "发现"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G17",
+      "course": "计算机网络",
+      "domain": "IPv6",
+      "difficulty": "medium",
+      "question": "IPv6 相比 IPv4 有哪些主要改进？",
+      "keywords": [
+        "IPv6",
+        "128",
+        "首部",
+        "地址"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "IPv6",
+        "128",
+        "首部",
+        "地址"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G18",
+      "course": "计算机网络",
+      "domain": "网络安全",
+      "difficulty": "easy",
+      "question": "对称加密与非对称加密有什么区别？",
+      "keywords": [
+        "对称加密",
+        "非对称加密",
+        "公钥",
+        "私钥"
+      ],
+      "expected_refusal": false,
+      "recall@k": 0.5,
+      "recalled_keywords": [
+        "公钥",
+        "私钥"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G19",
+      "course": "计算机网络",
+      "domain": "应用层",
+      "difficulty": "easy",
+      "question": "HTTP 请求报文和响应报文由哪些部分组成？",
+      "keywords": [
+        "请求行",
+        "状态行",
+        "首部",
+        "空行"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "请求行",
+        "状态行",
+        "首部",
+        "空行"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "CN-G20",
+      "course": "计算机网络",
+      "domain": "体系结构",
+      "difficulty": "easy",
+      "question": "集线器、交换机和路由器分别工作在 OSI 哪一层？",
+      "keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层"
+      ],
+      "expected_refusal": false,
+      "recall@k": 1.0,
+      "recalled_keywords": [
+        "物理层",
+        "数据链路层",
+        "网络层"
+      ],
+      "retrieve_count": 5,
+      "retrieve_mode": "ENGINE",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5
+    }
+  ],
+  "generated_at": "2026-12-18T14:46:33"
+}

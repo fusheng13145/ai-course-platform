@@ -20,6 +20,28 @@ python tools/evaluation/retrieval-hit-eval.py --course-id 4178 --course-name 计
 - **召回率**：`/api/v1/rag/retrieve` 返回 sources 非空的题数 / 总题数。
 - **关键词命中率**：top_k 正文出现题目 `keywords` 任一项的题数 / 总题数。这是**规则化近似**，不等于“答案正确率”；最终结论仍以人工或标注集为准。
 
+## 2.5 统一问答/检索评测（X-03 Phase A）
+
+```bash
+# 4178 主评测集 + 拒答/边界守卫集（可多选 JSON，ID 必须唯一；需后端 /api/rag/* 已启动）
+python tools/evaluation/evaluate.py \
+  --base http://localhost:8080/api --username <账号> --password <密码> \
+  --course 4178 --topk 5 --ask --tag all-v1 \
+  --qa-set tools/evaluation/qa-set-4178-100.json tools/evaluation/qa-set-4178-guardrails.json \
+  --out tools/evaluation/results/run-all-v1.json
+
+# 合并语料 RAG / GraphRAG / 无检索对照结果
+python tools/evaluation/evaluate.py --merge results/a.json results/b.json results/c.json --out results/report.md
+```
+
+- 指标口径：
+  - **Hit@k / Recall@k / MRR@k**：对可答题（`expected_refusal != true`）基于关键词匹配检索片段，属于规则化近似；
+  - **答案覆盖率 / 诚实拒答率**：沿用原有自动近似指标；
+  - **拒答准确率**：仅对显式带 `expected_refusal` 标注的题目计算，同时覆盖超纲拒答与课程内不误拒；
+  - **人工正确率 / 忠实度**：通过 `--ratings ratings.json|ratings.csv` 单独输入（`id,correct,faithful`），未输入时为 `null`，不得用自动指标替代。
+- `qa-set-4178-guardrails.json`：10 道超纲拒答题 + 10 道课程内对照题（AI 起草、`human_reviewed=false`）；用于边界回归，未经教师复核不得对外称为真人标注集。
+- 输出 JSON 保留完整答案、检索片段与题目元信息，供人工盲评和失败案例追溯。
+
 ## 3. 判回归
 
 ```bash
