@@ -202,10 +202,14 @@ public class RoutingLLMProvider implements LLMProvider {
                         true, "NOT_CONFIGURED：主供应商未配置"));
                 return ollama.stream(messages, temperature);
             }
+            java.util.concurrent.atomic.AtomicBoolean emitted = new java.util.concurrent.atomic.AtomicBoolean(false);
             return primary.stream(messages, temperature)
+                    .doOnNext(token -> emitted.set(true))
                     .doOnComplete(() -> setTrace(primary, primary, false, null))
                     .onErrorResume(e -> {
-                        if (shouldFallbackToOllama(primary, e)) {
+                        // X-06-4 演练结论：已输出部分 token 后若再回落，用户会看到两段拼接答案。
+                        // 因此仅“尚未输出任何 token”时回落；已输出则如实报错，由 SSE 错误帧收口。
+                        if (!emitted.get() && shouldFallbackToOllama(primary, e)) {
                             try {
                                 return ollama.stream(messages, temperature)
                                         .doOnComplete(() -> setTrace(primary, ollama, true, e));
@@ -214,6 +218,9 @@ public class RoutingLLMProvider implements LLMProvider {
                                 setTrace(primary, ollama, true, e);
                                 return Flux.error(fallbackFailure);
                             }
+                        }
+                        if (emitted.get()) {
+                            log.warn("流式调用已输出部分内容，不再回落本机 Ollama：{}", e.getMessage());
                         }
                         setTrace(primary, primary, false, null);
                         return Flux.error(e);
