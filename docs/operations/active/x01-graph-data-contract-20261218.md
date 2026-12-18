@@ -1,6 +1,6 @@
 # X-01 图谱候选/审核/版本数据契约与迁移草案（Phase A，2026-12-18）
 
-- 状态：**设计评审稿，未执行迁移、未写生产表/Neo4j**。承接 `x01-graph-pipeline-gap-20261218.md` 的缺口审计。
+- 状态：**Phase B 实施中（X-01-1 已完成、X-01-2 已完成；V85 已落文件，需重启后端由 Flyway 应用；尚未写生产表/Neo4j）**。承接 `x01-graph-pipeline-gap-20261218.md` 的缺口审计。
 - 原则：复用现有 `tools/course` 数据包与 `pipeline plan → apply → verify`、`/api/v1/graph/ingest` 同步链路，不另起第二套图谱管线；未审核候选只进隔离区；发布版本可追溯、可回滚；所有候选必须有原文证据。
 
 ## 1. 现有表与边界
@@ -9,7 +9,7 @@
 - 现有写入路径：课程数据包（`tools/course`）→ MySQL → Neo4j / EngineHub `/api/v1/graph/ingest` 快照覆盖。
 - 缺口：没有候选隔离表、provenance（章节/chunk/原文片段/抽取器/prompt 版本）、审核状态、语义版本与回滚记录。
 
-## 2. 迁移草案（拟 `V85__knowledge_graph_candidates_and_versions.sql`，**本轮不落库**）
+## 2. 迁移（V85 文件已落盘，重启后端由 Flyway 应用）
 
 > 仅定义最小字段；具体索引/约束在实施评审确认后补 SQL，先走迁移评审再执行。
 
@@ -97,4 +97,6 @@
 
 ## 7. 当前边界
 
-- 本文件是数据契约与迁移草案，未执行 SQL、未改 Java/Python 代码、未写生产图；X-01 仍为进行中（Phase A 契约评审完成，Phase B 待确认后实施）。
+- V85 迁移文件、实体/Mapper、`KnowledgeGraphGovernanceServiceImpl` 与 `/knowledge/graph-candidates` 审核接口已落地，仅读写隔离表与批次/候选表；尚未执行发布/回滚，不写生产图与 Neo4j。
+- X-01-2 验收：定向测试 `KnowledgeGraphGovernanceServiceImplTest`（9 例）+ `DemoSeedMigrationIsolationTest`（6 例）通过；证据为空/引文为空/候选键重复均拒收；同课程 `batch_key` 导入幂等；审核状态 `PENDING→APPROVED/REJECTED/MERGED`，拒绝与合并需备注、合并需 `mergeOf`；仅课程负责人/管理员可读写。
+- X-01 仍为进行中（X-01-3 发布/回滚、X-01-4 单章影子报告待做）；不得表述为 IREM/图谱自动构建已达标。

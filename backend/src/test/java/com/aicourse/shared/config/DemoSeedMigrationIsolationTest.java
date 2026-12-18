@@ -198,7 +198,9 @@ class DemoSeedMigrationIsolationTest {
             // V83（2026-12-17）：5A/5B 预留列与新表（结构迁移）
             "V83__backlog_closure.sql",
             // V84（2026-12-18）：未读计数历史漂移对账（数据修复迁移）
-            "V84__notification_unread_reconcile.sql");
+            "V84__notification_unread_reconcile.sql",
+            // V85（2026-12-18）：图谱候选隔离区/审核批次/发布版本（新表，X-01）
+            "V85__knowledge_graph_candidates_and_versions.sql");
 
     /** 演示种子脚本：这些文件名只允许出现在 {@code db/seed-demo}。 */
     private static final Set<String> SEED_FILENAMES = Set.of(
