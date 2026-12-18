@@ -255,6 +255,51 @@ def validate_batch(batch: dict[str, Any], frozen_text: str) -> dict[str, Any]:
             "duplicateGroups": duplicate_groups}
 
 
+def evaluate_against_source(batch: dict[str, Any], source_dir: Path, chapter_id: int) -> dict[str, Any]:
+    """候选包相对课程源单章基线的覆盖指标（构建自快照，仅作隔离基线，不代表抽取模型质量）。"""
+    source_dir = Path(source_dir)
+    chapter_points = json.loads((source_dir / "chapter-points.json").read_text(encoding="utf-8"))
+    points = json.loads((source_dir / "knowledge-points.json").read_text(encoding="utf-8"))
+    relations = json.loads((source_dir / "relations.json").read_text(encoding="utf-8"))
+    baseline_point_ids = {int(x["knowledgePointId"]) for x in chapter_points
+                          if int(x.get("chapterId", 0)) == int(chapter_id)}
+    known_point_ids = {int(p["id"]) for p in points}
+    baseline_point_ids &= known_point_ids
+    baseline_relation_ids = {int(r["id"]) for r in relations
+                             if int(r.get("sourceId", 0)) in baseline_point_ids
+                             and int(r.get("targetId", 0)) in baseline_point_ids}
+    candidates = batch.get("candidates") or []
+    pred_points = {int(c["payload"]["id"]) for c in candidates
+                   if c.get("entityType") == "POINT" and isinstance(c.get("payload"), dict)
+                   and c["payload"].get("id") is not None}
+    pred_relations = {int(c["payload"]["id"]) for c in candidates
+                      if c.get("entityType") == "RELATION" and isinstance(c.get("payload"), dict)
+                      and c["payload"].get("id") is not None}
+
+    def _metric(pred: set[int], truth: set[int]) -> dict[str, Any]:
+        matched = len(pred & truth)
+        precision = round(matched / len(pred), 4) if pred else 0.0
+        recall = round(matched / len(truth), 4) if truth else 0.0
+        f1 = round(2 * precision * recall / (precision + recall), 4) if (precision + recall) else 0.0
+        return {
+            "candidate": len(pred),
+            "baseline": len(truth),
+            "matched": matched,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "missingIds": sorted(truth - pred),
+            "unexpectedIds": sorted(pred - truth),
+        }
+
+    return {
+        "chapterId": int(chapter_id),
+        "points": _metric(pred_points, baseline_point_ids),
+        "relations": _metric(pred_relations, baseline_relation_ids),
+        "scopeNote": "候选包由当前课程源快照构建，precision/recall 对同一课程源基线必为 1.0；不代表 IPA/IREM/LLM 抽取质量。",
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="X-01 图谱候选隔离包构建/校验")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -267,6 +312,12 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("validate", help="校验候选包（证据/状态/去重）")
     v.add_argument("--batch", required=True)
     v.add_argument("--text-file", required=True)
+    rp = sub.add_parser("report", help="生成单章影子报告指标（含对课程源基线 precision/recall）")
+    rp.add_argument("--batch", required=True)
+    rp.add_argument("--text-file", required=True)
+    rp.add_argument("--source-dir", default=str(DEFAULT_SOURCE))
+    rp.add_argument("--chapter-id", type=int, required=True)
+    rp.add_argument("--out", default="")
     args = ap.parse_args(argv)
 
     if args.cmd == "build":
@@ -279,6 +330,23 @@ def main(argv: list[str] | None = None) -> int:
         summary = {"batchKey": batch["batchKey"], "out": str(out), **report}
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0 if report["pass"] else 1
+
+    if args.cmd == "report":
+        batch = json.loads(Path(args.batch).read_text(encoding="utf-8"))
+        validation = validate_batch(batch, load_frozen_text(Path(args.text_file)))
+        metrics = evaluate_against_source(batch, Path(args.source_dir), args.chapter_id)
+        report = {
+            "batchKey": batch.get("batchKey"),
+            "extractor": batch.get("extractor"),
+            "validation": validation,
+            "quality": metrics,
+        }
+        if args.out:
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if validation["pass"] else 1
 
     batch = json.loads(Path(args.batch).read_text(encoding="utf-8"))
     report = validate_batch(batch, load_frozen_text(Path(args.text_file)))

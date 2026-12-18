@@ -1,0 +1,48 @@
+{
+  "batchKey": "fa03e2b81d91c279f210077c",
+  "extractor": "course_source_snapshot",
+  "validation": {
+    "pass": true,
+    "errors": [],
+    "stats": {
+      "candidates": 35,
+      "points": 11,
+      "relations": 24,
+      "evidenceValid": 35,
+      "evidenceCoverage": 1.0,
+      "duplicateGroups": 0,
+      "duplicateCandidates": 0,
+      "byStatus": {
+        "PENDING": 35,
+        "APPROVED": 0,
+        "REJECTED": 0,
+        "MERGED": 0
+      }
+    },
+    "duplicateGroups": {}
+  },
+  "quality": {
+    "chapterId": 7003003,
+    "points": {
+      "candidate": 11,
+      "baseline": 11,
+      "matched": 11,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "missingIds": [],
+      "unexpectedIds": []
+    },
+    "relations": {
+      "candidate": 24,
+      "baseline": 24,
+      "matched": 24,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "missingIds": [],
+      "unexpectedIds": []
+    },
+    "scopeNote": "候选包由当前课程源快照构建，precision/recall 对同一课程源基线必为 1.0；不代表 IPA/IREM/LLM 抽取质量。"
+  }
+}

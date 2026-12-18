@@ -72,6 +72,44 @@ def test_batch_key_is_stable_for_same_input(tmp_path):
         b2["inputManifest"]["sourceFiles"]["knowledge-points.json"]
 
 
+def test_evaluate_against_source_reports_full_baseline_match(tmp_path):
+    batch = _build(tmp_path)
+    metrics = gc.evaluate_against_source(batch, SOURCE, 7003003)
+    assert metrics["points"]["matched"] == 11
+    assert metrics["points"]["precision"] == 1.0
+    assert metrics["points"]["recall"] == 1.0
+    assert metrics["relations"]["matched"] == 24
+    assert metrics["relations"]["precision"] == 1.0
+    assert metrics["relations"]["recall"] == 1.0
+    assert metrics["points"]["missingIds"] == []
+
+
+def test_evaluate_against_source_detects_missing_and_unexpected(tmp_path):
+    batch = _build(tmp_path)
+    removed = next(c for c in batch["candidates"] if c["entityType"] == "POINT")
+    batch["candidates"].remove(removed)
+    batch["candidates"][0]["payload"]["id"] = 99999999
+    metrics = gc.evaluate_against_source(batch, SOURCE, 7003003)
+    assert metrics["points"]["recall"] < 1.0
+    assert removed["payload"]["id"] in metrics["points"]["missingIds"]
+    assert 99999999 in metrics["points"]["unexpectedIds"]
+    assert metrics["points"]["precision"] < 1.0
+
+
+def test_cli_report_round_trip(tmp_path, capsys):
+    text_file = tmp_path / "frozen.txt"
+    text_file.write_text(TEXT, encoding="utf-8")
+    batch_file = tmp_path / "batch.json"
+    report_file = tmp_path / "report.json"
+    batch_file.write_text(json.dumps(_build(tmp_path), ensure_ascii=False), encoding="utf-8")
+    rc = gc.main(["report", "--batch", str(batch_file), "--text-file", str(text_file),
+                  "--chapter-id", "7003003", "--out", str(report_file)])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert out["quality"]["points"]["recall"] == 1.0
+    assert report_file.is_file()
+
+
 def test_cli_validate_round_trip(tmp_path, capsys):
     text_file = tmp_path / "frozen.txt"
     text_file.write_text(TEXT, encoding="utf-8")
