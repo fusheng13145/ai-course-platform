@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-12-18T19:44:31",
+  "target": "http://localhost:8080/api/ai/qa/ask",
+  "upstream": "http://127.0.0.1:18500/v1",
+  "cases": [
+    {
+      "mode": "ok",
+      "description": "正常上游：答案来自演练上游",
+      "httpStatus": 200,
+      "elapsedSec": 1.29,
+      "expectedStatus": [
+        200
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "deepseek",
+        "model": "drill-model",
+        "success": 1,
+        "error_msg": null,
+        "fallback_used": 0,
+        "fallback_reason": null,
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 8,
+        "created_at": "2026-12-18 19:43:42"
+      },
+      "bodyHead": "{\"code\":200,\"message\":\"success\",\"data\":{\"answer\":\"这是演练上游返回的答案：TCP 通过三次握手建立连接。\",\"sessionId\":\"c852005c-5957-4a07-80d2-bf4dfb613c8a\",\"sources\":[],\"mode\":\"LOCAL\"},\"timestamp\":\"2026-12-18T19:43:41.5230534\"}",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "auth401",
+      "description": "凭据被拒：回落本机 Ollama 或 503 凭据文案",
+      "httpStatus": 503,
+      "elapsedSec": 11.32,
+      "expectedStatus": [
+        200,
+        503
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "ollama",
+        "model": "qwen2.5:7b-instruct",
+        "success": 0,
+        "error_msg": "调用 Ollama 超时（base-url=http://localhost:11434, model=qwen2.5:7b-instruct）：本地推理可能过慢或模型仍在加载，可调大 AI_READ_TIMEOUT（当前 2 次重试）",
+        "fallback_used": 1,
+        "fallback_reason": "CREDENTIAL_REJECTED：大模型 [deepseek] 凭据被拒（HTTP 401）：API Key 无效、已失效或不属于该供应商，请联系管理员更换",
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 10549,
+        "created_at": "2026-12-18 19:43:54"
+      },
+      "bodyHead": "{\"code\":503,\"message\":\"调用 Ollama 超时（base-url=http://localhost:11434, model=qwen2.5:7b-instruct）：本地推理可能过慢或模型仍在加载，可调大 AI_READ_TIMEOUT（当前 2 次重试）\",\"timestamp\":\"2026-12-18T19:43:54.0815581\"}",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "quota429",
+      "description": "额度/限流：回落本机 Ollama 或 503 额度文案",
+      "httpStatus": 503,
+      "elapsedSec": 11.36,
+      "expectedStatus": [
+        200,
+        503
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "ollama",
+        "model": "qwen2.5:7b-instruct",
+        "success": 0,
+        "error_msg": "调用 Ollama 超时（base-url=http://localhost:11434, model=qwen2.5:7b-instruct）：本地推理可能过慢或模型仍在加载，可调大 AI_READ_TIMEOUT（当前 2 次重试）",
+        "fallback_used": 1,
+        "fallback_reason": "QUOTA_OR_THROTTLED：大模型 [deepseek] 额度受限（HTTP 429）：账户余额不足或触发限流，请稍后重试",
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 10549,
+        "created_at": "2026-12-18 19:44:07"
+      },
+      "bodyHead": "{\"code\":503,\"message\":\"调用 Ollama 超时（base-url=http://localhost:11434, model=qwen2.5:7b-instruct）：本地推理可能过慢或模型仍在加载，可调大 AI_READ_TIMEOUT（当前 2 次重试）\",\"timestamp\":\"2026-12-18T19:44:06.546735\"}",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "server500",
+      "description": "上游 5xx：有界重试后失败，不回落",
+      "httpStatus": 503,
+      "elapsedSec": 2.31,
+      "expectedStatus": [
+        503
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "deepseek",
+        "model": "drill-model",
+        "success": 0,
+        "error_msg": "大模型 [deepseek] 调用失败：重试 2 次仍未成功（最近原因：500 Internal Server Error: \"{\"error\": {\"message\": \"internal error\"}}<!DOCTYPE HTML><EOL><html lang=\"en\"><EOL>    <head><EOL>        <meta charset=\"utf-8\"><EOL>        <title>Error response</title><EOL>    </head><EOL>  ",
+        "fallback_used": 0,
+        "fallback_reason": null,
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 1532,
+        "created_at": "2026-12-18 19:44:10"
+      },
+      "bodyHead": "{\"code\":503,\"message\":\"大模型 [deepseek] 调用失败：重试 2 次仍未成功（最近原因：500 Internal Server Error: \\\"{\\\"error\\\": {\\\"message\\\": \\\"internal error\\\"}}<!DOCTYPE HTML><EOL><html lang=\\\"en\\\"><EOL>    <head><EOL>        <meta charset=\\\"utf-8\\\"><EOL>        <title>Error response</title><EOL>    </head><EOL>    <body><EO",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "empty",
+      "description": "200 但空 choices：EMPTY_RESPONSE，不回落",
+      "httpStatus": 503,
+      "elapsedSec": 0.97,
+      "expectedStatus": [
+        503
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "deepseek",
+        "model": "drill-model",
+        "success": 0,
+        "error_msg": "大模型 [deepseek] 未返回任何候选内容",
+        "fallback_used": 0,
+        "fallback_reason": null,
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 3,
+        "created_at": "2026-12-18 19:44:12"
+      },
+      "bodyHead": "{\"code\":503,\"message\":\"大模型 [deepseek] 未返回任何候选内容\",\"timestamp\":\"2026-12-18T19:44:12.0107317\"}",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "flaky",
+      "description": "抖动两跳后恢复：重试成功",
+      "httpStatus": 200,
+      "elapsedSec": 2.23,
+      "expectedStatus": [
+        200
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "deepseek",
+        "model": "drill-model",
+        "success": 1,
+        "error_msg": null,
+        "fallback_used": 0,
+        "fallback_reason": null,
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 1510,
+        "created_at": "2026-12-18 19:44:15"
+      },
+      "bodyHead": "{\"code\":200,\"message\":\"success\",\"data\":{\"answer\":\"这是演练上游返回的答案：TCP 通过三次握手建立连接。\",\"sessionId\":\"f76e0214-8fea-45ee-ade0-f8546a3ca69e\",\"sources\":[],\"mode\":\"LOCAL\"},\"timestamp\":\"2026-12-18T19:44:15.3420298\"}",
+      "markerOk": true,
+      "passed": true
+    },
+    {
+      "mode": "slow",
+      "description": "读超时：503，不回落",
+      "httpStatus": 503,
+      "elapsedSec": 11.5,
+      "expectedStatus": [
+        503
+      ],
+      "statusOk": true,
+      "callLog": {
+        "scene": "QA_ASK",
+        "provider": "deepseek",
+        "model": "drill-model",
+        "success": 0,
+        "error_msg": "大模型 [deepseek] 调用失败：重试 2 次仍未成功（最近原因：Error while extracting response for type [java.util.Map<?, ?>] and content type [application/octet-stream]）",
+        "fallback_used": 0,
+        "fallback_reason": null,
+        "retrieval_mode": "LOCAL",
+        "source_count": 0,
+        "duration_ms": 10556,
+        "created_at": "2026-12-18 19:44:28"
+      },
+      "bodyHead": "{\"code\":503,\"message\":\"大模型 [deepseek] 调用失败：重试 2 次仍未成功（最近原因：Error while extracting response for type [java.util.Map<?, ?>] and content type [application/octet-stream]）\",\"timestamp\":\"2026-12-18T19:44:27.9641679\"}",
+      "markerOk": true,
+      "passed": true
+    }
+  ],
+  "passed": 7,
+  "total": 7
+}
