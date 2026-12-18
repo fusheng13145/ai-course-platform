@@ -27,6 +27,15 @@ public class QuestionPracticeResultVO {
     @Schema(description = "提交后重新计算的知识点最新掌握度；仅学生指定知识点时返回")
     private MasteryVO mastery;
 
+    @Schema(description = "提交前该知识点的掌握度快照；仅学生指定知识点时返回")
+    private MasteryVO previousMastery;
+
+    @Schema(description = "本次练习带来的掌握度变化（提交后减提交前，分值 0-100）；任一侧无分数时为空")
+    private java.math.BigDecimal masteryDelta;
+
+    @Schema(description = "再测结论：BASELINE/IMPROVED/DECLINED/UNCHANGED/UNKNOWN")
+    private String retestOutcome;
+
     public QuestionPracticeResultVO() {
     }
 
@@ -83,5 +92,29 @@ public class QuestionPracticeResultVO {
 
     public void setMastery(MasteryVO mastery) {
         this.mastery = mastery;
+    }
+
+    public MasteryVO getPreviousMastery() {
+        return previousMastery;
+    }
+
+    public void setPreviousMastery(MasteryVO previousMastery) {
+        this.previousMastery = previousMastery;
+    }
+
+    public java.math.BigDecimal getMasteryDelta() {
+        return masteryDelta;
+    }
+
+    public void setMasteryDelta(java.math.BigDecimal masteryDelta) {
+        this.masteryDelta = masteryDelta;
+    }
+
+    public String getRetestOutcome() {
+        return retestOutcome;
+    }
+
+    public void setRetestOutcome(String retestOutcome) {
+        this.retestOutcome = retestOutcome;
     }
 }

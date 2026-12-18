@@ -11,6 +11,9 @@ import com.aicourse.communication.infrastructure.InterventionRecordMapper;
 import com.aicourse.enrollment.domain.CourseEnrollmentService;
 import com.aicourse.course.domain.CourseService;
 import com.aicourse.learning.domain.LearningRiskService;
+import com.aicourse.learning.domain.LearningRecordService;
+import com.aicourse.learning.model.LearningRecord;
+import com.aicourse.communication.model.InterventionRetestVO;
 import com.aicourse.communication.domain.NotificationService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.identity.domain.UserService;
@@ -51,6 +54,7 @@ class InterventionServiceImplTest {
     private WrongQuestionService wrongQuestionService;
     private QuestionService questionService;
     private NotificationService notificationService;
+    private LearningRecordService learningRecordService;
     private InterventionServiceImpl service;
 
     private Course course;
@@ -66,8 +70,9 @@ class InterventionServiceImplTest {
         wrongQuestionService = mock(WrongQuestionService.class);
         questionService = mock(QuestionService.class);
         notificationService = mock(NotificationService.class);
+        learningRecordService = mock(LearningRecordService.class);
         service = new InterventionServiceImpl(mapper, courseService, enrollmentService, riskService,
-                userService, wrongQuestionService, questionService, notificationService);
+                userService, wrongQuestionService, questionService, notificationService, learningRecordService);
 
         course = new Course();
         course.setId(10L);
@@ -115,14 +120,13 @@ class InterventionServiceImplTest {
     }
 
     @Test
-    @DisplayName("发起加练：错题不足 3 道时用课程启用题补齐，通知直达加练页")
+    @DisplayName("发起加练：只使用未掌握错题，通知直达加练页")
     void createPracticeFillsToThreeQuestions() {
         when(courseService.getById(10L)).thenReturn(course);
         when(enrollmentService.hasApprovedEnrollment(4L, 10L)).thenReturn(true);
         when(riskService.predictCourseRisk(10L)).thenReturn(prediction(risk(4L, "MID", 55)));
         when(wrongQuestionService.generatePracticePaper(4L, 10L, 5))
-                .thenReturn(List.of(question(101L), question(102L)));
-        when(questionService.list(any(Wrapper.class))).thenReturn(List.of(question(103L), question(104L)));
+                .thenReturn(List.of(question(101L), question(102L), question(103L)));
         when(mapper.insert(any(InterventionRecord.class))).thenAnswer(invocation -> {
             InterventionRecord row = invocation.getArgument(0);
             row.setId(100L);
@@ -137,11 +141,29 @@ class InterventionServiceImplTest {
 
         InterventionVO vo = service.create(2L, dto);
 
-        assertThat(vo.getPracticeQuestionIds()).hasSize(3).startsWith(101L, 102L);
+        assertThat(vo.getPracticeQuestionIds()).containsExactly(101L, 102L, 103L);
+        verify(questionService, never()).list(any(Wrapper.class));
         assertThat(vo.getNote()).contains("加练");
         verify(notificationService).sendNotification(eq(4L), contains("加练安排"), anyString(),
                 eq("COURSE"), eq("INTERVENTION"), eq("MEDIUM"),
                 eq("/student/courses/10/practice?intervention=100"), isNull(), eq(100L), eq("INTERVENTION"));
+    }
+
+    @Test
+    @DisplayName("发起加练：未掌握错题不足 3 道时明确拒绝，不随机补题")
+    void createPracticeRejectsInsufficientWrongQuestions() {
+        when(courseService.getById(10L)).thenReturn(course);
+        when(enrollmentService.hasApprovedEnrollment(4L, 10L)).thenReturn(true);
+        when(riskService.predictCourseRisk(10L)).thenReturn(prediction(risk(4L, "MID", 55)));
+        when(wrongQuestionService.generatePracticePaper(4L, 10L, 5))
+                .thenReturn(List.of(question(101L), question(102L)));
+
+        assertThatThrownBy(() -> service.create(2L, dto(4L, "PRACTICE", null, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("未掌握错题仅 2 道")
+                .extracting("code").isEqualTo(ApiCode.BAD_REQUEST);
+        verify(questionService, never()).list(any(Wrapper.class));
+        verify(mapper, never()).insert(any(InterventionRecord.class));
     }
 
     @Test
@@ -347,6 +369,59 @@ class InterventionServiceImplTest {
         empty.setPracticeQuestionIds(" ");
         when(mapper.selectById(100L)).thenReturn(empty);
         assertThat(service.practiceQuestions(4L, 100L)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("再测证据：汇总干预发起后的练习记录与覆盖知识点，仅课程负责人可查")
+    void retestEvidenceSummarizesPracticeRecords() {
+        InterventionRecord record = new InterventionRecord();
+        record.setId(99L);
+        record.setCourseId(10L);
+        record.setStudentId(4L);
+        record.setStatus("OPEN");
+        record.setCreatedAt(LocalDateTime.now().minusDays(1));
+        when(mapper.selectById(99L)).thenReturn(record);
+        when(courseService.getById(10L)).thenReturn(course);
+        LearningRecord first = new LearningRecord();
+        first.setId(1L);
+        first.setCreatedAt(LocalDateTime.now().minusHours(2));
+        first.setMetadata("{\"questionId\":101,\"knowledgePointId\":7100045,\"correct\":true}");
+        LearningRecord second = new LearningRecord();
+        second.setId(2L);
+        second.setCreatedAt(LocalDateTime.now().minusHours(1));
+        second.setMetadata("{\"questionId\":102,\"knowledgePointId\":7100045,\"correct\":false}");
+        when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of(second, first));
+
+        InterventionRetestVO retest = service.retestEvidence(2L, 99L);
+
+        assertThat(retest.getPracticeCount()).isEqualTo(2);
+        assertThat(retest.getCorrectCount()).isEqualTo(1);
+        assertThat(retest.getKnowledgePointIds()).containsExactly(7100045L);
+        assertThat(retest.isHasEvidence()).isTrue();
+        assertThat(retest.getLastPracticedAt()).isNotNull();
+        assertThatThrownBy(() -> service.retestEvidence(3L, 99L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code").isEqualTo(ApiCode.FORBIDDEN);
+    }
+
+    @Test
+    @DisplayName("关闭干预返回的 VO 附带再测证据摘要")
+    void closeIncludesRetestEvidence() {
+        InterventionRecord record = new InterventionRecord();
+        record.setId(99L);
+        record.setCourseId(10L);
+        record.setStudentId(4L);
+        record.setStatus("OPEN");
+        record.setCreatedAt(LocalDateTime.now().minusDays(1));
+        when(mapper.selectById(99L)).thenReturn(record);
+        when(courseService.getById(10L)).thenReturn(course);
+        when(userService.listByIds(any())).thenReturn(List.of(student));
+        when(learningRecordService.list(any(Wrapper.class))).thenReturn(List.of());
+
+        InterventionVO vo = service.close(2L, 99L, "已复测");
+
+        assertThat(vo.getRetest()).isNotNull();
+        assertThat(vo.getRetest().isHasEvidence()).isFalse();
     }
 
     @Test

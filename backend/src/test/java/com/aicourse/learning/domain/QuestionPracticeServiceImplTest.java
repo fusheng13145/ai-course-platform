@@ -233,6 +233,53 @@ class QuestionPracticeServiceImplTest {
         assertTrue(captor.getValue().getMetadata().contains("\"correct\":false"));
     }
 
+    @Test
+    @DisplayName("再测返回前后掌握度与提升结论：40 -> 70 记录 IMPROVED 与 +30")
+    void checkAnswer_returnsBeforeAfterMasteryDelta() {
+        enablePractice();
+        Question question = question();
+        question.setKnowledgePoints("[\"ARP\"]");
+        when(questionService.getById(1L)).thenReturn(question);
+        when(knowledgePointService.getById(7100045L))
+                .thenReturn(point(7100045L, 1L, "ARP"));
+        MasteryVO before = new MasteryVO();
+        before.setAnswered(true);
+        before.setScore(new BigDecimal("40"));
+        MasteryVO after = new MasteryVO();
+        after.setAnswered(true);
+        after.setScore(new BigDecimal("70"));
+        when(knowledgePointService.calculateMasteryDetail(7100045L, 2L))
+                .thenReturn(before, after);
+
+        QuestionPracticeResultVO result = service.checkAnswer(1L, "A", 7100045L, auth);
+
+        assertSame(before, result.getPreviousMastery());
+        assertSame(after, result.getMastery());
+        assertEquals(new BigDecimal("30"), result.getMasteryDelta());
+        assertEquals("IMPROVED", result.getRetestOutcome());
+    }
+
+    @Test
+    @DisplayName("再测前无掌握度分数时标记 BASELINE，不伪造提升")
+    void checkAnswer_withoutPreviousScoreMarksBaseline() {
+        enablePractice();
+        Question question = question();
+        question.setKnowledgePoints("[\"ARP\"]");
+        when(questionService.getById(1L)).thenReturn(question);
+        when(knowledgePointService.getById(7100045L))
+                .thenReturn(point(7100045L, 1L, "ARP"));
+        MasteryVO after = new MasteryVO();
+        after.setAnswered(true);
+        after.setScore(new BigDecimal("60"));
+        when(knowledgePointService.calculateMasteryDetail(7100045L, 2L))
+                .thenReturn(MasteryVO.unknown(1, "暂无"), after);
+
+        QuestionPracticeResultVO result = service.checkAnswer(1L, "A", 7100045L, auth);
+
+        assertEquals("BASELINE", result.getRetestOutcome());
+        assertNull(result.getMasteryDelta());
+    }
+
     private void enablePractice() {
         Course course = new Course();
         course.setId(1L);

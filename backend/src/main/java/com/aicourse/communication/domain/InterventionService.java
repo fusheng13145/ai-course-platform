@@ -2,6 +2,7 @@ package com.aicourse.communication.domain;
 
 import com.aicourse.communication.model.command.InterventionCreateDTO;
 import com.aicourse.communication.model.InterventionPracticeQuestionVO;
+import com.aicourse.communication.model.InterventionRetestVO;
 import com.aicourse.communication.model.InterventionVO;
 
 import java.util.List;
@@ -30,4 +31,7 @@ public interface InterventionService {
 
     /** 学生读取自己某条 PRACTICE 干预的题目（不返回答案）。 */
     List<InterventionPracticeQuestionVO> practiceQuestions(Long studentId, Long interventionId);
+
+    /** 教师查看干预发起后学生的再测证据摘要（仅课程负责人）。 */
+    InterventionRetestVO retestEvidence(Long teacherId, Long interventionId);
 }

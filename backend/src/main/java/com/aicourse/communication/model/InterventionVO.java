@@ -47,4 +47,7 @@ public class InterventionVO {
 
     /** OPEN 且 followUpAt 已过：教师端显示“待复核/已到期”。 */
     private boolean overdue;
+
+    /** 关闭响应中附带发起后的再测证据摘要；列表接口不填充。 */
+    private InterventionRetestVO retest;
 }

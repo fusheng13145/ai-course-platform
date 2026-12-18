@@ -4,6 +4,11 @@ import com.aicourse.shared.web.ApiCode;
 import com.aicourse.communication.model.command.InterventionCreateDTO;
 import com.aicourse.course.model.Course;
 import com.aicourse.communication.model.InterventionRecord;
+import com.aicourse.communication.model.InterventionRetestVO;
+import com.aicourse.learning.domain.LearningRecordService;
+import com.aicourse.learning.model.LearningRecord;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.aicourse.assessment.model.Question;
 import com.aicourse.identity.model.User;
 import com.aicourse.shared.web.exception.BusinessException;
@@ -28,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -62,6 +66,7 @@ public class InterventionServiceImpl implements InterventionService {
     private static final int PRACTICE_MIN = 3;
     private static final int PRACTICE_MAX = 5;
     private static final int FOLLOW_UP_DAYS = 7;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final InterventionRecordMapper interventionMapper;
     private final CourseService courseService;
@@ -71,6 +76,7 @@ public class InterventionServiceImpl implements InterventionService {
     private final WrongQuestionService wrongQuestionService;
     private final QuestionService questionService;
     private final NotificationService notificationService;
+    private final LearningRecordService learningRecordService;
 
     public InterventionServiceImpl(InterventionRecordMapper interventionMapper,
                                     CourseService courseService,
@@ -79,7 +85,8 @@ public class InterventionServiceImpl implements InterventionService {
                                     UserService userService,
                                     WrongQuestionService wrongQuestionService,
                                     QuestionService questionService,
-                                    NotificationService notificationService) {
+                                    NotificationService notificationService,
+                                    LearningRecordService learningRecordService) {
         this.interventionMapper = interventionMapper;
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
@@ -88,6 +95,7 @@ public class InterventionServiceImpl implements InterventionService {
         this.wrongQuestionService = wrongQuestionService;
         this.questionService = questionService;
         this.notificationService = notificationService;
+        this.learningRecordService = learningRecordService;
     }
 
     @Override
@@ -186,7 +194,9 @@ public class InterventionServiceImpl implements InterventionService {
         }
         requireOwnedCourse(teacherId, record.getCourseId());
         if (InterventionRecord.STATUS_CLOSED.equals(record.getStatus())) {
-            return toVO(record, userMap(List.of(record)));
+            InterventionVO closed = toVO(record, userMap(List.of(record)));
+            closed.setRetest(computeRetest(record));
+            return closed;
         }
         String text = conclusion == null ? "" : conclusion.trim();
         if (text.isEmpty()) {
@@ -196,7 +206,80 @@ public class InterventionServiceImpl implements InterventionService {
         record.setClosedAt(LocalDateTime.now());
         record.setConclusion(text);
         interventionMapper.updateById(record);
-        return toVO(record, userMap(List.of(record)));
+        InterventionVO vo = toVO(record, userMap(List.of(record)));
+        vo.setRetest(computeRetest(record));
+        return vo;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InterventionRetestVO retestEvidence(Long teacherId, Long interventionId) {
+        InterventionRecord record = interventionMapper.selectById(interventionId);
+        if (record == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "干预记录不存在");
+        }
+        requireOwnedCourse(teacherId, record.getCourseId());
+        return computeRetest(record);
+    }
+
+    /**
+     * 汇总干预发起后学生在本课程的练习提交（PRACTICE_ANSWER）作为再测证据；
+     * 全部来自已有学习记录，不修改任何掌握度数据。
+     */
+    private InterventionRetestVO computeRetest(InterventionRecord record) {
+        InterventionRetestVO vo = new InterventionRetestVO();
+        vo.setInterventionId(record.getId());
+        vo.setStudentId(record.getStudentId());
+        vo.setCourseId(record.getCourseId());
+        LambdaQueryWrapper<LearningRecord> wrapper = new LambdaQueryWrapper<LearningRecord>()
+                .eq(LearningRecord::getUserId, record.getStudentId())
+                .eq(LearningRecord::getCourseId, record.getCourseId())
+                .eq(LearningRecord::getActionType, "PRACTICE_ANSWER")
+                .ge(record.getCreatedAt() != null, LearningRecord::getCreatedAt, record.getCreatedAt())
+                .orderByDesc(LearningRecord::getCreatedAt);
+        List<LearningRecord> rows = learningRecordService.list(wrapper);
+        if (rows == null || rows.isEmpty()) {
+            vo.setKnowledgePointIds(List.of());
+            return vo;
+        }
+        int correct = 0;
+        LocalDateTime last = null;
+        Set<Long> pointIds = new LinkedHashSet<>();
+        for (LearningRecord row : rows) {
+            if (row == null) {
+                continue;
+            }
+            if (last == null && row.getCreatedAt() != null) {
+                last = row.getCreatedAt();
+            }
+            if (row.getMetadata() == null || row.getMetadata().isBlank()) {
+                continue;
+            }
+            try {
+                JsonNode root = JSON.readTree(row.getMetadata());
+                if (root == null) {
+                    continue;
+                }
+                JsonNode correctNode = root.get("correct");
+                if (correctNode != null && !correctNode.isNull()
+                        && (correctNode.isBoolean() ? correctNode.booleanValue()
+                        : Boolean.parseBoolean(correctNode.asText()))) {
+                    correct++;
+                }
+                JsonNode kpNode = root.get("knowledgePointId");
+                if (kpNode != null && !kpNode.isNull() && !kpNode.asText().isBlank()) {
+                    pointIds.add(Long.parseLong(kpNode.asText().trim()));
+                }
+            } catch (Exception e) {
+                log.warn("[intervention] 解析练习记录元数据失败，跳过：recordId={}", row.getId(), e);
+            }
+        }
+        vo.setPracticeCount(rows.size());
+        vo.setCorrectCount(correct);
+        vo.setKnowledgePointIds(new ArrayList<>(pointIds));
+        vo.setLastPracticedAt(last);
+        vo.setHasEvidence(rows.size() > 0);
+        return vo;
     }
 
     @Override
@@ -245,28 +328,16 @@ public class InterventionServiceImpl implements InterventionService {
     }
 
     /**
-     * 加练优先取学生未掌握错题（练习次数少的先），不足 3 道时用本课程启用题目补齐。
+     * 加练只使用学生未掌握错题（练习次数少的先），不足时明确报错，
+     * 不再从课程题库随机抽题冒充“针对薄弱点”的加练。
      */
     private List<Question> pickPracticeQuestions(Long studentId, Long courseId) {
         List<Question> picked = new ArrayList<>(
                 wrongQuestionService.generatePracticePaper(studentId, courseId, PRACTICE_MAX));
         if (picked.size() < PRACTICE_MIN) {
-            Set<Long> existing = picked.stream().map(Question::getId).collect(Collectors.toSet());
-            List<Question> extra = new ArrayList<>(questionService.list(new LambdaQueryWrapper<Question>()
-                    .eq(Question::getCourseId, courseId)
-                    .eq(Question::getIsActive, true)
-                    .notIn(!existing.isEmpty(), Question::getId, existing)));
-            Collections.shuffle(extra);
-            for (Question question : extra) {
-                if (picked.size() >= PRACTICE_MIN) {
-                    break;
-                }
-                picked.add(question);
-            }
-        }
-        if (picked.size() < PRACTICE_MIN) {
             throw new BusinessException(ApiCode.BAD_REQUEST,
-                    "本课程可练习题目不足 " + PRACTICE_MIN + " 道，无法派发加练");
+                    "该学生未掌握错题仅 " + picked.size() + " 道，不足 " + PRACTICE_MIN
+                            + " 道，无法派发针对性加练；请改用通知/面谈或补充错题后再派发");
         }
         return picked.size() > PRACTICE_MAX ? picked.subList(0, PRACTICE_MAX) : picked;
     }

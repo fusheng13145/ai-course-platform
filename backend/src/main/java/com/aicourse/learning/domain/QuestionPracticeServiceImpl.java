@@ -16,6 +16,7 @@ import com.aicourse.learning.domain.QuestionPracticeService;
 import com.aicourse.assessment.domain.QuestionService;
 import com.aicourse.assessment.domain.AnswerNormalizer;
 import com.aicourse.shared.persistence.JsonColumnNormalizer;
+import com.aicourse.learning.model.MasteryVO;
 import com.aicourse.learning.model.QuestionPracticeResultVO;
 import com.aicourse.learning.model.QuestionPracticeVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -24,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,9 +137,13 @@ public class QuestionPracticeServiceImpl implements QuestionPracticeService {
                 .equals(AnswerNormalizer.normalize(studentAnswer));
 
         Long studentId = courseAccessControl.isStudent(auth) ? AccessSupport.principalId(auth) : null;
+        MasteryVO previousMastery = null;
         if (courseAccessControl.isStudent(auth)) {
             if (studentId == null) {
                 throw new BusinessException(ApiCode.UNAUTHORIZED, "未登录或登录态无效");
+            }
+            if (point != null) {
+                previousMastery = knowledgePointService.calculateMasteryDetail(point.getId(), studentId);
             }
             // 学生练习才算题库使用；教师/管理员预览判题不计入统计，避免污染正确率
             questionService.recordAnswerStats(questionId, correct);
@@ -148,9 +154,30 @@ public class QuestionPracticeServiceImpl implements QuestionPracticeService {
                 question.getId(), correct, correctAnswer, question.getExplanation());
         if (point != null && studentId != null) {
             result.setKnowledgePointId(point.getId());
-            result.setMastery(knowledgePointService.calculateMasteryDetail(point.getId(), studentId));
+            MasteryVO current = knowledgePointService.calculateMasteryDetail(point.getId(), studentId);
+            result.setPreviousMastery(previousMastery);
+            result.setMastery(current);
+            applyRetestOutcome(result, previousMastery, current);
         }
         return result;
+    }
+
+    /** 记录本次练习前后的掌握度变化，作为“补救后是否再测提升”的直接证据。 */
+    private void applyRetestOutcome(QuestionPracticeResultVO result, MasteryVO previous, MasteryVO current) {
+        BigDecimal before = previous == null ? null : previous.getScore();
+        BigDecimal after = current == null ? null : current.getScore();
+        if (after == null) {
+            result.setRetestOutcome("UNKNOWN");
+            return;
+        }
+        if (before == null) {
+            result.setRetestOutcome("BASELINE");
+            return;
+        }
+        BigDecimal delta = after.subtract(before);
+        result.setMasteryDelta(delta);
+        int cmp = delta.signum();
+        result.setRetestOutcome(cmp > 0 ? "IMPROVED" : cmp < 0 ? "DECLINED" : "UNCHANGED");
     }
 
     @Override

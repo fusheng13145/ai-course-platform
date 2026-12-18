@@ -5,6 +5,7 @@ import com.aicourse.communication.model.command.InterventionCloseDTO;
 import com.aicourse.communication.model.command.InterventionCreateDTO;
 import com.aicourse.communication.domain.InterventionService;
 import com.aicourse.communication.model.InterventionPracticeQuestionVO;
+import com.aicourse.communication.model.InterventionRetestVO;
 import com.aicourse.communication.model.InterventionVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -67,6 +68,13 @@ public class InterventionController {
                                              Authentication auth) {
         return ApiResponse.success(interventionService.close(
                 (Long) auth.getPrincipal(), id, dto.getConclusion()));
+    }
+
+    @GetMapping("/{id}/retest")
+    @PreAuthorize("hasRole('TEACHER')")
+    @Operation(summary = "干预再测证据", description = "汇总该干预发起后学生在本课程的练习提交次数、答对次数与覆盖知识点，仅课程负责人可查")
+    public ApiResponse<InterventionRetestVO> retest(@PathVariable Long id, Authentication auth) {
+        return ApiResponse.success(interventionService.retestEvidence((Long) auth.getPrincipal(), id));
     }
 
     @GetMapping("/my")
