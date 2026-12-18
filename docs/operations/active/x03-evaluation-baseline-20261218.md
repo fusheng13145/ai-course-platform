@@ -68,3 +68,11 @@ python tools/evaluation/evaluate.py --base http://localhost:8080/api \
   2. 补足多跳/事实陷阱/计算题与人工评分表 `--ratings`，跑人工正确率/忠实度；
   3. 固化 RAG / GraphRAG / 无检索三组对照与回归门禁阈值，回写 `docs/测试文档.md` §2；
   4. 将 CN-G01/CN-G04 的拒答泄漏纳入后续提示词/回答守卫修复回归，不得通过放宽指标绕过。
+
+## 4. GraphRAG 对照基线探测（2026-12-18）
+
+- 实测 `teacher` 登录后：
+  - `GET /api/rag/deepgraph/health` 返回 `{"enabled":true,"reachable":true}`；
+  - `GET /api/rag/deepgraph/documents?courseId=4178` 可列出 11 篇文档，但每篇均为 `chaptersCount=0`、`hasGlobalGraph=false`、`hasFaissIndex=true`；
+  - `POST /api/rag/deepgraph/retrieve?query=...&courseId=4178&topK=5` 返回 **HTTP 503**：`{"code":503,"message":"文档图谱引擎未启用或不可达","data":{"mode":"UNAVAILABLE",...}}`；Hub 日志对应 `POST /api/v1/deepgraph/retrieve 503`。
+- **结论**：当前 GraphRAG 文档图（章节图/全局图）未构建，且健康检查未反映检索侧不可用；不能把健康接口的 `reachable:true` 当作 GraphRAG 可用。三组对照中的 GraphRAG 组暂不可跑，需先在 X-01 中完成单章图构建与版本化发布（或修复 availability 口径），再跑 GraphRAG 基线；不得用空图/降级结果冒充 GraphRAG 对照。
