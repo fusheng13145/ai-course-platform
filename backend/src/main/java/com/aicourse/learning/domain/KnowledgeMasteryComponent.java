@@ -109,6 +109,27 @@ public class KnowledgeMasteryComponent {
     }
 
     /**
+     * 按知识点返回其关联题目 ID（与掌握度计算同一索引口径：显式绑定优先、否则名称匹配）。
+     * 诊断服务用它把作答证据挂回知识点，不重复实现索引逻辑。
+     */
+    public Map<Long, List<Long>> linkedQuestionIds(List<KnowledgePoint> points) {
+        if (points == null || points.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        MasteryContext context = buildContext(points);
+        if (context == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, List<Long>> result = new LinkedHashMap<>();
+        for (KnowledgePoint point : context.points()) {
+            if (point != null && point.getId() != null) {
+                result.put(point.getId(), context.index().questionsOf(point));
+            }
+        }
+        return result;
+    }
+
+    /**
      * 批量计算知识点掌握度，返回知识点 ID -> 结果。
      */
     public Map<Long, MasteryVO> evaluate(List<KnowledgePoint> points, Long studentId) {
